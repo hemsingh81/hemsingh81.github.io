@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Learning Lab | Hem Singh</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230b1020'/><text x='32' y='43' font-family='Arial' font-weight='700' font-size='30' text-anchor='middle' fill='%23a78bfa'>HS</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="learning.css" />
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div class="glow glow-1" aria-hidden="true"></div>
+  <div class="glow glow-2" aria-hidden="true"></div>
+
+  <header class="nav scrolled">
+    <a href="../" class="logo" aria-label="Back to home"><span>HS</span></a>
+    <a href="../" class="back">← Back to main site</a>
+  </header>
+
+  <main>
+    <section class="lab-hero">
+      <p class="eyebrow"><span class="dot"></span> Private notebook · not linked from the main site</p>
+      <h1>Learning <span class="grad">Lab</span></h1>
+      <p class="lead">What I'm studying, building and writing down: notes, experiments and references across architecture, data and AI.</p>
+      <div class="lab-stats" id="lab-stats"></div>
+    </section>
+
+    <div class="filters" id="filters" role="tablist" aria-label="Filter by track"></div>
+    <div class="tracks" id="tracks"></div>
+  </main>
+
+  <footer class="footer"><p>Learning Lab · Hem Singh · <span id="year"></span></p></footer>
+
+  <script src="../assets/js/main.js"></script>
+  <script src="learning.js"></script>
+</body>
+</html>
