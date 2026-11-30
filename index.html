@@ -30,7 +30,8 @@
     "image": "https://hemsingh81.github.io/assets/img/hem.webp",
     "description": "Solution Architect with 19+ years designing enterprise web applications, data platforms and AI/RAG solutions on Azure and .NET.",
     "sameAs": ["https://www.linkedin.com/in/thehemsingh", "https://github.com/hemsingh81"],
-    "knowsAbout": ["Solution Architecture", "Microsoft Azure", "ASP.NET Core", "C#", "Microservices", "Azure Data Factory", "Apache Airflow", "Snowflake", "SQL Server", "Retrieval-Augmented Generation", "LangChain"],
+    "knowsAbout": ["Solution Architecture", "Microsoft Azure", "ASP.NET Core", "C#", "Microservices", "Azure Data Factory", "Apache Airflow", "Snowflake", "SQL Server", "Retrieval-Augmented Generation", "LangChain", "Azure OpenAI", "TypeScript", "Clinical AI"],
+    "worksFor": {"@type": "Organization", "name": "3Pillar Global"},
     "alumniOf": [
       {"@type": "CollegeOrUniversity", "name": "U.P. Technical University, Lucknow"},
       {"@type": "CollegeOrUniversity", "name": "C.C.S. University, Meerut"}
@@ -42,7 +43,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
-  <link rel="stylesheet" href="assets/css/style.css?v=20261130c" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261130d" />
 </head>
 <body>
   <canvas id="bg-canvas" aria-hidden="true"></canvas>
@@ -109,7 +110,7 @@
       </div>
       <div class="profile-grid">
         <p>I own solutions end to end: architecture, integration design, build, release and production governance. My work spans ASP.NET Core, C#, RESTful Web API and microservices on Azure, with the data tier modelled in SQL Server, Azure SQL and Snowflake and orchestrated through Azure Data Factory, Tidal and Apache Airflow.</p>
-        <p>Today I'm architecting investment reporting and BlackRock Aladdin data integration for <b>TCW Group, Los Angeles</b>. There I defined the reference architecture for bringing AI/LLM capabilities into the firm's applications, delivered its first production RAG application, and lead the team's adoption of AI-assisted development.</p>
+        <p>Today, at <b>3Pillar Global</b>, I'm building an AI clinical documentation engine for a US healthcare EHR platform: LLM extraction that binds every value to evidence in the note, under strict PHI guardrails. Before that, at <b>TCW Group, Los Angeles</b>, I architected investment reporting and BlackRock Aladdin data integration, defined the firm's reference architecture for AI/LLM integration and delivered its first production RAG application.</p>
       </div>
     </section>
 
@@ -148,7 +149,7 @@
       <div class="section-head">
         <p class="kicker">03 · Signature work</p>
         <h2>Platforms I've <span class="grad">architected</span></h2>
-        <p class="sub">Three systems I designed end to end: the problem, the decisions, the outcome and the architecture behind them.</p>
+        <p class="sub">Four systems I designed end to end: the problem, the decisions, the outcome and the architecture behind them.</p>
       </div>
 
       <!-- Shared gradients/markers for all diagrams (kept visible so hidden tabs can still reference them) -->
@@ -166,19 +167,112 @@
       </svg>
 
       <div class="case-tabs" role="tablist" aria-label="Signature work">
-        <button role="tab" id="tab-data" aria-controls="case-data" aria-selected="true" class="on">
-          <span class="ct-k">TCW Group · 2025 → now</span><span class="ct-t">Investment reporting data platform</span>
+        <button role="tab" id="tab-ehr" aria-controls="case-ehr" aria-selected="true" class="on">
+          <span class="ct-k">3Pillar Global · 2026 → now</span><span class="ct-t">AI clinical documentation engine</span>
+        </button>
+        <button role="tab" id="tab-data" aria-controls="case-data" aria-selected="false" tabindex="-1">
+          <span class="ct-k">TCW Group · 2025 → 2026</span><span class="ct-t">Investment reporting data platform</span>
         </button>
         <button role="tab" id="tab-ai" aria-controls="case-ai" aria-selected="false" tabindex="-1">
-          <span class="ct-k">TCW Group · 2025 → now</span><span class="ct-t">AI / RAG support platform</span>
+          <span class="ct-k">TCW Group · 2025 → 2026</span><span class="ct-t">AI / RAG support platform</span>
         </button>
         <button role="tab" id="tab-tco" aria-controls="case-tco" aria-selected="false" tabindex="-1">
           <span class="ct-k">TengizChevroil · 2022 → 2025</span><span class="ct-t">Construction completion platform</span>
         </button>
       </div>
 
+      <!-- ===== CASE 0: AI CLINICAL DOCUMENTATION ENGINE (3PILLAR) ===== -->
+      <article class="case" id="case-ehr" role="tabpanel" aria-labelledby="tab-ehr">
+        <div class="case-grid">
+          <div class="case-block">
+            <h3>The challenge</h3>
+            <p>Clinicians on a US healthcare EHR platform spend hours turning encounter notes and transcripts into structured note templates. An AI engine can fill those fields, but in healthcare it has to be <b>trustworthy by construction</b>: every value traceable to the note, suggested codes verified, PHI protected, and no silent failures.</p>
+            <div class="case-meta">
+              <span>3Pillar Global · Aug 2026 → now</span>
+              <span>Healthcare · EHR · PHI under BAA</span>
+            </div>
+          </div>
+          <div class="case-block">
+            <h3>What I'm building</h3>
+            <ul>
+              <li>An <b>AI clinical documentation engine</b> that reads an encounter note or transcript and <b>streams each template field</b> back to the clinician as it is found.</li>
+              <li>A LangChain JS agent in TypeScript with a <b>five-hook middleware spine</b> (guard, model call, tool call, evidence, outcome) where every check runs in code the model cannot skip.</li>
+              <li><b>Evidence binding</b>: each value is tied to a verbatim quote from the note, and its confidence comes from that match, not from the model. ICD-10 and CPT suggestions are checked by exact database lookups.</li>
+              <li><b>Guardrails</b>: prompt-injection scan, size limits, a PHI-mask seam, no clinical values in logs, and <b>fail-closed</b> runs that end with a reason code instead of an error.</li>
+              <li>Azure OpenAI with <b>strict JSON-schema output</b>, an optional Microsoft Decision-1 field-triage step, and Azure SQL accessed only through stored procedures.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="outcomes">
+          <div><strong>Every value</strong><span>Bound to a quote in the source note</span></div>
+          <div><strong>Fail-closed</strong><span>Each run ends Completed, Blocked or Failed with a reason</span></div>
+          <div><strong>~2 s → instant</strong><span>Code search moved from per-term SQL to an in-memory index</span></div>
+        </div>
+
+        <div class="arch-wrap">
+          <svg class="arch" viewBox="0 0 1100 644" role="img" aria-label="AI clinical documentation engine. The EHR platform's .NET API starts a run and calls the engine. A LangChain JS agent runs a five-hook middleware spine: the guard loads the note, scans for prompt injection, checks size, masks PHI and builds the template schema, optionally after a Microsoft Decision-1 field triage. The model call sends the note to Azure OpenAI with a strict JSON schema. Tool calls cover BMI, dates and ICD/CPT lookup. The evidence hook binds each value to a quote, derives confidence and checks codes. The outcome hook tags the run Completed, Blocked or Failed with a reason code. Fields stream back to the clinician. Data and operations: Azure SQL through stored procedures, an in-memory ICD-10/CPT index, forward-only migrations, an evaluation gate, and JSON logs to Log Analytics and Datadog. Entra ID managed identity secures access.">
+            <!-- zones -->
+            <g class="zone"><rect x="20" y="40" width="175" height="404" rx="16"/><text x="34" y="62">EHR PLATFORM</text></g>
+            <g class="zone ai"><rect x="215" y="40" width="590" height="404" rx="16"/><text x="229" y="62">AGENT · LANGCHAIN JS · 5-HOOK SPINE</text></g>
+            <g class="zone hi"><rect x="825" y="40" width="255" height="404" rx="16"/><text x="839" y="62">AZURE</text></g>
+            <g class="zone ops"><rect x="20" y="469" width="1060" height="155" rx="16"/><text x="34" y="612">DATA &amp; OPERATIONS</text></g>
+
+            <g transform="translate(0 24)">
+            <!-- flows -->
+            <path class="flow" d="M175 130 H228" marker-end="url(#ar)"/>
+            <text x="200" y="120" class="note-t">start run</text>
+            <path class="flow ai" d="M350 130 H373" marker-end="url(#ar2)"/>
+            <path class="flow ai" d="M495 130 H518" marker-end="url(#ar2)"/>
+            <path class="flow ai" d="M640 130 H663" marker-end="url(#ar2)"/>
+            <path class="flow ai" d="M580 178 V258 H497" marker-end="url(#ar2)"/>
+            <path class="flow ai" d="M435 245 V180" marker-end="url(#ar2)"/>
+            <path class="flow dim" d="M290 86 V76 H725 V84" marker-end="url(#ar4)"/>
+            <text x="507" y="72" class="note-t">blocked → skip to outcome</text>
+            <path class="flow dim" d="M290 245 V180" marker-end="url(#ar4)"/>
+            <path class="flow" d="M435 84 V50 H952 V108" marker-end="url(#ar)"/>
+            <text x="690" y="46" class="note-t">strict JSON schema · temp 0</text>
+            <path class="flow" d="M725 180 V395 H105 V352" marker-end="url(#ar)"/>
+            <text x="400" y="390" class="note-t">field-by-field stream</text>
+            <path class="flow ctl" d="M300 422 V478" marker-end="url(#ar3)"/>
+            <path class="flow ctl" d="M240 422 C240 450 120 450 120 478" marker-end="url(#ar3)"/>
+            <path class="flow ctl" d="M760 422 C760 450 985 450 985 478" marker-end="url(#ar3)"/>
+
+            <!-- EHR platform -->
+            <g class="node src"><rect x="35" y="95" width="140" height="70" rx="12"/><text x="105" y="124">EHR API</text><text x="105" y="143" class="s">.NET · starts run</text></g>
+            <g class="node user"><rect x="35" y="300" width="140" height="52" rx="26"/><text x="105" y="331">Clinician</text></g>
+            <text x="105" y="200" class="note-t">notes ·</text>
+            <text x="105" y="216" class="note-t">transcripts</text>
+
+            <!-- spine -->
+            <g class="node hi"><rect x="230" y="86" width="120" height="94" rx="12"/><text x="290" y="110">① Guard</text><text x="290" y="130" class="s">injection scan</text><text x="290" y="145" class="s">size · PHI mask</text><text x="290" y="160" class="s">schema · prompt</text></g>
+            <g class="node hi"><rect x="375" y="86" width="120" height="94" rx="12"/><text x="435" y="110">② Model call</text><text x="435" y="130" class="s">bind prompt,</text><text x="435" y="145" class="s">note &amp; schema</text><text x="435" y="160" class="s">tokens · latency</text></g>
+            <g class="node hi"><rect x="520" y="86" width="120" height="94" rx="12"/><text x="580" y="110">④ Evidence</text><text x="580" y="130" class="s">quote binding</text><text x="580" y="145" class="s">HIGH · MED · LOW</text><text x="580" y="160" class="s">code check</text></g>
+            <g class="node ai"><rect x="665" y="86" width="120" height="94" rx="12"/><text x="725" y="110">⑤ Outcome</text><text x="725" y="130" class="s">COMPLETED</text><text x="725" y="145" class="s">BLOCKED · FAILED</text><text x="725" y="160" class="s">+ reason code</text></g>
+            <g class="node"><rect x="375" y="245" width="120" height="70" rx="12"/><text x="435" y="270">③ Tool call</text><text x="435" y="289" class="s">BMI · dates</text><text x="435" y="304" class="s">ICD / CPT lookup</text></g>
+            <g class="node orch"><rect x="230" y="245" width="120" height="70" rx="12"/><text x="290" y="270">Field triage</text><text x="290" y="289" class="s">Decision-1</text><text x="290" y="304" class="s">multi mode</text></g>
+            <g class="chip"><rect x="520" y="245" width="265" height="70" rx="8"/><text x="652" y="272">Checks run in code, not tools:</text><text x="652" y="294">the model can't skip them</text></g>
+            <text x="510" y="350" class="note-t">fail closed: every failure becomes a reason code, never a throw</text>
+
+            <!-- Azure -->
+            <g class="node hi"><rect x="840" y="110" width="225" height="62" rx="12"/><text x="952" y="136">Azure OpenAI</text><text x="952" y="155" class="s">gpt-4.1 · structured output</text></g>
+            <g class="node"><rect x="840" y="190" width="225" height="62" rx="12"/><text x="952" y="216">Azure AI Foundry</text><text x="952" y="235" class="s">Microsoft Decision-1</text></g>
+            <g class="node"><rect x="840" y="270" width="225" height="62" rx="12"/><text x="952" y="296">Entra ID</text><text x="952" y="315" class="s">managed identity tokens</text></g>
+            <text x="952" y="370" class="note-t">BAA-covered deployments</text>
+
+            <!-- data & ops -->
+            <g class="node db hi"><path d="M40 488 a80 11 0 0 0 160 0 v62 a80 11 0 0 1 -160 0z"/><ellipse cx="120" cy="488" rx="80" ry="11"/><text x="120" y="524">Azure SQL</text><text x="120" y="542" class="s">stored procedures only</text></g>
+            <g class="node"><rect x="220" y="478" width="185" height="80" rx="12"/><text x="312" y="508">ICD-10 / CPT index</text><text x="312" y="527" class="s">in memory · 6 h refresh</text><text x="312" y="542" class="s">exact SQL verdicts</text></g>
+            <g class="node orch"><rect x="425" y="478" width="200" height="80" rx="12"/><text x="525" y="508">Migrations</text><text x="525" y="527" class="s">forward-only</text><text x="525" y="542" class="s">AI schema scoped</text></g>
+            <g class="node orch"><rect x="645" y="478" width="200" height="80" rx="12"/><text x="745" y="508">Evaluation gate</text><text x="745" y="527" class="s">LangSmith</text><text x="745" y="542" class="s">quality report</text></g>
+            <g class="node orch"><rect x="865" y="478" width="200" height="80" rx="12"/><text x="965" y="508">JSON logs</text><text x="965" y="527" class="s">no PHI · stdout</text><text x="965" y="542" class="s">Log Analytics · Datadog</text></g>
+            </g>
+          </svg>
+        </div>
+        <div class="chips case-stack"><span>TypeScript</span><span>Node.js 22</span><span>LangChain JS</span><span>LangGraph</span><span>LangSmith</span><span>Azure OpenAI</span><span>Azure AI Foundry</span><span>Azure SQL</span><span>Stored procedures</span><span>Entra ID</span><span>ICD-10-CM</span><span>CPT</span></div>
+      </article>
+
       <!-- ===== CASE 1: TCW DATA PLATFORM ===== -->
-      <article class="case" id="case-data" role="tabpanel" aria-labelledby="tab-data">
+      <article class="case" id="case-data" role="tabpanel" aria-labelledby="tab-data" hidden>
         <div class="case-grid">
           <div class="case-block">
             <h3>The challenge</h3>
@@ -449,7 +543,22 @@
         <li class="tl-item reveal">
           <div class="tl-dot"></div>
           <div class="tl-card">
-            <div class="tl-meta"><span class="tl-date">May 2025 → Present</span><span class="tl-loc"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#pin"/></svg>Los Angeles, USA</span></div>
+            <div class="tl-meta"><span class="tl-date">Aug 2026 → Present</span><span class="tl-loc">Healthcare · US EHR platform</span></div>
+            <h3>Solution Architect · AI</h3>
+            <p class="tl-org"><b>3Pillar Global</b></p>
+            <ul>
+              <li>Building an AI clinical documentation engine that turns encounter notes and transcripts into structured EHR template fields, streamed field by field to the clinician.</li>
+              <li>Designed a LangChain JS agent (TypeScript) with a five-hook middleware spine: guard, model call, tool call, evidence and outcome. Checks run in code the model cannot skip, and runs fail closed with a reason code.</li>
+              <li>Every extracted value is bound to a quote in the note, with confidence derived from the match; ICD-10 and CPT suggestions are verified by exact lookups, backed by an in-memory code index.</li>
+              <li>PHI guardrails (injection scan, size limits, PHI-mask seam, no clinical values in logs) on Azure OpenAI with strict JSON-schema output, plus Microsoft Decision-1 field triage on Azure AI Foundry.</li>
+            </ul>
+            <div class="chips"><span>TypeScript</span><span>Node.js</span><span>LangChain JS</span><span>LangSmith</span><span>Azure OpenAI</span><span>AI Foundry</span><span>Azure SQL</span><span>Entra ID</span></div>
+          </div>
+        </li>
+        <li class="tl-item reveal">
+          <div class="tl-dot"></div>
+          <div class="tl-card">
+            <div class="tl-meta"><span class="tl-date">May 2025 → Aug 2026</span><span class="tl-loc"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#pin"/></svg>Los Angeles, USA</span></div>
             <h3>Technical Manager · Solution Architect</h3>
             <p class="tl-org">Publicis Sapient (contract via Damco Solutions) · Client: <b>TCW Group</b></p>
             <ul>
@@ -532,9 +641,9 @@
       <div class="skills-grid">
         <div class="skill-card" style="--c:#38bdf8"><h3>Architecture</h3><div class="chips"><span>Solution architecture</span><span>Microservices</span><span>Event-driven</span><span>Serverless</span><span>REST API design</span><span>Integration contracts</span><span>Data modelling</span><span>AI/LLM integration</span><span>CI/CD strategy</span><span>Design authority</span></div></div>
         <div class="skill-card" style="--c:#60a5fa"><h3>Azure</h3><div class="chips"><span>App Services</span><span>Functions</span><span>Azure SQL</span><span>Blob Storage</span><span>Cosmos DB</span><span>Entra ID</span><span>Data Factory</span><span>Azure DevOps</span></div></div>
-        <div class="skill-card" style="--c:#a78bfa"><h3>Backend</h3><div class="chips"><span>ASP.NET Core</span><span>.NET 5+</span><span>C#</span><span>Web API</span><span>Entity Framework</span><span>ADO.NET</span><span>Python</span><span>FastAPI</span></div></div>
+        <div class="skill-card" style="--c:#a78bfa"><h3>Backend</h3><div class="chips"><span>ASP.NET Core</span><span>.NET 5+</span><span>C#</span><span>Web API</span><span>Entity Framework</span><span>ADO.NET</span><span>Python</span><span>FastAPI</span><span>TypeScript</span><span>Node.js</span></div></div>
         <div class="skill-card" style="--c:#34d399"><h3>Data &amp; Orchestration</h3><div class="chips"><span>SQL Server</span><span>T-SQL tuning</span><span>Snowflake</span><span>ADF</span><span>Tidal</span><span>Apache Airflow</span><span>ETL/ELT</span><span>Aladdin API</span><span>Power BI</span><span>IBM Cognos</span></div></div>
-        <div class="skill-card" style="--c:#f472b6"><h3>AI &amp; LLM</h3><div class="chips"><span>RAG</span><span>LangChain</span><span>LangGraph</span><span>LangSmith</span><span>Chroma DB</span><span>Embeddings</span><span>Semantic search</span><span>Prompt design</span><span>GitHub Copilot</span></div></div>
+        <div class="skill-card" style="--c:#f472b6"><h3>AI &amp; LLM</h3><div class="chips"><span>RAG</span><span>Clinical AI extraction</span><span>Azure OpenAI</span><span>AI Foundry</span><span>LangChain</span><span>LangChain JS</span><span>LangGraph</span><span>LangSmith</span><span>Chroma DB</span><span>Embeddings</span><span>Semantic search</span><span>Prompt design</span><span>GitHub Copilot</span></div></div>
         <div class="skill-card" style="--c:#fbbf24"><h3>Frontend &amp; Platforms</h3><div class="chips"><span>React</span><span>Angular</span><span>JavaScript</span><span>jQuery</span><span>Knockout JS</span><span>Sitecore</span><span>SDL Tridion</span><span>SharePoint Online</span></div></div>
       </div>
     </section>
@@ -623,6 +732,6 @@
     <p>© <span id="year"></span> Hem Singh · Solution Architect · Built by hand with HTML, CSS &amp; JS, hosted on GitHub Pages</p>
   </footer>
 
-  <script src="assets/js/main.js?v=20261130c"></script>
+  <script src="assets/js/main.js?v=20261130d"></script>
 </body>
 </html>
