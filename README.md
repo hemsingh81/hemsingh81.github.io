@@ -1,9 +1,9 @@
-# theHemSingh
+# hemsingh81.github.io
 
 Personal site of Hem Singh, Solution Architect (Azure, .NET, Data & AI).
 
-- Live site: https://hemsingh81.github.io/theHemSingh/
-- Learning Lab (not linked from the home page): https://hemsingh81.github.io/theHemSingh/learning/
+- Live site: https://hemsingh81.github.io/
+- Learning Lab (not linked from the home page): https://hemsingh81.github.io/learning/
 - Requirements: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
 
 Plain HTML/CSS/JS, no build step. GitHub Pages serves the `main` branch root.

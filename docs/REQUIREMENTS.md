@@ -49,10 +49,10 @@ A professional, visually rich personal site for Hem Singh (Solution Architect, A
 ## 5. URLs
 | Page | URL |
 |---|---|
-| Home | https://hemsingh81.github.io/theHemSingh/ |
-| Learning (hidden) | https://hemsingh81.github.io/theHemSingh/learning/ |
+| Home | https://hemsingh81.github.io/ |
+| Learning (hidden) | https://hemsingh81.github.io/learning/ |
 
-To serve at the shorter `https://hemsingh81.github.io/`, the repo would have to be renamed `hemsingh81.github.io`. A custom domain (e.g. `thehemsingh.com`) can be added later with a `CNAME` file.
+The repo is named `hemsingh81.github.io`, so GitHub serves it at the root of that domain. A custom domain (e.g. `thehemsingh.com`) can be added later with a `CNAME` file.
 
 ## 6. Out of scope for v1 (candidates for later)
 - Blog / articles with Markdown rendering
