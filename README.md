@@ -28,3 +28,5 @@ Both build scripts use Google Chrome (headless); the OG script also needs Python
 ## Notes
 
 Notes are Markdown files rendered in the browser. Copy `learning/notes/TEMPLATE.md` to start one; the template explains how to wire it into the topic list in `learning/learning.js`.
+
+After changing any CSS or JS file, bump the `?v=` tag on its `<link>`/`<script>` in the HTML pages so visitors don't get a stale cached copy (GitHub Pages caches files for 10 minutes).
