@@ -2,17 +2,18 @@
  * Learning Lab content.
  * To add a topic: add an object to a track's `topics` list.
  *   status: "planned" | "progress" | "done"
- *   link (optional): URL or a page path such as "rag-basics.html"
+ *   link (optional): "note.html?n=<slug>" for a note in learning/notes/<slug>.md
+ *                    (copy learning/notes/TEMPLATE.md to start one), or any URL
  * To add a track: add a new object to TRACKS.
  */
 const TRACKS = [
   {
     id: "ai",
-    icon: "🧠",
+    icon: "sparkles",
     title: "RAG & LLM applications",
     blurb: "Retrieval, grounding, orchestration and evaluation patterns.",
     topics: [
-      { title: "RAG fundamentals", note: "Chunking, embeddings, retrieval and grounding: the end-to-end pipeline.", status: "done" },
+      { title: "RAG fundamentals", note: "Chunking, embeddings, retrieval and grounding: the end-to-end pipeline.", status: "done", link: "note.html?n=rag-fundamentals" },
       { title: "LangGraph agents", note: "Stateful, multi-step agent workflows with tool calling.", status: "progress" },
       { title: "Evaluating RAG with LangSmith", note: "Datasets, evaluators and regression checks for answers.", status: "progress" },
       { title: "Vector databases compared", note: "Chroma, pgvector, Azure AI Search: trade-offs.", status: "planned" },
@@ -20,7 +21,7 @@ const TRACKS = [
   },
   {
     id: "data",
-    icon: "🔀",
+    icon: "flow",
     title: "Data engineering & orchestration",
     blurb: "Pipelines that land on time, every time.",
     topics: [
@@ -31,7 +32,7 @@ const TRACKS = [
   },
   {
     id: "arch",
-    icon: "🏛️",
+    icon: "arch",
     title: "Architecture patterns",
     blurb: "Designs that scale across teams and modules.",
     topics: [
@@ -42,7 +43,7 @@ const TRACKS = [
   },
   {
     id: "dotnet",
-    icon: "⚙️",
+    icon: "code",
     title: ".NET & Azure",
     blurb: "Keeping the core stack sharp.",
     topics: [
@@ -63,6 +64,7 @@ const TRACKS = [
     <div><b>${count("done")}</b>done</div>
     <div><b>${count("progress")}</b>in progress</div>`;
 
+  const icon = (id) => `<svg class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#${id}"/></svg>`;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   const tracksEl = document.getElementById("tracks");
@@ -71,7 +73,7 @@ const TRACKS = [
     return `
     <section class="track reveal" data-track="${t.id}">
       <div class="track-head">
-        <div class="ti">${t.icon}</div>
+        <div class="ti">${icon(t.icon)}</div>
         <div><h2>${esc(t.title)}</h2><p>${esc(t.blurb)} · ${pct}% complete</p></div>
       </div>
       <div class="track-bar"><span data-w="${pct}"></span></div>
@@ -91,7 +93,7 @@ const TRACKS = [
 
   const filters = document.getElementById("filters");
   filters.innerHTML = [`<button class="on" data-f="all">All</button>`]
-    .concat(TRACKS.map((t) => `<button data-f="${t.id}">${t.icon} ${esc(t.title)}</button>`)).join("");
+    .concat(TRACKS.map((t) => `<button data-f="${t.id}">${icon(t.icon)}${esc(t.title)}</button>`)).join("");
   filters.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     filters.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));

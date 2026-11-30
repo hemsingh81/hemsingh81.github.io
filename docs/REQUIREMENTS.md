@@ -50,7 +50,6 @@ A professional, visually rich personal site for Hem Singh (Solution Architect, A
 | Page | URL |
 |---|---|
 | Home | https://hemsingh81.github.io/ |
-| Learning (hidden) | https://hemsingh81.github.io/learning/ |
 
 The repo is named `hemsingh81.github.io`, so GitHub serves it at the root of that domain. A custom domain (e.g. `thehemsingh.com`) can be added later with a `CNAME` file.
 

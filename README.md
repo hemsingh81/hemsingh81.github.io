@@ -3,15 +3,28 @@
 Personal site of Hem Singh, Solution Architect (Azure, .NET, Data & AI).
 
 - Live site: https://hemsingh81.github.io/
-- Learning Lab (not linked from the home page): https://hemsingh81.github.io/learning/
 - Requirements: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
 
 Plain HTML/CSS/JS, no build step. GitHub Pages serves the `main` branch root.
 
-Preview locally:
+## Preview locally
 
 ```bash
 python3 -m http.server 8765
 ```
 
-Add learning topics by editing the `TRACKS` list in `learning/learning.js`.
+## Common edits
+
+| To change | Edit | Then run |
+|---|---|---|
+| Home page content | `index.html` | (nothing) |
+| Downloadable CV (no phone number) | `cv/index.html` | `./cv/build.sh` → `assets/Hem_Singh_CV.pdf` |
+| Link-preview image | `og/index.html` | `./og/build.sh` → `assets/img/og-card.jpg` |
+| Icons | `assets/img/icons.svg` | (nothing) |
+| Visitor counter | `GOATCOUNTER_CODE` in `assets/js/main.js` | (nothing) |
+
+Both build scripts use Google Chrome (headless); the OG script also needs Python with Pillow.
+
+## Notes
+
+Notes are Markdown files rendered in the browser. Copy `learning/notes/TEMPLATE.md` to start one; the template explains how to wire it into the topic list in `learning/learning.js`.

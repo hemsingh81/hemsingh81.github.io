@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="robots" content="noindex" />
+<title>Share card</title>
+<!-- Source for assets/img/og-card.jpg (1200x630). Regenerate with: ./og/build.sh -->
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    font-family: "Helvetica Neue", Arial, sans-serif; color: #e6ebf5;
+    background: radial-gradient(700px 500px at 85% 10%, #1e2a6b 0%, transparent 60%),
+                radial-gradient(600px 400px at 0% 100%, #3b0764 0%, transparent 60%), #070b16;
+    display: flex; align-items: center; padding: 0 80px; gap: 50px; position: relative;
+  }
+  .dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(148,163,184,.18) 1.2px, transparent 1.2px); background-size: 26px 26px; mask-image: linear-gradient(90deg, transparent, #000 60%); }
+  .text { position: relative; flex: 1; }
+  .k { font: 600 20px/1 Menlo, monospace; letter-spacing: .16em; color: #38bdf8; text-transform: uppercase; }
+  h1 { font-size: 96px; font-weight: 800; letter-spacing: -.03em; margin: 22px 0 14px; }
+  h1 span { background: linear-gradient(100deg, #38bdf8, #a78bfa 55%, #f472b6); -webkit-background-clip: text; color: transparent; }
+  .r { font-size: 30px; font-weight: 600; color: #fff; white-space: nowrap; }
+  .s { font-size: 24px; color: #94a3b8; margin-top: 18px; line-height: 1.4; }
+  .chips { display: flex; gap: 10px; margin-top: 30px; }
+  .chips b { font: 500 18px Menlo, monospace; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(148,163,184,.3); background: rgba(255,255,255,.05); color: #cbd5e1; }
+  .ring { position: relative; width: 340px; height: 340px; border-radius: 50%; padding: 8px; background: conic-gradient(#38bdf8, #a78bfa, #f472b6, #38bdf8); box-shadow: 0 0 90px -10px #6366f1; flex: none; }
+  .ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 8px solid #070b16; }
+  .url { position: absolute; bottom: 34px; left: 80px; font: 20px Menlo, monospace; color: #64748b; }
+</style>
+</head>
+<body>
+  <div class="dots"></div>
+  <div class="text">
+    <div class="k">Solution Architect · 19+ years</div>
+    <h1>Hem <span>Singh</span></h1>
+    <div class="r">Azure &amp; .NET · Data Platforms · AI / RAG</div>
+    <div class="s">Enterprise web apps and data platforms for regulated<br />US &amp; UK clients in finance, energy and healthcare.</div>
+    <div class="chips"><b>ASP.NET Core</b><b>Snowflake</b><b>Airflow</b><b>LangChain</b></div>
+  </div>
+  <div class="ring"><img src="../assets/img/hem.webp" alt="" /></div>
+  <div class="url">hemsingh81.github.io</div>
+</body>
+</html>

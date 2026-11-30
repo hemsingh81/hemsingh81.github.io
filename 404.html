@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Page not found | Hem Singh</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230b1020'/><text x='32' y='43' font-family='Arial' font-weight='700' font-size='30' text-anchor='middle' fill='%23a78bfa'>HS</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <!-- Absolute paths: GitHub Pages serves this file for any missing URL, at any depth. -->
+  <link rel="stylesheet" href="/assets/css/style.css" />
+  <style>
+    .nf { min-height: 100vh; display: grid; place-items: center; text-align: center; padding: 40px 20px; }
+    .nf-code { font-family: var(--display); font-weight: 700; font-size: clamp(7rem, 26vw, 15rem); line-height: 1; letter-spacing: -.05em; position: relative; }
+    .nf-code span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .nf-code::after { content: "404"; position: absolute; inset: 0; color: var(--c3); opacity: .25; transform: translate(6px, 4px); filter: blur(2px); z-index: -1; animation: jit 3s steps(2) infinite; }
+    @keyframes jit { 0%, 92% { transform: translate(6px, 4px); } 95% { transform: translate(-8px, 2px); } 98% { transform: translate(4px, -5px); } }
+    .nf h1 { font-size: clamp(1.5rem, 3vw, 2.1rem); margin: 12px 0; }
+    .nf p { color: var(--muted); max-width: 460px; margin: 0 auto 28px; }
+    .nf .path { font-family: var(--mono); font-size: .85rem; color: var(--c1); background: var(--panel); border: 1px solid var(--line); padding: 4px 10px; border-radius: 8px; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div class="glow glow-1" aria-hidden="true"></div>
+  <div class="glow glow-2" aria-hidden="true"></div>
+  <main class="nf">
+    <div>
+      <div class="nf-code"><span>404</span></div>
+      <h1>This page isn't part of the architecture.</h1>
+      <p>Nothing lives at <span class="path" id="path">this address</span>. It may have moved, or the link has a typo.</p>
+      <div class="cta-row center">
+        <a class="btn btn-primary" href="/">Back to home</a>
+        <a class="btn btn-ghost" href="/#contact">Contact me</a>
+      </div>
+    </div>
+  </main>
+  <script>document.getElementById("path").textContent = location.pathname;</script>
+  <script src="/assets/js/main.js"></script>
+</body>
+</html>

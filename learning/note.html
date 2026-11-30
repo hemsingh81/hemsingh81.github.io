@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Note | Learning Lab</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230b1020'/><text x='32' y='43' font-family='Arial' font-weight='700' font-size='30' text-anchor='middle' fill='%23a78bfa'>HS</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css" />
+  <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="learning.css" />
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div class="glow glow-1" aria-hidden="true"></div>
+  <div class="glow glow-2" aria-hidden="true"></div>
+  <div class="scroll-progress" aria-hidden="true"></div>
+
+  <header class="nav scrolled">
+    <a href="./" class="back"><svg class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#arrow-left"/></svg> Learning Lab</a>
+    <div class="nav-right">
+      <button class="theme-btn" type="button" aria-label="Switch colour theme"><svg class="ic ic-moon" aria-hidden="true"><use href="/assets/img/icons.svg#moon"/></svg><svg class="ic ic-sun" aria-hidden="true"><use href="/assets/img/icons.svg#sun"/></svg></button>
+    </div>
+  </header>
+
+  <main class="note-layout">
+    <article class="note" id="note">
+      <p class="note-loading">Loading note…</p>
+    </article>
+    <aside class="toc" id="toc" aria-label="On this page"></aside>
+  </main>
+
+  <footer class="footer"><p>Learning Lab · Hem Singh · <span id="year"></span></p></footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+  <script src="../assets/js/main.js"></script>
+  <script src="note.js"></script>
+</body>
+</html>

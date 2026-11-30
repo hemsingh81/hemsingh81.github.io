@@ -180,6 +180,28 @@
     map.insertBefore(arcs, map.querySelector(".pins"));
   }
 
+  /* ---------- Light / dark theme ---------- */
+  const root = document.documentElement;
+  document.querySelectorAll(".theme-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = root.dataset.theme === "light" ? "dark" : "light";
+      root.dataset.theme = next;
+      try { localStorage.setItem("theme", next); } catch (e) {}
+    });
+  });
+
+  /* ---------- Visitor counter (GoatCounter, no cookies) ----------
+   * Sign up free at https://www.goatcounter.com, then put your site code here,
+   * e.g. "thehemsingh" for https://thehemsingh.goatcounter.com. Empty = off. */
+  const GOATCOUNTER_CODE = "";
+  if (GOATCOUNTER_CODE && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+    const gc = document.createElement("script");
+    gc.async = true;
+    gc.src = "https://gc.zgo.at/count.js";
+    gc.dataset.goatcounter = `https://${GOATCOUNTER_CODE}.goatcounter.com/count`;
+    document.head.appendChild(gc);
+  }
+
   const yearEl = document.getElementById("year");
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 })();
