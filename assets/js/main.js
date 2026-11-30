@@ -5,15 +5,14 @@
   const canvas = document.getElementById("bg-canvas");
   if (canvas) {
     const ctx = canvas.getContext("2d");
-    let w, h, dpr, points = [];
+    let w = 0, h = 0, dpr = 1, lastWidth = 0, points = [], running = false, frame = 0;
     const mouse = { x: -9999, y: -9999 };
     const colors = ["56,189,248", "167,139,250", "244,114,182"];
+    const small = () => innerWidth < 768;
 
-    const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = canvas.width = innerWidth * dpr;
-      h = canvas.height = innerHeight * dpr;
-      const count = Math.min(110, Math.floor((innerWidth * innerHeight) / 14000));
+    const build = () => {
+      // Fewer points on phones: the pair check below is O(n²).
+      const count = Math.min(small() ? 32 : 70, Math.floor((innerWidth * innerHeight) / 16000));
       points = Array.from({ length: count }, () => ({
         x: Math.random() * w,
         y: Math.random() * h,
@@ -24,37 +23,62 @@
       }));
     };
 
-    const draw = () => {
+    const resize = () => {
+      const oldW = w, oldH = h;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = canvas.width = innerWidth * dpr;
+      h = canvas.height = innerHeight * dpr;
+      // Mobile address bars change only the height: rescale instead of re-scattering.
+      if (!points.length || Math.abs(innerWidth - lastWidth) > 40) build();
+      else if (oldW && oldH) points.forEach((p) => { p.x *= w / oldW; p.y *= h / oldH; });
+      lastWidth = innerWidth;
+      if (!running) render();
+    };
+
+    const step = (p) => {
+      p.x += p.vx; p.y += p.vy;
+      const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy);
+      if (d > 0 && d < 140 * dpr) { p.x += (dx / d) * 0.8; p.y += (dy / d) * 0.8; }
+      // Bounce by sign, and clamp, so a particle pushed past an edge can't get stuck.
+      if (p.x <= 0) { p.x = 0; p.vx = Math.abs(p.vx); } else if (p.x >= w) { p.x = w; p.vx = -Math.abs(p.vx); }
+      if (p.y <= 0) { p.y = 0; p.vy = Math.abs(p.vy); } else if (p.y >= h) { p.y = h; p.vy = -Math.abs(p.vy); }
+    };
+
+    const render = () => {
       ctx.clearRect(0, 0, w, h);
-      const max = 130 * dpr;
+      const max = 130 * dpr, max2 = max * max;
+      ctx.lineWidth = dpr * 0.7;
       for (let i = 0; i < points.length; i++) {
         const p = points[i];
-        if (!reduceMotion) {
-          p.x += p.vx; p.y += p.vy;
-          if (p.x < 0 || p.x > w) p.vx *= -1;
-          if (p.y < 0 || p.y > h) p.vy *= -1;
-          const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy);
-          if (d < 140 * dpr) { p.x += dx / d * 0.8; p.y += dy / d * 0.8; }
-        }
         for (let j = i + 1; j < points.length; j++) {
-          const q = points[j];
-          const d = Math.hypot(p.x - q.x, p.y - q.y);
-          if (d < max) {
-            ctx.strokeStyle = `rgba(${p.c},${(1 - d / max) * 0.22})`;
-            ctx.lineWidth = dpr * 0.7;
+          const q = points[j], dx = p.x - q.x, dy = p.y - q.y, d2 = dx * dx + dy * dy;
+          if (d2 < max2) {
+            ctx.strokeStyle = `rgba(${p.c},${(1 - Math.sqrt(d2) / max) * 0.22})`;
             ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
           }
         }
         ctx.fillStyle = `rgba(${p.c},0.8)`;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
       }
-      if (!reduceMotion) requestAnimationFrame(draw);
     };
+
+    const loop = () => {
+      if (!running) return;
+      // ~30 fps is plenty for slow drift and halves the work.
+      if (++frame % 2 === 0) { points.forEach(step); render(); }
+      requestAnimationFrame(loop);
+    };
+    const start = () => { if (!running && !reduceMotion && !document.hidden) { running = true; requestAnimationFrame(loop); } };
+    const stop = () => { running = false; };
 
     addEventListener("resize", resize);
     addEventListener("mousemove", (e) => { mouse.x = e.clientX * dpr; mouse.y = e.clientY * dpr; });
     addEventListener("mouseout", () => { mouse.x = mouse.y = -9999; });
-    resize(); draw();
+    document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+    resize();
+    // Animate only after the page has loaded, so it never competes with first paint.
+    const kickoff = () => ("requestIdleCallback" in window ? requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 300));
+    if (document.readyState === "complete") kickoff(); else addEventListener("load", kickoff);
   }
 
   /* ---------- Typed roles ---------- */
@@ -128,8 +152,13 @@
       const open = menu.classList.toggle("open");
       toggle.setAttribute("aria-expanded", open);
     });
-    menu.addEventListener("click", (e) => {
-      if (e.target.tagName === "A") { menu.classList.remove("open"); toggle.setAttribute("aria-expanded", false); }
+    const close = () => { menu.classList.remove("open"); toggle.setAttribute("aria-expanded", false); };
+    menu.addEventListener("click", (e) => { if (e.target.tagName === "A") close(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && menu.classList.contains("open")) { close(); toggle.focus(); }
+    });
+    document.addEventListener("click", (e) => {
+      if (menu.classList.contains("open") && !menu.contains(e.target) && !toggle.contains(e.target)) close();
     });
   }
 
@@ -196,23 +225,36 @@
     tabs.forEach((t, i) => {
       t.addEventListener("click", () => select(t));
       t.addEventListener("keydown", (e) => {
-        const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-        if (!d) return;
-        const next = tabs[(i + d + tabs.length) % tabs.length];
-        next.focus(); select(next);
+        const n = tabs.length;
+        const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        tabs[to].focus(); select(tabs[to]);
       });
     });
   }
 
   /* ---------- Light / dark theme ---------- */
   const root = document.documentElement;
-  document.querySelectorAll(".theme-btn").forEach((btn) => {
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  const themeBtns = document.querySelectorAll(".theme-btn");
+  const syncTheme = () => {
+    const light = root.dataset.theme === "light";
+    themeBtns.forEach((b) => {
+      b.setAttribute("aria-pressed", light);
+      b.setAttribute("aria-label", light ? "Switch to dark theme" : "Switch to light theme");
+    });
+    if (themeMeta) themeMeta.content = light ? "#f5f7fc" : "#070b16";
+  };
+  themeBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       const next = root.dataset.theme === "light" ? "dark" : "light";
       root.dataset.theme = next;
       try { localStorage.setItem("theme", next); } catch (e) {}
+      syncTheme();
     });
   });
+  syncTheme();
 
   /* ---------- Visitor counter (GoatCounter, no cookies) ----------
    * Sign up free at https://www.goatcounter.com, then put your site code here,

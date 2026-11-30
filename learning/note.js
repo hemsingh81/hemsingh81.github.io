@@ -60,7 +60,8 @@
   const heads = [...el.querySelectorAll(".prose h2, .prose h3")];
   const used = new Set();
   heads.forEach((h) => {
-    let id = h.textContent.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "section";
+    // "h-" prefix so a heading can't collide with page ids like "note" or "toc"
+    let id = "h-" + (h.textContent.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "section");
     while (used.has(id)) id += "-x";
     used.add(id);
     h.id = id;
@@ -75,23 +76,30 @@
   // External links open in a new tab
   el.querySelectorAll(".prose a[href^='http']").forEach((a) => { a.target = "_blank"; a.rel = "noopener"; });
 
-  // Mermaid diagrams (loaded only when a note uses them)
+  // Code highlighting first, so it never waits on the diagram library
+  if (window.hljs) el.querySelectorAll("pre code:not(.language-mermaid)").forEach((c) => hljs.highlightElement(c));
+
+  // Mermaid diagrams (loaded only when a note uses them, redrawn when the theme changes)
   const mermaidBlocks = [...el.querySelectorAll("pre code.language-mermaid")];
   if (mermaidBlocks.length) {
-    mermaidBlocks.forEach((code) => {
+    const diagrams = mermaidBlocks.map((code) => {
       const div = document.createElement("div");
       div.className = "mermaid";
+      div.dataset.src = code.textContent;
       div.textContent = code.textContent;
       code.parentElement.replaceWith(div);
+      return div;
     });
     try {
       const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs");
-      const light = document.documentElement.dataset.theme === "light";
-      mermaid.initialize({ startOnLoad: false, theme: light ? "default" : "dark", securityLevel: "strict" });
-      await mermaid.run({ nodes: el.querySelectorAll(".mermaid") });
+      const draw = async () => {
+        const light = document.documentElement.dataset.theme === "light";
+        mermaid.initialize({ startOnLoad: false, theme: light ? "default" : "dark", securityLevel: "strict" });
+        diagrams.forEach((d) => { d.removeAttribute("data-processed"); d.textContent = d.dataset.src; });
+        await mermaid.run({ nodes: diagrams });
+      };
+      await draw();
+      new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     } catch (e) { /* diagram source stays visible as text */ }
   }
-
-  // Code highlighting
-  if (window.hljs) el.querySelectorAll("pre code").forEach((c) => hljs.highlightElement(c));
 })();

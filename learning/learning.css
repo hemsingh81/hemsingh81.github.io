@@ -79,3 +79,6 @@
 .toc a.sub { padding-left: 12px; font-size: .82rem; }
 
 @media (max-width: 960px) { .note-layout { grid-template-columns: 1fr; padding-top: 120px; } .toc { display: none; } }
+
+[data-theme="light"] .status.done { color: #047857; border-color: #04785766; background: #0478571a; }
+[data-theme="light"] .status.progress { color: #b45309; border-color: #b4530966; background: #b453091a; }

@@ -47,12 +47,12 @@
 </header>
 
 <h2>Profile</h2>
-<p>Solution architect with 19+ years designing and delivering enterprise web applications and data platforms on the Microsoft stack. I own solutions end to end (architecture, integration design, build, release and production governance) across ASP.NET Core, C#, RESTful Web API and microservices on Azure, with the data tier modelled in SQL Server, Azure SQL and Snowflake and orchestrated through Azure Data Factory, Tidal Workload Automation and Apache Airflow. More than a decade delivering for regulated US and UK clients in asset management, energy, healthcare and public sector. Currently at 3Pillar Global, building an AI clinical documentation engine for a US healthcare EHR platform, with every extracted value bound to evidence and strict PHI guardrails. Previously architected investment reporting and BlackRock Aladdin data integration for TCW Group in Los Angeles, where I defined the reference architecture for AI/LLM integration and delivered the firm's first Retrieval-Augmented Generation (RAG) application.</p>
+<p>Solution architect with 20+ years designing and delivering enterprise web applications and data platforms on the Microsoft stack. I own solutions end to end (architecture, integration design, build, release and production governance) across ASP.NET Core, C#, RESTful Web API and microservices on Azure, with the data tier modelled in SQL Server, Azure SQL and Snowflake and orchestrated through Azure Data Factory, Tidal Workload Automation and Apache Airflow. More than a decade delivering for regulated US and UK clients in asset management, energy, healthcare and public sector. Currently at 3Pillar Global, building an AI clinical documentation engine for a US healthcare EHR platform, with every extracted value bound to evidence and strict PHI guardrails. Previously architected investment reporting and BlackRock Aladdin data integration for TCW Group in Los Angeles, where I defined the reference architecture for AI/LLM integration and delivered the firm's first Retrieval-Augmented Generation (RAG) application.</p>
 
 <h2>Key achievements</h2>
 <ul>
-  <li><b>Spot opportunities to give clients new capabilities:</b> proposed and delivered TCW Group's first production RAG application and the reusable AI/LLM integration framework now adopted as the firm's reference pattern, turning recurring, high-cost support work into a funded, reusable platform capability.</li>
-  <li><b>Identify systemic inefficiencies and productise the fix:</b> replaced duplicated per-report code with a standardised Web API and controller pattern, plus a cross-platform database utility generator, now reused across every reporting module to shorten build cycles.</li>
+  <li><b>Spotted a new client capability:</b> proposed and delivered TCW Group's first production RAG application and the reusable AI/LLM integration framework now adopted as the firm's reference pattern, turning recurring, high-cost support work into a funded, reusable platform capability.</li>
+  <li><b>Productised a recurring fix:</b> replaced duplicated per-report code with a standardised Web API and controller pattern, plus a cross-platform database utility generator, now reused across every reporting module to shorten build cycles.</li>
   <li>Diagnosed manual, error-prone construction workflows and converted them into a four-application delivery programme, <b>cutting manual effort by 60% and processing errors by 25%</b> while halving release-cycle time.</li>
   <li>Pre-empted daily reporting failures by re-architecting fragile pipelines into a dependency-aware orchestration layer (Azure Data Factory, Tidal, Apache Airflow) that guarantees investment reporting inside the pre-market window.</li>
 </ul>
@@ -77,9 +77,9 @@
   <div class="stack"><b>Stack</b> TypeScript, Node.js 22, LangChain JS, LangGraph, LangSmith, Azure OpenAI (gpt-4.1), Azure AI Foundry (Microsoft Decision-1), Azure SQL, stored procedures, Entra ID managed identity, ICD-10-CM, CPT</div>
   <ul>
     <li>Building an AI clinical documentation engine that turns encounter notes and transcripts into structured EHR template fields, streamed field by field to the clinician.</li>
-    <li>Designed a LangChain JS agent with a five-hook middleware spine (guard, model call, tool call, evidence, outcome) so every check runs in code the model cannot skip, and every run fails closed with a reason code instead of an error.</li>
+    <li>Designed a LangChain JS agent that runs every request through a fixed sequence of checks the model cannot bypass (guard, model call, tool call, evidence, outcome); when something is wrong, the run stops safely with a reason instead of guessing.</li>
     <li>Bound every extracted value to a verbatim quote in the note, deriving confidence from the match rather than the model; ICD-10 and CPT suggestions are verified by exact lookups, with an in-memory code index replacing a ~2 s-per-term SQL search.</li>
-    <li>PHI guardrails: prompt-injection scan, size limits, a PHI-mask seam and no clinical values in logs, on BAA-covered Azure OpenAI with strict JSON-schema output at temperature 0; optional Microsoft Decision-1 field triage.</li>
+    <li>Implemented patient-data guardrails: prompt-injection scan, size limits, masking and no clinical values in logs, on BAA-covered Azure OpenAI with strict JSON-schema output at temperature 0; optional Microsoft Decision-1 field triage.</li>
     <li>Data access only through stored procedures with forward-only, schema-scoped migrations; JSON logs to Log Analytics and Datadog; an evaluation gate for extraction quality.</li>
   </ul>
 </div>
@@ -132,7 +132,7 @@
 <ul>
   <li><b>Hiring across accounts:</b> technical interview panels for architects and engineers on multiple client accounts, assessing system design and cloud architecture.</li>
   <li><b>AI-SDLC across projects:</b> at 3Pillar Global, establishing AI-assisted SDLC practices that projects can adopt (where AI tools fit in each stage, usage and review guidelines, quality gates), building on the GitHub Copilot rollout I led at TCW.</li>
-  <li><b>Knowledge sharing:</b> sessions and write-ups on architecture and applied AI for teams across accounts, with some lessons shared publicly on LinkedIn.</li>
+  <li><b>Knowledge sharing:</b> share architecture and applied-AI lessons with teams across accounts, and some publicly on LinkedIn.</li>
 </ul>
 
 <h2>Beyond work – building &amp; learning</h2>

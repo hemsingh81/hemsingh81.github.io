@@ -47,7 +47,7 @@ Split on structure first (headings, paragraphs, email boundaries), then by size.
 
 ```python
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_community.vectorstores import Chroma
+from langchain_chroma import Chroma  # pip install langchain-chroma
 from langchain_openai import OpenAIEmbeddings, ChatOpenAI
 
 splitter = RecursiveCharacterTextSplitter(chunk_size=800, chunk_overlap=120)
@@ -56,7 +56,7 @@ chunks = splitter.split_documents(docs)
 store = Chroma.from_documents(chunks, OpenAIEmbeddings(), persist_directory="./index")
 retriever = store.as_retriever(search_kwargs={"k": 4})
 
-question = "How do we restart the Aladdin ingestion job?"
+question = "How do we restart the nightly ingestion job?"
 context = "\n\n".join(d.page_content for d in retriever.invoke(question))
 
 llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)

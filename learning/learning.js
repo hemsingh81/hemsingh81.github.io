@@ -25,7 +25,7 @@ const TRACKS = [
     title: "Data engineering & orchestration",
     blurb: "Pipelines that land on time, every time.",
     topics: [
-      { title: "Airflow DAG design", note: "Dependency-aware sequencing, retries, sensors and alerting.", status: "done" },
+      { title: "Airflow DAG design", note: "Dependency-aware sequencing, retries, sensors and alerting.", status: "progress" },
       { title: "Snowflake performance", note: "Clustering, warehouses and query profiling.", status: "progress" },
       { title: "ADF vs Airflow vs Tidal", note: "When to use which orchestrator.", status: "planned" },
     ],
@@ -36,7 +36,7 @@ const TRACKS = [
     title: "Architecture patterns",
     blurb: "Designs that scale across teams and modules.",
     topics: [
-      { title: "Microservices on Azure", note: "Decomposition, hosting topology and integration contracts.", status: "done" },
+      { title: "Microservices on Azure", note: "Decomposition, hosting topology and integration contracts.", status: "progress" },
       { title: "Event-driven & serverless", note: "Azure Functions, queues and idempotency.", status: "progress" },
       { title: "AI integration reference architecture", note: "A reusable pattern for bringing LLMs into enterprise apps.", status: "planned" },
     ],
@@ -48,7 +48,7 @@ const TRACKS = [
     blurb: "Keeping the core stack sharp.",
     topics: [
       { title: "What's new in modern .NET", note: "Minimal APIs, performance and AOT.", status: "planned" },
-      { title: "Azure DevOps pipelines", note: "Multi-stage YAML, environments and approvals.", status: "done" },
+      { title: "Azure DevOps pipelines", note: "Multi-stage YAML, environments and approvals.", status: "progress" },
     ],
   },
 ];
@@ -64,7 +64,7 @@ const TRACKS = [
     <div><b>${count("done")}</b>done</div>
     <div><b>${count("progress")}</b>in progress</div>`;
 
-  const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#${id}"/></svg>`;
+  const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=20261130f#${id}"/></svg>`;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   const tracksEl = document.getElementById("tracks");
