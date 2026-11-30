@@ -180,6 +180,30 @@
     map.insertBefore(arcs, map.querySelector(".pins"));
   }
 
+  /* ---------- Signature work tabs ---------- */
+  const tabList = document.querySelector(".case-tabs");
+  if (tabList) {
+    const tabs = [...tabList.querySelectorAll("[role=tab]")];
+    const select = (tab) => {
+      tabs.forEach((t) => {
+        const on = t === tab;
+        t.classList.toggle("on", on);
+        t.setAttribute("aria-selected", on);
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+      });
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener("click", () => select(t));
+      t.addEventListener("keydown", (e) => {
+        const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!d) return;
+        const next = tabs[(i + d + tabs.length) % tabs.length];
+        next.focus(); select(next);
+      });
+    });
+  }
+
   /* ---------- Light / dark theme ---------- */
   const root = document.documentElement;
   document.querySelectorAll(".theme-btn").forEach((btn) => {

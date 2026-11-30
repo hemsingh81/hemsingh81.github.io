@@ -42,7 +42,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
-  <link rel="stylesheet" href="assets/css/style.css?v=20261130b" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261130c" />
 </head>
 <body>
   <canvas id="bg-canvas" aria-hidden="true"></canvas>
@@ -57,7 +57,7 @@
       <button class="nav-toggle" aria-label="Open menu" aria-expanded="false"><i></i><i></i><i></i></button>
       <ul class="nav-links">
         <li><a href="#about">About</a></li>
-        <li><a href="#architecture">Architecture</a></li>
+        <li><a href="#architecture">Work</a></li>
         <li><a href="#experience">Experience</a></li>
         <li><a href="#skills">Skills</a></li>
         <li><a href="#projects">Projects</a></li>
@@ -147,49 +147,296 @@
     <section class="section reveal" id="architecture">
       <div class="section-head">
         <p class="kicker">03 · Signature work</p>
-        <h2>Investment reporting &amp; <span class="grad">AI platform</span></h2>
-        <p class="sub">A simplified view of the platform I own at TCW Group, from market data ingestion to grounded AI answers.</p>
+        <h2>Platforms I've <span class="grad">architected</span></h2>
+        <p class="sub">Three systems I designed end to end: the problem, the decisions, the outcome and the architecture behind them.</p>
       </div>
-      <div class="arch-wrap">
-        <svg class="arch" viewBox="0 0 1000 440" role="img" aria-label="Architecture: BlackRock Aladdin API feeds FastAPI ETL services, orchestrated by Azure Data Factory, Tidal and Airflow, into SQL Server and Snowflake, served through a Web API to React reports. A RAG assistant indexes support emails and runbooks into Chroma DB.">
-          <defs>
-            <linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
-            <linearGradient id="lg2" x1="0" x2="1"><stop offset="0" stop-color="#f472b6"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
-            <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7dd3fc"/></marker>
-            <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f0abfc"/></marker>
-          </defs>
-          <!-- lane labels -->
-          <text x="20" y="34" class="lane">DATA PIPELINE</text>
-          <text x="20" y="300" class="lane">AI / RAG</text>
 
-          <!-- pipeline flows -->
-          <path class="flow" d="M150 110 H200" marker-end="url(#ar)"/>
-          <path class="flow" d="M340 110 H390" marker-end="url(#ar)"/>
-          <path class="flow" d="M530 110 H580" marker-end="url(#ar)"/>
-          <path class="flow" d="M720 110 H770" marker-end="url(#ar)"/>
-          <path class="flow" d="M460 175 V145" marker-end="url(#ar)"/>
-          <path class="flow" d="M850 145 V175" marker-end="url(#ar)"/>
+      <!-- Shared gradients/markers for all diagrams (kept visible so hidden tabs can still reference them) -->
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
+          <linearGradient id="lg2" x1="0" x2="1"><stop offset="0" stop-color="#f472b6"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
+          <linearGradient id="lg3" x1="0" x2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+          <linearGradient id="tl" x1="0" x2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset=".7" stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7dd3fc"/></marker>
+          <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f0abfc"/></marker>
+          <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6ee7b7"/></marker>
+          <marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#94a3b8"/></marker>
+        </defs>
+      </svg>
 
-          <g class="node"><rect x="20" y="70" width="130" height="80" rx="14"/><text x="85" y="104">BlackRock</text><text x="85" y="124" class="s">Aladdin API</text></g>
-          <g class="node"><rect x="205" y="70" width="135" height="80" rx="14"/><text x="272" y="104">FastAPI ETL</text><text x="272" y="124" class="s">validate · retry</text></g>
-          <g class="node hi"><rect x="395" y="70" width="135" height="80" rx="14"/><text x="462" y="104">SQL Server</text><text x="462" y="124" class="s">Azure SQL</text></g>
-          <g class="node hi"><rect x="585" y="70" width="135" height="80" rx="14"/><text x="652" y="104">Snowflake</text><text x="652" y="124" class="s">analytics tier</text></g>
-          <g class="node"><rect x="775" y="70" width="150" height="80" rx="14"/><text x="850" y="104">ASP.NET Web API</text><text x="850" y="124" class="s">shared controllers</text></g>
-
-          <g class="node orch"><rect x="300" y="180" width="320" height="56" rx="14"/><text x="460" y="214">ADF · Tidal · Apache Airflow orchestration</text></g>
-          <g class="node"><rect x="775" y="180" width="150" height="56" rx="14"/><text x="850" y="214">React reports</text></g>
-
-          <!-- RAG lane -->
-          <path class="flow ai" d="M200 360 H250" marker-end="url(#ar2)"/>
-          <path class="flow ai" d="M400 360 H450" marker-end="url(#ar2)"/>
-          <path class="flow ai" d="M600 360 H650" marker-end="url(#ar2)"/>
-
-          <g class="node ai"><rect x="20" y="320" width="180" height="80" rx="14"/><text x="110" y="354">Support emails</text><text x="110" y="374" class="s">runbooks · threads</text></g>
-          <g class="node ai"><rect x="255" y="320" width="145" height="80" rx="14"/><text x="327" y="354">Embeddings</text><text x="327" y="374" class="s">LangChain</text></g>
-          <g class="node ai"><rect x="455" y="320" width="145" height="80" rx="14"/><text x="527" y="354">Chroma DB</text><text x="527" y="374" class="s">vector search</text></g>
-          <g class="node ai"><rect x="655" y="320" width="270" height="80" rx="14"/><text x="790" y="354">Grounded answers</text><text x="790" y="374" class="s">LangGraph · LangSmith evals</text></g>
-        </svg>
+      <div class="case-tabs" role="tablist" aria-label="Signature work">
+        <button role="tab" id="tab-data" aria-controls="case-data" aria-selected="true" class="on">
+          <span class="ct-k">TCW Group · 2025 → now</span><span class="ct-t">Investment reporting data platform</span>
+        </button>
+        <button role="tab" id="tab-ai" aria-controls="case-ai" aria-selected="false" tabindex="-1">
+          <span class="ct-k">TCW Group · 2025 → now</span><span class="ct-t">AI / RAG support platform</span>
+        </button>
+        <button role="tab" id="tab-tco" aria-controls="case-tco" aria-selected="false" tabindex="-1">
+          <span class="ct-k">TengizChevroil · 2022 → 2025</span><span class="ct-t">Construction completion platform</span>
+        </button>
       </div>
+
+      <!-- ===== CASE 1: TCW DATA PLATFORM ===== -->
+      <article class="case" id="case-data" role="tabpanel" aria-labelledby="tab-data">
+        <div class="case-grid">
+          <div class="case-block">
+            <h3>The challenge</h3>
+            <p>TCW's Emerging Markets and Equity teams rely on daily investment reports built from BlackRock Aladdin data, and the reports have to be ready <b>before the market opens</b>. Fragile pipelines put that deadline at risk, and bespoke code for every report made each new one slow to build.</p>
+            <div class="case-meta">
+              <span><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#pin"/></svg> Los Angeles, USA</span>
+              <span>Solution Architect · Publicis Sapient</span>
+            </div>
+          </div>
+          <div class="case-block">
+            <h3>What I designed</h3>
+            <ul>
+              <li><b>FastAPI ETL services</b> that pull portfolio, position and transaction data from the Aladdin API, with validation, retry logic and reconciliation checks.</li>
+              <li>A <b>dependency-aware orchestration layer</b> across Azure Data Factory, Tidal and Apache Airflow, with structured logging and automatic failure alerts.</li>
+              <li>A data tier in <b>SQL Server, Azure SQL and Snowflake</b>, plus a utility generator that gives one repeatable path from schema change to release on both platforms.</li>
+              <li>A <b>shared Web API and controller pattern</b> reused by every reporting module, with React report screens on top.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="outcomes">
+          <div><strong>Pre-market</strong><span>Reports land inside the window, every day</span></div>
+          <div><strong>1 pattern</strong><span>Every reporting module, no per-report code</span></div>
+          <div><strong>1 path</strong><span>Schema change to release on SQL &amp; Snowflake</span></div>
+        </div>
+
+        <div class="arch-wrap">
+          <svg class="arch" viewBox="0 0 1100 600" role="img" aria-label="Investment reporting data platform. Daily cycle: extract from Aladdin, validate and reconcile, load SQL and Snowflake, publish reports before market open. BlackRock Aladdin API feeds FastAPI ETL services with validation, retry and reconciliation. They load SQL Server/Azure SQL and Snowflake, maintained by a DB utility generator. An ASP.NET Web API with a shared controller pattern serves React report screens to reporting users. Azure Data Factory, Tidal and Apache Airflow orchestrate the ingestion and data tier, with logging, failure alerts and production governance.">
+            <!-- daily cycle timeline -->
+            <text x="20" y="56" class="lane">DAILY CYCLE</text>
+            <rect x="150" y="50" width="930" height="4" rx="2" fill="url(#tl)"/>
+            <g class="tick"><circle cx="190" cy="52" r="6"/><text x="190" y="36">Extract from Aladdin</text></g>
+            <g class="tick"><circle cx="410" cy="52" r="6"/><text x="410" y="36">Validate &amp; reconcile</text></g>
+            <g class="tick"><circle cx="630" cy="52" r="6"/><text x="630" y="36">Load SQL · Snowflake</text></g>
+            <g class="tick"><circle cx="850" cy="52" r="6"/><text x="850" y="36">Publish reports</text></g>
+            <g class="tick end"><circle cx="1062" cy="52" r="7"/><text x="1062" y="36" text-anchor="end">Market open</text></g>
+
+            <!-- zones -->
+            <g class="zone"><rect x="20" y="110" width="160" height="290" rx="16"/><text x="34" y="132">SOURCE</text></g>
+            <g class="zone"><rect x="205" y="110" width="200" height="290" rx="16"/><text x="219" y="132">INGESTION</text></g>
+            <g class="zone"><rect x="430" y="110" width="240" height="290" rx="16"/><text x="444" y="132">DATA TIER</text></g>
+            <g class="zone"><rect x="695" y="110" width="185" height="290" rx="16"/><text x="709" y="132">SERVICE</text></g>
+            <g class="zone"><rect x="905" y="110" width="175" height="290" rx="16"/><text x="919" y="132">EXPERIENCE</text></g>
+            <g class="zone ops"><rect x="20" y="430" width="1060" height="150" rx="16"/><text x="34" y="452">ORCHESTRATION &amp; OPERATIONS</text></g>
+
+            <!-- flows -->
+            <path class="flow" d="M165 240 C190 240 195 175 218 175" marker-end="url(#ar)"/>
+            <path class="flow" d="M390 170 H443" marker-end="url(#ar)"/>
+            <path class="flow" d="M390 185 C415 185 420 250 443 250" marker-end="url(#ar)"/>
+            <path class="flow" d="M655 170 C682 170 684 198 708 198" marker-end="url(#ar)"/>
+            <path class="flow" d="M655 250 C682 250 684 222 708 222" marker-end="url(#ar)"/>
+            <path class="flow" d="M865 210 H918" marker-end="url(#ar)"/>
+            <path class="flow" d="M992 250 V278" marker-end="url(#ar)"/>
+            <path class="flow dim" d="M550 305 V284" marker-end="url(#ar4)"/>
+            <path class="flow ctl" d="M305 428 V404" marker-end="url(#ar3)"/>
+            <path class="flow ctl" d="M550 428 V404" marker-end="url(#ar3)"/>
+
+            <!-- nodes -->
+            <g class="node src"><rect x="35" y="200" width="130" height="80" rx="12"/><text x="100" y="232">BlackRock</text><text x="100" y="250">Aladdin API</text><text x="100" y="268" class="s">portfolios · positions</text></g>
+            <g class="node"><rect x="220" y="145" width="170" height="60" rx="12"/><text x="305" y="172">FastAPI ETL</text><text x="305" y="191" class="s">Python services</text></g>
+            <g class="chip"><rect x="220" y="220" width="170" height="32" rx="8"/><text x="305" y="241">✓ Validation</text></g>
+            <g class="chip"><rect x="220" y="260" width="170" height="32" rx="8"/><text x="305" y="281">↻ Retry &amp; backoff</text></g>
+            <g class="chip"><rect x="220" y="300" width="170" height="32" rx="8"/><text x="305" y="321">⇄ Reconciliation</text></g>
+            <g class="node hi"><rect x="445" y="145" width="210" height="55" rx="12"/><text x="550" y="169">SQL Server · Azure SQL</text><text x="550" y="187" class="s">reporting store · tuned T-SQL</text></g>
+            <g class="node hi"><rect x="445" y="225" width="210" height="55" rx="12"/><text x="550" y="249">Snowflake</text><text x="550" y="267" class="s">analytics &amp; history</text></g>
+            <g class="node"><rect x="445" y="308" width="210" height="62" rx="12"/><text x="550" y="333">DB utility generator</text><text x="550" y="352" class="s">scripts · data access · both DBs</text></g>
+            <g class="node"><rect x="710" y="170" width="155" height="80" rx="12"/><text x="787" y="202">ASP.NET Web API</text><text x="787" y="221" class="s">C# · REST</text><text x="787" y="237" class="s">shared controllers</text></g>
+            <g class="chip"><rect x="710" y="270" width="155" height="48" rx="8"/><text x="787" y="290">one pattern,</text><text x="787" y="307">every module</text></g>
+            <g class="node"><rect x="920" y="170" width="145" height="80" rx="12"/><text x="992" y="202">React reports</text><text x="992" y="221" class="s">Emerging Markets</text><text x="992" y="237" class="s">&amp; Equity</text></g>
+            <g class="node user"><rect x="920" y="280" width="145" height="48" rx="24"/><text x="992" y="309">Reporting users</text></g>
+
+            <g class="node orch"><rect x="35" y="470" width="175" height="60" rx="12"/><text x="122" y="496">Azure Data Factory</text><text x="122" y="515" class="s">pipelines</text></g>
+            <g class="node orch"><rect x="225" y="470" width="175" height="60" rx="12"/><text x="312" y="496">Tidal Automation</text><text x="312" y="515" class="s">enterprise scheduling</text></g>
+            <g class="node orch"><rect x="415" y="470" width="175" height="60" rx="12"/><text x="502" y="496">Apache Airflow</text><text x="502" y="515" class="s">DAGs · dependencies</text></g>
+            <g class="node orch"><rect x="605" y="470" width="200" height="60" rx="12"/><text x="705" y="496">Logging &amp; alerts</text><text x="705" y="515" class="s">structured logs · auto-alert</text></g>
+            <g class="node orch"><rect x="820" y="470" width="245" height="60" rx="12"/><text x="942" y="496">Production governance</text><text x="942" y="515" class="s">triage · RCA · tuning · SLAs</text></g>
+            <text x="550" y="560" class="note-t">Dependency-aware sequencing: each step starts only when its inputs are validated</text>
+          </svg>
+        </div>
+        <div class="chips case-stack"><span>ASP.NET</span><span>C#</span><span>Web API</span><span>React</span><span>Python</span><span>FastAPI</span><span>Aladdin API</span><span>Azure Data Factory</span><span>Tidal</span><span>Apache Airflow</span><span>SQL Server</span><span>Azure SQL</span><span>Snowflake</span></div>
+      </article>
+
+      <!-- ===== CASE 2: TCW AI / RAG ===== -->
+      <article class="case" id="case-ai" role="tabpanel" aria-labelledby="tab-ai" hidden>
+        <div class="case-grid">
+          <div class="case-block">
+            <h3>The challenge</h3>
+            <p>The support team kept answering the same recurring issues. The answers already existed, but they were scattered across <b>support emails, Confluence runbooks and old response threads</b>, so every repeat question took expensive time to research again. The firm also had no standard way to bring LLMs into its applications.</p>
+            <div class="case-meta">
+              <span><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#pin"/></svg> Los Angeles, USA</span>
+              <span>First production RAG app at the firm</span>
+            </div>
+          </div>
+          <div class="case-block">
+            <h3>What I designed</h3>
+            <ul>
+              <li>A <b>reference architecture</b> for connecting the firm's applications to LLMs, built on four pillars: retrieval, grounding, orchestration and evaluation.</li>
+              <li>The first implementation: a <b>RAG support assistant</b> on LangChain and LangGraph that indexes emails, runbooks and past threads into Chroma DB.</li>
+              <li><b>Grounded answers that cite their sources</b>, with LangSmith tracing and evaluation to catch regressions before users see them.</li>
+              <li>Team-wide <b>AI-assisted development</b>: GitHub Copilot adoption with usage and code-review guidelines.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="outcomes">
+          <div><strong>1st</strong><span>Production RAG application at TCW</span></div>
+          <div><strong>Reference</strong><span>Framework adopted as the firm's AI pattern</span></div>
+          <div><strong>Faster</strong><span>Grounded answers to recurring support issues</span></div>
+        </div>
+
+        <div class="arch-wrap">
+          <svg class="arch" viewBox="0 0 1100 600" role="img" aria-label="AI/RAG support platform. A reference architecture with four pillars: retrieval, grounding, orchestration, evaluation. Support emails, Confluence runbooks and past response threads are cleaned, chunked and embedded into Chroma DB. At runtime a support engineer asks a question; a LangGraph workflow retrieves the top chunks from Chroma, grounds and filters them, generates an answer with the LLM, and returns the answer with sources. LangSmith traces every run and runs evaluation datasets and regression checks. Other firm applications onboard through the same framework.">
+            <!-- reference architecture pillars -->
+            <text x="20" y="48" class="lane">REFERENCE ARCHITECTURE</text>
+            <g class="pillar"><rect x="250" y="26" width="190" height="36" rx="18"/><text x="345" y="49">① Retrieval</text></g>
+            <g class="pillar"><rect x="455" y="26" width="190" height="36" rx="18"/><text x="550" y="49">② Grounding</text></g>
+            <g class="pillar"><rect x="660" y="26" width="190" height="36" rx="18"/><text x="755" y="49">③ Orchestration</text></g>
+            <g class="pillar"><rect x="865" y="26" width="215" height="36" rx="18"/><text x="972" y="49">④ Evaluation</text></g>
+
+            <!-- zones -->
+            <g class="zone ai"><rect x="20" y="95" width="200" height="215" rx="16"/><text x="34" y="117">KNOWLEDGE SOURCES</text></g>
+            <g class="zone ai"><rect x="245" y="95" width="320" height="215" rx="16"/><text x="259" y="117">INDEXING PIPELINE</text></g>
+            <g class="zone ai"><rect x="590" y="95" width="180" height="215" rx="16"/><text x="604" y="117">VECTOR STORE</text></g>
+            <g class="zone"><rect x="795" y="95" width="285" height="215" rx="16"/><text x="809" y="117">REUSE</text></g>
+            <g class="zone ai"><rect x="20" y="335" width="200" height="150" rx="16"/><text x="34" y="357">SUPPORT TEAM</text></g>
+            <g class="zone ai"><rect x="245" y="335" width="835" height="150" rx="16"/><text x="480" y="357">RUNTIME · LANGGRAPH WORKFLOW</text></g>
+            <g class="zone ops"><rect x="20" y="510" width="1060" height="70" rx="16"/></g>
+
+            <!-- flows -->
+            <path class="flow ai" d="M205 160 C232 160 236 205 262 205" marker-end="url(#ar2)"/>
+            <path class="flow ai" d="M205 210 H262" marker-end="url(#ar2)"/>
+            <path class="flow ai" d="M205 260 C232 260 236 215 262 215" marker-end="url(#ar2)"/>
+            <path class="flow ai" d="M362 210 H378" marker-end="url(#ar2)"/>
+            <path class="flow ai" d="M458 210 H474" marker-end="url(#ar2)"/>
+            <path class="flow ai" d="M554 210 H608" marker-end="url(#ar2)"/>
+            <path class="flow ai" d="M680 262 V322 H452 V392" marker-end="url(#ar2)"/>
+            <path class="flow ai" d="M205 420 H262" marker-end="url(#ar2)"/>
+            <path class="flow ai" d="M376 420 H392" marker-end="url(#ar2)"/>
+            <path class="flow ai" d="M512 420 H528" marker-end="url(#ar2)"/>
+            <path class="flow ai" d="M648 420 H664" marker-end="url(#ar2)"/>
+            <path class="flow ai" d="M784 420 H800" marker-end="url(#ar2)"/>
+            <path class="flow ai" d="M940 448 V470 H120 V448" marker-end="url(#ar2)"/>
+            <path class="flow ctl" d="M550 508 V487" marker-end="url(#ar3)"/>
+            <path class="flow dim" d="M1065 400 C1085 400 1085 280 1065 250" marker-end="url(#ar4)"/>
+
+            <!-- sources -->
+            <g class="node ai"><rect x="35" y="135" width="170" height="50" rx="12"/><text x="120" y="157">Support emails</text><text x="120" y="174" class="s">questions &amp; replies</text></g>
+            <g class="node ai"><rect x="35" y="190" width="170" height="50" rx="12"/><text x="120" y="212">Confluence runbooks</text><text x="120" y="229" class="s">procedures</text></g>
+            <g class="node ai"><rect x="35" y="245" width="170" height="50" rx="12"/><text x="120" y="267">Past threads</text><text x="120" y="284" class="s">resolved issues</text></g>
+            <!-- indexing -->
+            <g class="node"><rect x="264" y="180" width="98" height="60" rx="12"/><text x="313" y="206">Load &amp;</text><text x="313" y="224">clean</text></g>
+            <g class="node"><rect x="380" y="180" width="78" height="60" rx="12"/><text x="419" y="206">Chunk</text><text x="419" y="224" class="s">+ overlap</text></g>
+            <g class="node"><rect x="476" y="180" width="78" height="60" rx="12"/><text x="515" y="206">Embed</text><text x="515" y="224" class="s">vectors</text></g>
+            <text x="405" y="280" class="note-t">LangChain loaders &amp; splitters</text>
+            <!-- vector store -->
+            <g class="node hi db"><path d="M610 150 a70 14 0 0 0 140 0 v95 a70 14 0 0 1 -140 0z"/><ellipse cx="680" cy="150" rx="70" ry="14"/><text x="680" y="205">Chroma DB</text><text x="680" y="224" class="s">semantic search</text></g>
+            <!-- reuse -->
+            <g class="node"><rect x="810" y="135" width="255" height="60" rx="12"/><text x="937" y="161">AI integration framework</text><text x="937" y="180" class="s">reusable retrieval · grounding · evals</text></g>
+            <g class="chip"><rect x="810" y="210" width="255" height="40" rx="8"/><text x="937" y="235">next firm applications onboard here</text></g>
+            <text x="937" y="285" class="note-t">the firm's reference pattern</text>
+            <!-- runtime -->
+            <g class="node user"><rect x="35" y="395" width="170" height="50" rx="25"/><text x="120" y="425">Support engineer</text></g>
+            <g class="node"><rect x="264" y="392" width="112" height="56" rx="12"/><text x="320" y="416">Question</text><text x="320" y="434" class="s">+ embed query</text></g>
+            <g class="node hi"><rect x="394" y="392" width="118" height="56" rx="12"/><text x="453" y="416">Retrieve</text><text x="453" y="434" class="s">top-k chunks</text></g>
+            <g class="node hi"><rect x="530" y="392" width="118" height="56" rx="12"/><text x="589" y="416">Ground</text><text x="589" y="434" class="s">filter · cite</text></g>
+            <g class="node hi"><rect x="666" y="392" width="118" height="56" rx="12"/><text x="725" y="416">Generate</text><text x="725" y="434" class="s">LLM · temp 0</text></g>
+            <g class="node ai"><rect x="802" y="392" width="263" height="56" rx="12"/><text x="933" y="416">Answer + sources</text><text x="933" y="434" class="s">grounded, with citations</text></g>
+            <!-- evaluation band -->
+            <text x="40" y="550" class="lane">LANGSMITH</text>
+            <g class="chip"><rect x="160" y="527" width="250" height="36" rx="8"/><text x="285" y="550">Tracing every run</text></g>
+            <g class="chip"><rect x="425" y="527" width="250" height="36" rx="8"/><text x="550" y="550">Evaluation datasets</text></g>
+            <g class="chip"><rect x="690" y="527" width="250" height="36" rx="8"/><text x="815" y="550">Regression checks</text></g>
+          </svg>
+        </div>
+        <div class="chips case-stack"><span>Python</span><span>LangChain</span><span>LangGraph</span><span>LangSmith</span><span>Chroma DB</span><span>Embeddings</span><span>Semantic search</span><span>Prompt design</span><span>GitHub Copilot</span></div>
+      </article>
+
+      <!-- ===== CASE 3: TENGIZCHEVROIL ===== -->
+      <article class="case" id="case-tco" role="tabpanel" aria-labelledby="tab-tco" hidden>
+        <div class="case-grid">
+          <div class="case-block">
+            <h3>The challenge</h3>
+            <p>Construction completion and commissioning on a major oil &amp; gas project ran on <b>manual, error-prone workflows</b>. Commissioning certificates, contract transfers, exceptions and change notices moved by hand, approvals were hard to track, and leadership had little real-time view of progress across construction phases.</p>
+            <div class="case-meta">
+              <span><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#pin"/></svg> Kazakhstan · on-site</span>
+              <span>System Completion Engineer · Solution Architecture &amp; Database · Novus Bolashak</span>
+            </div>
+          </div>
+          <div class="case-block">
+            <h3>What I designed</h3>
+            <ul>
+              <li>The <b>microservices decomposition and Azure hosting topology</b>: App Services, Functions, Blob Storage and Azure SQL, plus the integration contracts between systems.</li>
+              <li><b>Four cloud applications</b> on ASP.NET Core and Azure Functions: commissioning certificates, contract transfer, exception handling and change notice.</li>
+              <li><b>RESTful API contracts</b> for real-time exchange with construction systems, and Angular/jQuery front ends that made complex approvals usable.</li>
+              <li><b>ETL on Azure Data Factory and Functions</b> with validation, feeding <b>Power BI dashboards</b> for Workdown, Mechanical Completion, RFO and Commissioning.</li>
+              <li><b>Azure DevOps CI/CD</b> and release strategy; Blob Storage and SharePoint Online for secure documents.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="outcomes">
+          <div><strong>60%</strong><span>Less manual effort across completion workflows</span></div>
+          <div><strong>25%</strong><span>Fewer processing errors through validated ETL</span></div>
+          <div><strong>2×</strong><span>Faster release cycle with Azure DevOps CI/CD</span></div>
+        </div>
+
+        <div class="arch-wrap">
+          <svg class="arch" viewBox="0 0 1100 600" role="img" aria-label="Construction completion platform on Azure. Completion engineers and approvers use Angular and jQuery approval interfaces. These call four ASP.NET Core and Azure Functions applications on Azure App Services: commissioning certificates, contract transfer, exception handling and change notice, exposed through RESTful API contracts. Documents go to Blob Storage and SharePoint Online; data to Azure SQL. Construction systems exchange data in real time over the APIs and feed Azure Data Factory and Functions ETL with validation into Azure SQL. Power BI dashboards for Workdown, Mechanical Completion, RFO and Commissioning serve leadership. Azure DevOps CI/CD releases to App Services and Functions.">
+            <!-- zones -->
+            <g class="zone"><rect x="20" y="40" width="165" height="370" rx="16"/><text x="34" y="62">USERS</text></g>
+            <g class="zone"><rect x="200" y="40" width="155" height="370" rx="16"/><text x="214" y="62">FRONT ENDS</text></g>
+            <g class="zone hi"><rect x="370" y="40" width="350" height="370" rx="16"/><text x="384" y="62">AZURE APP SERVICES · FUNCTIONS</text></g>
+            <g class="zone"><rect x="745" y="40" width="170" height="370" rx="16"/><text x="759" y="62">DATA &amp; DOCUMENTS</text></g>
+            <g class="zone"><rect x="940" y="40" width="140" height="370" rx="16"/><text x="954" y="62">REPORTING</text></g>
+            <g class="zone ops"><rect x="20" y="435" width="350" height="145" rx="16"/><text x="34" y="457">DELIVERY</text></g>
+            <g class="zone ops"><rect x="385" y="435" width="695" height="145" rx="16"/><text x="399" y="457">INTEGRATION &amp; ETL</text></g>
+
+            <!-- flows -->
+            <path class="flow" d="M170 128 H213" marker-end="url(#ar)"/>
+            <path class="flow" d="M170 218 H213" marker-end="url(#ar)"/>
+            <path class="flow" d="M340 175 H383" marker-end="url(#ar)"/>
+            <path class="flow" d="M705 110 H758" marker-end="url(#ar)"/>
+            <path class="flow" d="M705 195 H758" marker-end="url(#ar)"/>
+            <path class="flow" d="M705 318 H758" marker-end="url(#ar)"/>
+            <path class="flow" d="M900 318 H953" marker-end="url(#ar)"/>
+            <path class="flow" d="M1010 278 V232" marker-end="url(#ar)"/>
+            <path class="flow ctl" d="M545 488 V362" marker-start="url(#ar3)" marker-end="url(#ar3)"/>
+            <path class="flow ctl" d="M625 512 H668" marker-end="url(#ar3)"/>
+            <path class="flow ctl" d="M818 512 H850 V352" marker-end="url(#ar3)"/>
+            <path class="flow dim" d="M185 500 H362 V250 H382" marker-end="url(#ar4)"/>
+            <text x="560" y="425" class="note-t" text-anchor="start">real-time REST</text>
+
+            <!-- users -->
+            <g class="node user"><rect x="35" y="100" width="135" height="56" rx="28"/><text x="102" y="125">Completion</text><text x="102" y="142">engineers</text></g>
+            <g class="node user"><rect x="35" y="190" width="135" height="56" rx="28"/><text x="102" y="223">Approvers</text></g>
+            <!-- front end -->
+            <g class="node"><rect x="215" y="100" width="125" height="150" rx="12"/><text x="277" y="150">Angular</text><text x="277" y="170">&amp; jQuery</text><text x="277" y="196" class="s">approval</text><text x="277" y="212" class="s">workflow UIs</text></g>
+            <!-- apps -->
+            <g class="node hi"><rect x="385" y="80" width="155" height="62" rx="12"/><text x="462" y="106">Commissioning</text><text x="462" y="125" class="s">certificates</text></g>
+            <g class="node hi"><rect x="550" y="80" width="155" height="62" rx="12"/><text x="627" y="106">Contract</text><text x="627" y="125" class="s">transfer</text></g>
+            <g class="node hi"><rect x="385" y="165" width="155" height="62" rx="12"/><text x="462" y="191">Exception</text><text x="462" y="210" class="s">handling</text></g>
+            <g class="node hi"><rect x="550" y="165" width="155" height="62" rx="12"/><text x="627" y="191">Change</text><text x="627" y="210" class="s">notice</text></g>
+            <text x="545" y="252" class="note-t">ASP.NET Core · C# · Azure Functions</text>
+            <g class="node orch"><rect x="385" y="290" width="320" height="70" rx="12"/><text x="545" y="318">RESTful API contracts</text><text x="545" y="338" class="s">microservices · integration contracts</text></g>
+            <!-- data -->
+            <g class="node"><rect x="760" y="85" width="140" height="50" rx="12"/><text x="830" y="107">Blob Storage</text><text x="830" y="124" class="s">documents</text></g>
+            <g class="node"><rect x="760" y="170" width="140" height="50" rx="12"/><text x="830" y="192">SharePoint</text><text x="830" y="209" class="s">Online</text></g>
+            <g class="node hi db"><path d="M760 290 a70 12 0 0 0 140 0 v52 a70 12 0 0 1 -140 0z"/><ellipse cx="830" cy="290" rx="70" ry="12"/><text x="830" y="323">Azure SQL</text><text x="830" y="340" class="s">tuned schemas</text></g>
+            <!-- reporting -->
+            <g class="node user"><rect x="955" y="176" width="110" height="54" rx="27"/><text x="1010" y="208">Leadership</text></g>
+            <g class="node ai"><rect x="946" y="280" width="128" height="110" rx="12"/><text x="1010" y="304">Power BI</text><text x="1010" y="324" class="s">Workdown</text><text x="1010" y="340" class="s">Mech. Completion</text><text x="1010" y="356" class="s">RFO</text><text x="1010" y="372" class="s">Commissioning</text></g>
+            <!-- delivery -->
+            <g class="node orch"><rect x="35" y="485" width="150" height="56" rx="12"/><text x="110" y="509">Azure DevOps</text><text x="110" y="527" class="s">CI/CD · releases</text></g>
+            <text x="195" y="565" class="note-t" text-anchor="start">release cycle halved</text>
+            <!-- integration -->
+            <g class="node src"><rect x="465" y="488" width="160" height="56" rx="12"/><text x="545" y="512">Construction</text><text x="545" y="530" class="s">systems</text></g>
+            <g class="node orch"><rect x="670" y="488" width="148" height="56" rx="12"/><text x="744" y="512">ADF + Functions</text><text x="744" y="530" class="s">ETL · validation</text></g>
+          </svg>
+        </div>
+        <div class="chips case-stack"><span>ASP.NET Core</span><span>C#</span><span>Azure App Services</span><span>Azure Functions</span><span>Azure Data Factory</span><span>Blob Storage</span><span>SQL Server</span><span>Angular</span><span>jQuery</span><span>SharePoint Online</span><span>Python</span><span>Power BI</span><span>Azure DevOps</span></div>
+      </article>
     </section>
 
     <!-- EXPERIENCE -->
@@ -376,6 +623,6 @@
     <p>© <span id="year"></span> Hem Singh · Solution Architect · Built by hand with HTML, CSS &amp; JS, hosted on GitHub Pages</p>
   </footer>
 
-  <script src="assets/js/main.js?v=20261130b"></script>
+  <script src="assets/js/main.js?v=20261130c"></script>
 </body>
 </html>
