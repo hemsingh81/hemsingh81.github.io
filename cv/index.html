@@ -74,13 +74,13 @@
 <div class="job">
   <div class="job-head">Solution Architect – 3Pillar Global <span>Aug 2026 – Present</span></div>
   <div class="meta">Healthcare • AI clinical documentation for a US EHR platform</div>
-  <div class="stack"><b>Stack</b> TypeScript, Node.js 22, LangChain JS, LangGraph, LangSmith, Azure OpenAI (gpt-4.1), Azure AI Foundry (Microsoft Decision-1), Azure SQL, stored procedures, Entra ID managed identity, ICD-10-CM, CPT</div>
+  <div class="stack"><b>Stack</b> TypeScript, Node.js, LangChain JS, LangGraph, LangSmith, Azure OpenAI, Azure AI Foundry, Azure SQL, Entra ID, ICD-10-CM, CPT</div>
   <ul>
     <li>Building an AI clinical documentation engine that turns encounter notes and transcripts into structured EHR template fields, streamed field by field to the clinician.</li>
     <li>Designed a LangChain JS agent that runs every request through a fixed sequence of checks the model cannot bypass (guard, model call, tool call, evidence, outcome); when something is wrong, the run stops safely with a reason instead of guessing.</li>
-    <li>Bound every extracted value to a verbatim quote in the note, deriving confidence from the match rather than the model; ICD-10 and CPT suggestions are verified by exact lookups, with an in-memory code index replacing a ~2 s-per-term SQL search.</li>
-    <li>Implemented patient-data guardrails: prompt-injection scan, size limits, masking and no clinical values in logs, on BAA-covered Azure OpenAI with strict JSON-schema output at temperature 0; optional Microsoft Decision-1 field triage.</li>
-    <li>Data access only through stored procedures with forward-only, schema-scoped migrations; JSON logs to Log Analytics and Datadog; an evaluation gate for extraction quality.</li>
+    <li>Bound every extracted value to a verbatim quote in the note, deriving confidence from the match rather than the model; ICD-10 and CPT suggestions are verified against the code set before they are shown.</li>
+    <li>Implemented patient-data guardrails: prompt-injection scan, size limits, masking and no clinical values in logs, on Azure OpenAI with output forced into the template's structure; an optional AI field-triage step narrows what is extracted.</li>
+    <li>Governed data access, versioned schema changes, structured logging with no patient data, and an evaluation gate for extraction quality.</li>
   </ul>
 </div>
 <div class="job">

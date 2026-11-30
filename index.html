@@ -189,7 +189,7 @@
             <p>Clinicians on a US healthcare EHR platform spend hours turning encounter notes and transcripts into structured note templates. An AI engine can fill those fields, but in healthcare it has to be <b>trustworthy by construction</b>: every value traceable to the note, suggested codes verified, PHI protected, and no silent failures.</p>
             <div class="case-meta">
               <span>3Pillar Global · Aug 2026 → now</span>
-              <span>Healthcare · EHR · PHI under BAA</span>
+              <span>Healthcare · EHR · patient-data safe</span>
             </div>
           </div>
           <div class="case-block">
@@ -199,21 +199,21 @@
               <li>A LangChain JS agent in TypeScript that runs every request through <b>a fixed sequence of checks the model can't bypass</b>: guard, model call, tool call, evidence and outcome.</li>
               <li><b>Evidence binding</b>: each value is tied to a verbatim quote from the note, and its confidence comes from that match, not from the model. ICD-10 and CPT suggestions are checked by exact database lookups.</li>
               <li><b>Guardrails</b>: prompt-injection scan, size limits, patient-data masking, no clinical values in logs, and runs that <b>stop safely with a reason</b> instead of guessing.</li>
-              <li>Azure OpenAI with output <b>forced into the template's exact structure</b>, an optional Microsoft Decision-1 field-triage step, and Azure SQL accessed only through stored procedures.</li>
+              <li>Azure OpenAI with output <b>forced into the template's exact structure</b>, an optional AI step that narrows which fields to extract, and governed access to the clinical database.</li>
             </ul>
           </div>
         </div>
         <div class="outcomes">
           <div><strong>Every value</strong><span>Bound to a quote in the source note</span></div>
           <div><strong>Stops safely</strong><span>Each run ends Completed, Blocked or Failed, always with a reason</span></div>
-          <div><strong>~2 s → instant</strong><span>Code search moved from per-term SQL to an in-memory index</span></div>
+          <div><strong>Verified codes</strong><span>ICD-10 and CPT suggestions checked against the code set before they're shown</span></div>
         </div>
 
         <div class="arch-wrap">
-          <svg class="arch" viewBox="0 0 1100 644" role="img" aria-label="AI clinical documentation engine. The EHR platform's .NET API starts a run and calls the engine. A LangChain JS agent runs a five-hook middleware spine: the guard loads the note, scans for prompt injection, checks size, masks PHI and builds the template schema, optionally after a Microsoft Decision-1 field triage. The model call sends the note to Azure OpenAI with a strict JSON schema. Tool calls cover BMI, dates and ICD/CPT lookup. The evidence hook binds each value to a quote, derives confidence and checks codes. The outcome hook tags the run Completed, Blocked or Failed with a reason code. Fields stream back to the clinician. Data and operations: Azure SQL through stored procedures, an in-memory ICD-10/CPT index, forward-only migrations, an evaluation gate, and JSON logs to Log Analytics and Datadog. Entra ID managed identity secures access.">
+          <svg class="arch" viewBox="0 0 1100 644" role="img" aria-label="AI clinical documentation engine. The EHR platform's API starts a run and calls the engine. A LangChain JS agent runs every request through a fixed sequence of checks: the guard loads the note, scans for prompt injection, checks size, masks patient data and builds the template structure, optionally after an AI field-triage step. The model call sends the note to Azure OpenAI with structured output. Tool calls cover BMI, dates and ICD/CPT lookup. The evidence step binds each value to a quote, derives confidence and verifies codes. The outcome step marks the run Completed, Blocked or Failed with a reason. Fields stream back to the clinician. Data and operations: governed access to Azure SQL, a code index with exact verification, versioned schema changes, an evaluation gate, and structured logs with no patient data. Entra ID secures access.">
             <!-- zones -->
             <g class="zone"><rect x="20" y="40" width="175" height="404" rx="16"/><text x="34" y="62">EHR PLATFORM</text></g>
-            <g class="zone ai"><rect x="215" y="40" width="590" height="404" rx="16"/><text x="229" y="62">AGENT · LANGCHAIN JS · 5-HOOK SPINE</text></g>
+            <g class="zone ai"><rect x="215" y="40" width="590" height="404" rx="16"/><text x="229" y="62">AGENT · LANGCHAIN JS · FIXED CHECK SEQUENCE</text></g>
             <g class="zone hi"><rect x="825" y="40" width="255" height="404" rx="16"/><text x="839" y="62">AZURE</text></g>
             <g class="zone ops"><rect x="20" y="469" width="1060" height="155" rx="16"/><text x="34" y="612">DATA &amp; OPERATIONS</text></g>
 
@@ -230,7 +230,7 @@
             <text x="507" y="72" class="note-t">blocked → skip to outcome</text>
             <path class="flow dim" d="M290 245 V180" marker-end="url(#ar4)"/>
             <path class="flow" d="M435 84 V50 H952 V108" marker-end="url(#ar)"/>
-            <text x="690" y="46" class="note-t">strict JSON schema · temp 0</text>
+            <text x="690" y="46" class="note-t">structured output</text>
             <path class="flow" d="M725 180 V395 H105 V352" marker-end="url(#ar)"/>
             <text x="400" y="390" class="note-t">field-by-field stream</text>
             <path class="flow ctl" d="M300 422 V478" marker-end="url(#ar3)"/>
@@ -249,26 +249,25 @@
             <g class="node hi"><rect x="520" y="86" width="120" height="94" rx="12"/><text x="580" y="110">④ Evidence</text><text x="580" y="130" class="s">quote binding</text><text x="580" y="145" class="s">HIGH · MED · LOW</text><text x="580" y="160" class="s">code check</text></g>
             <g class="node ai"><rect x="665" y="86" width="120" height="94" rx="12"/><text x="725" y="110">⑤ Outcome</text><text x="725" y="130" class="s">COMPLETED</text><text x="725" y="145" class="s">BLOCKED · FAILED</text><text x="725" y="160" class="s">+ reason code</text></g>
             <g class="node"><rect x="375" y="245" width="120" height="70" rx="12"/><text x="435" y="270">③ Tool call</text><text x="435" y="289" class="s">BMI · dates</text><text x="435" y="304" class="s">ICD / CPT lookup</text></g>
-            <g class="node orch"><rect x="230" y="245" width="120" height="70" rx="12"/><text x="290" y="270">Field triage</text><text x="290" y="289" class="s">Decision-1</text><text x="290" y="304" class="s">multi mode</text></g>
+            <g class="node orch"><rect x="230" y="245" width="120" height="70" rx="12"/><text x="290" y="270">Field triage</text><text x="290" y="289" class="s">optional</text><text x="290" y="304" class="s">AI pre-filter</text></g>
             <g class="chip"><rect x="520" y="245" width="265" height="70" rx="8"/><text x="652" y="272">Checks run in code, not tools:</text><text x="652" y="294">the model can't skip them</text></g>
             <text x="510" y="350" class="note-t">stops safely: every failure becomes a reason code, never a crash</text>
 
             <!-- Azure -->
-            <g class="node hi"><rect x="840" y="110" width="225" height="62" rx="12"/><text x="952" y="136">Azure OpenAI</text><text x="952" y="155" class="s">gpt-4.1 · structured output</text></g>
-            <g class="node"><rect x="840" y="190" width="225" height="62" rx="12"/><text x="952" y="216">Azure AI Foundry</text><text x="952" y="235" class="s">Microsoft Decision-1</text></g>
+            <g class="node hi"><rect x="840" y="110" width="225" height="62" rx="12"/><text x="952" y="136">Azure OpenAI</text><text x="952" y="155" class="s">LLM · structured output</text></g>
+            <g class="node"><rect x="840" y="190" width="225" height="62" rx="12"/><text x="952" y="216">Azure AI Foundry</text><text x="952" y="235" class="s">field-triage model</text></g>
             <g class="node"><rect x="840" y="270" width="225" height="62" rx="12"/><text x="952" y="296">Entra ID</text><text x="952" y="315" class="s">managed identity tokens</text></g>
-            <text x="952" y="370" class="note-t">BAA-covered deployments</text>
 
             <!-- data & ops -->
-            <g class="node db hi"><path d="M40 488 a80 11 0 0 0 160 0 v62 a80 11 0 0 1 -160 0z"/><ellipse cx="120" cy="488" rx="80" ry="11"/><text x="120" y="524">Azure SQL</text><text x="120" y="542" class="s">stored procedures only</text></g>
-            <g class="node"><rect x="220" y="478" width="185" height="80" rx="12"/><text x="312" y="508">ICD-10 / CPT index</text><text x="312" y="527" class="s">in memory · 6 h refresh</text><text x="312" y="542" class="s">exact SQL verdicts</text></g>
-            <g class="node orch"><rect x="425" y="478" width="200" height="80" rx="12"/><text x="525" y="508">Migrations</text><text x="525" y="527" class="s">forward-only</text><text x="525" y="542" class="s">AI schema scoped</text></g>
+            <g class="node db hi"><path d="M40 488 a80 11 0 0 0 160 0 v62 a80 11 0 0 1 -160 0z"/><ellipse cx="120" cy="488" rx="80" ry="11"/><text x="120" y="524">Azure SQL</text><text x="120" y="542" class="s">governed access</text></g>
+            <g class="node"><rect x="220" y="478" width="185" height="80" rx="12"/><text x="312" y="508">ICD-10 / CPT index</text><text x="312" y="527" class="s">fast candidate search</text><text x="312" y="542" class="s">exact verification</text></g>
+            <g class="node orch"><rect x="425" y="478" width="200" height="80" rx="12"/><text x="525" y="508">Schema changes</text><text x="525" y="527" class="s">versioned</text><text x="525" y="542" class="s">reviewed scripts</text></g>
             <g class="node orch"><rect x="645" y="478" width="200" height="80" rx="12"/><text x="745" y="508">Evaluation gate</text><text x="745" y="527" class="s">LangSmith</text><text x="745" y="542" class="s">quality report</text></g>
-            <g class="node orch"><rect x="865" y="478" width="200" height="80" rx="12"/><text x="965" y="508">JSON logs</text><text x="965" y="527" class="s">no PHI · stdout</text><text x="965" y="542" class="s">Log Analytics · Datadog</text></g>
+            <g class="node orch"><rect x="865" y="478" width="200" height="80" rx="12"/><text x="965" y="508">Structured logs</text><text x="965" y="527" class="s">no patient data</text><text x="965" y="542" class="s">central monitoring</text></g>
             </g>
           </svg>
         </div>
-        <div class="chips case-stack"><span>TypeScript</span><span>Node.js 22</span><span>LangChain JS</span><span>LangGraph</span><span>LangSmith</span><span>Azure OpenAI</span><span>Azure AI Foundry</span><span>Azure SQL</span><span>Stored procedures</span><span>Entra ID</span><span>ICD-10-CM</span><span>CPT</span></div>
+        <div class="chips case-stack"><span>TypeScript</span><span>Node.js</span><span>LangChain JS</span><span>LangGraph</span><span>LangSmith</span><span>Azure OpenAI</span><span>Azure AI Foundry</span><span>Azure SQL</span><span>Entra ID</span><span>ICD-10-CM</span><span>CPT</span></div>
       </article>
 
       <!-- ===== CASE 1: TCW DATA PLATFORM ===== -->
@@ -619,8 +618,8 @@
             <ul>
               <li>Building an AI clinical documentation engine that turns encounter notes and transcripts into structured EHR template fields, streamed field by field to the clinician.</li>
               <li>Designed a LangChain JS agent (TypeScript) that runs every request through a fixed sequence of checks the model can't bypass; when something is wrong, the run stops safely with a reason instead of guessing.</li>
-              <li>Every extracted value is bound to a quote in the note, with confidence derived from the match; ICD-10 and CPT suggestions are verified by exact lookups, backed by an in-memory code index.</li>
-              <li>Patient-data guardrails (injection scan, size limits, masking, no clinical values in logs) on Azure OpenAI with output forced into the template's structure, plus Microsoft Decision-1 field triage on Azure AI Foundry.</li>
+              <li>Every extracted value is bound to a quote in the note, with confidence derived from the match; ICD-10 and CPT suggestions are verified by exact lookups.</li>
+              <li>Patient-data guardrails (injection scan, size limits, masking, no clinical values in logs) on Azure OpenAI with output forced into the template's structure, plus an optional AI field-triage step on Azure AI Foundry.</li>
             </ul>
             <div class="chips"><span>TypeScript</span><span>Node.js</span><span>LangChain JS</span><span>LangSmith</span><span>Azure OpenAI</span><span>AI Foundry</span><span>Azure SQL</span><span>Entra ID</span></div>
           </div>
