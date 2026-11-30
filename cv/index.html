@@ -81,7 +81,6 @@
     <li>Bound every extracted value to a verbatim quote in the note, deriving confidence from the match rather than the model; ICD-10 and CPT suggestions are verified by exact lookups, with an in-memory code index replacing a ~2 s-per-term SQL search.</li>
     <li>PHI guardrails: prompt-injection scan, size limits, a PHI-mask seam and no clinical values in logs, on BAA-covered Azure OpenAI with strict JSON-schema output at temperature 0; optional Microsoft Decision-1 field triage.</li>
     <li>Data access only through stored procedures with forward-only, schema-scoped migrations; JSON logs to Log Analytics and Datadog; an evaluation gate for extraction quality.</li>
-    <li>Establishing an AI-assisted SDLC that projects across the company can adopt: where AI tools fit in each stage, usage and review guidelines, and quality gates.</li>
   </ul>
 </div>
 <div class="job">
