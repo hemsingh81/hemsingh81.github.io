@@ -64,7 +64,7 @@ const TRACKS = [
     <div><b>${count("done")}</b>done</div>
     <div><b>${count("progress")}</b>in progress</div>`;
 
-  const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#${id}"/></svg>`;
+  const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#${id}"/></svg>`;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   const tracksEl = document.getElementById("tracks");

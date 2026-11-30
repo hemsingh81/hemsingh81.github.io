@@ -43,7 +43,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
-  <link rel="stylesheet" href="assets/css/style.css?v=20261130d" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261130e" />
 </head>
 <body>
   <canvas id="bg-canvas" aria-hidden="true"></canvas>
@@ -54,14 +54,14 @@
   <header class="nav" id="nav">
     <a href="#top" class="logo" aria-label="Home"><span>HS</span></a>
     <nav>
-      <button class="theme-btn" type="button" aria-label="Switch colour theme" title="Switch theme"><svg width="18" height="18" class="ic ic-moon" aria-hidden="true"><use href="/assets/img/icons.svg#moon"/></svg><svg width="18" height="18" class="ic ic-sun" aria-hidden="true"><use href="/assets/img/icons.svg#sun"/></svg></button>
+      <button class="theme-btn" type="button" aria-label="Switch colour theme" title="Switch theme"><svg width="18" height="18" class="ic ic-moon" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#moon"/></svg><svg width="18" height="18" class="ic ic-sun" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#sun"/></svg></button>
       <button class="nav-toggle" aria-label="Open menu" aria-expanded="false"><i></i><i></i><i></i></button>
       <ul class="nav-links">
         <li><a href="#about">About</a></li>
         <li><a href="#architecture">Work</a></li>
+        <li><a href="#leadership">Leadership</a></li>
         <li><a href="#experience">Experience</a></li>
         <li><a href="#skills">Skills</a></li>
-        <li><a href="#projects">Projects</a></li>
         <li><a href="#contact" class="nav-cta">Contact</a></li>
       </ul>
     </nav>
@@ -71,13 +71,13 @@
     <!-- HERO -->
     <section class="hero">
       <div class="hero-text">
-        <p class="eyebrow"><span class="dot"></span> Solution Architect · Azure · .NET · Data · AI</p>
+        <a class="eyebrow now-pill" href="#architecture"><span class="dot"></span> <b>Now</b> Building clinical AI at 3Pillar Global <span class="arr">→</span></a>
         <h1>Hem <span class="grad">Singh</span></h1>
         <p class="role">I architect <span class="typed" id="typed">enterprise web platforms</span><span class="caret">|</span></p>
         <p class="lead">19+ years designing and delivering enterprise web applications, data platforms and AI solutions on the Microsoft stack, for regulated clients in asset management, energy, healthcare and the public sector.</p>
         <div class="cta-row">
           <a class="btn btn-primary" href="#contact">Let's talk</a>
-          <a class="btn btn-ghost" href="assets/Hem_Singh_CV.pdf" download><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#download"/></svg> Download CV</a>
+          <a class="btn btn-ghost" href="assets/Hem_Singh_CV.pdf" download><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#download"/></svg> Download CV</a>
           <a class="btn btn-ghost" href="https://linkedin.com/in/thehemsingh" target="_blank" rel="noopener">LinkedIn ↗</a>
           <a class="btn btn-ghost" href="https://github.com/hemsingh81" target="_blank" rel="noopener">GitHub ↗</a>
         </div>
@@ -122,22 +122,22 @@
       </div>
       <div class="cards cards-4">
         <article class="card tilt">
-          <div class="icon"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#sparkles"/></svg></div>
+          <div class="icon"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#sparkles"/></svg></div>
           <h3>First production RAG at TCW</h3>
           <p>Proposed and delivered the firm's first RAG application and the reusable AI/LLM integration framework now adopted as its reference pattern.</p>
         </article>
         <article class="card tilt">
-          <div class="icon"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#layers"/></svg></div>
+          <div class="icon"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#layers"/></svg></div>
           <h3>Productised the fix</h3>
           <p>Replaced duplicated per-report code with a standard Web API and controller pattern, plus a cross-platform DB utility generator reused across every module.</p>
         </article>
         <article class="card tilt">
-          <div class="icon"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#building"/></svg></div>
+          <div class="icon"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#building"/></svg></div>
           <h3>Four-app delivery programme</h3>
           <p>Turned manual construction workflows into four cloud apps: 60% less manual effort, 25% fewer errors, release cycles halved.</p>
         </article>
         <article class="card tilt">
-          <div class="icon"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#clock"/></svg></div>
+          <div class="icon"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#clock"/></svg></div>
           <h3>Pre-market, every day</h3>
           <p>Re-architected fragile pipelines into a dependency-aware orchestration layer that lands investment reporting inside the pre-market window.</p>
         </article>
@@ -278,7 +278,7 @@
             <h3>The challenge</h3>
             <p>TCW's Emerging Markets and Equity teams rely on daily investment reports built from BlackRock Aladdin data, and the reports have to be ready <b>before the market opens</b>. Fragile pipelines put that deadline at risk, and bespoke code for every report made each new one slow to build.</p>
             <div class="case-meta">
-              <span><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#pin"/></svg> Los Angeles, USA</span>
+              <span><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#pin"/></svg> Los Angeles, USA</span>
               <span>Solution Architect · Publicis Sapient</span>
             </div>
           </div>
@@ -361,7 +361,7 @@
             <h3>The challenge</h3>
             <p>The support team kept answering the same recurring issues. The answers already existed, but they were scattered across <b>support emails, Confluence runbooks and old response threads</b>, so every repeat question took expensive time to research again. The firm also had no standard way to bring LLMs into its applications.</p>
             <div class="case-meta">
-              <span><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#pin"/></svg> Los Angeles, USA</span>
+              <span><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#pin"/></svg> Los Angeles, USA</span>
               <span>First production RAG app at the firm</span>
             </div>
           </div>
@@ -455,7 +455,7 @@
             <h3>The challenge</h3>
             <p>Construction completion and commissioning on a major oil &amp; gas project ran on <b>manual, error-prone workflows</b>. Commissioning certificates, contract transfers, exceptions and change notices moved by hand, approvals were hard to track, and leadership had little real-time view of progress across construction phases.</p>
             <div class="case-meta">
-              <span><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#pin"/></svg> Kazakhstan · on-site</span>
+              <span><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#pin"/></svg> Kazakhstan · on-site</span>
               <span>System Completion Engineer · Solution Architecture &amp; Database · Novus Bolashak</span>
             </div>
           </div>
@@ -533,10 +533,80 @@
       </article>
     </section>
 
+    <!-- LEADERSHIP -->
+    <section class="section reveal" id="leadership">
+      <div class="section-head">
+        <p class="kicker">04 · Leadership</p>
+        <h2>Beyond delivery: <span class="grad">teams, practices, people</span></h2>
+        <p class="sub">Architecture is also about who builds it and how. Alongside client delivery, I help hire teams, shape how they use AI, and share what I learn.</p>
+      </div>
+
+      <div class="lead-grid">
+        <div class="lead-list">
+          <article class="lead-card" style="--c:#38bdf8">
+            <div class="lead-ic"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#users"/></svg></div>
+            <div>
+              <h3>Hiring across accounts</h3>
+              <p>I sit on technical interview panels for different client accounts, assessing architects and engineers on system design, cloud and data architecture, and hands-on coding, so each team grows with the right people.</p>
+            </div>
+          </article>
+          <article class="lead-card" style="--c:#a78bfa">
+            <div class="lead-ic"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#cycle"/></svg></div>
+            <div>
+              <h3>AI-SDLC across projects</h3>
+              <p>I'm establishing an AI-assisted SDLC that projects can adopt: where AI tools fit in each stage, usage and review guidelines, and quality gates, so teams move faster without lowering the bar. It builds on the GitHub Copilot rollout and guidelines I led at TCW.</p>
+            </div>
+          </article>
+          <article class="lead-card" style="--c:#f472b6">
+            <div class="lead-ic"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#megaphone"/></svg></div>
+            <div>
+              <h3>Knowledge sharing, inside and out</h3>
+              <p>I run sessions and write-ups on architecture and applied AI for teams across accounts, and share the same lessons publicly on LinkedIn.</p>
+              <a class="lead-link" href="https://linkedin.com/in/thehemsingh" target="_blank" rel="noopener">Follow on LinkedIn ↗</a>
+            </div>
+          </article>
+        </div>
+
+        <figure class="sdlc-card">
+          <figcaption><span class="kicker">AI-SDLC loop</span><span class="sdlc-sub">Speed from AI, standards from people</span></figcaption>
+          <svg class="sdlc" viewBox="0 30 420 316" role="img" aria-label="AI-assisted SDLC loop: guidelines for tool usage and review, build with AI for boilerplate and scripts, test with AI-scaffolded tests, human code review to the same standards, and evaluation gates with metrics, feeding back into the guidelines.">
+            <circle class="sdlc-ring" cx="210" cy="200" r="140"/>
+            <circle class="sdlc-ring2" cx="210" cy="200" r="140"/>
+            <circle class="sdlc-core" cx="210" cy="200" r="66"/>
+            <text x="210" y="194" class="sdlc-t">AI-SDLC</text>
+            <text x="210" y="216" class="sdlc-s">faster, same bar</text>
+            <g class="sdlc-n" style="--c:#38bdf8"><rect x="150" y="38" width="120" height="48" rx="12"/><text x="210" y="58">① Guidelines</text><text x="210" y="75" class="s">usage · review</text></g>
+            <g class="sdlc-n" style="--c:#60a5fa"><rect x="284" y="131" width="126" height="48" rx="12"/><text x="347" y="151">② Build</text><text x="347" y="168" class="s">code · scripts</text></g>
+            <g class="sdlc-n" style="--c:#a78bfa"><rect x="232" y="290" width="124" height="48" rx="12"/><text x="294" y="310">③ Test</text><text x="294" y="327" class="s">AI scaffolding</text></g>
+            <g class="sdlc-n" style="--c:#c084fc"><rect x="64" y="290" width="124" height="48" rx="12"/><text x="126" y="310">④ Review</text><text x="126" y="327" class="s">human review</text></g>
+            <g class="sdlc-n" style="--c:#f472b6"><rect x="10" y="131" width="126" height="48" rx="12"/><text x="73" y="151">⑤ Evaluate</text><text x="73" y="168" class="s">quality gates</text></g>
+          </svg>
+        </figure>
+      </div>
+
+      <div class="cards cards-3">
+        <article class="card">
+          <div class="icon"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#cap"/></svg></div>
+          <h3>Mentoring engineers</h3>
+          <p>Coaching engineers on Azure, microservices, API design and AI tooling, and leading offshore teams across application, API and data workstreams.</p>
+        </article>
+        <article class="card">
+          <div class="icon"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#shield"/></svg></div>
+          <h3>Architecture governance</h3>
+          <p>Acting as design authority: design and code reviews, coding standards, and production governance with incident triage and root-cause analysis.</p>
+        </article>
+        <article class="card">
+          <div class="icon"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#present"/></svg></div>
+          <h3>Stakeholder trust</h3>
+          <p>Turning business needs into designs with BAs and stakeholders, presenting POCs and architecture decisions, and refining them together.</p>
+        </article>
+      </div>
+    </section>
+
     <!-- EXPERIENCE -->
     <section class="section reveal" id="experience">
       <div class="section-head">
-        <p class="kicker">04 · Journey</p>
+        <p class="kicker">05 · Journey</p>
         <h2>Professional experience</h2>
       </div>
       <ol class="timeline">
@@ -558,7 +628,7 @@
         <li class="tl-item reveal">
           <div class="tl-dot"></div>
           <div class="tl-card">
-            <div class="tl-meta"><span class="tl-date">May 2025 → Aug 2026</span><span class="tl-loc"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#pin"/></svg>Los Angeles, USA</span></div>
+            <div class="tl-meta"><span class="tl-date">May 2025 → Aug 2026</span><span class="tl-loc"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#pin"/></svg>Los Angeles, USA</span></div>
             <h3>Technical Manager · Solution Architect</h3>
             <p class="tl-org">Publicis Sapient (contract via Damco Solutions) · Client: <b>TCW Group</b></p>
             <ul>
@@ -573,7 +643,7 @@
         <li class="tl-item reveal">
           <div class="tl-dot"></div>
           <div class="tl-card">
-            <div class="tl-meta"><span class="tl-date">Feb 2022 → Feb 2025</span><span class="tl-loc"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#pin"/></svg>Kazakhstan (on-site)</span></div>
+            <div class="tl-meta"><span class="tl-date">Feb 2022 → Feb 2025</span><span class="tl-loc"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#pin"/></svg>Kazakhstan (on-site)</span></div>
             <h3>System Completion Engineer · Solution Architecture &amp; Database</h3>
             <p class="tl-org">Novus Bolashak · Client: <b>TengizChevroil</b></p>
             <ul>
@@ -588,7 +658,7 @@
         <li class="tl-item reveal">
           <div class="tl-dot"></div>
           <div class="tl-card">
-            <div class="tl-meta"><span class="tl-date">Sep 2016 → Jan 2022</span><span class="tl-loc"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#pin"/></svg>New York · Boston clients</span></div>
+            <div class="tl-meta"><span class="tl-date">Sep 2016 → Jan 2022</span><span class="tl-loc"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#pin"/></svg>New York · Boston clients</span></div>
             <h3>Senior Associate Technology L2</h3>
             <p class="tl-org">Publicis Sapient · Clients: <b>Sculptor Capital Management</b>, <b>Bain Capital</b></p>
             <ul>
@@ -601,7 +671,7 @@
         <li class="tl-item reveal">
           <div class="tl-dot"></div>
           <div class="tl-card">
-            <div class="tl-meta"><span class="tl-date">Apr 2012 → Sep 2016</span><span class="tl-loc"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#pin"/></svg>London (on-site)</span></div>
+            <div class="tl-meta"><span class="tl-date">Apr 2012 → Sep 2016</span><span class="tl-loc"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#pin"/></svg>London (on-site)</span></div>
             <h3>Senior Associate Technology L1</h3>
             <p class="tl-org">Publicis Sapient · Clients: <b>Bupa</b>, <b>NHS E-Contracting</b>, <b>Unilever</b></p>
             <ul>
@@ -613,7 +683,7 @@
         <li class="tl-item reveal">
           <div class="tl-dot"></div>
           <div class="tl-card">
-            <div class="tl-meta"><span class="tl-date">Jul 2009 → Apr 2012</span><span class="tl-loc"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#pin"/></svg>Houston · Canada clients</span></div>
+            <div class="tl-meta"><span class="tl-date">Jul 2009 → Apr 2012</span><span class="tl-loc"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#pin"/></svg>Houston · Canada clients</span></div>
             <h3>Associate Technology L2</h3>
             <p class="tl-org">Sapient · Clients: <b>Chevron</b> (Data Quality Tool), <b>Vale Limited</b></p>
             <ul>
@@ -635,7 +705,7 @@
     <!-- SKILLS -->
     <section class="section reveal" id="skills">
       <div class="section-head">
-        <p class="kicker">05 · Toolkit</p>
+        <p class="kicker">06 · Toolkit</p>
         <h2>Core skills</h2>
       </div>
       <div class="skills-grid">
@@ -651,17 +721,17 @@
     <!-- DOMAINS -->
     <section class="section reveal">
       <div class="section-head">
-        <p class="kicker">06 · Reach</p>
+        <p class="kicker">07 · Reach</p>
         <h2>Domains &amp; <span class="grad">global delivery</span></h2>
       </div>
       <div class="domains">
         <div class="domain-list">
-          <div class="domain"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#trending"/></svg>Asset &amp; investment management</div>
-          <div class="domain"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#zap"/></svg>Energy &amp; mining</div>
-          <div class="domain"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#heart"/></svg>Healthcare</div>
-          <div class="domain"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#landmark"/></svg>Public sector</div>
-          <div class="domain"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#banknote"/></svg>Financial services</div>
-          <div class="domain"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#cart"/></svg>FMCG</div>
+          <div class="domain"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#trending"/></svg>Asset &amp; investment management</div>
+          <div class="domain"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#zap"/></svg>Energy &amp; mining</div>
+          <div class="domain"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#heart"/></svg>Healthcare</div>
+          <div class="domain"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#landmark"/></svg>Public sector</div>
+          <div class="domain"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#banknote"/></svg>Financial services</div>
+          <div class="domain"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#cart"/></svg>FMCG</div>
         </div>
         <div class="globe-card">
           <svg viewBox="0 0 400 220" class="worldmap" aria-label="Client locations: Los Angeles, Houston, Boston, New York, Canada, London, Kazakhstan, India">
@@ -683,7 +753,7 @@
     <!-- PROJECTS -->
     <section class="section reveal" id="projects">
       <div class="section-head">
-        <p class="kicker">07 · Beyond work</p>
+        <p class="kicker">08 · Beyond work</p>
         <h2>Building &amp; learning</h2>
         <p class="sub">I build outside client work to stay hands-on, taking new AI tooling from an idea to a working, deployed product.</p>
       </div>
@@ -703,7 +773,7 @@
     <!-- EDUCATION -->
     <section class="section reveal">
       <div class="section-head">
-        <p class="kicker">08 · Foundations</p>
+        <p class="kicker">09 · Foundations</p>
         <h2>Education</h2>
       </div>
       <div class="cards cards-2">
@@ -715,14 +785,14 @@
     <!-- CONTACT -->
     <section class="section contact reveal" id="contact">
       <div class="contact-card">
-        <p class="kicker">09 · Contact</p>
+        <p class="kicker">10 · Contact</p>
         <h2>Have a platform to architect?<br /><span class="grad">Let's build it right.</span></h2>
         <p class="sub">Open to solution architecture, Azure/.NET modernisation, data platform and AI/RAG conversations.</p>
         <div class="cta-row center">
-          <a class="btn btn-primary" href="mailto:hemsingh81@gmail.com"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#mail"/></svg> hemsingh81@gmail.com</a>
+          <a class="btn btn-primary" href="mailto:hemsingh81@gmail.com"><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#mail"/></svg> hemsingh81@gmail.com</a>
           <a class="btn btn-ghost" href="https://linkedin.com/in/thehemsingh" target="_blank" rel="noopener">LinkedIn ↗</a>
           <a class="btn btn-ghost" href="https://github.com/hemsingh81" target="_blank" rel="noopener">GitHub ↗</a>
-          <a class="btn btn-ghost" href="assets/Hem_Singh_CV.pdf" download><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg#download"/></svg> Download CV</a>
+          <a class="btn btn-ghost" href="assets/Hem_Singh_CV.pdf" download><svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=e#download"/></svg> Download CV</a>
         </div>
       </div>
     </section>
@@ -732,6 +802,6 @@
     <p>© <span id="year"></span> Hem Singh · Solution Architect · Built by hand with HTML, CSS &amp; JS, hosted on GitHub Pages</p>
   </footer>
 
-  <script src="assets/js/main.js?v=20261130d"></script>
+  <script src="assets/js/main.js?v=20261130e"></script>
 </body>
 </html>
