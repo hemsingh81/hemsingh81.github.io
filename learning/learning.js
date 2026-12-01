@@ -48,6 +48,37 @@ const TRACKS = [
     ],
   },
   {
+    id: "sysdesign",
+    icon: "trending",
+    title: "System Design",
+    blurb: "Every system design building block, told as one platform's growth from 100 users to 100 million, with Azure blueprints and an interview bank.",
+    topics: [
+      { group: "Start here", title: "The PulseStream story", desc: "The premise, the cast, 100 users to 100 million and the map of every chapter.", status: "done", md: "sd-story" },
+      { group: "Start here", title: "Numbers every engineer should know", desc: "Latency numbers, powers of two and back-of-the-envelope estimation, worked.", status: "done", md: "sd-numbers" },
+      { group: "1 · Front door and compute", title: "Ch 1 · Networking, DNS, CDNs and the edge", desc: "How a request travels: DNS, anycast, TCP/TLS, HTTP/2 and 3, WebSockets, SSE and caching at the edge.", status: "done", md: "sd-networking" },
+      { group: "1 · Front door and compute", title: "Ch 2 · Load balancers, proxies and gateways", desc: "L4 vs L7, balancing algorithms, TLS termination, API gateways and BFFs.", status: "done", md: "sd-load-balancing" },
+      { group: "1 · Front door and compute", title: "Ch 3 · Scaling out and statelessness", desc: "Vertical vs horizontal, moving state out, sticky sessions and autoscaling.", status: "done", md: "sd-scaling" },
+      { group: "2 · Data at scale", title: "Ch 4 · Replication, partitioning and sharding", desc: "Leaders and followers, replication lag, shard keys, hotspots and consistent hashing.", status: "done", md: "sd-replication-sharding" },
+      { group: "2 · Data at scale", title: "Ch 5 · SQL vs NoSQL and storage engines", desc: "Choosing a data model; B-trees vs LSM-trees, WAL, indexes and Bloom filters.", status: "done", md: "sd-storage-engines" },
+      { group: "2 · Data at scale", title: "Ch 6 · Distributed caching", desc: "Cache patterns, stampedes, penetration, avalanches and eviction.", status: "done", md: "sd-caching" },
+      { group: "3 · Distributed theory and reliability", title: "Ch 7 · CAP, PACELC and consistency models", desc: "Partitions, CP vs AP, the consistency spectrum and quorums.", status: "done", md: "sd-consistency" },
+      { group: "3 · Distributed theory and reliability", title: "Ch 8 · Rate limiting and fault tolerance", desc: "Token and leaky buckets, sliding windows, timeouts, retries, breakers, bulkheads and load shedding.", status: "done", md: "sd-resilience" },
+      { group: "3 · Distributed theory and reliability", title: "Ch 9 · IDs, locks, consensus and clocks", desc: "Snowflake and ULIDs, distributed locks and fencing, Raft and Paxos, Lamport and vector clocks.", status: "done", md: "sd-coordination" },
+      { group: "4 · Advanced architectures", title: "Ch 10 · Blobs, search and data pipelines", desc: "Large uploads, inverted indexes, batch vs stream processing.", status: "done", md: "sd-data-pipelines" },
+      { group: "4 · Advanced architectures", title: "Ch 11 · Multi-region and disaster recovery", desc: "RPO and RTO, active-passive vs active-active, conflict resolution and CRDTs.", status: "done", md: "sd-multi-region" },
+      { group: "5 · Case studies", title: "Case 1 · URL shortener and rate limiter", desc: "Short links at 100M DAU, plus a distributed rate limiter.", status: "done", md: "sd-case-url-shortener" },
+      { group: "5 · Case studies", title: "Case 2 · Flash-sale checkout", desc: "A global limited-edition drop without overselling or melting down.", status: "done", md: "sd-case-flash-sale" },
+      { group: "5 · Case studies", title: "Case 3 · Notifications and news feed", desc: "Fan-out on write vs read, the celebrity problem and multi-channel delivery.", status: "done", md: "sd-case-news-feed" },
+      { group: "5 · Case studies", title: "Case 4 · Chat and presence", desc: "Real-time messaging, delivery receipts, presence and group chats.", status: "done", md: "sd-case-chat" },
+      { group: "5 · Case studies", title: "Case 5 · Video upload and streaming", desc: "Chunked uploads, transcoding pipelines, adaptive bitrate and CDN delivery.", status: "done", md: "sd-case-video" },
+      { group: "5 · Case studies", title: "Case 6 · Proximity search", desc: "Nearby search with geohashes, quadtrees and geo-indexes.", status: "done", md: "sd-case-proximity" },
+      { group: "6 · Interview bank", title: "The 45-minute interview framework", desc: "How to run a system design interview from requirements to deep dives.", status: "done", md: "sd-interview-framework" },
+      { group: "6 · Interview bank", title: "Interview · Tier 1, core building blocks", desc: "18 questions with model answers and follow-ups.", status: "done", md: "sd-interview-tier1" },
+      { group: "6 · Interview bank", title: "Interview · Tier 2, scaling and edge cases", desc: "22 questions with follow-ups.", status: "done", md: "sd-interview-tier2" },
+      { group: "6 · Interview bank", title: "Interview · Tier 3, staff and principal", desc: "18 architecture and failure-scenario questions with follow-ups.", status: "done", md: "sd-interview-tier3" },
+    ],
+  },
+  {
     id: "azure",
     icon: "cap",
     title: "Azure AI Playbook",
@@ -164,7 +195,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261201q";
+  const V = "20261201r";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
