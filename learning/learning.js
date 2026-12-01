@@ -48,6 +48,22 @@ const TRACKS = [
     ],
   },
   {
+    id: "azure",
+    icon: "cap",
+    title: "Azure AI Playbook",
+    blurb: "Build real AI on Microsoft Azure, from first prompt to production: Foundry, AI Search, agents, multimodal and safety.",
+    topics: [
+      { group: "Start here", title: "The big picture", desc: "Why AI on Azure is a superpower right now, and the map of the journey.", status: "done", md: "azure-big-picture" },
+      { group: "1 · Foundations", title: "Ch 1 · How AI actually thinks", desc: "LLMs, tokens, prompts and embeddings with zero jargon.", status: "done", md: "azure-how-ai-thinks" },
+      { group: "1 · Foundations", title: "Ch 2 · Your Azure AI workbench", desc: "Set up Microsoft Foundry, deploy a model and make your first call.", status: "done", md: "azure-workbench" },
+      { group: "2 · Build", title: "Ch 3 · Giving AI your data (RAG)", desc: "Azure AI Search, chunking, embeddings, hybrid search and citations.", status: "done", md: "azure-rag-search" },
+      { group: "2 · Build", title: "Ch 4 · Smart agents and workflows", desc: "Tools, Agent Framework, Semantic Kernel, Foundry Agent Service and Copilot Studio.", status: "done", md: "azure-agents" },
+      { group: "2 · Build", title: "Ch 5 · Beyond text", desc: "Vision, speech, Document Intelligence and custom models with Azure ML.", status: "done", md: "azure-beyond-text" },
+      { group: "3 · Ship", title: "Ch 6 · Production-ready and bulletproof", desc: "Content Safety, security, evaluation, cost control and scaling.", status: "done", md: "azure-production" },
+      { group: "3 · Ship", title: "Final boss challenge", desc: "A capstone project, a 30-day plan and the one-page cheat sheet.", status: "done", md: "azure-capstone" },
+    ],
+  },
+  {
     id: "ai",
     icon: "sparkles",
     title: "RAG & LLM applications",
@@ -94,7 +110,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261201j";
+  const V = "20261201k";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
