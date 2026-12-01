@@ -95,6 +95,29 @@ const TRACKS = [
     ],
   },
   {
+    id: "messaging",
+    icon: "mail",
+    title: "Messaging",
+    blurb: "Service Bus, Kafka, Event Hubs, RabbitMQ and Dapr, told as one retailer's journey to 100,000 events a second.",
+    topics: [
+      { group: "Start here", title: "The QuickCart story", desc: "The premise, the cast, the crises, the map and a hands-on lab setup.", status: "done", md: "messaging-story" },
+      { group: "1 · Foundations", title: "Ch 1 · Why messaging?", desc: "From synchronous chaos to asynchronous decoupling: queues, topics and streams.", status: "done", md: "messaging-why" },
+      { group: "1 · Foundations", title: "Ch 2 · Delivery, ordering and idempotency", desc: "At-most-once, at-least-once, the exactly-once myth, partition keys and correlation IDs.", status: "done", md: "messaging-delivery" },
+      { group: "1 · Foundations", title: "Ch 3 · The dual-write trap and the outbox", desc: "Why 2PC fails, the transactional outbox, inbox and change data capture.", status: "done", md: "messaging-outbox" },
+      { group: "2 · The brokers", title: "Ch 4 · Azure Service Bus", desc: "Queues, topics, filters, PeekLock, lock renewal, sessions, scheduling, TTL and geo-DR.", status: "done", md: "messaging-service-bus" },
+      { group: "2 · The brokers", title: "Ch 5 · Kafka and Azure Event Hubs", desc: "Logs, partitions, consumer groups, offsets, rebalancing, retention and replay.", status: "done", md: "messaging-kafka" },
+      { group: "2 · The brokers", title: "Ch 6 · RabbitMQ", desc: "Exchanges, bindings, quorum queues, prefetch and TTL retry loops.", status: "done", md: "messaging-rabbitmq" },
+      { group: "2 · The brokers", title: "Ch 7 · Choosing a broker", desc: "Side by side, by workload, one problem three ways, hybrids and the cost truth.", status: "done", md: "messaging-choosing" },
+      { group: "3 · Failure, scale and operations", title: "Ch 8 · Poison messages, DLQs and sagas", desc: "Backoff, circuit breakers, DLQ triage and replay, choreography vs orchestration.", status: "done", md: "messaging-failures" },
+      { group: "3 · Failure, scale and operations", title: "Ch 9 · Dapr, KEDA and cloud-native consumers", desc: "Broker abstraction and its costs, scaling consumers from 0 to 1,000 on ACA and AKS.", status: "done", md: "messaging-dapr-keda" },
+      { group: "3 · Failure, scale and operations", title: "Ch 10 · Schemas, testing and migration", desc: "Evolving messages without breaking consumers, testing, and moving between brokers.", status: "done", md: "messaging-schemas" },
+      { group: "3 · Failure, scale and operations", title: "Ch 11 · Operations and 3 AM war stories", desc: "Consumer lag, DLQ alerts, runbooks, geo-DR and thirty real incident patterns.", status: "done", md: "messaging-operations" },
+      { group: "4 · Interview bank", title: "Interview · Foundational", desc: "18 fundamentals questions with model answers and follow-ups.", status: "done", md: "messaging-interview-foundational" },
+      { group: "4 · Interview bank", title: "Interview · Intermediate and production", desc: "22 production questions with follow-ups.", status: "done", md: "messaging-interview-production" },
+      { group: "4 · Interview bank", title: "Interview · Principal and system design", desc: "18 principal questions and design scenarios with follow-ups.", status: "done", md: "messaging-interview-principal" },
+    ],
+  },
+  {
     id: "ai",
     icon: "sparkles",
     title: "RAG & LLM applications",
@@ -141,7 +164,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261201o";
+  const V = "20261201p";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
