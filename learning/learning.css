@@ -174,3 +174,7 @@ body.lab { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-
 .viewer-inner > * { margin: auto; flex-shrink: 0; }
 .viewer-inner svg, .viewer-inner img { display: block; max-width: none !important; height: auto; }
 .viewer-hint { padding: 6px 16px 10px; font-size: .78rem; color: var(--dim); text-align: center; }
+
+/* Azure icons inside diagram boxes: always 40 x 40, in the page and in the full-screen viewer
+   (Mermaid gives label images width:100%, which would stretch them) */
+.prose .mermaid svg img, .viewer-inner svg img { width: 40px !important; height: 40px !important; max-width: 40px !important; display: block !important; margin: 0 auto !important; border: 0 !important; border-radius: 0 !important; cursor: inherit; }

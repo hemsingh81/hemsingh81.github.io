@@ -577,6 +577,25 @@ plt.show()
 
 > **Watch out!** People sometimes think embeddings are "just numbers", so they're safe to store anywhere. They aren't. Research has shown that text can be partly **reconstructed** from embeddings. Protect vectors exactly like the text they came from.
 
+## The embedding pipeline at a glance
+
+Here's how AirPure creates, caches and stores embeddings on Azure. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+
+```mermaid
+flowchart TB
+  SRC["Blob Storage<br/>manuals, policies, old tickets"] --> EV["Event Grid<br/>file added or changed"]
+  EV --> JOB["Embedding job<br/>Container Apps"]
+  JOB --> CACHE["Azure Managed Redis<br/>cache by content hash"]
+  JOB --> EMB["Foundry Models<br/>embedding deployment"]
+  JOB --> IMG["Azure AI Vision<br/>image embeddings, check status"]
+  EMB --> IDX["Azure AI Search<br/>vector and keyword index"]
+  IMG --> IDX
+  EMB -.->|"or"| PG["PostgreSQL<br/>pgvector"]
+  EMB -.->|"or"| COS["Cosmos DB<br/>vector search"]
+  Q["Copilot query"] --> EMB
+  Q --> IDX
+```
+
 ## Where the AirPure Support Copilot stands now
 
 - Manual and policy chunks are embedded as **contextual chunks** with `text-embedding-3-large` at **1,024 dimensions**, normalised, with the model version stored on every vector.

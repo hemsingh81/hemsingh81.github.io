@@ -447,6 +447,25 @@ The Friday incident was a **microservices problem** in disguise: the Android app
 
 ## The Azure solution
 
+### Azure architecture at a glance
+
+Here's SwiftBite's release pipeline from this chapter in one picture. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+
+```mermaid
+flowchart TB
+  DEV["Developer push"] --> GH["GitHub Actions<br/>build, test, scan"]
+  GH -->|"OIDC, no stored secrets"| ACR["Container Registry<br/>signed image"]
+  GH --> BIC["Bicep what-if, then deploy"]
+  ACR --> CA["Container Apps<br/>new revision gets 5% of traffic"]
+  ACR --> AS["App Service<br/>staging slot, then swap"]
+  FD["Front Door"] --> CA
+  FD --> AS
+  CA --> AC["App Configuration<br/>feature flags and kill switches"]
+  CA -.->|"error rate and latency"| AI["Application Insights"]
+  AI -->|"alert triggers rollback"| GH
+```
+
+
 ### Infrastructure as code: the recipe, not the meal
 
 If someone creates a resource by clicking in the portal, nobody can recreate it exactly, review it, or know it changed. **Infrastructure as code (IaC)** describes your Azure resources in files, stored in Git, reviewed in pull requests and applied by pipelines.

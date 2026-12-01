@@ -881,6 +881,24 @@ log.info(json.dumps({
 }))
 ```
 
+## The Azure architecture at a glance
+
+Here's where every call on this page travels in production. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+
+```mermaid
+flowchart TB
+  U(["Users"]) --> FD["Front Door + WAF<br/>public entry"]
+  FD --> APP["Support Copilot API<br/>Container Apps"]
+  APP -->|"Entra token, no API key"| GW["API Management<br/>AI gateway: token limits, retries, routing"]
+  GW --> M1["Foundry Models<br/>chat deployment, region A"]
+  GW --> M2["Foundry Models<br/>chat deployment, region B"]
+  GW --> BT["Azure OpenAI Batch<br/>overnight jobs"]
+  APP -.->|"keyless calls"| MI["Managed identity"]
+  APP --> KV["Key Vault<br/>only for third-party secrets"]
+  APP --> AI["Application Insights<br/>one log line per call, no content"]
+  GW -.->|"token metrics"| AI
+```
+
 ## Putting it together: one robust call
 
 Here's the shape every production call in the AirPure Support Copilot follows:

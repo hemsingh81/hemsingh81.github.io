@@ -434,6 +434,22 @@ If several teams or customers share one deployment:
 | **429 rate** | Throttling above a few percent | Quota pressure; retries are adding cost |
 | **Truncations** | `finish_reason = length` above a threshold | Caps too tight, or inputs growing |
 
+## The cost-control architecture at a glance
+
+Here's how the budgets, metrics and chargeback from Part 7 connect on Azure. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+
+```mermaid
+flowchart TB
+  APP["Copilot services<br/>Container Apps"] --> GW["API Management<br/>token-limit and emit-token-metric policies"]
+  GW --> FM["Foundry Models<br/>Standard and Provisioned deployments"]
+  GW --> BT["Azure OpenAI Batch<br/>lower price, 24-hour target"]
+  GW -.->|"tokens per team and product"| AI["Application Insights"]
+  AI --> LA["Log Analytics<br/>chargeback queries"]
+  FM -.->|"usage metrics"| MON["Azure Monitor<br/>alerts on spikes"]
+  MON --> CM["Cost Management<br/>budgets and tags per team"]
+  LA --> GF["Managed Grafana<br/>cost-per-ticket dashboard"]
+```
+
 ## Part 8: A cost review checklist
 
 Run this before launch, and again every quarter.

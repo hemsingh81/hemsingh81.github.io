@@ -306,6 +306,24 @@ What this means in practice:
 
 ## The Azure and C# implementation
 
+### Azure architecture at a glance
+
+Here's where contracts are checked and how the NorthStar migration plugs in. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+
+```mermaid
+flowchart TB
+  P["Producer service<br/>Container Apps"] -->|"validate before publish"| SR["Event Hubs Schema Registry<br/>compatibility rules"]
+  P --> EH["Event Hubs<br/>Kafka endpoint, versioned events"]
+  P --> SB["Service Bus<br/>commands with a version header"]
+  EH --> C1["Analytics consumer<br/>tolerant reader"]
+  SB --> C2["Fulfilment consumer<br/>upcaster from v1 to v2"]
+  CI["CI pipeline<br/>schema compatibility gate"] -.-> SR
+  RMQ["NorthStar RabbitMQ<br/>on AKS"] --> BR["Bridge<br/>Container Apps"]
+  BR --> SB
+  LT["Azure Load Testing"] -.-> P
+```
+
+
 All code here is **shape only. Check names against the package versions you install.** Packages used: `Azure.Messaging.ServiceBus`, `Azure.Identity`, `Confluent.Kafka`, `Confluent.SchemaRegistry.Serdes.Avro`, `Azure.Data.SchemaRegistry`, `Microsoft.Azure.Data.SchemaRegistry.ApacheAvro`, `RabbitMQ.Client` (v7, async API), `Testcontainers.Kafka`, `Testcontainers.RabbitMq`, `xunit`.
 
 ### 1. A shared contracts package

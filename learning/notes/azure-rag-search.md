@@ -594,6 +594,31 @@ A RAG system is a **living library**. Keep it current:
 | Tuning the prompt when search is the problem | No improvement, lots of effort | Measure retrieval first |
 | Fine-tuning instead of RAG for facts | Stale, uncitable answers | RAG for knowledge, fine-tuning for style |
 
+## The RAG architecture at a glance
+
+Here's the whole of this chapter, ingestion and query, as Azure services. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+
+```mermaid
+flowchart TB
+  subgraph INGEST["Ingestion · runs offline"]
+    BL["Blob Storage<br/>manuals and policies"]
+    DI["Document Intelligence<br/>layout and tables"]
+    IX["AI Search indexer<br/>chunk and embed: integrated vectorization"]
+    BL --> DI --> IX
+  end
+  EMB["Foundry Models<br/>embedding deployment"]
+  IDX["Azure AI Search<br/>hybrid index and semantic ranker"]
+  IX --> EMB
+  IX --> IDX
+  subgraph QUERY["Query · runs per question"]
+    U(["Users"]) --> API["Copilot API<br/>Container Apps"]
+    API --> CHAT["Foundry Models<br/>chat deployment"]
+    API --> CS["Content Safety<br/>groundedness check"]
+  end
+  API --> IDX
+  ENTRA["Microsoft Entra ID<br/>the user's groups, for security trimming"] -.-> API
+```
+
 ## Where the AirPure Support Copilot stands now
 
 The Copilot can now:

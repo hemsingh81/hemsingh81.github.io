@@ -82,6 +82,22 @@ You can't improve what you don't measure. Build a small set of real questions wi
 
 Tools like LangSmith let you run that set after every change to chunking, prompts or models, so regressions show up before users see them.
 
+## Running it on Azure
+
+Here's the same pipeline mapped to Azure services. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+
+```mermaid
+flowchart TB
+  DOCS["Blob Storage<br/>source documents"] --> ING["Ingestion<br/>Azure Functions"]
+  ING --> EMB["Foundry Models<br/>embedding deployment"]
+  ING --> IDX["Azure AI Search<br/>vector and keyword index"]
+  U(["Users"]) --> APP["RAG API<br/>App Service"]
+  APP --> IDX
+  APP --> LLM["Foundry Models<br/>chat deployment"]
+  APP --> CS["Content Safety"]
+  APP -.-> MON["Application Insights<br/>traces and evaluations"]
+```
+
 ## Checklist
 
 - [ ] Sources cleaned (signatures, disclaimers, quoted replies removed)

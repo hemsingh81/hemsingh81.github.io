@@ -324,6 +324,25 @@ customMetrics
 
 ## The Azure and C# implementation
 
+### Azure architecture at a glance
+
+Here's QuickCart's monitoring setup for the Black Friday war room. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+
+```mermaid
+flowchart TB
+  SB["Service Bus Premium"] -->|"active, DLQ and throttled metrics"| MON["Azure Monitor"]
+  EH["Event Hubs"] -->|"incoming vs outgoing, lag"| MON
+  KF["Kafka on AKS<br/>Prometheus metrics"] --> GF["Managed Grafana"]
+  APPS["Consumers<br/>Container Apps"] -->|"OpenTelemetry spans"| AI["Application Insights"]
+  AI --> LA["Log Analytics<br/>KQL: oldest message age, time to drain"]
+  MON --> AL["Alert rules<br/>DLQ above zero, lag trend"]
+  AL --> AG["Action group<br/>pages the on-call SRE"]
+  LA --> GF
+  MON --> GF
+  EH -->|"Capture"| BL["Blob Storage<br/>replayable archive"]
+```
+
+
 All code is **shape only. Check names against the package versions you install.** Packages: `Azure.Monitor.OpenTelemetry.AspNetCore`, `OpenTelemetry.Extensions.Hosting`, `Azure.Messaging.ServiceBus`, `Azure.Messaging.EventHubs.Processor`, `Azure.Identity`, `Confluent.Kafka`.
 
 ### 1. Turn on diagnostics before you need them

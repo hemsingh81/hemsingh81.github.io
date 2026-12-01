@@ -356,6 +356,25 @@ The three brokers give you very different amounts of help. Here's the honest com
 
 ## The Azure and C# implementation
 
+### Azure architecture at a glance
+
+Here's how retries, dead-lettering, replay and the checkout saga fit together on Azure. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+
+```mermaid
+flowchart TB
+  T["Service Bus<br/>topic: orders"] --> C["Consumer<br/>Container Apps"]
+  C -->|"transient error"| R["Scheduled retry<br/>Service Bus scheduled message"]
+  R --> T
+  C -->|"permanent error"| DLQ["Service Bus<br/>dead-letter queue"]
+  DLQ --> TRI["Triage and replay job<br/>Azure Functions"]
+  TRI -->|"rate-limited replay"| T
+  C -->|"multi-step checkout"| ORC["Checkout saga<br/>Durable Functions"]
+  ORC --> INV["Inventory<br/>Azure SQL"]
+  ORC --> ST["Saga state<br/>Cosmos DB"]
+  DLQ -.-> MON["Azure Monitor<br/>alert when the DLQ is above zero"]
+```
+
+
 > All code here is **shape only: check names against the package version you install** (`Azure.Messaging.ServiceBus`, `Confluent.Kafka`, `RabbitMQ.Client` 7.x, `Polly` 8.x, `Microsoft.Azure.Functions.Worker.Extensions.DurableTask`).
 
 ### 1. Classify once, use everywhere

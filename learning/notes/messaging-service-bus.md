@@ -330,6 +330,26 @@ Every concept above exists in some form on all three brokers, built very differe
 
 ## The Azure and C# implementation
 
+### Azure architecture at a glance
+
+Here's QuickCart's Service Bus estate from this chapter in one picture. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+
+```mermaid
+flowchart TB
+  CO["Checkout<br/>Container Apps"] -->|"OrderPlaced"| T["Service Bus Premium<br/>topic: orders"]
+  T --> S1["Subscription: fulfilment<br/>SQL filter"]
+  T --> S2["Subscription: invoices<br/>sessions keyed by order"]
+  T --> S3["Subscription: fraud<br/>correlation filter, catch-all rule removed"]
+  S1 --> W1["Fulfilment worker<br/>AKS"]
+  S2 --> W2["Invoice worker<br/>Azure Functions"]
+  W2 --> BL["Blob Storage<br/>claim-check PDFs"]
+  S1 -.->|"after max delivery count"| DLQ["Dead-letter queue"]
+  W1 -.->|"keyless access"| MI["Managed identity"]
+  T -.-> MON["Azure Monitor<br/>DLQ and throttling alerts"]
+  T -.->|"Geo-Replication"| T2["Service Bus Premium<br/>secondary region"]
+```
+
+
 > **Shape only.** The code uses `Azure.Messaging.ServiceBus` and `Azure.Identity` on modern .NET. Check names against the package versions you install.
 
 ### 1. Pick the tier and size the namespace

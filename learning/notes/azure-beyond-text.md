@@ -429,6 +429,24 @@ A powerful pattern here is **distillation**: use a big model to label (and human
 
 > **Watch out!** Fine-tuned deployments can carry **hosting costs** even when idle, depending on the deployment type. Read the pricing page for your model and deployment type before you leave one running, and compare the total against simply prompting a small base model.
 
+## The multimodal architecture at a glance
+
+Here's how photos, calls and scanned invoices flow through AirPure's copilot. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+
+```mermaid
+flowchart TB
+  IN["Customer ticket<br/>text, photo, call or scanned invoice"] --> FN["Intake<br/>Azure Functions"]
+  FN --> BL["Blob Storage<br/>photos, audio, scans"]
+  FN --> V["Azure AI Vision<br/>OCR on serial labels"]
+  FN --> MM["Foundry Models<br/>multimodal model reads the photo"]
+  FN --> SP["Azure AI Speech<br/>call transcription"]
+  FN --> DI["Document Intelligence<br/>prebuilt invoice model"]
+  FN --> LG["AI Language<br/>mask personal data"]
+  MM --> CS["Content Safety"]
+  DI --> Q["Service Bus<br/>route by confidence score"]
+  Q --> ML["Azure Machine Learning<br/>priority classifier endpoint"]
+```
+
 ## Part 8: The master decision table, which service for which job
 
 Pin this one to your wall:

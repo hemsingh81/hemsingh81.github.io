@@ -439,6 +439,24 @@ The **directory** (shard map) is what makes this possible: routing is a lookup, 
 
 ## The Azure blueprint and code
 
+### Azure architecture at a glance
+
+Here's PulseStream's data tier from this chapter in one picture. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+
+```mermaid
+flowchart TB
+  APP["Feed and post services<br/>Container Apps"] --> RT["Read router<br/>read-your-writes for 10 seconds"]
+  RT -->|"writes and fresh reads"| PRI["Azure SQL Hyperscale<br/>primary"]
+  RT -->|"other reads"| HA["Azure SQL Hyperscale<br/>read replicas"]
+  PRI -.->|"async"| GEO["Azure SQL<br/>geo-replica in a failover group"]
+  APP --> COS["Cosmos DB<br/>posts and likes, hierarchical partition key"]
+  COS --- P1["Physical partition 1"]
+  COS --- P2["Physical partition 2"]
+  COS --- P3["Physical partition N"]
+  APP --> RED["Azure Managed Redis<br/>sharded like counters for celebrities"]
+```
+
+
 ### PulseStream's data tier after this chapter
 
 ```mermaid

@@ -420,6 +420,27 @@ Every concept above exists in some form in all three brokers, but each makes a d
 
 ## The Azure and C# implementation
 
+### Azure architecture at a glance
+
+Here's NorthStar's RabbitMQ estate after the clean-up, running on Azure. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+
+```mermaid
+flowchart TB
+  subgraph CLUSTER["NorthStar cluster"]
+    AKSN["AKS<br/>nodes across 3 availability zones"]
+    OP["RabbitMQ Cluster Operator"]
+    RQ["RabbitMQ 4<br/>3 nodes, quorum queues"]
+    AKSN --- OP --> RQ
+  end
+  WMS["Warehouse services"] -->|"publisher confirms"| RQ
+  RQ --> PK["Pickers<br/>prefetch 20, manual ack"]
+  RQ -.->|"dead-letter exchange"| PARK["Parked queue and triage"]
+  KV["Key Vault<br/>broker credentials"] -.-> WMS
+  RQ -->|"Prometheus metrics"| GF["Managed Grafana"]
+  RQ -.->|"bridge, Chapter 10"| SB["Service Bus"]
+```
+
+
 ### Where RabbitMQ lives on Azure
 
 Azure has no first-party managed RabbitMQ, so you choose how to run it:

@@ -162,6 +162,27 @@ flowchart TB
 
 > **Real-world scenario:** AirPure runs the live ticket form on a **data zone standard** deployment (EU customers), re-scores last month's tickets with a **batch** deployment every Sunday night, and moves the form to **provisioned throughput** only after three months of traffic data show a steady base load. Overflow above the reservation spills to standard.
 
+## Where models run, at a glance
+
+Here are the deployment options from Part 4 as one picture. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+
+```mermaid
+flowchart TB
+  APP["Your app"] --> GW["API Management<br/>one entry point for every model"]
+  subgraph FOUNDRY["Microsoft Foundry"]
+    SD["Foundry Models<br/>sold directly by Azure: serverless or provisioned"]
+    PM["Partner and community models<br/>serverless API"]
+    FT["Fine-tuned deployment<br/>your own customised model"]
+    CS["Content Safety<br/>filters on every deployment"]
+  end
+  GW --> SD
+  GW --> PM
+  GW --> FT
+  SD --- CS
+  GW --> ML["Azure Machine Learning<br/>managed compute for open models on your own GPUs"]
+  EDGE["Foundry Local<br/>on-device and offline"] -.->|"same app code"| APP
+```
+
 ## Part 5: Model routers vs your own cascade
 
 Most tickets are easy. A few are hard. Why pay big-model prices for all of them?
