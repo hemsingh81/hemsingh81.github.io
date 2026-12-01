@@ -1,0 +1,684 @@
+---
+title: Chapter 4 · Observability and correlation IDs
+track: Services
+date: 2026-12-01
+summary: When one checkout touches twelve services, you need one ID that ties every log, metric and trace together; this chapter builds that with W3C Trace Context, OpenTelemetry, Application Insights and Log Analytics.
+---
+
+## In short
+
+In a monolith, one failed request leaves one stack trace in one log file. In microservices, it leaves a dozen half-stories scattered across a dozen log streams. **Observability** is how you put the story back together: every request gets a **trace ID** at the front door, every service passes it along, and every log line, metric and span carries it. On Azure, that means **OpenTelemetry** in your code, **Application Insights** for traces and maps, **Log Analytics** for KQL queries, and **Azure Monitor** for alerts.
+
+## The crisis
+
+**Saturday, 20:47. SwiftBite has 2 million users.**
+
+It's the busiest half-hour of the week. In a flat across town, **Aisha** taps "Place order" on a family dinner from **Spice Route Kitchen**: two biryanis, a paneer tikka, three mango lassis. Order **ORD-7781**.
+
+The spinner spins. And spins. Then:
+
+> *"Something went wrong. Please try again."*
+
+She tries again. Same message. She gives up and orders pizza from a competitor.
+
+She isn't alone. Over the next 18 minutes, roughly **4% of checkouts fail**. Support tickets pile up. Maya pings the engineering channel:
+
+> **Maya:** Checkout failures spiking. Who's looking?
+> **Dev:** Ordering logs show a 500 from Payments.
+> **Payments team:** Our logs show a timeout calling Customer Accounts.
+> **Accounts team:** We're fine. Some 401s from Promotions, but that's normal.
+> **Promotions team:** We logged errors calling Catalog.
+> **Catalog team:** Our errors are all from cache misses. Not us.
+
+By 21:10, **twelve services have logged errors**. Each team has screenshots. Each team is fairly sure it's someone else. Nobody can answer the only question that matters:
+
+> **"Which of these errors belong to Aisha's checkout?"**
+
+Every service logs its own timestamp, its own request ID and its own idea of what "the request" is. The clocks differ by a few hundred milliseconds. Ordering calls the order `ORD-7781`; Payments calls it `pay_8f3c…`; Promotions only sees a customer ID. Correlating them by hand means lining up timestamps across twelve dashboards while the incident burns.
+
+At 21:31, someone notices a Promotions deploy went out at 20:44. They roll it back. Checkout recovers. **Root cause: unknown.** Was it Promotions? A coincidence? Nobody can prove it.
+
+On Monday morning, Maya brings in **Sana Malik**, SwiftBite's new SRE and platform lead. Sana listens to the story, then asks one question:
+
+> **Sana:** "If I give you Aisha's order number, can you show me every hop her checkout made, in order, with timings, in under a minute?"
+> **Dev:** "...No."
+> **Sana:** "Then that's what we're building this week."
+
+> **Aha!** The problem wasn't a lack of logs. SwiftBite had *millions* of log lines. The problem was that the logs had **no shared thread** running through them. More logging doesn't fix that. A shared ID does.
+
+## The concept in plain English
+
+### Monitoring vs observability
+
+**Monitoring** answers questions you thought of in advance: "Is CPU above 80%?" "Is the error rate above 1%?" It's a dashboard of known-unknowns.
+
+**Observability** lets you answer questions you *didn't* think of in advance: "Why did checkouts fail only for Android users in Lakeview North who used a promo code?" You can only answer that if your telemetry is rich enough and **connected** enough to slice any way you like.
+
+> **Aha!** Think of monitoring as the warning lights on a car dashboard. Observability is the mechanic's diagnostic computer that can replay exactly what every part did during the journey.
+
+### The pillars: logs, metrics, traces (and friends)
+
+| Signal | What it is | Analogy | Great for | Weak at |
+|---|---|---|---|---|
+| **Logs** | Timestamped text or structured events written by code | A diary | Detail: "why did *this* fail?" | Seeing the big picture; expensive at volume |
+| **Metrics** | Numbers aggregated over time (counts, rates, percentiles) | A heart-rate monitor | Trends, alerts, dashboards | Explaining *one* request |
+| **Traces** | The path of one request across services, as a tree of timed **spans** | A parcel's tracking history | "Where did the time go?" "Which hop failed?" | Long-term trends (usually sampled) |
+| **Events** | Business or deployment happenings ("deploy started", "order placed") | Notes on a calendar | Correlating incidents with changes | Fine-grained detail |
+| **Profiles** | CPU/memory snapshots of code while running | An X-ray | "Which method burns CPU?" | Cross-service questions |
+
+The magic isn't in any one pillar. It's in **linking** them: a spike on a metric chart → click → the traces from that minute → click → the logs from the failing span. That link is the **trace ID**.
+
+### Correlation ID, trace ID, span ID, request ID: untangling the words
+
+People use these words loosely, and interviewers love to test whether you know the difference.
+
+| Term | Scope | Who creates it | Example | Purpose |
+|---|---|---|---|---|
+| **Request ID** | One HTTP request into *one* service | That service or its web server | `0HN4K…:00000003` | Local debugging inside one service |
+| **Correlation ID** | One business operation across *all* services | The first entry point (gateway or client) | `x-correlation-id: 9b1c…` | The "shared thread". Older, informal convention |
+| **Trace ID** | One end-to-end request tree (W3C standard) | The first instrumented component | `4bf92f3577b34da6a3ce929d0e0e4736` | The standardised correlation ID; ties all spans together |
+| **Span ID** | One unit of work inside a trace (one hop, one DB call) | Each component, per operation | `00f067aa0ba902b7` | Builds the parent-child tree |
+| **Parent span ID** | The span that caused this one | Taken from the incoming header | — | Lets tools draw the tree |
+| **Business ID** | A domain identifier | Your domain | `ORD-7781` | How humans search ("find Aisha's order") |
+
+> **Aha!** In modern systems, **the W3C trace ID *is* your correlation ID**. You don't need to invent a separate `x-correlation-id` unless an old system or partner demands one. What you *do* need is to put the **business ID** (`ORD-7781`) on your spans as an attribute, so humans can search by order number and land on the trace.
+
+### W3C Trace Context: the passport stamp
+
+Imagine every request carries a **passport**. At the border (the first service), it gets a passport number. At every country it visits, it gets a new stamp that also records which country it came from. At the end, you can reconstruct the whole journey from the stamps.
+
+The passport is a standard HTTP header called **`traceparent`**, defined by the W3C Trace Context specification:
+
+```text
+traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
+             │  │                                │                └─ flags (01 = sampled)
+             │  │                                └─ parent span ID (16 hex chars)
+             │  └─ trace ID (32 hex chars), same for the whole journey
+             └─ version
+```
+
+Two companion headers:
+
+- **`tracestate`**: vendor-specific extra info (for example, a sampling decision from a particular tool). You pass it along unchanged.
+- **`baggage`**: key-value pairs *you* choose to carry across hops, e.g. `baggage: tenant=lakeview,channel=android`. Useful, but every hop pays to carry it, and every hop can read it.
+
+> **Watch out!** Never put personal data or secrets in `baggage`. It travels to every downstream service and often into third-party calls. "channel=android" is fine. "email=aisha@…" is a privacy incident.
+
+### Watch Aisha's checkout carry its passport
+
+Here's the journey of ORD-7781 after Sana's fix. Watch the trace ID stay the same while the parent span ID changes at every hop.
+
+| Hop | Service | Incoming `traceparent` | New span created |
+|---|---|---|---|
+| 1 | Front Door → APIM | *(none, mobile app sends nothing)* | APIM starts trace `4bf9…4736`, span `a1` |
+| 2 | APIM → Ordering | `00-4bf9…4736-a1…-01` | Ordering span `b2`, parent `a1` |
+| 3 | Ordering → Customer Accounts | `00-4bf9…4736-b2…-01` | Accounts span `c3`, parent `b2` |
+| 4 | Ordering → Promotions | `00-4bf9…4736-b2…-01` | Promotions span `d4`, parent `b2` |
+| 5 | Promotions → Catalog | `00-4bf9…4736-d4…-01` | Catalog span `e5`, parent `d4` |
+| 6 | Ordering → Payments | `00-4bf9…4736-b2…-01` | Payments span `f6`, parent `b2` |
+| 7 | Payments → PayFlow (external) | `00-4bf9…4736-f6…-01` | Dependency span `g7` |
+| 8 | Ordering → Service Bus `order-placed` | message property `Diagnostic-Id` / `traceparent` | Producer span `h8` |
+| 9 | Notifications consumes message | read from message properties | Consumer span `i9`, linked to `h8` |
+
+Every log line written during any of those hops carries trace ID `4bf92f3577b34da6a3ce929d0e0e4736`. One query, one answer.
+
+### Propagation: the hard part
+
+Creating a trace ID is easy. **Passing it along everywhere** is where systems break. Context must travel over every kind of hop:
+
+| Hop type | How context travels | Who does it in .NET |
+|---|---|---|
+| **HTTP** | `traceparent` / `tracestate` headers | `HttpClient` instrumentation does it automatically |
+| **gRPC** | Same headers, as gRPC metadata | gRPC client instrumentation |
+| **Service Bus** | Message application properties (`Diagnostic-Id`, newer SDKs also `traceparent`) | The Azure SDK adds them when tracing is on |
+| **Event Hubs** | Event properties (`Diagnostic-Id`) | The Azure SDK, per event |
+| **Event Grid** | CloudEvents `traceparent` extension attribute | Azure SDK / your publisher |
+| **Background job** | You must capture and restore it yourself | Your code |
+| **Database** | Usually not propagated; recorded as a *dependency span* | SQL client instrumentation |
+
+### What breaks propagation (the usual suspects)
+
+1. **Fire-and-forget tasks.** `_ = Task.Run(() => SendEmail())` may run after the request's context is gone, or start an orphan trace.
+2. **Background workers.** A `BackgroundService` polling a table has no incoming request; unless you store the trace context with the work item, the link is lost.
+3. **Custom HTTP clients.** A hand-rolled `new HttpClient()` without instrumentation, or a third-party SDK that builds its own sockets, silently drops headers.
+4. **Gateways and proxies that strip headers.** An old reverse proxy configured to forward "only known headers".
+5. **Message batching.** One consumer processing 50 messages has 50 parents. Use **span links** instead of a single parent.
+6. **Mixed standards.** One service speaks W3C, another an older proprietary header. Pick **W3C everywhere** and configure gateways to use it.
+
+> **Try this yourself:** In any .NET service, log `Activity.Current?.TraceId` at the start of a request and inside a `Task.Run`. Then log it in a `BackgroundService` loop. You'll see exactly where context lives and where it dies.
+
+### Sampling: you can't keep everything
+
+At 2 million users, SwiftBite produces tens of millions of spans per hour. Keeping all of them is expensive and mostly useless (successful requests look alike). **Sampling** keeps a representative subset.
+
+| Strategy | How it works | Pros | Cons |
+|---|---|---|---|
+| **Head sampling, fixed rate** | Decide at the start: keep 10% of traces | Simple, cheap, whole traces stay together | Might drop the one rare failure you needed |
+| **Head sampling, rate-limited** | Keep at most N traces per second | Predictable cost under spikes | Rate varies with traffic; rare paths under-represented |
+| **Tail sampling** | Decide *after* the trace completes: keep all errors and slow traces, a few % of the rest | Keeps what matters | Needs a collector that buffers whole traces; more infrastructure |
+| **No sampling for errors/logs, sampling for traces** | Keep all error logs; sample success traces | Good compromise | Must ensure the flag is consistent across services |
+
+The `sampled` flag (`-01` at the end of `traceparent`) is the agreement: if the first service decides "sample this", every downstream service honours it, so you never get half a trace.
+
+> **Watch out!** Metrics should be computed from **unsampled** data (or corrected for sampling). Otherwise a 10% sample rate makes your request count look ten times smaller. The Azure Monitor tooling records the sample rate so counts are scaled back up, but your own custom counters need care.
+
+### Structured logging: logs that machines can query
+
+Compare:
+
+```text
+// Unstructured
+Payment failed for order ORD-7781 after 3012ms
+
+// Structured (message template + properties)
+"Payment failed for order {OrderId} after {ElapsedMs}ms"
+   OrderId = "ORD-7781", ElapsedMs = 3012, TraceId = "4bf9…4736", SpanId = "f6…"
+```
+
+The structured version lets you query `where OrderId == "ORD-7781"` or `summarize avg(ElapsedMs)` without regex. In .NET, `ILogger` message templates produce structured logs for free, and **log scopes** attach properties to every line in a block.
+
+Rules SwiftBite adopted:
+
+1. **Message templates, never string interpolation** in log calls (`$"..."` destroys the structure).
+2. **Trace and span IDs on every line** (automatic with OpenTelemetry logging).
+3. **Business IDs as properties** (`OrderId`, `RestaurantId`), never raw personal data.
+4. **No PII or secrets.** No names, emails, phone numbers, addresses, card numbers, tokens or connection strings. Log `CustomerId`, not `CustomerEmail`.
+5. **One event per meaningful thing**, not a line per loop iteration.
+
+## Monolith vs microservices
+
+| Concern | Monolith | Microservices |
+|---|---|---|
+| **Where logs live** | One app, one log stream | One stream per service, per instance |
+| **Following a request** | One thread, one stack trace | A tree of spans across processes and networks |
+| **Correlation** | Thread ID or request ID is enough | Needs a propagated trace ID (W3C `traceparent`) |
+| **Clock problems** | One clock | Many clocks; timestamps disagree by milliseconds |
+| **Root-cause analysis** | Read the stack trace | Find the *first* failing span in the trace tree |
+| **Failures that hide** | Exceptions bubble up visibly | Timeouts, retries and fallbacks mask the real fault |
+| **Async work** | In-process, same context | Across queues; context must ride in message properties |
+| **Tooling needed** | A log viewer and an APM agent | Tracing standard, collector or exporter, central store, query language |
+| **Cost** | Modest | Grows with services × instances × requests; needs sampling and retention policies |
+| **Skill needed** | Reading logs | Reading traces, writing queries, designing SLOs |
+
+> **Aha!** In the monolith, "Payments timed out calling Accounts" would have been a line in the *same* stack trace as "Checkout failed". In microservices, it's a span in another process, two hops away. The trace tree is the new stack trace.
+
+## The Azure solution
+
+### The target architecture
+
+```mermaid
+flowchart TB
+  subgraph Edge["Edge"]
+    APP["Mobile and web apps"]
+    FD["Azure Front Door<br/>adds X-Azure-Ref"]
+    APIM["API Management<br/>starts or continues the trace"]
+  end
+  subgraph Services["SwiftBite services with OpenTelemetry"]
+    ORD["Ordering"]
+    PAY["Payments"]
+    ACC["Customer Accounts"]
+    PRO["Promotions"]
+    NOT["Notifications"]
+  end
+  SB["Service Bus<br/>trace context in message properties"]
+  subgraph Observe["Azure Monitor"]
+    AI["Application Insights<br/>traces, map, failures"]
+    LA["Log Analytics workspace<br/>KQL"]
+    AL["Alerts and action groups"]
+    WB["Workbooks or Managed Grafana"]
+  end
+  APP --> FD --> APIM --> ORD
+  ORD --> ACC
+  ORD --> PRO
+  ORD --> PAY
+  ORD --> SB --> NOT
+  ORD -.-> AI
+  PAY -.-> AI
+  ACC -.-> AI
+  PRO -.-> AI
+  NOT -.-> AI
+  AI --> LA --> AL
+  LA --> WB
+```
+
+Key decisions Sana made:
+
+1. **One workspace-based Application Insights resource per environment** (dev, test, prod), shared by all services. Each service is distinguished by its **cloud role name**. One resource means one Application Map and one query surface. (Separate resources per service make cross-service queries painful.)
+2. **OpenTelemetry everywhere**, using the **Azure Monitor OpenTelemetry Distro**. Vendor-neutral code, Azure as the backend.
+3. **W3C Trace Context** as the only propagation format, including in APIM.
+4. **Business IDs as span attributes** (`swiftbite.order_id`), so support can search by order number.
+5. **Sampling, retention and table plans** set deliberately, with a monthly telemetry budget.
+
+### Step 1: OpenTelemetry in every service
+
+*Shape only — check names against the package version you install.*
+
+```csharp
+// Program.cs (Ordering service)
+// Packages: Azure.Monitor.OpenTelemetry.AspNetCore
+using Azure.Monitor.OpenTelemetry.AspNetCore;
+using OpenTelemetry.Resources;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(r => r.AddService(
+        serviceName: "ordering",            // becomes the cloud role name
+        serviceVersion: "2.14.0"))
+    .WithTracing(t => t.AddSource(OrderingTelemetry.SourceName)) // our custom spans
+    .UseAzureMonitor(o =>
+    {
+        // Connection string from configuration (APPLICATIONINSIGHTS_CONNECTION_STRING)
+        // Credential lets the exporter use Entra ID instead of the instrumentation key alone
+        o.Credential = new Azure.Identity.DefaultAzureCredential();
+        o.SamplingRatio = 0.25f;  // keep 25% of traces; see the sampling section
+    });
+
+var app = builder.Build();
+```
+
+What `UseAzureMonitor()` gives you out of the box:
+
+- Incoming ASP.NET Core requests as **request** telemetry.
+- Outgoing `HttpClient` and SQL calls as **dependency** telemetry, with `traceparent` injected into outgoing HTTP automatically.
+- `ILogger` logs exported as **traces** (Application Insights' name for log lines), stamped with trace and span IDs.
+- Standard metrics (request rate, duration, failures) and live metrics.
+
+> **Watch out!** Application Insights uses "trace" in two ways: the `traces` table holds **log lines**, while a distributed **trace** is the tree of requests and dependencies sharing an `operation_Id`. When someone says "check the traces", ask which one they mean.
+
+### Step 2: custom spans for business steps
+
+Automatic instrumentation sees HTTP and SQL. It doesn't know that "apply promotion" or "price basket" are meaningful steps. Add them with `ActivitySource`, .NET's built-in tracing API that OpenTelemetry listens to.
+
+```csharp
+public static class OrderingTelemetry
+{
+    public const string SourceName = "SwiftBite.Ordering";
+    public static readonly ActivitySource Source = new(SourceName);
+}
+
+public async Task<CheckoutResult> CheckoutAsync(CheckoutCommand cmd, CancellationToken ct)
+{
+    using var activity = OrderingTelemetry.Source.StartActivity("checkout");
+    activity?.SetTag("swiftbite.order_id", cmd.OrderId);        // searchable business ID
+    activity?.SetTag("swiftbite.restaurant_id", cmd.RestaurantId);
+    activity?.SetTag("swiftbite.item_count", cmd.Items.Count);
+    // never: customer name, email, address, card data
+
+    try
+    {
+        var price = await _pricing.PriceAsync(cmd, ct);          // HTTP span created automatically
+        using (var promoSpan = OrderingTelemetry.Source.StartActivity("apply-promotions"))
+        {
+            promoSpan?.SetTag("swiftbite.promo_code_present", cmd.PromoCode is not null);
+            price = await _promotions.ApplyAsync(price, cmd.PromoCode, ct);
+        }
+        var payment = await _payments.AuthorizeAsync(cmd.OrderId, price, ct);
+        activity?.SetTag("swiftbite.payment_status", payment.Status.ToString());
+        return CheckoutResult.Ok(payment);
+    }
+    catch (Exception ex)
+    {
+        activity?.SetStatus(ActivityStatusCode.Error, ex.GetType().Name);
+        activity?.AddException(ex);   // newer .NET; older: record via OpenTelemetry extension methods
+        throw;
+    }
+}
+```
+
+### Step 3: structured logs with scopes
+
+```csharp
+public async Task HandleAsync(CheckoutCommand cmd, CancellationToken ct)
+{
+    // Every log line inside this scope gets OrderId attached automatically
+    using (_logger.BeginScope(new Dictionary<string, object>
+    {
+        ["OrderId"] = cmd.OrderId,
+        ["RestaurantId"] = cmd.RestaurantId
+    }))
+    {
+        _logger.LogInformation("Checkout started with {ItemCount} items", cmd.Items.Count);
+        // ...
+        _logger.LogWarning("Promotions slow: {ElapsedMs} ms", elapsed.TotalMilliseconds);
+    }
+}
+```
+
+For high-volume paths, use the **source-generated** logging pattern (`[LoggerMessage]`) to avoid allocations:
+
+```csharp
+public static partial class Log
+{
+    [LoggerMessage(EventId = 4101, Level = LogLevel.Warning,
+        Message = "Payment authorization failed for {OrderId} with {Reason}")]
+    public static partial void PaymentAuthFailed(ILogger logger, string orderId, string reason);
+}
+```
+
+Turn on scopes for the exporter so they become custom dimensions (`IncludeScopes` in the OpenTelemetry logging options, depending on version).
+
+### Step 4: propagate context through Service Bus
+
+When Ordering publishes `order-placed`, the Azure SDK for Service Bus adds the current trace context to the message's **application properties** (`Diagnostic-Id`, and in newer versions W3C-style properties) when tracing is enabled. On the consuming side, the SDK's processor starts a consumer span that **links** to the producer span. The Azure Monitor distro collects Azure SDK activity for you; if you wire OpenTelemetry yourself, add the Azure SDK sources (`AddSource("Azure.*")`) and check whether your SDK version still needs the experimental switch for its activity sources.
+
+If you consume messages in your own loop (or via an older library), restore context manually:
+
+```csharp
+// Consumer (Notifications) - manual restore when not using the SDK processor
+var parent = message.ApplicationProperties.TryGetValue("Diagnostic-Id", out var id)
+    ? id?.ToString() : null;
+
+ActivityContext.TryParse(parent, traceState: null, out var parentContext);
+
+using var activity = NotificationsTelemetry.Source.StartActivity(
+    "process order-placed",
+    ActivityKind.Consumer,
+    parentContext);            // continues Aisha's trace
+activity?.SetTag("messaging.message_id", message.MessageId);
+activity?.SetTag("swiftbite.order_id", message.ApplicationProperties["OrderId"]);
+```
+
+For **background workers** that pick up work from a table (like the outbox in [Chapter 5](#services-resilience)), store the `traceparent` string *with the work item* when it's created, and restore it the same way when the worker processes it. And for **fire-and-forget**, the honest fix is: don't. Put the work on a queue, where context travels with the message.
+
+### Step 5: correlation at the gateway
+
+The trace should start at the **first component you control**, not deep inside Ordering.
+
+- **Azure Front Door** adds an `X-Azure-Ref` header to every request. It isn't a W3C trace ID, but log it: Microsoft support uses it to find a request inside Front Door, and it helps you match edge logs to your traces.
+- **API Management** can log to Application Insights and use the **W3C** correlation protocol, so it either continues an incoming `traceparent` or starts one. Many teams also return a friendly ID to the client:
+
+```xml
+<!-- APIM policy (inbound / outbound) - shape only -->
+<inbound>
+  <base />
+  <!-- Keep the caller's correlation ID if present, otherwise use APIM's request ID -->
+  <set-header name="x-correlation-id" exists-action="skip">
+    <value>@(context.RequestId.ToString())</value>
+  </set-header>
+</inbound>
+<outbound>
+  <base />
+  <!-- Return it so support can ask customers for it -->
+  <set-header name="x-correlation-id" exists-action="override">
+    <value>@(context.Request.Headers.GetValueOrDefault("x-correlation-id", ""))</value>
+  </set-header>
+</outbound>
+```
+
+SwiftBite's mobile app now shows a short reference on error screens ("Reference: 4bf92f35") taken from the response. Support types it into a search box, which runs a KQL query on the trace ID. **Aisha's next bad experience will take seconds to investigate, not hours.**
+
+### Step 6: Application Insights features you'll actually use
+
+| Feature | What it shows | When SwiftBite uses it |
+|---|---|---|
+| **Application Map** | Services as nodes, calls as edges, with error rates and latency on each edge | First look in any incident: "which edge is red?" |
+| **End-to-end transaction details** | The whole trace as a Gantt chart: every request, dependency, log and exception | Deep-dive into one failing checkout |
+| **Failures** | Failed requests and dependencies grouped by operation, result code and exception type | "What changed in the last hour?" |
+| **Performance** | Durations and percentiles per operation, with drill-down into slow samples | p95 regressions after a deploy |
+| **Live Metrics** | Near-real-time request rate, failures, CPU from each instance | Watching a deploy or an incident in progress |
+| **Availability tests** | Synthetic probes from several regions hitting your endpoints | "Is checkout reachable from outside?" before users complain |
+| **Smart detection / anomaly alerts** | Automatic alerts on unusual failure rates or slowdowns | Early warning for patterns nobody set a rule for |
+| **Transaction search** | Find any telemetry by property, e.g. `swiftbite.order_id = ORD-7781` | Support's "find this order" button |
+
+### Step 7: KQL queries for the war room
+
+Application Insights data lives in a Log Analytics workspace. The queries below use the classic Application Insights table names (`requests`, `dependencies`, `traces`, `exceptions`, with `operation_Id` and `cloud_RoleName`). In the workspace view, the same data appears as `AppRequests`, `AppDependencies`, `AppTraces` and `AppExceptions`, with columns such as `OperationId` and `AppRoleName`.
+
+**1. Everything that happened in one checkout (by trace ID)**
+
+```kusto
+let op = "4bf92f3577b34da6a3ce929d0e0e4736";
+union requests, dependencies, traces, exceptions
+| where operation_Id == op
+| project timestamp, itemType, cloud_RoleName, name, resultCode, duration, success,
+          message, problemId = tostring(problemId)
+| order by timestamp asc
+```
+
+**2. Find the trace from a business ID**
+
+```kusto
+union requests, dependencies
+| where timestamp > ago(24h)
+| where tostring(customDimensions["swiftbite.order_id"]) == "ORD-7781"
+| distinct operation_Id
+```
+
+**3. Error rate per service, last hour, in 5-minute bins**
+
+```kusto
+requests
+| where timestamp > ago(1h)
+| summarize total = count(), failed = countif(success == false)
+    by cloud_RoleName, bin(timestamp, 5m)
+| extend errorRate = round(100.0 * failed / total, 2)
+| order by timestamp asc
+```
+
+**4. p50, p95 and p99 latency per operation**
+
+```kusto
+requests
+| where timestamp > ago(1h)
+| summarize p50 = percentile(duration, 50), p95 = percentile(duration, 95),
+            p99 = percentile(duration, 99), calls = count()
+    by cloud_RoleName, name
+| order by p95 desc
+```
+
+**5. Which dependency is failing, and for whom?**
+
+```kusto
+dependencies
+| where timestamp > ago(30m) and success == false
+| summarize failures = count() by caller = cloud_RoleName, target, type, resultCode
+| order by failures desc
+```
+
+**6. The first failing span in each failed checkout (the likely root cause)**
+
+```kusto
+let failedOps = requests
+    | where timestamp > ago(1h) and name has "checkout" and success == false
+    | distinct operation_Id;
+union requests, dependencies
+| where operation_Id in (failedOps) and success == false
+| summarize arg_min(timestamp, cloud_RoleName, name, target, resultCode) by operation_Id
+| summarize firstFailures = count() by cloud_RoleName, name, target, resultCode
+| order by firstFailures desc
+```
+
+**7. Errors before and after a deploy**
+
+```kusto
+requests
+| where timestamp between (datetime(2026-11-28 20:30) .. datetime(2026-11-28 21:00))
+| summarize failed = countif(success == false), total = count()
+    by cloud_RoleName, application_Version, bin(timestamp, 1m)
+```
+
+**8. Dead-letter growth on Service Bus** (requires the namespace's diagnostic settings to send metrics to the workspace)
+
+```kusto
+AzureMetrics
+| where ResourceProvider == "MICROSOFT.SERVICEBUS"
+| where MetricName == "DeadletteredMessages"
+| summarize deadLettered = max(Maximum) by Resource, bin(TimeGenerated, 5m)
+| order by TimeGenerated asc
+```
+
+> **Try this yourself:** Run query 6 against any distributed app you have. It's the single most useful query in a microservices incident: it skips the noisy "downstream errors" and points at where failure *started*.
+
+### Step 8: metrics and alerts that wake the right person
+
+Logs and traces help you debug. **Metrics and alerts** tell you there's something to debug.
+
+Three lenses, each with a job:
+
+| Method | For | Signals | SwiftBite example |
+|---|---|---|---|
+| **RED** | Request-driven services | **R**ate, **E**rrors, **D**uration | Ordering: checkouts per minute, failed checkouts, p95 checkout time |
+| **USE** | Resources (CPU, DB, queues) | **U**tilisation, **S**aturation, **E**rrors | Azure SQL: DTU/vCore %, waits, deadlocks; Service Bus: active and dead-lettered messages |
+| **Golden signals** (Google SRE) | Any user-facing system | Latency, traffic, errors, saturation | The top row of every SwiftBite dashboard |
+
+**Alert on symptoms, not causes.** "Checkout success rate below 99% for 5 minutes" is a page-worthy symptom. "CPU at 85% on one instance" is usually not: autoscale handles it.
+
+Better still, alert on **SLO burn rate** (the full SLO story is in [Chapter 11](#services-scale)):
+
+- SLO: 99.5% of checkouts succeed over 30 days → error budget is 0.5%.
+- **Fast burn**: errors consuming the budget 14× faster than sustainable for 5 minutes → **page now**.
+- **Slow burn**: 2× faster for 6 hours → **ticket for tomorrow**.
+
+On Azure:
+
+- **Log search alerts** run a KQL query on a schedule (good for SLO math).
+- **Metric alerts** fire on platform or custom metrics with low latency.
+- **Action groups** decide who hears about it: email, SMS, push, a webhook to Teams or PagerDuty-style tools, an Azure Function to auto-remediate.
+- **Workbooks** for interactive dashboards inside Azure; **Azure Managed Grafana** if your teams already speak Grafana and want one dashboard over Azure Monitor plus other sources.
+
+### Step 9: health checks, liveness vs readiness
+
+Health endpoints are telemetry too: they tell the *platform* what's going on.
+
+| Probe | Question it answers | If it fails | What to check |
+|---|---|---|---|
+| **Liveness** | "Is this process stuck?" | Restart the instance | Only the process itself. **Never** dependencies |
+| **Readiness** | "Can this instance take traffic right now?" | Take it out of the load balancer | Critical dependencies (DB reachable, cache warmed) |
+| **Startup** | "Has it finished booting?" | Wait longer before other probes | Slow initialisation |
+
+```csharp
+builder.Services.AddHealthChecks()
+    .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live"])
+    .AddSqlServer(builder.Configuration.GetConnectionString("Orders")!, tags: ["ready"]); // via a health-check package
+
+app.MapHealthChecks("/health/live",  new() { Predicate = r => r.Tags.Contains("live") });
+app.MapHealthChecks("/health/ready", new() { Predicate = r => r.Tags.Contains("ready") });
+```
+
+Container Apps and AKS support liveness, readiness and startup probes directly; App Service has a **Health check** feature that removes unhealthy instances.
+
+> **Production war story:** A team put the database check in the **liveness** probe. One night Azure SQL had a short failover. Every instance failed liveness, the platform restarted **all** of them at once, they came back cold, hammered the recovered database, and failed again. A 20-second blip became a 12-minute outage. Liveness checks only the process. Always.
+
+### Step 10: Aspire dashboard for local development
+
+You shouldn't need Azure to see a trace. **Aspire** (formerly ".NET Aspire") gives you an app host that starts all your services locally, wires up OpenTelemetry through a shared "service defaults" project, and opens a **dashboard** showing logs, traces and metrics across services. A developer can run checkout on a laptop and see the same span tree they'll see in Application Insights. Names and packages change between Aspire releases, so check the current docs, but the idea is stable: **observability starts on day one, in dev, not after the first outage.**
+
+### Step 11: keeping the telemetry bill boring
+
+Observability can quietly become one of the biggest lines on your Azure bill. Sana's rules:
+
+| Lever | What it does | Trade-off |
+|---|---|---|
+| **Sampling** (fixed-rate or rate-limited) | Keeps a fraction of traces | Rare events may be missed; keep errors where you can |
+| **Log levels per environment** | `Information` in prod, `Debug` only when switched on | Less detail by default |
+| **Drop noisy telemetry** | Filter health-probe requests and chatty dependencies | Must be careful not to hide real problems |
+| **Retention per table** | Keep request/trace data 30 days, audit logs longer | Old incidents harder to investigate |
+| **Table plans** | Log Analytics offers cheaper plans (such as Basic and Auxiliary) for high-volume, rarely queried logs, with query limits | Slower or limited queries; check current plan names and features |
+| **Daily cap** | Hard ceiling on ingestion | When hit, you go blind; use as a safety net, not a strategy |
+| **Archive / export** | Long-term storage in cheaper tiers or storage accounts | Restore takes time |
+
+> **Watch out!** Don't "save money" by turning off telemetry in the one service that's quiet. The quiet service is the one you'll be debugging at 2 a.m., and its missing spans will break every trace that passes through it.
+
+### Step 12: the debugging walkthrough, solving Aisha's checkout
+
+Three weeks later, at **2 million users**, it happens again: a Saturday spike in checkout failures. This time Sana's setup is live. Here's the whole investigation, minute by minute.
+
+**20:52: the alert.** The SLO fast-burn alert fires: checkout success rate is 96.1%. The on-call engineer (Dev) gets a push notification linking to a workbook.
+
+**20:53: Application Map.** One edge glows red: **Payments → Customer Accounts**, with about 6% failures and p95 jumping from 80 ms to 2.9 s. Every other edge is green-ish. Promotions → Catalog shows some failures, but they're cache misses that recover.
+
+**20:54: Failures blade.** Filtering on Payments' dependencies: the failures are **timeouts** after 3 seconds calling `GET /accounts/{id}/payment-profile`.
+
+**20:55: one failing trace.** Dev opens a sample failed checkout in the end-to-end view. The Gantt chart shows:
+
+```text
+APIM  POST /checkout                       ████████████████████████  3,412 ms  ✗ 500
+ └ Ordering checkout                        ███████████████████████   3,380 ms  ✗
+    ├ Accounts GET /customers/{id}           █                           42 ms  ✓
+    ├ Promotions apply-promotions            ██                         118 ms  ✓
+    │   └ Catalog GET /menu-items            █                           31 ms  ✓ (cache miss)
+    └ Payments authorize                     ████████████████████     3,150 ms  ✗
+        └ Accounts GET /payment-profile      ████████████████████     3,001 ms  ✗ timeout
+```
+
+The Promotions and Catalog errors that confused everyone last time are **not on the failure path**. They're noise.
+
+**20:57: why is Accounts slow only for payment profiles?** Dev runs query 5 scoped to Customer Accounts' own dependencies:
+
+```kusto
+dependencies
+| where timestamp > ago(30m) and cloud_RoleName == "customer-accounts"
+| summarize p95 = percentile(duration, 95), failures = countif(success == false) by target, name
+| order by p95 desc
+```
+
+Result: a SQL query on the `PaymentProfiles` table went from 15 ms to 2.8 s.
+
+**20:59: what changed?** Query 7 with `application_Version` shows Customer Accounts version **3.8.0** rolled out at 20:41. The release notes mention "added `LastUsedAt` update on read". Every payment-profile **read** now does a **write**, taking row locks on a hot table during peak.
+
+**21:01: mitigate.** Dev rolls Customer Accounts back to 3.7.2 (the zero-downtime rollback techniques are in [Chapter 9](#services-deployments)). By 21:04 the Payments → Accounts edge is green and checkout success is back above 99.7%.
+
+**Total time from alert to mitigation: 12 minutes.** Last time: 44 minutes, with the wrong team rolling back the wrong service and no proven root cause.
+
+**Monday: the follow-ups.**
+
+1. Accounts moves `LastUsedAt` updates to an async event (pattern in [Chapter 6](#services-messaging)).
+2. Payments gets a proper timeout and circuit breaker around Accounts ([Chapter 5](#services-resilience)).
+3. The deploy pipeline adds an automatic check: compare p95 and error rate for 10 minutes after each release, roll back on regression ([Chapter 9](#services-deployments)).
+
+> **Aha!** Notice what *didn't* happen: nobody argued about whose fault it was. The trace showed the first failing span, the version history showed the change, and the fix was obvious. **Good observability turns blame into data.**
+
+### Pros, cons and trade-offs
+
+| Choice | Pros | Cons | Choose it when |
+|---|---|---|---|
+| **OpenTelemetry + Azure Monitor Distro** | Vendor-neutral code; one-line setup; Azure-native experience | Some advanced features arrive later than in proprietary SDKs; versions move fast | Default for new .NET services on Azure |
+| **Classic Application Insights SDK** | Mature, familiar to many teams | Microsoft's direction is OpenTelemetry; mixing both is confusing | Only for legacy apps you aren't touching |
+| **One shared App Insights resource per environment** | One Application Map, simple cross-service queries | Access control is coarser; one noisy service affects shared quotas | Most teams up to dozens of services |
+| **Resource per service or team** | Fine-grained access and cost tracking | Cross-service queries need workspace-level queries | Very large organisations with strict separation |
+| **Head sampling** | Simple, cheap | May lose rare failures | High-volume, uniform traffic |
+| **Tail sampling (via a collector)** | Keeps all errors and slow traces | Extra infrastructure (an OpenTelemetry Collector deployment) | When rare failures matter and volume is high |
+| **Workbooks** | Built into Azure, no extra service | Less flexible than dedicated dashboard tools | Azure-only teams |
+| **Azure Managed Grafana** | Familiar Grafana UX, multiple data sources | Another resource to manage and pay for | Teams already standardised on Grafana |
+
+## Production war stories
+
+> **Production war story: the trace that ended at a queue.** A delivery-assignment bug only showed up in Notifications. Every trace stopped at Ordering's "publish order-placed" span. Cause: Notifications used a custom consumer loop that ignored message properties, so every message started a brand-new trace. The fix was three lines restoring the parent context. **Lesson:** test trace propagation across *every* transport, not just HTTP.
+
+> **Production war story: the 40,000-euro log line.** *(Illustrative.)* A developer added `LogInformation("Basket: {@Basket}", basket)` to debug a pricing issue, serialising the whole basket, including menu descriptions, on every request. Ingestion jumped tenfold overnight. Worse, baskets contained delivery notes like "door code 4471". **Lesson:** review log statements like code, alert on ingestion volume per table, and never log whole objects.
+
+> **Production war story: the dashboard everyone trusted.** A team's dashboard showed "0 errors" for a week. The service was failing constantly, but the exception was caught and logged at `Information` level, and the request returned 200 with an error body. **Lesson:** failures must be *marked* as failures (status codes, span status), or every tool will tell you everything is fine.
+
+## Interview corner
+
+1. **What's the difference between a correlation ID and a trace ID?** A correlation ID is the general idea of one ID shared across services for one operation. A W3C trace ID is the standardised form of it, carried in `traceparent`, with span IDs building the parent-child tree. More in the [junior and mid-level bank](#services-interview-junior).
+2. **How does trace context cross a message queue?** In message properties (for Service Bus, `Diagnostic-Id` / W3C-style properties). The consumer creates a span that continues or links to the producer's context. Batches use span links.
+3. **Why shouldn't liveness probes check the database?** Because a dependency blip would restart every instance at once and turn a short outage into a long one. Readiness checks dependencies; liveness checks only the process.
+4. **Head vs tail sampling?** Head decides at the start (cheap, may miss rare errors); tail decides after the trace completes (keeps errors and slow traces, needs a collector). See the [senior bank](#services-interview-senior).
+5. **You have 12 services logging errors during an incident. Where do you start?** Find the *first* failing span in failed traces, not the loudest service. Then correlate with recent changes. The [principal bank](#services-interview-principal) has the full scenario.
+
+## Key takeaways
+
+- **Logs without a shared ID are just noise at scale.** The W3C trace ID is your correlation ID; propagate it everywhere.
+- **Propagation breaks at queues, background jobs, fire-and-forget tasks and custom clients.** Test every transport.
+- **Put business IDs on spans** (not personal data) so humans can search by order number.
+- **OpenTelemetry + the Azure Monitor Distro** is the default for .NET on Azure; **Application Map** and the **end-to-end transaction view** are your first two clicks in an incident.
+- **Find the first failing span**, not the loudest service.
+- **Alert on symptoms and SLO burn rate**, not on every CPU blip.
+- **Liveness checks the process; readiness checks dependencies.**
+- **Budget your telemetry**: sampling, retention, table plans and log reviews.
+
+## Sources
+
+- W3C, *Trace Context* recommendation: [w3.org/TR/trace-context](https://www.w3.org/TR/trace-context/) and *Baggage* specification.
+- OpenTelemetry documentation: [opentelemetry.io/docs](https://opentelemetry.io/docs/) (concepts: traces, spans, context propagation, sampling).
+- Microsoft Learn, *Enable Azure Monitor OpenTelemetry for .NET applications* and *Configure Azure Monitor OpenTelemetry* (sampling, credentials).
+- Microsoft Learn, *Application Map*, *Transaction diagnostics*, *Live Metrics*, *Availability tests* in Application Insights.
+- Microsoft Learn, *Distributed tracing and correlation through Service Bus messaging*.
+- Microsoft Learn, *Log Analytics table plans* and *Kusto Query Language (KQL) overview*.
+- Microsoft Learn, *Health checks in ASP.NET Core*; *Health probes in Azure Container Apps*.
+- Microsoft Learn, *Aspire overview* and *Aspire dashboard*.
+- Beyer, Jones, Petoff and Murphy (eds.), *Site Reliability Engineering* (Google), chapters on monitoring distributed systems and the four golden signals.
+- Tom Wilkie, *The RED Method*; Brendan Gregg, *The USE Method*.
+- Charity Majors, Liz Fong-Jones and George Miranda, *Observability Engineering* (O'Reilly).

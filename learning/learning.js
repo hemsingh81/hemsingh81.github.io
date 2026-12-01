@@ -72,6 +72,29 @@ const TRACKS = [
     ],
   },
   {
+    id: "services",
+    icon: "layers",
+    title: "Services",
+    blurb: "Service-based architecture on Azure, told as one startup's journey from a monolith to microservices at 10 million users.",
+    topics: [
+      { group: "Start here", title: "The SwiftBite story", desc: "The premise, the cast, the growth timeline and the map of every chapter.", status: "done", md: "services-story" },
+      { group: "1 · From monolith to services", title: "Ch 1 · The humble monolith", desc: "The MVP on App Service and Azure SQL, why a monolith is smart, and when it turns into a big ball of mud.", status: "done", md: "services-monolith" },
+      { group: "1 · From monolith to services", title: "Ch 2 · Breaking the monolith", desc: "Modular monolith, SOA and microservices; DDD, bounded contexts and the Strangler Fig.", status: "done", md: "services-breaking-monolith" },
+      { group: "1 · From monolith to services", title: "Ch 3 · Who owns the data?", desc: "Database per service, CQRS, read models, caching and polyglot persistence.", status: "done", md: "services-data" },
+      { group: "2 · Making distributed work", title: "Ch 4 · Observability and correlation IDs", desc: "Distributed tracing with OpenTelemetry, Application Insights and Log Analytics.", status: "done", md: "services-observability" },
+      { group: "2 · Making distributed work", title: "Ch 5 · Idempotency, retries and sagas", desc: "Surviving network failures: idempotency keys, Polly, circuit breakers, DLQs, sagas and the outbox.", status: "done", md: "services-resilience" },
+      { group: "2 · Making distributed work", title: "Ch 6 · Messaging and events", desc: "Sync vs async, pub/sub, Service Bus vs Event Grid vs Event Hubs, and event design.", status: "done", md: "services-messaging" },
+      { group: "2 · Making distributed work", title: "Ch 7 · Gateways, APIs and discovery", desc: "API gateway, BFF, rate limiting, auth, versioning and service discovery with APIM and Front Door.", status: "done", md: "services-gateways" },
+      { group: "3 · Running on Azure", title: "Ch 8 · Where do services live?", desc: "App Service vs Functions vs Container Apps vs AKS: why, when and trade-offs.", status: "done", md: "services-compute" },
+      { group: "3 · Running on Azure", title: "Ch 9 · Zero-downtime deployments", desc: "Recreate, rolling, blue-green, canary, feature flags, IaC and CI/CD with real rollbacks.", status: "done", md: "services-deployments" },
+      { group: "3 · Running on Azure", title: "Ch 10 · Security, secrets and governance", desc: "Managed identities, Key Vault, private networking, zero trust and Azure Policy.", status: "done", md: "services-security" },
+      { group: "3 · Running on Azure", title: "Ch 11 · Scale, reliability and cost", desc: "Autoscaling, caching, multi-region, SLOs, chaos testing and FinOps at 10 million users.", status: "done", md: "services-scale" },
+      { group: "4 · Interview bank", title: "Interview · Junior and mid-level", desc: "Fundamentals questions with model answers and follow-ups.", status: "done", md: "services-interview-junior" },
+      { group: "4 · Interview bank", title: "Interview · Senior", desc: "Design and trade-off questions with follow-ups.", status: "done", md: "services-interview-senior" },
+      { group: "4 · Interview bank", title: "Interview · Principal and architect", desc: "Strategy, scenario and system-design questions with follow-ups.", status: "done", md: "services-interview-principal" },
+    ],
+  },
+  {
     id: "ai",
     icon: "sparkles",
     title: "RAG & LLM applications",
@@ -118,7 +141,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261201l";
+  const V = "20261201m";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
