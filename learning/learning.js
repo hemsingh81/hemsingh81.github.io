@@ -9,6 +9,24 @@
  */
 const TRACKS = [
   {
+    id: "daily",
+    icon: "clock",
+    title: "Daily",
+    blurb: "Communication, leadership and client skills to practise every day.",
+    topics: [
+      { title: "Start here · daily practice plan", desc: "A 15-minute daily routine and weekly plan to build these skills.", status: "done", md: "daily-start-here" },
+      { title: "Introducing yourself", desc: "15-second, 60-second and 2-minute introductions for interviews, clients, teams and networking.", status: "done", md: "daily-introduce-yourself" },
+      { title: "Speaking clearly", desc: "BLUF, PREP, STAR and SCQA with before-and-after examples.", status: "done", md: "daily-speaking-clearly" },
+      { title: "Handling team conflict", desc: "A five-step method, the five conflict styles and eight real examples.", status: "done", md: "daily-team-conflict" },
+      { title: "Introducing new things to the team", desc: "ADKAR, a rollout plan and handling pushback.", status: "done", md: "daily-introduce-change-team" },
+      { title: "Turning ideas into client projects", desc: "From spotting a client's pain to a funded project.", status: "done", md: "daily-client-ideas-to-projects" },
+      { title: "Difficult conversations", desc: "Saying no, bad news, pushing back and escalating, with scripts.", status: "done", md: "daily-difficult-conversations" },
+      { title: "Giving and receiving feedback", desc: "The SBI method, Radical Candor and taking criticism well.", status: "done", md: "daily-feedback" },
+      { title: "Meetings, updates and emails", desc: "Running meetings, status updates and clear emails, with templates.", status: "done", md: "daily-meetings-updates" },
+      { title: "Presence and personal habits", desc: "Listening, staying calm, body language and building trust.", status: "done", md: "daily-presence-habits" },
+    ],
+  },
+  {
     id: "cv",
     icon: "building",
     title: "CV",
@@ -69,7 +87,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261201d";
+  const V = "20261201e";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
