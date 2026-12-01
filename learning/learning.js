@@ -180,6 +180,37 @@ const TRACKS = [
     ],
   },
   {
+    id: "react",
+    icon: "cycle",
+    title: "React",
+    blurb: "Modern React 19 from mental model to enterprise scale, told as PulseStream's web app and creator dashboard story.",
+    topics: [
+      { group: "Start here", title: "The PulseStream frontend story", desc: "The premise, the cast, the crisis map, what modern React means today and your lab kit.", status: "done", md: "react-story" },
+      { group: "Start here", title: "Modern React cheat sheet", desc: "Legacy to modern in one table, every core API in a line, decision trees and checklists.", status: "done", md: "react-cheatsheet" },
+      { group: "1 · The React mental model", title: "Ch 1 · Thinking in React and how it really works", desc: "Declarative UI, JSX, the virtual DOM, Fiber, reconciliation and why keys matter.", status: "done", md: "react-how-it-works" },
+      { group: "1 · The React mental model", title: "Ch 2 · Components, composition and styling", desc: "Typed props, children, compound components, render props vs hooks, Tailwind v4 and CSS Modules.", status: "done", md: "react-components" },
+      { group: "1 · The React mental model", title: "Ch 3 · State as a snapshot", desc: "useState, batching, functional updates, immutability and useReducer state machines.", status: "done", md: "react-state" },
+      { group: "2 · Effects, refs and hooks", title: "Ch 4 · Refs and imperative interop", desc: "useRef, ref as a prop, useImperativeHandle, Fragment refs, portals and third-party widgets.", status: "done", md: "react-refs" },
+      { group: "2 · Effects, refs and hooks", title: "Ch 5 · Mastering useEffect", desc: "Races, stale closures, cleanup, Strict Mode, useEffectEvent and when you don't need an effect.", status: "done", md: "react-effects" },
+      { group: "2 · Effects, refs and hooks", title: "Ch 6 · Building reusable custom hooks", desc: "useDebounce, useLocalStorage, useIntersectionObserver, the rules of hooks and API design.", status: "done", md: "react-custom-hooks" },
+      { group: "3 · State, data and routing", title: "Ch 7 · Context and client state", desc: "Prop drilling, Context done right, Zustand vs Redux Toolkit and where state belongs.", status: "done", md: "react-context-state" },
+      { group: "3 · State, data and routing", title: "Ch 8 · Server state with TanStack Query", desc: "Caching, stale-while-revalidate, optimistic updates, infinite queries and correlation IDs.", status: "done", md: "react-server-state" },
+      { group: "3 · State, data and routing", title: "Ch 9 · Routing and the URL as state", desc: "React Router v8 and TanStack Router, loaders, protected routes and search params.", status: "done", md: "react-routing" },
+      { group: "3 · State, data and routing", title: "Ch 10 · Forms and validation", desc: "React Hook Form with Zod, field arrays, server errors and React 19 form Actions.", status: "done", md: "react-forms" },
+      { group: "4 · Performance and React 19+", title: "Ch 11 · Performance and concurrent rendering", desc: "Profiling, memo and the React Compiler, transitions, deferred values, virtualisation and Activity.", status: "done", md: "react-performance" },
+      { group: "4 · Performance and React 19+", title: "Ch 12 · SSR, Server Components and React 19", desc: "RSC vs client components, Server Actions, useOptimistic, use(), streaming and Next.js 16.", status: "done", md: "react-server-components" },
+      { group: "4 · Performance and React 19+", title: "Ch 13 · Accessibility, design systems and i18n", desc: "ARIA and focus, headless components, Tailwind tokens and localisation.", status: "done", md: "react-a11y-design-system" },
+      { group: "5 · Shipping at scale", title: "Ch 14 · Testing strategy", desc: "Vitest, React Testing Library, MSW, Playwright and tests that catch real bugs.", status: "done", md: "react-testing" },
+      { group: "5 · Shipping at scale", title: "Ch 15 · Frontend security", desc: "XSS, sanitising, CSP, token storage, Server Function safety and the React2Shell lesson.", status: "done", md: "react-security" },
+      { group: "5 · Shipping at scale", title: "Ch 16 · Deploying React and Next.js to Azure", desc: "Static Web Apps, App Service and Container Apps for Next.js, Front Door and CI/CD.", status: "done", md: "react-azure-deploy" },
+      { group: "5 · Shipping at scale", title: "Ch 17 · Architecture at scale and migrations", desc: "Monorepos, micro-frontends, CRA to Vite, classes to hooks and React 18 to 19.", status: "done", md: "react-architecture" },
+      { group: "6 · Interview bank", title: "Interview · Tier 1, core React, JSX and hooks", desc: "18 foundation questions with model answers and follow-ups.", status: "done", md: "react-interview-tier1" },
+      { group: "6 · Interview bank", title: "Interview · Tier 2, closures, rendering, state and data", desc: "22 questions with follow-ups.", status: "done", md: "react-interview-tier2" },
+      { group: "6 · Interview bank", title: "Interview · Tier 3, principal and architect", desc: "18 Fiber, concurrency, RSC and system design questions with follow-ups.", status: "done", md: "react-interview-tier3" },
+      { group: "6 · Interview bank", title: "Interview · Live coding and frontend system design", desc: "Ten coding drills, six debugging scenarios and three design rounds.", status: "done", md: "react-interview-practical" },
+    ],
+  },
+  {
     id: "ai",
     icon: "sparkles",
     title: "RAG & LLM applications",
@@ -226,7 +257,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261201w";
+  const V = "20261202a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
