@@ -2,56 +2,74 @@
 title: Sculptor Capital & Bain Capital
 track: CV
 date: 2026-12-01
-summary: Publicis Sapient · Senior Associate Technology L2 · Sep 2016 → Jan 2022. Web applications and reporting for two US alternative-investment managers.
+summary: At Publicis Sapient, I designed and delivered web applications, automated data loading and business reports for two large US investment firms.
 ---
+
+## In short
+
+For more than five years I worked for two US investment firms, Sculptor Capital in New York and Bain Capital in Boston. I designed and built their web applications from first requirements to live release, automated the loading of their data, built their business reports, and ran the team's sprints.
 
 ## At a glance
 
 | | |
 |---|---|
-| **Company** | Publicis Sapient |
-| **Title** | Senior Associate Technology L2 |
-| **Dates** | Sep 2016 → Jan 2022 |
-| **Clients** | Sculptor Capital Management (New York) · Bain Capital (Boston) |
-| **Domain** | Alternative investment management |
+| **Employer** | Publicis Sapient |
+| **Job title** | Senior Associate Technology L2 |
+| **When** | September 2016 to January 2022 |
+| **Clients** | Sculptor Capital Management (New York) and Bain Capital (Boston) |
+| **Industry** | Alternative investment management |
+
+## Background
+
+**Alternative investment managers** invest in things beyond ordinary stocks and bonds, such as hedge funds, private equity and credit. **Sculptor Capital Management** is an alternative investment firm in New York. **Bain Capital** is a private investment firm in Boston.
 
 ## What I did
 
-- Architected and delivered **scalable web applications** for two US alternative-investment managers, owning technical design from requirements through production release.
-- Automated **ETL pipelines in Azure Data Factory**, cutting manual processing by 30%.
-- Delivered **Power BI and IBM Cognos** reporting.
-- Ran scrums that lifted team velocity by 20% and cut post-deployment defects by 15%.
+- **Designed and delivered web applications** for both firms. I owned the technical design from the first requirements through to the live release.
+- **Automated data loading** with Azure Data Factory, cutting manual data processing by **30%**.
+- **Built business reports** in Power BI and IBM Cognos.
+- **Ran the team's scrums** (short, regular planning and progress meetings), which raised the team's delivery speed by **20%** and cut defects found after release by **15%**.
 
-## Typical architecture
+## General shape of the solution
 
 ```mermaid
-flowchart LR
-  SRC["Investment data sources"] --> ADF["Azure Data Factory<br/>automated ETL"]
-  ADF --> DB[("SQL Server")]
-  DB --> APP["ASP.NET web applications"]
-  DB --> REP["Power BI · IBM Cognos reports"]
-  APP --> U["Investment & operations users"]
-  REP --> U
+flowchart TB
+  SRC["Investment data sources"]
+  ADF["Automated data loading · Azure Data Factory"]
+  DB[("Database · SQL Server")]
+  APP["Web applications · ASP.NET"]
+  REP["Business reports · Power BI and IBM Cognos"]
+  U["Investment and operations users"]
+  SRC --> ADF --> DB
+  DB --> APP --> U
+  DB --> REP --> U
 ```
 
-> This diagram shows the general shape from the CV. The details per client still need to be filled in.
+> This diagram shows only the general shape described in my CV. The exact details for each client aren't written down here yet.
 
-## Tech stack
+## Words used on this page
+
+- **Azure Data Factory:** Microsoft's cloud tool for moving data on a schedule.
+- **Power BI and IBM Cognos:** tools for building business reports and dashboards.
+- **Scrum:** a way of working in short cycles ("sprints") with regular short team meetings.
+- **Velocity:** how much work a team finishes in each sprint.
+
+## Tools and technology
 
 ASP.NET · C# · SQL Server · Azure Data Factory · Power BI · IBM Cognos · Agile / Scrum
 
-## Outcomes
+## Results
 
-- **30%** less manual processing through automated ETL.
-- **20%** higher sprint velocity.
-- **15%** fewer post-deployment defects.
+- **30% less manual data processing** through automation.
+- **20% higher team velocity.**
+- **15% fewer defects** found after release.
 
-## 30-second pitch
+## How I explain it in an interview
 
-> "For over five years at Publicis Sapient I architected and delivered web applications and reporting for Sculptor Capital and Bain Capital. I automated their ETL in Azure Data Factory, cutting manual processing by 30%, delivered Power BI and Cognos reporting, and ran the scrums, lifting velocity by 20% and cutting post-release defects by 15%."
+> "For over five years at Publicis Sapient I designed and delivered web applications and reports for two US investment firms, Sculptor Capital and Bain Capital. I automated their data loading with Azure Data Factory, which cut manual processing by 30%, built their Power BI and Cognos reports, and ran the team's sprints, raising delivery speed by 20% and cutting post-release defects by 15%."
 
-## To fill in
+## Still to add
 
 - What each application did for Sculptor and for Bain.
-- Team size and your exact role on each.
-- One problem you solved that you're proud of.
+- Team size, and my exact role on each.
+- One problem I solved that I'm proud of.
