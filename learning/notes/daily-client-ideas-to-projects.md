@@ -101,6 +101,84 @@ Your CV says you "proposed and delivered TCW Group's first production RAG applic
 - **Never oversell.** Under-promise, over-deliver.
 - **Follow your company's process** for proposals, pricing and contracts. Bring in account management early.
 
+## Real-life scenarios
+
+### Scenario 1: A passing complaint becomes a proposal
+
+**The setting:** On a regular status call, the client's operations manager says, half-joking: "Monday mornings are my least favourite. My team spends three hours copying numbers from three systems into one spreadsheet for the leadership pack."
+
+**A missed opportunity:**
+> "Ha, yes, Mondays are tough. Okay, next item…"
+
+**A strong follow-up (on the call):**
+> "That sounds painful. Can I ask two quick questions after this call? How many people do that, and what happens if a number is wrong?"
+
+**Later, a 15-minute chat:**
+- 4 people × 3 hours every Monday = **12 hours a week**, about 600 hours a year.
+- Errors happen roughly once a month, and twice leadership has seen wrong numbers.
+- The data already exists in systems your team already connects to.
+
+**The one-page proposal (sent a week later):**
+> **Problem:** The weekly leadership pack takes about 12 person-hours to compile by hand, with occasional errors reaching leadership.
+> **Idea:** Automatically pull the numbers from the three systems into one report, refreshed every Monday at 6 am.
+> **First step:** a 3-week proof of concept covering the two most-used pages of the pack.
+> **Success measure:** the automated pages match the manual ones for three weeks in a row.
+> **What we need:** read access to the three systems and 30 minutes a week with your team.
+
+**Why it works:** it uses the **client's own words and numbers**, starts **small**, and has a clear, **measurable** success test.
+
+### Scenario 2: Pitching an AI idea to a cautious client
+
+**The setting:** You see an opportunity for an AI assistant at a financial client. But their compliance team is known for saying no to anything AI.
+
+**A weak pitch:**
+> "We should use generative AI to transform your support operations!"
+
+Compliance hears "risk" and stops it.
+
+**A strong approach:**
+1. **Go to compliance early**, before the business pitch:
+   > "Before we suggest anything, what would an AI tool need to show for you to be comfortable?"
+   They answer: no client data leaving the firm's cloud, every answer traceable, and a human always in charge.
+2. **Design the proposal around their rules:**
+   > "The assistant only uses internal runbooks, never client data. Every answer shows its sources. Support staff decide whether to use the answer. It runs inside your own cloud."
+3. **Pitch to the business** with compliance already on board.
+
+**Lesson:** **bring blockers in early and design around their concerns.** They become co-owners instead of gatekeepers.
+
+### Scenario 3: The proof of concept that only half worked
+
+**The setting:** Your 4-week POC answered 70% of test questions well. The target was 80%.
+
+**A weak response:** hiding the number, or overselling: "It basically works!"
+
+**A strong response:**
+> "Here are the honest results. The assistant answered 70% of test questions correctly, against our 80% target. It was excellent on runbook questions (90%) and weak on questions answered only in old email threads (45%), because those emails are messy. Two options: clean and tag the top 200 email threads, which we estimate gets us above 80%, or launch now for runbook questions only, where it's already strong. We recommend launching for runbooks now and improving emails in phase two."
+
+**Why it works:** honesty about results, with **a clear explanation and a practical path**, builds more trust than a perfect-looking demo. Clients fund people they trust.
+
+### Scenario 4: Turning one success into a programme
+
+**The setting:** Your first AI assistant is live and liked. Other departments start asking for "one like that".
+
+**A weak response:** build a new, separate assistant for each team.
+
+**A strong response:**
+> "Rather than build five separate assistants, I'd suggest we turn what we built into a shared platform: one standard way to connect documents, test quality and control access. Each new team then takes weeks, not months, and everything follows the same security and quality rules."
+
+This is the idea behind a **reference architecture**: the step that turned TCW's first RAG app into the firm's standard pattern for AI.
+
+**Lesson:** after the first success, **think platform, not project**.
+
+### Scenario 5: When to stay quiet
+
+**The setting:** You spot a problem in a part of the client's system your company doesn't own. Another vendor runs it.
+
+**The right move:** raise it **as a risk, not a sales pitch**, to your own account manager first:
+> "I noticed their batch job failures could affect our reports. I'd like to raise it with the client as a risk. Can we agree how to do that without it looking like we're criticising the other vendor or chasing their work?"
+
+**Lesson:** **the client's success comes first.** Being helpful, not pushy, is what earns the next opportunity.
+
 ## Sources
 
 - Neil Rackham, *SPIN Selling*: ask about Situation, Problem, Implication and Need-payoff before proposing.

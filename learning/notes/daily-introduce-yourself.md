@@ -92,6 +92,85 @@ Short, human, with a hook.
 3. Rewrite one sentence to be shorter. Record again.
 4. Repeat for the client and new-team versions this week.
 
+## Real-life scenarios
+
+Each scenario shows the situation, a weak answer, a strong answer and why the strong one works. They are practice scenarios built around your real background.
+
+### Scenario 1: The interview opener with a tired panel
+
+**The setting:** A video interview for a Principal Architect role. It's the panel's fourth interview of the day. The lead says: "Let's start. Tell us about yourself."
+
+**A weak answer:**
+> "Sure. So I did my BCA from Meerut in 2002, then MCA from Lucknow, then I joined Suntec India in 2006 as a software engineer, where I worked on… then HCL in 2007…"
+
+Ninety seconds later, the panel still doesn't know why you're right for *this* role.
+
+**A strong answer:**
+> "I'm a solution architect with more than 20 years on .NET, Azure and data platforms, and for the last two years I've focused on bringing AI into regulated businesses.
+>
+> Two quick examples. At TCW, an investment firm in Los Angeles, I owned the reporting platform, and reports were ready before market open every day. I also proposed and built the firm's first live AI assistant, and its design became the firm's standard for AI projects.
+>
+> Right now at 3Pillar Global, I'm designing an AI system for a healthcare client where every answer is linked to evidence.
+>
+> Your role combines enterprise architecture with AI adoption, which is exactly where I've been heading."
+
+**Why it works:**
+- It starts with **today**, not 2002.
+- It gives **two proof points with results**.
+- It **connects to their role** at the end.
+- It takes about 60 seconds, which leaves time for questions.
+
+**What they'll probably ask next:** "Tell me more about the AI assistant." That's good, because you chose the topic.
+
+### Scenario 2: The client kick-off where the client is sceptical
+
+**The setting:** First meeting with a new healthcare client. Their IT director says, before introductions: "We've had three vendors promise AI miracles this year. None delivered."
+
+**A weak answer:**
+> "Well, we're different. I have 20 years of experience and we're experts in AI."
+
+This sounds exactly like the three vendors before you.
+
+**A strong answer:**
+> "That's fair, and thank you for saying it upfront. I'm Hem, the solution architect. I won't promise miracles. What I've learned building AI for regulated businesses is that trust has to be designed in: every answer should show where it came from, and when the system isn't sure, it should say so. I'd like to understand where earlier attempts went wrong, so we don't repeat them. Could you tell me what happened?"
+
+**Why it works:**
+- You **acknowledge** their concern instead of arguing with it.
+- You show **a principle**, not a sales line.
+- You **ask a question**, which turns a challenge into a conversation.
+
+### Scenario 3: Joining a team that lost its previous architect
+
+**The setting:** You join a project mid-way. The previous architect left suddenly. The team is tired, behind schedule and wary of "another new person changing everything".
+
+**A weak introduction:**
+> "Hi, I'm the new architect. I've reviewed the design and there are some issues we'll need to fix."
+
+The team now expects criticism and extra work.
+
+**A strong introduction:**
+> "Hi everyone, I'm Hem. I know the last few weeks have been hard, with the change and the deadline. My first job is to understand what you've built and why, not to change it. I'll set up short one-to-ones this week. Please tell me what's slowing you down. If I can remove one blocker in my first two weeks, I'll consider that a good start."
+
+**Why it works:** it recognises their situation, lowers their anxiety, and makes a **small, specific promise** you can keep.
+
+### Scenario 4: The lift (elevator) at a conference
+
+**The setting:** At a tech conference, you're in a lift with a CTO whose talk you just attended. You have about 20 seconds.
+
+**A strong version:**
+> "I enjoyed your talk on AI governance. I'm Hem, a solution architect. I'm building AI for healthcare where every answer has to be traceable. Your point about evaluation gates matched what we're seeing. Could I connect with you on LinkedIn?"
+
+**Why it works:** a specific compliment, one line about you, a shared interest, and a **small, easy ask**.
+
+### Scenario 5: Introducing yourself on a call where your manager is present
+
+**The setting:** A client steering committee. Your manager introduces everyone, then says, "Hem, anything to add?"
+
+**A strong answer:**
+> "Just one thing. My focus is to make sure the design works for your business and holds up in production. If anything technical isn't clear at any point, please stop me and ask."
+
+**Why it works:** short, doesn't repeat what your manager already said, and sets a **helpful tone**.
+
 ## Sources
 
 - Present–Past–Future structure: widely taught interview technique (for example, The Muse and other career-coaching guides).

@@ -91,6 +91,71 @@ Trust comes from many small, kept promises:
 - [ ] I kept every promise I made today, or reset it early.
 - [ ] I thanked or credited someone specifically.
 
+## Real-life scenarios
+
+### Scenario 1: Your design is criticised in front of the client
+
+**The setting:** In a client review, the client's lead engineer says: "This architecture is overcomplicated. Why do we need three services for this?" You feel your face getting hot.
+
+**What emotional intelligence looks like here:**
+1. **Notice the feeling** (self-awareness): "I'm feeling defensive."
+2. **Pause** (self-management): one slow breath before speaking.
+3. **Get curious** (social awareness): maybe he's worried about running costs or his team's skills.
+4. **Respond to the concern, not the tone** (relationship management):
+   > "That's a fair challenge. Simpler is usually better. The reason for three services is that they scale and release independently. But if your team would find one service easier to run, we could combine two of them with little downside. What matters most to your team: simplicity to operate, or independent releases?"
+
+**Why it works:** you stay calm, take the challenge seriously, and turn it into a **choice he helps make**. People remember how you handled pressure much longer than the technical detail.
+
+### Scenario 2: You don't know the answer in front of senior people
+
+**The setting:** In a steering meeting, the CFO asks: "What will this cost us per month in Azure at full volume?" You don't have the number.
+
+**A weak response:** guessing a number, or a long nervous explanation.
+
+**A strong response:**
+> "I don't want to give you a guess on something this important. I'll have a costed estimate, with assumptions, to you by Wednesday."
+
+Then deliver it by Wednesday, or earlier.
+
+**Why it works:** **confidence isn't knowing everything.** It's being honest and then reliable.
+
+### Scenario 3: Active listening that changes the outcome
+
+**The setting:** A team lead from another department, Mohan, comes to you angry: "Your API changes keep breaking our app!"
+
+**Instead of defending, you listen:**
+> You: "That sounds frustrating. Tell me what's been happening."
+> Mohan: "Three times this month, a field changed and our app crashed in production. We find out from our users."
+> You: "So the real problem is that you find out from users, with no warning. Is that right?"
+> Mohan: "Yes! If we knew in advance, we could adapt."
+> You: "That's fair. What if we announce API changes two weeks ahead, and keep the old version working for a month?"
+> Mohan: "That would solve it."
+
+**Why it works:** by **listening and repeating back**, you found the real need (warning, not "no changes ever") and solved it in five minutes.
+
+### Scenario 4: Keeping a small promise
+
+**The setting:** In a corridor chat, you tell a junior developer: "I'll send you that article on caching." You forget.
+
+**Why it matters:** small broken promises quietly teach people that your word is flexible. Small kept promises teach them you're reliable.
+
+**The habit:** every time you say "I'll…", write it down immediately (phone note, notebook, task list). Review the list at the end of each day.
+
+### Scenario 5: Calm on a Friday-evening production incident
+
+**The setting:** Friday, 6 pm. Production is down. The client is calling, your manager is messaging, and the team is panicking in the chat.
+
+**What calm leadership looks like:**
+1. **Take charge of communication:**
+   > (team chat) "I'm coordinating. Ravi and Priya: investigate the database. Anita: check the last deployment. Everyone else: please keep this channel clear. I'll update the client every 30 minutes."
+2. **Update the client on a schedule**, even with no news:
+   > "We're investigating. The likely cause is last night's deployment. Next update at 6:30."
+3. **Make decisions with incomplete information:**
+   > "If we can't find the cause by 6:45, we roll back."
+4. **After it's fixed, thank the team** and schedule a **blame-free** review on Monday.
+
+**Why it works:** in a crisis, people look for someone **calm, clear and decisive**. That is what presence really means.
+
 ## Recommended reading
 
 - Daniel Goleman, *Emotional Intelligence* and *Working with Emotional Intelligence*.

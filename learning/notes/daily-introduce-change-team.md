@@ -83,6 +83,75 @@ Asking for concerns early makes people part of the decision, not targets of it.
 - Forcing it on everyone from day one.
 - No follow-up: without reinforcement, people quietly go back to the old way.
 
+## Real-life scenarios
+
+### Scenario 1: Introducing an AI coding assistant to a sceptical team
+
+**The setting:** You want the team to use an AI coding assistant. In the first discussion, three reactions come up:
+- Rahul (senior): "AI code is full of bugs. I don't trust it."
+- Sneha (mid-level): "Will this be used to measure us or cut the team?"
+- Vikram (junior): "Sounds cool, I want to try it!"
+
+**A weak approach:**
+> (email) "From Monday, everyone must use the AI assistant. Licences have been assigned."
+
+Rahul ignores it, Sneha worries quietly, and adoption fades in a month.
+
+**A strong approach, mapped to ADKAR:**
+
+- **Awareness:** in the sprint retro, show the real problem.
+  > "Last sprint we spent about 30% of our hours on boilerplate and test setup. That's time we're not spending on design."
+- **Desire:** speak to each concern.
+  > To Rahul: "You're right that AI code needs review. I want your help writing the review rules, because you'll spot the risks best."
+  > To Sneha: "This is not a productivity measure and nobody's role is at risk. The goal is less boring work."
+- **Knowledge:** a 30-minute demo using the team's own codebase, showing good and bad suggestions.
+- **Ability:** a two-week pilot with Vikram and one volunteer, on test scaffolding only, with pair sessions.
+- **Reinforcement:** in the next retro, the pilot pair shares what saved time and what didn't. Rahul's review checklist becomes the team standard.
+
+**A typical outcome:** within a month most of the team uses it for boilerplate and tests. Rahul, the biggest sceptic, now owns the review guidelines and has become a supporter.
+
+**Lesson:** **give your biggest critic a role in the change.** Their scepticism becomes your quality control.
+
+### Scenario 2: Introducing Architecture Decision Records (ADRs)
+
+**The setting:** Decisions get re-debated every few weeks because nobody remembers why they were made. You want to introduce ADRs: short documents that record each important decision and its reasons.
+
+**What you say in the team meeting:**
+> "Twice this month we spent an hour re-discussing the caching decision. I'd like to try something small: every time we make an important design decision, we write half a page: the context, the options, what we chose and why. I've made a template that takes ten minutes. Let's try it for one month and then decide together if it's worth it."
+
+**Make it easy:**
+- A **one-page template** in the repository.
+- **You write the first three ADRs yourself**, as examples.
+- Link ADRs from pull requests.
+
+**One month later:**
+> "When the client asked last week why we chose Snowflake, we answered in two minutes by sharing ADR-004. Shall we keep going?"
+
+**Lesson:** **go first, make it tiny, and show a win** before asking everyone to commit.
+
+### Scenario 3: A new process that failed, and how to handle it honestly
+
+**The setting:** You introduced a mandatory daily design-sync meeting. After three weeks, the team finds it a waste of time. Attendance drops.
+
+**A weak reaction:** insisting harder, or quietly letting it die without comment.
+
+**A strong reaction:**
+> "I want to be honest: the daily design sync isn't working. Attendance dropped and the feedback says it's too frequent. That's on me. Let's switch to a 30-minute session twice a week, only when there are topics. Thanks for telling me."
+
+**Lesson:** **admitting a change didn't work builds more trust than forcing it.** People will be more willing to try your next idea.
+
+### Scenario 4: Changing a habit across offshore teams
+
+**The setting:** You want all teams to write unit tests before marking work as done. The offshore team works on tight daily targets and sees tests as "extra".
+
+**What helps:**
+- **Talk to the offshore lead first**, privately, to understand their targets.
+- **Change the definition of "done"** with the delivery manager, so tests are part of the target, not extra to it.
+- **Show the cost of not testing**: "Last month, 40% of our bug-fix time went to issues a basic test would have caught."
+- **Celebrate the first team** whose release had zero defects.
+
+**Lesson:** if people are measured on something else, **change what's measured**, not just what's asked.
+
 ## Sources
 
 - Prosci ADKAR model (Jeff Hiatt).

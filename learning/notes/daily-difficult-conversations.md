@@ -92,6 +92,77 @@ Good escalation is **early, factual and comes with what you've already tried**.
 | "As I said before…" | "Let me put it another way" |
 | "Calm down" | "I can see this matters a lot" |
 
+## Real-life scenarios, played out
+
+### Scenario 1: The client wants "just one more feature" two days before release
+
+**The setting:** Thursday afternoon. Release is Monday. The client's product owner, Sarah, calls: "Leadership saw the demo and wants an export-to-Excel button. It's small, right? Can you add it before Monday?"
+
+**A weak response (saying yes to avoid conflict):**
+> "Sure, we'll try."
+
+The team works the weekend, testing is rushed, and a bug reaches production.
+
+**Another weak response (a flat no):**
+> "No, scope is frozen."
+
+Sarah has to go back to leadership empty-handed and feels unsupported.
+
+**A strong response:**
+> "I understand why leadership wants it. Export is genuinely useful. Here's my concern: adding anything now means less testing time for the whole release, and that's the bigger risk for you. Two options. One: we release Monday as planned and add export in a small update next Thursday. Two: we add it now and move the release to Wednesday. I'd recommend option one, so you get the release on time and the export within a week. Which would work better for leadership?"
+>
+> Sarah: "Option one works. Can you send me that in an email so I can forward it?"
+>
+> "I'll send it in the next 30 minutes."
+
+**Why it works:** you **respect the request**, explain the **risk in her terms**, offer **two real options** and help her **look good to leadership**.
+
+### Scenario 2: Telling the client about a production incident you caused
+
+**The setting:** Last night's release had a bug. The morning reports showed wrong totals for two hours before your team rolled back. Nobody at the client has noticed yet.
+
+**The temptation:** stay quiet and hope nobody notices.
+
+**The right move:** tell them first, quickly and honestly. **Bad news gets worse with time**, especially if the client finds out on their own.
+
+**Call script:**
+> "Good morning, Mike. I want to tell you about an issue before you hear about it elsewhere. Between 6 and 8 am, the regional totals on the morning report were wrong because of a bug in last night's release. We rolled back at 8, and the numbers are correct now. Anyone who looked at that report before 8 may have seen wrong figures. I'm sorry. Here's what we're doing: we've added a test that would have caught this, and from now on we'll release on Tuesday evenings so we're not rushing before the Monday report. I'll send a short written summary by noon."
+
+**Follow-up email:** what happened, impact, fix, what's changed to stop it happening again. No excuses, no blame on individuals.
+
+**Why it works:** the client hears it **from you, early**, with **ownership and a fix**. Clients often trust you more after a well-handled incident.
+
+### Scenario 3: Pushing back on your own manager's estimate
+
+**The setting:** Your delivery manager has told the client the new module will take four weeks. Your team's estimate is seven.
+
+**Private conversation with your manager:**
+> "I want to help us meet the four-week commitment, and I'm worried we can't. The team's estimate is seven weeks, mainly because of the integration with the legacy system. Here are three options: deliver the core screens in four weeks and integration in week seven; add two developers, which gets us to about five weeks; or reset expectations with the client now, rather than in week four. Which would you prefer? I'm happy to come to the client conversation with you."
+
+**Why it works:** private, **data-based**, offers **options**, and offers to **share the hard conversation**, not dump it.
+
+### Scenario 4: The developer who keeps missing deadlines
+
+**The setting:** Kiran was reliable for a year, but has missed three deadlines in a row. The team is irritated.
+
+**Private conversation:**
+> You: "Kiran, I wanted to check in. The last three tasks slipped, and that's not like you. Is everything okay?"
+>
+> Kiran: "Honestly, my father has been in hospital. I've been at the hospital most evenings."
+>
+> You: "I'm really sorry. Thank you for telling me. Let's take the pressure off. I'll move the reporting task to Arjun this sprint, and you focus on the smaller items. Would flexible hours help? And please tell me if you need time off. I'll just tell the team the work was rebalanced. Your private situation stays private."
+
+**Lesson:** **ask before you assume.** Many performance issues have a personal cause. Handling them with care earns deep loyalty.
+
+### Scenario 5: Disagreeing with a senior client stakeholder in a meeting
+
+**The setting:** A client VP insists on a design you believe will cause security problems. Other people in the meeting agree with him, because he's senior.
+
+**What to say:**
+> "I can see the appeal: it's faster to build. I do have a concern I'd be failing you not to raise: this approach would store patient identifiers in the logs, which creates a compliance risk. Could I take an hour to compare both approaches on risk and effort, and share it with you tomorrow? If you still prefer your approach after seeing it, we'll document the decision and the risk, and proceed."
+
+**Why it works:** respectful, focused on **his interests** (compliance, avoiding problems), gives him a **dignified way to change his mind**, and records the decision either way.
+
 ## Sources
 
 - Kerry Patterson and co-authors, *Crucial Conversations*: stay in dialogue when stakes are high and emotions run strong.

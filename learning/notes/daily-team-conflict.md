@@ -106,6 +106,87 @@ The Thomas–Kilmann model describes five ways people handle conflict. None is a
 - Blaming in public. **Praise in public, correct in private.**
 - Letting it drag on. Unresolved conflict grows.
 
+## Full scenarios, played out
+
+The examples above give the short version. These three are played out in full, showing what was said, so you can see how the five-step method sounds in a real conversation.
+
+### Scenario A: "Your design won't scale," said in front of the whole team
+
+**The setting:** In a design review, Arjun, a strong senior developer, says loudly: "Honestly, this design won't scale. We're going to regret it." The room goes quiet. Everyone looks at you, because it's your design.
+
+**The natural reaction (avoid):**
+> "It will scale. I've done this many times. Let's move on."
+
+This wins the moment, but Arjun feels dismissed, and the team learns that challenging the architect isn't safe.
+
+**A better response, step by step:**
+
+1. **Pause and stay calm.** Take a breath. Don't defend straight away.
+2. **Show interest:**
+   > "That's an important concern. What part worries you most?"
+3. **Listen and repeat back:**
+   > Arjun: "Every request hits the database to check codes. At peak, that's thousands of calls."
+   > You: "So your concern is database load at peak, not the overall design. Is that right?"
+   > Arjun: "Yes, exactly."
+4. **Find the shared goal:**
+   > "We both want this to stay fast at peak. Let's check it with numbers rather than opinions."
+5. **Agree the next step:**
+   > "Arjun, could you and Priya run a quick load test on that path by Thursday? If it's a problem, caching the code list is an easy fix, and I'd value your design for it."
+
+**What happened next (a typical outcome):** the test shows load is fine today but would become a problem at three times the volume. Arjun designs the caching. He becomes one of the design's strongest supporters, because he helped shape it.
+
+**Lesson:** turning a public challenge into a shared investigation protects the person's dignity and improves the design.
+
+### Scenario B: Offshore and onshore teams blaming each other
+
+**The setting:** The onshore team in the US says the offshore team in India "keeps breaking the build overnight". The offshore team says "requirements change after we've gone home". Messages in the team chat are getting sharp.
+
+**Step 1: take it out of the chat.**
+> (in the channel) "I can see frustration on both sides. Let's not solve this in chat. I've set up a 30-minute call tomorrow in the overlap hour for leads from both teams."
+
+**Step 2: listen to each side separately first.**
+- Onshore lead: "We wake up to failed builds and lose our morning fixing them."
+- Offshore lead: "Stories change in the US evening. We build what was agreed, then it's 'wrong' the next day."
+
+**Step 3: name the shared problem, not the people.**
+> "Both teams are losing time to the same gap: the handover. Nobody is doing bad work. The process between us is broken."
+
+**Step 4: agree concrete changes together.**
+- A **written handover note** at the end of each day, in a fixed template.
+- **No story changes after 2 pm US time** without a message to the offshore lead.
+- **Build checks run before merging**, so broken builds never reach the main branch.
+- A **15-minute overlap call** three times a week.
+
+**Step 5: follow up.**
+> Two weeks later: "Build failures went from four a week to one. Thank you, both teams. Let's keep the handover note."
+
+**Lesson:** most "people conflicts" between teams are really **process gaps**. Fix the process and the blame stops.
+
+### Scenario C: A quiet team member who disagrees but won't say so
+
+**The setting:** In planning, Meena always says "okay" but later her work quietly goes a different way. You suspect she disagrees but avoids conflict.
+
+**What to do:** create a safe space, privately.
+> "Meena, I noticed you built the export differently from what we discussed. I'm not upset. I'm curious. I think you might have had a better reason. Can you walk me through it?"
+>
+> Meena: "Honestly, the agreed approach would have broken for large files. I didn't want to argue in the meeting."
+>
+> "That's a really good catch. Next time, could you message me before the meeting, or just say 'I see a risk'? I'd much rather hear it early. You clearly see things others miss."
+
+**Lesson:** some people avoid open conflict. Give them **private, low-pressure ways** to disagree, and **thank them** when they do.
+
+### Scenario D: You and a peer architect disagree in front of the client
+
+**The setting:** On a client call, another architect from your company suggests a different database than the one you proposed. The client looks confused.
+
+**What to say on the call:**
+> "We have two good options here, and we clearly have different views on the trade-offs. Rather than debate it now, let us compare them properly on cost, performance and your team's skills, and bring you one recommendation by Friday."
+
+**After the call, privately with your peer:**
+> "I think we confused the client a bit. Let's agree that we align before client calls. Can we compare both options today and agree one recommendation?"
+
+**Lesson:** **disagree in private, align in public.** The client should see one team.
+
 ## Sources
 
 - Thomas–Kilmann Conflict Mode Instrument (Kenneth Thomas and Ralph Kilmann): the five conflict styles.

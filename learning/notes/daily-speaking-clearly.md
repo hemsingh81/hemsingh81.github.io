@@ -90,6 +90,87 @@ Ask yourself: **"What is the one thing I want them to remember?"** Say that firs
 - Answer "What's your biggest achievement?" using STAR, aloud, in under 90 seconds.
 - Explain RAG to a friend who is not technical, using one everyday comparison.
 
+## Real-life scenarios
+
+### Scenario 1: The director stops you mid-sentence
+
+**The setting:** A delivery director joins your project call for five minutes between other meetings. She asks, "Where are we on the migration?"
+
+**A weak answer:**
+> "So, last week we started analysing the source tables, and we found that some of them have, like, inconsistent date formats, so Ravi wrote a script, but then the client's DBA said…"
+
+She interrupts: "Sorry, are we on track or not?"
+
+**A strong answer (BLUF):**
+> "We're one week behind, and we have a plan to recover. The source data has more quality issues than expected. We've automated the clean-up, so the remaining tables will move faster. I'll confirm the new date by Thursday. Nothing needed from you yet."
+
+**Why it works:** the first sentence answers her question. The second explains it. The last tells her whether she needs to act. She can leave in 30 seconds, fully informed.
+
+### Scenario 2: "Why should we use Snowflake?" from a finance manager
+
+**The setting:** A client finance manager, not technical, asks why the design includes Snowflake as well as SQL Server.
+
+**A weak answer:**
+> "Snowflake is a cloud-native columnar MPP data warehouse that separates storage and compute, so we get elastic scaling…"
+
+He nods politely and understands nothing.
+
+**A strong answer (everyday comparison):**
+> "Think of SQL Server as the shop counter: it handles each sale quickly as it happens. Snowflake is the back office where we total everything up for reports. Separating them means heavy month-end reports never slow down the day-to-day work. And with Snowflake we pay mainly for the reporting power we actually use."
+
+**Why it works:** a familiar picture, the business benefit, and a cost point a finance manager cares about.
+
+### Scenario 3: A STAR answer that rambles, and the fixed version
+
+**The question:** "Tell me about a time you improved a process."
+
+**Weak (no structure):**
+> "At TengizChevroil there was a lot of manual stuff, certificates and so on, and we built some apps on Azure, and Functions, and Power BI, and it was quite complex because there were many contractors, and eventually it was much better."
+
+The interviewer doesn't know what *you* did or what "much better" means.
+
+**Strong (STAR):**
+> **Situation:** "At TengizChevroil, completion paperwork like commissioning certificates and change notices was handled by hand."
+> **Task:** "As solution architect, I had to design a digital replacement."
+> **Action:** "I split it into four focused applications on ASP.NET Core and Azure Functions, defined how they exchange data with the construction systems, and added checked data flows into Power BI so leadership could see progress at each stage."
+> **Result:** "Manual effort dropped 60%, errors 25%, and we released updates twice as fast."
+
+**Why it works:** the listener can follow each step, and the numbers make it memorable.
+
+### Scenario 4: Proposing an idea in a team meeting (PREP)
+
+**The setting:** The team is debating whether to add automated tests for the AI outputs. Opinions are flying.
+
+**You say:**
+> **Point:** "I think we should add an evaluation step before every release."
+> **Reason:** "AI quality can drop silently when we change a prompt or a model."
+> **Example:** "On a previous project, a fixed set of test questions caught problems before users saw them."
+> **Point:** "So let's build a small test set this sprint and make it a release gate."
+
+**Why it works:** in a noisy discussion, a clear structure stands out. People remember the point because you said it twice.
+
+### Scenario 5: Writing a one-line summary for a long document
+
+**The setting:** You've written a 12-page architecture document. The client's CIO will read only the first paragraph.
+
+**Weak opening:**
+> "This document describes the proposed architecture for the reporting modernisation programme, including the context, current state, options considered…"
+
+**Strong opening (SCQA in four sentences):**
+> "Today's reports are built from fragile pipelines and often arrive late (situation and complication). The question is how to make them reliable without rebuilding everything (question). We recommend a scheduling layer with automatic checks and alerts, plus one shared report pattern, delivered in three phases over four months (answer). The rest of this document explains the options, costs and risks."
+
+**Why it works:** the CIO can make a decision from the first paragraph.
+
+### Scenario 6: Removing filler words, before and after
+
+**Before (recorded and transcribed):**
+> "So basically, um, what we're actually trying to do is, like, kind of make the pipeline more, you know, reliable, basically."
+
+**After:**
+> "We're making the pipeline reliable. [pause] Here's how."
+
+**The habit:** when you feel a filler word coming, close your mouth and pause for one second. It feels long to you; it sounds confident to others.
+
 ## Sources
 
 - Barbara Minto, *The Pyramid Principle* (SCQA, answer first).
