@@ -9,8 +9,8 @@ summary: One line that says what this note covers.
 How to publish a note:
 1. Copy this file to learning/notes/<slug>.md  (lower-case, dashes, e.g. airflow-dag-design.md)
 2. Write it in Markdown below.
-3. In learning/learning.js, add   link: "note.html?n=<slug>"   to the matching topic.
-4. Commit and push. It opens at /learning/note.html?n=<slug>
+3. In learning/learning.js, add   md: "<slug>"   to the matching topic.
+4. Commit and push. It opens in the Learning Lab at /learning/#<slug>
 -->
 
 ## First section

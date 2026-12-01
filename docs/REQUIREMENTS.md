@@ -34,7 +34,7 @@ A professional, visually rich personal site for Hem Singh (Solution Architect, A
 ### 3.2 Learning section (`/learning/`)
 - **FR-11** Reached only by typing the URL. **No link, button or menu entry on the home page.**
 - **FR-12** `noindex, nofollow` meta so search engines don't list it. (It is not secret: anyone with the URL can open it, and the source is in a public repo.)
-- **FR-13** Tracks (e.g. RAG & LLM apps, Azure data engineering, architecture patterns) with topic cards and status (planned / in progress / done). Notes are Markdown files rendered in the browser (`learning/note.html?n=<slug>`).
+- **FR-13** Full-screen layout: fixed header with topic search, a left panel listing tracks and their topics (with status: planned / in progress / done), and a right panel showing the selected topic. Notes are Markdown files rendered in the right panel (`learning/#<slug>`).
 - **FR-14** New topics are added by editing one data list in `learning/learning.js`, with no other code changes.
 - **FR-15** A link from the learning page back to home is fine (only the reverse is hidden).
 

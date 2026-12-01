@@ -2,8 +2,9 @@
  * Learning Lab content.
  * To add a topic: add an object to a track's `topics` list.
  *   status: "planned" | "progress" | "done"
- *   link (optional): "note.html?n=<slug>" for a note in learning/notes/<slug>.md
- *                    (copy learning/notes/TEMPLATE.md to start one), or any URL
+ *   md (optional): slug of a note in learning/notes/<slug>.md
+ *                  (copy learning/notes/TEMPLATE.md to start one)
+ * A topic opens at /learning/#<slug> (its md slug, or its title in kebab case).
  * To add a track: add a new object to TRACKS.
  */
 const TRACKS = [
@@ -13,10 +14,10 @@ const TRACKS = [
     title: "RAG & LLM applications",
     blurb: "Retrieval, grounding, orchestration and evaluation patterns.",
     topics: [
-      { title: "RAG fundamentals", note: "Chunking, embeddings, retrieval and grounding: the end-to-end pipeline.", status: "done", link: "note.html?n=rag-fundamentals" },
-      { title: "LangGraph agents", note: "Stateful, multi-step agent workflows with tool calling.", status: "progress" },
-      { title: "Evaluating RAG with LangSmith", note: "Datasets, evaluators and regression checks for answers.", status: "progress" },
-      { title: "Vector databases compared", note: "Chroma, pgvector, Azure AI Search: trade-offs.", status: "planned" },
+      { title: "RAG fundamentals", desc: "Chunking, embeddings, retrieval and grounding: the end-to-end pipeline.", status: "done", md: "rag-fundamentals" },
+      { title: "LangGraph agents", desc: "Stateful, multi-step agent workflows with tool calling.", status: "progress" },
+      { title: "Evaluating RAG with LangSmith", desc: "Datasets, evaluators and regression checks for answers.", status: "progress" },
+      { title: "Vector databases compared", desc: "Chroma, pgvector, Azure AI Search: trade-offs.", status: "planned" },
     ],
   },
   {
@@ -25,9 +26,9 @@ const TRACKS = [
     title: "Data engineering & orchestration",
     blurb: "Pipelines that land on time, every time.",
     topics: [
-      { title: "Airflow DAG design", note: "Dependency-aware sequencing, retries, sensors and alerting.", status: "progress" },
-      { title: "Snowflake performance", note: "Clustering, warehouses and query profiling.", status: "progress" },
-      { title: "ADF vs Airflow vs Tidal", note: "When to use which orchestrator.", status: "planned" },
+      { title: "Airflow DAG design", desc: "Dependency-aware sequencing, retries, sensors and alerting.", status: "progress" },
+      { title: "Snowflake performance", desc: "Clustering, warehouses and query profiling.", status: "progress" },
+      { title: "ADF vs Airflow vs Tidal", desc: "When to use which orchestrator.", status: "planned" },
     ],
   },
   {
@@ -36,9 +37,9 @@ const TRACKS = [
     title: "Architecture patterns",
     blurb: "Designs that scale across teams and modules.",
     topics: [
-      { title: "Microservices on Azure", note: "Decomposition, hosting topology and integration contracts.", status: "progress" },
-      { title: "Event-driven & serverless", note: "Azure Functions, queues and idempotency.", status: "progress" },
-      { title: "AI integration reference architecture", note: "A reusable pattern for bringing LLMs into enterprise apps.", status: "planned" },
+      { title: "Microservices on Azure", desc: "Decomposition, hosting topology and integration contracts.", status: "progress" },
+      { title: "Event-driven & serverless", desc: "Azure Functions, queues and idempotency.", status: "progress" },
+      { title: "AI integration reference architecture", desc: "A reusable pattern for bringing LLMs into enterprise apps.", status: "planned" },
     ],
   },
   {
@@ -47,68 +48,202 @@ const TRACKS = [
     title: ".NET & Azure",
     blurb: "Keeping the core stack sharp.",
     topics: [
-      { title: "What's new in modern .NET", note: "Minimal APIs, performance and AOT.", status: "planned" },
-      { title: "Azure DevOps pipelines", note: "Multi-stage YAML, environments and approvals.", status: "progress" },
+      { title: "What's new in modern .NET", desc: "Minimal APIs, performance and AOT.", status: "planned" },
+      { title: "Azure DevOps pipelines", desc: "Multi-stage YAML, environments and approvals.", status: "progress" },
     ],
   },
 ];
 
 (() => {
+  const V = "20261201a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
-  const all = TRACKS.flatMap((t) => t.topics);
-  const count = (s) => all.filter((t) => t.status === s).length;
-
-  document.getElementById("lab-stats").innerHTML = `
-    <div><b>${TRACKS.length}</b>tracks</div>
-    <div><b>${all.length}</b>topics</div>
-    <div><b>${count("done")}</b>done</div>
-    <div><b>${count("progress")}</b>in progress</div>`;
-
-  const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=20261130f#${id}"/></svg>`;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
+  const kebab = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-  const tracksEl = document.getElementById("tracks");
-  tracksEl.innerHTML = TRACKS.map((t) => {
-    const pct = Math.round((t.topics.filter((x) => x.status === "done").length / t.topics.length) * 100);
-    return `
-    <section class="track reveal" data-track="${t.id}">
-      <div class="track-head">
-        <div class="ti">${icon(t.icon)}</div>
-        <div><h2>${esc(t.title)}</h2><p>${esc(t.blurb)} · ${pct}% complete</p></div>
-      </div>
-      <div class="track-bar"><span data-w="${pct}"></span></div>
-      <div class="topics">
-        ${t.topics.map((x) => `
-          <article class="topic">
-            <h3>${esc(x.title)}</h3>
-            <p>${esc(x.note)}</p>
-            <div class="foot">
-              <span class="status ${x.status}">${label[x.status]}</span>
-              ${x.link ? `<a class="open" href="${esc(x.link)}">Open →</a>` : ""}
-            </div>
-          </article>`).join("")}
-      </div>
-    </section>`;
-  }).join("");
+  // Index every topic by slug
+  const bySlug = new Map();
+  TRACKS.forEach((t) => t.topics.forEach((x) => {
+    x.slug = x.md || kebab(x.title);
+    x.track = t;
+    bySlug.set(x.slug, x);
+  }));
+  const all = [...bySlug.values()];
 
-  const filters = document.getElementById("filters");
-  filters.innerHTML = [`<button class="on" data-f="all">All</button>`]
-    .concat(TRACKS.map((t) => `<button data-f="${t.id}">${icon(t.icon)}${esc(t.title)}</button>`)).join("");
-  filters.addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    filters.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
-    document.querySelectorAll(".track").forEach((s) => {
-      s.style.display = b.dataset.f === "all" || s.dataset.track === b.dataset.f ? "" : "none";
+  const tree = document.getElementById("tree");
+  const detail = document.getElementById("detail");
+  const q = document.getElementById("q");
+  const empty = document.getElementById("empty");
+  const body = document.body;
+  const sideBtn = document.querySelector(".side-btn");
+
+  /* ---------- Left panel: tracks and their topics ---------- */
+  tree.innerHTML = `<a class="home-link" href="#">${icon("layers")}Overview</a>` + TRACKS.map((t) => `
+    <details class="grp" data-track="${t.id}" open>
+      <summary>${icon(t.icon)}<span>${esc(t.title)}</span><em>${t.topics.length}</em></summary>
+      <ul>${t.topics.map((x) => `
+        <li><a href="#${x.slug}" data-slug="${x.slug}" data-find="${esc((x.title + " " + x.desc + " " + t.title).toLowerCase())}">
+          <i class="dot-s ${x.status}" title="${label[x.status]}"></i>${esc(x.title)}</a></li>`).join("")}
+      </ul>
+    </details>`).join("");
+
+  const setSide = (open) => {
+    body.classList.toggle("side-open", open);
+    sideBtn.setAttribute("aria-expanded", open);
+  };
+  sideBtn.addEventListener("click", () => setSide(!body.classList.contains("side-open")));
+  document.querySelector(".scrim").addEventListener("click", () => setSide(false));
+
+  /* ---------- Search ---------- */
+  const filter = () => {
+    const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    tree.querySelectorAll(".grp").forEach((g) => {
+      let n = 0;
+      g.querySelectorAll("li").forEach((li) => {
+        const hit = words.every((w) => li.firstElementChild.dataset.find.includes(w));
+        li.hidden = !hit;
+        if (hit) n++;
+      });
+      g.hidden = n === 0;
+      if (words.length && n) g.open = true;
+      shown += n;
     });
+    empty.hidden = shown > 0;
+  };
+  q.addEventListener("input", filter);
+  q.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      const first = tree.querySelector("li:not([hidden]) a");
+      if (first) { location.hash = first.dataset.slug; setSide(false); }
+    } else if (e.key === "Escape") { q.value = ""; filter(); q.blur(); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== q && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
+      e.preventDefault(); q.focus();
+    }
   });
 
-  // Reveal + progress bars (main.js observed only elements present at load)
-  const io = new IntersectionObserver((entries) => entries.forEach((e) => {
-    if (!e.isIntersecting) return;
-    e.target.classList.add("in");
-    const bar = e.target.querySelector(".track-bar span");
-    if (bar) bar.style.width = bar.dataset.w + "%";
-    io.unobserve(e.target);
-  }), { threshold: 0.1 });
-  document.querySelectorAll(".track").forEach((el) => io.observe(el));
+  /* ---------- Right panel ---------- */
+  const status = (s) => `<span class="status ${s}">${label[s]}</span>`;
+
+  const overview = () => {
+    const count = (s) => all.filter((t) => t.status === s).length;
+    document.title = "Learning Lab | Hem Singh";
+    detail.innerHTML = `
+      <div class="pane">
+        <p class="kicker">Personal notebook</p>
+        <h1>Learning <span class="grad">Lab</span></h1>
+        <p class="lead">What I'm studying, building and writing down: notes, experiments and references across architecture, data and AI. Pick a topic on the left, or search.</p>
+        <div class="lab-stats">
+          <div><b>${TRACKS.length}</b>tracks</div><div><b>${all.length}</b>topics</div>
+          <div><b>${count("done")}</b>done</div><div><b>${count("progress")}</b>in progress</div>
+        </div>
+        <div class="ov-grid">${TRACKS.map((t) => {
+          const done = t.topics.filter((x) => x.status === "done").length;
+          const pct = Math.round((done / t.topics.length) * 100);
+          return `<a class="ov-card" href="#${t.topics[0].slug}">
+            <div class="ti">${icon(t.icon)}</div>
+            <h2>${esc(t.title)}</h2><p>${esc(t.blurb)}</p>
+            <div class="bar"><span style="width:${pct}%"></span></div>
+            <small>${done} of ${t.topics.length} done</small></a>`;
+        }).join("")}</div>
+      </div>`;
+  };
+
+  let loadId = 0;
+  const showTopic = async (x) => {
+    const id = ++loadId;
+    document.title = `${x.title} | Learning Lab`;
+    const head = `
+      <p class="crumb">${icon(x.track.icon)}${esc(x.track.title)}</p>
+      <h1>${esc(x.title)}</h1>
+      <p class="lead">${esc(x.desc)}</p>
+      <p class="note-meta">${status(x.status)}<span id="meta-extra"></span></p>`;
+
+    if (!x.md) {
+      detail.innerHTML = `<div class="pane"><header class="note-head">${head}</header>
+        <div class="soon">${icon("book")}<p>${x.status === "planned" ? "On the list. Notes will appear here once I start." : "Notes for this topic are being written."}</p></div></div>`;
+      return;
+    }
+
+    detail.innerHTML = `<div class="pane"><header class="note-head">${head}</header><div class="prose"><p class="note-loading">Loading note…</p></div></div>`;
+    let src;
+    try {
+      const res = await fetch(`notes/${x.md}.md`, { cache: "no-cache" });
+      if (!res.ok) throw new Error(res.status);
+      src = await res.text();
+    } catch (e) {
+      if (id === loadId) detail.querySelector(".prose").innerHTML = `<p class="note-loading">Couldn't load this note.</p>`;
+      return;
+    }
+    if (id !== loadId) return;
+
+    // Front matter (title / date / summary override the list entry)
+    const meta = {};
+    const fm = src.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+    if (fm) {
+      fm[1].split(/\r?\n/).forEach((line) => {
+        const m = line.match(/^(\w+):\s*(.*)$/);
+        if (m) meta[m[1].toLowerCase()] = m[2].trim();
+      });
+      src = src.slice(fm[0].length);
+    }
+    if (meta.title) detail.querySelector("h1").textContent = meta.title;
+    if (meta.summary) detail.querySelector(".lead").textContent = meta.summary;
+    const mins = Math.max(1, Math.round(src.split(/\s+/).filter(Boolean).length / 220));
+    document.getElementById("meta-extra").textContent = `${meta.date ? " · " + meta.date : ""} · ${mins} min read`;
+
+    const prose = detail.querySelector(".prose");
+    prose.innerHTML = window.marked ? marked.parse(src, { gfm: true }) : `<pre>${esc(src)}</pre>`;
+    prose.querySelectorAll("h2, h3").forEach((h) => { h.id = "h-" + (kebab(h.textContent) || "section"); });
+    prose.querySelectorAll("a[href^='http']").forEach((a) => { a.target = "_blank"; a.rel = "noopener"; });
+    if (window.hljs) prose.querySelectorAll("pre code:not(.language-mermaid)").forEach((c) => hljs.highlightElement(c));
+
+    // Mermaid diagrams: loaded only when a note uses them, redrawn on theme change
+    const blocks = [...prose.querySelectorAll("pre code.language-mermaid")];
+    if (!blocks.length) return;
+    const diagrams = blocks.map((code) => {
+      const div = document.createElement("div");
+      div.className = "mermaid";
+      div.dataset.src = code.textContent;
+      div.textContent = code.textContent;
+      code.parentElement.replaceWith(div);
+      return div;
+    });
+    try {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs");
+      const draw = async () => {
+        if (!diagrams[0].isConnected) return;
+        const light = document.documentElement.dataset.theme === "light";
+        mermaid.initialize({ startOnLoad: false, theme: light ? "default" : "dark", securityLevel: "strict" });
+        diagrams.forEach((d) => { d.removeAttribute("data-processed"); d.textContent = d.dataset.src; });
+        await mermaid.run({ nodes: diagrams });
+      };
+      await draw();
+      new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    } catch (e) { /* diagram source stays visible as text */ }
+  };
+
+  /* ---------- Routing: /learning/#<slug> ---------- */
+  const route = () => {
+    const slug = decodeURIComponent(location.hash.slice(1));
+    // In-note heading links (#h-...) just scroll within the open note
+    const target = slug.startsWith("h-") && document.getElementById(slug);
+    if (target) { target.scrollIntoView(); return; }
+    const x = bySlug.get(slug);
+    tree.querySelectorAll("a").forEach((a) => {
+      const on = x ? a.dataset.slug === slug : a.classList.contains("home-link");
+      a.classList.toggle("on", on);
+      if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    if (x) {
+      tree.querySelector(`[data-track="${x.track.id}"]`).open = true;
+      showTopic(x);
+    } else overview();
+    detail.scrollTop = 0;
+    setSide(false);
+  };
+  window.addEventListener("hashchange", route);
+  route();
 })();
