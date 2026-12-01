@@ -17,6 +17,8 @@ const TRACKS = [
       { title: "Start here · daily practice plan", desc: "A 15-minute daily routine and weekly plan to build these skills.", status: "done", md: "daily-start-here" },
       { title: "Introducing yourself", desc: "15-second, 60-second and 2-minute introductions for interviews, clients, teams and networking.", status: "done", md: "daily-introduce-yourself" },
       { title: "Speaking clearly", desc: "BLUF, PREP, STAR and SCQA with before-and-after examples.", status: "done", md: "daily-speaking-clearly" },
+      { title: "Daily jargon", desc: "Words that work in stand-ups, client meetings, architecture and AI discussions, with examples.", status: "done", md: "daily-jargon" },
+      { title: "Articulate", desc: "Presenting, safe humour with clients, small talk and polished phrases, with scenarios.", status: "done", md: "daily-articulate" },
       { title: "Handling team conflict", desc: "A five-step method, the five conflict styles and eight real examples.", status: "done", md: "daily-team-conflict" },
       { title: "Introducing new things to the team", desc: "ADKAR, a rollout plan and handling pushback.", status: "done", md: "daily-introduce-change-team" },
       { title: "Turning ideas into client projects", desc: "From spotting a client's pain to a funded project.", status: "done", md: "daily-client-ideas-to-projects" },
@@ -87,7 +89,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261201f";
+  const V = "20261201g";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
