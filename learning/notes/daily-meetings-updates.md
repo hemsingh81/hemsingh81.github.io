@@ -9,6 +9,14 @@ summary: How to run short, useful meetings, write status updates leaders read, a
 
 Every meeting needs a **purpose, an agenda and an outcome**. Every update should start with **the overall status and what you need**. Every email should make the reader's job easy: **subject says it all, main point first, clear ask, short**.
 
+## Key takeaways
+
+- Every meeting needs a **purpose, agenda and outcome**.
+- Status updates start with the **status and the ask**.
+- Keep stand-ups to 15 minutes. Solve problems afterwards.
+- Emails: subject says it all, main point first, one topic, clear ask.
+- Never reply to an angry email straight away.
+
 ## Running a meeting
 
 ### Before
@@ -178,6 +186,18 @@ Problem-solving happens **after** the stand-up, with only the people involved.
 5. **"Decision needed today: approve Phase 1."**
 
 The other five slides go into the appendix. If she arrives with only 5 minutes, you show slides 1 and 5.
+
+## Related case studies
+
+- [Real-world case studies](#daily-case-studies-real-world), case 2 (GitLab): updates on a schedule during a crisis.
+- [Architect case studies](#daily-case-studies-architect), case 1: changing a status from green to amber, with a plan.
+
+## Self-check
+
+- Did my last meeting end with written decisions, owners and dates?
+- Is the most important risk in the **subject line** or first sentence of my status report?
+- How long did today's stand-up take?
+- Did I send any email this week that could have been half as long?
 
 ## Sources
 

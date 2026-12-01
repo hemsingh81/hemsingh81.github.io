@@ -9,6 +9,14 @@ summary: How to spot client problems worth solving, pitch an idea in business te
 
 Clients don't buy technology. They buy **solutions to problems that cost them time, money or risk**. The best opportunities come from listening closely, noticing a repeating pain, and offering a **small, low-risk first step** that proves value. Trust first, sales second.
 
+## Key takeaways
+
+- Clients buy **solutions to problems**, not technology.
+- Listen for pain, then **size it** with the client's own numbers.
+- Pitch a **small, low-risk first step** with a clear success measure.
+- Bring **gatekeepers** (security, compliance) in early.
+- Report results **honestly**, including what didn't work.
+
 ## The path from idea to project
 
 ```mermaid
@@ -178,6 +186,17 @@ This is the idea behind a **reference architecture**: the step that turned TCW's
 > "I noticed their batch job failures could affect our reports. I'd like to raise it with the client as a risk. Can we agree how to do that without it looking like we're criticising the other vendor or chasing their work?"
 
 **Lesson:** **the client's success comes first.** Being helpful, not pushy, is what earns the next opportunity.
+
+## Related case studies
+
+- [Architect case studies](#daily-case-studies-architect), case 2: from a sceptical client to a funded AI pilot and phase two.
+- [Real-world case studies](#daily-case-studies-real-world), case 6 (Amazon "working backwards"): start from the customer benefit.
+
+## Self-check
+
+- What repeated pain have I heard from a client this month?
+- Can I put a rough number on it (hours, cost, risk)?
+- Who could block the idea, and have I spoken to them first?
 
 ## Sources
 

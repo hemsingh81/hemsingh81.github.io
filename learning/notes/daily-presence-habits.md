@@ -9,6 +9,14 @@ summary: Habits that build calm confidence and trust: active listening, body lan
 
 People trust leaders who are **calm, prepared, good listeners and honest**. That isn't a personality you're born with. It's a set of habits you can practise daily: **listen fully, pause before reacting, speak simply, keep promises, and give credit to others**.
 
+## Key takeaways
+
+- Presence is a set of **habits**, not a personality.
+- Emotional intelligence: notice, pause, read others, respond well.
+- **Listen to understand**, and repeat back.
+- Keep small promises; admit mistakes fast.
+- In a crisis: calm, clear, decisive, with regular updates.
+
 ## The four parts of emotional intelligence
 
 Daniel Goleman popularised emotional intelligence as four related skills:
@@ -155,6 +163,18 @@ Then deliver it by Wednesday, or earlier.
 4. **After it's fixed, thank the team** and schedule a **blame-free** review on Monday.
 
 **Why it works:** in a crisis, people look for someone **calm, clear and decisive**. That is what presence really means.
+
+## Related case studies
+
+- [Real-world case studies](#daily-case-studies-real-world), case 5 (Microsoft): from "know-it-all" to "learn-it-all".
+- [Real-world case studies](#daily-case-studies-real-world), case 1 (Google): leaders' reactions decide whether people speak up.
+
+## Self-check
+
+- What triggered me this week, and how did I respond?
+- Did I break any small promise this week?
+- In my last tense meeting, did I pause before replying?
+- Who did I thank specifically this week?
 
 ## Recommended reading
 

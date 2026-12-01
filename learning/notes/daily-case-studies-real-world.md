@@ -1,0 +1,203 @@
+---
+title: Real-world case studies
+track: Daily
+date: 2026-12-01
+summary: Seven well-documented, public stories (from Google, GitLab, NASA, Knight Capital, Microsoft, Amazon and Pixar) that show why communication, trust and leadership skills matter, and what to do differently on Monday.
+---
+
+## In short
+
+The skills in this section aren't "soft". In real organisations, they decide whether teams perform, whether incidents become disasters, and whether ideas get heard. These seven cases come from **public, well-documented sources** (listed under each case). For each one you get **what happened**, **the communication lesson**, and **what you can apply in your own work**.
+
+| # | Case | Main lesson | Related skill pages |
+|---|---|---|---|
+| 1 | Google's Project Aristotle | Psychological safety makes teams effective | Team conflict, Feedback, Presence |
+| 2 | GitLab's 2017 database outage | Transparency during a crisis builds trust | Difficult conversations, Meetings and updates |
+| 3 | NASA Columbia and the buried slide | Key messages must come first and be clear | Speaking clearly, Articulate |
+| 4 | Knight Capital's 45-minute loss | Process and clear ownership prevent disasters | Introducing change, Meetings and updates |
+| 5 | Microsoft's growth-mindset culture | Leaders change culture through everyday behaviour | Presence, Introducing change |
+| 6 | Amazon's six-page memos | Writing forces clear thinking | Speaking clearly, Meetings and updates |
+| 7 | Pixar's Braintrust | Candid feedback, given well, improves work | Feedback, Coaching |
+
+## Case 1: Google's Project Aristotle: what makes a team effective
+
+### What happened
+
+Around 2012, Google's People Operations team began studying **what made some teams more effective than others**. They looked at 180+ teams. They expected the answer to be the right mix of people: skills, seniority, personalities. It wasn't.
+
+They found that **how the team worked together** mattered far more than who was on it. Five factors stood out, and the most important by far was **psychological safety**: team members feel safe to take risks, admit mistakes and ask questions without being embarrassed or punished.
+
+The five factors Google published:
+1. **Psychological safety:** can we take risks without feeling insecure or embarrassed?
+2. **Dependability:** can we count on each other to do high-quality work on time?
+3. **Structure and clarity:** are goals, roles and plans clear?
+4. **Meaning:** is the work personally important to each of us?
+5. **Impact:** do we believe the work matters?
+
+### The communication lesson
+
+Teams perform when people **speak up**. People speak up when leaders **react well** to questions, mistakes and bad news.
+
+### Apply it on Monday
+
+- When someone admits a mistake, **thank them first**: "Thanks for raising it quickly. Let's fix it together."
+- In meetings, **ask the quiet people** for their view by name.
+- Run **blame-free** retrospectives and post-mortems.
+- Say "**I don't know, let's find out**" yourself. It gives others permission to say it too.
+
+**Sources:** Google re:Work, "Guide: Understand team effectiveness"; Charles Duhigg, "What Google Learned From Its Quest to Build the Perfect Team", *The New York Times Magazine* (February 2016); Amy Edmondson's research on psychological safety (Harvard Business School).
+
+## Case 2: GitLab's 2017 database outage: transparency in a crisis
+
+### What happened
+
+On 31 January 2017, while dealing with a heavy load on its production database, a GitLab engineer accidentally deleted data on the **primary production database server**. When the team turned to its backups, they found that **several backup methods had not been working as expected**. They eventually restored from a copy taken about six hours earlier, so roughly **six hours of data** (such as issues, comments and merge requests) was lost. Code repositories themselves weren't affected.
+
+What made this case famous was **how GitLab communicated**. They:
+- shared a **live public document** with their notes while they worked,
+- **live-streamed** the recovery on YouTube,
+- published a **detailed post-mortem** explaining what went wrong, including their own mistakes, and what they would change.
+
+### The communication lesson
+
+Many companies hide bad news. GitLab chose radical openness. Although the outage itself was serious, many in the developer community **respected the honesty**, and the post-mortem became a widely studied example.
+
+### Apply it on Monday
+
+- When something breaks, **tell people early**, even before you have every answer.
+- Give **regular updates on a schedule** ("next update at 10:30"), even if nothing has changed.
+- After an incident, write a **clear, blame-free post-mortem**: what happened, impact, root cause, what changes.
+- **Test your backups and your rollback plan**. Communication can't fix a missing backup.
+
+**Sources:** GitLab, "Postmortem of database outage of January 31" (GitLab blog, February 2017).
+
+## Case 3: NASA Columbia: when the key message is buried
+
+### What happened
+
+In January 2003, during the launch of Space Shuttle Columbia, a piece of foam insulation broke off and struck the shuttle's left wing. While Columbia was in orbit, engineers analysed whether the strike could be dangerous, and presented their analysis to NASA managers in a series of slides.
+
+The **Columbia Accident Investigation Board (CAIB)** later criticised how this analysis was communicated. On one widely discussed slide, the reassuring headline suggested the analysis showed things were fine, while the **crucial caveat** (the test data came from foam pieces far smaller than the one that actually hit) was **buried in small, lower-level bullet points**. The information designer Edward Tufte analysed this slide in detail as an example of how dense slide formats can hide critical meaning.
+
+On 1 February 2003, Columbia broke apart during re-entry, and all seven crew members died. The investigation found the foam strike had damaged the wing.
+
+The causes of the disaster were technical and organisational, and much broader than one slide. But the board explicitly called out the way technical information was presented and communicated as part of the problem.
+
+### The communication lesson
+
+**If the most important point isn't first and clear, decision-makers may never see it.** A misleading headline plus buried caveats is dangerous.
+
+### Apply it on Monday
+
+- **Lead with the risk**, not the reassurance: "This could be serious, because our tests don't cover this case."
+- Make each slide title **a full, honest sentence**.
+- Never hide the most important caveat in a sub-bullet.
+- When stakes are high, **say it out loud and in writing**, and ask: "Is everyone clear on this risk?"
+
+**Sources:** *Columbia Accident Investigation Board Report*, Volume 1 (2003); Edward Tufte, *The Cognitive Style of PowerPoint* (2003, updated 2006).
+
+## Case 4: Knight Capital: losing a fortune in 45 minutes
+
+### What happened
+
+On 1 August 2012, Knight Capital, a major US trading firm, deployed new trading software. The new code was supposed to be installed on **eight servers**, but **one server was missed**. On that server, old, unused code was accidentally reactivated. When trading opened, it began sending huge numbers of unintended orders.
+
+In about **45 minutes**, Knight lost **more than $460 million** (according to the US Securities and Exchange Commission). The firm needed emergency funding and was later acquired.
+
+The SEC's findings described weaknesses in Knight's controls and procedures, including **no adequate written procedures for deployments** and no strong process to check that the release had been applied correctly everywhere.
+
+### The communication lesson
+
+A missing **checklist**, unclear **ownership** and no **second-person check** turned a routine release into a disaster. Process is a form of team communication.
+
+### Apply it on Monday
+
+- Use a **written release checklist**, and have a second person confirm each step.
+- Make **ownership** explicit: "Who confirms all servers are on the new version?"
+- Have a **rollback plan** and a clear "stop" decision-maker before go-live.
+- Remove **dead code** and unused feature flags.
+
+**Sources:** US Securities and Exchange Commission, Administrative Proceeding against Knight Capital Americas LLC (October 2013).
+
+## Case 5: Microsoft's growth-mindset culture change
+
+### What happened
+
+When Satya Nadella became Microsoft's CEO in 2014, the company's culture was widely described as internally competitive. Nadella placed **culture change** at the centre of his strategy, building it around the idea of a **growth mindset**, from psychologist Carol Dweck's research: believing abilities can be developed through effort and learning.
+
+Nadella described the shift as moving from a culture of **"know-it-alls" to "learn-it-alls"**, and emphasised empathy, collaboration and customer focus. He wrote about this transformation in his book *Hit Refresh* (2017).
+
+### The communication lesson
+
+Culture changes when **leaders model the behaviour every day**: asking questions, admitting what they don't know, learning from failure. Slogans alone don't change culture.
+
+### Apply it on Monday
+
+- Replace "That won't work" with "**What would have to be true for that to work?**"
+- Share **what you learned** from a mistake in a team meeting.
+- Praise **effort and learning**, not only results.
+- Ask more questions than you answer in design reviews.
+
+**Sources:** Satya Nadella, *Hit Refresh* (2017); Carol S. Dweck, *Mindset: The New Psychology of Success* (2006).
+
+## Case 6: Amazon's six-page memos: writing as thinking
+
+### What happened
+
+Amazon is known for **banning slide decks** in many senior meetings. Instead, the presenter writes a **narrative memo** (often up to six pages), and meetings begin with everyone **reading it silently**, then discussing it. Jeff Bezos explained the reasoning: full sentences force clearer thinking than bullet points, which can hide weak logic.
+
+Amazon also uses the **"working backwards"** method: teams write a **press release and FAQ** for a new product *before* building it, to make sure the customer benefit is clear.
+
+### The communication lesson
+
+**If you can't write it clearly, you haven't thought it through.** Narrative forces you to connect ideas and face weak spots.
+
+### Apply it on Monday
+
+- Before a big proposal, write a **one-page narrative**: problem, options, recommendation, risks.
+- For a new idea, write the **"press release"** first: what the client will say once it's delivered.
+- Start important meetings with **five minutes of silent reading** of a short pre-read.
+
+**Sources:** Jeff Bezos, letters to Amazon shareholders (notably 2017); Colin Bryar and Bill Carr, *Working Backwards* (2021).
+
+## Case 7: Pixar's Braintrust: candour that improves work
+
+### What happened
+
+At Pixar, films go through regular meetings of the **Braintrust**: a group of experienced filmmakers who watch early versions and give **candid feedback**. Ed Catmull, Pixar's co-founder, described the principles: feedback is about **the film, not the person**; the Braintrust **has no authority** to force changes, so the director decides what to do with the notes; and everyone is expected to be **honest** in order to help the film succeed.
+
+Catmull wrote that early versions of Pixar films are often weak ("ugly babies", as he called them), and candid, respectful feedback is how they become great.
+
+### The communication lesson
+
+Honest feedback works when it's about **the work**, comes from **people who want you to succeed**, and leaves the **decision with the owner**.
+
+### Apply it on Monday
+
+- In design reviews, critique **the design, not the designer**.
+- Let the **owner decide** what to do with feedback.
+- Share early drafts. **Early feedback is cheap; late feedback is expensive.**
+
+**Sources:** Ed Catmull with Amy Wallace, *Creativity, Inc.* (2014).
+
+## Pulling it together
+
+```mermaid
+flowchart TB
+  PS["Psychological safety<br/>Google"] --> SPEAK["People speak up early"]
+  SPEAK --> CLEAR["Clear messages, key point first<br/>NASA, Amazon"]
+  CLEAR --> DECIDE["Better decisions"]
+  PROC["Clear process and ownership<br/>Knight Capital"] --> DECIDE
+  DECIDE --> CRISIS["When things still go wrong:<br/>be transparent · GitLab"]
+  CRISIS --> LEARN["Learn and grow<br/>Microsoft, Pixar"]
+  LEARN --> PS
+```
+
+All seven cases share one idea: **organisations succeed when people can say the important thing clearly, early and safely, and when leaders respond well.**
+
+## Self-check
+
+- In my last team meeting, did anyone admit a mistake or ask a "basic" question? If not, why not?
+- Is the most important risk in my latest status update in the **first sentence**?
+- Do our releases have a **written checklist** and a named owner for each step?
+- When did I last say "I was wrong" or "I don't know" in front of my team?

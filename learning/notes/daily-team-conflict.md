@@ -9,6 +9,14 @@ summary: A calm, step-by-step way to handle disagreements in a team, the five co
 
 Conflict in a team is normal and often useful: it means people care. Your job as a leader is to keep it about **the problem, not the people**, help everyone feel heard, and get to a clear decision. Most conflicts can be handled in five steps: **pause, listen, find the shared goal, agree options, confirm the decision.**
 
+## Key takeaways
+
+- Keep conflict about **the problem, not the people**.
+- Five steps: pause, listen, find the shared goal, explore options, decide and confirm.
+- Choose the right conflict style for the situation (Thomas–Kilmann).
+- Agree **criteria first**, then let them decide.
+- Disagree in private, align in public.
+
 ## The five-step method
 
 ```mermaid
@@ -186,6 +194,17 @@ This wins the moment, but Arjun feels dismissed, and the team learns that challe
 > "I think we confused the client a bit. Let's agree that we align before client calls. Can we compare both options today and agree one recommendation?"
 
 **Lesson:** **disagree in private, align in public.** The client should see one team.
+
+## Related case studies
+
+- [Architect case studies](#daily-case-studies-architect), case 1: a personal design dispute settled with criteria and a shared ADR.
+- [Real-world case studies](#daily-case-studies-real-world), case 1 (Google's Project Aristotle): psychological safety lets disagreement be healthy.
+
+## Self-check
+
+- Is there a conflict on my team I'm avoiding right now?
+- In my last disagreement, did I repeat back the other person's view before answering?
+- Do my team members disagree openly, or only in private? What does that tell me?
 
 ## Sources
 

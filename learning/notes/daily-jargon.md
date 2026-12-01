@@ -21,6 +21,14 @@ For each term you get **what it means**, **when to use it**, and **an example se
 
 > **The golden rule:** use a term only if you could explain it in one plain sentence if someone asks. And when talking to non-technical people, prefer the plain sentence.
 
+## Key takeaways
+
+- Use a term only if you can explain it in **one plain sentence**.
+- Prefer plain words with non-technical audiences.
+- Precise terms (blast radius, trade-off, success criteria) make you sound experienced; buzzwords (synergy, game-changer) don't.
+- Mirror the language your client and leaders use.
+- Learn **five terms a week**, and use each once in real work.
+
 ## 1. Stand-ups and team meetings
 
 | Term | What it means | Example |
@@ -230,6 +238,17 @@ Precise words, each with a clear meaning, in plain sentences.
 2. **Use each one once** in a real meeting or message.
 3. **Explain each one in one plain sentence** out loud. If you can't, don't use it yet.
 4. **Notice** which terms your client and senior leaders use, and mirror their language.
+
+## Related case studies
+
+- [Architect case studies](#daily-case-studies-architect), case 1: ADRs and agreed criteria settled a design conflict.
+- [Real-world case studies](#daily-case-studies-real-world), case 4 (Knight Capital): why terms like rollback, cutover and go/no-go matter in practice.
+
+## Self-check
+
+- Which five terms from this page will I use this week?
+- Can I explain SLO vs SLA, and RTO vs RPO, without looking?
+- Did I use any buzzword this week that I could replace with a number or fact?
 
 ## Sources
 

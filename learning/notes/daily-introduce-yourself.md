@@ -9,6 +9,14 @@ summary: Ready-to-use introductions for interviews, client meetings, new teams a
 
 A good introduction answers three questions quickly: **Who are you? What have you done that matters here? Why are you here now?** Change the length and the focus to fit the audience. Always end with something that opens the conversation.
 
+## Key takeaways
+
+- Answer three questions fast: who you are, what you've done that matters here, why you're here.
+- Start with **today**, not the start of your career.
+- Use **numbers** and one or two proof points.
+- Change the focus for the audience: impact for interviewers, their problem for clients, help for teams.
+- End with an **open door**: a question or an offer to go deeper.
+
 ## The simple structure: Present → Past → Future
 
 This is a common, easy-to-remember structure used by interview coaches:
@@ -170,6 +178,18 @@ The team now expects criticism and extra work.
 > "Just one thing. My focus is to make sure the design works for your business and holds up in production. If anything technical isn't clear at any point, please stop me and ask."
 
 **Why it works:** short, doesn't repeat what your manager already said, and sets a **helpful tone**.
+
+## Related case studies
+
+- [Architect case studies](#daily-case-studies-architect), case 1: introducing yourself to a tired team by listening first.
+- [Architect case studies](#daily-case-studies-architect), case 2: a sceptical client won over by focusing on their concerns, not your CV.
+
+## Self-check
+
+- Can I give my 60-second introduction aloud, on time, without notes?
+- Does my introduction mention at least one **result with a number**?
+- Do I have a separate version for clients that's about **their** problem?
+- Did my last introduction end with a question or an open door?
 
 ## Sources
 

@@ -9,6 +9,14 @@ summary: Simple structures to make every answer, update and explanation clear, w
 
 Clear speakers do three things: **they say the main point first, they give a few reasons in a clear order, and they stop**. This page gives you five structures that make that easy, and shows each one with a real-life before-and-after example.
 
+## Key takeaways
+
+- **Lead with the answer** (BLUF), then the reasons.
+- Pick a structure for the moment: PREP for opinions, STAR for stories, SCQA for proposals.
+- Explain technical things with **everyday comparisons**.
+- Pause instead of using filler words.
+- Before speaking, decide the **one thing** they must remember.
+
 ## Rule 1: Lead with the answer (BLUF)
 
 **BLUF** means "Bottom Line Up Front". It comes from military writing: put the conclusion first, then the details.
@@ -170,6 +178,18 @@ The interviewer doesn't know what *you* did or what "much better" means.
 > "We're making the pipeline reliable. [pause] Here's how."
 
 **The habit:** when you feel a filler word coming, close your mouth and pause for one second. It feels long to you; it sounds confident to others.
+
+## Related case studies
+
+- [Real-world case studies](#daily-case-studies-real-world), case 3 (NASA Columbia): the key caveat was buried, so decision-makers didn't see it.
+- [Real-world case studies](#daily-case-studies-real-world), case 6 (Amazon memos): writing in full sentences forces clear thinking.
+
+## Self-check
+
+- Is the main point the **first sentence** of my last three updates?
+- Can I answer "What's your biggest achievement?" in STAR form in under 90 seconds?
+- Can I explain RAG, or my current project, to a non-technical friend in 30 seconds?
+- How many filler words were in my last recorded practice?
 
 ## Sources
 

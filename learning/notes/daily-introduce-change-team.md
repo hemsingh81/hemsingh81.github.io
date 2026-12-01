@@ -9,6 +9,14 @@ summary: How to get a team to adopt a new tool, process or practice, using the A
 
 People don't resist change. They resist **being changed** without understanding why. To introduce something new, explain the **why**, let people **try it safely**, support them while they **learn**, and **celebrate early wins**. Start small with volunteers, then expand.
 
+## Key takeaways
+
+- Explain the **why** before the what.
+- Check each person's stage: **ADKAR** (Awareness, Desire, Knowledge, Ability, Reinforcement).
+- Start small with **early adopters**, then share results honestly.
+- Give your biggest sceptic a **role** in the change.
+- Admit it when a change isn't working.
+
 ## The ADKAR model
 
 **ADKAR** (from Prosci, a change-management research firm) describes the five things each person needs before a change sticks:
@@ -151,6 +159,17 @@ Rahul ignores it, Sneha worries quietly, and adoption fades in a month.
 - **Celebrate the first team** whose release had zero defects.
 
 **Lesson:** if people are measured on something else, **change what's measured**, not just what's asked.
+
+## Related case studies
+
+- [Architect case studies](#daily-case-studies-architect), case 3: building an AI-assisted delivery practice across projects.
+- [Real-world case studies](#daily-case-studies-real-world), case 5 (Microsoft): culture changes through leaders' everyday behaviour.
+
+## Self-check
+
+- For my current change, which ADKAR stage is the most resistant person at?
+- Have I given a sceptic a meaningful role?
+- What **evidence** will show the change is working, and when will I share it?
 
 ## Sources
 

@@ -2,26 +2,70 @@
 title: Start here · how to use this section
 track: Daily
 date: 2026-12-01
-summary: A simple daily and weekly routine to grow your communication, leadership and client skills, and how the pages in this section fit together.
+summary: Your learning path through the Daily section: six stages from personal foundations to leading teams and clients, plus case studies, a 15-minute daily routine and a way to track progress.
 ---
 
 ## In short
 
-Communication improves the same way fitness does: **small practice, done often**. Reading about it is not enough. This section gives you short guides with ready-to-use words, and this page gives you a routine for practising them every day in about 15 minutes.
+Communication and leadership improve the same way fitness does: **small practice, done often**. This section is organised as a **learning path** in six stages. Start with the foundations, move to speaking and writing, then leading the team and working with clients. The case studies show how it all comes together in real situations.
 
-## What is in this section
+## The learning path
 
-| Page | Use it when |
-|---|---|
-| **Introducing yourself** | Interviews, client kick-offs, new teams, networking |
-| **Speaking clearly** | Any time you explain, update or answer a question |
-| **Handling team conflict** | Two people (or you and someone else) disagree |
-| **Introducing new things to the team** | You want the team to adopt a new tool, process or habit |
-| **Turning ideas into client projects** | You spot something that could help a client |
-| **Difficult conversations** | Saying no, giving bad news, pushing back, escalating |
-| **Giving and receiving feedback** | Helping someone improve, or hearing criticism |
-| **Meetings, updates and emails** | Running meetings, status updates, written messages |
-| **Presence and personal habits** | Building calm confidence that people trust |
+```mermaid
+flowchart TB
+  S0["0 · Start here<br/>Routine and progress tracking"]
+  S1["1 · Foundations<br/>Presence and habits · Introducing yourself"]
+  S2["2 · Speaking and writing<br/>Speaking clearly · Articulate · Daily jargon · Meetings and emails"]
+  S3["3 · Leading the team<br/>Feedback · Coaching · Conflict · Introducing change"]
+  S4["4 · Clients and stakeholders<br/>Stakeholders · Influence · Difficult conversations · Client ideas"]
+  S5["5 · Case studies<br/>Real-world · Architect"]
+  S0 --> S1 --> S2 --> S3 --> S4 --> S5
+  S5 -. apply and repeat .-> S1
+```
+
+## What is in each stage
+
+| Stage | Page | Use it when |
+|---|---|---|
+| **1 · Foundations** | Presence and personal habits | Building calm confidence, listening and trust |
+| | Introducing yourself | Interviews, client kick-offs, new teams, networking |
+| **2 · Speaking and writing** | Speaking clearly | Any answer, update or explanation |
+| | Articulate | Presenting, humour, small talk, polished phrases |
+| | Daily jargon | Choosing precise words for meetings, architecture and AI |
+| | Meetings, updates and emails | Running meetings, status reports, written messages |
+| **3 · Leading the team** | Giving and receiving feedback | Helping someone improve, or hearing criticism |
+| | Coaching and mentoring | Growing people, delegating, sharing knowledge |
+| | Handling team conflict | People disagree |
+| | Introducing new things to the team | Getting a new tool, process or habit adopted |
+| **4 · Clients and stakeholders** | Stakeholder management | Knowing who matters and keeping them aligned |
+| | Influencing and negotiation | Persuading without authority; scope, time and budget talks |
+| | Difficult conversations | Saying no, bad news, pushing back, escalating |
+| | Turning ideas into client projects | Spotting a client's pain and proposing a solution |
+| **5 · Case studies** | Real-world case studies | Seeing why these skills matter: Google, GitLab, NASA and more |
+| | Architect case studies | Seeing the skills work together in end-to-end situations |
+
+## How each page is built
+
+Every skill page follows the same pattern, so you always know where to look:
+
+1. **In short:** the idea in a few sentences.
+2. **Key takeaways:** five points to remember.
+3. **The method:** a proven framework, explained simply.
+4. **Scripts and examples:** words you can use tomorrow.
+5. **Real-life scenarios:** weak vs strong responses, and why.
+6. **Related case studies:** where the skill made a real difference.
+7. **Self-check:** questions to test yourself honestly.
+8. **Sources:** the books and research behind it.
+
+## Suggested 12-week plan
+
+| Weeks | Stage | Focus |
+|---|---|---|
+| 1–2 | Foundations | Listening, pausing before reacting, your 60-second introduction |
+| 3–5 | Speaking and writing | BLUF in every update, one presentation hook, five jargon terms a week |
+| 6–8 | Leading the team | SBI feedback weekly, one GROW conversation, one conflict handled with the five steps |
+| 9–11 | Clients and stakeholders | Map your stakeholders, find one client pain, one "no, but here's what we can do" |
+| 12 | Case studies | Re-read one architect case study; write what you'd do differently on your project |
 
 ## The daily 15-minute routine
 

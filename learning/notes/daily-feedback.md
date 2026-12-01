@@ -9,6 +9,14 @@ summary: The SBI method for clear, fair feedback, how to balance kindness and ho
 
 Good feedback is **specific, timely, about behaviour (not personality), and given because you care**. Use the **SBI** method: describe the **Situation**, the **Behaviour** you saw, and its **Impact**. When you receive feedback, **listen, thank, clarify and reflect**. Don't defend straight away.
 
+## Key takeaways
+
+- Use **SBI**: Situation, Behaviour, Impact, then ask their view.
+- Care personally **and** challenge directly (Radical Candor).
+- Praise in public, correct in private, and praise much more than you correct.
+- When receiving feedback: **listen, thank, clarify, reflect**.
+- Ask for feedback with **specific** questions.
+
 ## The SBI method
 
 **SBI = Situation, Behaviour, Impact.** It comes from the Center for Creative Leadership.
@@ -148,6 +156,18 @@ Even if it's true, it starts an argument.
 > "That's really useful. Next time I'll start with the recommendation. Thank you."
 
 **Why it works:** a **specific question** gets a **specific, useful answer**.
+
+## Related case studies
+
+- [Real-world case studies](#daily-case-studies-real-world), case 7 (Pixar's Braintrust): candid feedback about the work, with the owner deciding.
+- [Real-world case studies](#daily-case-studies-real-world), case 1 (Google's Project Aristotle): feedback works where people feel safe.
+
+## Self-check
+
+- When did I last give **specific** praise?
+- Is there feedback I've been avoiding giving? What's stopping me?
+- When did I last **ask** for feedback, with a specific question?
+- How did I react the last time I received criticism?
 
 ## Sources
 

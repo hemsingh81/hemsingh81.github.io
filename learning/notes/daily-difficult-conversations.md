@@ -9,6 +9,14 @@ summary: Calm, respectful ways to say no, give bad news, push back on unrealisti
 
 Difficult conversations go better when you **prepare, stay calm, state facts, show you care about their goal, and offer options**. Bad news gets worse with time, so share it early. "No" is easier to hear when it comes with "here's what we can do".
 
+## Key takeaways
+
+- Prepare: facts, their interests, options.
+- Structure: **facts, impact, options, recommendation, next step**.
+- Bad news gets worse with time. Share it **early**.
+- "No, but here's what we can do" beats a flat no.
+- Speak calmly, listen more than you talk, and summarise agreements.
+
 ## A simple structure for any difficult message
 
 ```mermaid
@@ -162,6 +170,17 @@ Sarah has to go back to leadership empty-handed and feels unsupported.
 > "I can see the appeal: it's faster to build. I do have a concern I'd be failing you not to raise: this approach would store patient identifiers in the logs, which creates a compliance risk. Could I take an hour to compare both approaches on risk and effort, and share it with you tomorrow? If you still prefer your approach after seeing it, we'll document the decision and the risk, and proceed."
 
 **Why it works:** respectful, focused on **his interests** (compliance, avoiding problems), gives him a **dignified way to change his mind**, and records the decision either way.
+
+## Related case studies
+
+- [Real-world case studies](#daily-case-studies-real-world), case 2 (GitLab): delivering bad news openly and quickly.
+- [Architect case studies](#daily-case-studies-architect), case 1: telling a sponsor the project was amber, not green.
+
+## Self-check
+
+- Is there bad news I'm holding that someone should hear this week?
+- For my next difficult conversation, what are my **two or three options**?
+- Have I prepared what I'll do if the other person reacts strongly?
 
 ## Sources
 

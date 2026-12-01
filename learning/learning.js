@@ -12,20 +12,25 @@ const TRACKS = [
     id: "daily",
     icon: "clock",
     title: "Daily",
-    blurb: "Communication, leadership and client skills to practise every day.",
+    blurb: "A learning path for communication, leadership and client skills, with real case studies.",
     topics: [
-      { title: "Start here · daily practice plan", desc: "A 15-minute daily routine and weekly plan to build these skills.", status: "done", md: "daily-start-here" },
-      { title: "Introducing yourself", desc: "15-second, 60-second and 2-minute introductions for interviews, clients, teams and networking.", status: "done", md: "daily-introduce-yourself" },
-      { title: "Speaking clearly", desc: "BLUF, PREP, STAR and SCQA with before-and-after examples.", status: "done", md: "daily-speaking-clearly" },
-      { title: "Daily jargon", desc: "Words that work in stand-ups, client meetings, architecture and AI discussions, with examples.", status: "done", md: "daily-jargon" },
-      { title: "Articulate", desc: "Presenting, safe humour with clients, small talk and polished phrases, with scenarios.", status: "done", md: "daily-articulate" },
-      { title: "Handling team conflict", desc: "A five-step method, the five conflict styles and eight real examples.", status: "done", md: "daily-team-conflict" },
-      { title: "Introducing new things to the team", desc: "ADKAR, a rollout plan and handling pushback.", status: "done", md: "daily-introduce-change-team" },
-      { title: "Turning ideas into client projects", desc: "From spotting a client's pain to a funded project.", status: "done", md: "daily-client-ideas-to-projects" },
-      { title: "Difficult conversations", desc: "Saying no, bad news, pushing back and escalating, with scripts.", status: "done", md: "daily-difficult-conversations" },
-      { title: "Giving and receiving feedback", desc: "The SBI method, Radical Candor and taking criticism well.", status: "done", md: "daily-feedback" },
-      { title: "Meetings, updates and emails", desc: "Running meetings, status updates and clear emails, with templates.", status: "done", md: "daily-meetings-updates" },
-      { title: "Presence and personal habits", desc: "Listening, staying calm, body language and building trust.", status: "done", md: "daily-presence-habits" },
+      { group: "Get started", title: "Start here · learning path", desc: "The six-stage path, a 15-minute daily routine and progress tracking.", status: "done", md: "daily-start-here" },
+      { group: "1 · Foundations", title: "Presence and personal habits", desc: "Listening, staying calm, body language and building trust.", status: "done", md: "daily-presence-habits" },
+      { group: "1 · Foundations", title: "Introducing yourself", desc: "15-second, 60-second and 2-minute introductions for every situation.", status: "done", md: "daily-introduce-yourself" },
+      { group: "2 · Speaking and writing", title: "Speaking clearly", desc: "BLUF, PREP, STAR and SCQA with before-and-after examples.", status: "done", md: "daily-speaking-clearly" },
+      { group: "2 · Speaking and writing", title: "Articulate", desc: "Presenting, safe humour, small talk and polished phrases.", status: "done", md: "daily-articulate" },
+      { group: "2 · Speaking and writing", title: "Daily jargon", desc: "Precise words for stand-ups, client meetings, architecture and AI.", status: "done", md: "daily-jargon" },
+      { group: "2 · Speaking and writing", title: "Meetings, updates and emails", desc: "Running meetings, status updates and clear emails, with templates.", status: "done", md: "daily-meetings-updates" },
+      { group: "3 · Leading the team", title: "Giving and receiving feedback", desc: "The SBI method, Radical Candor and taking criticism well.", status: "done", md: "daily-feedback" },
+      { group: "3 · Leading the team", title: "Coaching and mentoring", desc: "GROW, situational leadership, delegation and knowledge sharing.", status: "done", md: "daily-coaching-mentoring" },
+      { group: "3 · Leading the team", title: "Handling team conflict", desc: "A five-step method, conflict styles and real examples.", status: "done", md: "daily-team-conflict" },
+      { group: "3 · Leading the team", title: "Introducing new things to the team", desc: "ADKAR, rollout plans and handling pushback.", status: "done", md: "daily-introduce-change-team" },
+      { group: "4 · Clients and stakeholders", title: "Stakeholder management", desc: "Power–interest grid, RACI and handling difficult stakeholders.", status: "done", md: "daily-stakeholder-management" },
+      { group: "4 · Clients and stakeholders", title: "Influencing and negotiation", desc: "Cialdini's principles, influence without authority and Getting to Yes.", status: "done", md: "daily-influence-negotiation" },
+      { group: "4 · Clients and stakeholders", title: "Difficult conversations", desc: "Saying no, bad news, pushing back and escalating, with scripts.", status: "done", md: "daily-difficult-conversations" },
+      { group: "4 · Clients and stakeholders", title: "Turning ideas into client projects", desc: "From spotting a client's pain to a funded project.", status: "done", md: "daily-client-ideas-to-projects" },
+      { group: "5 · Case studies", title: "Real-world case studies", desc: "Google, GitLab, NASA, Knight Capital, Microsoft, Amazon and Pixar.", status: "done", md: "daily-case-studies-real-world" },
+      { group: "5 · Case studies", title: "Architect case studies", desc: "Three end-to-end stories: a red project, a sceptical client, an AI practice.", status: "done", md: "daily-case-studies-architect" },
     ],
   },
   {
@@ -89,7 +94,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261201g";
+  const V = "20261201h";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -115,8 +120,9 @@ const TRACKS = [
   tree.innerHTML = `<a class="home-link" href="#">${icon("layers")}Overview</a>` + TRACKS.map((t) => `
     <details class="grp" data-track="${t.id}" open>
       <summary>${icon(t.icon)}<span>${esc(t.title)}</span><em>${t.topics.length}</em></summary>
-      <ul>${t.topics.map((x) => `
-        <li><a href="#${x.slug}" data-slug="${x.slug}" data-find="${esc((x.title + " " + x.desc + " " + t.title).toLowerCase())}">
+      <ul>${t.topics.map((x, i) => `
+        ${x.group && x.group !== (t.topics[i - 1] || {}).group ? `<li class="sub-h" aria-hidden="true">${esc(x.group)}</li>` : ""}
+        <li><a href="#${x.slug}" data-slug="${x.slug}" data-find="${esc((x.title + " " + x.desc + " " + (x.group || "") + " " + t.title).toLowerCase())}">
           <i class="dot-s ${x.status}" title="${label[x.status]}"></i>${esc(x.title)}</a></li>`).join("")}
       </ul>
     </details>`).join("");
@@ -134,10 +140,16 @@ const TRACKS = [
     let shown = 0;
     tree.querySelectorAll(".grp").forEach((g) => {
       let n = 0;
-      g.querySelectorAll("li").forEach((li) => {
+      g.querySelectorAll("li:not(.sub-h)").forEach((li) => {
         const hit = words.every((w) => li.firstElementChild.dataset.find.includes(w));
         li.hidden = !hit;
         if (hit) n++;
+      });
+      // A group heading shows only while one of its topics is visible
+      g.querySelectorAll("li.sub-h").forEach((h) => {
+        let el = h.nextElementSibling, any = false;
+        while (el && !el.classList.contains("sub-h")) { if (!el.hidden) any = true; el = el.nextElementSibling; }
+        h.hidden = !any;
       });
       g.hidden = n === 0;
       if (words.length && n) g.open = true;

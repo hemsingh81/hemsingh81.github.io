@@ -14,6 +14,14 @@ Being articulate isn't about big words. It's about **clear thinking, a calm voic
 3. **Conversation**: what to talk about at the office and with clients, and what to avoid.
 4. **Polished phrases**: advanced expressions that make you sound thoughtful and senior.
 
+## Key takeaways
+
+- Open with a **hook**, not "Today I'm going to talk about…".
+- Tell it as a **story**: hero, struggle, turning point, new world.
+- Use light, **safe** humour, and never when someone is upset.
+- Small talk builds trust: **ask, listen, follow up, remember**.
+- One or two **polished phrases** per meeting, used naturally.
+
 ## Part 1: Presenting with confidence
 
 ### The shape of a strong presentation
@@ -331,6 +339,18 @@ These phrases signal **calm, senior, structured thinking**. Use one or two per m
 | 4 | Polished phrases | Use one framing phrase and one balancing phrase in every design discussion |
 | 5 | Q&A | Ask a colleague to fire five tough questions at you; practise the bridge |
 | 6 | Light humour | One gentle, situational light moment per week, only where the mood allows |
+
+## Related case studies
+
+- [Real-world case studies](#daily-case-studies-real-world), case 6 (Amazon): narrative over bullet points.
+- [Architect case studies](#daily-case-studies-architect), case 2: small talk and remembered details built trust with a sceptical client.
+
+## Self-check
+
+- Did my last presentation start with a hook?
+- Can I name one personal detail about each of my main client contacts?
+- Did I use a framing phrase ("Let me frame this…") in my last design discussion?
+- Did any joke this week risk excluding or offending someone?
 
 ## Sources
 
