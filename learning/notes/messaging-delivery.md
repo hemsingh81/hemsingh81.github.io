@@ -2,7 +2,7 @@
 title: Chapter 2 · Delivery, ordering and idempotency
 track: Messaging
 date: 2026-12-01
-summary: The three ideas every messaging system rests on, at-least-once delivery, per-key ordering and idempotent consumers, taught through the day QuickCart lost 1,100 orders, charged Elena twice and shipped a cancelled order.
+summary: The three ideas every messaging system rests on, at-least-once delivery, per-key ordering and idempotent consumers, taught through the day QuickCart lost 1,100 orders, charged Ishita twice and shipped a cancelled order.
 ---
 
 ## In short
@@ -13,7 +13,7 @@ These are the three pillars. Everything in chapters 3 to 11 stands on them.
 
 ## The production crisis
 
-**Year 2. QuickCart now handles 200,000 orders a day.** After the lunchtime meltdown in [Chapter 1](#messaging-why), Tom moved checkout to an asynchronous design: the API saves the order and drops an `OrderPlaced` message on an Azure Service Bus queue, and worker services pick it up. Checkout response times fell from 4 seconds to 180 milliseconds. Everyone celebrated. Nadia bought cake.
+**Year 2. QuickCart now handles 200,000 orders a day.** After the lunchtime meltdown in [Chapter 1](#messaging-why), Tarun moved checkout to an asynchronous design: the API saves the order and drops an `OrderPlaced` message on an Azure Service Bus queue, and worker services pick it up. Checkout response times fell from 4 seconds to 180 milliseconds. Everyone celebrated. Naina bought cake.
 
 Then came the Tuesday that taught QuickCart the three pillars, all in one afternoon.
 
@@ -21,7 +21,7 @@ Then came the Tuesday that taught QuickCart the three pillars, all in one aftern
 
 **12:43.** Everything looks normal again.
 
-**Thursday, 09:15.** The support inbox has 340 emails titled some version of "Where is my order?" The orders exist in the database with status `Confirmed`. They were never sent to the warehouse. Tom digs into the fulfilment worker, written in a hurry in year 1, and finds this:
+**Thursday, 09:15.** The support inbox has 340 emails titled some version of "Where is my order?" The orders exist in the database with status `Confirmed`. They were never sent to the warehouse. Tarun digs into the fulfilment worker, written in a hurry in year 1, and finds this:
 
 ```csharp
 // Year-1 fulfilment worker. "ReceiveAndDelete is faster," said the commit message.
@@ -36,21 +36,21 @@ foreach (var msg in batch)
 
 `ReceiveAndDelete` tells Service Bus to delete each message **the moment it is handed over**. When the pods were restarted mid-batch at 12:42, the messages they were holding were already gone from the broker. No error, no retry, no dead-letter queue. **1,100 orders evaporated** without leaving a single log line on the failure path.
 
-**Thursday, 11:02.** Farah, the payments lead, forwards an email from a customer called Elena:
+**Thursday, 11:02.** Pallavi, the payments lead, forwards an email from a customer called Ishita:
 
 > "I ordered one laptop (QC-20417, €1,249). My bank shows two charges of €1,249 from QuickCart on Tuesday at 12:42. Please explain."
 
-The payments worker used the safer `PeekLock` mode. It received Elena's `OrderPlaced`, called PayGate to capture €1,249, and PayGate said yes. Then it tried to tell Service Bus "done" (`CompleteMessageAsync`), and **that call died in the network blip**. The lock expired. Service Bus, reasonably, assumed the worker had failed and handed the message to another worker. That worker charged Elena again.
+The payments worker used the safer `PeekLock` mode. It received Ishita's `OrderPlaced`, called PayGate to capture €1,249, and PayGate said yes. Then it tried to tell Service Bus "done" (`CompleteMessageAsync`), and **that call died in the network blip**. The lock expired. Service Bus, reasonably, assumed the worker had failed and handed the message to another worker. That worker charged Ishita again.
 
-**Thursday, 14:30.** A third ticket, from Marco. He placed order QC-20488 at 12:41:58 and cancelled it at 12:42:01, three seconds later. He received the parcel anyway, and was charged. The cancellation and the original order went to two different worker instances. The instance holding `OrderPlaced` was briefly stalled by the blip; the instance holding `OrderCancelled` was idle. **The cancel was processed first** ("order QC-20488? never heard of it, ignore"), then the order was created and shipped.
+**Thursday, 14:30.** A third ticket, from Manoj. He placed order QC-20488 at 12:41:58 and cancelled it at 12:42:01, three seconds later. He received the parcel anyway, and was charged. The cancellation and the original order went to two different worker instances. The instance holding `OrderPlaced` was briefly stalled by the blip; the instance holding `OrderCancelled` was idle. **The cancel was processed first** ("order QC-20488? never heard of it, ignore"), then the order was created and shipped.
 
-**Thursday, 16:00. The war room.** Nadia looks at three incident tickets on the screen.
+**Thursday, 16:00. The war room.** Naina looks at three incident tickets on the screen.
 
-"Three different bugs," says Tom.
+"Three different bugs," says Tarun.
 
 "No," you say. "Three faces of the same physics. We lost messages because we said 'done' before doing the work. We double-charged because we said 'done' after the work and the 'done' got lost. We shipped a cancelled order because we assumed messages arrive in the order they were sent. None of these is a Service Bus bug. Every broker on earth behaves this way. We have to design for it."
 
-Nadia: "Then teach us the rules. All of them."
+Naina: "Then teach us the rules. All of them."
 
 > **Aha!** Notice that nothing crashed and no alert fired. Lost messages, duplicates and reordering are **silent** failures. They show up days later as customer emails and finance reconciliation gaps. That is why you design for them up front instead of debugging them afterwards.
 
@@ -117,7 +117,7 @@ sequenceDiagram
     B->>W2: redeliver QC-20417
     W2->>PG: capture 1249 EUR again
     PG-->>W2: OK
-    Note over PG: Elena is charged twice
+    Note over PG: Ishita is charged twice
 ```
 
 You can no longer lose a message. But you have bought a new problem: the gap between "work done" and "ack received". Concretely: the card is charged at 12:42:00.000, the ack is sent at 12:42:00.050, the network drops the ack at 12:42:00.030. **The broker cannot tell the difference between "the consumer died before the work" and "the consumer died after the work but before the ack".** That ambiguity is not a bug anyone can fix. It is a property of sending messages over a network.
@@ -128,7 +128,7 @@ Duplicates come from more places than crashes:
 
 | Cause of a duplicate | Example |
 |---|---|
-| Ack lost on the network | Elena's double charge |
+| Ack lost on the network | Ishita's double charge |
 | Lock or visibility timeout expired | Service Bus PeekLock lock ran out while the work was still going |
 | Consumer crashed after work, before ack | Pod OOM-killed or evicted mid-message |
 | Consumer group rebalance | Kafka moved a partition before the offset was committed |
@@ -139,7 +139,7 @@ Duplicates come from more places than crashes:
 
 ### Exactly-once: the myth and the careful version
 
-"Can we just turn on exactly-once?" Tom asks. It is the right question and it has a precise answer.
+"Can we just turn on exactly-once?" Tarun asks. It is the right question and it has a precise answer.
 
 **Where exactly-once is real.** Kafka's transactional producer gives exactly-once **inside Kafka**: reading from an input topic, writing to an output topic and committing the input offset all land atomically, or none of them do. That is a genuine, well-engineered guarantee, and it is perfect for Kafka-to-Kafka stream processing.
 
@@ -171,7 +171,7 @@ The broker may hand you the same message five times. Your consumer checks a key,
 
 ### Ordering: what goes wrong without it
 
-Marco's order shows the problem perfectly. Two messages, sent in order:
+Manoj's order shows the problem perfectly. Two messages, sent in order:
 
 ```
 1. OrderPlaced     { orderId: QC-20488 }   12:41:58
@@ -237,7 +237,7 @@ Keys and sessions give you order *inside the broker*. But orders can still get s
 - **Version or sequence numbers per entity.** Each event carries `orderVersion: 7`. The consumer stores the last version it applied and ignores anything lower or equal.
 - **Tombstones for deletes.** If `OrderCancelled` arrives for an order you have never seen, store a "cancelled" marker so that the late `OrderPlaced` finds it and stops.
 
-Marco's order would have been saved by the tombstone alone.
+Manoj's order would have been saved by the tombstone alone.
 
 ### Idempotency: making repeats harmless
 
@@ -275,14 +275,14 @@ Natural idempotency examples:
 
 ### Correlation IDs and causation IDs across async boundaries
 
-In a synchronous call chain, a stack trace tells you what led to what. In a messaging system there is no stack. A message is published, sits in a queue for 3 seconds or 3 hours, and is processed by a different process on a different machine. To follow Elena's checkout you need **IDs that travel with the message**.
+In a synchronous call chain, a stack trace tells you what led to what. In a messaging system there is no stack. A message is published, sits in a queue for 3 seconds or 3 hours, and is processed by a different process on a different machine. To follow Ishita's checkout you need **IDs that travel with the message**.
 
 Think of a letter with a reference number. Every reply quotes "your ref" and "our ref", so anyone can reconstruct the conversation from the filing cabinet.
 
 | ID | Question it answers | Example | Lives in |
 |---|---|---|---|
 | **MessageId** | "Have I seen this exact message before?" | `QC-20417:OrderPlaced` | Service Bus `MessageId`, Kafka header, RabbitMQ `message_id` |
-| **CorrelationId** | "Which business flow does this belong to?" | `checkout-QC-20417` (every message in Elena's checkout shares it) | Service Bus `CorrelationId`, RabbitMQ `correlation_id`, Kafka header |
+| **CorrelationId** | "Which business flow does this belong to?" | `checkout-QC-20417` (every message in Ishita's checkout shares it) | Service Bus `CorrelationId`, RabbitMQ `correlation_id`, Kafka header |
 | **CausationId** | "Which message caused this one?" | `PaymentCaptured` has causation `QC-20417:OrderPlaced` | Application property / header |
 | **traceparent** (W3C Trace Context) | "Which distributed trace and span?" | `00-4bf92f35...-00f067aa...-01` | `Diagnostic-Id` / `traceparent` application property, Kafka header, RabbitMQ header |
 
@@ -296,7 +296,7 @@ flowchart TB
     SHIP --> M3["ShipmentCreated<br/>CausationId PaymentCaptured"]
 ```
 
-With these four IDs, one query in Application Insights shows Elena's whole checkout: API, both payment attempts, the duplicate that was dropped, the shipment. Chapter 4 of the Services track covers the tracing side in depth ([Observability and correlation IDs](#services-observability)); here we focus on getting the IDs **into and out of messages**.
+With these four IDs, one query in Application Insights shows Ishita's whole checkout: API, both payment attempts, the duplicate that was dropped, the shipment. Chapter 4 of the Services track covers the tracing side in depth ([Observability and correlation IDs](#services-observability)); here we focus on getting the IDs **into and out of messages**.
 
 > **Watch out!** The most common way to break a trace is a consumer that starts processing without reading the incoming `traceparent`. The trace stops at the queue, and the dashboard shows two unrelated halves. Always extract the context on receive and start your span as its child.
 
@@ -509,7 +509,7 @@ public sealed class PayGateClient(HttpClient http)
 }
 ```
 
-> **Real-world scenario:** with this one header, Elena's second delivery would have reached PayGate, PayGate would have answered "already captured, here is the original receipt", and the worker would have recorded nothing new. One header, one line of code, zero refunds.
+> **Real-world scenario:** with this one header, Ishita's second delivery would have reached PayGate, PayGate would have answered "already captured, here is the original receipt", and the worker would have recorded nothing new. One header, one line of code, zero refunds.
 
 ### 4. Per-order ordering with Service Bus sessions
 
@@ -685,7 +685,7 @@ using var scope = logger.BeginScope(new Dictionary<string, object>
 });
 ```
 
-One KQL query now reconstructs Elena's checkout, duplicates included:
+One KQL query now reconstructs Ishita's checkout, duplicates included:
 
 ```kusto
 union traces, requests, dependencies, exceptions

@@ -11,7 +11,7 @@ Almost every service writes these two lines on day one: save the order, then pub
 
 ## The production crisis
 
-**Year 2. The Spring Sale Saturday.** QuickCart's marketing team has emailed 3 million customers. Traffic is 6 times a normal Saturday. Tom's checkout code, unchanged since Chapter 1's async redesign, looks perfectly reasonable:
+**Year 2. The Spring Sale Saturday.** QuickCart's marketing team has emailed 3 million customers. Traffic is 6 times a normal Saturday. Tarun's checkout code, unchanged since Chapter 1's async redesign, looks perfectly reasonable:
 
 ```csharp
 db.Orders.Add(order);
@@ -33,9 +33,9 @@ return Results.Accepted($"/orders/{order.Id}");
 
 **Wednesday, four days later.** Finance runs the weekly reconciliation: orders in the database versus payments captured by PayGate. **3,200 orders** are `Confirmed`, unpaid and unshipped. Customers have been told their orders are on the way. Nothing anywhere is in an error state. The warning logs are buried among 40 million other log lines.
 
-Nadia is calm, which is worse than shouting. "How do we make this impossible?"
+Naina is calm, which is worse than shouting. "How do we make this impossible?"
 
-Tom has an idea. "Publish first, then save. If the publish fails, we return an error and nothing is saved."
+Tarun has an idea. "Publish first, then save. If the publish fails, we return an error and nothing is saved."
 
 He ships it on Thursday.
 
@@ -49,7 +49,7 @@ He ships it on Thursday.
 
 ### Two systems, one promise
 
-Imagine you must do two things at once: write "sent the invoice to Elena" in your diary, **and** post the invoice. You cannot do both in the same instant. If you write the diary first and get hit by a bus before reaching the postbox, your diary lies. If you post first and get hit by a bus before writing the diary, the invoice is out there and you have no record of it.
+Imagine you must do two things at once: write "sent the invoice to Ishita" in your diary, **and** post the invoice. You cannot do both in the same instant. If you write the diary first and get hit by a bus before reaching the postbox, your diary lies. If you post first and get hit by a bus before writing the diary, the invoice is out there and you have no record of it.
 
 Your database is the diary. The broker is the postbox. There is no single action that does both.
 
@@ -579,7 +579,7 @@ await processor.StartAsync();
 
 ### 7. Variant B: Debezium, Azure SQL CDC and Event Hubs
 
-For the Analytics pipeline in Chapter 5, Mei wants every order event on an Event Hubs stream in strict commit order, with no polling.
+For the Analytics pipeline in Chapter 5, Meghna wants every order event on an Event Hubs stream in strict commit order, with no polling.
 
 **The algorithm:**
 

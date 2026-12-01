@@ -13,20 +13,20 @@ Every network call can **fail, time out or succeed without you knowing it succee
 
 **Thursday, 19:12. SwiftBite has 3 million users.**
 
-Aisha is back. She's given SwiftBite another chance after last month's checkout failures. She orders dinner from **Spice Route Kitchen** again: **ORD-7781**, a reorder of her favourite basket, 1,240 rupees.
+Ananya is back. She's given SwiftBite another chance after last month's checkout failures. She orders dinner from **Spice Route Kitchen** again: **ORD-7781**, a reorder of her favourite basket, 1,240 rupees.
 
 Here's what happens inside, in 3.2 seconds:
 
 1. The Ordering service calls Payments: "Authorise 1,240 for ORD-7781."
 2. Payments calls **PayFlow**, the external payment provider.
-3. PayFlow charges Aisha's card. **Success.** It sends back the response...
+3. PayFlow charges Ananya's card. **Success.** It sends back the response...
 4. ...which gets stuck. A congested network hop somewhere between PayFlow and Azure drops the packets. After 3 seconds, Payments' `HttpClient` **times out**.
-5. Payments sees a timeout and does what the code says: **retry**. PayFlow, seeing a brand-new request, charges Aisha's card **again**. This time the response arrives.
-6. Payments returns success. The order goes through. Aisha gets her biryani.
+5. Payments sees a timeout and does what the code says: **retry**. PayFlow, seeing a brand-new request, charges Ananya's card **again**. This time the response arrives.
+6. Payments returns success. The order goes through. Ananya gets her biryani.
 
 And two charges of 1,240 on her banking app.
 
-> **Aisha (to support, 21:04):** "You charged me twice. Again. Last month you wouldn't let me order, now you're taking double. I'm done."
+> **Ananya (to support, 21:04):** "You charged me twice. Again. Last month you wouldn't let me order, now you're taking double. I'm done."
 
 On Friday morning, finance finds **1,812 duplicate charges** from Thursday evening's PayFlow slowdown. Refunds take 5–7 days to land. The social media team spends the weekend apologising.
 
@@ -34,7 +34,7 @@ In the post-mortem, Dev is honest:
 
 > **Dev:** "The retry policy was mine. In the monolith we never retried payments, because we never had a network hop in the middle of the transaction. When we split Payments out, I added retries everywhere to be safe."
 > **Maya:** "So the retry that was meant to protect customers is what charged them twice."
-> **Sana:** "A timeout doesn't mean the call failed. It means *you don't know*. That's the whole problem."
+> **Sanjana:** "A timeout doesn't mean the call failed. It means *you don't know*. That's the whole problem."
 
 > **Aha!** A timeout has **three** possible meanings: the request never arrived, it arrived and failed, or it **arrived and succeeded but the answer got lost**. Retrying is only safe if the receiver can recognise "I've already done this one."
 
@@ -87,7 +87,7 @@ HTTP gives a hint: `GET`, `PUT` and `DELETE` are *defined* as idempotent; `POST`
 
 ### How an idempotency key works
 
-1. The **client** generates a unique key (a GUID) **once per user intent**, for example when Aisha taps "Pay", and sends it with every attempt: `Idempotency-Key: 3f8a2c1e-…`.
+1. The **client** generates a unique key (a GUID) **once per user intent**, for example when Ananya taps "Pay", and sends it with every attempt: `Idempotency-Key: 3f8a2c1e-…`.
 2. The **server** tries to record the key in an idempotency table with a **unique constraint**.
 3. If the insert succeeds: this is the first attempt. Do the work, store the **response** against the key, return it.
 4. If the insert fails because the key exists:
@@ -101,7 +101,7 @@ Three subtle rules people miss:
 - **The race condition.** Two attempts arrive at the *same millisecond* on two instances. Only the database's **unique constraint** settles this reliably. An "if exists then insert" check in code has a gap between the check and the insert.
 - **Generate the key at the edge of the intent, not inside the retry loop.** A key generated per attempt is useless.
 
-> **Watch out!** The idempotency key must flow **all the way down**. SwiftBite's Payments service can be perfectly idempotent and Aisha can still be double-charged if Payments doesn't pass an idempotency key to **PayFlow**. Most payment providers accept one; use it, and derive it deterministically (for example, `ORD-7781:auth:1`).
+> **Watch out!** The idempotency key must flow **all the way down**. SwiftBite's Payments service can be perfectly idempotent and Ananya can still be double-charged if Payments doesn't pass an idempotency key to **PayFlow**. Most payment providers accept one; use it, and derive it deterministically (for example, `ORD-7781:auth:1`).
 
 ### Idempotent consumers: the inbox
 
@@ -278,12 +278,12 @@ The **inbox** is the mirror image on the consumer side: record the message ID in
 
 "Eventually consistent" sounds scary to product managers. Translate it: **"for a few seconds, different parts of the system may disagree, and then they agree."** The trick is to design the **user experience** for those seconds:
 
-| Moment | What Aisha sees | What's happening |
+| Moment | What Ananya sees | What's happening |
 |---|---|---|
 | Tap "Pay" | "Placing your order…" | Saga started; order `Pending` |
 | 1–2 s | "Payment approved. Confirming with Spice Route Kitchen…" | Authorised; waiting for restaurant |
 | 3–30 s | "Your order is confirmed! Finding a rider…" | Restaurant accepted |
-| Within minutes | "Ravi is on the way" | Rider assigned |
+| Within minutes | "Raghav is on the way" | Rider assigned |
 | If anything fails | "Spice Route Kitchen couldn't take your order. You haven't been charged." | Compensations ran; authorisation voided |
 
 Honest, specific states beat a spinner that pretends everything is instant.
@@ -470,7 +470,7 @@ public async Task<AuthResult> AuthorizeAsync(string orderId, Money amount, int a
 }
 ```
 
-`attemptNo` only changes when the **business** decides to try again (e.g. Aisha picks a different card), never on a network retry.
+`attemptNo` only changes when the **business** decides to try again (e.g. Ananya picks a different card), never on a network retry.
 
 ### Step 5: Polly v8 resilience with Microsoft.Extensions.Http.Resilience
 
@@ -746,22 +746,22 @@ SwiftBite runs a **Container Apps job** every hour:
 
 > **Aha!** Reconciliation isn't an admission of failure; banks have done it for centuries. In distributed systems it's the last line of defence that turns "we hope it's consistent" into "we check that it's consistent."
 
-### Aisha's double charge, fixed end to end
+### Ananya's double charge, fixed end to end
 
 Replay Thursday evening with the new design:
 
-1. Aisha taps **Pay**. The app generates `Idempotency-Key: 3f8a…` for this tap and sends checkout through APIM.
+1. Ananya taps **Pay**. The app generates `Idempotency-Key: 3f8a…` for this tap and sends checkout through APIM.
 2. Ordering's idempotency filter **claims** the key, creates ORD-7781 as `Pending`, writes `CheckoutStarted` to the **outbox**, commits, returns `202 Accepted` with "Placing your order…".
 3. The **outbox publisher** sends the event to Service Bus with `MessageId` = the outbox row ID. The **saga** starts.
 4. The saga's `AuthorizePayment` activity calls Payments, which calls PayFlow with `Idempotency-Key: ORD-7781:auth:1`.
 5. PayFlow authorises. **The response gets lost.** The attempt times out after 3 s.
 6. Polly **retries** (this call is safe because of the key). PayFlow recognises `ORD-7781:auth:1` and returns the **original authorisation**. **No second charge.**
-7. The saga continues: restaurant confirms, Ravi is assigned, payment is captured, the order is confirmed.
-8. Meanwhile, Aisha's phone lost signal in the lift and the app retried the checkout call. Ordering saw `3f8a…` again and returned the **stored response**. **No second order.**
+7. The saga continues: restaurant confirms, Raghav is assigned, payment is captured, the order is confirmed.
+8. Meanwhile, Ananya's phone lost signal in the lift and the app retried the checkout call. Ordering saw `3f8a…` again and returned the **stored response**. **No second order.**
 9. The `OrderPlaced` event is delivered twice to Notifications because of a consumer restart. The **inbox** drops the duplicate. **One "order confirmed" message.**
 10. At 20:00, the **reconciliation job** confirms PayFlow and the ledger agree.
 
-Aisha sees one order, one charge, one notification. She'll never know how many things went wrong.
+Ananya sees one order, one charge, one notification. She'll never know how many things went wrong.
 
 ### Pros, cons and trade-offs
 

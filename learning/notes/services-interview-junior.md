@@ -214,7 +214,7 @@ Anything where staleness is dangerous at decision time (payment status, stock at
 
 **Full answer:**
 
-Saturday night at two million users ([Chapter 4](#services-observability)): Aisha's checkout fails. **Twelve services logged errors.** Which of the 40,000 error lines in that minute belong to *her* request? Without a shared ID, engineers tried to match timestamps by hand for three hours.
+Saturday night at two million users ([Chapter 4](#services-observability)): Ananya's checkout fails. **Twelve services logged errors.** Which of the 40,000 error lines in that minute belong to *her* request? Without a shared ID, engineers tried to match timestamps by hand for three hours.
 
 In the monolith, this was easy: one process, one log file, and ASP.NET Core's `HttpContext.TraceIdentifier` tied the lines together. In a distributed system, the ID has to **travel**.
 
@@ -233,7 +233,7 @@ How it flows in .NET on Azure:
 - **Azure Service Bus SDK** puts the trace context into message application properties, so the consumer continues the same trace.
 - **`ILogger`** log lines automatically get the current `TraceId` and `SpanId`, so logs and traces line up.
 
-Then one KQL query in Log Analytics finds everything for Aisha's request:
+Then one KQL query in Log Analytics finds everything for Ananya's request:
 
 ```kusto
 union AppRequests, AppDependencies, AppExceptions, AppTraces
@@ -254,7 +254,7 @@ It travels in the message's application properties (`traceparent`, or `Diagnosti
 
 **Follow-up:** *"Should you return the ID to the client?"*
 
-Yes. Return the trace ID in a response header and show it on error screens ("Something went wrong. Reference: 4bf92f35…"). When Aisha calls support, they paste it into Log Analytics and see her whole journey in seconds.
+Yes. Return the trace ID in a response header and show it on error screens ("Something went wrong. Reference: 4bf92f35…"). When Ananya calls support, they paste it into Log Analytics and see her whole journey in seconds.
 
 **What great candidates add:**
 - The difference between a **trace** (the whole request) and a **span** (one operation within it).
@@ -281,7 +281,7 @@ builder.Services.AddOpenTelemetry().UseAzureMonitor();
 | **Requests** | Rate, duration, failures per endpoint | `POST /orders` p95 latency at dinner time |
 | **Dependencies** | Outgoing SQL, HTTP, Service Bus, Redis calls | "PayFlow calls take 4 seconds tonight" |
 | **Exceptions** | Stack traces grouped by type | New `NullReferenceException` after a deploy |
-| **Traces (logs)** | `ILogger` output, correlated to requests | The log lines of Aisha's failed checkout |
+| **Traces (logs)** | `ILogger` output, correlated to requests | The log lines of Ananya's failed checkout |
 | **Custom events and metrics** | Business signals | Orders per minute, payment success rate |
 | **Application Map** | Services and dependencies as a live diagram | Which service is red right now |
 | **Transaction search / end-to-end view** | One request across all services, as a timeline | The 12-service checkout trace |
@@ -370,7 +370,7 @@ Slow-starting apps (warming caches, loading models) would fail liveness while bo
 
 Idempotent is about **state**, not the response: `DELETE /basket/items/42` returns 204 the first time and 404 the second, but the basket ends up the same.
 
-[Chapter 5](#services-resilience) opens with the expensive version of this lesson. PayFlow timed out, the client retried the **POST**, and Aisha was charged twice for ORD-7781. The fix: make POST idempotent with an **idempotency key**.
+[Chapter 5](#services-resilience) opens with the expensive version of this lesson. PayFlow timed out, the client retried the **POST**, and Ananya was charged twice for ORD-7781. The fix: make POST idempotent with an **idempotency key**.
 
 ```csharp
 // shape only

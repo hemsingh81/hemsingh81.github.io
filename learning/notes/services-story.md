@@ -59,17 +59,20 @@ By the end, you won't just know what a saga or an API gateway is. You'll know **
 | **Maya Rao** | Co-founder and CTO | Day one | Shipping fast, staying alive, not wasting money. She wrote the first monolith herself and is fond of it. |
 | **Dev Sharma** | Engineer #1, .NET developer; later leads the Ordering team | Day one | Clean code, fast builds, not being paged at 2 a.m. |
 | **You** | Founding architect | Launch day | Making decisions that are right for *now* and still reversible *later*. |
-| **Lena Park** | Head of Engineering | Chapter 2, when the team hits 40 | Team autonomy, delivery speed, people not stepping on each other. |
-| **Sana Malik** | SRE and platform lead | Chapter 4 | Observability, reliability, error budgets, sleep. |
-| **Omar Haddad** | Security engineer | Chapter 10 | Zero trust, least privilege, never seeing a secret in a Git repo again. |
+| **Lakshmi Iyer** | Head of Engineering | Chapter 2, when the team hits 40 | Team autonomy, delivery speed, people not stepping on each other. |
+| **Sanjana Kulkarni** | SRE and platform lead | Chapter 4 | Observability, reliability, error budgets, sleep. |
+| **Omkar Hegde** | Security engineer | Chapter 10 | Zero trust, least privilege, never seeing a secret in a Git repo again. |
+| **Karthik** | Engineer on the Delivery team | Chapter 8 | Kubernetes. He'd run everything on AKS if you let him. |
+| **Varun** | Summer intern on the Delivery team | Chapter 10 | Learning fast, and learning the hard way why secrets don't belong in Git. |
 
 And the people SwiftBite exists for:
 
 | Who | Role in the story |
 |---|---|
-| **Aisha** | A loyal customer whose order **ORD-7781** gets into more trouble than any order should. |
+| **Ananya** | A loyal customer whose order **ORD-7781** gets into more trouble than any order should. |
+| **Rohit** | Another customer, whose order must never be visible to Ananya (Chapter 10). |
 | **Spice Route Kitchen** | A popular partner restaurant whose menu, orders and earnings report show up in many chapters. |
-| **Ravi** | A rider whose phone sends GPS pings every few seconds while he's out delivering. |
+| **Raghav** | A rider whose phone sends GPS pings every few seconds while he's out delivering. |
 | **PayFlow** | SwiftBite's (made-up) payment provider. Mostly reliable. Mostly. |
 
 ## The growth timeline
@@ -81,8 +84,8 @@ SwiftBite grows fast. Each stage brings a new crisis, and each crisis teaches a 
 | Launch | 100 → 50k | 4 engineers | One ASP.NET Core monolith on App Service, Azure SQL, Blob Storage | Friday dinner rush: a restaurant earnings report locks the Orders table; the whole site is down for 25 minutes | [Chapter 1](#services-monolith) |
 | Year 1 | 500k | 40 engineers, 6 teams | A big monolith everyone is afraid to touch | Merge conflicts, a 50-minute build, and a Promotions bug that takes down checkout | [Chapter 2](#services-breaking-monolith) |
 | Year 2 | 1M | 8 teams | First services extracted, but all share one database | Promotions renames a column and Ordering breaks; menu reads are about 90% of database load | [Chapter 3](#services-data) |
-| Year 2 | 2M | Platform team forms | A dozen services | Aisha's checkout fails, 12 services log errors, and nobody can tell which logs belong together | [Chapter 4](#services-observability) |
-| Year 3 | 3M | | Services calling a payment provider | PayFlow times out, the client retries, and Aisha is charged twice for ORD-7781 | [Chapter 5](#services-resilience) |
+| Year 2 | 2M | Platform team forms | A dozen services | Ananya's checkout fails, 12 services log errors, and nobody can tell which logs belong together | [Chapter 4](#services-observability) |
+| Year 3 | 3M | | Services calling a payment provider | PayFlow times out, the client retries, and Ananya is charged twice for ORD-7781 | [Chapter 5](#services-resilience) |
 | Year 3 | 4M | | A long chain of synchronous calls | A Notifications outage blocks checkout, because everything waits for everything | [Chapter 6](#services-messaging) |
 | Year 3 | 5M | Partner API team | Mobile app calls nine services directly | A scraper hammers the menu API, every service re-implements auth, and a partner API is about to launch | [Chapter 7](#services-gateways) |
 | Year 4 | 6M | | A hosting zoo | Some App Service, some Functions, someone wants Kubernetes for everything; the bill and the on-call load climb | [Chapter 8](#services-compute) |
@@ -183,7 +186,7 @@ Two things to notice:
 | 2 | [Breaking the monolith](#services-breaking-monolith) | 40 engineers, a 50-minute build, and a Promotions bug that kills checkout | Modular monolith vs SOA vs microservices; Domain-Driven Design, bounded contexts, context maps; the Strangler Fig pattern; the hidden costs of microservices and when *not* to use them |
 | 3 | [Who owns the data](#services-data) | One shared database: a renamed column breaks Ordering | Database per service, the shared-database anti-pattern, CQRS and read models, caching, polyglot persistence, keeping data in sync with events |
 | 4 | [Observability and correlation IDs](#services-observability) | A failed checkout, 12 services, logs nobody can join up | Correlation IDs, W3C trace context, distributed tracing with OpenTelemetry, Application Insights, Log Analytics and KQL, alerts that matter |
-| 5 | [Idempotency, retries and sagas](#services-resilience) | A timeout and a retry charge Aisha twice | Idempotency keys, retries with exponential backoff and jitter, circuit breakers, dead-letter queues, ACID vs sagas, eventual consistency, the outbox pattern, Polly |
+| 5 | [Idempotency, retries and sagas](#services-resilience) | A timeout and a retry charge Ananya twice | Idempotency keys, retries with exponential backoff and jitter, circuit breakers, dead-letter queues, ACID vs sagas, eventual consistency, the outbox pattern, Polly |
 | 6 | [Messaging and events](#services-messaging) | A Notifications outage blocks checkout | Sync vs async, REST vs gRPC, queues vs pub/sub, event-driven design, Service Bus vs Event Grid vs Event Hubs, event schemas and versioning |
 | 7 | [Gateways, APIs and service discovery](#services-gateways) | A chatty mobile app, a scraper and nine copies of auth code | API gateway, Backend for Frontend, rate limiting, authentication, API versioning, service discovery; API Management and Front Door |
 | 8 | [Where do services live](#services-compute) | A hosting zoo and a growing bill | App Service vs Functions vs Container Apps vs AKS: why, when, strengths and weaknesses, and SwiftBite's final placement |

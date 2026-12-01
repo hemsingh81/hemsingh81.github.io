@@ -19,9 +19,9 @@ It's **year 2**. SwiftBite has **500,000 users**, three cities, and **40 enginee
 
 **Tuesday, 18:55.** The Promotions team ships a "Buy one, get one free" campaign. There's a tiny bug: when a cart contains a free item, a loop divides by the item price. Free item, price zero. `DivideByZeroException`. It's in the **checkout path**, because promotions are calculated inside `CheckoutController`.
 
-For **38 minutes**, nobody in Lakeview can place an order. Aisha, trying to order biryani from Spice Route Kitchen, sees a spinning wheel and gives up. The Delivery team, who had nothing to do with promotions, gets paged. The Payments team gets paged. Everybody gets paged.
+For **38 minutes**, nobody in Lakeview can place an order. Ananya, trying to order biryani from Spice Route Kitchen, sees a spinning wheel and gives up. The Delivery team, who had nothing to do with promotions, gets paged. The Payments team gets paged. Everybody gets paged.
 
-**Wednesday, 10:00.** The post-mortem. Lena Park, who joined last month as Head of Engineering, writes three sentences on the whiteboard:
+**Wednesday, 10:00.** The post-mortem. Lakshmi Iyer, who joined last month as Head of Engineering, writes three sentences on the whiteboard:
 
 > 1. One team's bug took down everybody's feature.
 > 2. Six teams wait for one 52-minute build and one release train.
@@ -134,7 +134,7 @@ Contexts have relationships. DDD names the common ones, and naming them helps te
 
 ### Event storming: how SwiftBite found its seams
 
-Lena books a big room for a whole day. On the wall: a 6-metre roll of paper. On the table: piles of sticky notes. In the room: developers, a product manager, a support lead, someone from Finance, and Ravi, a rider who agreed to come in for pizza.
+Lakshmi books a big room for a whole day. On the wall: a 6-metre roll of paper. On the table: piles of sticky notes. In the room: developers, a product manager, a support lead, someone from Finance, and Raghav, a rider who agreed to come in for pizza.
 
 This is **event storming**, a workshop technique created by Alberto Brandolini. The rules are simple:
 
@@ -172,7 +172,7 @@ flowchart TB
 
 > **Try this yourself:** Pick one feature of a system you work on. Write every business event you can think of on sticky notes (or in a whiteboard app) in the past tense. Sort them in time. Draw lines where the vocabulary changes. You've just done a mini event storm.
 
-> **Aha!** Ravi the rider pointed out something no engineer knew: "When I arrive and the food isn't ready, I wait, and you don't pay me for waiting." That became a new event, **"Rider waiting at restaurant"**, and later a whole feature. Event storming finds **business** insights, not just service boundaries.
+> **Aha!** Raghav the rider pointed out something no engineer knew: "When I arrive and the food isn't ready, I wait, and you don't pay me for waiting." That became a new event, **"Rider waiting at restaurant"**, and later a whole feature. Event storming finds **business** insights, not just service boundaries.
 
 ### Conway's Law: your architecture will copy your org chart
 
@@ -189,7 +189,7 @@ The book *Team Topologies* (Matthew Skelton and Manuel Pais) gives a useful voca
 | Team type | Job | SwiftBite example |
 |---|---|---|
 | **Stream-aligned** | Owns a slice of business value end to end | Ordering team, Delivery team, Catalog team |
-| **Platform** | Builds the paved road other teams use | Sana's platform team (from [Chapter 4](#services-observability)): CI/CD templates, observability, Container Apps environments |
+| **Platform** | Builds the paved road other teams use | Sanjana's platform team (from [Chapter 4](#services-observability)): CI/CD templates, observability, Container Apps environments |
 | **Enabling** | Coaches teams on new skills, temporarily | An "event-driven guild" that helps teams adopt Service Bus |
 | **Complicated subsystem** | Owns something needing deep specialist knowledge | The dispatch-optimisation algorithm team |
 
@@ -552,7 +552,7 @@ The messy names and nullable fields from the old world stop at the border. Insid
 
 ### Step 5: count the hidden costs before going further
 
-After the first two extractions, Lena asked a fair question: "Should we extract everything?" You put this table on screen. The numbers are **illustrative** for a company of SwiftBite's size, but the categories are real.
+After the first two extractions, Lakshmi asked a fair question: "Should we extract everything?" You put this table on screen. The numbers are **illustrative** for a company of SwiftBite's size, but the categories are real.
 
 | Hidden cost | What it means | SwiftBite reality after 2 services |
 |---|---|---|

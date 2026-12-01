@@ -98,7 +98,7 @@ Asking for concerns early makes people part of the decision, not targets of it.
 **The setting:** You want the team to use an AI coding assistant. In the first discussion, three reactions come up:
 - Rahul (senior): "AI code is full of bugs. I don't trust it."
 - Sneha (mid-level): "Will this be used to measure us or cut the team?"
-- Vikram (junior): "Sounds cool, I want to try it!"
+- Aditya (junior): "Sounds cool, I want to try it!"
 
 **A weak approach:**
 > (email) "From Monday, everyone must use the AI assistant. Licences have been assigned."
@@ -113,7 +113,7 @@ Rahul ignores it, Sneha worries quietly, and adoption fades in a month.
   > To Rahul: "You're right that AI code needs review. I want your help writing the review rules, because you'll spot the risks best."
   > To Sneha: "This is not a productivity measure and nobody's role is at risk. The goal is less boring work."
 - **Knowledge:** a 30-minute demo using the team's own codebase, showing good and bad suggestions.
-- **Ability:** a two-week pilot with Vikram and one volunteer, on test scaffolding only, with pair sessions.
+- **Ability:** a two-week pilot with Aditya and one volunteer, on test scaffolding only, with pair sessions.
 - **Reinforcement:** in the next retro, the pilot pair shares what saved time and what didn't. Rahul's review checklist becomes the team standard.
 
 **A typical outcome:** within a month most of the team uses it for boilerplate and tests. Rahul, the biggest sceptic, now owns the review guidelines and has become a supporter.

@@ -15,11 +15,11 @@ Microservices don't scale on their own. They give you **pieces you can scale sep
 
 It's the final of the Lakeview Premier League: the **Lakeview Lions** against the **Harbour City Hawks**. Half the city is watching. Marketing has a plan: "Order during the innings break and get free delivery." Nobody tells engineering until 17:45.
 
-> **Sana:** "How much extra traffic are we expecting?"
+> **Sanjana:** "How much extra traffic are we expecting?"
 >
 > **Marketing lead:** "Hard to say. Maybe double?"
 >
-> **Sana:** "Maybe double. Okay."
+> **Sanjana:** "Maybe double. Okay."
 
 SwiftBite now has **10 million registered users**. The architecture is unrecognisable from Chapter 1: separate services, events on Service Bus, a gateway, Container Apps, private networking. Everyone feels confident. Too confident.
 
@@ -27,7 +27,7 @@ SwiftBite now has **10 million registered users**. The architecture is unrecogni
 
 The first innings ends. In 90 seconds, order attempts go from 60 per second to **900 per second**. That's not double. That's **fifteen times**.
 
-- **20:43.** Catalog is fine. Menus are cached. Sana exhales.
+- **20:43.** Catalog is fine. Menus are cached. Sanjana exhales.
 - **20:44.** Ordering's Container App scales from 6 replicas to 40 in about two minutes. Good. Except...
 - **20:45.** ...40 replicas × a connection pool of 100 = up to **4,000 connections** to the Ordering database. The Azure SQL tier allows far fewer concurrent workers. Requests start queueing *inside the database*. Checkout latency goes from 400 ms to 9 seconds.
 - **20:46.** The mobile app times out after 10 seconds and retries. Each retry is a brand-new checkout. (Thankfully, Chapter 5's idempotency keys stop double charges. But the extra load is real.)
@@ -45,7 +45,7 @@ The next morning, Maya stands in front of the whole engineering team.
 
 > **Maya:** "We spent two years building microservices so we could scale. Last night we scaled the wrong thing, overloaded the right thing, flushed our own cache, and then lost the only region we had. Nobody did anything stupid. We just never did the maths, and we never practised failing."
 
-Lena Park writes three questions on the board:
+Lakshmi Iyer writes three questions on the board:
 
 1. **How much load can we actually take, and where does it break first?**
 2. **What happens when a whole region disappears?**
@@ -64,7 +64,7 @@ This chapter answers all three.
 | **Availability** | The share of time the system works for users | "Is checkout up right now?" | 99.9% of checkout attempts succeed this month |
 | **Reliability** | The system does the right thing, consistently, over time | "Does it keep working correctly?" | Orders don't get lost, duplicated or stuck |
 | **Resilience** | Absorbing failures and recovering quickly | "When something breaks, do we bend or snap?" | When Notifications is down, checkout still works (Chapter 6) |
-| **Durability** | Data isn't lost once it's committed | "Is Aisha's paid order still there after a crash?" | Order is in SQL with a geo-replica |
+| **Durability** | Data isn't lost once it's committed | "Is Ananya's paid order still there after a crash?" | Order is in SQL with a geo-replica |
 
 > **Aha!** Cricket night was a **scalability** failure (the database couldn't keep up) followed by an **availability** failure (one region). Resilience patterns from Chapters 5 and 6 actually worked: no double charges, no lost orders. That's why it was bad, not catastrophic.
 
@@ -121,7 +121,7 @@ But here's what the napkin also shows: **each in-flight checkout holds a databas
 | **Best for** | Databases, some stateful systems | Stateless web APIs and workers |
 
 Scaling out only works if any replica can serve any request. That means **stateless services**:
-- **No user session in memory.** If Aisha's cart lives in replica 3's memory, and her next request lands on replica 7, her cart is gone. Keep carts in **Redis** or the database, or carry state in the token.
+- **No user session in memory.** If Ananya's cart lives in replica 3's memory, and her next request lands on replica 7, her cart is gone. Keep carts in **Redis** or the database, or carry state in the token.
 - **No local files** that other replicas need. Use Blob Storage.
 - **No sticky sessions** (session affinity) as a design crutch. They break even load distribution and make scale-in and failover painful.
 
@@ -237,7 +237,7 @@ Two acronyms first:
 
 ### SLIs, SLOs, SLAs and error budgets
 
-After match night, Lena asks a simple question: "How reliable do we **need** to be?" The answer needs three terms:
+After match night, Lakshmi asks a simple question: "How reliable do we **need** to be?" The answer needs three terms:
 
 | Term | Plain English | SwiftBite example |
 |---|---|---|
@@ -678,7 +678,7 @@ An experiment, in sketch form (shape only):
 }
 ```
 
-**Game days.** Once a month, Sana runs a **game day**: a planned chaos experiment with the on-call team watching, a hypothesis written in advance ("if Region A's Container Apps stop, Front Door moves traffic to B within 2 minutes and checkout success stays above 99%"), and a stop button. Start in staging. Move to production only when the team trusts the process and the blast radius is limited.
+**Game days.** Once a month, Sanjana runs a **game day**: a planned chaos experiment with the on-call team watching, a hypothesis written in advance ("if Region A's Container Apps stop, Front Door moves traffic to B within 2 minutes and checkout success stays above 99%"), and a stop button. Start in staging. Move to production only when the team trusts the process and the blast radius is limited.
 
 > **Aha!** A failover you've never tested is a **hope**, not a plan. The first time SwiftBite ran a region failover game day, it found three services with the primary SQL server name hard-coded. Better to find that on a Tuesday afternoon than on match night.
 
@@ -821,7 +821,7 @@ Here's the whole journey in one table:
 | [2](#services-breaking-monolith) | 40 engineers, one codebase, one bug took down checkout | Find bounded contexts; modular monolith first; strangle, don't rewrite |
 | [3](#services-data) | A renamed column broke another team's service | Each service owns its data; share through APIs and events |
 | [4](#services-observability) | 12 services logged errors and nobody could connect them | Correlation IDs and distributed tracing from day one |
-| [5](#services-resilience) | Aisha was charged twice | Idempotency, smart retries, circuit breakers, sagas and the outbox |
+| [5](#services-resilience) | Ananya was charged twice | Idempotency, smart retries, circuit breakers, sagas and the outbox |
 | [6](#services-messaging) | Notifications being down blocked checkout | Prefer events over synchronous chains |
 | [7](#services-gateways) | Chatty apps, scrapers and nine copies of auth | One front door: gateway, BFFs, rate limits, central auth |
 | [8](#services-compute) | A hosting zoo and a growing bill | Pick compute per workload with clear rules |

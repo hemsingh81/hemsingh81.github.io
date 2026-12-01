@@ -19,7 +19,7 @@ Dev Sharma, now the Ordering team lead, is halfway through a biryani when his ph
 
 He opens the dashboard on his phone. The Ordering service is up. CPU is fine. Memory is fine. But response times on `POST /orders` have climbed from 300 ms to **28 seconds**, and most requests are timing out.
 
-By 12:52, Sana Malik (the SRE lead who joined back in Chapter 4) has the distributed trace up on her laptop. Thanks to the correlation IDs from [Chapter 4](#services-observability), the picture is clear within minutes:
+By 12:52, Sanjana Kulkarni (the SRE lead who joined back in Chapter 4) has the distributed trace up on her laptop. Thanks to the correlation IDs from [Chapter 4](#services-observability), the picture is clear within minutes:
 
 ```text
 POST /orders                                   28,104 ms  ❌
@@ -391,7 +391,7 @@ What changed:
 5. Rider GPS runs on **Event Hubs**, completely separate from order traffic.
 6. Menu images use an **Event Grid system topic**: no custom publisher code at all.
 
-> **Aha!** On the next lunch rush where the push provider failed (it happened again three months later), the only symptom was a growing queue on the `notifications` subscription and an alert in Sana's channel. **Checkout success rate: 99.7%.** Nobody's lunch was interrupted, including Dev's.
+> **Aha!** On the next lunch rush where the push provider failed (it happened again three months later), the only symptom was a growing queue on the `notifications` subscription and an alert in Sanjana's channel. **Checkout success rate: 99.7%.** Nobody's lunch was interrupted, including Dev's.
 
 ### The code
 

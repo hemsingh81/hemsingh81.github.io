@@ -13,13 +13,13 @@ This section teaches messaging systems: queues, topics, event streams, delivery 
 
 It's 11:52 on a Wednesday morning, and QuickCart's entire engineering department is three people around one desk.
 
-Nadia Okafor, co-founder and CTO, has a mug that says *Ship it* and a laptop showing a chart that has just gone vertical. A tech blogger has posted a link to QuickCart's noise-cancelling headphones deal, and orders are arriving faster than at any point in the company's eleven-month life.
+Naina Oberoi, co-founder and CTO, has a mug that says *Ship it* and a laptop showing a chart that has just gone vertical. A tech blogger has posted a link to QuickCart's noise-cancelling headphones deal, and orders are arriving faster than at any point in the company's eleven-month life.
 
-"Forty orders a minute," says Tom Becker, engineer number one, who wrote most of the checkout code. "That's a record."
+"Forty orders a minute," says Tarun Bhatia, engineer number one, who wrote most of the checkout code. "That's a record."
 
-"Is it holding up?" Nadia asks.
+"Is it holding up?" Naina asks.
 
-Tom refreshes. "Checkout's a bit slow. Two seconds. Three. Eight..."
+Tarun refreshes. "Checkout's a bit slow. Two seconds. Three. Eight..."
 
 You started on Monday. Your title is **messaging architect**, which made everyone laugh at your welcome lunch, because QuickCart has no messaging. It has one ASP.NET Core application that, when a customer taps **Buy**, calls the payment provider, then the inventory service, then the email provider, one after the other, and waits for every answer before telling the customer anything.
 
@@ -29,7 +29,7 @@ At 12:14, checkout stops working completely.
 
 Nobody's card has been declined. No stock has run out. The site is down because **a confirmation email is slow**, an email the customer would have been perfectly happy to receive ten minutes later.
 
-Nadia looks at you. "Okay. This is your job now, isn't it?"
+Naina looks at you. "Okay. This is your job now, isn't it?"
 
 "It is," you say. "And the first thing I'm going to do is make sure an email can never take down checkout again."
 
@@ -57,16 +57,20 @@ Three promises run through every page:
 
 | Character | Role | What they care about |
 |---|---|---|
-| **Nadia Okafor** | Co-founder and CTO | Keeping the site up and the company alive. Asks "what does it cost?" and "what happens at 3 a.m.?" |
-| **Tom Becker** | Engineer #1, .NET; later leads Checkout | Shipping features. Wrote the first checkout. Learns messaging the hard way, alongside you. |
-| **Farah Siddiqui** | Payments lead | Never charging a customer twice. Has strong opinions about the word "retry". |
-| **Mei Lin** | Data and streaming engineer, joins in Chapter 5 | Analytics, recommendations and the event history everyone suddenly wants to replay. |
-| **Carlos Mendes** | SRE lead, joins in Chapter 8 | Alerts, runbooks and sleeping through the night. Hates dashboards nobody looks at. |
+| **Naina Oberoi** | Co-founder and CTO | Keeping the site up and the company alive. Asks "what does it cost?" and "what happens at 3 a.m.?" |
+| **Tarun Bhatia** | Engineer #1, .NET; later leads Checkout | Shipping features. Wrote the first checkout. Learns messaging the hard way, alongside you. |
+| **Pallavi Shah** | Payments lead | Never charging a customer twice. Has strong opinions about the word "retry". |
+| **Meghna Joshi** | Data and streaming engineer, joins in Chapter 5 | Analytics, recommendations and the event history everyone suddenly wants to replay. |
+| **Chetan Mehta** | SRE lead, joins in Chapter 8 | Alerts, runbooks and sleeping through the night. Hates dashboards nobody looks at. |
+| **Jayant Verma** | NorthStar's last platform engineer, joins in Chapter 6 | The RabbitMQ estate he inherited and knows better than anyone. |
+| **Hema Wadhwa** | CFO | Why there are three broker bills, three skill sets and three pagers (Chapter 7). |
+| **Vinod Lal** | Board member | Asks the awkward "why not just one broker?" question in Chapter 7. |
 | **You** | QuickCart's messaging architect | Every decision about how services talk to each other, and owning the consequences. |
 
 A few recurring names:
 
-- **Elena** is a loyal customer. Her order **QC-20417** turns up in several incidents, sometimes in ways she'd rather it hadn't.
+- **Ishita** is a loyal customer. Her order **QC-20417** turns up in several incidents, sometimes in ways she'd rather it hadn't.
+- **Manoj** and **Harish** are customers too: Manoj's cancelled order ships anyway in Chapter 2, and Harish pays for a laptop that's out of stock in Chapter 8.
 - **PayGate** is QuickCart's payment provider (made up). Its timeouts are behind more than one bad night.
 - **NorthStar Logistics** is a warehouse company (made up). QuickCart buys it in Chapter 6, and inherits its RabbitMQ estate along with its warehouses.
 
@@ -77,7 +81,7 @@ QuickCart sells electronics and home goods. It starts in one city, then expands 
 | Stage | Volume | Brokers in use | The crisis | Chapter |
 |---|---|---|---|---|
 | Launch year | ~20,000 orders a day | None, just HTTP calls | A slow email provider takes checkout down at lunchtime | [Ch 1](#messaging-why) |
-| Year 2 | ~200,000 orders a day | First Service Bus queue | 1,100 orders lost; Elena charged twice for QC-20417; a cancellation processed before the order | [Ch 2](#messaging-delivery) |
+| Year 2 | ~200,000 orders a day | First Service Bus queue | 1,100 orders lost; Ishita charged twice for QC-20417; a cancellation processed before the order | [Ch 2](#messaging-delivery) |
 | Year 2 | Same | Service Bus | Dual write: 3,200 orders saved but never shipped, plus a "ghost shipment" | [Ch 3](#messaging-outbox) |
 | Year 2–3 | Thousands of messages a second at peak | Service Bus Premium | A lock-expiry storm processes invoices 3–4 times; a filter rule that lets everything through; sessions capping concurrency | [Ch 4](#messaging-service-bus) |
 | Year 3 | Clickstream firehose arrives | + a replayable log (Kafka / Event Hubs) | A corrupted recommendations model needs 7 days of events that the queue already deleted | [Ch 5](#messaging-kafka) |

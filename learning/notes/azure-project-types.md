@@ -331,7 +331,7 @@ resp = client.chat.completions.create(
 
 **In one line:** an assistant with a company card and a strict manager: it can prepare anything, but it needs a signature before it spends money.
 
-**Real-world scenario:** for Priya's ticket, the AirPure agent looks up order A-55821, checks it's inside the 30-day window, drafts a replacement request and a reply, and waits. Sam clicks **Approve**. Only then does code create the replacement.
+**Real-world scenario:** for Priya's ticket, the AirPure agent looks up order A-55821, checks it's inside the 30-day window, drafts a replacement request and a reply, and waits. Sameer clicks **Approve**. Only then does code create the replacement.
 
 **Azure architecture:**
 
@@ -682,7 +682,7 @@ flowchart TB
   CL --> RG["2 · RAG<br/>warranty clause with a citation"]
   RG --> AG["9 · Agent<br/>order lookup, replacement proposal"]
   VI --> AG
-  AG --> H["Sam approves"]
+  AG --> H["Sameer approves"]
 ```
 
 | Part | Project type | What it contributes | Where you build it |
@@ -693,7 +693,7 @@ flowchart TB
 | Act on it | 9 · Agent | Order lookup and a replacement request, approved by a human | [Ch 4](#azure-agents) |
 | Hear and see | 11 · Voice, 12 · Vision | Calls and photos join the same flow | [Ch 5](#azure-beyond-text) |
 
-**The rule for cocktails:** build and **measure each type separately** first. Each one gets its own answer key and its own score. If you only measure the whole system ("did Sam like the result?"), you'll never know which part to fix when the score drops.
+**The rule for cocktails:** build and **measure each type separately** first. Each one gets its own answer key and its own score. If you only measure the whole system ("did Sameer like the result?"), you'll never know which part to fix when the score drops.
 
 > **Real-world scenario:** a team ships an extraction + RAG + agent product and measures only the final reply quality. It drops from 88% to 74% after a release. Three days of arguing follow: was it the new chunking, the new prompt, or the new model? With a score per part, the answer would have taken three minutes: retrieval recall fell when chunks got smaller.
 

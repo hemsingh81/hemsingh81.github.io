@@ -24,7 +24,7 @@ Once you have many services, **clients shouldn't have to know about them**. An *
 
 **The breaking change.** The Catalog team renames a JSON field from `price` to `priceMinor` to fix a rounding bug. It's a sensible change, but the API has no version. The **12% of customers still on an old app version** start seeing crashes on the menu screen.
 
-In Friday's architecture review, Lena Park (Head of Engineering) puts up a slide with one sentence:
+In Friday's architecture review, Lakshmi Iyer (Head of Engineering) puts up a slide with one sentence:
 
 > "We have **nine front doors**, and every one has a different lock."
 
@@ -462,7 +462,7 @@ The **public Menus API**: anonymous, so cache aggressively and limit by IP. The 
 </policies>
 ```
 
-> **Watch out!** **Never cache an authenticated response without varying by user.** `cache-lookup` on `GET /orders/history` with no per-user key would happily serve Aisha's order history to the next customer. SwiftBite only caches anonymous, public reads.
+> **Watch out!** **Never cache an authenticated response without varying by user.** `cache-lookup` on `GET /orders/history` with no per-user key would happily serve Ananya's order history to the next customer. SwiftBite only caches anonymous, public reads.
 
 > **Try this yourself:** In an APIM Developer-tier instance, import any OpenAPI file, add the `rate-limit-by-key` policy above with `calls="3" renewal-period="10"`, and call it five times quickly from the built-in test console. Look at the `429` response and its `Retry-After` header.
 

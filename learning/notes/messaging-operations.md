@@ -16,37 +16,37 @@ Building a messaging system is half the job. **Running it at 3 AM** is the other
 QuickCart now runs a deliberate hybrid ([Chapter 7](#messaging-choosing)):
 
 - **Azure Service Bus Premium** for commands and business events: payments, shipping, notifications, and since [Chapter 10](#messaging-schemas) most of NorthStar's warehouse traffic.
-- **Self-managed Kafka on AKS**, run by Mei's team, for the high-volume streams: clickstream, inventory changes, the recommendations feed.
+- **Self-managed Kafka on AKS**, run by Meghna's team, for the high-volume streams: clickstream, inventory changes, the recommendations feed.
 - **One remaining RabbitMQ cluster** at NorthStar, carrying customs messages until their migration finishes in January.
 
 Normal Tuesday: about 8,000 events a second. Tonight's forecast: **100,000**.
 
-Carlos is incident commander. Mei watches the streams. Farah watches payments. You watch everything else.
+Chetan is incident commander. Meghna watches the streams. Pallavi watches payments. You watch everything else.
 
-**Thursday 23:58.** Carlos, to the room: "Two minutes. Messaging units on the Service Bus namespaces were pre-scaled this afternoon. Kafka has 2× partition headroom. Consumers are on KEDA. Anyone nervous?" Silence. Everyone is nervous.
+**Thursday 23:58.** Chetan, to the room: "Two minutes. Messaging units on the Service Bus namespaces were pre-scaled this afternoon. Kafka has 2× partition headroom. Consumers are on KEDA. Anyone nervous?" Silence. Everyone is nervous.
 
 **00:00.** Doors open. The order rate graph goes nearly vertical.
 
-**00:41. The first scare.** Mei: "Inventory lag is at 2.1 million." Somebody swears. Mei holds up a hand. "Wait. It's **falling**. Time to drain is four minutes." Two screens over, the payments subscription has only 6,000 messages waiting, and nobody's looking at it. You are, because its time-to-drain line is going **up**: 9 minutes, 11 minutes, 14 minutes. The payment worker's KEDA scaler has hit its `maxReplicaCount`, which was set months ago from the number of PayGate connections. Farah calls PayGate's account team, who raise QuickCart's connection limit; Carlos raises the cap. By 01:20 the line bends down.
+**00:41. The first scare.** Meghna: "Inventory lag is at 2.1 million." Somebody swears. Meghna holds up a hand. "Wait. It's **falling**. Time to drain is four minutes." Two screens over, the payments subscription has only 6,000 messages waiting, and nobody's looking at it. You are, because its time-to-drain line is going **up**: 9 minutes, 11 minutes, 14 minutes. The payment worker's KEDA scaler has hit its `maxReplicaCount`, which was set months ago from the number of PayGate connections. Pallavi calls PayGate's account team, who raise QuickCart's connection limit; Chetan raises the cap. By 01:20 the line bends down.
 
 > **Aha!** 2.1 million messages that are falling is **fine**. 6,000 messages that are climbing is an **incident**. That's the first lesson of this chapter.
 
-**02:13. The second one arrives from outside.** A customer-support lead posts in the incident channel: *"Customer says her order from three weeks ago never shipped. Elena, QC-20417... wait, no, that's an old one. This is QC-61904. Is this related?"* It isn't related to tonight. It's worse. You open the `shipping-label-requests` subscription, created during the NorthStar migration. **Its dead-letter queue holds 12,000 messages.** The carrier changed a response field three weeks ago; the consumer threw, abandoned five times, and Service Bus dead-lettered each message exactly as designed. The DLQ alert that every other subscription has? It was added by hand, per subscription, and nobody added it to the new ones.
+**02:13. The second one arrives from outside.** A customer-support lead posts in the incident channel: *"Customer says her order from three weeks ago never shipped. Ishita, QC-20417... wait, no, that's an old one. This is QC-61904. Is this related?"* It isn't related to tonight. It's worse. You open the `shipping-label-requests` subscription, created during the NorthStar migration. **Its dead-letter queue holds 12,000 messages.** The carrier changed a response field three weeks ago; the consumer threw, abandoned five times, and Service Bus dead-lettered each message exactly as designed. The DLQ alert that every other subscription has? It was added by hand, per subscription, and nobody added it to the new ones.
 
-**03:02. The third.** Mei goes pale. "Broker 4's disk is at 88%. At this rate it's full in **under ten hours**." After the recommendations replay in [Chapter 5](#messaging-kafka) she raised retention on `recommendations.events` from 3 days to 14 "just for the replay". Nobody changed it back. Tonight that topic is taking 10× normal traffic. A full broker would crash, then its partitions' leadership moves to the others and fills *them* faster. She cuts retention back to 3 days, the log cleaner starts deleting old segments, and by 03:40 the disk is at 61%.
+**03:02. The third.** Meghna goes pale. "Broker 4's disk is at 88%. At this rate it's full in **under ten hours**." After the recommendations replay in [Chapter 5](#messaging-kafka) she raised retention on `recommendations.events` from 3 days to 14 "just for the replay". Nobody changed it back. Tonight that topic is taking 10× normal traffic. A full broker would crash, then its partitions' leadership moves to the others and fills *them* faster. She cuts retention back to 3 days, the log cleaner starts deleting old segments, and by 03:40 the disk is at 61%.
 
-**04:30. The fourth.** Azure Service Health posts an advisory: degraded networking in QuickCart's primary region. Payment sends start timing out. Farah: "Do we fail over?" The payments namespace uses **Geo-Disaster Recovery** with an alias. Carlos makes the call at 04:52 and runs the failover. Sends recover in about a minute.
+**04:30. The fourth.** Azure Service Health posts an advisory: degraded networking in QuickCart's primary region. Payment sends start timing out. Pallavi: "Do we fail over?" The payments namespace uses **Geo-Disaster Recovery** with an alias. Chetan makes the call at 04:52 and runs the failover. Sends recover in about a minute.
 
-At 05:30 Farah's reconciliation job reports **2,950 payment commands accepted by the old primary but never processed**. They didn't fail. They **vanished**. Geo-DR replicates **metadata** (queues, topics, subscriptions, rules) but **not the messages inside them**. That's documented. Nobody in the room had read that line.
+At 05:30 Pallavi's reconciliation job reports **2,950 payment commands accepted by the old primary but never processed**. They didn't fail. They **vanished**. Geo-DR replicates **metadata** (queues, topics, subscriptions, rules) but **not the messages inside them**. That's documented. Nobody in the room had read that line.
 
-They're saved by [Chapter 3](#messaging-outbox). Every one of those commands was written to an **outbox table** first. Farah re-publishes the unprocessed rows from the outbox, idempotent consumers ignore the few that had in fact been processed, and every order is charged exactly once.
+They're saved by [Chapter 3](#messaging-outbox). Every one of those commands was written to an **outbox table** first. Pallavi re-publishes the unprocessed rows from the outbox, idempotent consumers ignore the few that had in fact been processed, and every order is charged exactly once.
 
-**07:00.** Black Friday is still going. The war room is quieter. Nadia arrives with pastries and a question:
+**07:00.** Black Friday is still going. The war room is quieter. Naina arrives with pastries and a question:
 
-> **Nadia:** "How many of tonight's problems did an alert find first?"
-> **Carlos:** "One. The payments lag, and only because you were staring at the right graph."
-> **You:** "The DLQ was found by a customer. The disk by Mei's habit of checking. The failover loss by a reconciliation job."
-> **Nadia:** "We got lucky four times. I want us to never need luck."
+> **Naina:** "How many of tonight's problems did an alert find first?"
+> **Chetan:** "One. The payments lag, and only because you were staring at the right graph."
+> **You:** "The DLQ was found by a customer. The disk by Meghna's habit of checking. The failover loss by a reconciliation job."
+> **Naina:** "We got lucky four times. I want us to never need luck."
 
 This chapter is how QuickCart stopped needing luck.
 
@@ -996,7 +996,7 @@ The most expensive incidents (K3, K10, R1, R7, A4) weren't operational slips. Th
 
 > **Production war story: the failover that lost 2,950 commands.** The payments namespaces moved from Geo-DR to **Geo-Replication**, and the bigger lesson went into the architecture: independent namespaces per region, each region owning its customers' orders, the outbox as the source of truth. The quarterly drill now records "in-flight messages at failover" as a number on a dashboard, not a surprise in a reconciliation.
 
-> **Production war story: the replay retention.** Mei now keeps a "temporary changes" list in the team channel with an expiry date for each item. Retention increases, raised watermarks, scaled-up messaging units: if it's temporary, it has a date, and a bot reminds the owner the day before.
+> **Production war story: the replay retention.** Meghna now keeps a "temporary changes" list in the team channel with an expiry date for each item. Retention increases, raised watermarks, scaled-up messaging units: if it's temporary, it has a date, and a bot reminds the owner the day before.
 
 ### The postmortem template
 
@@ -1064,17 +1064,17 @@ DLQ > 0; the everything-stopped signal per broker; consumers == 0 with backlog; 
 
 The next Black Friday, the war room has two screens and a lot less coffee.
 
-At 00:38 the payments time-to-drain alert fires, routed straight to Farah's team, with a runbook link. KEDA is already at its cap; the runbook says to check PayGate's limits, which were raised in advance this year. Resolved in nine minutes, without Carlos needing to coordinate anything.
+At 00:38 the payments time-to-drain alert fires, routed straight to Pallavi's team, with a runbook link. KEDA is already at its cap; the runbook says to check PayGate's limits, which were raised in advance this year. Resolved in nine minutes, without Chetan needing to coordinate anything.
 
 At 02:50 a DLQ alert fires on a brand-new subscription that didn't exist last week. The `*` dimension caught it. Twelve messages, one bug, fixed by 03:30.
 
 At 04:00 the quarterly failover drill's number is on the wall dashboard: **"In-flight at failover: 0. Geo-Replication lag: 1.8 s."** Nobody needs to look at it tonight.
 
-Nadia walks in at 07:00 with pastries again.
+Naina walks in at 07:00 with pastries again.
 
-> **Nadia:** "How many times did we get lucky?"
-> **Carlos:** "Zero. Everything that went wrong, an alert told us first."
-> **Nadia:** "Good. That's the whole point."
+> **Naina:** "How many times did we get lucky?"
+> **Chetan:** "Zero. Everything that went wrong, an alert told us first."
+> **Naina:** "Good. That's the whole point."
 
 That's the end of QuickCart's journey, from a lunchtime crash in [Chapter 1](#messaging-why) to a boring Black Friday. You've seen every idea in this section fail in production and get fixed. The last step is to prove you can explain it under pressure: head to the interview bank, starting with the [foundational questions](#messaging-interview-foundational), then [intermediate and production](#messaging-interview-production), and finally the [principal and system design](#messaging-interview-principal) scenarios.
 

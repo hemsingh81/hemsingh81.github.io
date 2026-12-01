@@ -194,7 +194,7 @@ Applied to SwiftBite:
 
 | Data | Choice in a partition | Choice normally | Azure fit | Why |
 |---|---|---|---|---|
-| **Payments and refunds** | Consistency | Consistency | Azure SQL (single writer, ACID) | Double-charging Aisha is worse than a 30-second error |
+| **Payments and refunds** | Consistency | Consistency | Azure SQL (single writer, ACID) | Double-charging Ananya is worse than a 30-second error |
 | **Order state** | Consistency for the write, availability for reads | Consistency | Azure SQL; read model in Cosmos DB | One source of truth for order status |
 | **Menus and catalog** | Availability | Latency | Cosmos DB with session or eventual consistency, plus cache and CDN | A menu that's 10 seconds stale is fine |
 | **Rider locations** | Availability | Latency | Redis + Event Hubs | A location from 4 seconds ago beats no location |
@@ -204,7 +204,7 @@ Cosmos DB makes this tangible with **five consistency levels**: strong, bounded 
 
 > **Watch out!** "Our system is CP" is a meaningless sentence at company level. A good architecture makes **per-data** choices. The interviewer wants to hear that the menu and the payment ledger live under different rules.
 
-**What great candidates add:** they note that CAP's "C" (linearizability) is not ACID's "C", and that partitions are not rare at scale, they're Tuesday. They connect the choice to **user experience**: what does Aisha see during the partition?
+**What great candidates add:** they note that CAP's "C" (linearizability) is not ACID's "C", and that partitions are not rare at scale, they're Tuesday. They connect the choice to **user experience**: what does Ananya see during the partition?
 
 **Red flags:** "We'll just use strong consistency everywhere to be safe." That buys latency and outages you don't need.
 
@@ -259,7 +259,7 @@ flowchart TB
 - **Last Writer Wins (LWW):** the default, based on the `_ts` timestamp or a custom numeric path. Simple; can silently drop a concurrent update.
 - **Custom:** a merge stored procedure, or conflicts go to the **conflict feed** for your code to resolve.
 
-For the cart, I'd store items as a map and merge: if Aisha added naan in Region A and rice in Region B during a blip, she should get both, not lose one.
+For the cart, I'd store items as a map and merge: if Ananya added naan in Region A and rice in Region B during a blip, she should get both, not lose one.
 
 > **Production war story:** During a failover drill, SwiftBite found that promo-code redemptions were in a multi-writer container. One code meant for "first 1,000 orders" was redeemed 1,140 times across two regions. Fix: redemptions became a single-writer, idempotent operation in the Promotions service's home region. Some things must never be multi-writer: **counters with limits, money, inventory you can't oversell**.
 
@@ -267,7 +267,7 @@ For the cart, I'd store items as a map and merge: if Aisha added naan in Region 
 
 **Red flags:** making everything multi-writer, or ignoring that SQL is single-writer and pretending failover is instant and lossless.
 
-**Follow-up:** Front Door sends Aisha to Region B mid-checkout. What breaks?
+**Follow-up:** Front Door sends Ananya to Region B mid-checkout. What breaks?
 If services are stateless and the order write is idempotent with a key created on the device, nothing: Region B retries the same command and the idempotency key stops a duplicate. If session state lives in one region's memory, the checkout breaks. Hence: no sticky in-memory state, carts in replicated storage, payments keyed by idempotency key.
 
 **Follow-up:** How do you know a region is "down" enough to fail over?
@@ -427,7 +427,7 @@ Cricket-final night at SwiftBite ([Chapter 11](#services-scale)). Orders are fai
 
 | Role | Job |
 |---|---|
-| **Incident commander** (often Sana, the SRE lead) | Coordinates, decides, keeps time. Doesn't debug. |
+| **Incident commander** (often Sanjana, the SRE lead) | Coordinates, decides, keeps time. Doesn't debug. |
 | **Operations lead** | Hands on keyboard: runs mitigations |
 | **Communications lead** | Status page, executives, customer support |
 | **Subject experts** | Answer questions, propose options |
@@ -469,14 +469,14 @@ Each one gets an owner, a due date and a ticket; they're reviewed weekly in the 
 
 **Full answer:**
 
-By year 3, every SwiftBite team had invented its own Dockerfile, pipeline, logging setup and Key Vault pattern. Twelve services, twelve ways. New engineers took three weeks to ship anything. Lena asked you to fix it.
+By year 3, every SwiftBite team had invented its own Dockerfile, pipeline, logging setup and Key Vault pattern. Twelve services, twelve ways. New engineers took three weeks to ship anything. Lakshmi asked you to fix it.
 
 The model comes from *Team Topologies* (Skelton and Pais):
 
 | Team type | Purpose | SwiftBite example |
 |---|---|---|
 | **Stream-aligned** | Delivers features for a business flow | Ordering, Delivery, Catalog teams |
-| **Platform** | Provides internal services that reduce others' cognitive load | Sana's platform team |
+| **Platform** | Provides internal services that reduce others' cognitive load | Sanjana's platform team |
 | **Enabling** | Coaches teams on new skills, temporarily | A team helping everyone adopt OpenTelemetry |
 | **Complicated subsystem** | Owns something needing deep specialist knowledge | The dispatch algorithm team |
 

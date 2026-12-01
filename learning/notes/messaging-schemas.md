@@ -13,7 +13,7 @@ A message is a **contract with strangers**. You don't know who reads it, when th
 
 **Year 4. Tuesday, 02:04. QuickCart is processing about 300,000 orders a day.**
 
-The Checkout team has a tidy-up ticket that's been sitting in the backlog for months: *"`OrderPlaced.totalAmount` is a confusing name. Rename to `orderTotal`. Also store money as integer minor units (cents), like PayGate does."* It's a good idea. Tom's team does it properly in their own code, writes tests, gets two approvals and ships with the nightly deploy.
+The Checkout team has a tidy-up ticket that's been sitting in the backlog for months: *"`OrderPlaced.totalAmount` is a confusing name. Rename to `orderTotal`. Also store money as integer minor units (cents), like PayGate does."* It's a good idea. Tarun's team does it properly in their own code, writes tests, gets two approvals and ships with the nightly deploy.
 
 Nobody asks who else reads `OrderPlaced`.
 
@@ -39,25 +39,25 @@ Two changes in one deploy: a **rename** and a **change of meaning** (major units
 | 02:06 | **Fraud scoring** treats every order as €0 and scores them all "low risk". No error. |
 | 02:07 | **Analytics** writes €0 revenue rows. The live revenue dashboard drops off a cliff. Nobody is awake to look at it. |
 | 02:09 | **Shipping** doesn't read the total at all. It's fine. |
-| 02:11 | The **DLQ depth > 0** alert fires on the `payments` subscription. Carlos is paged. |
+| 02:11 | The **DLQ depth > 0** alert fires on the `payments` subscription. Chetan is paged. |
 | 02:14 | **The NorthStar warehouse bridge** (still on RabbitMQ) forwards the events. Its consumer had a strict schema check and **rejects** them to its dead-letter exchange. |
-| 02:30 | Carlos, Tom and you are on a call. Tom: "We only renamed a field." Carlos: "You also changed what the number *means*." |
+| 02:30 | Chetan, Tarun and you are on a call. Tarun: "We only renamed a field." Chetan: "You also changed what the number *means*." |
 | 02:41 | Rollback of the Checkout deploy. New events go back to the old shape. |
 | 03:15 | Payments' DLQ (6,300 messages) is replayed after a hot fix that understands both shapes. |
 | 09:20 | Finance discovers that Fraud approved 6,300 orders it never really scored, and Loyalty gave out zero points to 6,300 customers. Both need manual clean-up. |
-| Week 2 | Mei finds the worst part: **41,000 broken events are now permanently in the Kafka topic**, which has 30-day retention. Any consumer that **replays** that window will hit them again. |
+| Week 2 | Meghna finds the worst part: **41,000 broken events are now permanently in the Kafka topic**, which has 30-day retention. Any consumer that **replays** that window will hit them again. |
 
 The post-mortem is short and uncomfortable.
 
-> **Nadia:** "Which of the fourteen consumers told us something was wrong?"
-> **Carlos:** "One. Payments. Because it threw. The other thirteen either ignored it or silently did the wrong thing."
+> **Naina:** "Which of the fourteen consumers told us something was wrong?"
+> **Chetan:** "One. Payments. Because it threw. The other thirteen either ignored it or silently did the wrong thing."
 > **You:** "The loud failure was the *good* outcome. The silent ones are the ones that cost us money."
-> **Tom:** "How was I supposed to know who reads it?"
+> **Tarun:** "How was I supposed to know who reads it?"
 > **You:** "You weren't. That's exactly the problem we need to fix. Today the contract lives in fourteen people's heads."
 
-Two weeks later Nadia adds a second item to your plate:
+Two weeks later Naina adds a second item to your plate:
 
-> **Nadia:** "And before next Black Friday, I want NorthStar off RabbitMQ and onto Service Bus. One platform to run, one set of alerts. Without losing a single shipment."
+> **Naina:** "And before next Black Friday, I want NorthStar off RabbitMQ and onto Service Bus. One platform to run, one set of alerts. Without losing a single shipment."
 
 So this chapter has two halves that turn out to be the same skill: **changing a running system without breaking the strangers who depend on it.**
 
@@ -183,7 +183,7 @@ Rule of thumb for QuickCart:
 
 ### Schema registries: a bouncer at the door
 
-A schema registry is a small service that stores every version of every schema and checks new ones against a **compatibility rule** before they're allowed in. With a registry, Tom's deploy would have failed **at publish time** (in fact, at build time in CI) with a message like *"field `totalAmount` removed: not backward compatible"*, instead of at 02:05 in fourteen consumers.
+A schema registry is a small service that stores every version of every schema and checks new ones against a **compatibility rule** before they're allowed in. With a registry, Tarun's deploy would have failed **at publish time** (in fact, at build time in CI) with a message like *"field `totalAmount` removed: not backward compatible"*, instead of at 02:05 in fourteen consumers.
 
 How it works, in plain English:
 
@@ -226,7 +226,7 @@ Message-driven systems fail in the gaps **between** services: duplicates, reorde
 
 ### Migrating between brokers: never migrate messages
 
-The second half of Nadia's request. The instinct is to "copy the queue over". Don't. Message formats differ between brokers, ids don't survive, ordering breaks, and you can't roll back a copy.
+The second half of Naina's request. The instinct is to "copy the queue over". Don't. Message formats differ between brokers, ids don't survive, ordering breaks, and you can't roll back a copy.
 
 The universal principle:
 
@@ -733,7 +733,7 @@ await pact.ExpectsToReceive("an OrderPlaced event")
           .VerifyAsync<OrderPlaced>(async message => await loyaltyHandler.HandleAsync(message));
 
 // Producer side (Checkout) verifies every consumer's pact in CI.
-// Tom's rename would have failed HERE, with "loyalty-service expects totalAmount".
+// Tarun's rename would have failed HERE, with "loyalty-service expects totalAmount".
 ```
 
 **Chaos test.** Kill a consumer mid-message and prove the message is redelivered and deduplicated:
@@ -751,7 +751,7 @@ Then the slow-dependency test that finds more bugs than all the others: make Pay
 
 ### 8. The NorthStar migration: RabbitMQ to Service Bus
 
-Now the second half of Nadia's request, told the way it actually went.
+Now the second half of Naina's request, told the way it actually went.
 
 #### Phase 0: prepare (weeks 1–2)
 
@@ -970,7 +970,7 @@ AzureMetrics
 
 **Lab 3: a mini bridge (45 minutes).** Bind a second queue to a Rabbit exchange and forward to a Service Bus dev namespace (or the emulator) with the same `MessageId`. Kill the bridge mid-stream, restart it, and check with the Service Bus Explorer in the portal that duplicate detection absorbed the resends.
 
-> **Mini-challenge:** Design the change that Tom *should* have shipped. Write the v2 contract, the upcaster, the consumer change for Payments, and the order in which the fourteen teams deploy. Then decide: does Analytics need a parallel topic, or is an additive change enough?
+> **Mini-challenge:** Design the change that Tarun *should* have shipped. Write the v2 contract, the upcaster, the consumer change for Payments, and the order in which the fourteen teams deploy. Then decide: does Analytics need a parallel topic, or is an additive change enough?
 
 ## Production war stories
 
@@ -978,7 +978,7 @@ AzureMetrics
 
 > **Production war story: the reader nobody mentioned.** During NorthStar's Phase 3, the old RabbitMQ cluster was switched off a week early "because everything's on Service Bus now". A finance month-end job had been reading a `stats` queue with a shovel into a spreadsheet macro. Month-end reports came out blank. **Lesson:** find every reader before you retire anything. There's always one nobody mentioned. The 30-day read-only period exists for exactly this.
 
-> **Production war story: the upcaster that was deleted too soon.** Mei's team cleaned up an upcaster for `InventoryChanged` v1 because "nothing publishes v1 any more". Three weeks later, a new consumer group was created for a forecasting service and replayed the topic from the beginning of its 90-day retention. It crashed on the first v1 record. **Lesson:** "nothing publishes v1" isn't the test. "No v1 record exists inside retention" is. Retire upcasters by **date**, after retention has passed.
+> **Production war story: the upcaster that was deleted too soon.** Meghna's team cleaned up an upcaster for `InventoryChanged` v1 because "nothing publishes v1 any more". Three weeks later, a new consumer group was created for a forecasting service and replayed the topic from the beginning of its 90-day retention. It crashed on the first v1 record. **Lesson:** "nothing publishes v1" isn't the test. "No v1 record exists inside retention" is. Retire upcasters by **date**, after retention has passed.
 
 ## Interview corner
 

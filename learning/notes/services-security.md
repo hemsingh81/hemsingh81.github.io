@@ -13,7 +13,7 @@ SwiftBite has 8 million users, eight services and a lot of places to hide a pass
 
 ### Tuesday, 09:14: "Is this our password?"
 
-It's a quiet Tuesday. SwiftBite has just passed 8 million users. Kabir, a summer intern on the Delivery team, wants to share a load-testing script with a friend at university. He creates a new repository on his personal GitHub account, `swiftbite-load-scripts`, pushes his working folder and makes it public. Inside the folder is `appsettings.Development.json`. Inside that file is this:
+It's a quiet Tuesday. SwiftBite has just passed 8 million users. Varun, a summer intern on the Delivery team, wants to share a load-testing script with a friend at university. He creates a new repository on his personal GitHub account, `swiftbite-load-scripts`, pushes his working folder and makes it public. Inside the folder is `appsettings.Development.json`. Inside that file is this:
 
 ```json
 "OrderingDb": "Server=tcp:swiftbite-sql-prod.database.windows.net;Database=ordering;User ID=sbadmin;Password=Sw1ftB!te2024;Encrypt=True;"
@@ -23,17 +23,17 @@ It's not a development password. Months ago, someone debugging a production issu
 
 **09:20.** Six minutes after the push, the first failed login attempts appear against `swiftbite-sql-prod` from an IP address nobody recognises. Automated bots scan public GitHub for credentials around the clock. They usually find them within minutes.
 
-**09:31.** Kabir's university friend messages him: "Bro, GitHub says your repo has a secret in it?" Kabir panics and deletes the repository. He tells nobody for an hour.
+**09:31.** Varun's university friend messages him: "Bro, GitHub says your repo has a secret in it?" Varun panics and deletes the repository. He tells nobody for an hour.
 
-**10:42.** Sana Malik, the platform lead, sees an Azure SQL auditing alert: a burst of successful logins as `sbadmin` from an unknown address. She pulls Maya Rao into a call.
+**10:42.** Sanjana Kulkarni, the platform lead, sees an Azure SQL auditing alert: a burst of successful logins as `sbadmin` from an unknown address. She pulls Maya Rao into a call.
 
 > **Maya:** "Which app uses `sbadmin`?"
 >
-> **Sana:** "That's the problem. Ordering does. And Payments' reporting job. And Partner Portal. And probably three laptops."
+> **Sanjana:** "That's the problem. Ordering does. And Payments' reporting job. And Partner Portal. And probably three laptops."
 >
 > **Maya:** "Rotate it. Now."
 >
-> **Sana:** "If I rotate it, three services go down until we redeploy them with the new password. During lunch."
+> **Sanjana:** "If I rotate it, three services go down until we redeploy them with the new password. During lunch."
 >
 > **Maya:** "Then they go down. Do it."
 
@@ -49,11 +49,11 @@ Someone had set the container's access level to "Blob" a year earlier so the old
 
 **16:20.** The container is made private. **16:45.** Storage logs show the researcher wasn't the only visitor. **18:00.** Legal, the data protection officer and Maya are in a room drafting a notification to riders.
 
-### Friday: Omar arrives
+### Friday: Omkar arrives
 
-Omar Haddad starts as SwiftBite's first dedicated security engineer the next Monday. Maya had been trying to hire him for months. His first day is spent reading two incident reports. At the end of it he draws one picture on the whiteboard:
+Omkar Hegde starts as SwiftBite's first dedicated security engineer the next Monday. Maya had been trying to hire him for months. His first day is spent reading two incident reports. At the end of it he draws one picture on the whiteboard:
 
-> **Omar:** "You have a password problem, a network problem and a guardrail problem. The password got out because passwords exist. The storage got exposed because it was on the internet. And both mistakes shipped because nothing stops a mistake from shipping. We fix all three. In that order."
+> **Omkar:** "You have a password problem, a network problem and a guardrail problem. The password got out because passwords exist. The storage got exposed because it was on the internet. And both mistakes shipped because nothing stops a mistake from shipping. We fix all three. In that order."
 
 That's this chapter.
 
@@ -131,7 +131,7 @@ How the token dance works:
 4. Your code sends that token to the database or broker. The SDK caches it and refreshes it before it expires.
 5. The target service checks the token's signature and asks: does this identity have a role that allows this action?
 
-> **Aha!** With managed identities, there is **no secret anywhere in your code, config, pipeline or laptop**. Kabir couldn't have leaked the production database password, because there wouldn't have been one.
+> **Aha!** With managed identities, there is **no secret anywhere in your code, config, pipeline or laptop**. Varun couldn't have leaked the production database password, because there wouldn't have been one.
 
 ### Least privilege and blast radius
 
@@ -180,7 +180,7 @@ The storage account incident failed at **four** layers at once: no identity requ
 
 ## The Azure solution
 
-Omar's plan has nine steps. Each one closes a door that was open during the bad week.
+Omkar's plan has nine steps. Each one closes a door that was open during the bad week.
 
 ```mermaid
 flowchart TB
@@ -675,7 +675,7 @@ The Payments app registration defines app roles `Payments.Charge` and `Payments.
 
 #### What about the user?
 
-The **user's** identity matters too: Aisha should only see Aisha's orders. Two common patterns:
+The **user's** identity matters too: Ananya should only see Ananya's orders. Two common patterns:
 - The gateway validates the user's token (Chapter 7) and passes trusted claims (like the customer ID) to services. Services still check ownership.
 - For calls that must act *as the user* across services, use the **on-behalf-of** flow to exchange the user's token for one scoped to the downstream API.
 
@@ -703,9 +703,9 @@ SwiftBite never stores card numbers. The mobile app sends card details straight 
 
 #### PII across services
 
-Personal data spreads across microservices like glitter. Aisha's phone number might be in Customer Accounts, Ordering, Delivery and Notifications. Two rules:
-1. **Each service keeps only the personal data it needs**, for only as long as it needs it. Delivery needs a drop-off address for an active order, not Aisha's history.
-2. **Erasure is an event.** When Aisha asks to delete her account, Customer Accounts publishes a `CustomerErasureRequested` event. Every service that holds her data subscribes and deletes or anonymises. Track completion per service.
+Personal data spreads across microservices like glitter. Ananya's phone number might be in Customer Accounts, Ordering, Delivery and Notifications. Two rules:
+1. **Each service keeps only the personal data it needs**, for only as long as it needs it. Delivery needs a drop-off address for an active order, not Ananya's history.
+2. **Erasure is an event.** When Ananya asks to delete her account, Customer Accounts publishes a `CustomerErasureRequested` event. Every service that holds her data subscribes and deletes or anonymises. Track completion per service.
 
 And never log personal data (Chapter 4). Logs are copied to more places than databases.
 
@@ -713,11 +713,11 @@ And never log personal data (Chapter 4). Logs are copied to more places than dat
 
 ### Step 7: secure the application code
 
-Identity, network and data controls don't help if the API itself lets Aisha read Rahul's order. The **OWASP API Security Top 10 (2023)** lists the most common API weaknesses. Here they are, translated to SwiftBite:
+Identity, network and data controls don't help if the API itself lets Ananya read Rohit's order. The **OWASP API Security Top 10 (2023)** lists the most common API weaknesses. Here they are, translated to SwiftBite:
 
 | OWASP API risk | What it looks like at SwiftBite | Defence |
 |---|---|---|
-| **API1: Broken object level authorisation** | Aisha changes `/orders/ORD-7781` to `/orders/ORD-7782` and sees a stranger's order and address | Check ownership in **every** service, on every object |
+| **API1: Broken object level authorisation** | Ananya changes `/orders/ORD-7781` to `/orders/ORD-7782` and sees a stranger's order and address | Check ownership in **every** service, on every object |
 | **API2: Broken authentication** | A service accepts tokens without checking audience or expiry | Validate issuer, audience, expiry and signature everywhere |
 | **API3: Broken object property level authorisation** | The order API returns the rider's phone number and home zone to the customer | Return DTOs built for each caller, never raw entities |
 | **API4: Unrestricted resource consumption** | `/menus?pageSize=100000` melts Catalog | Limits on page size, payload size, rate limits at the gateway |
@@ -882,7 +882,7 @@ But remember the lesson of this chapter: scanning is the safety net. **Not havin
 
 ### The new-service security checklist
 
-Every new SwiftBite service must tick these before its first production deploy. Lena Park made it part of the "production readiness review".
+Every new SwiftBite service must tick these before its first production deploy. Lakshmi Iyer made it part of the "production readiness review".
 
 **Identity**
 - [ ] Has its own user-assigned managed identity per environment
@@ -924,11 +924,11 @@ Every new SwiftBite service must tick these before its first production deploy. 
 
 ## Production war stories
 
-> **Production war story: the DNS that lied.** Three weeks into the private endpoint rollout, Sana's team moved the Catalog Cosmos DB account to a private endpoint and disabled public access at 14:00. At 14:02 every menu page failed. The private endpoint existed, but the `privatelink.documents.azure.com` zone had been created in the staging subscription and linked only to the staging VNet. Production's DNS still returned the public IP, which now refused connections. **Lesson:** create private DNS zones once, centrally in the hub, link them to every spoke, and let Azure Policy create the records. Test `nslookup` from inside the target VNet *before* disabling public access.
+> **Production war story: the DNS that lied.** Three weeks into the private endpoint rollout, Sanjana's team moved the Catalog Cosmos DB account to a private endpoint and disabled public access at 14:00. At 14:02 every menu page failed. The private endpoint existed, but the `privatelink.documents.azure.com` zone had been created in the staging subscription and linked only to the staging VNet. Production's DNS still returned the public IP, which now refused connections. **Lesson:** create private DNS zones once, centrally in the hub, link them to every spoke, and let Azure Policy create the records. Test `nslookup` from inside the target VNet *before* disabling public access.
 
 > **Production war story: the vault that said "slow down".** After moving to Key Vault, a well-meaning engineer on Notifications wrote `GetSecretAsync("sms-token")` inside the send loop. On a promo night, Notifications sent 300,000 messages in an hour, Key Vault started returning 429 (throttled), and the SMS sends failed. **Lesson:** load secrets at start-up, cache them, reload on a timer. Key Vault is a safe, not a cache.
 
-> **Production war story: the pipeline with the keys to the kingdom.** During the identity review, Omar found that the old deployment service principal had **Owner on the whole subscription** and a client secret that hadn't been rotated in two years. A compromised npm or NuGet package running during a build could have deleted every resource SwiftBite owned. **Lesson:** pipelines are production. Use OIDC federation, one identity per service pipeline, scoped to that service's resource group, with Contributor (not Owner).
+> **Production war story: the pipeline with the keys to the kingdom.** During the identity review, Omkar found that the old deployment service principal had **Owner on the whole subscription** and a client secret that hadn't been rotated in two years. A compromised npm or NuGet package running during a build could have deleted every resource SwiftBite owned. **Lesson:** pipelines are production. Use OIDC federation, one identity per service pipeline, scoped to that service's resource group, with Contributor (not Owner).
 
 ## Interview corner
 

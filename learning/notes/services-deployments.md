@@ -17,7 +17,7 @@ The new checkout, **Checkout v2**, has been in the works for six weeks. It's fas
 
 The pipeline builds a new image, runs the tests (green), applies a database migration, and deploys the new revision of Ordering to Container Apps. Single-revision mode: as soon as the new revision is healthy, it takes **100% of traffic**. At 18:46 the deploy finishes. Dev posts a rocket emoji in the team channel.
 
-**18:52.** Sana's phone buzzes. Payment failures have jumped from 0.3% to 11%.
+**18:52.** Sanjana's phone buzzes. Payment failures have jumped from 0.3% to 11%.
 
 **18:55.** The Application Insights failures blade shows a pattern: **every** failure comes from the **Android app**. iOS and web are fine.
 
@@ -32,7 +32,7 @@ Here's where it gets worse:
 
 **19:31.** The rollback finishes. Android payments recover. In total: **40 minutes** of failing payments for Android customers during the busiest hour of the week, roughly a third of a Friday dinner rush lost for that segment, and a pile of angry reviews.
 
-On Monday, Lena books a room for the retro. On the whiteboard she writes three questions:
+On Monday, Lakshmi books a room for the retro. On the whiteboard she writes three questions:
 1. Why did **100%** of users get the new code at once?
 2. Why did rollback take **30 minutes** instead of 30 seconds?
 3. Why couldn't the old code run against the new database?
@@ -309,7 +309,7 @@ SwiftBite does both: first a **canary** of Checkout v2 to prove it's safe, then 
 
 On Azure, the Istio add-on on AKS supports traffic mirroring. In API Management, a `send-one-way-request` policy can fire a copy of a request at another backend without waiting for it.
 
-> **Watch out!** Only shadow **read-only, idempotent** requests. Mirroring "charge Aisha's card" to a shadow Payments service would charge her twice, for real. Shadow searches, menu reads and price calculations; never payments, orders or notifications.
+> **Watch out!** Only shadow **read-only, idempotent** requests. Mirroring "charge Ananya's card" to a shadow Payments service would charge her twice, for real. Shadow searches, menu reads and price calculations; never payments, orders or notifications.
 
 ### Strategy 5: Feature flags, the remote control for your code
 
@@ -696,7 +696,7 @@ The DORA research programme found four measures that separate strong delivery te
 
 **18:50.** Dev finds the bug (a currency rounding issue in the Android client's request) and opens a fix for Monday. Maya is at dinner. She finds out from the automated message, smiles, and goes back to her food.
 
-Lena's three questions, answered:
+Lakshmi's three questions, answered:
 1. **Why did 100% get it at once?** → Now: canary revisions and targeted flags. Blast radius: 5% of one platform.
 2. **Why did rollback take 30 minutes?** → Now: flags and traffic weights. Rollback: about a minute, automatic.
 3. **Why couldn't old code run on the new database?** → Now: expand-and-contract. The old code always can.

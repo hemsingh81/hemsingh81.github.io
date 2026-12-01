@@ -13,39 +13,39 @@ A queue is a to-do list: you take a job, you finish it, it is gone. **Kafka is a
 
 **Year 3. A Thursday in October. 10:42.**
 
-Mei Lin had been at QuickCart for exactly eleven working days when the recommendations went weird.
+Meghna Joshi had been at QuickCart for exactly eleven working days when the recommendations went weird.
 
-"Customers who bought this 4K monitor also bought… a garden hose, a baby monitor and forty-seven HDMI cables?" Nadia Okafor read the support ticket aloud in the war room, then turned her laptop around so everyone could see the product page. "That's on the homepage. In the EU. Right now."
+"Customers who bought this 4K monitor also bought… a garden hose, a baby monitor and forty-seven HDMI cables?" Naina Oberoi read the support ticket aloud in the war room, then turned her laptop around so everyone could see the product page. "That's on the homepage. In the EU. Right now."
 
 The **Recommendations** service was simple on paper. It listened to `OrderPlaced`, `ProductViewed` and `InventoryChanged` events on Service Bus topics, and a little projector folded them into a read model — a Cosmos DB container of "people who bought X also bought Y" scores. Four days earlier, a refactor had swapped two arguments in the scoring function. Quantity and price had been multiplied in the wrong place. Every order since Monday had been poisoning the scores.
 
-Tom Becker found the bug in nine minutes. The fix was one line.
+Tarun Bhatia found the bug in nine minutes. The fix was one line.
 
-"Great," said Nadia. "Ship it, then rebuild the scores from Monday."
+"Great," said Naina. "Ship it, then rebuild the scores from Monday."
 
 There was a pause long enough to hear the air-conditioning.
 
-"Rebuild them from *what*?" Tom said quietly. "Those events came through Service Bus subscriptions. The projector completed each message. **Complete means delete.** That's the whole point of a queue. The events from Monday are gone."
+"Rebuild them from *what*?" Tarun said quietly. "Those events came through Service Bus subscriptions. The projector completed each message. **Complete means delete.** That's the whole point of a queue. The events from Monday are gone."
 
 "We have the orders in SQL," someone offered.
 
-"We have the *orders*," Mei said. "We don't have the 31 million `ProductViewed` events. Those only ever existed as messages. We sampled clickstream into the queue at 10% because it was too expensive to send all of it — and even that 10% is gone now."
+"We have the *orders*," Meghna said. "We don't have the 31 million `ProductViewed` events. Those only ever existed as messages. We sampled clickstream into the queue at 10% because it was too expensive to send all of it — and even that 10% is gone now."
 
 It took two engineers two days to rebuild an approximate model from SQL order history. Views were lost forever. The recommendations conversion rate — the one number the board actually watched — sat 18% below normal for a week.
 
-At the retro, Mei drew two pictures on the whiteboard. On the left, a queue: messages going in one side and disappearing out the other. On the right, a long strip of numbered boxes, with three little arrows pointing at different positions.
+At the retro, Meghna drew two pictures on the whiteboard. On the left, a queue: messages going in one side and disappearing out the other. On the right, a long strip of numbered boxes, with three little arrows pointing at different positions.
 
 "This," she said, tapping the strip, "is a **log**. Nothing disappears when you read it. Each reader just keeps a bookmark. When the projector had a bug, we'd have fixed the code, moved its bookmark back to Monday morning, and replayed four days of events into a fresh container. Twenty minutes. Not two days."
 
-"And clickstream?" asked Nadia.
+"And clickstream?" asked Naina.
 
 "Clickstream is 40,000 events a second at lunchtime and 400,000 on Black Friday. A queue charges you per operation and tracks every message individually. A log is a file you append to. It's built for exactly this."
 
-Nadia looked at the two pictures for a long moment. "Fine. We add a log. But I want to understand what we're buying — and what's going to page Carlos at 3 AM because of it."
+Naina looked at the two pictures for a long moment. "Fine. We add a log. But I want to understand what we're buying — and what's going to page Chetan at 3 AM because of it."
 
 Three weeks later, the first thing that paged at 3 AM was the new projector. Its batches of recommendation updates took longer than five minutes under load. The log kept saying *you're dead* and taking its partitions away mid-work, then giving them back, then taking them away again. Throughput drew a perfect sawtooth all night. That one has a name — **the rebalance loop** — and you will meet it properly below.
 
-This chapter is about what Nadia asked for: what you are actually buying.
+This chapter is about what Naina asked for: what you are actually buying.
 
 ## The core concept in plain English
 

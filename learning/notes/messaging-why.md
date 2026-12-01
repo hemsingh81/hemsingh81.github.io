@@ -13,7 +13,7 @@ When one service *calls* another and waits, it borrows that service's bad day. A
 
 ### Lunchtime, year one
 
-**11:52.** A tech blogger links to QuickCart's headphones deal. Orders climb to forty a minute, a company record. Tom Becker refreshes the dashboard every ten seconds and grins every time.
+**11:52.** A tech blogger links to QuickCart's headphones deal. Orders climb to forty a minute, a company record. Tarun Bhatia refreshes the dashboard every ten seconds and grins every time.
 
 **12:05.** A large deals newsletter picks up the same link. Orders jump to **150 a minute**.
 
@@ -35,18 +35,18 @@ connections were in use and max pool size was reached.
 
 **12:14 to 12:52.** QuickCart is down.
 
-Tom finds the cause at 12:31. He comments out one line, the call to the email provider, and pushes a hotfix. The site recovers at **12:58**.
+Tarun finds the cause at 12:31. He comments out one line, the call to the email provider, and pushes a hotfix. The site recovers at **12:58**.
 
 ### The damage
 
 - About **46 minutes** of full outage, in the middle of the biggest sales day the company had ever had.
 - Roughly **2,900 abandoned checkouts** (the analytics are fuzzy, because analytics was also down).
-- Around **300 customers whose cards were charged** but who saw an error page, because PayGate answered before the email call hung. Farah Siddiqui, the payments lead, spends the afternoon on refund calls.
+- Around **300 customers whose cards were charged** but who saw an error page, because PayGate answered before the email call hung. Pallavi Shah, the payments lead, spends the afternoon on refund calls.
 - Zero failed card payments. Zero stock problems. **One slow confirmation email.**
 
 ### The post-mortem
 
-Nadia Okafor puts one question on the whiteboard:
+Naina Oberoi puts one question on the whiteboard:
 
 > "The email provider had an outage. So we had an outage. **Why are we sharing their outages?**"
 
@@ -79,7 +79,7 @@ Four things went wrong at once, and every one of them is common:
 3. **Nobody had set a timeout.** `HttpClient`'s default timeout is **100 seconds**. The email call never failed fast; it just hung.
 4. **Retries multiplied the load.** Customers tapping Buy again plus the app's three automatic retries meant one customer could create up to eight requests, all piling onto the same exhausted pool.
 
-Tom sighs. "So the fix is a timeout?"
+Tarun sighs. "So the fix is a timeout?"
 
 "A timeout makes it fail *faster*," you say. "But think about what we'd be saying to the customer: *sorry, we couldn't take your money because we couldn't send you an email about taking your money.* The email doesn't belong in checkout at all. The customer needs to know three things right now: is the order placed, is the card charged, and is the item reserved. Everything else can happen a few seconds later, or a few minutes later, and nobody will notice."
 
@@ -607,7 +607,7 @@ public sealed class ConfirmationEmailWorker : BackgroundService
 
 Here's what actually happened at QuickCart, and it happens at a lot of companies.
 
-The first version used a **queue** called `order-placed` with one consumer, the email worker. Two weeks later, the analytics team wanted the same events. Tom, in a hurry, pointed a second worker at **the same queue**.
+The first version used a **queue** called `order-placed` with one consumer, the email worker. Two weeks later, the analytics team wanted the same events. Tarun, in a hurry, pointed a second worker at **the same queue**.
 
 The next morning, customer support had a pile of tickets: "I never got my confirmation email." Exactly **half** of them were missing.
 
@@ -845,7 +845,7 @@ Because waiting holds shared resources: connections, threads, memory. By Little'
 8. **Never put two different services on one queue.** Use a topic with one subscription per service.
 9. **Publishing right after a database save is a dual write.** It's a known gap here; [Chapter 3](#messaging-outbox) closes it.
 
-Next: QuickCart's queue works beautifully for a year, until a network blip loses 1,100 orders and charges Elena twice. On to [Chapter 2: Delivery, ordering and idempotency](#messaging-delivery).
+Next: QuickCart's queue works beautifully for a year, until a network blip loses 1,100 orders and charges Ishita twice. On to [Chapter 2: Delivery, ordering and idempotency](#messaging-delivery).
 
 ## Sources
 

@@ -155,7 +155,7 @@ Then deliver it by Wednesday, or earlier.
 
 **What calm leadership looks like:**
 1. **Take charge of communication:**
-   > (team chat) "I'm coordinating. Ravi and Priya: investigate the database. Anita: check the last deployment. Everyone else: please keep this channel clear. I'll update the client every 30 minutes."
+   > (team chat) "I'm coordinating. Ravi and Divya: investigate the database. Anita: check the last deployment. Everyone else: please keep this channel clear. I'll update the client every 30 minutes."
 2. **Update the client on a schedule**, even with no news:
    > "We're investigating. The likely cause is last night's deployment. Next update at 6:30."
 3. **Make decisions with incomplete information:**

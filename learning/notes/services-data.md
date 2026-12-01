@@ -29,7 +29,7 @@ Every order with a coupon fails. On a Thursday evening, during a "30% off" campa
 
 **Thursday, 19:20.** A second, quieter problem shows up on Maya's screen. The database is at **94% CPU**. She opens Query Store. About **90% of the load is menu reads**: millions of customers browsing restaurants and menus every evening. The same database serves checkout writes. When menus are busy, checkout slows down, and a slow checkout loses orders.
 
-At the Friday review, Lena says what everybody's thinking: "We split the **code**. We didn't split the **data**. We built a distributed monolith."
+At the Friday review, Lakshmi says what everybody's thinking: "We split the **code**. We didn't split the **data**. We built a distributed monolith."
 
 You nod. "The database is the last shared thing. And it's the most dangerous one, because nobody can see who depends on what."
 
@@ -524,7 +524,7 @@ flowchart TB
 
 ### Deleting a customer across services (privacy requests)
 
-A customer asks SwiftBite to delete their account. In the monolith, that was a few `DELETE` statements. Now Aisha's data lives in **Accounts, Ordering, Delivery, Notifications, Promotions, the read models, the caches and the analytics store**.
+A customer asks SwiftBite to delete their account. In the monolith, that was a few `DELETE` statements. Now Ananya's data lives in **Accounts, Ordering, Delivery, Notifications, Promotions, the read models, the caches and the analytics store**.
 
 The pattern that works:
 1. **Customer Accounts** owns the request. It records `ErasureRequested` and publishes **`CustomerErasureRequested`** (with only the customer ID).

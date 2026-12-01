@@ -11,7 +11,7 @@ An **embedding** turns text (or an image) into a list of numbers that captures i
 
 ## The hook: the 40,000 tickets nobody has read
 
-AirPure's support lead, Dana, has a problem. There are **40,000 old support tickets** in the system. Somewhere in there are the answers to questions she asks every week:
+AirPure's support lead, Nandini, has a problem. There are **40,000 old support tickets** in the system. Somewhere in there are the answers to questions she asks every week:
 
 - "What are customers *actually* complaining about this month?"
 - "Is this new ticket a duplicate of one we're already handling?"
@@ -490,7 +490,7 @@ For full retrieval evaluation, including search modes and rerankers, see [Semant
 
 ### The hook
 
-Back to Dana and her 40,000 tickets. Here's how embeddings answer every one of her questions, plus a few she hadn't thought of.
+Back to Nandini and her 40,000 tickets. Here's how embeddings answer every one of her questions, plus a few she hadn't thought of.
 
 | Use | The idea | AirPure example |
 |---|---|---|
@@ -519,7 +519,7 @@ for c in range(k):
     # Show a few ids to a person, or ask a chat model to NAME the cluster from 10 samples.
 ```
 
-> **Aha!** Clustering finds the groups; it doesn't name them. A lovely pattern: take ten tickets from each cluster and ask a chat model "give this group a short name". Now Dana's dashboard says "Rattling fan after delivery: 1,240 tickets", not "Cluster 7".
+> **Aha!** Clustering finds the groups; it doesn't name them. A lovely pattern: take ten tickets from each cluster and ask a chat model "give this group a short name". Now Nandini's dashboard says "Rattling fan after delivery: 1,240 tickets", not "Cluster 7".
 
 ### Finding duplicate tickets
 
@@ -582,7 +582,7 @@ plt.show()
 - Manual and policy chunks are embedded as **contextual chunks** with `text-embedding-3-large` at **1,024 dimensions**, normalised, with the model version stored on every vector.
 - Ingestion uses **token-aware batches**, a **separate deployment** and a **content-hash cache**, so nightly runs only embed what changed.
 - A recall@k eval runs on every embedding change, and a **versioned index** makes model upgrades a config switch.
-- Bonus: Dana's dashboard now shows **named complaint clusters** and flags **likely duplicate tickets** for an agent to confirm.
+- Bonus: Nandini's dashboard now shows **named complaint clusters** and flags **likely duplicate tickets** for an agent to confirm.
 
 Next, put those vectors to work in the best search setup for your data: [Semantic search and vector stores](#azure-semantic-search). Then explore every RAG design in [RAG patterns](#azure-rag-patterns).
 
@@ -591,7 +591,7 @@ Next, put those vectors to work in the best search setup for your data: [Semanti
 1. **Dimension duel.** Embed 200 AirPure manual chunks at 3,072, 1,024 and 256 dimensions. Measure recall@5 on 30 questions. Where does quality start to fall?
 2. **Break it on purpose.** Store half your chunks with one model and half with another, then search. Describe the symptoms, so you'll recognise them in production.
 3. **Negation test.** Search for "fan is not noisy" and look at what comes back. Then try hybrid search. What changed?
-4. **Cluster and name.** Cluster 1,000 tickets into 10 groups and get a chat model to name each group from 10 samples. Would Dana agree with the names?
+4. **Cluster and name.** Cluster 1,000 tickets into 10 groups and get a chat model to name each group from 10 samples. Would Nandini agree with the names?
 5. **Cache maths.** If 30% of nightly chunks are unchanged duplicates, how many embedding tokens does a content-hash cache save per month? Use your own numbers.
 
 ### Check yourself

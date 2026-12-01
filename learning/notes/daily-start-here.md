@@ -158,6 +158,31 @@ How the routine looks in an ordinary, busy week. The people and events are pract
 
 **Next week's focus:** staying calm when your design is challenged.
 
+## The people in these examples
+
+The same people turn up across the Daily pages, and each one always has the same role. **You** are the solution architect.
+
+| Name | Role | Where you'll meet them |
+|---|---|---|
+| **Arjun** | Senior developer who wants to become an architect | Coaching, team conflict, difficult conversations, architect case studies |
+| **Meera** | Senior developer | Architect case studies |
+| **Vikram** | Respected senior developer | Influencing and negotiation |
+| **Rahul** | Senior developer, sceptical about AI tools | Introducing change |
+| **Rohan** | Mid-level developer learning to present designs | Coaching and mentoring |
+| **Sneha** | Mid-level developer | Introducing change |
+| **Divya** | Developer who writes clever, fast code | Feedback, meetings, presence, team conflict, jargon, articulate |
+| **Ravi** | Developer who owns an API and writes ADRs | Feedback, meetings, presence, jargon, speaking clearly |
+| **Anita** | Developer who built the retry logic | Feedback, presence, start here |
+| **Pooja** | Developer who is quiet in planning | Team conflict |
+| **Kiran** | Developer who has started missing deadlines | Difficult conversations |
+| **Neha** | Junior developer | Coaching and mentoring |
+| **Aditya** | Junior developer, keen on new tools | Introducing change |
+| **Mohan** | Team lead in another department | Presence and personal habits |
+| **Kavya** | Support engineer | Articulate |
+| **Sunita** | The client's product owner | Difficult conversations |
+| **Rajesh** | Client stakeholder who reads the morning report | Difficult conversations |
+| **Suresh** | Client contact you talk to on calls and by email | Articulate, meetings and updates |
+
 ## A note on these pages
 
 The methods here come from well-known, widely used sources (listed at the end of each page). The example stories are **practice scenarios**. Where an example uses your real work (TCW, TengizChevroil, 3Pillar), it uses only facts from your CV. Add your own real details when you practise.

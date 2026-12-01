@@ -13,11 +13,11 @@ Every messaging system eventually receives a message it can never process. If yo
 
 ### 18:42, Black Friday, year 3: the warehouse consumer that would not die
 
-QuickCart's first Black Friday at full scale is going beautifully. Orders are flowing at nine times a normal Friday. Nadia has a cake in the war room. Carlos Mendes, three weeks into the job as SRE lead, is quietly pleased: every dashboard is green.
+QuickCart's first Black Friday at full scale is going beautifully. Orders are flowing at nine times a normal Friday. Naina has a cake in the war room. Chetan Mehta, three weeks into the job as SRE lead, is quietly pleased: every dashboard is green.
 
 Then one dashboard turns red: **disk usage on the NorthStar warehouse cluster**, the RabbitMQ estate QuickCart inherited when it bought NorthStar Logistics.
 
-Carlos opens the pod list. One `pick-list-worker` pod is at **100% CPU**. Its throughput is **zero**. Its log is growing at **200 MB a minute**, and every line is the same:
+Chetan opens the pod list. One `pick-list-worker` pod is at **100% CPU**. Its throughput is **zero**. Its log is growing at **200 MB a minute**, and every line is the same:
 
 ```
 fail: PickListWorker[0] Failed to process message 7f3c... System.Text.Json.JsonException:
@@ -32,28 +32,28 @@ Nineteen other pick lists sat behind it. In Rotterdam, forklifts stood still.
 
 ### 19:15: partition 17 stops moving
 
-Mei Lin, the streaming engineer, is watching the Kafka inventory pipeline. Total consumer lag looks fine. Then she splits it by partition, and her stomach drops: **partition 17's lag is climbing in a straight line**. The other 119 partitions are near zero.
+Meghna Joshi, the streaming engineer, is watching the Kafka inventory pipeline. Total consumer lag looks fine. Then she splits it by partition, and her stomach drops: **partition 17's lag is climbing in a straight line**. The other 119 partitions are near zero.
 
 The consumer log shows one exception every 200 milliseconds: a `NullReferenceException` on `evt.Warehouse.RegionCode`. An upstream deploy had started publishing `StockAdjusted` events without a `Warehouse` block for drop-shipped items. The consumer retried in a loop. It never gave up, never moved past the record, and never committed. Everything else keyed to partition 17, about one product in 120, stopped updating stock. The site happily kept selling those items.
 
-### 20:03: Jonas pays for a laptop that does not exist
+### 20:03: Harish pays for a laptop that does not exist
 
-Meanwhile, in Hamburg, a customer called Jonas buys the last discounted laptop: order **QC-58817**.
+Meanwhile, in Hamburg, a customer called Harish buys the last discounted laptop: order **QC-58817**.
 
 The checkout flow is choreographed with events:
 
 1. Checkout publishes `OrderPlaced`.
-2. Payments hears it and **captures** €1,249 from Jonas's card through PayGate. It publishes `PaymentCaptured`.
+2. Payments hears it and **captures** €1,249 from Harish's card through PayGate. It publishes `PaymentCaptured`.
 3. Inventory hears `PaymentCaptured` and tries to reserve stock. **Nothing is left.** Two other customers got the last two units in the same second, because the stock count was stale (partition 17, remember).
 4. Inventory publishes `StockReservationFailed`.
 
-And then... nothing. Nobody was subscribed to `StockReservationFailed`. Jonas's money is taken. His order page says "Processing". It will say "Processing" until he calls support on Monday.
+And then... nothing. Nobody was subscribed to `StockReservationFailed`. Harish's money is taken. His order page says "Processing". It will say "Processing" until he calls support on Monday.
 
-By midnight there are **2,914 orders like Jonas's**.
+By midnight there are **2,914 orders like Harish's**.
 
 ### The morning after
 
-At 09:00 on Saturday, Nadia gathers everyone.
+At 09:00 on Saturday, Naina gathers everyone.
 
 "Three different failures," she says, "and one root cause. We treated failure as something that wouldn't happen. A bad message, a bad record, a step that fails halfway. These aren't edge cases at our size. They're **scheduled events**."
 
@@ -216,7 +216,7 @@ For QuickCart's stock events, "park and skip" is dangerous. If `StockAdjusted(-1
 
 ### Sagas: when one business action spans many services
 
-Back to Jonas. In the old monolith, "take payment and reserve stock" was one database transaction. If stock reservation failed, the database rolled back the payment row automatically. **ACID** did the hard work.
+Back to Harish. In the old monolith, "take payment and reserve stock" was one database transaction. If stock reservation failed, the database rolled back the payment row automatically. **ACID** did the hard work.
 
 Now Payments and Inventory are separate services with separate databases, connected by messages. There's no shared transaction to roll back. (Two-phase commit across services and brokers is fragile and mostly unsupported; [Chapter 3](#messaging-outbox) explains why.)
 
@@ -242,7 +242,7 @@ Four ideas make sagas work in practice:
 
 QuickCart's original flow captured payment **first**, the hardest thing to undo, and checked stock **second**. The redesign flips it: reserve stock, **authorise** (not capture) the card, wait for the warehouse to confirm, and only then capture. A failure before the pivot costs a stock release and a voided authorisation, which the customer never even sees.
 
-**2. Semantic locks.** Without a shared transaction, other operations can see a saga's half-finished state. If Jonas presses "Cancel order" while the saga is running, what happens? The answer is a **semantic lock**: the order sits in a `Pending` state, and other operations respect it (cancel requests wait or are queued until the saga finishes).
+**2. Semantic locks.** Without a shared transaction, other operations can see a saga's half-finished state. If Harish presses "Cancel order" while the saga is running, what happens? The answer is a **semantic lock**: the order sits in a `Pending` state, and other operations respect it (cancel requests wait or are queued until the saga finishes).
 
 **3. Timeouts.** Some steps wait for something external: the warehouse confirming a pick. A saga must never wait forever. Every wait gets a deadline and a "what if it expires" path.
 
@@ -294,10 +294,10 @@ sequenceDiagram
 | **Coupling** | Loose: services only know events | Services know the orchestrator's commands |
 | **Adding a step** | Easy to bolt on a listener; easy to forget a compensation | Change one place |
 | **Seeing where order QC-58817 is stuck** | Correlate events across services | Query the orchestrator's state |
-| **Risk** | Missing listeners (the Jonas bug), cyclic event chains | The orchestrator becomes a bottleneck or a "god service" |
+| **Risk** | Missing listeners (the Harish bug), cyclic event chains | The orchestrator becomes a bottleneck or a "god service" |
 | **Best for** | 2 to 3 steps, simple flows, events many teams care about | 4+ steps, compensations, timeouts, money |
 
-> **Aha!** The Jonas bug is the classic choreography failure: a `StockReservationFailed` event published into the void. In choreography, **a compensation that nobody subscribed to is a compensation that doesn't exist**, and no compiler will tell you.
+> **Aha!** The Harish bug is the classic choreography failure: a `StockReservationFailed` event published into the void. In choreography, **a compensation that nobody subscribed to is a compensation that doesn't exist**, and no compiler will tell you.
 
 QuickCart's rule after Black Friday: **anything involving money is orchestrated**. Notifications, analytics and loyalty points stay choreographed, because they're retriable steps that many teams consume.
 
@@ -711,13 +711,13 @@ public sealed class DeadLetterReplayJob(
 
 > **Watch out!** Notice the job never replays on a timer "just in case". **Never auto-replay blindly.** The job runs on demand after someone has confirmed the cause is fixed, or on a schedule only for reasons you've proved are self-healing (like `MaxDeliveryCountExceeded` caused by a known dependency outage that has since closed).
 
-**A DLQ triage view.** QuickCart's on-call engineers got tired of reading raw messages, so Carlos's team built a small internal page fed by the drain job's dry-run mode:
+**A DLQ triage view.** QuickCart's on-call engineers got tired of reading raw messages, so Chetan's team built a small internal page fed by the drain job's dry-run mode:
 
 | Entity | Reason | Count | Oldest | Owner | Actions |
 |---|---|---|---|---|---|
-| payment-commands | RetriesExhausted | 1,204 | 42 min | Payments (Farah) | Replay group · Archive group · Sample 5 |
-| order-events/inventory | FilterEvaluationExceptionOccurred | 310 | 6 min | Platform (Carlos) | Fix filter first · Replay group |
-| invoice-requests | JsonException | 3 | 2 days | Checkout (Tom) | Archive · Open ticket |
+| payment-commands | RetriesExhausted | 1,204 | 42 min | Payments (Pallavi) | Replay group · Archive group · Sample 5 |
+| order-events/inventory | FilterEvaluationExceptionOccurred | 310 | 6 min | Platform (Chetan) | Fix filter first · Replay group |
+| invoice-requests | JsonException | 3 | 2 days | Checkout (Tarun) | Archive · Open ticket |
 
 Grouping by reason turns "12,000 scary messages" into "three problems, each with an owner".
 
@@ -826,7 +826,7 @@ if (notBefore > DateTimeOffset.UtcNow)
 
 > **Watch out!** **Retry topics break per-key ordering** on their own. Record 10 for product P-88 goes to the retry topic; record 11 for P-88 succeeds on the main topic; then record 10 is applied **after** it. For stock counts that's corruption. The blocked-keys ledger is what makes retry topics safe for ordered data. If you can't afford the ledger, use "stop the line" for that topic instead.
 
-**Mei's emergency procedure** for a wedged partition, from the night of partition 17:
+**Meghna's emergency procedure** for a wedged partition, from the night of partition 17:
 
 1. Find the offset: the consumer logs `TopicPartitionOffset` with every failure.
 2. Capture the record: `kafka-console-consumer.sh --partition 17 --offset 4812 --max-messages 1` into a file.

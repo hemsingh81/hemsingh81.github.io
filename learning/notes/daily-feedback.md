@@ -94,7 +94,7 @@ Keep it **blame-free**: focus on the process, not people.
 
 ### Scenario 1: Feedback to a talented developer whose code is hard to read
 
-**The setting:** Priya writes clever, fast code, but others struggle to understand and maintain it. Two developers have complained to you.
+**The setting:** Divya writes clever, fast code, but others struggle to understand and maintain it. Two developers have complained to you.
 
 **A weak approach:**
 > "People are saying your code is too complicated."
@@ -102,9 +102,9 @@ Keep it **blame-free**: focus on the process, not people.
 Vague, second-hand, and it feels like an attack.
 
 **A strong approach (SBI + a question):**
-> "Priya, I want to give you some feedback on last week's pull request for the pricing module. **(Situation)** The logic was packed into one 200-line function with short variable names. **(Behaviour)** When Ravi had to fix a bug in it on Friday, it took him most of the day to understand it. **(Impact)** Your solutions are genuinely smart, and I want others to be able to build on them. How do you see it?"
+> "Divya, I want to give you some feedback on last week's pull request for the pricing module. **(Situation)** The logic was packed into one 200-line function with short variable names. **(Behaviour)** When Ravi had to fix a bug in it on Friday, it took him most of the day to understand it. **(Impact)** Your solutions are genuinely smart, and I want others to be able to build on them. How do you see it?"
 >
-> Priya: "I was rushing. I know it's dense."
+> Divya: "I was rushing. I know it's dense."
 >
 > "That's fair. Could you split it into smaller functions with clear names next time? And would you run a short session showing the team how the pricing logic works? You understand it best."
 

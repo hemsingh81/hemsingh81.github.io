@@ -13,7 +13,7 @@ In a monolith, one failed request leaves one stack trace in one log file. In mic
 
 **Saturday, 20:47. SwiftBite has 2 million users.**
 
-It's the busiest half-hour of the week. In a flat across town, **Aisha** taps "Place order" on a family dinner from **Spice Route Kitchen**: two biryanis, a paneer tikka, three mango lassis. Order **ORD-7781**.
+It's the busiest half-hour of the week. In a flat across town, **Ananya** taps "Place order" on a family dinner from **Spice Route Kitchen**: two biryanis, a paneer tikka, three mango lassis. Order **ORD-7781**.
 
 The spinner spins. And spins. Then:
 
@@ -32,17 +32,17 @@ She isn't alone. Over the next 18 minutes, roughly **4% of checkouts fail**. Sup
 
 By 21:10, **twelve services have logged errors**. Each team has screenshots. Each team is fairly sure it's someone else. Nobody can answer the only question that matters:
 
-> **"Which of these errors belong to Aisha's checkout?"**
+> **"Which of these errors belong to Ananya's checkout?"**
 
 Every service logs its own timestamp, its own request ID and its own idea of what "the request" is. The clocks differ by a few hundred milliseconds. Ordering calls the order `ORD-7781`; Payments calls it `pay_8f3c…`; Promotions only sees a customer ID. Correlating them by hand means lining up timestamps across twelve dashboards while the incident burns.
 
 At 21:31, someone notices a Promotions deploy went out at 20:44. They roll it back. Checkout recovers. **Root cause: unknown.** Was it Promotions? A coincidence? Nobody can prove it.
 
-On Monday morning, Maya brings in **Sana Malik**, SwiftBite's new SRE and platform lead. Sana listens to the story, then asks one question:
+On Monday morning, Maya brings in **Sanjana Kulkarni**, SwiftBite's new SRE and platform lead. Sanjana listens to the story, then asks one question:
 
-> **Sana:** "If I give you Aisha's order number, can you show me every hop her checkout made, in order, with timings, in under a minute?"
+> **Sanjana:** "If I give you Ananya's order number, can you show me every hop her checkout made, in order, with timings, in under a minute?"
 > **Dev:** "...No."
-> **Sana:** "Then that's what we're building this week."
+> **Sanjana:** "Then that's what we're building this week."
 
 > **Aha!** The problem wasn't a lack of logs. SwiftBite had *millions* of log lines. The problem was that the logs had **no shared thread** running through them. More logging doesn't fix that. A shared ID does.
 
@@ -79,7 +79,7 @@ People use these words loosely, and interviewers love to test whether you know t
 | **Trace ID** | One end-to-end request tree (W3C standard) | The first instrumented component | `4bf92f3577b34da6a3ce929d0e0e4736` | The standardised correlation ID; ties all spans together |
 | **Span ID** | One unit of work inside a trace (one hop, one DB call) | Each component, per operation | `00f067aa0ba902b7` | Builds the parent-child tree |
 | **Parent span ID** | The span that caused this one | Taken from the incoming header | — | Lets tools draw the tree |
-| **Business ID** | A domain identifier | Your domain | `ORD-7781` | How humans search ("find Aisha's order") |
+| **Business ID** | A domain identifier | Your domain | `ORD-7781` | How humans search ("find Ananya's order") |
 
 > **Aha!** In modern systems, **the W3C trace ID *is* your correlation ID**. You don't need to invent a separate `x-correlation-id` unless an old system or partner demands one. What you *do* need is to put the **business ID** (`ORD-7781`) on your spans as an attribute, so humans can search by order number and land on the trace.
 
@@ -104,9 +104,9 @@ Two companion headers:
 
 > **Watch out!** Never put personal data or secrets in `baggage`. It travels to every downstream service and often into third-party calls. "channel=android" is fine. "email=aisha@…" is a privacy incident.
 
-### Watch Aisha's checkout carry its passport
+### Watch Ananya's checkout carry its passport
 
-Here's the journey of ORD-7781 after Sana's fix. Watch the trace ID stay the same while the parent span ID changes at every hop.
+Here's the journey of ORD-7781 after Sanjana's fix. Watch the trace ID stay the same while the parent span ID changes at every hop.
 
 | Hop | Service | Incoming `traceparent` | New span created |
 |---|---|---|---|
@@ -241,7 +241,7 @@ flowchart TB
   LA --> WB
 ```
 
-Key decisions Sana made:
+Key decisions Sanjana made:
 
 1. **One workspace-based Application Insights resource per environment** (dev, test, prod), shared by all services. Each service is distinguished by its **cloud role name**. One resource means one Application Map and one query surface. (Separate resources per service make cross-service queries painful.)
 2. **OpenTelemetry everywhere**, using the **Azure Monitor OpenTelemetry Distro**. Vendor-neutral code, Azure as the backend.
@@ -374,7 +374,7 @@ ActivityContext.TryParse(parent, traceState: null, out var parentContext);
 using var activity = NotificationsTelemetry.Source.StartActivity(
     "process order-placed",
     ActivityKind.Consumer,
-    parentContext);            // continues Aisha's trace
+    parentContext);            // continues Ananya's trace
 activity?.SetTag("messaging.message_id", message.MessageId);
 activity?.SetTag("swiftbite.order_id", message.ApplicationProperties["OrderId"]);
 ```
@@ -406,7 +406,7 @@ The trace should start at the **first component you control**, not deep inside O
 </outbound>
 ```
 
-SwiftBite's mobile app now shows a short reference on error screens ("Reference: 4bf92f35") taken from the response. Support types it into a search box, which runs a KQL query on the trace ID. **Aisha's next bad experience will take seconds to investigate, not hours.**
+SwiftBite's mobile app now shows a short reference on error screens ("Reference: 4bf92f35") taken from the response. Support types it into a search box, which runs a KQL query on the trace ID. **Ananya's next bad experience will take seconds to investigate, not hours.**
 
 ### Step 6: Application Insights features you'll actually use
 
@@ -566,7 +566,7 @@ You shouldn't need Azure to see a trace. **Aspire** (formerly ".NET Aspire") giv
 
 ### Step 11: keeping the telemetry bill boring
 
-Observability can quietly become one of the biggest lines on your Azure bill. Sana's rules:
+Observability can quietly become one of the biggest lines on your Azure bill. Sanjana's rules:
 
 | Lever | What it does | Trade-off |
 |---|---|---|
@@ -580,9 +580,9 @@ Observability can quietly become one of the biggest lines on your Azure bill. Sa
 
 > **Watch out!** Don't "save money" by turning off telemetry in the one service that's quiet. The quiet service is the one you'll be debugging at 2 a.m., and its missing spans will break every trace that passes through it.
 
-### Step 12: the debugging walkthrough, solving Aisha's checkout
+### Step 12: the debugging walkthrough, solving Ananya's checkout
 
-Three weeks later, at **2 million users**, it happens again: a Saturday spike in checkout failures. This time Sana's setup is live. Here's the whole investigation, minute by minute.
+Three weeks later, at **2 million users**, it happens again: a Saturday spike in checkout failures. This time Sanjana's setup is live. Here's the whole investigation, minute by minute.
 
 **20:52: the alert.** The SLO fast-burn alert fires: checkout success rate is 96.1%. The on-call engineer (Dev) gets a push notification linking to a workbook.
 

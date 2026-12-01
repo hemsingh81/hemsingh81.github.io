@@ -15,7 +15,7 @@ This chapter covers every feature you'll use in production: queues, topics, filt
 
 ## The production crisis
 
-### "Why did Elena get four invoices?"
+### "Why did Ishita get four invoices?"
 
 It's year two. QuickCart has outgrown its first queues. The checkout events you introduced in [Chapter 1](#messaging-why) now flow through a **Service Bus Premium** namespace called `qc-orders-sb-eu`. It has four messaging units, a topic called `order-events` and a handful of subscriptions. Idempotency keys exist since the double-charge disaster in [Chapter 2](#messaging-delivery). An outbox relay publishes every event since the ghost shipments in [Chapter 3](#messaging-outbox). Everyone feels grown-up.
 
@@ -25,15 +25,15 @@ Then comes the end-of-quarter sale.
 
 **09:12.** The template service that the PDF renderer calls for fonts and logos starts to slow down. A PDF that took 3 seconds now takes 25.
 
-**09:14.** Tom Becker, Checkout lead, posts in the incident channel:
+**09:14.** Tarun Bhatia, Checkout lead, posts in the incident channel:
 
-> **Tom:** "Customer support is getting calls. People are receiving the same invoice two, three, four times."
+> **Tarun:** "Customer support is getting calls. People are receiving the same invoice two, three, four times."
 
-**09:16.** Elena, a loyal QuickCart customer, has four identical emails for order **QC-20417**, each with a PDF attached. She forwards all four to support with one word: *"Really?"*
+**09:16.** Ishita, a loyal QuickCart customer, has four identical emails for order **QC-20417**, each with a PDF attached. She forwards all four to support with one word: *"Really?"*
 
-**09:21.** Farah Siddiqui, payments lead, joins with the question that matters most:
+**09:21.** Pallavi Shah, payments lead, joins with the question that matters most:
 
-> **Farah:** "Is the *payment capture* running more than once too?"
+> **Pallavi:** "Is the *payment capture* running more than once too?"
 
 It is. The capture handler is being delivered three and four times. But since Chapter 2, every capture carries an **idempotency key** to PayGate, so PayGate quietly returns the original result for every repeat. **Nobody is charged twice.** The invoices had no such protection.
 
@@ -54,9 +54,9 @@ Two hundred messages sit in each worker's local buffer, **already locked**, with
 
 **Friday.** Before Black Friday you run a load test. KEDA scales the payment worker to **60 pods**. Throughput doesn't move, the backlog grows, and most pods sit idle. The queue has sessions turned on, and the test script uses **8 test orders**.
 
-Nadia Okafor, CTO, sums up the week:
+Naina Oberoi, CTO, sums up the week:
 
-> **Nadia:** "We picked Service Bus *because* it was the boring, managed option. Why is the boring option on fire three times in one week?"
+> **Naina:** "We picked Service Bus *because* it was the boring, managed option. Why is the boring option on fire three times in one week?"
 >
 > **You:** "Because we've been treating it like a database table. It's a lease system. Once we design for leases, it really is boring, in the best way."
 
@@ -110,7 +110,7 @@ Think of PeekLock as a **library loan**. You borrow the book (the message) and i
 2. **Renew the loan** before it's due (lock renewal).
 3. **Do nothing.** The library assumes you lost it and lends it to someone else (the lock expires and the message is redelivered).
 
-Option 3 is how Elena got four invoices. The library didn't know the first borrower was still reading. It saw an overdue book and lent it out again.
+Option 3 is how Ishita got four invoices. The library didn't know the first borrower was still reading. It saw an overdue book and lent it out again.
 
 ```mermaid
 sequenceDiagram
@@ -615,7 +615,7 @@ public sealed class OrderEventSender : IAsyncDisposable
         finally { batch.Dispose(); }
     }
 
-    // Step 8: "remind Elena the day before delivery", and cancel if the date moves.
+    // Step 8: "remind Ishita the day before delivery", and cancel if the date moves.
     public async Task<long> ScheduleReminderAsync(string orderId, DateTimeOffset deliveryDay, CancellationToken ct)
     {
         var reminder = new ServiceBusMessage(BinaryData.FromObjectAsJson(new { orderId }))

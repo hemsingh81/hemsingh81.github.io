@@ -15,39 +15,39 @@ summary: How QuickCart stopped scaling forty consumers by spreadsheet, using Dap
 
 By year 4, QuickCart runs **forty consumer services**. Checkout and payments live on Azure Service Bus. Inventory, clickstream and recommendations run on Kafka through Event Hubs. The NorthStar warehouses still run on RabbitMQ.
 
-Each team wrote its consumers its own way. Three teams copied Tom's Service Bus handler from year 2, bugs included. Two wrote their own Kafka retry loops, one of them infinite. Every service has its own logging, its own retry settings and its own idea of what a dead letter is.
+Each team wrote its consumers its own way. Three teams copied Tarun's Service Bus handler from year 2, bugs included. Two wrote their own Kafka retry loops, one of them infinite. Every service has its own logging, its own retry settings and its own idea of what a dead letter is.
 
 And scaling is a spreadsheet.
 
-Carlos Mendes, the SRE lead, keeps it pinned in the war-room channel: **"Black Friday replica plan v7.xlsx"**. Forty rows. For each service, a replica count for "normal", "evening peak" and "Black Friday". On the night, engineers raise the numbers by hand with `kubectl scale` and the Azure portal, working down the list.
+Chetan Mehta, the SRE lead, keeps it pinned in the war-room channel: **"Black Friday replica plan v7.xlsx"**. Forty rows. For each service, a replica count for "normal", "evening peak" and "Black Friday". On the night, engineers raise the numbers by hand with `kubectl scale` and the Azure portal, working down the list.
 
 On the Black Friday of year 3 it went like this:
 
 - **17:58**: traffic starts climbing two hours earlier than last year, because of a TV advert nobody told engineering about.
 - **18:20**: Service Bus `payment-commands` has 180,000 messages waiting. Consumer lag on Kafka `clickstream` is at 40 minutes.
-- **18:24**: Carlos's team is scaling services by hand, row by row. By the time they reach row 31, rows 1 to 10 need scaling again.
+- **18:24**: Chetan's team is scaling services by hand, row by row. By the time they reach row 31, rows 1 to 10 need scaling again.
 - **19:05**: the backlog finally drains. Order confirmation emails arrived **47 minutes late**. Support got 6,000 "did my order go through?" tickets.
-- **The following Tuesday**: Farah, the payments lead, notices the bill. Eleven services were never scaled back down. They ran at Black Friday size for four days, processing nothing.
+- **The following Tuesday**: Pallavi, the payments lead, notices the bill. Eleven services were never scaled back down. They ran at Black Friday size for four days, processing nothing.
 
-"We're scaling a cloud platform," Carlos says at the retro, "the way people ran mainframes in 1985. And every team is reinventing retries, dead letters and outboxes, badly, three times over."
+"We're scaling a cloud platform," Chetan says at the retro, "the way people ran mainframes in 1985. And every team is reinventing retries, dead letters and outboxes, badly, three times over."
 
 ### The platform team's answer
 
-Carlos proposes two things.
+Chetan proposes two things.
 
 **One:** consumers should scale themselves, based on how much work is actually waiting. That's **KEDA**.
 
 **Two:** teams shouldn't each hand-build the messaging plumbing. A platform should give them one way to publish, one way to subscribe, and dead letters, retries, circuit breakers and tracing for free. That's **Dapr**.
 
-Nadia approves a pilot. Three months later, half the fleet runs on it. And then, in quick succession, three things go wrong.
+Naina approves a pilot. Three months later, half the fleet runs on it. And then, in quick succession, three things go wrong.
 
 ### The CloudEvents surprise
 
 The Notifications team migrates its publisher to Dapr. It's a two-line change, and it works beautifully: their own Dapr-based subscriber is fine.
 
-But Mei Lin's analytics pipeline, a **native** Kafka consumer, also reads that topic. At 02:14, its DLQ-depth alert fires. Then again. Within ten minutes, 30,000 records are in the DLQ, all with reason `JsonException: missing required property 'orderId'`.
+But Meghna Joshi's analytics pipeline, a **native** Kafka consumer, also reads that topic. At 02:14, its DLQ-depth alert fires. Then again. Within ten minutes, 30,000 records are in the DLQ, all with reason `JsonException: missing required property 'orderId'`.
 
-Mei pulls a record and stares at it. The payload isn't the `OrderConfirmed` event she expects. It's wrapped in something else:
+Meghna pulls a record and stares at it. The payload isn't the `OrderConfirmed` event she expects. It's wrapped in something else:
 
 ```json
 {
@@ -65,7 +65,7 @@ Mei pulls a record and stares at it. The payload isn't the `OrderConfirmed` even
 
 Dapr had wrapped every message in a **CloudEvents envelope**. Nobody had told the analytics team, because nobody on the Notifications team knew.
 
-And there was a second, quieter bug. One team had used the envelope's `id` as their **idempotency key**. Dapr generates a fresh `id` every time a message is published, so when the outbox relay republished a batch after a restart, every duplicate looked brand new. Elena received her "your order has shipped" email for QC-20417 **three times**.
+And there was a second, quieter bug. One team had used the envelope's `id` as their **idempotency key**. Dapr generates a fresh `id` every time a message is published, so when the outbox relay republished a batch after a restart, every duplicate looked brand new. Ishita received her "your order has shipped" email for QC-20417 **three times**.
 
 ### The 1,000-pod database meltdown
 
@@ -75,9 +75,9 @@ Each replica had a database connection pool with a maximum of 100. Each replica 
 
 KEDA had scaled the consumers. Nothing had scaled the database.
 
-"So the autoscaler," Nadia says slowly, "autoscaled us into an outage."
+"So the autoscaler," Naina says slowly, "autoscaled us into an outage."
 
-"It did exactly what we told it," Carlos says. "We told it the wrong thing."
+"It did exactly what we told it," Chetan says. "We told it the wrong thing."
 
 ## The core concept in plain English
 
@@ -189,7 +189,7 @@ There's a rule from earlier in this course: *"Don't build a lowest-common-denomi
 
 ### The CloudEvents envelope
 
-By default Dapr wraps your payload in a **CloudEvents** envelope, a CNCF standard for describing events. Mei's analytics outage taught QuickCart four consequences:
+By default Dapr wraps your payload in a **CloudEvents** envelope, a CNCF standard for describing events. Meghna's analytics outage taught QuickCart four consequences:
 
 1. **A non-Dapr consumer on the same topic breaks.** It expects your payload and receives an envelope. This is the number one problem in mixed estates.
 2. **The envelope `id` is useless as an idempotency key.** It's generated fresh on every publish. Keep your **own deterministic ID inside the payload**.
@@ -318,7 +318,7 @@ Dapr isn't the only way to stop forty teams reinventing retries. For a .NET-heav
 | **Ops cost** | A sidecar per pod plus a control plane | None | None | None | None |
 | **Best when** | Polyglot estate, real multi-broker or multi-cloud need | .NET shop wanting patterns without a sidecar | .NET shop wanting vendor support | .NET shop wanting a lean OSS option | One broker, strong platform team |
 
-QuickCart's honest assessment: **most** services are .NET, but the recommendations team writes Python and the warehouse scanners' gateway is Go. The polyglot edge, plus "Kafka DLQs for free", tipped it to Dapr for **event-style** topics, with the native SDK kept for the payments sagas and Mei's replayable analytics.
+QuickCart's honest assessment: **most** services are .NET, but the recommendations team writes Python and the warehouse scanners' gateway is Go. The polyglot edge, plus "Kafka DLQs for free", tipped it to Dapr for **event-style** topics, with the native SDK kept for the payments sagas and Meghna's replayable analytics.
 
 ### When to use Dapr, and when not to
 
@@ -1022,7 +1022,7 @@ A typo in a secret name meant the `pubsub` component failed to load in one envir
 
 ### The cron rule nobody removed
 
-Carlos's pre-warm rule for Black Friday held payments at 40 replicas from 17:00 to 02:00. It was meant to be removed on the Monday. It wasn't, and it ran **every night for seven weeks**, quietly costing more than the original spreadsheet ever did. **The lesson:** temporary scale rules get an expiry date and an owner, like feature flags. Now they're created by a pipeline that removes them automatically.
+Chetan's pre-warm rule for Black Friday held payments at 40 replicas from 17:00 to 02:00. It was meant to be removed on the Monday. It wasn't, and it ran **every night for seven weeks**, quietly costing more than the original spreadsheet ever did. **The lesson:** temporary scale rules get an expiry date and an owner, like feature flags. Now they're created by a pipeline that removes them automatically.
 
 ### The upgrade that touched everything
 

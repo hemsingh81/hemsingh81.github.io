@@ -24,11 +24,11 @@ This chapter is about using the superpower and closing the traps.
 
 Nine days after QuickCart closed the deal to buy **NorthStar Logistics**, the first real integration went live. QuickCart's Shipping service now sends `AllocateShipment` commands into NorthStar's warehouse system. NorthStar turns each one into a pick list for the warehouse floor.
 
-NorthStar's messaging estate was one RabbitMQ cluster: three nodes on virtual machines, version 3.x, **classic mirrored queues**, and one person who understood it. That person was **Jonas Varga**, NorthStar's last remaining platform engineer.
+NorthStar's messaging estate was one RabbitMQ cluster: three nodes on virtual machines, version 3.x, **classic mirrored queues**, and one person who understood it. That person was **Jayant Verma**, NorthStar's last remaining platform engineer.
 
 Overnight, a firmware update froze the handheld scanners, so the pick-list consumer stopped acknowledging messages. By morning the `pick.list.work` queue held **48,000 messages**. The fix looked obvious.
 
-"Scale the pickers," said Tom, who now led Checkout and had volunteered to help with the integration. "We've got capacity. Twenty pods."
+"Scale the pickers," said Tarun, who now led Checkout and had volunteered to help with the integration. "We've got capacity. Twenty pods."
 
 At 09:40 the Kubernetes deployment showed **twenty healthy pods**. The queue drained at exactly the same speed as before. One pod sat at 100% CPU. **Nineteen were idle.**
 
@@ -40,7 +40,7 @@ rabbitmqctl list_consumers queue_name channel_pid prefetch_count
 
 One consumer showed a prefetch count of `0`, which in RabbitMQ means *unlimited*. That consumer had connected first, and it was holding **48,000 unacknowledged messages** in its own memory. The other nineteen had nothing to do, because there was nothing left in the queue to give them. Every message had already been handed to the first worker.
 
-"It took the whole queue," you told Tom. "Prefetch is how many letters a postman can carry before coming back to the sorting room. Ours were set to *unlimited*. The first postman took every letter in the building."
+"It took the whole queue," you told Tarun. "Prefetch is how many letters a postman can carry before coming back to the sorting room. Ours were set to *unlimited*. The first postman took every letter in the building."
 
 The fix was one line, `BasicQos(prefetchCount: 20)`, and a rolling restart. By 11:05 the backlog was gone.
 
@@ -57,13 +57,13 @@ The broker's own health check said **healthy**. Consumers were still consuming. 
 
 At QuickCart, 2,300 orders sat on "Processing" because Shipping could not hand them to the warehouse. For the next **37 minutes**, nothing shipped.
 
-Jonas found it first. A cost-saving script had scaled NorthStar's **forklift telemetry consumer** to zero replicas three days earlier. Nobody noticed. The `forklift.telemetry` queue quietly grew to **12 million messages**, all sitting in broker memory. At 13:52 memory crossed RabbitMQ's **high watermark**, and RabbitMQ did exactly what it's designed to do: it **blocked every publisher in the cluster**, on every queue, to protect itself.
+Jayant found it first. A cost-saving script had scaled NorthStar's **forklift telemetry consumer** to zero replicas three days earlier. Nobody noticed. The `forklift.telemetry` queue quietly grew to **12 million messages**, all sitting in broker memory. At 13:52 memory crossed RabbitMQ's **high watermark**, and RabbitMQ did exactly what it's designed to do: it **blocked every publisher in the cluster**, on every queue, to protect itself.
 
 > **Production war story:** *A forklift telemetry backlog stopped QuickCart from shipping orders.* Read that sentence twice. A low-value workload nobody watched became an outage for the most valuable workload in the company, because they shared a memory budget and the queue had no size limit.
 
 ### The audit that followed
 
-Nadia asked for a full review of NorthStar's estate before anything else touched it. You and Jonas found more:
+Naina asked for a full review of NorthStar's estate before anything else touched it. You and Jayant found more:
 
 | Finding | Risk |
 |---|---|
@@ -75,7 +75,7 @@ Nadia asked for a full review of NorthStar's estate before anything else touched
 | The monitoring script polled the management HTTP API for every queue, every 60 seconds | The broker spent more CPU answering monitoring than moving messages |
 | One shared channel used across a thread pool in the returns service | "Unknown delivery tag" errors dismissed as noise for weeks |
 
-"So is RabbitMQ the problem?" Nadia asked. "Should we rip it out?"
+"So is RabbitMQ the problem?" Naina asked. "Should we rip it out?"
 
 "No," you said. "RabbitMQ is the best router and the best task queue we own. The problem is that it was run on its defaults, and RabbitMQ's defaults are tuned for a laptop demo, not a warehouse at peak. Let me show you how it really works."
 

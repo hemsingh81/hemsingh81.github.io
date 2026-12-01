@@ -104,7 +104,7 @@ Good escalation is **early, factual and comes with what you've already tried**.
 
 ### Scenario 1: The client wants "just one more feature" two days before release
 
-**The setting:** Thursday afternoon. Release is Monday. The client's product owner, Sarah, calls: "Leadership saw the demo and wants an export-to-Excel button. It's small, right? Can you add it before Monday?"
+**The setting:** Thursday afternoon. Release is Monday. The client's product owner, Sunita, calls: "Leadership saw the demo and wants an export-to-Excel button. It's small, right? Can you add it before Monday?"
 
 **A weak response (saying yes to avoid conflict):**
 > "Sure, we'll try."
@@ -114,12 +114,12 @@ The team works the weekend, testing is rushed, and a bug reaches production.
 **Another weak response (a flat no):**
 > "No, scope is frozen."
 
-Sarah has to go back to leadership empty-handed and feels unsupported.
+Sunita has to go back to leadership empty-handed and feels unsupported.
 
 **A strong response:**
 > "I understand why leadership wants it. Export is genuinely useful. Here's my concern: adding anything now means less testing time for the whole release, and that's the bigger risk for you. Two options. One: we release Monday as planned and add export in a small update next Thursday. Two: we add it now and move the release to Wednesday. I'd recommend option one, so you get the release on time and the export within a week. Which would work better for leadership?"
 >
-> Sarah: "Option one works. Can you send me that in an email so I can forward it?"
+> Sunita: "Option one works. Can you send me that in an email so I can forward it?"
 >
 > "I'll send it in the next 30 minutes."
 
@@ -134,7 +134,7 @@ Sarah has to go back to leadership empty-handed and feels unsupported.
 **The right move:** tell them first, quickly and honestly. **Bad news gets worse with time**, especially if the client finds out on their own.
 
 **Call script:**
-> "Good morning, Mike. I want to tell you about an issue before you hear about it elsewhere. Between 6 and 8 am, the regional totals on the morning report were wrong because of a bug in last night's release. We rolled back at 8, and the numbers are correct now. Anyone who looked at that report before 8 may have seen wrong figures. I'm sorry. Here's what we're doing: we've added a test that would have caught this, and from now on we'll release on Tuesday evenings so we're not rushing before the Monday report. I'll send a short written summary by noon."
+> "Good morning, Rajesh. I want to tell you about an issue before you hear about it elsewhere. Between 6 and 8 am, the regional totals on the morning report were wrong because of a bug in last night's release. We rolled back at 8, and the numbers are correct now. Anyone who looked at that report before 8 may have seen wrong figures. I'm sorry. Here's what we're doing: we've added a test that would have caught this, and from now on we'll release on Tuesday evenings so we're not rushing before the Monday report. I'll send a short written summary by noon."
 
 **Follow-up email:** what happened, impact, fix, what's changed to stop it happening again. No excuses, no blame on individuals.
 

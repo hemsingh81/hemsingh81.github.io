@@ -204,7 +204,7 @@ Partition the table by date and drop old partitions instead of deleting rows. Ke
 
 **Full answer:**
 
-It's 02:40 on a Saturday. Carlos's pager says `inventory-reserver lag > 15 min time-to-drain`. The first thing a principal does is **not** restart anything. Restarts destroy evidence, and in Kafka they often make a rebalance problem worse.
+It's 02:40 on a Saturday. Chetan's pager says `inventory-reserver lag > 15 min time-to-drain`. The first thing a principal does is **not** restart anything. Restarts destroy evidence, and in Kafka they often make a rebalance problem worse.
 
 **Step 1: stuck or slow?** They look identical on a lag graph and have opposite fixes.
 
@@ -885,7 +885,7 @@ flowchart TB
 | Per-order workflow, retries, DLQ, scheduled reminders | **Service Bus Premium** | Kafka: you'd hand-build DLQ, backoff and scheduling |
 | Critical-path latency | Event Hubs for the hot path; Service Bus carries commands where ~100–200 ms is acceptable | Measure p99 in load tests rather than trusting typical numbers |
 
-**5 · Data flow for QC-20417.** Elena clicks Buy → the EU Order API writes the order and an outbox row in one transaction and returns "order received" → the relay publishes `OrderPlaced` keyed by `QC-20417` → the bridge emits `CapturePayment` with `SessionId = QC-20417` and `MessageId = QC-20417:capture` → the payment worker captures with PayGate using that idempotency key → `PaymentCaptured` returns to the stream → inventory, shipping and notifications react → Capture lands everything in the lake.
+**5 · Data flow for QC-20417.** Ishita clicks Buy → the EU Order API writes the order and an outbox row in one transaction and returns "order received" → the relay publishes `OrderPlaced` keyed by `QC-20417` → the bridge emits `CapturePayment` with `SessionId = QC-20417` and `MessageId = QC-20417:capture` → the payment worker captures with PayGate using that idempotency key → `PaymentCaptured` returns to the stream → inventory, shipping and notifications react → Capture lands everything in the lake.
 
 **6 · Failure modes.**
 

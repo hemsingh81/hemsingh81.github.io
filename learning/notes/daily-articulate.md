@@ -58,7 +58,7 @@ People remember stories far better than lists of facts. A simple structure:
 4. **The new world:** what life looks like after.
 
 **Example (presenting an AI assistant):**
-> "Meet Anita, a support engineer. Every morning she gets the same five questions she answered last month. The answers are buried in old emails, so each one takes her 30 minutes to dig up. [*struggle*] We built an assistant that searches all of those emails and runbooks for her and answers with links to the sources. [*turning point*] Now Anita answers in two minutes and spends her time on the problems that need her experience. [*new world*]"
+> "Meet Kavya, a support engineer. Every morning she gets the same five questions she answered last month. The answers are buried in old emails, so each one takes her 30 minutes to dig up. [*struggle*] We built an assistant that searches all of those emails and runbooks for her and answers with links to the sources. [*turning point*] Now Kavya answers in two minutes and spends her time on the problems that need her experience. [*new world*]"
 
 ### Voice and body
 
@@ -108,7 +108,7 @@ People remember stories far better than lists of facts. A simple structure:
 
 **What helps:**
 - **Start with an interaction:** "Quick poll in the chat: on a scale of 1 to 5, how painful is month-end for your team?"
-- **Name people** (kindly) to bring them in: "Priya, you've lived this. Does that match what you see?"
+- **Name people** (kindly) to bring them in: "Divya, you've lived this. Does that match what you see?"
 - **Change something every 3 to 5 minutes:** a slide, a question, a short demo.
 - **Summarise every section:** "So, the key point so far: …"
 - **Finish five minutes early** and ask for questions. People love getting time back.
@@ -238,7 +238,7 @@ A good conversation is like a tennis rally: **ask, listen, follow up, share a li
 > "Hi. Okay, so, shall we start? First item…"
 
 **After (warm and short):**
-> "Morning, John! How's Boston today? I saw on the news you've had snow." *(He replies.)* "Stay warm! I'm conscious of your time, so shall we get into it? Three things on the agenda today…"
+> "Morning, Suresh! How's Boston today? I saw on the news you've had snow." *(He replies.)* "Stay warm! I'm conscious of your time, so shall we get into it? Three things on the agenda today…"
 
 **Why it works:** 30 seconds of human warmth, then **you lead the move to business**, which shows respect for his time.
 
@@ -281,7 +281,7 @@ These phrases signal **calm, senior, structured thinking**. Use one or two per m
 
 | Phrase | When to use |
 |---|---|
-| "**Building on what Priya said…**" | Adding to a colleague's idea (and giving credit) |
+| "**Building on what Divya said…**" | Adding to a colleague's idea (and giving credit) |
 | "**That's a fair challenge.**" | Accepting criticism gracefully |
 | "**Help me understand…**" | Questioning without sounding hostile |
 | "**What am I missing?**" | Inviting others to improve your idea |

@@ -139,7 +139,7 @@ This wins the moment, but Arjun feels dismissed, and the team learns that challe
 4. **Find the shared goal:**
    > "We both want this to stay fast at peak. Let's check it with numbers rather than opinions."
 5. **Agree the next step:**
-   > "Arjun, could you and Priya run a quick load test on that path by Thursday? If it's a problem, caching the code list is an easy fix, and I'd value your design for it."
+   > "Arjun, could you and Divya run a quick load test on that path by Thursday? If it's a problem, caching the code list is an easy fix, and I'd value your design for it."
 
 **What happened next (a typical outcome):** the test shows load is fine today but would become a problem at three times the volume. Arjun designs the caching. He becomes one of the design's strongest supporters, because he helped shape it.
 
@@ -172,12 +172,12 @@ This wins the moment, but Arjun feels dismissed, and the team learns that challe
 
 ### Scenario C: A quiet team member who disagrees but won't say so
 
-**The setting:** In planning, Meena always says "okay" but later her work quietly goes a different way. You suspect she disagrees but avoids conflict.
+**The setting:** In planning, Pooja always says "okay" but later her work quietly goes a different way. You suspect she disagrees but avoids conflict.
 
 **What to do:** create a safe space, privately.
-> "Meena, I noticed you built the export differently from what we discussed. I'm not upset. I'm curious. I think you might have had a better reason. Can you walk me through it?"
+> "Pooja, I noticed you built the export differently from what we discussed. I'm not upset. I'm curious. I think you might have had a better reason. Can you walk me through it?"
 >
-> Meena: "Honestly, the agreed approach would have broken for large files. I didn't want to argue in the meeting."
+> Pooja: "Honestly, the agreed approach would have broken for large files. I didn't want to argue in the meeting."
 >
 > "That's a really good catch. Next time, could you message me before the meeting, or just say 'I see a risk'? I'd much rather hear it early. You clearly see things others miss."
 

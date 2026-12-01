@@ -11,7 +11,7 @@ This is where messaging interviews get real. These 22 questions are the ones ask
 
 ## How to use this bank
 
-When Carlos Mendes joined QuickCart as SRE lead, he added one question to every interview loop: *"Tell me about a messaging incident you were part of. What was the setting that caused it?"* The candidates who answered with a setting name, a number and a fix got hired. The ones who answered "we had some issues with Kafka" didn't.
+When Chetan Mehta joined QuickCart as SRE lead, he added one question to every interview loop: *"Tell me about a messaging incident you were part of. What was the setting that caused it?"* The candidates who answered with a setting name, a number and a fix got hired. The ones who answered "we had some issues with Kafka" didn't.
 
 That's the difference between part 1 and part 2. The same five-step framework from part 1 still applies (define, mechanism, trade-offs, failure modes, Azure specifics), but production answers sound different:
 
@@ -403,7 +403,7 @@ Three more tools:
 
 **Full answer:**
 
-QuickCart publishes `inventory.levels.v1`, keyed by SKU and compacted. When Mei built the new Recommendations service, it read the topic from the beginning and ended up with every SKU's current stock without querying the Inventory database once.
+QuickCart publishes `inventory.levels.v1`, keyed by SKU and compacted. When Meghna built the new Recommendations service, it read the topic from the beginning and ended up with every SKU's current stock without querying the Inventory database once.
 
 | Policy | Keeps | Good for |
 |---|---|---|

@@ -591,9 +591,9 @@ No. "Monolith" describes the deployment unit. A **modular monolith** with strict
 
 The fixes work. The earnings report is instant, checkout never blocks on it again, and the next three Fridays are quiet. SwiftBite grows faster than anyone planned.
 
-**Year 1.** Half a million users. Forty engineers in six teams. Lena Park has just joined as Head of Engineering, and on her first Monday she asks for a tour of the codebase. Dev shows her the `Orders` table.
+**Year 1.** Half a million users. Forty engineers in six teams. Lakshmi Iyer has just joined as Head of Engineering, and on her first Monday she asks for a tour of the codebase. Dev shows her the `Orders` table.
 
-"Who owns this table?" Lena asks.
+"Who owns this table?" Lakshmi asks.
 
 Dev counts on his fingers. Then on his other hand. "Ordering. Delivery. Promotions. Payments. Partner reports. The rider app API. And, er, the marketing export."
 
@@ -601,7 +601,7 @@ Dev counts on his fingers. Then on his other hand. "Ordering. Delivery. Promotio
 
 "Fifty minutes. On a good day."
 
-Lena nods slowly. "And last Tuesday's outage?"
+Lakshmi nods slowly. "And last Tuesday's outage?"
 
 "A bug in a new Promotions banner," Dev says quietly. "It took down checkout for an hour."
 

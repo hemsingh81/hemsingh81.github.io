@@ -390,7 +390,7 @@ SwiftBite's checkout saga ([Chapter 5](#services-resilience)):
 4. **Delivery:** assign a rider.
 5. **Payments:** capture the payment; **Ordering:** mark `Confirmed`.
 
-If the restaurant rejects (step 3), compensate: void the payment authorisation, mark the order `Cancelled`, notify Aisha.
+If the restaurant rejects (step 3), compensate: void the payment authorisation, mark the order `Cancelled`, notify Ananya.
 
 ```mermaid
 flowchart TB
@@ -544,7 +544,7 @@ Within one relay reading in ID order, roughly yes. But with retries and parallel
 
 **Full answer:**
 
-This is [Chapter 5](#services-resilience)'s fix for Aisha's double charge.
+This is [Chapter 5](#services-resilience)'s fix for Ananya's double charge.
 
 ```sql
 CREATE TABLE IdempotencyRecords (
@@ -1154,9 +1154,9 @@ app.MapPost("/orders", PlaceOrder).RequireAuthorization("orders.write");
 
 | Call type | Token | Example |
 |---|---|---|
-| **User to API** | User's access token, audience = the API | Aisha's app calls the Orders API |
+| **User to API** | User's access token, audience = the API | Ananya's app calls the Orders API |
 | **Service to service, no user context** | App-only token from the caller's managed identity, checked by app role | Delivery's worker calls Catalog for pickup addresses |
-| **Service to service, on behalf of a user** | On-behalf-of (OBO) token for the downstream audience | Ordering calls Payments, still acting as Aisha |
+| **Service to service, on behalf of a user** | On-behalf-of (OBO) token for the downstream audience | Ordering calls Payments, still acting as Ananya |
 | **Customer sign-in** | Tokens from Microsoft Entra External ID | SwiftBite customer accounts |
 
 **Validation essentials:**
@@ -1227,7 +1227,7 @@ Writes committed in the primary but not yet replicated: the RPO window. Recovery
 
 **Follow-up:** *"What exactly does session consistency guarantee?"*
 
-Within a session (the client passes a session token): you read your own writes, reads never go backwards in time, and writes are applied in order. Other sessions get eventual consistency. It's the sweet spot for user-facing data: Aisha always sees her own new address, while other readers may see it a moment later.
+Within a session (the client passes a session token): you read your own writes, reads never go backwards in time, and writes are applied in order. Other sessions get eventual consistency. It's the sweet spot for user-facing data: Ananya always sees her own new address, while other readers may see it a moment later.
 
 **What great candidates add:**
 - Define **RPO and RTO per data type** with the business, then pick the technology.

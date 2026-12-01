@@ -472,7 +472,7 @@ flowchart TB
 | Read text, return fields | 1 · Prompt + structured output | Fill the form from Priya's ticket | Azure OpenAI | 1, 2 |
 | Exact data or calculations | 2 · Tools | "Is the order inside the 30-day return window?" | Azure OpenAI function calling, your APIs | 4 |
 | Answer from manuals and policies | 3 · RAG | "What does the warranty cover?" | Azure AI Search / Foundry IQ | 3 |
-| Classify, act, wait for approval | 4 · Workflow or agent | Triage, draft a reply, propose a replacement, Sam approves | Agent Framework, Foundry Agent Service, Copilot Studio | 4 |
+| Classify, act, wait for approval | 4 · Workflow or agent | Triage, draft a reply, propose a replacement, Sameer approves | Agent Framework, Foundry Agent Service, Copilot Studio | 4 |
 | Very high volume on a narrow task | 5 · Fine-tuning | Spam or not spam on 50,000 tickets a day, with a small model | Foundry fine-tuning, Azure Machine Learning | 5, 6 |
 
 ### Fine-tuning: the most misunderstood rung

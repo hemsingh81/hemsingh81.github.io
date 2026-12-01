@@ -17,22 +17,22 @@ Most systems at scale have **two shapes of traffic** (a firehose and a stream of
 
 ### Monday, 07:30 — the slide nobody wanted
 
-Nine weeks before Black Friday in year 3, QuickCart's quarterly board review reached slide 14. **Hannah Weiss**, the CFO, had titled it "Messaging: why three?"
+Nine weeks before Black Friday in year 3, QuickCart's quarterly board review reached slide 14. **Hema Wadhwa**, the CFO, had titled it "Messaging: why three?"
 
 | Line item | Monthly | Owner |
 |---|---|---|
 | Azure Service Bus Premium, two regions | rising | Checkout and Payments |
-| Azure Event Hubs, Mei's clickstream and order-event stream | rising | Data |
-| RabbitMQ on AKS, inherited with NorthStar | rising | Jonas (alone) |
+| Azure Event Hubs, Meghna's clickstream and order-event stream | rising | Data |
+| RabbitMQ on AKS, inherited with NorthStar | rising | Jayant (alone) |
 | On-call rotations that page for messaging | **three** | three teams |
 
-"Three brokers," Hannah said. "Three bills, three sets of skills, three pagers. We are a retailer, not a messaging company."
+"Three brokers," Hema said. "Three bills, three sets of skills, three pagers. We are a retailer, not a messaging company."
 
-**Victor Lang**, the newest board member, had an answer ready. "Netflix runs on Kafka. LinkedIn invented it. Why don't we pick Kafka for everything and switch the other two off?"
+**Vinod Lal**, the newest board member, had an answer ready. "Netflix runs on Kafka. LinkedIn invented it. Why don't we pick Kafka for everything and switch the other two off?"
 
-"Or just Azure," Hannah said. "We're on Azure. Use the Azure one."
+"Or just Azure," Hema said. "We're on Azure. Use the Azure one."
 
-Everyone turned to Nadia. She turned to you.
+Everyone turned to Naina. She turned to you.
 
 "You have three weeks," she said. "Black Friday this year is **100,000 events a second for four hours**, about twelve times a normal Tuesday. I want one recommendation. I want to know what it costs, including people. And I want to know **what we give up**, written down, because every option gives something up."
 
@@ -42,12 +42,12 @@ You didn't start from zero. Every chapter so far had left a scar:
 
 | What happened | What it says about choosing |
 |---|---|
-| Mei's team needed to **replay seven days** of order events to rebuild recommendations; Service Bus had deleted them on completion ([Chapter 5](#messaging-kafka)) | Anything that might be **re-read** can't live only in a queue |
+| Meghna's team needed to **replay seven days** of order events to rebuild recommendations; Service Bus had deleted them on completion ([Chapter 5](#messaging-kafka)) | Anything that might be **re-read** can't live only in a queue |
 | A lock-expiry storm processed invoices three or four times on Service Bus ([Chapter 4](#messaging-service-bus)) | Every broker has a signature failure, and the team must know it |
 | NorthStar's RabbitMQ blocked every publisher because a telemetry queue grew to 12 million ([Chapter 6](#messaging-rabbitmq)) | A **queue is not an archive**, and shared infrastructure spreads one team's mistake to everyone |
 | An early prototype ran PDF rendering through Kafka and hit rebalance loops | A **log is a poor job queue** |
 
-"So Victor's right that three is too many," Tom said, "and wrong that one is the answer?"
+"So Vinod's right that three is too many," Tarun said, "and wrong that one is the answer?"
 
 "Maybe," you said. "Let's not guess. Let's do it properly."
 
@@ -250,7 +250,7 @@ Find the row that matches what you're building, and **read the "why" column**. I
 
 ### One problem, three ways
 
-**The requirement.** Elena places order `QC-20417`. Five things must happen: capture payment, reserve stock, allocate a shipment, notify her, and record the event for analytics. Payment steps for one order must run in sequence. Failed payments retry three times with backoff, then go to a human. Analytics must survive a bug and be reprocessable.
+**The requirement.** Ishita places order `QC-20417`. Five things must happen: capture payment, reserve stock, allocate a shipment, notify her, and record the event for analytics. Payment steps for one order must run in sequence. Failed payments retry three times with backoff, then go to a human. Analytics must survive a bug and be reprocessable.
 
 **With Kafka (or Event Hubs).** The Order API writes to an **outbox**; CDC publishes `OrderPlaced` to `orders.v1`, keyed by `orderId`. Five consumer groups read the same log independently. Ordering per order is free, a sixth reader costs nothing, and reprocessing analytics is an offset reset.
 
@@ -303,7 +303,7 @@ You spent the first week on requirements, because **prioritisation is the whole 
 | 9 | Disaster recovery | P1 | **RTO 15 min, RPO 60 s** for order data |
 | 10 | Inventory consistency | P1 | Oversell < 0.1% of units, always reconcilable |
 | 11 | Non-critical latency | P2 | Shipping and notifications within 5 minutes |
-| 12 | Cost | P2 | Within the budget Hannah sets, people included |
+| 12 | Cost | P2 | Within the budget Hema sets, people included |
 
 **Three requirements do most of the deciding:**
 - **#1 and #2 together** rule out any fire-and-forget design. They force the **transactional outbox** ([Chapter 3](#messaging-outbox)) plus **idempotent consumers** ([Chapter 2](#messaging-delivery)). No broker setting achieves them alone, and that's the most important realisation in the whole review.
@@ -451,7 +451,7 @@ flowchart TB
 ```
 
 **For QuickCart specifically:**
-- **The log is Event Hubs**, using its Kafka endpoint where teams want Kafka clients. Mei's team already runs it, it scores 5 on operations, and Capture gives the 7-year tail without a Connect cluster. If QuickCart ever needs full Kafka (Streams, Connect, compaction-heavy CDC), Confluent Cloud on Azure is the managed step up, not a self-hosted cluster.
+- **The log is Event Hubs**, using its Kafka endpoint where teams want Kafka clients. Meghna's team already runs it, it scores 5 on operations, and Capture gives the 7-year tail without a Connect cluster. If QuickCart ever needs full Kafka (Streams, Connect, compaction-heavy CDC), Confluent Cloud on Azure is the managed step up, not a self-hosted cluster.
 - **The queue is Service Bus Premium** for every command with an owner, retries or a deadline.
 - **RabbitMQ stays only until NorthStar's command traffic is migrated** to Service Bus after Black Friday ([Chapter 10](#messaging-schemas) tells that story). Nothing new goes onto it. So the answer to the board is **from three to two, on purpose**.
 
@@ -483,7 +483,7 @@ Tested against real QuickCart messages:
 
 | Good hybrid | Bad hybrid |
 |---|---|
-| One written rule anyone can apply | "Ask Jonas, he knows which one" |
+| One written rule anyone can apply | "Ask Jayant, he knows which one" |
 | The bridge has an owner and tests | The bridge is a contractor's script |
 | Both brokers monitored to the same standard | One has dashboards, the other has hope |
 | A new message type has an obvious home | Every new message type is a meeting |
@@ -510,7 +510,7 @@ The two zero-budget SLOs are **business commitments**, not engineering targets. 
 
 ### The honest cost method
 
-Hannah's real question was money, so you gave her a **method**, not just a number:
+Hema's real question was money, so you gave her a **method**, not just a number:
 
 > **Monthly cost = infrastructure + (people × loaded annual cost ÷ 12) + data transfer + storage growth**
 
@@ -736,7 +736,7 @@ If your answers land on **both** a log and a queue for different messages, that'
 
 ### The decision record
 
-You ended the review with one page that went into the repo next to the code, and into Hannah's board pack:
+You ended the review with one page that went into the repo next to the code, and into Hema's board pack:
 
 | Question | QuickCart's answer |
 |---|---|
@@ -754,11 +754,11 @@ You ended the review with one page that went into the repo next to the code, and
 
 > **Aha!** If the **"we gave up"** row is empty, the analysis isn't finished. Every option costs something, and a decision record that claims otherwise is one nobody has finished thinking about.
 
-Hannah read it twice. "So we go from three to two, and the two are both things we don't have to run."
+Hema read it twice. "So we go from three to two, and the two are both things we don't have to run."
 
-"And we can tell you exactly what we gave up," Nadia said.
+"And we can tell you exactly what we gave up," Naina said.
 
-Victor wasn't quite done. "And if we need Kafka later?"
+Vinod wasn't quite done. "And if we need Kafka later?"
 
 "Then the log tier already speaks Kafka's protocol," you said, "and the boundary rule tells us which messages move. It's in the record, under 'revisit if'."
 
@@ -804,7 +804,7 @@ An early QuickCart prototype rendered invoice PDFs from a **Kafka** topic. Rende
 
 ### The hybrid that nobody designed
 
-Before the review, QuickCart already had "a hybrid": three brokers, no written boundary, and a bridge from RabbitMQ to Service Bus that a contractor had written as a console app on one VM. When the VM was patched and rebooted, the bridge didn't restart, and shipment confirmations stopped for four hours. Nobody owned it, nobody monitored it, and the only person who understood which messages went where was Jonas. **On an architecture diagram, a good hybrid and a bad hybrid look identical.** The difference is a written rule, an owner and tests.
+Before the review, QuickCart already had "a hybrid": three brokers, no written boundary, and a bridge from RabbitMQ to Service Bus that a contractor had written as a console app on one VM. When the VM was patched and rebooted, the bridge didn't restart, and shipment confirmations stopped for four hours. Nobody owned it, nobody monitored it, and the only person who understood which messages went where was Jayant. **On an architecture diagram, a good hybrid and a bad hybrid look identical.** The difference is a written rule, an owner and tests.
 
 ---
 

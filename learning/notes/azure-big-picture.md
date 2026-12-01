@@ -11,17 +11,17 @@ You already know how to build a backend service. This playbook shows you how to 
 
 ## The hook: a Monday morning in 2026
 
-Picture this. It's Monday, 9:02 a.m. The support inbox of a small online store has 1,400 unread tickets from the weekend. A customer called Priya has written, for the second time, that her new air purifier rattles like a box of spanners. A support agent called Sam opens her ticket, reads it, scrolls to find the order number, checks the warranty policy in a 40-page PDF, opens the order system, works out whether a replacement is allowed, and types a polite reply. **Eleven minutes.** Then the next ticket. And the next.
+Picture this. It's Monday, 9:02 a.m. The support inbox of a small online store has 1,400 unread tickets from the weekend. A customer called Priya has written, for the second time, that her new air purifier rattles like a box of spanners. A support agent called Sameer opens her ticket, reads it, scrolls to find the order number, checks the warranty policy in a 40-page PDF, opens the order system, works out whether a replacement is allowed, and types a polite reply. **Eleven minutes.** Then the next ticket. And the next.
 
-Now picture the same Monday with a small, well-built AI system sitting beside Sam:
+Now picture the same Monday with a small, well-built AI system sitting beside Sameer:
 
 - The ticket arrives. Within three seconds, a form is filled: summary, product, order number, issue type, priority, the customer's mood, and a draft reply.
 - Every value in the form is **proven**: the order number is highlighted in Priya's own words.
 - The draft reply quotes the **exact warranty clause** from the PDF, with a link to it.
-- The system has already looked up the order and found it's inside the 30-day window. It proposes: "Open a replacement request?" Sam clicks **Approve**.
+- The system has already looked up the order and found it's inside the 30-day window. It proposes: "Open a replacement request?" Sameer clicks **Approve**.
 - A photo Priya attached is checked: yes, the fan housing is cracked.
 
-Sam handles the ticket in **ninety seconds**, and spends the saved time on the customers who really need a human.
+Sameer handles the ticket in **ninety seconds**, and spends the saved time on the customers who really need a human.
 
 > **Aha!** Nothing in that story is science fiction, and none of it needs a PhD in machine learning. It's a normal backend service, plus a handful of Azure services, plus **disciplined engineering**. That discipline is what this playbook is really about.
 
@@ -106,6 +106,16 @@ second time this happens!! I want a replacement, not a refund.
 | **v6 · Your turn** | [Final boss](#azure-capstone) | You build your own version end to end, with a cheat sheet |
 
 > **Try this yourself:** before reading on, replace "support ticket" with something from *your* job: an invoice, a contract, a site inspection report, an email. Replace "form" with what you'd want out of it. Keep that idea in your head. Every pattern in this playbook applies to it.
+
+## The people in our story
+
+Three people appear across the whole playbook, and each always plays the same part:
+
+| Name | Role |
+|---|---|
+| **Priya** | An AirPure customer. Her rattling AirPure 300 (order **A-55821**) is the ticket we use everywhere. |
+| **Sameer** | A support agent. He reviews the copilot's drafts and clicks **Approve**. |
+| **Nandini** | The support lead. She owns the backlog of old tickets and the support dashboards. |
 
 ## The map of the journey
 
@@ -249,13 +259,13 @@ One place for settings, one place for prompt rules, one place for each check. Wh
 Security filters on Azure AI Search, and the scope of every tool, are set **in your code** from the user's Entra ID identity. Never let the model decide whose data it may read. ([Ch 3](#azure-rag-search), [Ch 4](#azure-agents))
 
 **12. The model proposes, a person approves, code acts.**
-No AI-triggered action (a refund, an email, a replacement order) leaves the building without a human click. The agent drafts; Sam approves; your code executes. ([Ch 4](#azure-agents))
+No AI-triggered action (a refund, an email, a replacement order) leaves the building without a human click. The agent drafts; Sameer approves; your code executes. ([Ch 4](#azure-agents))
 
 **13. Use the least autonomy that solves the problem.**
 A fixed workflow before a free-roaming agent. One agent before a team of five. Every extra bit of freedom is something else to test. ([Ch 4](#azure-agents))
 
 **14. Capture what people did with each answer.**
-Did Sam send the draft reply as it was, edit it, or bin it? Record that at the moment it happens. It's your best quality signal and your next test set. ([Ch 6](#azure-production))
+Did Sameer send the draft reply as it was, edit it, or bin it? Record that at the moment it happens. It's your best quality signal and your next test set. ([Ch 6](#azure-production))
 
 **15. "Not found" is a correct answer.**
 A system that says "I couldn't find that in our policies" is *working*. A system that invents a policy is broken. Test with questions that have no answer, on purpose. ([Ch 3](#azure-rag-search))

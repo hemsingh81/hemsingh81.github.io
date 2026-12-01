@@ -43,7 +43,7 @@ For each term you get **what it means**, **when to use it**, and **an example se
 | **Action item / owner** | A task from the meeting, and the person responsible | "Action item: update the diagram. Owner: me, by Friday." |
 | **Heads-up** | Early warning | "Quick heads-up: I'm on leave on the 20th." |
 | **Bandwidth** | Available time or capacity | "I have bandwidth to review two PRs today." |
-| **Sync up** | A short catch-up | "Priya, can we sync up for 15 minutes after lunch?" |
+| **Sync up** | A short catch-up | "Divya, can we sync up for 15 minutes after lunch?" |
 | **Unblock** | Remove what's stopping someone | "I'll chase the client today to unblock the team." |
 | **Spike** | A short, time-limited investigation to answer a question | "Let's do a two-day spike on whether Service Bus fits." |
 

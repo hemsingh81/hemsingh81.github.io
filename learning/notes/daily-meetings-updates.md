@@ -30,7 +30,7 @@ Every meeting needs a **purpose, an agenda and an outcome**. Every update should
 
 1. **Open (1 minute):** "The goal today is to decide X. We have 30 minutes."
 2. **Keep time.** Park side topics: "Good point. Let's take that offline."
-3. **Bring in quiet people:** "Priya, you know this area. What do you think?"
+3. **Bring in quiet people:** "Divya, you know this area. What do you think?"
 4. **Summarise decisions as you go.**
 5. **Close (2 minutes):** decisions, owners, dates.
 
@@ -155,7 +155,7 @@ Problem-solving happens **after** the stand-up, with only the people involved.
 **The setting:** Every morning, two developers start debugging a problem live during the stand-up. Ten people wait.
 
 **What to say (kindly, in the moment):**
-> "This looks important. Ravi and Priya, can you take it right after the stand-up? Let's finish updates first so everyone can get back to work."
+> "This looks important. Ravi and Divya, can you take it right after the stand-up? Let's finish updates first so everyone can get back to work."
 
 **And once, to the whole team:**
 > "Let's keep stand-up to 15 minutes: done, doing, blocked. Anything that needs discussion, we'll pick up straight after, with only the people involved."
@@ -169,7 +169,7 @@ Problem-solving happens **after** the stand-up, with only the people involved.
 **Do:**
 1. **Check the facts first** (was it really your change?).
 2. **Reply briefly and calmly**, the same night if it's urgent:
-   > "Hi John, thank you for flagging this. We're looking into it now and will update you by 9 am with the cause and the fix."
+   > "Hi Suresh, thank you for flagging this. We're looking into it now and will update you by 9 am with the cause and the fix."
 3. **Next morning, a clear update:**
    > "**Cause:** an API version change on our side last night. **Fixed:** rolled back at 7:40 am; integration working. **Prevention:** we've added a contract test so API changes can't break the integration again. Sorry for the disruption."
 4. If it turns out it **wasn't** your change, say so factually and offer help: "The logs show the failure started after a certificate expired on the partner's side. Happy to join a call with them to fix it."

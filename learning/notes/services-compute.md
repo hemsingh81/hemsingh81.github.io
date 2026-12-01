@@ -13,24 +13,24 @@ By now SwiftBite has a dozen services, and they live in a messy zoo of hosting c
 
 **Month 30. 6 million users. The monthly review.**
 
-It's the first Monday of the month, and Maya has the Azure bill open on the big screen in the meeting room. Lena, Sana and you sit around the table. Nobody is smiling.
+It's the first Monday of the month, and Maya has the Azure bill open on the big screen in the meeting room. Lakshmi, Sanjana and you sit around the table. Nobody is smiling.
 
 "Walk me through this," Maya says, scrolling. "Why do we have **seven** App Service plans?"
 
-Sana sighs. "Every team created their own. Partner Portal has one. Ordering has one. Promotions has *two*, because someone needed a test plan and never deleted it. Three of them sit at 4% CPU all day."
+Sanjana sighs. "Every team created their own. Partner Portal has one. Ordering has one. Promotions has *two*, because someone needed a test plan and never deleted it. Three of them sit at 4% CPU all day."
 
 "And this line? Functions on a Premium plan, running 24/7, for **Notifications**?"
 
-"That was after the cold-start incident in month 22," Sana says. "Someone switched plans in a panic and never looked back."
+"That was after the cold-start incident in month 22," Sanjana says. "Someone switched plans in a panic and never looked back."
 
 Maya keeps scrolling. Two storage accounts with no tags. A virtual machine called `dev-test-ravi-DONOTDELETE` that has been running for nine months. And a new cost line: **an AKS cluster**, three nodes, almost nothing running on it.
 
-"Kabir set that up," Lena says carefully. Kabir is a talented engineer on the Delivery team. "He thinks we should move *everything* to Kubernetes. He says it's what real companies use."
+"Karthik set that up," Lakshmi says carefully. Karthik is a talented engineer on the Delivery team. "He thinks we should move *everything* to Kubernetes. He says it's what real companies use."
 
-The bill isn't even the worst part. The worst part is the **on-call rota**. Last Saturday, Sana got paged four times:
+The bill isn't even the worst part. The worst part is the **on-call rota**. Last Saturday, Sanjana got paged four times:
 - **01:12** Notifications Function stopped picking up messages (a host key had been rotated by hand).
 - **02:40** Partner Portal ran out of memory on its tiny plan.
-- **03:05** a node in Kabir's AKS cluster needed a security patch and the cluster sent alerts nobody understood.
+- **03:05** a node in Karthik's AKS cluster needed a security patch and the cluster sent alerts nobody understood.
 - **04:30** the Ordering container on App Service restarted because a deployment had been half-applied.
 
 Four different hosting models, four different ways of deploying, four different dashboards, four different scaling knobs.
@@ -612,7 +612,7 @@ Read it top to bottom. Notice that AKS needs **two** yeses: a real technical nee
 
 ### Total cost of ownership: the bill you don't see
 
-When Kabir says "AKS is cheaper because nodes cost less than App Service plans", he's comparing **one line** of the bill. The full picture is:
+When Karthik says "AKS is cheaper because nodes cost less than App Service plans", he's comparing **one line** of the bill. The full picture is:
 
 **Total cost of ownership = cloud bill + people time + incident cost + opportunity cost**
 
@@ -629,7 +629,7 @@ A simple way to compare:
 - Let **R** be your loaded cost per engineer-hour.
 - Then **monthly TCO ≈ C + H × R**.
 
-For SwiftBite, Sana estimated that a production-grade AKS setup would need about **two engineers' worth of ongoing time** once you count upgrades, security, on-call and tooling. Even if AKS saved a little on the compute line, H × R would swamp it.
+For SwiftBite, Sanjana estimated that a production-grade AKS setup would need about **two engineers' worth of ongoing time** once you count upgrades, security, on-call and tooling. Even if AKS saved a little on the compute line, H × R would swamp it.
 
 > **Aha!** The cheapest compute is the compute your team **doesn't have to think about**. Pay Azure to do the boring work, and spend your engineers on the things only SwiftBite can build.
 
@@ -654,7 +654,7 @@ You present one page to Maya on Friday. Here it is.
 | **Menu image processing** | Functions, Flex Consumption (Event Grid blob events) | Bursts when restaurants upload photos, then idle |
 | **Restaurant acceptance timer** | Durable Functions | Human-interaction pattern with a timeout |
 | **Nightly payouts** | Container Apps job (scheduled) | Runs to completion, shares the environment's network |
-| **Kabir's AKS cluster** | **Decommissioned, with an ADR** | No current need justifies the people cost |
+| **Karthik's AKS cluster** | **Decommissioned, with an ADR** | No current need justifies the people cost |
 
 ```mermaid
 flowchart TB
@@ -685,7 +685,7 @@ You also write the **architecture decision record (ADR)** for AKS, because a "no
 > **Revisit when** any of these become true: we need custom Kubernetes operators; we need mesh features Container Apps can't provide; we run GPU inference at a scale Container Apps GPU profiles can't serve; we pass roughly 100 services; or we fund a platform team of at least three engineers.
 > **Consequences:** fewer platform skills to maintain; some advanced traffic control is limited to what Container Apps revisions offer.
 
-Kabir reads it twice. "Fair," he says. "But I'm writing the GPU trigger on my calendar." Good. That's exactly how an ADR should work.
+Karthik reads it twice. "Fair," he says. "But I'm writing the GPU trigger on my calendar." Good. That's exactly how an ADR should work.
 
 ### Migration paths between platforms
 

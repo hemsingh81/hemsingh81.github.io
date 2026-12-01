@@ -11,7 +11,7 @@ These are the questions that open almost every messaging interview, from graduat
 
 ## How to use this bank
 
-On the day Nadia Okafor, QuickCart's CTO, started hiring for the platform team, she wrote one sentence on the whiteboard in the interview room:
+On the day Naina Oberoi, QuickCart's CTO, started hiring for the platform team, she wrote one sentence on the whiteboard in the interview room:
 
 > *"I don't need people who know the answers. I need people who know when the answer is wrong."*
 
@@ -297,7 +297,7 @@ processor.ProcessMessageAsync += async args =>
 
 **Full answer:**
 
-Here's how Elena was charged twice for order QC-20417:
+Here's how Ishita was charged twice for order QC-20417:
 
 ```mermaid
 sequenceDiagram
@@ -305,11 +305,11 @@ sequenceDiagram
   participant C as Payments consumer
   participant P as PayGate
   B->>C: Deliver PaymentRequested QC-20417
-  C->>P: Charge Elena 249 EUR
+  C->>P: Charge Ishita 249 EUR
   P-->>C: Approved
   C--xB: Complete lost in network blip
   B->>C: Redeliver PaymentRequested QC-20417
-  C->>P: Charge Elena 249 EUR again
+  C->>P: Charge Ishita 249 EUR again
 ```
 
 | Semantics | Acknowledge when | If the consumer crashes mid-way | Good for |
@@ -798,7 +798,7 @@ A message published with `pick.eu.priority` lands in all three queues. Adding a 
 
 **Full answer:**
 
-Elena's order passes through Checkout, Payments, Inventory, Shipping and Notifications, with queues between each step and minutes or hours between hops. Without a shared ID, five services' logs are five islands.
+Ishita's order passes through Checkout, Payments, Inventory, Shipping and Notifications, with queues between each step and minutes or hours between hops. Without a shared ID, five services' logs are five islands.
 
 Four IDs get confused all the time:
 
