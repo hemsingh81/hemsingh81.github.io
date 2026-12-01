@@ -141,7 +141,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261201m";
+  const V = "20261201o";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -174,14 +174,14 @@ const TRACKS = [
       if (!g) { html += item(t, t.topics[i++]); continue; }
       const run = [];
       while (i < t.topics.length && t.topics[i].group === g) run.push(t.topics[i++]);
-      html += `<li class="sub"><details class="sub-grp" open>
+      html += `<li class="sub"><details class="sub-grp">
         <summary><span>${esc(g)}</span><em>${run.length}</em></summary>
         <ul>${run.map((x) => item(t, x)).join("")}</ul></details></li>`;
     }
     return html;
   };
   tree.innerHTML = `<a class="home-link" href="#">${icon("layers")}Overview</a>` + TRACKS.map((t) => `
-    <details class="grp" data-track="${t.id}" open>
+    <details class="grp" data-track="${t.id}">
       <summary>${icon(t.icon)}<span>${esc(t.title)}</span><em>${t.topics.length}</em></summary>
       <ul>${items(t)}</ul>
     </details>`).join("");
@@ -212,6 +212,12 @@ const TRACKS = [
       });
       g.hidden = n === 0;
       if (words.length && n) g.open = true;
+      // Clearing the search folds everything back, except the open page's own sections
+      if (!words.length) {
+        const active = g.querySelector("a.on");
+        g.open = !!active;
+        g.querySelectorAll(".sub-grp").forEach((d) => { d.open = !!(active && d.contains(active)); });
+      }
       shown += n;
     });
     empty.hidden = shown > 0;
