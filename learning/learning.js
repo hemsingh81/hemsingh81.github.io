@@ -94,7 +94,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261201h";
+  const V = "20261201i";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -117,14 +117,26 @@ const TRACKS = [
   const sideBtn = document.querySelector(".side-btn");
 
   /* ---------- Left panel: tracks and their topics ---------- */
+  const item = (t, x) => `<li><a href="#${x.slug}" data-slug="${x.slug}" data-find="${esc((x.title + " " + x.desc + " " + (x.group || "") + " " + t.title).toLowerCase())}">
+          <i class="dot-s ${x.status}" title="${label[x.status]}"></i>${esc(x.title)}</a></li>`;
+  // Consecutive topics with the same group become one collapsible sub-section
+  const items = (t) => {
+    let html = "";
+    for (let i = 0; i < t.topics.length; ) {
+      const g = t.topics[i].group;
+      if (!g) { html += item(t, t.topics[i++]); continue; }
+      const run = [];
+      while (i < t.topics.length && t.topics[i].group === g) run.push(t.topics[i++]);
+      html += `<li class="sub"><details class="sub-grp" open>
+        <summary><span>${esc(g)}</span><em>${run.length}</em></summary>
+        <ul>${run.map((x) => item(t, x)).join("")}</ul></details></li>`;
+    }
+    return html;
+  };
   tree.innerHTML = `<a class="home-link" href="#">${icon("layers")}Overview</a>` + TRACKS.map((t) => `
     <details class="grp" data-track="${t.id}" open>
       <summary>${icon(t.icon)}<span>${esc(t.title)}</span><em>${t.topics.length}</em></summary>
-      <ul>${t.topics.map((x, i) => `
-        ${x.group && x.group !== (t.topics[i - 1] || {}).group ? `<li class="sub-h" aria-hidden="true">${esc(x.group)}</li>` : ""}
-        <li><a href="#${x.slug}" data-slug="${x.slug}" data-find="${esc((x.title + " " + x.desc + " " + (x.group || "") + " " + t.title).toLowerCase())}">
-          <i class="dot-s ${x.status}" title="${label[x.status]}"></i>${esc(x.title)}</a></li>`).join("")}
-      </ul>
+      <ul>${items(t)}</ul>
     </details>`).join("");
 
   const setSide = (open) => {
@@ -140,16 +152,16 @@ const TRACKS = [
     let shown = 0;
     tree.querySelectorAll(".grp").forEach((g) => {
       let n = 0;
-      g.querySelectorAll("li:not(.sub-h)").forEach((li) => {
+      g.querySelectorAll("li:not(.sub)").forEach((li) => {
         const hit = words.every((w) => li.firstElementChild.dataset.find.includes(w));
         li.hidden = !hit;
         if (hit) n++;
       });
-      // A group heading shows only while one of its topics is visible
-      g.querySelectorAll("li.sub-h").forEach((h) => {
-        let el = h.nextElementSibling, any = false;
-        while (el && !el.classList.contains("sub-h")) { if (!el.hidden) any = true; el = el.nextElementSibling; }
-        h.hidden = !any;
+      // A sub-section shows only while one of its topics is visible
+      g.querySelectorAll("li.sub").forEach((s) => {
+        const any = [...s.querySelectorAll("li")].some((li) => !li.hidden);
+        s.hidden = !any;
+        if (words.length && any) s.firstElementChild.open = true;
       });
       g.hidden = n === 0;
       if (words.length && n) g.open = true;
@@ -394,6 +406,8 @@ const TRACKS = [
     });
     if (x) {
       tree.querySelector(`[data-track="${x.track.id}"]`).open = true;
+      const sub = tree.querySelector(`a[data-slug="${slug}"]`).closest(".sub-grp");
+      if (sub) sub.open = true;
       showTopic(x);
     } else overview();
     detail.scrollTop = 0;
