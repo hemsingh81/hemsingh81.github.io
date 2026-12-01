@@ -103,6 +103,32 @@ const TRACKS = [
     ],
   },
   {
+    id: "agentic",
+    icon: "zap",
+    title: "Agentic SDLC",
+    blurb: "Agentic software development with Claude and Azure, from a six-person startup to a 650-engineer bank.",
+    topics: [
+      { group: "Start here", title: "The SwiftLaunch and ApexBank story", desc: "Two organisations, one journey: the premise, the cast, the crisis map and the master contents.", status: "done", md: "agentic-story" },
+      { group: "Start here", title: "Evaluation matrix and cheat sheet", desc: "The agentic stack scorecard, the options side by side and the one-page cheat sheet.", status: "done", md: "agentic-scorecard" },
+      { group: "1 · Strategy and foundations", title: "Ch 1 · What is agentic development?", desc: "From autocomplete to autonomous agents, and the challenges teams hit when agents arrive.", status: "done", md: "agentic-what-is" },
+      { group: "1 · Strategy and foundations", title: "Ch 2 · Choosing your Claude and Azure stack", desc: "Claude Code, MCP, the Agent SDK and Claude in Microsoft Foundry, with an evaluation scorecard.", status: "done", md: "agentic-stack" },
+      { group: "2 · The agentic SDLC", title: "Ch 3 · Requirements and spec-driven development", desc: "From vague ideas to PRDs, stories, acceptance criteria and ADRs with Claude and Azure Boards.", status: "done", md: "agentic-requirements" },
+      { group: "2 · The agentic SDLC", title: "Ch 4 · Context engineering and CLAUDE.md", desc: "Layered CLAUDE.md, rules, skills and grounding agents in internal docs with Foundry IQ.", status: "done", md: "agentic-context" },
+      { group: "2 · The agentic SDLC", title: "Ch 5 · Agentic coding, multi-agent flows and MCP", desc: "MCP servers on Azure, parallel agents and Planner, Coder and Reviewer workflows.", status: "done", md: "agentic-coding" },
+      { group: "2 · The agentic SDLC", title: "Ch 6 · Testing, self-healing builds and code review", desc: "Generated tests, Claude in GitHub Actions and Azure Pipelines, and safe self-healing CI.", status: "done", md: "agentic-testing-review" },
+      { group: "2 · The agentic SDLC", title: "Ch 7 · Deployment, SRE and incident response", desc: "Bicep generation, canary checks and an on-call SRE agent on Azure Monitor.", status: "done", md: "agentic-deploy-sre" },
+      { group: "3 · Scaling and governance", title: "Ch 8 · The small-team playbook", desc: "Day 1 to day 30: shared CLAUDE.md, budget caps, onboarding and DORA metrics.", status: "done", md: "agentic-small-team" },
+      { group: "3 · Scaling and governance", title: "Ch 9 · The enterprise playbook", desc: "Zero trust on Azure, APIM as an AI gateway, sandboxes, managed settings and audit.", status: "done", md: "agentic-enterprise" },
+      { group: "3 · Scaling and governance", title: "Ch 10 · Change management, ROI and anti-patterns", desc: "Developer resistance, review fatigue and measuring real return.", status: "done", md: "agentic-change-roi" },
+      { group: "4 · Going deeper", title: "Ch 11 · Agent security and the threat model", desc: "Prompt injection, the lethal trifecta, MCP tool poisoning and supply-chain risk.", status: "done", md: "agentic-security" },
+      { group: "4 · Going deeper", title: "Ch 12 · Evaluating agents and measuring quality", desc: "Eval suites from real PRs, golden tasks and regression tests for prompts and skills.", status: "done", md: "agentic-evals" },
+      { group: "4 · Going deeper", title: "Ch 13 · Agents on legacy codebases", desc: "Comprehension, characterisation tests and strangler modernisation for old .NET and COBOL.", status: "done", md: "agentic-legacy" },
+      { group: "5 · Interview bank", title: "Interview · Tier 1, workflows, context and MCP", desc: "Foundation questions with model answers and follow-ups.", status: "done", md: "agentic-interview-tier1" },
+      { group: "5 · Interview bank", title: "Interview · Tier 2, CI/CD, evaluation and rollout", desc: "Delivery and rollout questions with follow-ups.", status: "done", md: "agentic-interview-tier2" },
+      { group: "5 · Interview bank", title: "Interview · Tier 3, enterprise platform and governance", desc: "Security, governance and cost-at-scale questions with CTO follow-ups.", status: "done", md: "agentic-interview-tier3" },
+    ],
+  },
+  {
     id: "services",
     icon: "layers",
     title: "Services",
@@ -257,7 +283,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261202a";
+  const V = "20261202b";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
