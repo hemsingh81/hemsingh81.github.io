@@ -125,3 +125,4 @@ body.lab { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-
   .side-open .scrim { display: block; position: fixed; inset: 60px 0 0; z-index: 20; background: rgba(0,0,0,.45); }
   .pane { padding: 28px 18px 60px; }
 }
+.prose thead:not(:has(th:not(:empty))) { display: none; }

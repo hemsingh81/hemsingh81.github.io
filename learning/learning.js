@@ -9,6 +9,23 @@
  */
 const TRACKS = [
   {
+    id: "cv",
+    icon: "building",
+    title: "CV",
+    blurb: "Every project in full: context, role, architecture, outcomes and talking points.",
+    topics: [
+      { title: "Career overview", desc: "Timeline, education and the 60-second introduction.", status: "done", md: "cv-career-overview" },
+      { title: "3Pillar · AI clinical documentation engine", desc: "Evidence-bound clinical AI for a US EHR platform (2026 → now).", status: "done", md: "cv-3pillar-clinical-ai" },
+      { title: "TCW · Investment reporting & Aladdin data", desc: "Daily reporting on BlackRock Aladdin data, landed before market open (2025–2026).", status: "done", md: "cv-tcw-reporting-platform" },
+      { title: "TCW · RAG support assistant", desc: "The firm's first production RAG app and AI reference architecture (2025–2026).", status: "done", md: "cv-tcw-rag-assistant" },
+      { title: "TengizChevroil · Construction completion", desc: "Four Azure apps, validated ETL and Power BI for completion and commissioning (2022–2025).", status: "done", md: "cv-tengizchevroil-completion" },
+      { title: "Sculptor Capital & Bain Capital", desc: "Web apps, ETL and reporting for US alternative-investment managers (2016–2022).", status: "progress", md: "cv-sculptor-bain" },
+      { title: "Bupa, NHS E-Contracting & Unilever", desc: "Content-managed and transactional web platforms, London (2012–2016).", status: "progress", md: "cv-bupa-nhs-unilever" },
+      { title: "Chevron Data Quality Tool & Vale", desc: "C# / ASP.NET apps integrating with Solarc Right Angle (2009–2012).", status: "progress", md: "cv-chevron-vale" },
+      { title: "AI Astrologer (personal)", desc: "Multi-modal GenAI assistant: voice, text and image input.", status: "done", md: "cv-ai-astrologer" },
+    ],
+  },
+  {
     id: "ai",
     icon: "sparkles",
     title: "RAG & LLM applications",
@@ -55,7 +72,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261201a";
+  const V = "20261201b";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
