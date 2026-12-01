@@ -149,6 +149,37 @@ const TRACKS = [
     ],
   },
   {
+    id: "angular",
+    icon: "shield",
+    title: "Angular",
+    blurb: "Modern Angular 22 from first component to enterprise scale, told as QuickCart's storefront and admin story.",
+    topics: [
+      { group: "Start here", title: "The QuickCart frontend story", desc: "The premise, the cast, the crisis map, what modern Angular means today and your lab kit.", status: "done", md: "ng-story" },
+      { group: "Start here", title: "Modern Angular cheat sheet", desc: "Legacy to modern in one table, every core API in a line, decision trees and checklists.", status: "done", md: "ng-cheatsheet" },
+      { group: "1 · Foundations and components", title: "Ch 1 · The modern Angular mental model", desc: "Standalone components, bootstrapApplication, project structure, strict mode and the CLI.", status: "done", md: "ng-mental-model" },
+      { group: "1 · Foundations and components", title: "Ch 2 · Templates and component communication", desc: "@if, @for with track, @switch, @let, input(), output(), model(), projection and queries.", status: "done", md: "ng-templates" },
+      { group: "1 · Foundations and components", title: "Ch 3 · Directives, pipes and safe DOM work", desc: "Attribute and structural directives, host, pure vs impure pipes, Renderer2 and afterNextRender.", status: "done", md: "ng-directives-pipes" },
+      { group: "1 · Foundations and components", title: "Ch 4 · Dependency injection in depth", desc: "inject(), hierarchical injectors, tokens, multi providers and the injection context.", status: "done", md: "ng-di" },
+      { group: "2 · Reactivity", title: "Ch 5 · Signals, the new reactive core", desc: "signal, computed, effect, linkedSignal, untracked and fine-grained reactivity.", status: "done", md: "ng-signals" },
+      { group: "2 · Reactivity", title: "Ch 6 · RxJS mastery and signal interop", desc: "switchMap vs mergeMap vs concatMap vs exhaustMap, leaks, toSignal and resources.", status: "done", md: "ng-rxjs" },
+      { group: "3 · Routing, forms, HTTP and state", title: "Ch 7 · Routing, guards and lazy loading", desc: "Functional guards, resolvers, input binding, preloading, @defer and view transitions.", status: "done", md: "ng-routing" },
+      { group: "3 · Routing, forms, HTTP and state", title: "Ch 8 · Reactive forms and Signal Forms", desc: "Typed forms, async validators, ControlValueAccessor, dynamic forms and Signal Forms.", status: "done", md: "ng-forms" },
+      { group: "3 · Routing, forms, HTTP and state", title: "Ch 9 · HTTP, interceptors and security", desc: "Functional interceptors, token refresh, retries, caching, XSS, CSRF, CSP and the BFF.", status: "done", md: "ng-http" },
+      { group: "3 · Routing, forms, HTTP and state", title: "Ch 10 · State management architecture", desc: "Local state, service-with-a-signal, NgRx SignalStore and when you need NgRx Store.", status: "done", md: "ng-state" },
+      { group: "4 · Performance, rendering and UX", title: "Ch 11 · Change detection and zoneless", desc: "Zone.js, OnPush by default, Eager, signals-driven refresh and going zoneless.", status: "done", md: "ng-change-detection" },
+      { group: "4 · Performance, rendering and UX", title: "Ch 12 · SSR, hydration and Core Web Vitals", desc: "CSR vs SSR vs SSG, incremental hydration, NgOptimizedImage and bundle budgets.", status: "done", md: "ng-ssr" },
+      { group: "4 · Performance, rendering and UX", title: "Ch 13 · Accessibility, i18n and design systems", desc: "ARIA and keyboard support, Angular Aria, the CDK, design tokens and localisation.", status: "done", md: "ng-a11y-i18n" },
+      { group: "5 · Shipping at scale", title: "Ch 14 · Testing strategy", desc: "Vitest, Testing Library, harnesses, HTTP mocking, Playwright and a CI that stays green.", status: "done", md: "ng-testing" },
+      { group: "5 · Shipping at scale", title: "Ch 15 · Monorepos and micro-frontends", desc: "Nx workspaces, module boundaries, Native Federation and when not to split.", status: "done", md: "ng-micro-frontends" },
+      { group: "5 · Shipping at scale", title: "Ch 16 · Deploying Angular to Azure", desc: "Static Web Apps, App Service and Container Apps for SSR, Front Door and CI/CD.", status: "done", md: "ng-azure-deploy" },
+      { group: "5 · Shipping at scale", title: "Ch 17 · Migrating a legacy Angular app", desc: "From Angular 8 to 22 one step at a time: schematics, standalone, signals and zoneless.", status: "done", md: "ng-migration" },
+      { group: "6 · Interview bank", title: "Interview · Tier 1, core Angular and TypeScript", desc: "18 foundation questions with model answers and follow-ups.", status: "done", md: "ng-interview-tier1" },
+      { group: "6 · Interview bank", title: "Interview · Tier 2, signals, RxJS, forms and performance", desc: "22 questions with follow-ups.", status: "done", md: "ng-interview-tier2" },
+      { group: "6 · Interview bank", title: "Interview · Tier 3, principal and architect", desc: "18 internals, architecture and system design questions with follow-ups.", status: "done", md: "ng-interview-tier3" },
+      { group: "6 · Interview bank", title: "Interview · Live coding and frontend system design", desc: "Ten coding drills, six debugging scenarios and three design rounds.", status: "done", md: "ng-interview-practical" },
+    ],
+  },
+  {
     id: "ai",
     icon: "sparkles",
     title: "RAG & LLM applications",
@@ -195,7 +226,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261201v";
+  const V = "20261201w";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
