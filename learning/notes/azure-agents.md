@@ -595,6 +595,8 @@ Agents are harder to test than plain prompts because the **path** matters as wel
 | Thread state grows forever | Slow, expensive, confused answers | Trim the window; summarise older turns |
 | Unreviewed MCP servers | Tool descriptions steer your agent | Allow-list and review like prompts |
 
+> **Go deeper:** [RAG patterns](#azure-rag-patterns) covers agentic RAG and Foundry IQ · [AI project types](#azure-project-types) shows where agents fit among all AI project types · [Calling the model](#azure-api-calls) walks through the tool-call round trip field by field.
+
 ## Mini-challenges
 
 > **Mini-challenge 1 · Place yourself on the ladder:** For one AI feature you're planning, write which autonomy level it needs, and one sentence on why the **next** level up is *not* needed.

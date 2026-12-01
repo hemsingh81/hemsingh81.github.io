@@ -575,6 +575,8 @@ Tick these off before you write your second line of AI code:
 - [ ] Infrastructure in **Bicep** (or Terraform), deployed with `azd`.
 - [ ] Application Insights connected for tracing (Chapter 6).
 
+> **Go deeper:** [Calling the model](#azure-api-calls) covers Chat Completions vs the Responses API, streaming, batch and errors · [Choosing and customising models](#azure-models) compares every deployment option · [Tokens and cost engineering](#azure-tokens-cost) shows what each deployment type costs you.
+
 ## Mini-challenges
 
 1. **The extension swap.** Create a second deployment called `chat-main-next` with a different model. Change one setting so the Copilot uses it. Did any code change? (It shouldn't have.)

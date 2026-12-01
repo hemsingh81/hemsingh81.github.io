@@ -61,6 +61,7 @@ Microsoft has renamed its AI products several times. If you read an older blog p
 | Azure AI Agent Service | **Foundry Agent Service** |
 | Semantic Kernel + AutoGen | **Microsoft Agent Framework** (version 1.0 reached general availability in April 2026; Semantic Kernel v1 is still supported, and AutoGen is in maintenance mode) |
 | Agentic retrieval / knowledge bases in Azure AI Search | **Foundry IQ** (core features generally available; some still in preview) |
+| Azure OpenAI "On Your Data" (`data_sources` on the chat call) | **Retired on 14 October 2026.** Use a Foundry IQ knowledge base on Azure AI Search, or your own retrieval code ([Ch 3](#azure-rag-search)) |
 
 > **Watch out!** Product names, SDK package names and "preview vs generally available" status change often. Every page in this playbook was checked in December 2026, but before you build, **check the current Microsoft Learn page** for the service. The ideas will last longer than the names.
 
@@ -108,31 +109,61 @@ second time this happens!! I want a replacement, not a refund.
 
 ## The map of the journey
 
-Each page unlocks the next. You can't ground an AI in your data until you know what an embedding is, and you shouldn't let an agent take actions until it can find the right facts.
+The playbook has **16 pages in five stages**. Six of them are the main **chapters** (Ch 1 to Ch 6): read those in order, and you'll have built a working product. The other eight are **deep dives**: each one takes a single topic (calling the model, prompts, tokens, models, embeddings, search, RAG) and walks through **every option** you can choose, with comparison tables and a "how to choose" rule. Read a deep dive when you reach that topic in a chapter, or when your project needs it.
+
+> **Aha!** Think of the chapters as the motorway and the deep dives as the exits. You can drive straight to the capstone on the motorway. But when your project needs to know "Chat Completions or Responses API?", "HNSW or exhaustive search?", "GraphRAG or agentic retrieval?", you take the exit, get the full map of that town, and rejoin the motorway.
 
 ```mermaid
 flowchart TB
-  A["Start here · The big picture<br/>Why Azure, the product, the rules"]
-  B["Ch 1 · How AI actually thinks<br/>LLMs, tokens, prompts, embeddings"]
-  C["Ch 2 · Your Azure AI workbench<br/>Foundry, a deployed model, your first call"]
-  D["Ch 3 · Giving AI your data<br/>RAG with Azure AI Search and citations"]
-  E["Ch 4 · Smart agents and workflows<br/>Tools, Agent Framework, Copilot Studio"]
-  F["Ch 5 · Beyond text<br/>Vision, speech, documents, custom models"]
-  G["Ch 6 · Production-ready<br/>Safety, security, evals, cost, scale"]
-  H["Final boss challenge<br/>Capstone project and cheat sheet"]
-  A --> B --> C --> D --> E --> F --> G --> H
+  subgraph S0["Start here"]
+    A["The big picture<br/>Why Azure, the product, the rules"]
+    PT["AI project types<br/>17 kinds of project and their architectures"]
+  end
+  subgraph S1["1 · Foundations"]
+    B["Ch 1 · How AI actually thinks<br/>LLMs, tokens, prompts, embeddings"]
+    C["Ch 2 · Your Azure AI workbench<br/>Foundry, a deployed model, your first call"]
+  end
+  subgraph S2["2 · Talking to models · deep dives"]
+    API["Calling the model<br/>requests, payloads, responses"]
+    PE["Prompt engineering<br/>and optimization"]
+    TC["Tokens and<br/>cost engineering"]
+    MD["Choosing and<br/>customising models"]
+  end
+  subgraph S3["3 · Your data"]
+    D["Ch 3 · Giving AI your data<br/>RAG with Azure AI Search"]
+    EM["Embeddings in depth"]
+    SS["Semantic search<br/>and vector stores"]
+    RP["RAG patterns<br/>every type"]
+  end
+  subgraph S4["4 · Agents and beyond text"]
+    E["Ch 4 · Smart agents and workflows<br/>Tools, Agent Framework, Copilot Studio"]
+    F["Ch 5 · Beyond text<br/>Vision, speech, documents, custom models"]
+  end
+  subgraph S5["5 · Ship"]
+    G["Ch 6 · Production-ready<br/>Safety, security, evals, cost, scale"]
+    H["Final boss challenge<br/>Capstone project and cheat sheet"]
+  end
+  S0 --> S1 --> S2 --> S3 --> S4 --> S5
 ```
 
-| Stop | The question it answers | What it unlocks |
-|---|---|---|
-| **Big picture** | Why bother, and what are we building? | A clear goal and the rules of the road |
-| **Ch 1** | What is actually happening inside the model? | You can reason about cost, accuracy and hallucinations |
-| **Ch 2** | How do I set up Azure and make a safe first call? | A working Foundry project, a deployed model, keyless authentication |
-| **Ch 3** | How does the AI learn *my* company's facts? | Grounded answers with citations, and honest "not found" |
-| **Ch 4** | How does the AI *do* things, safely? | Tools, multi-step workflows, human approval |
-| **Ch 5** | What about photos, audio and scanned paper? | Multimodal input and specialised models |
-| **Ch 6** | How do I go live without waking up to a disaster? | Guardrails, measurement, monitoring, cost control |
-| **Final boss** | Can I do it all myself? | A portfolio-ready project and a one-page reference |
+| Stage | Page | The question it answers | What it unlocks |
+|---|---|---|---|
+| **Start here** | [The big picture](#azure-big-picture) | Why bother, and what are we building? | A clear goal and the rules of the road |
+| | [AI project types](#azure-project-types) | What *kind* of AI project is mine? | The right architecture, options and success measures from day one |
+| **1 · Foundations** | [Ch 1 · How AI thinks](#azure-how-ai-thinks) | What is actually happening inside the model? | You can reason about cost, accuracy and hallucinations |
+| | [Ch 2 · Workbench](#azure-workbench) | How do I set up Azure and make a safe first call? | A Foundry project, a deployed model, keyless authentication |
+| **2 · Talking to models** | [Calling the model](#azure-api-calls) | What exactly do I send, and what comes back? | Every payload field, the response anatomy, streaming, batch and errors |
+| | [Prompt engineering](#azure-prompt-engineering) | How do I write prompts that measurably work? | Every technique, and a loop for optimising prompts with evidence |
+| | [Tokens and cost](#azure-tokens-cost) | What will this cost, and how do I cut it? | Worked cost estimates and every lever that lowers the bill |
+| | [Choosing and customising models](#azure-models) | Which model, which deployment, and when to fine-tune? | A model choice you can defend, and the fine-tuning options |
+| **3 · Your data** | [Ch 3 · RAG](#azure-rag-search) | How does the AI learn *my* company's facts? | Grounded answers with citations, and honest "not found" |
+| | [Embeddings in depth](#azure-embeddings) | Which embedding model, dimensions and similarity? | Embeddings that are accurate, compact and cheap |
+| | [Semantic search and vector stores](#azure-semantic-search) | Keyword, vector, hybrid or reranked? Which store? | The right search mode and the right Azure database for vectors |
+| | [RAG patterns](#azure-rag-patterns) | Which kind of RAG does my project need? | Naive, advanced, agentic, GraphRAG, multimodal, conversational and SQL RAG |
+| **4 · Agents and beyond text** | [Ch 4 · Agents](#azure-agents) | How does the AI *do* things, safely? | Tools, multi-step workflows, human approval |
+| | [Ch 5 · Beyond text](#azure-beyond-text) | What about photos, audio and scanned paper? | Multimodal input and specialised models |
+| **5 · Ship** | [Ch 6 · Production](#azure-production) | How do I go live without waking up to a disaster? | Guardrails, measurement, monitoring, cost control |
+| | [Final boss](#azure-capstone) | Can I do it all myself? | A portfolio-ready project and a one-page reference |
 
 ## The Azure AI service map
 
@@ -235,26 +266,30 @@ A system that says "I couldn't find that in our policies" is *working*. A system
 
 ## Which path should you take?
 
-Not everyone needs to read every word in order. Find yourself in this table:
+Not everyone needs to read every word in order. Find yourself in this table. Pages in **bold** are the ones to read slowly.
 
 | You are… | Your path | Why |
 |---|---|---|
-| **New to AI** | Big picture → Ch 1 → Ch 2 → Ch 3 → then the rest in order | Foundations first; everything else builds on them |
-| **A .NET or Python developer building a feature** | Ch 1 (skim) → Ch 2 → Ch 3 → Ch 4 → Ch 6 | The build-and-ship spine |
-| **Building a chat or search assistant** | Ch 1 → Ch 2 → Ch 3 (twice!) → Ch 4 (chat and memory) → Ch 6 | RAG is your whole world |
-| **Working with documents, images or calls** | Ch 1 → Ch 2 → Ch 5 → Ch 3 → Ch 6 | Multimodal first, then grounding |
-| **An architect or tech lead** | Big picture → Ch 2 → Ch 3 → Ch 4 → Ch 6 → Final boss | Service choices, trade-offs, governance |
-| **A QA or evaluation engineer** | Ch 1 → Ch 3 (measuring retrieval) → Ch 6 (evaluations) | How to prove it works |
-| **A product owner or delivery lead** | Big picture → Ch 1 (first half) → Ch 6 (cost and risk) → Final boss | What it costs, what can go wrong, how to plan it |
+| **New to AI** | Big picture → **Project types** → **Ch 1** → **Ch 2** → Calling the model → **Ch 3** → then the chapters in order | Foundations first; everything else builds on them |
+| **A .NET or Python developer building a feature** | Project types → Ch 1 (skim) → **Ch 2** → **Calling the model** → Prompt engineering → Ch 3 → Ch 4 → **Ch 6** | The build-and-ship spine, plus the API details you'll use daily |
+| **Building a chat or RAG assistant** | Project types (types 1–3) → Ch 2 → **Ch 3** → **Embeddings** → **Semantic search** → **RAG patterns** → Ch 4 (chat essentials) → Ch 6 | Retrieval is your whole world; learn every option |
+| **Building search without generation** | Project types (type 3) → Ch 1 (embeddings) → **Embeddings** → **Semantic search** → Ch 6 | Ranking quality matters more than any prompt |
+| **Working with documents, images or calls** | Project types (types 4, 11, 12) → Ch 2 → **Ch 5** → Calling the model (structured output) → Ch 3 → Ch 6 | Multimodal first, then grounding |
+| **Worried about the bill** | **Tokens and cost** → **Choosing and customising models** → Prompt engineering (compression and caching) → Ch 6 (cost and scale) | Every cost lever in one place |
+| **An architect or tech lead** | Big picture → **Project types** → Ch 2 → **Choosing models** → Semantic search → RAG patterns → Ch 4 → **Ch 6** → Final boss | Service choices, trade-offs, governance |
+| **A QA or evaluation engineer** | Ch 1 → **Prompt engineering** (eval-driven optimisation) → Ch 3 (measuring retrieval) → **Ch 6** (evaluations) | How to prove it works, and keep proving it |
+| **A product owner or delivery lead** | Big picture → **Project types** (the canvas and first two weeks) → Tokens and cost → Ch 6 (cost and risk) → Final boss | What it costs, what can go wrong, how to plan it |
 
 ## How to use this playbook
 
-1. **Read with a terminal open.** Every chapter has "Try this yourself" boxes. Do them. Reading about prompts is like reading about swimming.
-2. **Keep the AirPure ticket handy.** When a new idea appears, ask: "What would this do to Priya's ticket?"
-3. **Code samples are "shape only".** They show the structure, using Python (with short C# notes for .NET developers). SDK package and method names change, so **check them against the version you install, and pin that version**.
-4. **Prefer keyless authentication.** Every sample uses Microsoft Entra ID (`DefaultAzureCredential`) rather than API keys. It's more secure, and it's the habit we want you to build.
-5. **Climb only as high as you need.** Chapter 1 ends with "the technique ladder". Many problems are solved on the first rung. Don't build an agent when a good prompt will do.
-6. **Do the mini-challenges.** They're short, and they're where the learning actually sticks.
+1. **Find your project type first.** Spend ten minutes on [AI project types](#azure-project-types) before anything else. It tells you which chapters and deep dives matter most for *your* project.
+2. **Ride the motorway, take the exits.** Read the six chapters in order. When a chapter touches a topic you need in depth (payloads, prompts, tokens, models, embeddings, search, RAG), open that deep dive, compare the options in its tables, and come back.
+3. **Read with a terminal open.** Every page has "Try this yourself" boxes. Do them. Reading about prompts is like reading about swimming.
+4. **Keep the AirPure ticket handy.** When a new idea appears, ask: "What would this do to Priya's ticket?"
+5. **Code samples are "shape only".** They show the structure, using Python (with short C# notes for .NET developers). SDK package and method names change, so **check them against the version you install, and pin that version**.
+6. **Prefer keyless authentication.** Every sample uses Microsoft Entra ID (`DefaultAzureCredential`) rather than API keys. It's more secure, and it's the habit we want you to build.
+7. **Climb only as high as you need.** Chapter 1 ends with "the technique ladder", and every deep dive ends with "how to choose". Many problems are solved on the first rung. Don't build an agent when a good prompt will do.
+8. **Do the mini-challenges.** They're short, and they're where the learning actually sticks.
 
 > **Watch out!** Azure costs real money, even while you're learning. Before Chapter 2, set up a **budget alert** in Azure Cost Management on your subscription (even a small one), and delete resource groups you've finished with. A forgotten search index or GPU compute instance is the classic learner's surprise bill.
 
@@ -277,7 +312,7 @@ Not everyone needs to read every word in order. Find yourself in this table:
 4. **Name check.** Without scrolling up: what's the current name of Azure AI Studio? Of Azure AI Services? Of Semantic Kernel's successor?
 5. **Draw the eight boxes.** On paper, redraw the "How a request actually flows" diagram for *your* task. Which boxes could you skip on day one, and which absolutely not?
 
-Ready? Turn the page to [Chapter 1: How AI actually thinks](#azure-how-ai-thinks), and let's open up the brain.
+Ready? First, find your project's shape in [AI project types](#azure-project-types). Then turn to [Chapter 1: How AI actually thinks](#azure-how-ai-thinks), and let's open up the brain.
 
 ## Sources
 

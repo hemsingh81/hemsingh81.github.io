@@ -605,6 +605,8 @@ The Copilot can now:
 
 What it still can't do: **act**. It can tell Priya she's entitled to a replacement, but it can't look up her order or open the replacement request. That's where [Chapter 4](#azure-agents) comes in: tools, agents and a human approval step.
 
+> **Go deeper:** [Embeddings in depth](#azure-embeddings) · [Semantic search and vector stores](#azure-semantic-search) for every search mode and every Azure vector store · [RAG patterns](#azure-rag-patterns) for every type of RAG system, from query rewriting to agentic RAG and GraphRAG.
+
 ## Mini-challenges
 
 1. **Cut the cake.** Chunk a three-page document you know, two ways: fixed 200-token chunks and structure-aware chunks with heading paths. Write five questions and compare which chunks answer them on their own.

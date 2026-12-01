@@ -1,0 +1,429 @@
+---
+title: Choosing and customising models
+track: Azure AI Playbook
+date: 2026-12-01
+summary: How to pick the right model from the Microsoft Foundry catalogue, every way to deploy it, how model routers and versions work, and every option for customising a model, from better prompts to SFT, DPO, RFT, LoRA and distillation, with a decision tree for when fine-tuning is worth it.
+---
+
+## In short
+
+The Foundry catalogue has a huge number of models, and new ones arrive every month. You don't pick the "best" model. You pick the **smallest, cheapest model that passes your answer key**, deployed the way your **data, traffic and budget** need. This page covers the whole decision: model families, a scoring method, every deployment option, model routers, versions and retirements, and **every way to customise** a model, from prompts to fine-tuning and distillation.
+
+## The hook: the leaderboard trap
+
+The AirPure team reads a headline: "New model tops every benchmark!" They switch the whole copilot to it on Friday afternoon.
+
+By Monday:
+
+- The ticket form is **slightly better** on summaries.
+- Order-number extraction **dropped**, because the new model "helpfully" reformats `A-55821` as `A55821`.
+- Average latency **doubled**, and the bill went up by half.
+- Nobody can prove any of this, because nobody ran the answer key before switching.
+
+> **Aha!** Public benchmarks measure **someone else's exam**. Your copilot sits **your** exam: Priya's ticket, your order-number format, your policies. The only leaderboard that matters is your answer key, run on your data, with your prompt.
+
+## Part 1: The catalogue, a tour of the showroom
+
+The Microsoft Foundry model catalogue is like a car showroom with every make in one building. The models fall into two big groups:
+
+| Group | What it means | Billing and support |
+|---|---|---|
+| **Foundry Models sold directly by Azure** | Microsoft hosts and sells them, including Azure OpenAI models and a growing set of others | Billed on your Azure bill, under Microsoft's product terms, with Azure support |
+| **Models from partners and community** | Offered by the model's provider through the catalogue (often via Azure Marketplace), or open-weight models you host yourself | Terms, licence and support vary by provider; check the model card |
+
+**Model families you'll typically meet** (examples only; availability changes often and varies by region, so check the catalogue):
+
+| Family | Examples | Typical strengths |
+|---|---|---|
+| **Azure OpenAI GPT models** | GPT-4o, GPT-4.1 and GPT-5-class models, plus mini and nano sizes | Strong all-rounders, structured outputs, tool calling, vision |
+| **Reasoning models** | OpenAI o-series and reasoning modes of newer GPT models | Multi-step logic, maths, tricky policy questions |
+| **Microsoft Phi** | Phi small language models | Small, fast, can run on modest hardware and on devices |
+| **Meta Llama** | Llama open-weight models | Open weights, self-hosting, fine-tuning freedom |
+| **Mistral** | Mistral models | Efficient models, strong European language coverage |
+| **DeepSeek** | DeepSeek reasoning and chat models | Open-weight reasoning |
+| **Cohere** | Command, Embed and Rerank models | Retrieval: embeddings and reranking |
+| **xAI and others** | Grok and other partner models | Check each model card |
+
+> **Watch out!** Model names, versions and regional availability change faster than any tutorial. Treat every name on this page as an **example**. The catalogue, its model cards and the "models by region" table on Microsoft Learn are the source of truth.
+
+## Part 2: Model kinds, the right tool for each job
+
+Before choosing a **model**, choose the **kind** of model. (A quick intro is in [Chapter 1](#azure-how-ai-thinks).)
+
+| Kind | Job | AirPure step | Relative cost |
+|---|---|---|---|
+| **Chat (general)** | Read and write text, follow instructions | Fill the ticket form, draft replies | Medium |
+| **Reasoning** | Plan and think before answering | "Does this case qualify under three overlapping policies?" | High, slower |
+| **Mini / nano** | Same as chat, smaller and faster | Spam check, language detection, simple routing | Low |
+| **Embedding** | Turn text (or images) into vectors | Search manuals, find similar tickets | Very low |
+| **Reranker** | Re-order search results by relevance | Pick the best 4 of 30 manual chunks | Low |
+| **Multimodal** | Read images, sometimes audio | Look at the photo of the cracked housing | Medium-high |
+| **Audio / realtime** | Speech in and out, low latency | Voice support line | Per minute / per token |
+| **Image generation** | Create images | Marketing visuals (not support) | Per image |
+| **Specialised services (Foundry Tools)** | One fixed job: OCR, invoices, translation | Read the scanned invoice ([Chapter 5](#azure-beyond-text)) | Per page / per call |
+
+> **Aha!** A real product is rarely **one** model. AirPure ends up with five: a nano model for spam, a chat model for the form, an embedding model for search, a reranker, and a multimodal model for photos. Choosing models is really **choosing a team**.
+
+## Part 3: How to choose, the scoring method
+
+### Step 1: write down your hard requirements
+
+These are **pass/fail**. A model that misses one is out, however clever it is.
+
+| Requirement | Question | AirPure answer |
+|---|---|---|
+| **Region and data residency** | Must data stay in a region or data zone? | EU customers: data stays in the EU data zone |
+| **Features** | Structured outputs? Tool calling? Vision? Context length? | Strict JSON schema and tool calling required |
+| **Licence and terms** | Can we use it commercially? Any usage limits? | Commercial use allowed |
+| **Safety** | Does it work with Foundry guardrails and Content Safety? | Required |
+| **Latency ceiling** | Slowest acceptable response? | Form under 4 seconds at p95 |
+
+### Step 2: score the survivors on YOUR answer key
+
+Run your answer key (the same one from [Prompt engineering](#azure-prompt-engineering)) **several times per model**, with the prompt adjusted fairly for each model. Then fill a table like this (the numbers below are made up to show the method):
+
+| Model (example) | Form accuracy | Not-found handled | p95 latency | Cost per 1,000 tickets | Verdict |
+|---|---|---|---|---|---|
+| Large GPT model | 97% | 95% | 3.1 s | High | Quality bar |
+| Mini GPT model | 95% | 94% | 1.2 s | Low | **Winner for the form** |
+| Nano model | 88% | 80% | 0.6 s | Very low | Spam check only |
+| Open-weight small model | 91% | 85% | 1.0 s | Depends on hosting | Not worth the ops work here |
+
+**The rule:** start with a **strong** model to learn what's possible and set the quality bar. Then try **smaller** models. Pick the **smallest one that meets the bar on every important field**, not just on average.
+
+### Step 3: weigh the soft factors
+
+| Factor | Why it matters |
+|---|---|
+| **Cost** | Tokens × price × volume ([Tokens and cost engineering](#azure-tokens-cost)) |
+| **Throughput and quota** | Can your deployment handle peak tickets per minute? |
+| **Ecosystem** | SDK support, Foundry evaluations, tracing |
+| **Upgrade path** | Will there be a successor? How long until retirement? |
+| **Team skills** | Self-hosting an open model needs GPU and MLOps skills |
+
+### Benchmarks and leaderboards: useful, not decisive
+
+The Foundry portal offers **model leaderboards and side-by-side comparisons** on quality, safety, cost and throughput, plus benchmark results on model cards. Use them to build a **shortlist**, never to make the final choice.
+
+| Public benchmarks are good for | Public benchmarks can't tell you |
+|---|---|
+| Spotting which models are in the right league | How a model handles **your** formats and edge cases |
+| Comparing raw speed and price | Whether it follows **your** schema and rules |
+| Seeing safety evaluation results | How it behaves with **your** retrieved documents |
+
+> **Try this yourself:** pick three models from the catalogue that pass your hard requirements. Run 20 AirPure tickets through each, three times. Does the leaderboard order match your order? (Often it doesn't.)
+
+## Part 4: Deployment options, every way to run a model
+
+Choosing a model is half the decision. **How you deploy it** decides where data is processed, how you pay, and how much traffic you can handle. (The setup steps are in [Chapter 2](#azure-workbench).)
+
+### 4.1 Where the request is processed
+
+| Option | How it works | Best for | Watch out |
+|---|---|---|---|
+| **Global** | Requests can be processed in any Azure region with capacity | Highest availability and quota, usually best price | Data may be processed outside your geography (data at rest stays in your chosen region) |
+| **Data zone** (for example EU or US) | Processing stays within a defined zone | Data-residency rules at zone level | Fewer models and regions than global |
+| **Regional** | Processing in one specific region | Strict in-region requirements | Lowest capacity; more likely to hit limits |
+
+### 4.2 How you pay
+
+| Option | How it works | Best for | Watch out |
+|---|---|---|---|
+| **Standard (pay per token)** | Pay for tokens used, within a quota (tokens per minute) | Most workloads, variable traffic | Shared capacity, so latency varies at busy times; 429s when you exceed quota |
+| **Batch** | Submit a file of requests; results within a time window (typically up to 24 hours) at a discount | Nightly re-classification, bulk evaluation, backfills | Not for anything a user is waiting on |
+| **Provisioned throughput (PTU)** | Reserve capacity, pay per hour (with reservation options) | Steady, high, latency-sensitive traffic | You pay for capacity whether you use it or not; size it from real data |
+| **Serverless API (partner and open models)** | Pay per token for models hosted by the provider through Foundry | Trying partner models without infrastructure | Terms and regions vary per model |
+| **Managed compute** | The model runs on VMs/GPUs dedicated to you, billed per hour | Open-weight and custom models, full control | You manage scaling, quota is GPU-based, idle time costs money |
+| **Developer tier (fine-tuned models)** | Low-cost hosting for testing fine-tuned models, where offered | Evaluating a fine-tune before production | No production SLA; deployments may be removed automatically; check current rules |
+
+### 4.3 On the device or at the edge
+
+| Option | How it works | Best for | Watch out |
+|---|---|---|---|
+| **Foundry Local** | Run selected small models on your own device or server, through an OpenAI-compatible endpoint | Offline use, data that must not leave the device, development without cloud cost | Small models only; you manage updates; check current status and supported hardware |
+| **Containers / your own hosting** | Package an open model yourself | Air-gapped or special environments | Full ops responsibility |
+
+### How to choose a deployment
+
+```mermaid
+flowchart TB
+  Q1{"Is a user waiting<br/>for the answer?"}
+  Q1 -->|"no"| BATCH["Batch deployment<br/>cheapest for bulk work"]
+  Q1 -->|"yes"| Q2{"Must processing stay<br/>in a region or zone?"}
+  Q2 -->|"zone is enough"| DZ["Data zone deployment"]
+  Q2 -->|"one region"| REG["Regional deployment"]
+  Q2 -->|"no restriction"| GL["Global deployment"]
+  DZ --> Q3{"Steady high traffic,<br/>strict latency?"}
+  REG --> Q3
+  GL --> Q3
+  Q3 -->|"yes, measured"| PTU["Provisioned throughput<br/>plus standard for overflow"]
+  Q3 -->|"no or not yet known"| STD["Standard pay per token"]
+```
+
+> **Real-world scenario:** AirPure runs the live ticket form on a **data zone standard** deployment (EU customers), re-scores last month's tickets with a **batch** deployment every Sunday night, and moves the form to **provisioned throughput** only after three months of traffic data show a steady base load. Overflow above the reservation spills to standard.
+
+## Part 5: Model routers vs your own cascade
+
+Most tickets are easy. A few are hard. Why pay big-model prices for all of them?
+
+| Option | How it works | Best for | Watch out |
+|---|---|---|---|
+| **Foundry model router** | You deploy a router as if it were one model; for each request it picks an underlying model based on the prompt | Mixed traffic with no time to build routing yourself | Less control over which model answers; some routing modes and model sets are in preview; check the docs and which models it can route to |
+| **Your own cascade** | Code tries a small model first and escalates on a **measured** signal (a field abstained, a check failed, low agreement) | When you need predictable, auditable routing | You build and maintain it ([Chapter 4](#azure-agents), [Chapter 6](#azure-production)) |
+| **Rule-based routing** | Code picks the model from known features (ticket length, language, channel) | Clear, simple splits | Rules drift as traffic changes |
+| **API Management load balancing** | The gateway spreads the **same** model across several deployments and regions | Throughput and resilience, not quality routing | Doesn't choose between model sizes |
+
+```mermaid
+flowchart TB
+  T["Incoming ticket"] --> S["Small model<br/>fills the form"]
+  S --> C{"Code checks:<br/>every quote found?<br/>no field abstained?"}
+  C -->|"pass"| OUT["Use the small model's answer"]
+  C -->|"fail"| BIG["Large model<br/>tries again"]
+  BIG --> OUT2["Use the large model's answer<br/>or send to a human"]
+```
+
+> **Aha!** A cascade escalates on **evidence your code checks**, never on the small model saying "I'm not sure". That's why the FOUND / ABSTAINED design and quote checks from [Chapter 1](#azure-how-ai-thinks) are so valuable: they double as the routing signal.
+
+## Part 6: Versions, upgrades and retirements
+
+Models are not forever. Every model version has a **deprecation date** (no new deployments) and a **retirement date** (it stops working). Microsoft publishes these on the **model deprecations and retirements** pages.
+
+| Setting / practice | What it does | Recommendation |
+|---|---|---|
+| **Pin the model version** in your deployment | The model doesn't change under you | Pin for production |
+| **Version update policy** | Choose auto-update to the default version, auto-upgrade only when the current version expires, or no auto-upgrade | Avoid silent auto-updates in production; plan upgrades yourself |
+| **Retirement calendar** | Know your dates | Put every production model's retirement date in the team calendar |
+| **Upgrade through the eval gate** | Run the answer key on the new version before switching | Mandatory ([Chapter 6](#azure-production)) |
+| **Blue-green deployments** | Deploy the new version alongside the old, shift traffic gradually | Use for every model upgrade |
+
+> **Watch out!** A version upgrade is a **behaviour change**, exactly like editing the prompt. The new version might be better on average and worse on your order-number field. Treat it like any other change: measure, compare, keep or revert.
+
+## Part 7: The customisation ladder, every option
+
+When the model isn't good enough, there are seven ways to make it better. **Climb only as far as your measurements push you.**
+
+```mermaid
+flowchart TB
+  P["1 · Better prompt<br/>clearer rules, structured outputs"]
+  F["2 · Few-shot examples<br/>static or dynamic"]
+  R["3 · RAG<br/>give it your facts"]
+  T["4 · Tools<br/>exact data and calculations"]
+  FT["5 · Fine-tuning<br/>SFT, DPO, RFT, LoRA"]
+  D["6 · Distillation<br/>big model teaches small model"]
+  S["7 · Train from scratch<br/>almost never"]
+  P --> F --> R --> T --> FT --> D --> S
+```
+
+| Rung | Fixes | Cost to try | Time to change | AirPure example |
+|---|---|---|---|---|
+| **1 · Prompt** | Unclear task, wrong format | Very low | Minutes | Add the "two order numbers → ABSTAINED" rule |
+| **2 · Few-shot** | Fuzzy boundaries | Low | Minutes | 3 priority examples |
+| **3 · RAG** | Missing or changing **knowledge** | Medium | Days | Answer from the manual and policies |
+| **4 · Tools** | Exact data, maths, actions | Medium | Days | `lookup_order` instead of guessing |
+| **5 · Fine-tuning** | Behaviour, style, narrow skills at volume | Medium-high | Weeks | Ticket intent on a small model |
+| **6 · Distillation** | Big-model quality at small-model cost | Medium-high | Weeks | Mini model trained on checked large-model labels |
+| **7 · From scratch** | Truly unique domains with massive data | Very high | Months | Not AirPure. Not most companies |
+
+> **Aha!** Rungs 1–4 change **what the model sees**. Rungs 5–7 change **the model itself**. Changing what it sees is cheaper, faster, reversible in seconds, and gives you citations. That's why it comes first.
+
+## Part 8: Fine-tuning, every type explained
+
+Fine-tuning trains a copy of a model on your examples. Microsoft Foundry offers several methods; **which ones are available depends on the model and region**, so check the current fine-tuning table on Microsoft Learn (for example, the docs list the GPT-4o and GPT-4.1 families with supervised fine-tuning and preference tuning).
+
+| Type | How it works | Training data | Best for | Watch out |
+|---|---|---|---|---|
+| **SFT** (supervised fine-tuning) | Learns to copy ideal responses | Prompt + ideal answer pairs | Format, style, narrow classification or extraction | Copies your mistakes too; data quality is everything |
+| **DPO** (direct preference optimization) | Learns which of two answers is **preferred** | Prompt + preferred answer + rejected answer | Tone, helpfulness, "this reply is better than that one" | Needs genuine preference pairs, usually from human reviews |
+| **RFT** (reinforcement fine-tuning) | Generates answers, a **grader** scores them, the model learns to score higher | Prompts + a grader (exact match, string check, model-based or code-based grading) | Reasoning tasks with checkable answers | Supported on fewer models; grader design is hard; a bad grader teaches bad habits |
+| **LoRA / adapters** (open models) | Trains small add-on weights instead of the whole model | Same as SFT | Open-weight models on managed compute; many variants of one base | You host and serve it; ops work |
+| **Vision fine-tuning** | SFT with images in the examples | Image + text pairs | Classifying product photos in your own categories | Image data needs privacy review; check model support |
+
+### Training and hosting options
+
+| Option | How it works | Best for |
+|---|---|---|
+| **Serverless (managed) training** | Foundry runs the training; you pay for the training job | Azure OpenAI and selected models; no GPUs to manage |
+| **Managed compute training** | Training runs on GPU compute you provision | Open-weight models, custom recipes, LoRA |
+
+### Preparing the data
+
+Azure OpenAI fine-tuning uses **JSONL**: one example per line.
+
+**SFT example (one line, shown wrapped):**
+```json
+{"messages": [
+  {"role": "system", "content": "Classify the AirPure ticket into one intent."},
+  {"role": "user", "content": "Second time the fan rattles!! I want a replacement."},
+  {"role": "assistant", "content": "replacement_request"}
+]}
+```
+
+**DPO example (one line, shown wrapped):**
+```json
+{"input": {"messages": [
+   {"role": "system", "content": "Draft a first reply for the agent to review."},
+   {"role": "user", "content": "Second time the fan rattles!! I want a replacement."}]},
+ "preferred_output": [{"role": "assistant", "content": "Hi Priya, I'm sorry the fan is rattling again. ..."}],
+ "non_preferred_output": [{"role": "assistant", "content": "We will send a replacement tomorrow!"}]}
+```
+
+| Data rule | Why |
+|---|---|
+| **Quality beats quantity** | 200 carefully checked examples beat 5,000 noisy ones |
+| **Start small** | The service needs a minimum number of examples (check the docs); many teams see gains from roughly 50–100 excellent examples and grow from there |
+| **Cover the boundaries and "none" cases** | The model learns only what it sees |
+| **Same format as production** | Train on the exact system message and input layout you'll use live |
+| **Hold out an eval set** | 10–20% of examples **never** used for training |
+| **Remove private data** | Training data can surface in outputs; redact or synthesise |
+| **Version the dataset** | So you can reproduce and compare runs |
+
+```python
+# Shape only: check names against the SDK version you install.
+train = client.files.create(file=open("intent_train.jsonl", "rb"), purpose="fine-tune")
+valid = client.files.create(file=open("intent_valid.jsonl", "rb"), purpose="fine-tune")
+
+job = client.fine_tuning.jobs.create(
+    model="<base-model-name-from-the-fine-tuning-table>",
+    training_file=train.id,
+    validation_file=valid.id,
+    # method={"type": "dpo", ...} for preference tuning, where supported
+)
+print(job.id, job.status)
+```
+
+### Training and hosting costs
+
+| Cost | How it's billed (check current pricing) |
+|---|---|
+| **Training** | Per training token or per training hour, depending on the model and method |
+| **Hosting** | Fine-tuned deployments typically carry an **hourly hosting fee**, even when idle, plus token charges |
+| **Developer tier** | Cheaper short-lived hosting for testing fine-tunes, where offered |
+| **Your team's time** | Data preparation and evaluation are usually the biggest cost |
+
+> **Watch out!** The hosting fee is the classic surprise. A fine-tuned model that serves 200 requests a day can cost more than prompting a base mini model for the same traffic. Do the maths in [Tokens and cost engineering](#azure-tokens-cost) **before** training.
+
+### Evaluate the fine-tune fairly
+
+Compare three contenders on the **held-out** set, several runs each:
+
+| Contender | Why include it |
+|---|---|
+| **Base model + your best prompt** | The fine-tune must beat this, or it isn't worth the cost |
+| **Base model + few-shot** | Often closes most of the gap for free |
+| **Fine-tuned model** | The candidate |
+
+Check every field, the "not found" cases, latency and **total monthly cost** (including hosting). Keep the fine-tune only if it wins on the numbers that matter.
+
+## Part 9: Distillation, the apprentice learns from the master
+
+**Distillation** means using a big, expensive model as the **teacher** and training a small, cheap model as the **student**.
+
+```mermaid
+flowchart TB
+  A["1 · Run real tickets through<br/>the large model with your best prompt"]
+  B["2 · Store the completions<br/>with metadata, where supported"]
+  C["3 · People check and correct<br/>a sample, drop bad answers"]
+  D["4 · Fine-tune a small model<br/>on the checked examples"]
+  E["5 · Evaluate the student<br/>against the teacher on held-out data"]
+  F["6 · Deploy the student,<br/>keep the teacher as the cascade fallback"]
+  A --> B --> C --> D --> E --> F
+```
+
+Azure OpenAI can **store completions** (for supported models and regions) so you can build distillation and evaluation datasets from real traffic. Check current availability, and remember stored completions contain **content**, so they fall under your privacy rules.
+
+> **Real-world scenario:** AirPure's intent classifier runs on a large model at 50,000 tickets a day. They store a month of completions, have agents correct 2,000 of them, and fine-tune a mini model. The student matches the teacher on 12 of 13 intents. For the 13th ("safety concern"), a cascade sends low-agreement tickets back to the large model and to a human.
+
+## Part 10: When NOT to fine-tune
+
+| Situation | Better option |
+|---|---|
+| The model doesn't know your products, prices or policies | **RAG** ([Chapter 3](#azure-rag-search)) |
+| Facts change weekly | **RAG** or **tools** |
+| You haven't tried structured outputs and a good prompt | **Prompt** ([Prompt engineering](#azure-prompt-engineering)) |
+| You have fewer than a few dozen good examples | **Few-shot** |
+| You need exact numbers or live data | **Tools** ([Chapter 4](#azure-agents)) |
+| You want it to be "safer" | **Guardrails and Content Safety** ([Chapter 6](#azure-production)) |
+| You can't measure the result | **Build the answer key first** |
+
+## Part 11: The decision tree
+
+```mermaid
+flowchart TB
+  START["The model isn't good enough<br/>on your answer key"]
+  Q1{"Is the problem<br/>missing or changing facts?"}
+  Q2{"Is it exact data,<br/>maths or actions?"}
+  Q3{"Have you tried a clear prompt,<br/>structured outputs and few-shot?"}
+  Q4{"Is the task narrow and stable,<br/>with hundreds of checked examples?"}
+  Q5{"Is cost or latency<br/>the main problem?"}
+  RAG["Use RAG"]
+  TOOLS["Use tools"]
+  PROMPT["Improve the prompt first"]
+  WAIT["Collect and label more data,<br/>stay with prompting"]
+  DIST["Distil into a small model"]
+  FT["Fine-tune: SFT first,<br/>DPO or RFT if needed"]
+  START --> Q1
+  Q1 -->|"yes"| RAG
+  Q1 -->|"no"| Q2
+  Q2 -->|"yes"| TOOLS
+  Q2 -->|"no"| Q3
+  Q3 -->|"no"| PROMPT
+  Q3 -->|"yes"| Q4
+  Q4 -->|"no"| WAIT
+  Q4 -->|"yes"| Q5
+  Q5 -->|"yes"| DIST
+  Q5 -->|"no, quality or style"| FT
+```
+
+## Part 12: A model-choice record
+
+Write every model decision down, like an architecture decision record. Future you will thank you on retirement day.
+
+```text
+# Model decision: AirPure ticket form
+
+Date: 2026-12-01
+Step: fill the ticket form (structured output)
+Hard requirements: EU data zone, strict JSON schema, p95 < 4 s
+Candidates tested: large GPT model, mini GPT model, nano model (3 runs × 120 tickets each)
+Result: mini model met the bar on all fields; large model kept as cascade fallback
+Deployment: data zone standard; batch for Sunday re-scoring
+Version policy: pinned; no auto-upgrade; retirement date in team calendar
+Revisit when: new mini version released, monthly volume doubles, or accuracy drops below 95%
+```
+
+## Mini-challenges
+
+> **Mini-challenge 1:** list every AI step in the AirPure copilot (spam check, form, search, rerank, photo check, reply draft). For each, choose a model **kind** and a **deployment option**, and justify each choice in one sentence.
+
+> **Mini-challenge 2:** you have 10,000 historical tickets labelled by agents, and the intent classifier costs too much on a large model. Plan a distillation project: how many examples will you check by hand, what's your held-out set, and what result would make you keep the student?
+
+> **Mini-challenge 3:** a new model version is announced, and your current version retires in 90 days. Write the step-by-step upgrade plan, including the eval gate and how you'll shift traffic.
+
+> **Mini-challenge 4:** design an RFT grader for "is this order eligible for a free replacement?" What makes a grader that the model can't game?
+
+### Check yourself
+
+1. Why is "the smallest model that passes the answer key" a better rule than "the top model on the leaderboard"?
+2. When would you choose a data zone deployment over a global one?
+3. What's the difference between SFT and DPO training data?
+4. Why might a fine-tuned model cost more than a base model for the same traffic?
+5. What signal should a cascade use to escalate, and what signal should it never use?
+
+## Sources
+
+- Microsoft Learn: [What is Microsoft Foundry?](https://learn.microsoft.com/en-us/azure/foundry/what-is-foundry)
+- Microsoft Learn: Foundry Models overview (models sold directly by Azure; models from partners and community)
+- Microsoft Learn: [Endpoints for Microsoft Foundry Models](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/endpoints)
+- Microsoft Learn: Deployment types for Azure OpenAI in Foundry Models (global, data zone, regional, batch, provisioned)
+- Microsoft Learn: Provisioned throughput concepts
+- Microsoft Learn: Model router in Microsoft Foundry
+- Microsoft Learn: Azure OpenAI model deprecations and retirements; model version update policies
+- Microsoft Learn: [Fine-tuning in Microsoft Foundry](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview)
+- Microsoft Learn: [Manage fine-tuning costs in Microsoft Foundry](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/cost-management?view=foundry-classic)
+- Microsoft Learn: Direct preference optimization; reinforcement fine-tuning; vision fine-tuning (Azure OpenAI)
+- Microsoft Learn: Stored completions and distillation (Azure OpenAI)
+- Microsoft Learn: Model leaderboards and benchmarks in the Foundry portal
+- Microsoft Learn: Foundry Local overview
+- Hu et al. (2021), "LoRA: Low-Rank Adaptation of Large Language Models"
+- Rafailov et al. (2023), "Direct Preference Optimization: Your Language Model is Secretly a Reward Model"
+- Hinton, Vinyals and Dean (2015), "Distilling the Knowledge in a Neural Network"

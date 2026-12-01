@@ -633,6 +633,8 @@ Print this. Tick it honestly.
 - [ ] Retries with backoff, timeouts, streaming; kill switch tested
 - [ ] Infrastructure as code; staged rollout plan; rollback rehearsed
 
+> **Go deeper:** [Tokens and cost engineering](#azure-tokens-cost) for worked cost examples and every cost lever · [Prompt engineering and optimization](#azure-prompt-engineering) for prompt security and measured prompt changes · [Choosing and customising models](#azure-models) for version pinning and model upgrades.
+
 ## Mini-challenges
 
 1. **Break it on purpose.** Turn off network access to Content Safety in a test environment. Does your pipeline fail closed with `GUARD_STEP_FAILED`, and does the outcome log line still appear?

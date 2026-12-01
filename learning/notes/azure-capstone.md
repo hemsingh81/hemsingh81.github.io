@@ -420,6 +420,8 @@ Go and beat the boss. Then build the next one.
 
 > **Try this yourself:** before you close this page, open your calendar and book four 90-minute sessions, one per week, for the 30-day plan. A plan in your calendar beats a plan in your head.
 
+> **Go deeper:** every level of this challenge has a deep dive behind it: [project types](#azure-project-types), [calling the model](#azure-api-calls), [prompts](#azure-prompt-engineering), [tokens and cost](#azure-tokens-cost), [models](#azure-models), [embeddings](#azure-embeddings), [semantic search](#azure-semantic-search) and [RAG patterns](#azure-rag-patterns).
+
 ## Mini-challenges
 
 1. **Draw it from memory.** Without looking, sketch the capstone architecture. Which service did you forget, and why does it matter?

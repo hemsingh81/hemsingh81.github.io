@@ -504,6 +504,8 @@ Fine-tuning trains a copy of a model on many examples of your inputs and ideal o
 | **Hallucination** | Fluent, confident, false; you catch it with evidence, grounding and checks in code |
 | **The ladder** | Prompt → tools → RAG → workflows and agents → fine-tuning; climb only as high as you need |
 
+> **Go deeper:** [Calling the model](#azure-api-calls) for every request and response field · [Prompt engineering and optimization](#azure-prompt-engineering) for every prompting technique · [Tokens and cost engineering](#azure-tokens-cost) for the full bill · [Embeddings in depth](#azure-embeddings) for every embedding option · [Choosing and customising models](#azure-models) for models and fine-tuning.
+
 ## Mini-challenges
 
 1. **Token detective.** Use the `tiktoken` snippet to count Priya's ticket, your planned system prompt, and a typical answer. Estimate the tokens for 1,400 tickets a day for 30 days. Then look up today's prices for one model on the Azure OpenAI pricing page and estimate the monthly cost.
