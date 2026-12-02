@@ -9,6 +9,8 @@ summary: How PulseStream survived a creator bio that ran code, an npm dependency
 
 React protects you from most cross-site scripting **by default**. The dangerous part is what you opt out of: `dangerouslySetInnerHTML`, user-supplied URLs, spread props, the tokens you leave lying in `localStorage`, and the hundreds of npm packages that run inside your page with full power. In this chapter, PulseStream gets hit three times in a month: a creator bio that runs code, a poisoned dependency that steals tokens, and the real **React2Shell** advisory (CVE-2025-55182, 3 December 2025). You'll learn the browser threat model, sanitising, CSP, Trusted Types, the BFF pattern, CSRF, Server Function hardening and supply-chain hygiene, and you'll leave with a drill you can run the next time a CVSS 10 lands on a Wednesday morning.
 
+> **Go deeper:** the [Security and Identity track](#sec-story) goes past the browser: the [BFF and token-handler pattern](#sec-oauth-flows/h-the-bff-and-token-handler-pattern-tokens-never-reach-the-browser), the [OWASP web and API risks](#sec-owasp-web-api), and [SBOMs and supply-chain incident response](#sec-devsecops/h-sbom-the-ingredients-label).
+
 ## The crisis
 
 ### Act 1: the bio that ran code

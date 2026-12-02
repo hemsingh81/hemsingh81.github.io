@@ -9,6 +9,8 @@ summary: A leaked connection string and a public storage account push SwiftBite 
 
 SwiftBite has 8 million users, eight services and a lot of places to hide a password. In one bad week, a database connection string ends up on public GitHub and a storage account full of rider ID documents turns out to be open to the internet. This chapter turns that week into a platform where **no service holds a password**, **no data store is reachable from the internet**, and **guardrails stop mistakes before they ship**. You'll build it with managed identities, Key Vault, private endpoints, Entra ID and Azure Policy.
 
+> **Go deeper:** the [Security and Identity track](#sec-story) takes each step further: [managed identities and Key Vault](#sec-managed-identity/h-what-a-managed-identity-really-is), [Zero Trust with private endpoints](#sec-zero-trust/h-private-endpoints-and-vnet-integration), [Entra ID authorisation](#sec-entra-authz) and [threat modelling with STRIDE](#sec-threat-modeling).
+
 ## The crisis
 
 ### Tuesday, 09:14: "Is this our password?"

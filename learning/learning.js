@@ -101,6 +101,28 @@ const TRACKS = [
     ],
   },
   {
+    id: "security",
+    icon: "lock",
+    title: "Security and Identity",
+    blurb: "OAuth and OIDC, Entra, managed identity, Zero Trust, threat modelling and OWASP: the single source of truth for security on this site.",
+    topics: [
+      { group: "Start here", title: "The VaultPay story and cross-link map", desc: "A fintech's road to SOC 2 and PCI after a leaked secret and a BOLA leak.", status: "done", md: "sec-story" },
+      { group: "Start here", title: "Cheat sheet and OAuth flow decision matrix", desc: "Which flow when, token rules, STRIDE template and OWASP lists on one page.", status: "done", md: "sec-cheatsheet" },
+      { group: "1 · Identity, OAuth and OIDC", title: "Ch 1 · Tokens under the hood", desc: "JWT anatomy, signing, JWKS, validation and the revocation problem.", status: "done", md: "sec-tokens" },
+      { group: "1 · Identity, OAuth and OIDC", title: "Ch 2 · OAuth 2.0 and OIDC flows", desc: "Code + PKCE, the BFF pattern, client credentials, OBO and device code.", status: "done", md: "sec-oauth-flows" },
+      { group: "1 · Identity, OAuth and OIDC", title: "Ch 3 · Entra ID, External ID and authorisation", desc: "Tenants, multi-tenant SaaS, app roles, Conditional Access, RBAC vs ABAC vs ReBAC.", status: "done", md: "sec-entra-authz" },
+      { group: "2 · Zero-password cloud and Zero Trust", title: "Ch 4 · Managed identities and Key Vault", desc: "Eliminating secrets, workload identity federation and rotation.", status: "done", md: "sec-managed-identity" },
+      { group: "2 · Zero-password cloud and Zero Trust", title: "Ch 5 · Zero Trust architecture", desc: "Private endpoints, WAF, APIM validation, mTLS and segmentation.", status: "done", md: "sec-zero-trust" },
+      { group: "3 · Threat modelling and OWASP", title: "Ch 6 · Threat modelling with STRIDE", desc: "Running a 60-minute session, with a complete filled-out model.", status: "done", md: "sec-threat-modeling" },
+      { group: "3 · Threat modelling and OWASP", title: "Ch 7 · OWASP Top 10 for web and APIs", desc: "BOLA, injection, XSS, CSRF, CORS, SSRF and crypto failures, with fixes.", status: "done", md: "sec-owasp-web-api" },
+      { group: "3 · Threat modelling and OWASP", title: "Ch 8 · OWASP Top 10 for LLMs", desc: "Prompt injection, excessive agency and an AI defence map.", status: "done", md: "sec-owasp-llm" },
+      { group: "3 · Threat modelling and OWASP", title: "Ch 9 · Secure SDLC and incident response", desc: "SBOM, signing, secret scanning, supply chain and breach response.", status: "done", md: "sec-devsecops" },
+      { group: "4 · Interview bank", title: "Interview · Tier 1, OAuth, JWTs and OWASP basics", desc: "Foundation questions with follow-ups.", status: "done", md: "sec-interview-tier1" },
+      { group: "4 · Interview bank", title: "Interview · Tier 2, PKCE, BFF, Entra and SSRF", desc: "Applied questions with CISO follow-ups.", status: "done", md: "sec-interview-tier2" },
+      { group: "4 · Interview bank", title: "Interview · Tier 3, principal scenarios", desc: "Architecture and breach scenarios with follow-ups.", status: "done", md: "sec-interview-tier3" },
+    ],
+  },
+  {
     id: "azure",
     icon: "cap",
     title: "Azure AI Playbook",
@@ -355,7 +377,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261202f";
+  const V = "20261202g";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
