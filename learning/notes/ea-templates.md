@@ -633,7 +633,7 @@ Attendees: [architects, platform, 3–5 rotating engineers]   Time: 90 minutes
 | Azure Container Apps | Trial | Adopt | 31 services, 2 incidents (both config), platform-supported | Moved; ADR-0002 is the default |
 | OpenTelemetry | Trial | Adopt | Payments and Policy traced end to end | Moved |
 | Azure SQL Hyperscale | Assess | Trial | ADR-0007; ledger migration in progress | Moved, Trial until migration completes |
-| Self-built auth library | (none) | Hold | 3 teams rolling their own token handling; security findings | New blip at Hold; use Microsoft Entra |
+| Self-built auth library | (none) | Hold | 3 teams rolling their own token handling; security findings | New blip at Hold; use Microsoft Entra ID for staff and AuthPilot for customers |
 | Vue.js | Hold | Hold | 2 apps, no growth | No change |
 
 ### 13. Quarterly roadmap one-pager

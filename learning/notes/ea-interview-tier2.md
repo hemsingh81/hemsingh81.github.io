@@ -716,8 +716,8 @@ NexaCorp had 30 databases and five front-end frameworks. The radar was how you'd
 
 | Quadrant | Adopt | Trial | Assess | Hold |
 |---|---|---|---|---|
-| **Languages and frameworks** | .NET, TypeScript, React | Angular for back-office only | – | Vue, Ember, jQuery-era apps |
-| **Data stores** | Azure SQL, Cosmos DB, Azure Cache for Redis | PostgreSQL flexible server | Vector search in Azure AI Search | Self-hosted MongoDB, MySQL on VMs |
+| **Languages and frameworks** | .NET, TypeScript, React | – | – | Angular (two existing apps only), AngularJS, Vue, Svelte, Ember, jQuery-era apps |
+| **Data stores** | Azure SQL, Cosmos DB, PostgreSQL flexible server, Azure Managed Redis | – | Vector search in Azure AI Search | Self-hosted MongoDB, MySQL on VMs |
 | **Platforms** | Container Apps, App Service, Functions | AKS for complicated-subsystem teams only | – | VMs for new workloads |
 | **Techniques** | ADRs, trunk-based development, IaC | Fitness functions in CI | Agentic coding with guardrails | Shared databases between services |
 
@@ -1020,7 +1020,7 @@ NexaCorp had a roadmap in month 4. Nobody believed it: it was a 30-line Gantt ch
 |---|---|---|---|
 | **Outcome: faster, cheaper payments** | Single payment service live for new SMEs | Merchants migrated; second service retired | Real-time payouts for claims |
 | **Outcome: cloud cost under control** | Tagging at 90%; unit costs reported monthly | Savings plan on stable baseline; log tiering | Cost per transaction down 25% (illustrative target) |
-| **Outcome: smaller attack surface** | Public storage blocked by policy | Database estate from 30 engines and versions to 8 | Front-end frameworks from 5 to 2 |
+| **Outcome: smaller attack surface** | Public storage blocked by policy | Databases consolidated and engines cut from 8 to 3 | Front-end frameworks from 5 to 2 |
 | **Outcome: EU growth ready** | EU landing zone designed | EU data residency for payments | Second EU region |
 | **Stopping** | New features in LedgerOne | Self-hosted databases | Vue and jQuery-era apps |
 ```
@@ -1331,7 +1331,7 @@ The NexaCorp modernisation scorecard, as Sushant and Kamini would see it in quar
 | Payment traffic on the single payment service | 55% | 92% | 100% | The consolidation is real |
 | Payment services in production | 14 | 6 | 4 | Fewer moving parts, smaller PCI scope |
 | LedgerOne capabilities strangled | 0 of 6 | 2 of 6 | 6 of 6 | Progress on the long middle |
-| Database engines and versions | 30 | 17 | 8 | Security and hiring |
+| Database engines | 8 | 5 | 3 | Security and hiring |
 | Front-end frameworks | 5 | 3 | 2 | Hiring and design consistency |
 | Change lead time, payments | 3 weeks | 4 days | Under 2 days | Speed for Gayatri |
 | Cost per payment transaction | 100 (index) | 74 | 60 | Kamini's number |

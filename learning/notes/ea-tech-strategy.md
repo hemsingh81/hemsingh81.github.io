@@ -31,7 +31,7 @@ By the end of this chapter, NexaCorp has:
 
 ### Month 4: the slide with thirty logos
 
-At the month-4 leadership offsite, Jagdish Naidu, the CISO, puts up one slide. It is a grid of thirty logos, one per production database at NexaCorp. There are nine different engines among them.
+At the month-4 leadership offsite, Jagdish Naidu, the CISO, puts up one slide. It is a grid of thirty logos, one per production database at NexaCorp. There are eight different engines among them.
 
 "Every one of these needs patching, backup testing, encryption-at-rest evidence and access reviews for SOC 2," he says. "We have two database specialists. Three of these engines have no one in the company who has ever upgraded them. One is a MongoDB Atlas cluster that somebody in Marketing Analytics bought on a credit card. It contains customer email addresses."
 
@@ -42,14 +42,13 @@ Here is the estate, by engine:
 ```mermaid
 pie
   title NexaCorp production databases by engine, month 4, 30 in total
-  "Azure SQL Database" : 9
+  "Azure SQL Database" : 10
   "Azure Database for PostgreSQL" : 6
   "Azure Cosmos DB" : 5
   "MongoDB Atlas" : 3
   "SQL Server on VMs" : 2
   "MySQL" : 2
   "Cassandra on VMs" : 1
-  "Couchbase" : 1
   "Neo4j" : 1
 ```
 
@@ -82,7 +81,7 @@ After the session, Sushant Grover, the CTO, writes you a note:
 You know what bad strategy looks like, because NexaCorp's last one is in the wiki. It is called "Technology Vision 2025" and has 31 pages. It contains:
 
 - phrases like "cloud-native excellence" and "best-of-breed innovation";
-- a list of 60 approved technologies, including all nine database engines;
+- a list of 60 approved technologies, including all eight database engines;
 - a roadmap of 41 features.
 
 It made no choices, so it changed nothing.
@@ -113,7 +112,7 @@ Here is NexaCorp's new kernel, which became the core of the one-page strategy yo
 ```mermaid
 flowchart TD
   subgraph diag["Diagnosis"]
-    D1["Sprawl taxes every decision<br/>9 DB engines, 5 UI frameworks, 3 logins"]
+    D1["Sprawl taxes every decision<br/>8 DB engines, 5 UI frameworks, 3 logins"]
     D2["Engineering time goes to running variety<br/>not to the core from Chapter 4"]
     D3["Colocation contract ends in year 2<br/>LedgerOne still runs there"]
   end
@@ -213,7 +212,7 @@ Thoughtworks has published its **Technology Radar** twice a year for more than a
 - **Platforms and infrastructure:** compute, identity, messaging and bought platforms from [Chapter 4](#ea-build-buy).
 - **Techniques and tools:** ADRs, infrastructure as code, OpenTelemetry, feature flags.
 
-Here is NexaCorp's radar v1, plotted by how proven each technology is *at NexaCorp* against how well it fits the strategy. The full table, with all 37 blips, is in the templates section.
+Here is NexaCorp's radar v1, plotted by how proven each technology is *at NexaCorp* against how well it fits the strategy. The full table, with all 38 blips, is in the templates section.
 
 ```mermaid
 quadrantChart
@@ -228,7 +227,7 @@ quadrantChart
   PostgreSQL flexible server: [0.78, 0.82]
   React with TypeScript: [0.86, 0.9]
   Container Apps: [0.66, 0.8]
-  Next.js: [0.35, 0.75]
+  NextJS: [0.35, 0.75]
   Deployment Environments: [0.15, 0.7]
   Developer portal: [0.1, 0.62]
   AngularJS: [0.8, 0.08]
@@ -292,7 +291,7 @@ This is the part most radars get wrong. Moving a technology to Hold is easy, bec
 6. **Opportunistic migration is encouraged.** If a team is rewriting part of a Vue app anyway, it moves to React then.
 7. **Celebrate removals.** The quarterly radar note leads with "retired this quarter", not "added this quarter".
 
-> **Aha!** The metric that matters is not "how many blips are on Adopt". It is **"how many engines and frameworks are in production", and whether that number is going down.** NexaCorp's target is to go from 9 database engines to 4 and from 5 front-end frameworks to 2 (React for new work, plus Angular tolerated) by the end of year 3.
+> **Aha!** The metric that matters is not "how many blips are on Adopt". It is **"how many engines and frameworks are in production", and whether that number is going down.** NexaCorp's target is to go from 8 database engines to 4 and from 5 front-end frameworks to 2 (React for new work, plus Angular tolerated) by the end of year 3.
 
 > 🔗 **Deep dive:** Choosing *which* data stores belong on the radar is a system design question about data models and workloads. See [System Design · Ch 5 · Polyglot persistence](#sd-storage-engines/h-5-polyglot-persistence) and [System Design · Ch 5 · Which Azure service for which model](#sd-storage-engines/h-which-azure-service-for-which-model). The governance answer here is "polyglot by exception, not by accident".
 
@@ -347,7 +346,7 @@ Platform engineering has its own failure modes:
 
 ### Application portfolio rationalisation: TIME
 
-The radar governs *technologies*. Now look at the *applications* built from them. NexaCorp's EA repository from [Chapter 2](#ea-capabilities) lists about **140 applications**, including SaaS. Some are vital, some are duplicates, and a few nobody has logged into for a year.
+The radar governs *technologies*. Now look at the *applications* built from them. NexaCorp's EA repository from [Chapter 2](#ea-capabilities) lists about **120 applications and services**, including SaaS. Some are vital, some are duplicates, and a few nobody has logged into for a year.
 
 Gartner's **TIME** model is the simplest useful way to sort a portfolio. Score each application on two axes:
 
@@ -370,11 +369,11 @@ quadrantChart
   quadrant-2 Migrate
   quadrant-3 Eliminate
   quadrant-4 Tolerate
-  LedgerOne core: [0.1, 0.95]
+  LedgerOne core: [0.12, 0.8]
   Surviving payments service: [0.78, 0.92]
   SMB customer app: [0.8, 0.88]
-  Underwriting rules engine: [0.6, 0.85]
-  ClaimFlow: [0.3, 0.75]
+  Pricing engine: [0.6, 0.88]
+  ClaimFlow: [0.7, 0.72]
   Data warehouse on VMs: [0.28, 0.7]
   Fraud graph: [0.62, 0.68]
   Broker portal AngularJS: [0.1, 0.6]
@@ -389,8 +388,8 @@ quadrantChart
 A few honest notes about TIME:
 
 - **Scores are judgements.** Use a short rubric, with five questions per axis each scored 1–5, and have two people score independently. The value is in the conversation, not the decimals.
-- **The surprises are in "Eliminate".** NexaCorp found 19 applications there, out of 140. Eleven of them were SaaS subscriptions with fewer than five active users, and three were shadow IT. Eliminating them cost little and freed licences, attack surface and attention. That made it the cheapest first win of the whole strategy.
-- **"Migrate" is where the money goes.** LedgerOne, ClaimFlow, the data warehouse and the broker portal are all high value on weak foundations. They need a *how*, which is where the 7 Rs come in.
+- **The surprises are in "Eliminate".** NexaCorp found 16 applications there, out of about 120. Nine of them were SaaS subscriptions with fewer than five active users, and three were shadow IT. Eliminating them cost little and freed licences, attack surface and attention. That made it the cheapest first win of the whole strategy.
+- **"Migrate" is where the money goes.** LedgerOne, the data warehouse and the broker portal are all high value on weak foundations. ClaimFlow, by contrast, landed in Invest: healthy enough, as long as Chapter 4's "customise to death" trap is stopped now. They need a *how*, which is where the 7 Rs come in.
 - **"Tolerate" is a real decision, not neglect.** The internal quote tool works. It's built on Vue, which is on Hold, but rewriting it would add no customer value. It stays until it needs a major change, and then it moves to React.
 
 > **Watch out!** TIME gets political fast. Nobody wants their application labelled "Eliminate". Frame it as a statement about **the application**, not the team, and pair every Eliminate with a plan for the people: what they'll work on next. The duplicate payments service is in Eliminate because the *company* built the same thing twice, not because Mohit's team did bad work.
@@ -405,7 +404,7 @@ The "Rs" started with Gartner's five migration options around 2010. AWS populari
 | **Retain** | Keep it as it is, for now, deliberately | Low | HR and payroll SaaS; the internal quote tool on Vue |
 | **Rehost** ("lift and shift") | Move it to new infrastructure without changing the code | Low to medium | LedgerOne VMs out of the colocation facility, onto Azure VMs |
 | **Replatform** ("lift, tinker and shift") | Swap the platform underneath for a managed service, with small code changes | Medium | SQL Server on VMs to Azure SQL Managed Instance; Cassandra to Cosmos DB |
-| **Refactor** | Restructure the code without changing its behaviour, to make it maintainable | Medium | Underwriting rules engine: modularise, add tests |
+| **Refactor** | Restructure the code without changing its behaviour, to make it maintainable | Medium | Pricing engine: modularise, add tests |
 | **Rearchitect** | Change the architecture substantially, often by extracting services | High | LedgerOne billing strangled out into new services |
 | **Replace** | Swap it for a product, usually SaaS | Medium, mostly data and process | Document generation service replaced by a product; marketing microsite moved to a CMS |
 
@@ -472,10 +471,10 @@ A good 3-year technology vision fits in two sentences, and the CEO can repeat it
 It has measurable anchors:
 
 - **Lead time for a new service:** from about 3 weeks to 1 day.
-- **Database engines:** from 9 to 4.
+- **Database engines:** from 8 to 4.
 - **Front-end frameworks:** from 5 to 2.
 - **Share of engineering time on core capabilities:** from about 40% (estimated from Chapter 2's capability spend map) to over 60%.
-- **Applications:** from about 140 to under 100.
+- **Applications:** from about 120 to under 90.
 
 #### Now, next, later instead of fake dates
 
@@ -494,8 +493,8 @@ timeline
                         : Radar v1 live, no new engines without an ADR
   section Next, planned
     Q4 of year 1 and Q1 of year 2 : LedgerOne out of colocation with no customer downtime
-                                  : One login for the SMB app on Entra External ID
-                                  : Database engines down from 9 to 6
+                                  : One customer login across app, broker portal and renewals
+                                  : Database engines down from 8 to 6
   section Later, direction
     Year 2 and year 3 : LedgerOne billing switched off, replaced by new services
                       : Broker portal on React, AngularJS gone
@@ -511,7 +510,7 @@ The single biggest change to NexaCorp's roadmap was rewriting every line from a 
 | "Build Kubernetes platform" | "Teams deploy a new service to production in under 2 days" | Median time from repo creation to first production deploy |
 | "Migrate MongoDB" | "No customer personal data in unmanaged data stores" | Count of personal-data stores outside landing zones (target: 0) |
 | "Rewrite broker portal" | "Brokers submit a quote in under 3 minutes on a supported framework" | Quote submission time; share of portal traffic on React |
-| "Implement Entra External ID" | "SMB customers use one login across app, portal and renewals" | Share of sign-ins on the unified login; login-related support tickets |
+| "Extend AuthPilot to every app" | "SMB customers use one login across app, portal and renewals" | Share of sign-ins on the unified login; login-related support tickets |
 | "Upgrade LedgerOne servers" | "Leave the colocation facility before the contract ends, with no customer downtime" | Applications remaining in colocation; minutes of customer downtime |
 
 > **Aha!** Outcome-style items survive incidents and audits better than feature lists. If the payments incident eats three weeks, "teams deploy in under 2 days" can still be met with a smaller scope, but "build Kubernetes platform" just slips. Outcomes give teams room to find a cheaper way to the same result, and that's why executives start to believe them.
@@ -536,8 +535,8 @@ flowchart LR
   DW --> CX
   DP --> SA["Shadow analytics<br/>retired"]
   GP --> PAY["Duplicate payments<br/>service retired"]
-  ID["Entra External ID<br/>for customers"] --> BP["Broker portal<br/>on React"]
-  NS["Notification<br/>compose service"] --> LB["LedgerOne billing<br/>strangled"]
+  ID["AuthPilot for every<br/>customer login"] --> BP["Broker portal<br/>on React"]
+  NS["notify-adapter<br/>on NotifyHub"] --> LB["LedgerOne billing<br/>strangled"]
   RH --> LB
   GP --> LB
 ```
@@ -546,7 +545,7 @@ Three things jumped out:
 
 - **Landing zones are on the critical path for almost everything.** Ankita's landing-zone work moved to the top of the "now" column, ahead of the developer portal she was excited about.
 - **The colocation exit depends on Tanuja's data platform**, which wasn't in the technology roadmap at all. It was in the data roadmap. Two roadmaps with a hidden dependency between them is how deadlines get missed.
-- **LedgerOne billing can't start** until the notification service from Chapter 4 exists, because renewal notices and billing letters come from the same flow.
+- **LedgerOne billing can't start** until the `notify-adapter` from Chapter 4 is live, because renewal notices and billing letters come from the same flow.
 
 #### Capacity
 
@@ -627,9 +626,9 @@ You don't need TOGAF's full deliverable set to do any of this well. But it's use
 | Practice | Use it when… | NexaCorp's trigger |
 |---|---|---|
 | **Written technology strategy** (Rumelt kernel) | About 50+ engineers, several teams making overlapping choices, or a forcing event such as a datacentre exit or acquisition | 260 engineers, 22 teams and a colocation deadline |
-| **Tech radar with governance** | About 5+ teams; when the same technology question gets debated in several teams | 9 database engines and 5 frameworks |
+| **Tech radar with governance** | About 5+ teams; when the same technology question gets debated in several teams | 8 database engines and 5 frameworks |
 | **Platform team and golden paths** | About 80–100+ engineers, or when new-service setup takes more than a week and is done many times a year | 3 weeks per new service, about 40 new services a year |
-| **TIME portfolio review** | About 50+ applications, or after mergers, or before a cost-reduction push | About 140 applications, including SaaS |
+| **TIME portfolio review** | About 50+ applications, or after mergers, or before a cost-reduction push | About 120 applications and services, including SaaS |
 | **Modernisation waves with the 7 Rs** | Several legacy systems, plus at least one hard deadline or a strategic platform shift | LedgerOne in colocation; Hold technologies to retire |
 | **Outcome roadmaps with capacity checks** | Whenever executives have stopped believing roadmaps | 9 of 41 items delivered last year |
 
@@ -681,7 +680,7 @@ Retired this quarter: (none yet; first retirements due next quarter)
 |---|---|---|---|
 | Languages and frameworks | C# on .NET (current LTS) | Adopt | Default for backend services. Platform team |
 | Languages and frameworks | TypeScript | Adopt | Default for all front-end and Node tooling |
-| Languages and frameworks | React with TypeScript | Adopt | Default for **new** web front ends; shared design system v4 |
+| Languages and frameworks | React with TypeScript | Adopt | Default for **new** web front ends (ADR-0008); shared design system v4 |
 | Languages and frameworks | Python | Adopt | Data, ML and scripting. Tanuja's team |
 | Languages and frameworks | Next.js | Trial | SMB customer app team; review in two quarters |
 | Languages and frameworks | Angular (current versions) | Hold | No new apps. The 2 existing apps are tolerated and kept upgraded |
@@ -694,18 +693,19 @@ Retired this quarter: (none yet; first retirements due next quarter)
 | Data stores | Azure Managed Redis | Adopt | Cache only, never a system of record |
 | Data stores | Azure SQL Managed Instance | Trial | Landing place for SQL Server VM replatforming in wave 2 |
 | Data stores | SQL Server on VMs | Hold | 2 instances (LedgerOne). Rehost wave 1, replatform wave 2 |
-| Data stores | MongoDB Atlas | Hold | 3 clusters, 1 shadow IT with personal data. Retire or migrate in wave 1–2 |
+| Data stores | MongoDB Atlas | Hold | 3 clusters: 1 shadow IT with personal data, 1 behind document generation. Retire or migrate in wave 1–2 |
 | Data stores | MySQL | Hold | 2 databases. Consolidate to PostgreSQL in wave 2 |
 | Data stores | Cassandra on VMs | Hold | Pricing batch. Rehost wave 1, replatform wave 2 |
-| Data stores | Couchbase | Hold | Document generation; replaced by a product in wave 2 |
 | Data stores | Neo4j | Hold | No new uses. Fraud graph runs off-road under its own ADR pending a graph-options review |
-| Platforms and infrastructure | Azure Container Apps | Adopt | Default compute for services; golden path |
+| Platforms and infrastructure | Azure Container Apps | Adopt | Default compute for new stateless services (ADR-0002); golden path |
 | Platforms and infrastructure | Azure Kubernetes Service | Adopt | Platform-team-run clusters only, for workloads Container Apps can't serve |
 | Platforms and infrastructure | Azure Functions | Adopt | Event glue and scheduled jobs |
 | Platforms and infrastructure | Azure Landing Zones | Adopt | Every subscription; platform team |
 | Platforms and infrastructure | Azure Service Bus | Adopt | Default for commands and workflows between services |
-| Platforms and infrastructure | Microsoft Entra External ID | Adopt | Customer identity (Chapter 4 decision SRC-2027-004) |
-| Platforms and infrastructure | Azure Communication Services | Adopt | Email and SMS channels behind the notification service (Chapter 4) |
+| Platforms and infrastructure | AuthPilot (identity SaaS) | Adopt | Every customer login, through OIDC only (Chapter 4, SRC-004) |
+| Platforms and infrastructure | NotifyHub (notifications SaaS) | Adopt | Every customer message, only through `notify-adapter` (Chapter 4, SRC-003) |
+| Platforms and infrastructure | Microsoft Entra External ID | Assess | Named fallback for customer identity at AuthPilot's renewal; staff stay on Entra ID |
+| Platforms and infrastructure | Azure Communication Services | Trial | Tested exit path behind `notify-adapter`, drilled yearly (Chapter 4) |
 | Platforms and infrastructure | Azure Deployment Environments | Assess | Self-service test environments; platform spike next quarter |
 | Platforms and infrastructure | Self-managed VMs for app workloads | Hold | Only for rehosted legacy, with an exit wave |
 | Techniques and tools | Architecture decision records | Adopt | Every significant decision ([Chapter 3](#ea-adr-rfc)) |
@@ -724,7 +724,7 @@ Retired this quarter: (none yet; first retirements due next quarter)
 
 ## Diagnosis
 NexaCorp's technology variety has become a tax on every decision. We run
-9 database engines, 5 front-end frameworks and 3 login systems. Security
+8 database engines, 5 front-end frameworks and 3 login systems. Security
 patches and audit evidence multiply with each one; hiring pools fragment;
 data is copied between 7 databases by 11 jobs. Roughly 40% of engineering
 time reaches the capabilities customers choose us for. Our core system,
@@ -741,7 +741,7 @@ waves. We will not fund variety for its own sake.
    every Hold item gets an inventory and a sunset wave.
 2. Platform team ships the service golden path (target: 2 days to production).
 3. Reserve 20% of stream-aligned capacity for modernisation, run as waves.
-4. TIME review of top applications; eliminate 19 low-value apps first.
+4. TIME review of top applications; eliminate 16 low-value apps first.
 5. Roadmaps become outcomes with measures, checked for dependencies and
    capacity before commitment.
 
@@ -751,9 +751,9 @@ waves. We will not fund variety for its own sake.
 - Promising dated features beyond the next two quarters
 
 ## How we'll know (year 3 targets)
-Lead time for a new service: 3 weeks -> 1 day | DB engines: 9 -> 4 |
+Lead time for a new service: 3 weeks -> 1 day | DB engines: 8 -> 4 |
 Front-end frameworks: 5 -> 2 | Core share of engineering time: ~40% -> 60%+ |
-Applications: ~140 -> under 100
+Applications: ~120 -> under 90
 
 Owner: Principal architect | Sponsor: Sushant Grover, CTO | Review: quarterly
 ```
@@ -764,22 +764,22 @@ Scores run from 1 to 5. BV is business value, scored by product and business own
 
 | Application | BV | TF | TIME | R | Wave | Owner |
 |---|---|---|---|---|---|---|
-| LedgerOne core (policy and billing) | 5 | 1 | Migrate | Rehost, then rearchitect via strangler | 1, then 3 | Core platform group |
+| LedgerOne core (policy and billing) | 4 | 1 | Migrate | Rehost, then rearchitect via strangler | 1, then 3 | Core platform group |
 | Surviving payments service | 5 | 4 | Invest | Retain and invest | — | Commerce |
-| Duplicate payments service | 2 | 3 | Eliminate | Retire, merge callers into the survivor | 1 | Commerce |
+| Duplicate payments service | 2 | 3 | Eliminate | Retire, merge callers into the survivor | 1 | Mohit Chawla's team |
 | SMB customer app (React) | 5 | 4 | Invest | Retain and invest | — | SMB product |
-| Underwriting rules engine | 5 | 3 | Invest | Refactor: modularise, add tests | 2 | Pricing |
-| ClaimFlow (bought, heavily customised) | 4 | 2 | Migrate | Replatform to vanilla config; move custom rules out to a NexaCorp service | 3 | Claims |
+| Pricing engine | 5 | 3 | Invest | Refactor: modularise, add tests | 2 | Pricing |
+| ClaimFlow (bought, customisations growing) | 4 | 4 | Invest | Retain and simplify: freeze new customisations, move custom intake rules into a NexaCorp service | 2 | Claims |
 | Data warehouse on SQL Server VMs | 4 | 2 | Migrate | Replatform onto the data platform | 2 | Data (Tanuja) |
 | Fraud graph (Neo4j and Python) | 4 | 3 | Invest | Retain, under its own ADR | — | Fraud |
 | Broker portal (AngularJS) | 3 | 1 | Migrate | Rearchitect: React, journey by journey | 3 | Broker product |
-| Document generation (Couchbase) | 3 | 2 | Migrate | Replace with a product | 2 | Policy servicing |
+| Document generation (MongoDB Atlas) | 3 | 2 | Migrate | Replace with a product | 2 | Policy servicing |
 | Pricing batch (Cassandra on VMs) | 4 | 2 | Migrate | Rehost, then replatform | 1, then 2 | Pricing |
 | Internal quote tool (Vue) | 2 | 3 | Tolerate | Retain; move to React when it next changes | — | Sales ops |
 | HR and payroll SaaS | 2 | 4 | Tolerate | Retain | — | People team |
 | Shadow analytics app (MongoDB Atlas) | 2 | 1 | Eliminate | Retire; reports move to the data platform | 1 | Data (Tanuja) |
 | Marketing microsite (Svelte) | 1 | 3 | Eliminate | Replace with a CMS product | 1 | Marketing |
-| Notification scripts (×4) | 3 | 1 | Eliminate | Retire; callers move to the notification service | 1 | Commerce |
+| Notification scripts (×4) | 3 | 1 | Eliminate | Retire; callers move to NotifyHub via `notify-adapter` | 1 | Commerce |
 
 Rubric, five questions per axis, each scored 1–5 and averaged:
 
@@ -806,23 +806,23 @@ gantt
   Rehost LedgerOne and colo VMs :w1d, 2001-04-01, 180d
   Colocation exit :milestone, w1e, 2001-12-15, 0d
   section Wave 2 replatform and replace
-  SQL Server VMs to SQL Managed Instance :w2a, 2001-07-01, 180d
-  Data warehouse to data platform :w2b, 2001-08-01, 240d
-  MySQL and Couchbase consolidated :w2c, 2001-09-01, 180d
+  SQL Server VMs to SQL Managed Instance :w2a, after w1d, 150d
+  Data warehouse to data platform :w2b, 2001-05-01, 200d
+  MySQL consolidated to PostgreSQL :w2c, 2001-09-01, 180d
   Document generation replaced :w2d, 2001-10-01, 150d
+  ClaimFlow simplified :w2e, 2001-11-01, 180d
   section Wave 3 refactor and rearchitect
   Broker portal to React by journey :w3a, 2002-01-01, 270d
   LedgerOne billing strangled :w3b, 2001-12-01, 270d
-  ClaimFlow back to vanilla :w3c, 2002-02-01, 240d
   LedgerOne policy admin strangled :w3d, 2002-08-01, 330d
 ```
 
 | Wave | Theme | Exit criteria | Capacity, engineer-equivalents | Risk owner |
 |---|---|---|---|---|
 | 0 | Foundations | Landing zones in use by all new subscriptions; golden path used by 3+ teams | Platform team (about 20) | Ankita Bhosale |
-| 1 | Retire and rehost | 19 Eliminate apps gone; LedgerOne and colocation VMs in Azure; colocation exited before contract end | 30–44 | Principal architect |
-| 2 | Replatform and replace | DB engines 9 → 6; data warehouse on the data platform; document generation on a product | 40–50 | Tanuja Rege |
-| 3 | Refactor and rearchitect | LedgerOne billing switched off; broker portal fully on React; ClaimFlow upgradable within a quarter of release | 45–50 | Nitin Ahluwalia |
+| 1 | Retire and rehost | 16 Eliminate apps gone; LedgerOne and colocation VMs in Azure; colocation exited before contract end | 30–44 | Principal architect |
+| 2 | Replatform and replace | DB engines 8 → 6; data warehouse on the data platform; document generation on a product; ClaimFlow upgradable within a quarter of each release | 40–50 | Tanuja Rege |
+| 3 | Refactor and rearchitect | LedgerOne billing switched off; broker portal fully on React; LedgerOne policy admin strangling under way | 45–50 | Nitin Ahluwalia |
 
 ### Template 5: quarterly roadmap (now, next, later)
 
@@ -841,8 +841,8 @@ gantt
 | Outcome | Measure | Owner | Depends on |
 |---|---|---|---|
 | Leave colocation with no customer downtime | Apps in colo: 9 -> 0; downtime 0 min | Principal architect | Rehost, data warehouse move |
-| SMB customers use one login | Unified sign-ins: 0% -> 80% | Mohit Chawla | Entra External ID |
-| Fewer database engines | 9 -> 6 | Tanuja Rege | Wave 2 |
+| SMB customers use one login | Unified sign-ins: 0% -> 80% | Mohit Chawla | AuthPilot extension |
+| Fewer database engines | 8 -> 6 | Tanuja Rege | Wave 2 |
 
 ## LATER - direction, no dates (year 2-3)
 - LedgerOne billing switched off; billing on new services
@@ -919,7 +919,7 @@ flowchart LR
 | **Golden paths: environments** | **Azure Deployment Environments** (environment definitions in catalogues, governed by a dev centre) and **Microsoft Dev Box** for developer workstations (**check the current docs** for features and naming) | On the radar at Assess: self-service, policy-compliant test environments that expire automatically. |
 | **Developer portal** | **Backstage**, the CNCF open-source developer portal framework originally from Spotify, self-hosted or as a commercial hosted product (**check vendors' current offerings**) | At Assess. The Chapter 4 method applies: build, buy or rent the portal. |
 | **Roadmaps and planning** | **Azure Boards** Delivery Plans, or **GitHub Projects** roadmap views | The now, next and later roadmap is a GitHub Project with an outcome field and a dependency link field. |
-| **Portfolio and TIME** | EA repository tools such as **SAP LeanIX** or **Ardoq**, which offer application portfolio, lifecycle and technology-risk views (**features vary by edition**) | The ~140 applications, their TIME scores, R decisions and radar technologies, kept in one place. |
+| **Portfolio and TIME** | EA repository tools such as **SAP LeanIX** or **Ardoq**, which offer application portfolio, lifecycle and technology-risk views (**features vary by edition**) | The ~120 applications, their TIME scores, R decisions and radar technologies, kept in one place. |
 | **Cost of variety** | **Cost Management**, with tags such as `radar-ring` and `wave`, and FinOps hubs | Shows what Hold technologies cost per month: Kamini's favourite slide in [Chapter 6](#ea-finops). |
 
 Two snippets the platform team actually uses.
@@ -984,7 +984,7 @@ A strategy is a set of choices that addresses a diagnosed challenge. In Rumelt's
 
 Use clear rings (Adopt, Trial, Assess, Hold) and a light, open process: anyone can propose a blip by pull request, a rotating group of senior engineers reviews it, and the radar is released quarterly with a "what changed and why" note. Adopt requires the platform team to pave it. Hold requires an inventory, a sunset date and funded capacity. Let teams go off-road with an ADR, and make them own the cost of the variety they choose. Measure success by the number of engines in production going down, not by the number of blips.
 
-**Q3. You inherit 30 databases on 9 engines. What do you do in your first 90 days?**
+**Q3. You inherit 30 databases on 8 engines. What do you do in your first 90 days?**
 
 Inventory them with Resource Graph and finance records, and classify by data sensitivity. Fix any personal data outside governed landing zones immediately. Publish a radar with three or four default data stores, provisioned by a golden path so they're the easiest choice. Put the rest on Hold, each with an inventory and a wave. Run TIME on the applications that use them. Start with Eliminate and Retire for quick, cheap wins, and fund the remaining consolidation from a protected capacity allocation. Report the engine count every quarter.
 

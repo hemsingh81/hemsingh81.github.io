@@ -16,7 +16,7 @@ Every capability NexaCorp needs can be **built**, **bought**, **rented** or **co
 - **Lock-in is a price, not a sin.** Pay it on purpose, write down the exit, and build abstractions only where they pay for themselves.
 - **Decide with a weighted matrix,** but agree the weights *before* anyone scores, then run a sensitivity analysis to find the tipping points.
 
-NexaCorp's outcome in this chapter is to **buy** customer identity, **compose** notifications (a thin in-house core on rented channels), and **refuse** both home-grown engines. Every one of those decisions comes with a written exit plan.
+NexaCorp's outcome in this chapter is to **refuse** both home-grown engines. Customer identity stays **bought** (AuthPilot, already licensed for the SMB app, extended to every customer login). Notifications are **bought** too (NotifyHub), behind a **thin NexaCorp-owned layer** that keeps consent records and proof of delivery in-house. Every one of those decisions comes with a written exit plan.
 
 ## The organisational crisis
 
@@ -24,7 +24,7 @@ NexaCorp's outcome in this chapter is to **buy** customer identity, **compose** 
 
 You have been NexaCorp's principal architect for nine weeks. The ADR repository from [Chapter 3](#ea-adr-rfc) is live, and people are starting to use it. Then, on Monday morning, two proposals arrive in it within twenty minutes of each other.
 
-The first comes from Nitin Ahluwalia's Commerce group. It is titled **"RFC-014: NexaNotify, a unified notification engine"**. Commerce sends payment receipts, failed-payment warnings, policy documents and renewal reminders. Today these go out through four different code paths and two email providers. One of those providers was signed up for on a team lead's credit card in year one. The RFC proposes a new service, built by five engineers over two quarters, with:
+The first comes from Nitin Ahluwalia's Commerce group. It is titled **"RFC-014: NexaNotify, a unified notification engine"**. Commerce sends payment receipts, failed-payment warnings, policy documents and renewal reminders. Today these go out through NotifyHub, the notifications SaaS the customer communications team already pays for, *plus* three in-house senders, including Commerce's own `payment-notifications` service. Chapter 2's heatmap marked that duplication "retire in-house, use NotifyHub". Commerce disagrees: NotifyHub "can't do what we need", so the RFC proposes replacing everything with a new service, built by four engineers over two quarters, with:
 
 - its own template language;
 - a preference centre;
@@ -32,13 +32,13 @@ The first comes from Nitin Ahluwalia's Commerce group. It is titled **"RFC-014: 
 - SMS and push adapters;
 - an admin UI.
 
-The second comes from Mohit Chawla's team. It is titled **"RFC-015: NexaAuth, our own identity service"**. Mohit's team is still sore about the payment-service duplication from Chapter 2. They want to own something properly, and they have found a real problem: NexaCorp has three login systems. These are:
+The second comes from Mohit Chawla's team. It is titled **"RFC-015: NexaAuth, our own identity service"**. Mohit's team is still sore about the payment-service duplication from Chapter 2, where their service is the one being retired. They want to own something properly, and they have found a real problem: NexaCorp has three login systems. These are:
 
-- the SMB customer app;
-- the broker portal;
+- the SMB customer app, on AuthPilot, an identity SaaS the SMB product team licensed two years ago;
+- the broker portal, with a home-grown login;
 - an old session-cookie login inside LedgerOne.
 
-The RFC proposes six engineers, "two quarters, maybe three", and a custom OAuth 2.0 and OpenID Connect server "so we control the customer experience end to end".
+The RFC proposes six engineers, "two quarters, maybe three", and a custom OAuth 2.0 and OpenID Connect server to replace all three, "so we control the customer experience end to end".
 
 Saurabh Kohli, the senior engineer you mentor, has already commented on RFC-015:
 
@@ -46,7 +46,7 @@ Saurabh Kohli, the senior engineer you mentor, has already commented on RFC-015:
 
 ### Thursday: the vendor demos
 
-Gayatri Khanna, VP Product, has been talking to vendors. She books two demos in the boardroom.
+Gayatri Khanna, VP Product, has been talking to the two incumbent vendors about their enterprise tiers. She books two demos in the boardroom.
 
 **NotifyHub** demos first. A slick sales engineer creates a multi-channel campaign in four minutes:
 
@@ -54,20 +54,20 @@ Gayatri Khanna, VP Product, has been talking to vendors. She books two demos in 
 - with a drag-and-drop template editor;
 - and a dashboard with delivery rates.
 
-"Live in two weeks," he says. "Most customers never write a line of code."
+"Move everything onto our enterprise tier and you're live in two weeks," he says. "Most customers never write a line of code."
 
-**AuthPilot** follows. It offers passwordless login, social sign-in, bot protection, step-up authentication for payments and a "fully white-labelled" login page. "Your developers will never think about identity again."
+**AuthPilot** follows. Its enterprise tier offers passwordless login, social sign-in, bot protection, step-up authentication for payments and a "fully white-labelled" login page for every app. "Your developers will never think about identity again."
 
-Gayatri is delighted. "That's what I want. Speed. Why would we spend a year building what these people sell?"
+Gayatri is delighted. "That's what I want. Speed. Why would we spend a year building what these people already sell us?"
 
-Jagdish Naidu, the CISO, is not delighted. Afterwards, in the corridor, he asks you some hard questions:
+Jagdish Naidu, the CISO, is not delighted. Today's contracts were signed by individual teams, and nobody did a proper security review of either vendor. Afterwards, in the corridor, he asks you some hard questions:
 
 - "Where does AuthPilot store our customers' credentials?"
 - "Who are its sub-processors?"
 - "What happens to our PCI DSS scope if step-up authentication for card payments runs through a third party?"
 - "And has anyone read NotifyHub's data processing agreement? Policy documents contain personal data. Some contain health data for the income-protection product."
 
-On Friday, Kamini Sarin, the CFO, sends you one line: "I have two RFCs asking for eleven engineers and two vendors asking for multi-year contracts. Which one is cheaper?"
+On Friday, Kamini Sarin, the CFO, sends you one line: "I have two RFCs asking for ten engineers and two vendors asking for bigger multi-year contracts. Which one is cheaper?"
 
 ### Why this one is yours
 
@@ -142,7 +142,7 @@ mindmap
 
 Two things on this map surprised people.
 
-1. **Notifications landed in mission-critical context, not core.** But one *part* of notifications is close to core: the regulated audit trail that proves a customer received their policy documents and renewal notices. You'll see that split again shortly.
+1. **Notifications landed in mission-critical context, not core.** But one *part* of notifications is close to core: the regulated audit trail that proves a customer received their policy documents and renewal notices. Whoever delivers the messages, NexaCorp must own that evidence. You'll see that split again shortly.
 2. **The payments ledger landed in context, not core.** NexaCorp differentiates on the *combined* payments-plus-insurance flow, not on double-entry bookkeeping. This reframed the Chapter 2 argument about the two payment services: neither team was building something customers choose NexaCorp for.
 
 > **Watch out!** Core vs context is not a judgement on people. Engineers working on context are not doing lesser work. The aim is to point the *custom-building* effort, the scarcest thing you have, at core. Context still needs excellent engineers to integrate, operate and secure what you buy.
@@ -202,7 +202,7 @@ Read the four quadrants like this:
 - **Bottom right, rent.** Email delivery, SMS, compute. Nobody should be writing an SMTP server in 2026.
 - **Bottom left, partner, wait or experiment.** Novel but not differentiating. Usually the right move is to wait for the market to produce a product.
 
-> **Aha!** Notifications split in two on the map. *Delivery* (sending an email or SMS) is a commodity. The *regulated audit trail* (proving that a customer got the right document at the right time, under the right rules) sits near the middle. That split is the seed of the "compose" decision later in this chapter.
+> **Aha!** Notifications split in two on the map. *Delivery* (sending an email or SMS) is a commodity. The *regulated audit trail* (proving that a customer got the right document at the right time, under the right rules) sits near the middle. That split is the seed of the decision later in this chapter: buy the delivery, own the evidence.
 
 > **Watch out!** A Wardley map is a thinking tool, not a measurement. Two smart people will place "payments ledger" in different spots, and the argument between them is the valuable part. If a map is presented as fact with two decimal places, someone has missed the point. The coordinates above are workshop judgements.
 
@@ -215,9 +215,9 @@ Most build-vs-buy debates offer two options, which is one too few. In practice t
 | **Build** | Your engineers write and run it | Risk pricing engine | Everything: code, run, security, roadmap |
 | **Buy** | Licence a product, configure it, run it or have it hosted | ClaimFlow claims platform | Configuration, integration, data and the contract |
 | **Rent** | Consume a metered utility or managed service | Azure Communication Services for SMS | The usage, and your side of the API |
-| **Compose** | Build a thin, differentiating layer on top of bought or rented parts | Notification orchestration on rented channels | The thin layer and the seams |
+| **Compose** | Build a thin, differentiating layer on top of bought or rented parts | A NexaCorp adapter, consent store and delivery-evidence store in front of NotifyHub | The thin layer and the seams |
 
-**Compose** is where most mature enterprises end up for mission-critical context. You own the *thin* part that encodes your rules, such as regulatory evidence, preferences and routing. You rent the *thick* part that is a commodity, such as delivery, carrier relationships and deliverability. The skill is keeping the thin part thin.
+**Compose** is where most mature enterprises end up for mission-critical context. You own the *thin* part that encodes your rules, such as regulatory evidence, consent and routing. You buy or rent the *thick* part, such as delivery, templates, carrier relationships and deliverability. The skill is keeping the thin part thin. Notice that "buy" and "compose" are not rivals: most good buys are composed, with a small owned layer at the seam.
 
 > 🔗 **Deep dive:** The same build-vs-buy question applied to messaging and workflow engines is worked through in [Services · Interview · Principal · Q42 Build vs buy](#services-interview-principal/h-q42-build-vs-buy-should-swiftbite-build-its-own-messaging-workflow-or-orchestration-platform). Messaging's outbox chapter shows the compose habit at library level, in [Messaging · Ch 3 · Buy, do not build? The library options](#messaging-outbox/h-9-buy-do-not-build-the-library-options).
 
@@ -251,7 +251,7 @@ The figures below are **illustrative**. They show the method, not real vendor pr
 
 - a fully loaded engineer costs **£95K** a year;
 - NexaCorp has about 180,000 monthly active customer identities today, growing about 20% a year;
-- "buy" means a CIAM service such as Microsoft Entra External ID (AuthPilot was modelled in the same way, and came out at about £1.55M).
+- "buy" means extending AuthPilot, which already runs the SMB app's login, to every customer login. Microsoft Entra External ID was modelled in the same way and came out at about £1.3M, close enough that TCO alone does not separate the two buy options.
 
 **Option A: build NexaAuth (illustrative, £K)**
 
@@ -264,19 +264,19 @@ The figures below are **illustrative**. They show the method, not real vendor pr
 | Compliance evidence: SOC 2 and PCI DSS scope | 20 | 20 | 20 | 20 | 20 | 100 |
 | **Total** | **689** | **431** | **431** | **431** | **431** | **2,413** |
 
-**Option B: buy a CIAM service (illustrative, £K)**
+**Option B: extend AuthPilot to every customer login (illustrative, £K)**
 
 | Cost line | Year 1 | Year 2 | Year 3 | Year 4 | Year 5 | 5-year total |
 |---|---|---|---|---|---|---|
-| Licences or consumption, growing with users | 90 | 108 | 130 | 156 | 187 | 671 |
-| Integration and user migration | 135 | 0 | 0 | 0 | 0 | 135 |
-| Customisation: branding, custom flows, extensions | 30 | 30 | 30 | 30 | 30 | 150 |
+| Licences, growing with users | 95 | 114 | 137 | 164 | 197 | 707 |
+| Integration and user migration: broker portal and LedgerOne logins | 90 | 0 | 0 | 0 | 0 | 90 |
+| Customisation: branding, custom flows, extensions | 25 | 25 | 25 | 25 | 25 | 125 |
 | Run and admin: half an engineer | 48 | 48 | 48 | 48 | 48 | 240 |
 | Vendor assurance and security review | 15 | 15 | 15 | 15 | 15 | 75 |
-| **Total** | **318** | **201** | **223** | **249** | **280** | **1,271** |
+| **Total** | **273** | **202** | **225** | **252** | **285** | **1,237** |
 | Exit provision, if ever exercised | | | | | | 120 |
 
-Buying costs about **£1.27M** over five years, or **£1.39M** with an exit set aside. Building costs about **£2.41M**. That is a **£1M gap before opportunity cost**.
+Buying costs about **£1.24M** over five years, or **£1.36M** with an exit set aside. Building costs about **£2.41M**. That is a **gap of about £1.2M before opportunity cost**.
 
 Then add opportunity cost. Gayatri estimates that a one-quarter delay to embedded insurance at checkout, which those six engineers would otherwise help ship, is worth about **£400K of gross margin** (illustrative). That figure never appears on any invoice, but it is real.
 
@@ -298,27 +298,26 @@ pie
 
 Notifications have three realistic options:
 
-- **A, build** a full NexaNotify engine;
-- **B, buy** NotifyHub;
-- **C, compose**: a thin in-house orchestration layer (templates, preferences, regulatory audit trail) on rented channels (Azure Communication Services for email and SMS, Azure Notification Hubs for push).
+- **A, build** a full NexaNotify engine, replacing NotifyHub and the in-house senders;
+- **B, buy NotifyHub** for every customer message, behind a thin NexaCorp adapter that keeps the consent master and the delivery evidence in NexaCorp's own stores;
+- **C, compose on rented channels**: a thin in-house layer (templates, preferences, audit trail) on Azure Communication Services for email and SMS and Azure Notification Hubs for push.
 
-Channel fees are the per-email and per-SMS costs. They appear in every option, because every option still has to send messages. NotifyHub resells channels with a margin, which is normal for this kind of platform.
+Channel fees are the per-email and per-SMS costs. Options A and C pay them at cost. NotifyHub's enterprise tier bundles them into the licence, with a margin, which is normal for this kind of platform.
 
 **Five-year notifications TCO (illustrative, £K)**
 
-| Cost line | A: Build | B: NotifyHub | C: Compose |
+| Cost line | A: Build | B: NotifyHub plus adapter | C: Compose on Azure channels |
 |---|---|---|---|
-| People: build and maintain | 1,615 (5 then 3 engineers) | 0 | 810 (2.5 then 1.5 engineers) |
-| Platform licence | 0 | 835 | 0 |
-| Channel fees: email, SMS, push | 550 at cost | 675 incl. margin | 550 at cost |
-| Integration | in build | 90 | in build |
-| Customisation | in build | 200 | in build |
-| Run and admin | 150 | 240 | 90 |
-| On-call | 90 | in admin | 50 |
-| Vendor assurance | 0 | 75 | 0 |
-| **5-year total** | **2,405** | **2,115** | **1,500** |
+| People: build and maintain | 952 (4, then 1.5 engineers) | 240 (half an engineer on the adapter and stores) | 570 (2, then 1 engineer) |
+| Licence, including channel fees | 0 | 400 | 0 |
+| Channel fees: email, SMS, push | 250 at cost | included | 250 at cost |
+| Integration and migration | in build | 90 | in build |
+| Run: compute, storage, logs | 185 | 25 | 100 |
+| Security, compliance and vendor assurance | 75 | 50 | 50 |
+| **5-year total** | **1,462** | **805** | **970** |
+| Exit provision, if ever exercised | 0 | 60 | 20 |
 
-Compose is the cheapest, but cheap isn't the decision. NotifyHub is live in weeks. Compose takes about one quarter to reach parity on regulated messages. Time matters to Gayatri, and her concern is legitimate. That trade-off is exactly what the decision matrix is for.
+Option B is the cheapest, largely because NexaCorp already uses NotifyHub and its enterprise tier bundles the channel fees. But cheap isn't the decision. Commerce's real objections were about **control** (who owns consent and preferences) and **evidence** (can NexaCorp prove delivery to a regulator years later?), not cost. Gayatri, meanwhile, cares most about time. That set of trade-offs is exactly what the decision matrix is for.
 
 > 🔗 **Deep dive:** For the method of turning platform choices into honest cost comparisons, see [Services · Ch 8 · Total cost of ownership: the bill you don't see](#services-compute/h-total-cost-of-ownership-the-bill-you-don-t-see) and [Messaging · Ch 7 · The honest cost method](#messaging-choosing/h-the-honest-cost-method). For the engineering inside a notification pipeline (fan-out, retries, quiet hours), see [System Design · Case 3 · The notification pipeline](#sd-case-news-feed/h-deep-dive-8-the-notification-pipeline).
 
@@ -326,7 +325,7 @@ Compose is the cheapest, but cheap isn't the decision. NotifyHub is live in week
 
 <details><summary>Answer</summary>
 
-One maintainer costs £95K a year in years 2–5, instead of £285K. That saves £190K × 4 = £760K, which brings build to about **£1.65M**. Buy is still about **£1.27M**, or **£1.39M** with the exit provision. Build still loses, and the *risk* rises sharply.
+One maintainer costs £95K a year in years 2–5, instead of £285K. That saves £190K × 4 = £760K, which brings build to about **£1.65M**. Buy is still about **£1.24M**, or **£1.36M** with the exit provision. Build still loses, and the *risk* rises sharply.
 
 - One person is a single point of failure for every login at NexaCorp.
 - They can't keep up with new attack patterns, passkeys, regulatory changes and SOC 2 evidence alone.
@@ -439,7 +438,7 @@ Lock-in has five ingredients. Check each one:
 5. **Escrow.** Source code escrow with a third party, released if the vendor fails. It's useful for smaller vendors of critical software you host yourself. It's nearly useless for multi-tenant SaaS, because you would receive code but not the operational capability to run it.
 6. **A parallel-run capability.** For the most critical systems, keep the ability to run old and new side by side during an exit. It's expensive, so reserve it for systems where failure is catastrophic.
 
-Here is the abstraction NexaCorp chose for notifications. Callers depend on NexaCorp's **own** notification contract. Channel providers sit behind adapters, so a provider can be swapped without touching the twenty services that send messages.
+Here is the abstraction NexaCorp chose for notifications. Callers depend on NexaCorp's **own** notification contract, served by a small `notify-adapter` service. No team calls NotifyHub directly. Consent records are mastered in NexaCorp's database, and every delivery event NotifyHub reports is copied into NexaCorp's own evidence store. A second, deliberately small adapter for Azure Communication Services is the tested exit path. It is exercised in a yearly drill, so leaving NotifyHub is a configuration change plus template migration, not a rewrite of twenty services.
 
 ```mermaid
 flowchart LR
@@ -448,27 +447,20 @@ flowchart LR
     L["LedgerOne renewals"]
     C["Claims service"]
   end
-  subgraph core["Thin core NexaCorp owns"]
-    API["Notification API<br/>one contract"]
-    PREF["Preferences<br/>and consent"]
-    AUD["Regulatory<br/>audit trail"]
-  end
-  subgraph adapters["Swappable channel adapters"]
-    E["Email adapter"]
-    S["SMS adapter"]
-    PU["Push adapter"]
+  subgraph core["Thin layer NexaCorp owns"]
+    API["Notification API<br/>notify-adapter"]
+    PREF["Consent and<br/>preferences master"]
+    AUD["Delivery evidence<br/>store"]
   end
   P --> API
   L --> API
   C --> API
   API --> PREF
-  API --> AUD
-  API --> E
-  API --> S
-  API --> PU
-  E --> ACS["Azure Communication Services"]
-  S --> ACS
-  PU --> NH["Notification Hubs"]
+  API --> VA["NotifyHub adapter<br/>primary"]
+  API -.->|"exit path, drilled yearly"| XA["Azure adapter"]
+  VA --> NHUB["NotifyHub SaaS"]
+  XA --> ACS["Azure Communication Services"]
+  NHUB -->|"delivery events"| AUD
 ```
 
 > 🔗 **Deep dive:** The port-and-adapter shape behind this design is covered in [Design Patterns · Ch 1 · Hexagonal architecture (ports and adapters)](#dp-layered-hexagonal-clean/h-pattern-hexagonal-architecture-ports-and-adapters). Translating a vendor's model at the border is covered in [Design Patterns · Ch 6 · Anti-Corruption Layer](#dp-strangler-acl/h-pattern-anti-corruption-layer). For federation through open identity standards, see [Design Patterns · Ch 12 · Federated Identity](#dp-ops-security/h-pattern-federated-identity).
@@ -486,7 +478,7 @@ sequenceDiagram
   participant J as Jagdish, CISO
   participant K as Kamini, CFO
   participant V as NotifyHub sales
-  G->>Y: We want NotifyHub, live in two weeks
+  G->>Y: We want NotifyHub for everything, live in two weeks
   Y->>G: Agree the decision weights with Jagdish first
   Y->>V: Send due-diligence pack and exit questions
   V-->>J: SOC 2 Type II report, sub-processors, DPA
@@ -494,7 +486,7 @@ sequenceDiagram
   V-->>K: Pricing, volume tiers, renewal terms
   K->>Y: Year 3 price uplift is uncapped
   Y->>V: Ask for a cap, export rights and termination help
-  V-->>Y: Cap agreed, export weekly via API, no exit fee
+  V-->>Y: Cap agreed, nightly export, delivery events by webhook
   Y->>G: Scorecard and TCO ready for the decision meeting
 ```
 
@@ -527,62 +519,73 @@ flowchart TD
 
 Jagdish, Gayatri, Mohit, Saurabh and you agreed these weights on a Tuesday, before anyone had scored anything. Scores run from 1 to 5. The maximum weighted score is 500.
 
-| Criterion | Weight | Build NexaAuth | AuthPilot | Entra External ID |
+| Criterion | Weight | Build NexaAuth | Extend AuthPilot | Entra External ID |
 |---|---|---|---|---|
 | Security and compliance posture | 25 | 2 | 4 | 4 |
-| Time to value | 15 | 1 | 4 | 4 |
-| 5-year TCO | 20 | 2 | 3 | 4 |
-| Fit with the Azure estate and workforce identity | 10 | 3 | 3 | 5 |
+| Time to value | 15 | 1 | 5 | 3 |
+| 5-year TCO | 20 | 2 | 4 | 4 |
+| Fit with the existing estate and skills | 10 | 2 | 4 | 4 |
 | Flexibility and control of the customer experience | 10 | 5 | 4 | 3 |
 | Exit cost and lock-in | 10 | 5 | 3 | 3 |
 | Operational load on NexaCorp | 10 | 1 | 4 | 4 |
-| **Weighted total** | **100** | **245** | **360** | **390** |
+| **Weighted total** | **100** | **235** | **405** | **365** |
 
-**Sensitivity analysis.** Mohit argued that customer-experience flexibility matters more than TCO, so the group tested it.
+AuthPilot scores 5 on time to value because it already runs the SMB app's login. Entra External ID would mean a new integration and moving the SMB app's users as well.
+
+**Sensitivity analysis.** Mohit argued that customer-experience flexibility matters more than TCO. Ankita asked what happens if NexaCorp decides it wants one identity platform for staff and customers. The group tested both.
 
 | Scenario | Build | AuthPilot | Entra External ID | Winner |
 |---|---|---|---|---|
-| Baseline weights | 245 | 360 | 390 | Entra External ID |
-| Flexibility 20, TCO 10 | 275 | 370 | 380 | Entra External ID, narrowly |
-| Flexibility 20, Azure fit 0 | 265 | 370 | 370 | Tie between the two buys |
-| Entra's TCO score drops to 3 | 245 | 360 | 370 | Entra External ID |
+| Agreed weights | 235 | 405 | 365 | AuthPilot |
+| Flexibility 20, TCO 10 | 265 | 405 | 355 | AuthPilot |
+| One identity platform for staff and customers: fit 20, time 5, AuthPilot's fit re-scored 3, Entra's 5 | 245 | 375 | 395 | Entra External ID |
+| AuthPilot renewal uplift uncapped: its TCO score drops to 3 | 235 | 385 | 365 | AuthPilot |
 
 The sensitivity table told the room two things:
 
 - **Build never wins under any plausible weighting.** That ended the NexaAuth debate respectfully, with Mohit's own weights.
-- **The choice between the two buy options rests on Azure fit.** If NexaCorp were not an Azure and Microsoft 365 shop, AuthPilot would be an equal choice. That is worth writing down in the ADR's context section, because it is the assumption most likely to change.
+- **The choice between the two buy options rests on one strategic assumption:** whether NexaCorp wants a single identity platform for staff (already on Microsoft Entra ID) and customers. Today it doesn't need one, and AuthPilot is in place. That assumption goes into the ADR's context section, the AuthPilot renewal becomes the review point, and Entra External ID is named as the fallback in the exit plan.
 
 #### The notifications matrix, and the weights argument
 
-The notifications matrix was harder, and more instructive.
+The notifications matrix was harder, and more instructive. Nitin, Gayatri, Jagdish, the head of compliance and you agreed the weights first. Compliance insisted on the top line: proof that a customer received their policy documents and renewal notices is a **regulatory obligation**, and a regulator can ask for it years later.
 
-| Criterion | Weight | A: Build | B: NotifyHub | C: Compose |
+| Criterion | Weight | A: Build | B: NotifyHub plus adapter | C: Compose on Azure channels |
 |---|---|---|---|---|
-| Regulatory audit trail and proof of delivery | 20 | 4 | 3 | 5 |
+| Proof of delivery and audit evidence NexaCorp controls | 20 | 4 | 4 | 5 |
 | Time to value | 15 | 1 | 5 | 3 |
-| 5-year TCO | 20 | 2 | 3 | 4 |
-| Channel breadth and deliverability | 15 | 2 | 5 | 4 |
-| Control of templates, preferences and consent | 10 | 5 | 3 | 5 |
-| Exit cost and lock-in | 10 | 5 | 2 | 4 |
+| 5-year TCO | 20 | 2 | 5 | 4 |
+| Channel breadth and deliverability | 15 | 2 | 5 | 3 |
+| Control of consent, preferences and templates | 10 | 5 | 4 | 5 |
+| Exit cost and lock-in | 10 | 5 | 3 | 4 |
 | Operational load | 10 | 1 | 5 | 3 |
-| **Weighted total** | **100** | **275** | **370** | **405** |
+| **Weighted total** | **100** | **275** | **450** | **390** |
 
-Compose wins on the agreed weights. But when Gayatri saw the draft, she proposed different ones: "Time to value should be 30. The audit trail is a compliance nice-to-have."
+Option B scores 4 on evidence, not 3, only because of two conditions in its design: NotifyHub must send per-message delivery events by webhook, and NexaCorp stores them in its own evidence store.
 
-You ran her weights in front of her instead of arguing:
+Then the argument started. After seeing the scores, Saurabh and Commerce's tech lead proposed "control-first" weights: "Control and exit matter more than speed. We're an insurer, not a start-up."
 
-| Scenario | Build | NotifyHub | Compose | Winner |
+You ran their weights in front of them instead of arguing:
+
+| Scenario | Build | NotifyHub plus adapter | Compose | Winner |
 |---|---|---|---|---|
-| Agreed weights | 275 | 370 | 405 | Compose |
-| Gayatri's weights: time 30, audit 10, control 5 | 225 | 400 | 375 | NotifyHub |
-| NotifyHub offers a discount, so its TCO score rises to 4 | 275 | 390 | 405 | Compose |
-| Discount, *and* Compose slips a quarter, so its time score falls to 2 | 275 | 390 | 390 | Tie |
+| Agreed weights | 275 | 450 | 390 | NotifyHub |
+| Commerce's weights: control 25, exit 20, time 5, TCO 10, channels 10 | 360 | 415 | 420 | Compose, narrowly |
+| No delivery-event webhooks, no adapter: B's evidence and exit scores drop to 2 | 275 | 400 | 390 | NotifyHub, barely |
+| That, plus 10× message volume makes NotifyHub's tier pricing worse: TCO score 3 | 275 | 360 | 390 | Compose |
 
-The decision **depends on how much the audit trail matters**, so that became the real question. It's not an architecture question, so you took it to Jagdish and the head of compliance. Their answer was unambiguous. Proof that a customer received their policy documents and renewal notices is a **regulatory obligation**, not a nice-to-have. A regulator can ask for it years later. That settled the weight at 20, and Gayatri accepted it, because the argument was about *her* business risk and not about your preferences.
+Two lessons came out of this table.
+
+1. **Even with Commerce's own weights, building came last.** The debate was never really "build vs buy". It was "how much control do we need over a bought service?"
+2. **Option B is only robust with its conditions.** Without delivery events and the adapter, its lead nearly vanishes. So the delivery-event webhook and the export rights went into the contract as must-haves, and the adapter became a condition of the decision.
+
+Then you asked Commerce the question that settled it: "What does *control* actually mean to you?" Their answer was specific. They wanted to own the consent model, the preference data and the event design, and they never wanted to be trapped again. Option B's design gives them all three. So Commerce's engineers now **own the `notify-adapter`, the consent store and the event design**, which is the genuinely NexaCorp-specific part. NotifyHub does the commodity delivery.
 
 > **Aha!** Sensitivity analysis turns a fight about *conclusions* into a conversation about *values*. "Build vs buy" arguments are almost never really about technology. They are about how much each person cares about speed, control, cost and risk. Make those weights visible and the argument gets shorter and kinder.
 
-The final decision also gave Gayatri something real. Marketing campaigns are a separate need from regulated transactional messages, and they will use a product built for marketing, not the regulated core. She got her speed where speed was safe.
+> **Aha!** A sensitivity table also tells you **which contract clauses matter**. The scenario where NotifyHub's lead disappears is the list of things to negotiate before signing.
+
+Gayatri got her speed: the in-house senders are being retired onto NotifyHub within a quarter, not a year.
 
 > 🔗 **Deep dive:** For another full worked scorecard, with candidates, weights and a recommendation, see [Messaging · Ch 7 · The scorecard](#messaging-choosing/h-the-scorecard). For a scorecard plus a time-boxed bake-off for tooling decisions, see [Agentic SDLC · Ch 2 · The evaluation scorecard](#agentic-stack/h-the-evaluation-scorecard).
 
@@ -592,7 +595,7 @@ The final decision also gave Gayatri something real. Marketing campaigns are a s
 
 **One sentence:** TCO measures cost, but the decision also has to weigh risk, speed and control, and the matrix is how you trade those against cost openly instead of in someone's head.
 
-**Example:** On TCO alone, compose would win notifications by about £600K. But if the audit trail didn't matter, NotifyHub would have shipped value two quarters earlier, which could be worth more than £600K in product terms. The matrix made that trade-off visible, and compliance settled it.
+**Example:** On TCO alone, NotifyHub wins notifications by about £165K over composing on Azure channels. But TCO says nothing about whether NexaCorp can prove delivery to a regulator. The matrix showed that without the delivery-event clause and the adapter, NotifyHub's lead shrinks to 10 points, and with 10× volume growth it loses. The matrix told Kamini which conditions make the cheap option safe, and those went into the contract.
 
 </details>
 
@@ -650,11 +653,11 @@ How to spot it in an RFC:
 
 The mirror-image trap is quieter, which makes it more dangerous. You buy a product to avoid building, and then you **build anyway**, inside the product. The customisations pile up until the product can't be upgraded and you are paying a licence *and* maintaining a fork.
 
-NexaCorp has already lived this, with ClaimFlow:
+Here is how it played out at a peer insurer that a NexaCorp board member used to advise. They bought a claims platform to avoid building one:
 
 ```mermaid
 timeline
-  title ClaimFlow, bought in year 1 to avoid building claims
+  title A peer insurer's claims platform, bought to avoid building claims
   Year 1 : Bought to go live in one quarter
          : Twelve custom fields and two scripts
   Year 2 : Custom workflow engine plug-in for SMB claims
@@ -667,6 +670,8 @@ timeline
          : Board asks why claims is slower than competitors
 ```
 
+NexaCorp's own ClaimFlow is in **year 2 of that same timeline**. It has a dozen custom fields, a custom intake form that Chapter 2's heatmap marked "Simplify", and 14 open customisation requests, two of which ask for direct database writes from LedgerOne. You get to stop it here, which is far cheaper than stopping it in year 5.
+
 How to avoid it:
 
 - **Adopt the product's process before you change it.** Start with configuration, then use extension points (APIs, webhooks, the vendor's supported plug-in model), and only then consider customisation. Every customisation needs an ADR and an upgrade-test owner.
@@ -677,7 +682,7 @@ How to avoid it:
 
 > **Watch out!** The two traps feed each other. A team burned by "customise to death" swears to build next time, and a team burned by "the small one" swears to buy. The method in this chapter breaks that pendulum, because it asks the same questions every time.
 
-> 🔗 **Deep dive:** Getting *out* of a heavily customised legacy product without a big-bang rewrite needs the strangler fig and an anti-corruption layer. See [Design Patterns · Ch 6 · Strangler Fig](#dp-strangler-acl/h-pattern-strangler-fig). Chapter 5 of this track ([ea-tech-strategy](#ea-tech-strategy)) puts ClaimFlow into the modernisation waves.
+> 🔗 **Deep dive:** Getting *out* of a heavily customised legacy product without a big-bang rewrite needs the strangler fig and an anti-corruption layer. See [Design Patterns · Ch 6 · Strangler Fig](#dp-strangler-acl/h-pattern-strangler-fig). [Chapter 5](#ea-tech-strategy) puts ClaimFlow's simplification into the modernisation waves.
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -698,7 +703,7 @@ At NexaCorp's size (about 260 engineers in 22 teams), notifications and identity
 ### When NOT to use it
 
 - **Small, reversible choices.** Choosing a date-formatting library, a test framework for one team or a SaaS tool with a monthly plan for five people doesn't need a matrix. Use the team's own ADR, or just decide.
-- **Commodities with an obvious default.** If the [tech radar](#ea-tech-strategy) already says "Adopt: Azure Communication Services for SMS", nobody needs to re-run the analysis.
+- **Commodities with an obvious default.** If the [tech radar](#ea-tech-strategy) already names a default for the job, such as Azure Service Bus for queues, nobody needs to re-run the analysis.
 - **Genuine genesis work.** Exploring an AI claims-triage idea in a two-week spike is learning, not sourcing. Matrices need options, and genesis has none yet.
 - **Startups and small companies.** Below roughly 30 engineers, the founder's or CTO's judgement plus a one-page note is faster and good enough. The heavy process belongs at scale.
 
@@ -729,53 +734,56 @@ Copy these into your own repository. Each one is filled in with NexaCorp's month
 ### Template 1: weighted build-vs-buy scorecard, notifications
 
 ```markdown
-# Sourcing scorecard: transactional notifications
+# Sourcing scorecard: customer notifications
 
-- Decision ID: SRC-2027-003   (linked ADR-0021)
-- Owner: Commerce platform group (Nitin Ahluwalia)
+- Decision ID: SRC-003   (recorded as ADR-0032)
+- Owner: Commerce (Nitin Ahluwalia); notify-adapter owned by Commerce engineers
 - Facilitator: Principal architect
-- Weights agreed: month 3, week 2, by Nitin Ahluwalia, Gayatri Khanna,
-  Jagdish Naidu, head of compliance, principal architect
+- Weights agreed: month 3, week 2, BEFORE scoring, by Nitin Ahluwalia,
+  Gayatri Khanna, Jagdish Naidu, head of compliance, principal architect
 - Scored independently by: 5 people, then reconciled in one session
 
 ## Options
-A. Build NexaNotify, a full in-house engine
-B. Buy NotifyHub (multi-channel SaaS)
-C. Compose: thin in-house core (API, templates, preferences, audit)
-   on Azure Communication Services (email, SMS) and Notification Hubs (push)
+A. Build NexaNotify, a full in-house engine (RFC-014)
+B. Buy: NotifyHub enterprise tier for all customer messages, behind a thin
+   NexaCorp notify-adapter; consent master and delivery evidence in NexaCorp
+C. Compose on rented channels: thin in-house layer on Azure Communication
+   Services (email, SMS) and Notification Hubs (push)
 
 ## Scoring anchors (1-5)
 - Time to value: 5 = live in under 1 month, 3 = one quarter, 1 = over 2 quarters
-- Audit trail: 5 = immutable per-message evidence we control for 7+ years,
-  1 = vendor logs only, 30-day retention
+- Evidence: 5 = per-message delivery evidence in NexaCorp's store for 7+ years,
+  1 = vendor logs only, 90-day retention
 - Exit: 5 = no proprietary interface for callers, 1 = callers coupled to vendor API
 
-| Criterion                              | Weight | A  | B  | C  |
-|----------------------------------------|-------:|---:|---:|---:|
-| Regulatory audit trail, proof of delivery |   20 |  4 |  3 |  5 |
-| Time to value                          |     15 |  1 |  5 |  3 |
-| 5-year TCO (see TCO sheet)             |     20 |  2 |  3 |  4 |
-| Channel breadth and deliverability     |     15 |  2 |  5 |  4 |
-| Control of templates, preferences, consent | 10 |  5 |  3 |  5 |
-| Exit cost and lock-in                  |     10 |  5 |  2 |  4 |
-| Operational load                       |     10 |  1 |  5 |  3 |
-| **Weighted total (max 500)**           |  **100** | **275** | **370** | **405** |
+| Criterion                                    | Weight | A  | B  | C  |
+|----------------------------------------------|-------:|---:|---:|---:|
+| Proof of delivery, evidence NexaCorp controls |    20 |  4 |  4 |  5 |
+| Time to value                                |     15 |  1 |  5 |  3 |
+| 5-year TCO (see TCO sheet)                   |     20 |  2 |  5 |  4 |
+| Channel breadth and deliverability           |     15 |  2 |  5 |  3 |
+| Control of consent, preferences, templates   |     10 |  5 |  4 |  5 |
+| Exit cost and lock-in                        |     10 |  5 |  3 |  4 |
+| Operational load                             |     10 |  1 |  5 |  3 |
+| **Weighted total (max 500)**                 |  **100** | **275** | **450** | **390** |
 
 ## Sensitivity
-| Scenario                                   | A   | B   | C   | Winner   |
-|--------------------------------------------|----:|----:|----:|----------|
-| Agreed weights                             | 275 | 370 | 405 | C        |
-| Time 30, audit 10, control 5               | 225 | 400 | 375 | B        |
-| NotifyHub discount (TCO score 4)           | 275 | 390 | 405 | C        |
-| Discount and C slips a quarter (time 2)    | 275 | 390 | 390 | Tie      |
-
-Tipping point: the decision flips to B if about 9 points of weight move
-from the audit trail to time to value (audit weight below about 11). Compliance confirmed proof of delivery is a regulatory
-obligation, so the weight stays at 20.
+| Scenario                                              | A   | B   | C   | Winner |
+|-------------------------------------------------------|----:|----:|----:|--------|
+| Agreed weights                                        | 275 | 450 | 390 | B      |
+| Control-first: control 25, exit 20, time 5, TCO 10, channels 10 | 360 | 415 | 420 | C, narrow |
+| No delivery webhooks, no adapter (B evidence 2, exit 2) | 275 | 400 | 390 | B, barely |
+| ...and 10x volume (B TCO 3)                           | 275 | 360 | 390 | C      |
 
 ## Decision
-C, Compose. Marketing campaigns (not regulated) go to a marketing product
-separately. Review at month 15, or sooner if channel volume grows over 3x.
+B, with conditions:
+1. Contract: per-message delivery events by webhook; nightly export of
+   templates and opt-outs; renewal uplift cap; termination assistance.
+2. Consent and preferences mastered in NexaCorp, synced to NotifyHub.
+3. No team calls NotifyHub directly; all traffic via notify-adapter.
+4. Azure Communication Services adapter kept as the tested exit path
+   (drill yearly).
+Review: at NotifyHub renewal, or if message volume grows more than 5x.
 ```
 
 ### Template 2: weighted build-vs-buy scorecard, customer identity
@@ -783,44 +791,47 @@ separately. Review at month 15, or sooner if channel volume grows over 3x.
 ```markdown
 # Sourcing scorecard: customer identity (CIAM)
 
-- Decision ID: SRC-2027-004   (linked ADR-0022)
-- Owner: Identity product owner, Mohit Chawla's team (integration and run)
+- Decision ID: SRC-004   (recorded as ADR-0031)
+- Owner: Mohit Chawla's team (integration, migration, identity runbook)
 - Security sign-off: Jagdish Naidu, CISO
 
 ## Options
-A. Build NexaAuth, a custom OAuth 2.0 / OIDC server
-B. Buy AuthPilot (identity SaaS)
-C. Microsoft Entra External ID (customer identity on Microsoft Entra)
+A. Build NexaAuth, a custom OAuth 2.0 / OIDC server (RFC-015)
+B. Extend AuthPilot (already licensed for the SMB app) to every customer login
+C. Microsoft Entra External ID for customer identity
 
 | Criterion                                   | Weight | A  | B  | C  |
 |---------------------------------------------|-------:|---:|---:|---:|
 | Security and compliance posture             |     25 |  2 |  4 |  4 |
-| Time to value                               |     15 |  1 |  4 |  4 |
-| 5-year TCO                                  |     20 |  2 |  3 |  4 |
-| Fit with Azure estate and workforce identity |    10 |  3 |  3 |  5 |
+| Time to value                               |     15 |  1 |  5 |  3 |
+| 5-year TCO                                  |     20 |  2 |  4 |  4 |
+| Fit with existing estate and skills         |     10 |  2 |  4 |  4 |
 | Flexibility, control of customer experience |     10 |  5 |  4 |  3 |
 | Exit cost and lock-in                       |     10 |  5 |  3 |  3 |
 | Operational load                            |     10 |  1 |  4 |  4 |
-| **Weighted total (max 500)**                |  **100** | **245** | **360** | **390** |
+| **Weighted total (max 500)**                |  **100** | **235** | **405** | **365** |
 
 ## Sensitivity
-| Scenario                         | A   | B   | C   | Winner     |
-|----------------------------------|----:|----:|----:|------------|
-| Agreed weights                   | 245 | 360 | 390 | C          |
-| Flexibility 20, TCO 10           | 275 | 370 | 380 | C, narrow  |
-| Flexibility 20, Azure fit 0      | 265 | 370 | 370 | B/C tie    |
-| C's TCO score drops to 3         | 245 | 360 | 370 | C          |
+| Scenario                                          | A   | B   | C   | Winner |
+|---------------------------------------------------|----:|----:|----:|--------|
+| Agreed weights                                    | 235 | 405 | 365 | B      |
+| Flexibility 20, TCO 10                            | 265 | 405 | 355 | B      |
+| One identity platform for staff and customers     | 245 | 375 | 395 | C      |
+| (fit 20, time 5; B fit 3, C fit 5)                |     |     |     |        |
+| AuthPilot renewal uplift uncapped (B TCO 3)       | 235 | 385 | 365 | B      |
 
 Build does not win under any weighting the group considered plausible.
-Key assumption to monitor: NexaCorp remains a Microsoft-centred estate.
+Assumption to monitor: NexaCorp does not need one identity platform for
+staff and customers. Revisit at AuthPilot renewal.
 
 ## Conditions of the decision
-1. Every application integrates through OIDC / OAuth 2.0 only, no vendor SDK
-   features outside the standards without an ADR.
-2. Mohit's team owns integration, user migration and the identity runbook;
-   the freed engineers move to embedded-insurance checkout.
+1. Every application integrates through OIDC / OAuth 2.0 only; no AuthPilot
+   SDK features outside the standards without an ADR.
+2. Broker portal and LedgerOne logins migrate to AuthPilot within 2 quarters;
+   Mohit's freed engineers move to embedded-insurance checkout.
 3. Step-up authentication for card payments reviewed against PCI DSS v4.0.1
    scope before go-live.
+4. Entra External ID named as the fallback in the exit plan.
 ```
 
 ### Template 3: five-year TCO sheet
@@ -830,12 +841,12 @@ Key assumption to monitor: NexaCorp remains a Microsoft-centred estate.
 
 Assumptions
 - Fully loaded engineer: £95K/year (salary, employer costs, pension,
-  equipment, management overhead)
+  equipment, management overhead) - agreed with Finance
 - Monthly active identities: 180K today, +20%/year
 - Discount rate: none (simple model; add NPV if Finance asks)
 - Opportunity cost shown separately, not added to cash totals
 
-## Option A: Build
+## Option A: Build NexaAuth
 | Line                                   | Y1  | Y2  | Y3  | Y4  | Y5  | Total |
 |----------------------------------------|----:|----:|----:|----:|----:|------:|
 | People (6 build, then 3 maintain)      | 570 | 285 | 285 | 285 | 285 | 1,710 |
@@ -845,33 +856,39 @@ Assumptions
 | Compliance evidence (SOC 2, PCI scope) |  20 |  20 |  20 |  20 |  20 |   100 |
 | **Total**                              | 689 | 431 | 431 | 431 | 431 | 2,413 |
 
-## Option C: Buy (Entra External ID)
+## Option B: Extend AuthPilot
 | Line                                   | Y1  | Y2  | Y3  | Y4  | Y5  | Total |
 |----------------------------------------|----:|----:|----:|----:|----:|------:|
-| Licences / consumption                 |  90 | 108 | 130 | 156 | 187 |   671 |
-| Integration and user migration         | 135 |   0 |   0 |   0 |   0 |   135 |
-| Customisation (branding, flows)        |  30 |  30 |  30 |  30 |  30 |   150 |
+| Licences, growing with users           |  95 | 114 | 137 | 164 | 197 |   707 |
+| Integration and user migration         |  90 |   0 |   0 |   0 |   0 |    90 |
+| Customisation (branding, flows)        |  25 |  25 |  25 |  25 |  25 |   125 |
 | Run and admin (0.5 engineer)           |  48 |  48 |  48 |  48 |  48 |   240 |
 | Vendor assurance                       |  15 |  15 |  15 |  15 |  15 |    75 |
-| **Total**                              | 318 | 201 | 223 | 249 | 280 | 1,271 |
+| **Total**                              | 273 | 202 | 225 | 252 | 285 | 1,237 |
 | Exit provision (if exercised)          |     |     |     |     |     |   120 |
+
+## Option C: Entra External ID (summary)
+- Modelled the same way: ~£1.3M over 5 years, plus a similar exit provision
 
 ## Opportunity cost (not in totals)
 - Option A ties up 6 engineers in Y1, 3 after. Product estimates a
   one-quarter delay to embedded-insurance checkout at ~£400K gross margin.
 
 ## How we'll track actuals
-- Azure resources tagged capability=customer-identity, decision=SRC-2027-004
-- Cost Management view by tag, reviewed monthly; people cost from Finance
+- Azure resources tagged capability=customer-identity, decision=SRC-004
+- AuthPilot invoices mapped to the same capability in the SaaS cost view
+- People cost from Finance; reviewed monthly
 - Re-baseline at month 12; flag any line more than 20% over plan
 ```
 
 ### Template 4: vendor due-diligence checklist
 
 ```markdown
-# Vendor due diligence: NotifyHub (completed, month 3)
+# Vendor due diligence: NotifyHub enterprise tier (completed, month 3)
 
 Owner: Principal architect   Security: Jagdish Naidu   Finance: Kamini Sarin
+Context: NotifyHub already used by customer communications on a team-level
+contract that never had a security review. This review covers all usage.
 
 ## Security and compliance
 - [x] SOC 2 Type II report, last 12 months, reviewed by Security
@@ -881,7 +898,8 @@ Owner: Principal architect   Security: Jagdish Naidu   Finance: Kamini Sarin
 - [x] Sub-processor list, with change-notification commitment (30 days)
 - [x] Data residency: EU/UK processing available; confirmed in DPA
 - [ ] Health data in policy documents: special-category clause NEEDED
-      -> raised; decided not to route health-related docs via vendor
+      -> decided: health-related documents are not sent as attachments;
+         messages link to the NexaCorp portal instead
 - [x] Encryption at rest and in transit; customer-managed keys: NOT offered
 - [x] Breach notification within 48 hours in contract
 
@@ -890,17 +908,18 @@ Owner: Principal architect   Security: Jagdish Naidu   Finance: Kamini Sarin
 - [x] Status page and incident history (last 12 months reviewed)
 - [x] Support tiers and escalation path to a named engineer
 - [x] Rate limits and burst behaviour documented
+- [x] Per-message delivery events available by webhook (MUST-HAVE)
 
 ## Commercial
 - [x] Pricing tiers and overage rates in writing
 - [ ] Renewal uplift cap -> negotiated to a fixed cap per year
-- [x] Auto-renewal notice period: 90 days -> diarised
+- [x] Auto-renewal notice period: 90 days -> diarised 120 days ahead
 - [x] No shortfall penalty in year 1
 - [ ] Marketplace / consolidated billing option -> checked, not available
 
 ## Exit and portability
-- [x] Full export of templates, preferences, delivery logs via API, no fee
-- [x] Weekly export job feasible within rate limits
+- [x] Full export of templates, opt-outs and delivery logs via API, no fee
+- [x] Nightly export job feasible within rate limits
 - [x] Termination assistance: 90 days at contract rates
 - [x] Data deletion certificate on exit
 
@@ -908,33 +927,38 @@ Owner: Principal architect   Security: Jagdish Naidu   Finance: Kamini Sarin
 - [x] Funding and runway reviewed (Finance), customer references x2
 - [x] Product roadmap briefing; no planned end-of-life of features we need
 
-Outcome: NotifyHub passed due diligence but scored below Compose for
-regulated messages. Retained as an approved option for marketing campaigns.
+Outcome: PASSED with conditions (delivery webhooks, uplift cap, no
+health-data attachments). Selected for all customer messages (SRC-003).
 ```
 
 ### Template 5: exit plan
 
 ```markdown
-# Exit plan: customer identity on Entra External ID
+# Exit plan: customer identity on AuthPilot
 
-- Linked decision: ADR-0022 / SRC-2027-004
-- Plan owner: Identity product owner   Reviewed: yearly, and at renewal
-- Last tested: month 15 (export and restore drill)
+- Linked decision: ADR-0031 / SRC-004
+- Plan owner: Mohit Chawla's team   Reviewed: yearly, and 6 months before renewal
+- Last tested: month 15 (export and restore drill into a test tenant)
 
 ## Exit triggers (any one starts the plan)
 1. Price increase above the agreed cap, or a material licensing change
 2. Security incident at the provider affecting NexaCorp data
 3. A required capability (e.g. passkeys policy, regional residency) unavailable
    for more than 2 quarters after formal request
-4. Strategic change: NexaCorp leaves the Microsoft ecosystem
+4. Strategic change: NexaCorp decides on one identity platform for staff and
+   customers (see the SRC-004 sensitivity analysis)
+5. Change of ownership of the vendor
+
+## Fallback target
+Microsoft Entra External ID (scored second in SRC-004)
 
 ## What we must take with us
-| Asset                         | Format              | How we get it          | Tested |
-|-------------------------------|---------------------|------------------------|--------|
-| User profiles and attributes  | JSON via Graph API  | Monthly export job     | Yes    |
+| Asset                         | Format             | How we get it            | Tested |
+|-------------------------------|--------------------|--------------------------|--------|
+| User profiles and attributes  | JSON via vendor API | Monthly export job      | Yes    |
 | Credentials                   | Assume not exportable | Re-enrolment or passwordless migration | N/A |
-| Federation and client configs | IaC (Bicep/Terraform) in repo | Already in Git | Yes   |
-| Sign-in logs (audit)          | Exported to Log Analytics / storage | Diagnostic settings | Yes |
+| App registrations and flows   | IaC / config as code in Git | Already in repo  | Yes    |
+| Sign-in and audit logs        | Streamed to Log Analytics | Continuous         | Yes    |
 
 ## How apps are protected from the switch
 - All apps use OIDC discovery; switching = new issuer URL + client registration
@@ -942,38 +966,41 @@ regulated messages. Retained as an approved option for marketing campaigns.
   integration service
 
 ## Exit runbook (summary)
-1. Stand up new provider in parallel; mirror config from IaC
+1. Stand up the fallback in parallel; mirror config from IaC
 2. Migrate profiles in batches; credentials move via "migrate on next login"
    or passwordless re-enrolment
-3. Switch apps tenant by tenant behind a feature flag; parallel run 60 days
+3. Switch apps one by one behind a feature flag; parallel run 60 days
 4. Decommission; request deletion certificate; archive logs per retention
 
 ## Estimated exit cost and time (illustrative)
 - 2 engineers x 2 quarters + parallel run = ~£120K; 6-9 months elapsed
 ```
 
+The template library also holds a filled exit plan for NotifyHub, built around the `notify-adapter`.
+
 ### Template 6: the one-page sourcing decision brief for executives
 
 ```markdown
 # Decision: how NexaCorp sources customer login and customer messages
 
-**Recommendation:** Buy customer login (Microsoft Entra External ID).
-Compose customer messages: a thin NexaCorp core on rented Azure channels.
-Do not build either engine in-house.
+**Recommendation:** Do not build either engine. Extend AuthPilot (already
+ours) to every customer login. Move every customer message onto NotifyHub,
+behind a thin NexaCorp layer that keeps consent and proof of delivery
+in-house.
 
 **Why it matters to customers:** one login across app, broker portal and
 renewals; reliable, provable delivery of policy documents.
 
-**Money (5-year, illustrative):** login ~£1.3M bought vs ~£2.4M built;
-messages ~£1.5M composed vs ~£2.1M bought and ~£2.4M built.
+**Money (5-year, illustrative):** login ~£1.2M bought vs ~£2.4M built;
+messages ~£0.8M bought vs ~£1.0M composed on Azure and ~£1.5M built.
 
-**People:** frees ~8 engineers in year 1 for embedded-insurance checkout.
+**People:** frees ~10 engineers in year 1 for embedded-insurance checkout.
 
 **Risk:** vendor lock-in priced and planned (exit plans tested yearly);
 regulatory proof of delivery stays under NexaCorp control.
 
-**Decision needed from you:** approve the identity contract and the
-compose build (2.5 engineers, one quarter).
+**Decision needed from you:** approve the AuthPilot and NotifyHub
+enterprise contracts, with the conditions listed in SRC-003 and SRC-004.
 ```
 
 > **Try this Monday:** Pick the most expensive SaaS contract your team depends on and write its exit plan in 45 minutes, using Template 5. If you can't fill in the "What we must take with us" table, you've found your biggest unpriced risk.
@@ -990,7 +1017,7 @@ flowchart LR
   end
   subgraph buyrent["Buy and rent"]
     MP["Azure Marketplace<br/>private offers"]
-    EX["Microsoft Entra External ID"]
+    EX["Microsoft Entra ID"]
     ACS["Azure Communication Services"]
     NH["Notification Hubs"]
   end
@@ -1014,9 +1041,9 @@ flowchart LR
 |---|---|---|
 | **Buy through a consolidated channel** | **Azure Marketplace**, including **private offers** negotiated with a publisher | Where a vendor sells through the Marketplace, buy there. Charges appear on the Azure invoice and in Cost Management, rather than on a separate credit card. |
 | **Commitment-aware purchasing** | **Microsoft Azure Consumption Commitment (MACC)** | Some Marketplace purchases can count towards a MACC commitment if the offer is eligible. Eligibility and terms vary by offer and agreement, so **check the current docs and your own agreement with Finance** before you count on it. |
-| **Buy, not build, for identity** | **Microsoft Entra ID** for workforce identity; **Microsoft Entra External ID** for customer and partner identity (CIAM) | Staff and brokers sign in with Entra ID. SMB customers use an External ID tenant. Microsoft has positioned External ID as the path for new customer-identity projects instead of Azure AD B2C, so **check the current docs** for product status. |
-| **Rent commodity channels** | **Azure Communication Services** (email, SMS, voice, chat, and messaging channels such as WhatsApp, depending on region and feature) | The compose option's email and SMS adapters. Channel availability and regulatory requirements (for example, sender registration) vary by country, so check the current docs. |
-| **Rent push delivery** | **Azure Notification Hubs** | Push notifications to iOS and Android through Apple and Google push services, behind the push adapter. |
+| **Buy, not build, for identity** | **Microsoft Entra ID** for workforce identity and managed identities for services; **Microsoft Entra External ID** for customer and partner identity (CIAM) | Staff sign in with Entra ID, and services authenticate with managed identities. Customer login stays on AuthPilot for now. Entra External ID scored second and is the named fallback in the exit plan, to be revisited at AuthPilot's renewal. Microsoft has positioned External ID as the path for new customer-identity projects instead of Azure AD B2C, so **check the current docs** for product status. |
+| **Rent commodity channels** | **Azure Communication Services** (email, SMS, voice, chat, and messaging channels such as WhatsApp, depending on region and feature) | The small Azure adapter behind `notify-adapter`: NexaCorp's tested exit path from NotifyHub, drilled yearly. Channel availability and regulatory requirements (for example, sender registration) vary by country, so check the current docs. |
+| **Rent push delivery** | **Azure Notification Hubs** | Push notifications to iOS and Android through Apple and Google push services. Part of the compose option, and of the exit path if NexaCorp ever leaves NotifyHub. |
 | **Event triggers for messages** | **Azure Event Grid** or **Azure Service Bus** | Domain events (payment failed, policy renewed) trigger the notification API. See [Messaging · Ch 7](#messaging-choosing) for broker choice. |
 | **TCO tracking** | **Cost Management**: tags, cost allocation rules, budgets, exports (FOCUS-format exports are supported) | Every resource for a sourcing decision carries `capability` and `decision` tags. Budgets alert at 80% of the TCO-sheet run line. People costs come from Finance and are joined in a workbook, because Cost Management sees cloud spend, not salaries. |
 | **Early-stage estimates** | **Azure pricing calculator** and the **Azure TCO calculator** | Rough run-cost lines for the build and compose options. Treat calculator outputs as estimates and label them. |
@@ -1035,7 +1062,7 @@ flowchart LR
 
 > **War story: the auth server that outlived its authors.** A payments company built its own OAuth server in year 2, "because the vendors didn't support our flows". It worked well. By year 5, all three original authors had left. A new standard flow was needed for a bank partnership, and nobody understood the token-signing code well enough to change it safely. The company spent nine months and a large consultancy bill migrating to a product, which supported the needed flow out of the box. The lesson NexaCorp took was that **the true cost of a build arrives when its authors leave**, so model that year, not year 1.
 
-> **War story: the notification vendor and the regulator.** An insurer moved all customer messages to a popular multi-channel SaaS. It went live in three weeks and everyone celebrated. Two years later, a regulator asked the insurer to prove that a group of customers had received specific renewal notices. The vendor's delivery logs were kept for 90 days. The insurer could prove that it had *asked* for messages to be sent, but not that they had been delivered. The remediation programme cost more than the platform. This is why NexaCorp's audit-trail weight stayed at 20.
+> **War story: the notification vendor and the regulator.** An insurer moved all customer messages to a popular multi-channel SaaS. It went live in three weeks and everyone celebrated. Two years later, a regulator asked the insurer to prove that a group of customers had received specific renewal notices. The vendor's delivery logs were kept for 90 days. The insurer could prove that it had *asked* for messages to be sent, but not that they had been delivered. The remediation programme cost more than the platform. This is why NexaCorp gives evidence a weight of 20, and why the delivery-event webhook is a must-have in the NotifyHub contract.
 
 > **War story: the open-source fork nobody owned.** A team adopted an open-source workflow engine, then patched it "just once" to add a tenancy feature. Three upstream releases later, the patch conflicted with a security fix. The team stayed on the old version for 14 months, until a penetration test flagged the known vulnerability. The fix took two engineers a quarter. NexaCorp's rule about private forks, "contribute upstream, use extension points, or don't adopt", comes from stories like this one.
 
@@ -1049,7 +1076,7 @@ Start with two questions. Is this core, meaning a reason customers choose us? An
 
 **Q2. A senior engineer says, "We could build auth in two weeks." How do you respond?**
 
-Respect the skill and redirect the question. The first two weeks deliver the demo, but the cost lives in years 2 to 5: account recovery, MFA, bot attacks, passkeys, audit evidence, key rotation and the on-call rota. Ask them to add year 2 maintenance, a named year-3 owner and the ten features a mature product has that the plan lacks. Then show the TCO. In NexaCorp's case the gap was about £1M over five years, before opportunity cost. Identity is a product's core and our context.
+Respect the skill and redirect the question. The first two weeks deliver the demo, but the cost lives in years 2 to 5: account recovery, MFA, bot attacks, passkeys, audit evidence, key rotation and the on-call rota. Ask them to add year 2 maintenance, a named year-3 owner and the ten features a mature product has that the plan lacks. Then show the TCO. In NexaCorp's case the gap was about £1.2M over five years, before opportunity cost. Identity is a product's core and our context.
 
 **Q3. How do you manage vendor lock-in?**
 
