@@ -170,6 +170,28 @@ const TRACKS = [
     ],
   },
   {
+    id: "finance",
+    icon: "banknote",
+    title: "Finance Domain",
+    blurb: "Payments, double-entry ledgers, asset management and trading platforms explained in plain English, built on Azure and .NET.",
+    topics: [
+      { group: "Start here", title: "The ApexWealth & Trade story and cross-link map", desc: "The premise, cast, crisis map and links to sibling tracks.", status: "done", md: "fin-story" },
+      { group: "Start here", title: "Finance glossary and cheat sheet", desc: "120+ terms, money rules, formulas, FIX tables and settlement timelines.", status: "done", md: "fin-cheatsheet" },
+      { group: "1 · FinTech core", title: "Ch 1 · How money actually moves", desc: "Authorisation, capture, clearing, settlement, card networks, ACH, UPI and reconciliation.", status: "done", md: "fin-payments" },
+      { group: "1 · FinTech core", title: "Ch 2 · Double-entry and immutable ledgers", desc: "Debits, credits, holds, append-only entries, idempotent transfers and decimal money.", status: "done", md: "fin-ledger" },
+      { group: "1 · FinTech core", title: "Ch 3 · Risk, fraud, KYC and AML", desc: "KYC, KYB, AML monitoring, sanctions, PCI DSS tokenisation and WORM audit logs.", status: "done", md: "fin-compliance" },
+      { group: "2 · Asset management", title: "Ch 4 · Instruments and the security master", desc: "Equities, bonds, funds, derivatives, identifiers and corporate actions.", status: "done", md: "fin-security-master" },
+      { group: "2 · Asset management", title: "Ch 5 · Portfolio accounting and NAV", desc: "Positions, tax lots, P&L, NAV pipelines, TWR and MWR.", status: "done", md: "fin-portfolio-nav" },
+      { group: "2 · Asset management", title: "Ch 6 · Rebalancing and risk", desc: "Model portfolios, drift, tax-loss harvesting, pre-trade compliance, VaR and Sharpe.", status: "done", md: "fin-rebalancing-risk" },
+      { group: "3 · Trading platforms", title: "Ch 7 · Anatomy of a trading platform", desc: "OMS, EMS, smart order routing, market data and the FIX lifecycle.", status: "done", md: "fin-trading-anatomy" },
+      { group: "3 · Trading platforms", title: "Ch 8 · Order books and matching engines", desc: "Order types, price-time priority and single-threaded matching.", status: "done", md: "fin-matching-engine" },
+      { group: "3 · Trading platforms", title: "Ch 9 · Pre-trade risk and T+1 settlement", desc: "Fat-finger and buying-power checks, circuit breakers, clearing and settlement fails.", status: "done", md: "fin-risk-settlement" },
+      { group: "4 · Interview bank", title: "Interview · Tier 1, ledgers, payments and NAV basics", desc: "Core domain questions with follow-ups.", status: "done", md: "fin-interview-tier1" },
+      { group: "4 · Interview bank", title: "Interview · Tier 2, wallets, tax lots, OMS and FIX", desc: "Production domain questions with follow-ups.", status: "done", md: "fin-interview-tier2" },
+      { group: "4 · Interview bank", title: "Interview · Tier 3, matching, risk latency and settlement", desc: "Principal and architect scenarios with Chief Risk Officer follow-ups.", status: "done", md: "fin-interview-tier3" },
+    ],
+  },
+  {
     id: "azure",
     icon: "cap",
     title: "Azure AI Playbook",
@@ -424,7 +446,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261202h";
+  const V = "20261203a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
