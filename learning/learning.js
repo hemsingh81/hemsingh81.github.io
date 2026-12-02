@@ -123,6 +123,53 @@ const TRACKS = [
     ],
   },
   {
+    id: "databases",
+    icon: "database",
+    title: "Databases in Depth",
+    blurb: "Storage engines, execution plans, PostgreSQL, Cosmos DB and zero-downtime migrations on Azure.",
+    topics: [
+      { group: "Start here", title: "The ShopScale story and cross-link map", desc: "The premise, cast, crisis map and links to sibling tracks.", status: "done", md: "db-story" },
+      { group: "Start here", title: "Database internals and latency cheat sheet", desc: "Index, join, isolation, vacuum, partition key and consistency choosers.", status: "done", md: "db-cheatsheet" },
+      { group: "1 · SQL Server and Azure SQL internals", title: "Ch 1 · How databases store data on disk and in memory", desc: "Pages, B+ trees, buffer pool, WAL and the Azure SQL deployment models.", status: "done", md: "db-storage-internals" },
+      { group: "1 · SQL Server and Azure SQL internals", title: "Ch 2 · Indexing mastery", desc: "Clustered, non-clustered, covering, filtered and columnstore indexes.", status: "done", md: "db-indexing" },
+      { group: "1 · SQL Server and Azure SQL internals", title: "Ch 3 · Reading execution plans", desc: "Seeks, scans, joins, parameter sniffing, PSP and Query Store.", status: "done", md: "db-execution-plans" },
+      { group: "1 · SQL Server and Azure SQL internals", title: "Ch 4 · Concurrency, locking and deadlocks", desc: "Isolation levels, RCSI, optimized locking and deadlock graphs.", status: "done", md: "db-concurrency" },
+      { group: "2 · PostgreSQL", title: "Ch 5 · PostgreSQL MVCC and vacuuming", desc: "Tuple versions, bloat, autovacuum and wraparound.", status: "done", md: "db-postgres-mvcc" },
+      { group: "2 · PostgreSQL", title: "Ch 6 · PostgreSQL indexes, partitioning and pooling", desc: "GIN, GiST, BRIN, partitioning and PgBouncer on flexible server.", status: "done", md: "db-postgres-scale" },
+      { group: "3 · Cosmos DB and NoSQL", title: "Ch 7 · Cosmos DB partitioning and RU economics", desc: "Partition keys, hot partitions, fan-out and the RU bill.", status: "done", md: "db-cosmos-partitioning" },
+      { group: "3 · Cosmos DB and NoSQL", title: "Ch 8 · Cosmos DB modelling and consistency", desc: "Embedding, single-container models, change feed and five consistency levels.", status: "done", md: "db-cosmos-modeling" },
+      { group: "4 · Zero-downtime migrations", title: "Ch 9 · Zero-downtime schema changes", desc: "Expand, dual-write, backfill and contract on billion-row tables.", status: "done", md: "db-schema-migrations" },
+      { group: "4 · Zero-downtime migrations", title: "Ch 10 · Cross-engine and cloud migrations", desc: "To Hyperscale and to PostgreSQL with CDC, validation and rollback.", status: "done", md: "db-cloud-migrations" },
+      { group: "5 · Interview bank", title: "Interview · Tier 1, indexing, plans and isolation", desc: "Core database questions with follow-ups.", status: "done", md: "db-interview-tier1" },
+      { group: "5 · Interview bank", title: "Interview · Tier 2, sniffing, MVCC and partition keys", desc: "Production tuning questions with follow-ups.", status: "done", md: "db-interview-tier2" },
+      { group: "5 · Interview bank", title: "Interview · Tier 3, scale, forensics and migrations", desc: "Principal and architect scenarios with follow-ups.", status: "done", md: "db-interview-tier3" },
+    ],
+  },
+  {
+    id: "kubernetes",
+    icon: "server",
+    title: "Kubernetes and AKS",
+    blurb: "Container internals, AKS networking, Gateway API, security, autoscaling, GitOps and AKS vs Container Apps.",
+    topics: [
+      { group: "Start here", title: "The CloudCart story and cross-link map", desc: "The premise, cast, crisis map and links to sibling tracks.", status: "done", md: "k8s-story" },
+      { group: "Start here", title: "AKS and kubectl cheat sheet", desc: "Commands, pod status decoder, probes, CNI, ingress and autoscaler choosers.", status: "done", md: "k8s-cheatsheet" },
+      { group: "1 · Containers and cluster architecture", title: "Ch 1 · What a container really is", desc: "Namespaces, cgroups, OverlayFS, chiseled images and ACR.", status: "done", md: "k8s-containers" },
+      { group: "1 · Containers and cluster architecture", title: "Ch 2 · Control plane vs worker nodes", desc: "API server, etcd, scheduler, kubelet, node pools, taints and tiers.", status: "done", md: "k8s-control-plane" },
+      { group: "1 · Containers and cluster architecture", title: "Ch 3 · Pod lifecycle mastery", desc: "Probes, graceful termination, PDBs, requests, limits and OOMKilled.", status: "done", md: "k8s-pod-lifecycle" },
+      { group: "2 · Networking and ingress", title: "Ch 4 · Networking and Azure CNI", desc: "Services, CoreDNS, kubenet, CNI, Overlay and Cilium.", status: "done", md: "k8s-networking" },
+      { group: "2 · Networking and ingress", title: "Ch 5 · Ingress, Gateway API and TLS", desc: "Leaving NGINX for Gateway API, AGC and cert-manager.", status: "done", md: "k8s-ingress-gateway" },
+      { group: "3 · Config, state and security", title: "Ch 6 · ConfigMaps, Secrets and Key Vault", desc: "Why Secrets aren't encrypted, CSI driver and rotation.", status: "done", md: "k8s-secrets-config" },
+      { group: "3 · Config, state and security", title: "Ch 7 · StatefulSets and storage", desc: "PVs, PVCs, StorageClasses, Azure Disks and Azure Files.", status: "done", md: "k8s-stateful-storage" },
+      { group: "3 · Config, state and security", title: "Ch 8 · Zero Trust AKS security", desc: "Entra and RBAC, Workload ID, network policies and PSA.", status: "done", md: "k8s-security" },
+      { group: "4 · Scaling, delivery and platform choice", title: "Ch 9 · Autoscaling pods, nodes and events", desc: "HPA, VPA, KEDA, cluster autoscaler and NAP.", status: "done", md: "k8s-autoscaling" },
+      { group: "4 · Scaling, delivery and platform choice", title: "Ch 10 · GitOps with Flux and Argo CD", desc: "Pull-based delivery, Kustomize, Helm and canaries.", status: "done", md: "k8s-gitops" },
+      { group: "4 · Scaling, delivery and platform choice", title: "Ch 11 · AKS vs Azure Container Apps", desc: "Twelve dimensions and a decision playbook.", status: "done", md: "k8s-aks-vs-aca" },
+      { group: "5 · Interview bank", title: "Interview · Tier 1, containers, pods and probes", desc: "Core Kubernetes questions with follow-ups.", status: "done", md: "k8s-interview-tier1" },
+      { group: "5 · Interview bank", title: "Interview · Tier 2, CNI, Gateway API, KEDA and GitOps", desc: "Platform engineering questions with follow-ups.", status: "done", md: "k8s-interview-tier2" },
+      { group: "5 · Interview bank", title: "Interview · Tier 3, forensics, upgrades and AKS vs ACA", desc: "Principal and architect scenarios with follow-ups.", status: "done", md: "k8s-interview-tier3" },
+    ],
+  },
+  {
     id: "azure",
     icon: "cap",
     title: "Azure AI Playbook",
@@ -377,7 +424,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261202g";
+  const V = "20261202h";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
