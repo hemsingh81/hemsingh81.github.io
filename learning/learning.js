@@ -79,6 +79,28 @@ const TRACKS = [
     ],
   },
   {
+    id: "azinfra",
+    icon: "cloud",
+    title: "Azure Infrastructure",
+    blurb: "Landing zones, networking, private DNS, IaC, BCDR and cost: the Azure platform every workload stands on, and AZ-305 prep.",
+    topics: [
+      { group: "Start here", title: "The AetherCorp story and cross-link map", desc: "From a Wild West subscription to an enterprise landing zone, and links into every workload track.", status: "done", md: "az-story" },
+      { group: "Start here", title: "AZ-305 decision cheat sheet", desc: "If the requirement says X, choose Y, and why Z fails, across every domain.", status: "done", md: "az-cheatsheet" },
+      { group: "1 · Governance and landing zones", title: "Ch 1 · Hierarchy, management groups and landing zones", desc: "Scopes, inheritance, the ALZ reference architecture and subscription vending.", status: "done", md: "az-hierarchy-alz" },
+      { group: "1 · Governance and landing zones", title: "Ch 2 · Azure Policy, RBAC and deployment stacks", desc: "Policy effects and remediation, locks, and life after Blueprints.", status: "done", md: "az-governance-policy" },
+      { group: "2 · Networking", title: "Ch 3 · Hub-and-spoke, Virtual WAN and hybrid", desc: "CIDR planning, non-transitive peering, firewalls, VPN and ExpressRoute.", status: "done", md: "az-hub-spoke" },
+      { group: "2 · Networking", title: "Ch 4 · Private endpoints and the DNS trap", desc: "Private DNS zones, DNS Private Resolver and hybrid name resolution.", status: "done", md: "az-private-endpoints-dns" },
+      { group: "2 · Networking", title: "Ch 5 · Global and regional load balancing", desc: "Front Door vs Traffic Manager vs Application Gateway vs Load Balancer.", status: "done", md: "az-load-balancing" },
+      { group: "3 · Infrastructure as code", title: "Ch 6 · Bicep vs Terraform", desc: "State, modules, Azure Verified Modules and OIDC pipelines.", status: "done", md: "az-iac" },
+      { group: "4 · Resilience, cost and operations", title: "Ch 7 · Zones, BCDR and composite SLAs", desc: "RPO and RTO, Backup vs Site Recovery and storage redundancy.", status: "done", md: "az-bcdr" },
+      { group: "4 · Resilience, cost and operations", title: "Ch 8 · Cost optimisation architecture", desc: "Data transfer, NAT, logs, orphans, reservations and savings plans.", status: "done", md: "az-cost" },
+      { group: "4 · Resilience, cost and operations", title: "Ch 9 · Operations baseline and Azure Arc", desc: "Monitoring baseline, patching, backup governance and hybrid.", status: "done", md: "az-ops-hybrid" },
+      { group: "5 · Interview bank", title: "Interview · Tier 1, foundations", desc: "Hierarchy, networking, storage and IaC basics with follow-ups.", status: "done", md: "az-interview-tier1" },
+      { group: "5 · Interview bank", title: "Interview · Tier 2, private endpoints, policy and SLAs", desc: "Design trade-off questions with follow-ups.", status: "done", md: "az-interview-tier2" },
+      { group: "5 · Interview bank", title: "Interview · Tier 3, AZ-305 architect scenarios", desc: "Enterprise landing zone, hybrid and BCDR scenarios.", status: "done", md: "az-interview-tier3" },
+    ],
+  },
+  {
     id: "azure",
     icon: "cap",
     title: "Azure AI Playbook",
@@ -333,7 +355,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261202e";
+  const V = "20261202f";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
