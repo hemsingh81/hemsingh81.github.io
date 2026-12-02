@@ -1,0 +1,1005 @@
+---
+title: Chapter 6 · FinOps and cloud economics on Azure
+track: Enterprise Architecture
+date: 2026-12-02
+summary: When NexaCorp's Azure bill hit £400K a month and grew three times faster than revenue, you and a new FinOps lead turned an unreadable invoice into cost per policy, cost per payment and cost per customer, then used tags, showback, commitments and architecture to bend the curve without slowing teams down.
+---
+
+## In short
+
+**FinOps** is not "the cloud police". It is the habit of making cloud spend **visible, owned and tied to business value**, so engineers, finance and product can make trade-offs together and quickly. The FinOps Foundation describes it as a loop with three phases: **Inform** (see the spend and who owns it), **Optimize** (make it cheaper for the same value) and **Operate** (make good behaviour routine).
+
+The single most important move in this chapter is **unit economics**. "£400K a month" means nothing to anyone. "5.2p per payment, up from 3.9p six months ago" starts a real conversation. You will learn how to:
+
+- get there with a tagging standard;
+- normalise billing data with **FOCUS**;
+- allocate shared costs without starting a war between teams;
+- use **budgets, forecasts and anomaly alerts** that reach the right person;
+- buy **Reservations and savings plans** without locking your architecture in place;
+- pull the architectural levers that actually move the bill: right-sizing, autoscale, storage tiers, egress, log ingestion, idle dev/test, and AI tokens.
+
+On Azure, all of this maps to **Cost Management + Billing**, the open-source **FinOps toolkit** with **FinOps hubs**, **Azure Advisor**, **Azure Policy** and the commitment tools.
+
+> **Aha!** FinOps doesn't try to spend less. It tries to spend **on purpose**. A bill that doubles because payments doubled is good news. A bill that doubles while payments grow 20% is the crisis.
+
+## The organisational crisis
+
+### Month 5, Monday 07:52: the email with one chart
+
+It is month 5 of your time as NexaCorp's principal enterprise architect. Your capability map from [Chapter 2](#ea-capabilities) is on the wall. ADRs from [Chapter 3](#ea-adr-rfc) are finally being written. The radar from [Chapter 5](#ea-tech-strategy) has put three of the five front-end frameworks on **Hold**. You are starting to feel useful.
+
+Then **Kamini Sarin**, the CFO, sends an email to you, **Sushant Grover** (CTO) and the whole engineering leadership group. It has one chart and three sentences.
+
+The chart has two lines. Revenue grew **14%** over the last two quarters. The Azure bill grew **42%**, from about £282K a month to **£400K**.
+
+> "Cloud cost is growing three times faster than revenue. At this rate it overtakes our gross margin target by quarter 3. Which feature is burning the money? I'd like an answer this week, not a project."
+
+### Monday 11:00: the meeting where everyone points somewhere else
+
+Sushant calls a meeting. You hear the classic round of explanations:
+
+- **Nitin Ahluwalia** (VP Engineering, Commerce): "Payments volume is up. Of course compute went up."
+- **Gayatri Khanna** (VP Product): "We were told the cloud would be cheaper. Product didn't choose any of these servers."
+- **Ankita Bhosale** (Head of Platform Engineering): "Half of it sits in shared AKS clusters and the Log Analytics workspace. Those are 'platform', but platform doesn't create the load. Teams do."
+- **Mohit Chawla** (engineering manager): "My team's payment service is small. Look at Nitin's."
+
+Kamini listens for twenty minutes and then asks the only question that matters.
+
+> "If I gave you £100K a month back today, which feature would you turn off?"
+
+Silence. Nobody can answer, because **nobody can connect a pound on the invoice to a feature, a team or a customer**.
+
+### Week 1: what you found in the bill
+
+You spend three evenings with the Cost Management export and a spreadsheet. Here's the picture, summarised as you'd show it to Kamini. All figures are for one month and are **illustrative** to the story.
+
+| Finding | Size | Why it matters |
+|---|---|---|
+| Spend with no `owner` or `capability` tag | **38%** (about £152K) | Nobody can be asked about it |
+| Non-production environments running 24/7 | 11 environments, about £61K | They're used about 50 hours a week |
+| Log Analytics ingestion | about £47K | One debug-level logger in the payments area sends more data than all other services combined |
+| Two payment services, each with its own Cosmos DB provisioned throughput, Redis and AKS node pool | about £39K combined | The duplication from [Chapter 2](#ea-capabilities) now has a price tag |
+| Cross-region traffic: a read replica in a second region that nothing reads during normal hours | about £9K | It was added "for DR" with no RPO target behind it |
+| Reservations bought two years ago for VM sizes that were since retired | utilisation **41%** | You're paying for seats nobody sits in |
+| Three AI pilots calling large models from notebooks | about £14K and growing 30% a month | No budgets, no owner, no cap |
+
+> **Watch out!** The temptation in week 1 is to start deleting things. Don't. The first deletion that breaks a production dependency will cost you the trust you need for the next twelve months. Make spend **visible** first, then **owned**, then **cheaper**.
+
+### Week 2: Vandana Shetty joins
+
+Sushant had already approved a FinOps lead role. **Vandana Shetty** starts on Monday of week 2. She has run a FinOps practice before. She reads your spreadsheet in ten minutes and says the sentence that frames this chapter:
+
+> "You don't have a cost problem yet. You have a **visibility** problem, then an **ownership** problem, and only then a cost problem. If we fix them in the wrong order, we'll cut the wrong things."
+
+She also says, kindly, that she doesn't want to report to Finance or to Platform alone. "I need to sit between them. If I'm Finance's person, engineers will hide things from me. If I'm Platform's person, Finance won't trust my numbers."
+
+Sushant agrees. Vandana reports to him, with a dotted line to Kamini. You become her architecture partner: she owns the **practice**, you own the **design decisions** that make cost a first-class quality attribute, next to security and reliability.
+
+## The framework in plain English
+
+### FinOps is a household budget for a house where everyone has a credit card
+
+Imagine a large shared house. Twenty-two housemates each have a credit card linked to **one** joint account. Nobody sees the statement except the person who pays it at the end of the month. Some housemates leave the heating on all day. One has subscribed to six streaming services. Another buys groceries in bulk to save money, and half of it goes off.
+
+You could fix this three ways:
+
+1. **Take everyone's card away.** Spending stops, and so does life in the house. This is the old data-centre procurement model: a 6-week purchase order for one server.
+2. **Shout at the end of the month.** Nobody knows what they did wrong, so nothing changes.
+3. **Show everyone their own spending every week**, agree what "good value" looks like, and buy the things everyone uses (electricity, broadband) on a cheaper long-term contract.
+
+Option 3 is FinOps. The cloud's superpower is that **every engineer can spend money in seconds**. FinOps doesn't remove that power. It adds the feedback loop that the power was missing.
+
+The FinOps Foundation captures this in a small set of **principles**. Paraphrased (check finops.org for the current wording):
+
+- **Teams need to collaborate.** Finance, engineering, product and procurement work on the same numbers, in near real time.
+- **Business value drives technology decisions.** Unit economics and value beat raw totals.
+- **Everyone takes ownership of their technology usage.** Accountability sits with the teams that create the spend.
+- **FinOps data should be accessible, timely and accurate.** Cost data arrives fast enough to change a decision.
+- **FinOps should be enabled centrally.** A central team sets standards, tools and commitments; teams own their usage.
+- **Take advantage of the variable cost model of the cloud.** Scale down, turn off, and use commitments where usage is steady.
+
+> **Aha!** Notice the split in the last two principles. **Rate** optimisation (discounts, commitments) is usually central, because it pools usage across the company. **Usage** optimisation (right-sizing, turning things off, architecture) is usually owned by teams, because only they know what their workload needs.
+
+### The lifecycle: Inform, Optimize, Operate
+
+FinOps isn't a one-off project. It's a loop that every team goes round continuously, at different speeds for different problems.
+
+```mermaid
+flowchart LR
+  subgraph inform["Inform"]
+    I1["Allocate every pound<br/>to an owner"]
+    I2["Show unit costs<br/>and trends"]
+    I3["Forecast and budget"]
+  end
+  subgraph optimize["Optimize"]
+    O1["Right-size and<br/>turn off idle"]
+    O2["Fix architecture<br/>cost hot spots"]
+    O3["Buy commitments<br/>for steady usage"]
+  end
+  subgraph operate["Operate"]
+    P1["Policies and<br/>guardrails"]
+    P2["Monthly review<br/>and KPIs"]
+    P3["Anomaly response<br/>runbook"]
+  end
+  I1 --> I2 --> I3 --> O1
+  O1 --> O2 --> O3 --> P1
+  P1 --> P2 --> P3 --> I1
+```
+
+| Phase | The question it answers | NexaCorp's first move |
+|---|---|---|
+| **Inform** | "Where does the money go, and who owns it?" | A tagging standard, tag inheritance and a showback report by capability |
+| **Optimize** | "Can we get the same value for less?" | Shut down non-prod overnight, fix the debug logger, re-plan the Reservations |
+| **Operate** | "How do we keep it this way without heroics?" | Azure Policy for tags, a monthly FinOps review, and an anomaly runbook |
+
+> **Watch out!** Teams often get stuck in **Optimize** forever: a cost-cutting sprint, a big saving, a pat on the back, and six months later the bill is back where it was. Without **Operate**, every saving decays. The loop matters more than any single cut.
+
+### The 2025 framework: Scopes, Domains and Capabilities
+
+In March 2025 the FinOps Foundation approved a revision of its framework. The biggest change is a new core element called **Scopes**.
+
+A **Scope** is a slice of technology spend that you apply FinOps to. The framework's examples include public cloud, SaaS, data centre and licensing, and AI spend has become a common addition. Check finops.org for the current list. The idea is simple: FinOps started with cloud invoices, but the same discipline applies to your NotifyHub subscription, your AuthPilot per-user licence and your LedgerOne data-centre racks.
+
+**Domains** describe the **business outcomes** of a FinOps practice. Each domain groups a set of **Capabilities**, the concrete things a practice does. Broadly, the domains cover:
+
+- understanding usage and cost;
+- quantifying business value;
+- optimising usage and cost;
+- managing the FinOps practice itself.
+
+The exact domain and capability names have changed between versions, so check the current framework rather than memorising a list.
+
+```mermaid
+mindmap
+  root((FinOps at NexaCorp))
+    Scopes
+      Azure public cloud
+      SaaS like NotifyHub and AuthPilot
+      LedgerOne data centre
+      AI model usage
+    Understand usage and cost
+      Ingest billing data
+      Allocate to owners
+      Report and analyse
+      Detect anomalies
+    Quantify business value
+      Unit economics
+      Budgets and forecasts
+      Benchmarking
+    Optimise usage and cost
+      Architect for cost
+      Right-size workloads
+      Commitment discounts
+      Licensing
+    Manage the practice
+      Operating model
+      Education
+      Policy and governance
+      Tool integration
+```
+
+> **Aha!** Scopes solve a real enterprise problem: your SaaS bill is often **as big as** your cloud bill, and nobody watches it. At NexaCorp, Vandana found that NotifyHub and AuthPilot together cost about a third of the Azure bill, and four teams had separate contracts with NotifyHub at different rates.
+
+### Personas: who owns what
+
+FinOps fails when "everyone is responsible", because that means nobody is. The FinOps Foundation describes core **personas**, such as engineering, finance, product, leadership, procurement and the FinOps practitioner. Here is how NexaCorp assigned them.
+
+| Persona | NexaCorp person | Owns | Does NOT own |
+|---|---|---|---|
+| Leadership | **Anirudh Bhalla** (CEO), **Sushant** | Cloud cost as a % of revenue target; trade-off calls between speed and cost | Individual resource decisions |
+| Finance | **Kamini** | Budgets, forecasts, accounting treatment of commitments, chargeback policy | Choosing VM sizes |
+| FinOps practitioner | **Vandana** | Data, reports, standards, commitment portfolio, the monthly review | Teams' usage (she advises, they decide) |
+| Architecture | **You** | Cost as a quality attribute; cost sections in ADRs; reference architectures with cost levers built in | Day-to-day optimisation |
+| Platform | **Ankita** | Shared platform cost, allocation of shared costs, tag inheritance, Azure Policy | Teams' application spend |
+| Product | **Gayatri** | Unit cost targets per product; deciding whether a feature is worth its cost | Infrastructure choices |
+| Engineering | **Nitin**, **Mohit** and the 22 team leads | Their own usage, right-sizing, architecture fixes, responding to anomalies | Rate negotiations |
+| Procurement | a procurement manager | Contracts with Microsoft and SaaS vendors | Usage |
+
+> **Ivory tower alert:** If the FinOps lead or the architect starts **approving** every new resource, you've rebuilt the 9-week architecture review queue from [Chapter 1](#ea-what-is), only with money. FinOps sets **guardrails and visibility**. Teams keep the right to spend inside them.
+
+### FOCUS: one language for every bill
+
+Every cloud and SaaS vendor used to invent its own billing format. Column names, cost definitions and discount handling were all different. A FinOps team spent most of its time translating.
+
+**FOCUS** (the FinOps Open Cost and Usage Specification) fixes that. Think of it as a **universal plug adapter**: whatever the socket (Azure, another cloud, a SaaS vendor), the plug on your side is the same. FOCUS v1.2 is generally available. Microsoft, AWS, Google Cloud and Oracle support it, and **Azure Cost Management exports can produce FOCUS-format data**.
+
+The columns that matter most to an architect:
+
+| FOCUS column | Plain English | Why you care |
+|---|---|---|
+| `BilledCost` | What appears on the invoice in that period | Matches what Kamini pays |
+| `EffectiveCost` | Cost after discounts, with commitment purchases **amortised** across the usage they cover | The fair number to show teams |
+| `ListCost` | What it would cost at public list price | Shows how much discounts save |
+| `ContractedCost` | Cost at your negotiated rates | Shows negotiated savings separately |
+| `ChargeCategory` | Usage, Purchase, Tax, Credit, Adjustment | Separates a Reservation purchase from day-to-day usage |
+| `ServiceName`, `ServiceCategory` | What kind of service it is | Group compute, databases, storage, AI |
+| `ResourceId`, `ResourceName` | The exact resource | The link back to an owner |
+| `SubAccountId` | The Azure subscription | Matches your landing-zone structure |
+| `RegionId` | Where it runs | Spot cross-region surprises |
+| `CommitmentDiscountId` | Which Reservation or savings plan covered this usage | Commitment utilisation and coverage |
+| `PricingCategory` | Standard, Dynamic (such as spot), Committed | Track how much of your usage is discounted |
+| `Tags` | Your tags, as key-value pairs | The heart of allocation |
+
+The column list grows between versions. Check the specification at focus.finops.org for the version your exports produce.
+
+> **Aha!** The difference between **billed** and **effective** cost ends many arguments. If NexaCorp prepays a 3-year Reservation in month 6, the **billed** cost spikes in month 6 and the team that benefits looks "free" for three years. **Effective** cost spreads the purchase across the months it covers, so each team sees a fair, steady number. Show teams effective cost. Show Kamini both.
+
+### Unit economics: the number that ends arguments
+
+A total bill can only go up or down. A **unit cost** tells you whether the business is getting **more efficient** or less. It's the cost of serving one unit of value: one policy, one payment, one active customer.
+
+To get there, you need a chain: **resources → owners → capabilities → business units of value**. That's exactly the capability map from [Chapter 2](#ea-capabilities), with money attached.
+
+```mermaid
+flowchart LR
+  R["Azure resources<br/>tagged by capability"] --> D["Direct costs<br/>per capability"]
+  S["Shared platform<br/>AKS, hub network, logs"] --> A["Allocation rule<br/>proportional to usage"]
+  A --> D
+  D --> C1["Policy administration<br/>cost per month"]
+  D --> C2["Payment processing<br/>cost per month"]
+  D --> C3["Customer onboarding<br/>cost per month"]
+  B["Business volumes<br/>from the data platform"] --> U["Unit costs"]
+  C1 --> U
+  C2 --> U
+  C3 --> U
+  U --> K["Monthly FinOps review<br/>and product decisions"]
+```
+
+Here's how the first breakdown of the £400K looked once Vandana had grouped services. The numbers are **illustrative**.
+
+```mermaid
+pie showData
+  title NexaCorp Azure bill by service type, month 5, £K, illustrative
+  "Compute - AKS, App Service, Functions" : 136
+  "Databases - Cosmos DB, Azure SQL" : 88
+  "Monitoring and log ingestion" : 48
+  "Other - security, Key Vault, backup" : 44
+  "Storage" : 32
+  "Networking and data transfer" : 28
+  "AI model usage" : 24
+```
+
+Service type is a useful first view, but it doesn't answer Kamini's question. The next step allocates every pound to a **capability**, then divides by the business volume.
+
+**Worked example (illustrative numbers):**
+
+| Capability | Monthly cost after allocation | Business unit | Monthly volume | Unit cost | Six months ago |
+|---|---|---|---|---|---|
+| Payment processing | £162K | payment processed | 3.1 million | **5.2p** per payment | 3.9p (£100K for 2.56 million) |
+| Policy administration | £118K | active policy | 412,000 | **28.6p** per policy | 27.9p |
+| Customer onboarding and KYC | £46K | new customer onboarded | 3,800 | **£12.11** per onboarding | £11.40 |
+| Claims (ClaimFlow integration) | £31K | claim handled | 6,200 | **£5.00** per claim | £4.95 |
+| Shared and unallocated | £43K | — | — | — | — |
+| **Total** | **£400K** | active SMB customer | 58,000 | **£6.90** per customer | £5.30 |
+
+Now the story writes itself:
+
+- Payment volume grew **21%**, but payment cost grew **62%**. Cost per payment went from 3.9p to 5.2p, a **33% rise**.
+- Policy administration grew more or less in line with volume. It's fine.
+- The cost per customer rose from £5.30 to £6.90, mostly because of payments.
+
+So the answer to "which feature burns money?" is: **payments, and specifically the way it's built**, with two overlapping services, a debug logger and an over-provisioned database. That's the same duplication you found in Chapter 2, now with a price.
+
+> **Aha!** Unit economics turn a finance problem into an **engineering** problem that engineers want to solve. Nobody gets excited about "cut £40K". A payments team gets very excited about "beat 4p per payment by quarter 3".
+
+> 🔗 **Deep dive:** The step-by-step build of a cost-per-order metric, including how to pull order volume and cost into one dashboard, is covered in [Services · Ch 11 · Scale, reliability and cost — 10. FinOps: cost per order is the number that matters](#services-scale/h-10-finops-cost-per-order-is-the-number-that-matters). This chapter stays at the portfolio level.
+
+> **Watch out!** Pick unit metrics the business already uses. If Kamini's board pack talks about "active SMB customers", don't invent "cost per tenant-month". And keep it to **three to five metrics**. Twenty unit metrics are as unreadable as the raw bill.
+
+> **Mini-challenge:** Next quarter, payment volume grows 10% and the payments team cuts its monthly cost from £162K to £150K. What's the new cost per payment, and how would you describe it to Kamini in one sentence?
+
+<details><summary>Answer</summary>
+
+Volume becomes 3.1 million × 1.1 = 3.41 million payments. Cost per payment = £150K ÷ 3.41 million ≈ **4.4p**, down from 5.2p, about 15% lower. One sentence for Kamini: "We processed 10% more payments for 7% less money, so each payment now costs 4.4p instead of 5.2p, and we're on track for the 4p target."
+
+</details>
+
+### Tagging and cost allocation: walls first, sticky notes second
+
+There are two ways to say who owns a resource on Azure:
+
+- **Structure**: management groups, subscriptions and resource groups. These are **walls**. A resource can only sit in one room, and moving it is work.
+- **Tags**: key-value labels on resources. These are **sticky notes**. They're flexible and cheap, but they fall off, get misspelt, and get forgotten.
+
+The mistake is to rely on sticky notes alone. Vandana's rule, which you wrote into an ADR:
+
+> **Allocate by structure where you can, by tags where you must.** One application landing zone subscription per product team and environment gives you most of the allocation for free. Tags then add the dimensions that structure can't: capability, cost centre, data classification.
+
+That ties FinOps to the landing-zone design in [Chapter 7](#ea-governance). Subscription vending, where every team gets its own subscriptions from a template, is as much a FinOps tool as a governance one.
+
+NexaCorp's mandatory tags are deliberately few:
+
+| Tag | Example | Who sets it | Enforced how |
+|---|---|---|---|
+| `owner` | `team-payments-core` | The team, via IaC | Azure Policy **deny** on resource groups without it |
+| `capability` | `payment-processing` | The team, from the capability map | Policy **deny** on resource groups; **modify** inherits it to resources |
+| `costCenter` | `CC-4120` | Finance's list | Policy **deny**; values from an allowed list |
+| `env` | `prod`, `staging`, `dev`, `sandbox` | IaC pipeline | Policy **deny** with allowed values |
+| `dataClass` | `public`, `internal`, `confidential`, `pci` | The team, reviewed by security | Policy **audit** at first, then **deny** |
+
+Five tags. Not twenty-five. Each one answers a question someone actually asks.
+
+> **Watch out!** Tags don't apply backwards. A tag you add today doesn't change last month's cost data. And **not every Azure resource type or charge carries tags into cost data**. Some charges, such as certain marketplace purchases or some shared charges, may arrive untagged. That's why you need **tag inheritance** in Cost Management (it can apply subscription and resource group tags to the usage records of child resources) and **cost allocation rules** for whatever is left. Check the Cost Management docs for which charges support tags.
+
+**Shared costs** are the hard part. NexaCorp's shared AKS clusters, hub network, Log Analytics workspace and Defender plans add up to about £86K a month. There are three common ways to split them:
+
+| Method | How it works | Good for | Trap |
+|---|---|---|---|
+| **Even split** | Divide equally between consuming teams | Small, stable shared costs | Small teams subsidise big ones |
+| **Proportional** | Split in proportion to each team's direct spend, or to a usage metric | Most shared platform costs | Teams that optimise their direct spend seem to "dodge" platform cost |
+| **Fixed percentages** | An agreed table, reviewed quarterly | Costs nobody can measure fairly | The table goes stale |
+| **Measured usage** | Split by a real usage metric: CPU requests in AKS namespaces, GB ingested per team in logs | Large, measurable shared platforms | Takes engineering effort to measure |
+
+NexaCorp used **measured usage** for the two biggest shared costs (AKS by namespace CPU and memory requests; Log Analytics by GB ingested per team, using a `team` column added in the data collection pipeline) and **proportional** for the rest.
+
+> **Aha!** Measuring log ingestion per team was the single most effective FinOps change at NexaCorp. As soon as the payments team saw that **its** debug logger was £31K of the £47K log bill, they fixed it in two days. Nobody had to ask twice.
+
+### Showback vs chargeback, and the chargeback wars
+
+Once costs are allocated, you have to decide what to **do** with them.
+
+- **Showback**: each team **sees** its costs, trends and unit costs. Nobody's budget changes. It's a mirror.
+- **Chargeback**: each team's costs are **moved into its budget** in the general ledger. It's an invoice.
+
+Chargeback sounds more grown-up. It often isn't. Here's how allocation maturity usually grows, and what can go wrong.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Untracked
+  Untracked --> Showback: tags and inheritance reach 80 percent
+  Showback --> ShowbackWithTargets: unit cost targets agreed with product
+  ShowbackWithTargets --> Chargeback: allocation trusted for two quarters
+  Chargeback --> ChargebackWars: shared cost rules disputed
+  ChargebackWars --> ShowbackWithTargets: Finance pauses chargeback
+  Chargeback --> Chargeback: quarterly rule review
+  ShowbackWithTargets --> ShowbackWithTargets: monthly FinOps review
+```
+
+**Chargeback wars** happen when teams spend more energy arguing about the allocation rules than reducing cost. You can recognise them by these signs:
+
+- Engineers move resources between subscriptions to change who pays, without changing what runs.
+- Teams refuse to use the shared platform because "platform overhead" lands on their budget, then build their own cluster. That costs the company **more**.
+- The monthly review becomes a debate about the split of the shared log workspace, and nobody talks about unit cost.
+- Finance spends days each month on journal entries for £300 differences.
+
+> **War story:** In month 7, Mohit's team discovered that the proportional split charged them 18% of shared AKS cost while their pods used 6% of the cluster. Instead of raising it, they quietly asked for their own AKS cluster "for isolation". Ankita caught it in the subscription vending queue. The fix was the measured-usage split by namespace, not a new cluster. A second cluster would have added about £9K a month of baseline cost to save Mohit's team £5K of allocation.
+
+NexaCorp's rule, agreed between Vandana, Kamini and Sushant:
+
+| Spend type | Treatment |
+|---|---|
+| A team's direct spend in its own subscriptions | **Showback with targets** now; chargeback from year 2 if the data stays trustworthy |
+| Shared platform spend | **Showback only**, allocated by measured usage; owned centrally by Ankita's budget |
+| Commitment purchases | Owned centrally; teams see the **effective** (amortised) cost |
+| AI model usage | Showback per team and per use case, with hard monthly caps on pilots |
+
+> **Ivory tower alert:** Chargeback is a finance tool, not an engineering one. If you introduce it before tags, inheritance and shared-cost rules are trusted, you're punishing teams for data quality problems they didn't create.
+
+### Budgets, forecasts and anomaly alerts
+
+A budget that only fires at the end of the month is a post-mortem. You want three different signals, each sent to a different person:
+
+| Signal | What it catches | Sent to | Response time |
+|---|---|---|---|
+| **Forecast alert**: "at the current rate you'll hit 110% of budget" | Steady drift | Team lead and Vandana | Within the week |
+| **Actual-spend alert** at 50%, 80% and 100% of budget | Overspend already happening | Team lead; at 100%, the VP | Within two days |
+| **Anomaly alert**: daily spend outside the expected range | A sudden spike: a runaway loop, a misconfiguration, a new resource left on | The owning team's on-call channel | Same day |
+
+Here's how an anomaly flows through NexaCorp in practice.
+
+```mermaid
+sequenceDiagram
+  participant CM as Cost Management
+  participant OC as Payments on-call
+  participant VS as Vandana
+  participant NA as Nitin
+  participant KS as Kamini
+  CM->>OC: Anomaly alert, Log Analytics up 4x since Tuesday
+  OC->>OC: Check recent deploys and diagnostic settings
+  OC->>VS: Root cause is a verbose logger enabled in release 2.41
+  VS->>OC: Estimated impact £6K this month if fixed today
+  OC->>OC: Hotfix ships, ingestion back to normal by evening
+  VS->>NA: Summary with cause, impact and fix
+  NA->>KS: Forecast update, no budget change needed
+  Note over VS,OC: Runbook updated with a log-level check in the release checklist
+```
+
+> **Watch out!** Anomaly detection in Cost Management works on cost data that can arrive **hours, sometimes a day or more, after usage**, depending on the service. Cost alerts aren't a substitute for operational alerts. If a runaway Function can burn serious money in an hour, protect it with a **technical** limit (a max scale-out count, an API Management quota, a daily cap on a Log Analytics workspace) as well as a cost alert.
+
+### Commitment-based discounts: Reservations and savings plans
+
+Cloud providers give you a discount if you **commit** to steady usage for one or three years. On Azure there are two main instruments:
+
+| | **Azure Reservations** | **Azure savings plan for compute** |
+|---|---|---|
+| Analogy | A season ticket for a **specific seat** at a specific stadium | A prepaid card that gives you a discount at **any shop in the chain** |
+| You commit to | A specific resource type in a specific region, such as a VM family, a database or a storage capacity | A fixed **hourly spend** on eligible compute, across regions and many compute services |
+| Discount | Usually deeper | Usually smaller, in exchange for flexibility |
+| Best for | Very stable workloads that won't change family or region: a core SQL database, a baseline AKS node pool | Compute that moves between VM sizes, regions or services as you modernise |
+| Covers | Many services beyond VMs, such as some databases and storage (check the docs per service) | Eligible compute services such as VMs, App Service plans and Functions Premium (check the current list) |
+| Risk | Your architecture changes and the seat is empty | You commit to an hourly spend you no longer reach |
+
+Exchange and cancellation rules exist but have limits and have changed over time. Check the current docs before you rely on them.
+
+Two numbers tell you whether your commitments are healthy, and you need **both**:
+
+- **Utilisation**: of what you **bought**, how much did you **use**? NexaCorp's old Reservations were at **41%**: they were paying for 100 seats and sitting in 41.
+- **Coverage**: of your **eligible steady usage**, how much is **covered** by a commitment? NexaCorp's coverage was about **22%**: most steady compute was still paying the full on-demand rate.
+
+Low utilisation means you **over-bought** or bought the **wrong thing**. Low coverage means you're **leaving discounts on the table**. NexaCorp had both problems at once, which is common after a modernisation.
+
+Use stability and planned architecture change to pick the instrument for each workload.
+
+```mermaid
+quadrantChart
+  title Which commitment for which NexaCorp workload
+  x-axis Likely to change shape --> Stable shape for 3 years
+  y-axis Spiky or seasonal usage --> Steady baseline usage
+  quadrant-1 Reservation for the baseline
+  quadrant-2 Savings plan for the baseline
+  quadrant-3 Pay as you go or spot
+  quadrant-4 Commit only the floor
+  Policy admin SQL: [0.85, 0.85]
+  LedgerOne batch VMs: [0.7, 0.75]
+  Payments AKS baseline: [0.35, 0.8]
+  Customer web App Service: [0.3, 0.65]
+  Quote engine Functions: [0.25, 0.25]
+  CI build agents: [0.6, 0.2]
+  AI pilots: [0.1, 0.15]
+  Month end reporting: [0.75, 0.3]
+```
+
+> **Aha!** Commitments and architecture are linked. If your roadmap from [Chapter 5](#ea-tech-strategy) says "payments moves from VMs to AKS on a different VM family in quarter 3", a 3-year VM Reservation for payments today is a bet **against your own roadmap**. That's why the architect should sign off commitment proposals, not just Finance.
+
+> **Mini-challenge:** NexaCorp has a steady baseline of compute that never drops below a certain level, plus peaks at month-end that are about 60% higher. Vandana proposes covering **100% of the peak** with a savings plan "to maximise the discount". What's wrong with that?
+
+<details><summary>Answer</summary>
+
+A savings plan is an **hourly** commitment. Outside the month-end peak, NexaCorp would only use about 1 ÷ 1.6 ≈ 62% of the committed spend each hour, and the rest is wasted. Utilisation would collapse for most of the month. Commit to the **floor** (the baseline that runs every hour), or slightly below it, and let autoscale plus pay-as-you-go handle the peak. Then review monthly and add commitments in small slices as the floor rises.
+
+</details>
+
+### The architectural cost levers
+
+Rate discounts can save a meaningful percentage. **Architecture** decides the number you're discounting. As the architect, this is where you add the most value. Here are the levers NexaCorp used, roughly in the order Vandana recommends trying them.
+
+```mermaid
+flowchart TD
+  Q1{"Is the resource<br/>used at all?"} -->|"No"| X1["Delete or<br/>shut down"]
+  Q1 -->|"Only in work hours"| X2["Schedule off<br/>nights and weekends"]
+  Q1 -->|"Yes, all the time"| Q2{"Is it bigger<br/>than it needs?"}
+  Q2 -->|"Yes"| X3["Right-size to<br/>measured peak"]
+  Q2 -->|"No"| Q3{"Does load<br/>vary a lot?"}
+  Q3 -->|"Yes"| X4["Autoscale or<br/>serverless"]
+  Q3 -->|"No, steady"| X5["Commit with a<br/>Reservation or savings plan"]
+  X3 --> Q4{"Big data, log<br/>or transfer charges?"}
+  X4 --> Q4
+  X5 --> Q4
+  Q4 -->|"Yes"| X6["Tier storage, cut log<br/>volume, keep traffic in region"]
+  Q4 -->|"No"| X7["Track unit cost<br/>monthly"]
+```
+
+#### Right-sizing
+
+Most resources are sized for a guess made on day one. Azure Advisor flags under-used VMs and databases. A practical rule: size to the **measured peak plus headroom**, not to the theoretical maximum. NexaCorp's policy-admin SQL databases ran at under 20% of their provisioned capacity for six months. Halving them moved nothing on latency.
+
+> **Watch out!** Right-size on **peak**, not average. A database that averages 15% CPU but hits 85% during month-end billing runs can't be halved. Look at a few months of data, including month-end, before you cut.
+
+#### Autoscale
+
+Autoscale turns fixed cost into variable cost. Scale out on real demand signals (queue length, requests per second), scale in when the peak passes, and set **maximums** so a bug can't scale you to the moon.
+
+> 🔗 **Deep dive:** How to set autoscale rules with limits that protect the database is covered in [Services · Ch 11 · Scale, reliability and cost — 1. Autoscale every compute tier, with limits that protect the database](#services-scale/h-1-autoscale-every-compute-tier-with-limits-that-protect-the-database). Autoscale modes and their trade-offs are in [System Design · Ch 3 · Scaling out and statelessness — Autoscaling: a thermostat for servers](#sd-scaling/h-autoscaling-a-thermostat-for-servers).
+
+#### Serverless vs always-on vs committed
+
+Serverless (Azure Functions on a consumption-based plan, Container Apps scaling to zero) is cheapest when load is **spiky or low**. Always-on compute with a commitment is cheapest when load is **steady and high**. There's a break-even point between them, and it moves as volume grows. NexaCorp's quote engine handles bursts during UK business hours and almost nothing overnight. It's a natural serverless fit. The payments core runs a steady baseline all day, so committed AKS capacity wins.
+
+> 🔗 **Deep dive:** The full comparison of App Service, Functions, Container Apps and AKS, including the hidden costs, is in [Services · Ch 8 · Where do services live? — Total cost of ownership: the bill you don't see](#services-compute/h-total-cost-of-ownership-the-bill-you-don-t-see). Scale-to-zero trade-offs such as cold starts are covered in [System Design · Ch 3 · Scaling out and statelessness — Container Apps: KEDA scale rules and a warm minimum](#sd-scaling/h-container-apps-keda-scale-rules-and-a-warm-minimum).
+
+#### Storage tiers and lifecycle
+
+Azure Blob Storage has access tiers (hot, cool, cold and archive). Cheaper tiers trade lower storage cost for higher access cost and, for archive, retrieval delay. NexaCorp keeps seven years of policy documents for regulatory reasons, but reads almost none after year one. A **lifecycle rule** that moves documents to cooler tiers by age, and to archive after a set period, cut storage cost without any code change.
+
+> 🔗 **Deep dive:** A worked lifecycle rule is in [System Design · Ch 10 · Blobs, search and data pipelines — A lifecycle rule](#sd-data-pipelines/h-a-lifecycle-rule), and storage tiering at very large scale is in [System Design · Case 5 · Video upload and streaming — Deep dive 6 · Storage tiering and retention: taming 255 PB](#sd-case-video/h-deep-dive-6-storage-tiering-and-retention-taming-255-pb).
+
+#### Data egress and cross-region traffic
+
+Data moving **out** of Azure to the internet, and data moving **between** regions, is charged. It's easy to miss because it doesn't appear as a resource. NexaCorp's "DR" read replica in a second region replicated continuously, and a reporting job in the primary region accidentally read from it. That doubled the cross-region traffic. The fix was an RPO and RTO decision first (what does the business actually need?), then the right DR pattern.
+
+> 🔗 **Deep dive:** Choosing a DR strategy by cost and recovery targets is covered in [System Design · Ch 11 · Multi-region and disaster recovery — The DR ladder: five strategies from cheap to bulletproof](#sd-multi-region/h-the-dr-ladder-five-strategies-from-cheap-to-bulletproof). Estimating egress is covered in [Numbers every engineer should know — Worked estimate 2: video uploads, storage and egress](#sd-numbers/h-worked-estimate-2-video-uploads-storage-and-egress).
+
+#### Log ingestion
+
+Observability data is often the **fastest-growing line** on a cloud bill, because every new service adds logs and nobody removes any. The levers are:
+
+- sensible log levels in production;
+- **sampling** for traces;
+- filtering or transforming data at ingestion with data collection rules;
+- cheaper log tiers (such as Basic or Auxiliary logs, depending on the table) for high-volume, rarely queried data;
+- commitment tiers on the workspace once volume is steady;
+- shorter interactive retention, with archive for compliance.
+
+Plan tiers and features change, so check the current Azure Monitor docs.
+
+> 🔗 **Deep dive:** Concrete techniques are in [Services · Ch 4 · Observability and correlation IDs — Step 11: keeping the telemetry bill boring](#services-observability/h-step-11-keeping-the-telemetry-bill-boring) and [Services · Ch 4 · Observability and correlation IDs — Sampling: you can't keep everything](#services-observability/h-sampling-you-can-t-keep-everything).
+
+#### Dev/test environments that sleep
+
+NexaCorp had 11 non-production environments running 168 hours a week. Engineers used them about 55 hours a week. Turning them off outside UK working hours and at weekends cuts their running time by about **two-thirds**:
+
+- Running hours drop from 168 to about 55 a week, so they run 55 ÷ 168 ≈ 33% of the time.
+- Compute that can be stopped (VMs, AKS node pools, App Service plans scaled to zero instances where supported) is cut by up to about 67%.
+- Storage, databases that can't be paused, and some networking still run, so the saving on the **whole** environment is lower: about **£34K** of the £61K in NexaCorp's case (illustrative).
+
+Add **Azure Dev/Test pricing** for eligible non-production subscriptions, and ephemeral environments that are created per pull request and destroyed after merge.
+
+> **Try this Monday:** List every non-production environment with its monthly cost and the last time someone deployed to it. Anything with no deploy in 30 days goes on a "delete in two weeks unless someone objects" list. You'll be surprised how few people object.
+
+#### AI token costs
+
+AI is NexaCorp's newest and fastest-growing scope. Model usage is billed by tokens (or by provisioned throughput), and costs scale with prompt size, context length, output length and the number of calls an agent makes. The enterprise-level moves are:
+
+- route all model traffic through an **AI gateway** (for example Azure API Management) to meter per team and enforce quotas;
+- give each pilot a **hard monthly cap**;
+- track **cost per AI-assisted outcome** (per claim summarised, per support ticket deflected), not just total tokens;
+- pick the smallest model that meets the quality bar.
+
+> 🔗 **Deep dive:** Token maths, provisioned vs pay-as-you-go break-even and every lever that cuts an AI bill are covered in [Azure AI Playbook · Tokens and cost engineering](#azure-tokens-cost), especially [Part 6: Every lever that cuts the bill](#azure-tokens-cost/h-part-6-every-lever-that-cuts-the-bill) and [Chargeback per tenant or team](#azure-tokens-cost/h-chargeback-per-tenant-or-team). An enterprise AI showback design is in [Agentic SDLC · Ch 9 · The enterprise playbook — the FinOps section](#agentic-enterprise/h-bhavna-s-finops). Data and AI governance for these pilots is the subject of [Chapter 8](#ea-data-ai).
+
+Here's the summary table you took to Kamini at the end of month 5. The numbers are **illustrative** monthly run-rate savings.
+
+| Lever | Owner | Effort | Run-rate saving | Risk |
+|---|---|---|---|---|
+| Non-prod off nights and weekends | Ankita + teams | Low | about £34K | Low: a few engineers need an "on" button |
+| Fix the payments debug logger; Basic logs for high-volume tables | Payments team | Low | about £28K | Low |
+| Right-size policy-admin SQL and over-provisioned Cosmos DB throughput | Policy and payments teams | Medium | about £22K | Medium: test month-end first |
+| Re-plan commitments: new savings plan for the compute floor, let mismatched Reservations be exchanged where allowed | Vandana + you | Medium | about £25K | Medium: depends on roadmap |
+| Remove the unread DR replica; adopt a DR pattern that meets the agreed RPO | Payments + you | Medium | about £9K | Medium: needs an RPO and RTO decision |
+| Storage lifecycle rules on documents | Policy team | Low | about £6K | Low |
+| Caps and a gateway for AI pilots | Tanuja + you | Medium | stops £14K growing 30% a month | Low |
+| Consolidate the two payment services | Nitin + Mohit | High | about £20K, plus the people cost of running two services | High: see Chapter 2 |
+| **Total** | | | **about £144K a month** | |
+
+Kamini read it, then asked one more question: "How do we stop it creeping back?" That's the **Operate** phase and the maturity model.
+
+### FinOps maturity: crawl, walk, run
+
+The FinOps Foundation uses **crawl, walk, run** to describe maturity. It's not a ranking to show off. It's a reminder to apply **just enough** process for where you are, capability by capability. You can be at "run" for anomaly response and "crawl" for SaaS.
+
+| Capability | Crawl | Walk | Run |
+|---|---|---|---|
+| Allocation | Some tags, manual spreadsheet | Mandatory tags enforced, inheritance on, about 90% allocated | Above 95% allocated, shared costs split by measured usage |
+| Reporting | Monthly invoice review | Weekly showback per team, FOCUS data in a hub | Daily unit costs in team dashboards |
+| Unit economics | None | Three or four unit costs reviewed monthly | Unit cost targets in product OKRs and in ADRs |
+| Commitments | Ad hoc purchases | Quarterly review, coverage and utilisation tracked | Rolling small purchases, high utilisation, roadmap-aware |
+| Anomalies | Found on the invoice | Alerts to a shared channel | Alerts to the owning team's on-call, with a runbook |
+| Architecture | Cost is an afterthought | Cost section in every ADR | Cost is a fitness function tested in CI for key services |
+
+Here's NexaCorp's actual journey, from the email in month 5 to year 2.
+
+```mermaid
+timeline
+  title NexaCorp FinOps journey
+  section Crawl
+    Month 5 : Kamini's email : Bill and tag audit : Vandana joins
+    Month 6 : Tagging standard and Azure Policy : FOCUS exports to a FinOps hub : Non-prod schedules
+  section Walk
+    Month 7 : Showback by capability : First three unit costs : Measured AKS and log split
+    Month 8 : Commitment re-plan : Anomaly runbook live : AI gateway and caps
+    Quarter 4 : Monthly FinOps review routine : Cost section added to the ADR template
+  section Run
+    Year 2 : Unit cost targets in product OKRs : Chargeback for direct spend : Cost tests in CI for payments
+```
+
+And here's how it felt to a stream-aligned team, which is the real measure of success.
+
+```mermaid
+journey
+  title Payments team experience of FinOps, months 5 to 9
+  section Month 5
+    Hear about the bill in an all-hands: 2: Payments team
+    Asked to justify spend with no data: 1: Payments team
+  section Month 6
+    See own showback for the first time: 3: Payments team
+    Discover the debug logger cost: 2: Payments team
+  section Month 7
+    Fix logger and right-size Cosmos DB: 4: Payments team
+    Cost per payment drops on the dashboard: 5: Payments team
+  section Month 9
+    Anomaly alert caught in hours not weeks: 4: Payments team
+    Cost per payment target added to OKRs: 4: Payments team
+```
+
+> **Aha!** The dip in month 6 is normal. Showing a team its costs for the first time feels like an accusation. Vandana handled it with a simple rule: **no names in the all-hands chart, only capabilities, and every team gets its numbers privately one week before anyone else sees them.**
+
+## Boundaries, trade-offs and anti-patterns
+
+### When to use it
+
+FinOps is worth a named practice, not just a quarterly glance at the invoice, when one or more of these is true:
+
+| Trigger | Typical threshold | NexaCorp |
+|---|---|---|
+| Cloud spend is material to margin | Cloud is more than a few percent of revenue, or more than one or two engineers' salaries a month | Yes: £400K a month |
+| Spend grows faster than the business | Cloud growth outpaces revenue or volume growth for two quarters running | Yes: 3× faster |
+| Many teams can provision | More than about 5 teams with their own subscriptions or clusters | Yes: 22 teams |
+| Shared platforms exist | Shared clusters, networks or log workspaces that nobody "owns" financially | Yes |
+| Commitments are on the table | Steady usage large enough that discounts matter | Yes |
+| New variable-cost scopes appear | AI usage, SaaS with usage-based pricing | Yes: AI pilots, NotifyHub |
+
+**Rule of thumb for staffing:** below about 5 teams, a part-time owner (often the platform lead) is enough. Between about 5 and 30 teams, a dedicated FinOps lead plus a champion in each team. Beyond that, a small central team. Check the FinOps Foundation's guidance for more detailed benchmarks.
+
+### When NOT to use it (or not yet)
+
+| Situation | Why heavy FinOps hurts | Do this instead |
+|---|---|---|
+| A seed-stage startup spending a few thousand pounds a month | Engineer time costs more than the possible saving | A budget alert and a monthly look at the top five costs |
+| A product still searching for product–market fit | Optimising unit cost of a feature nobody wants is waste | Cap spend; optimise once usage is real |
+| A one-off migration month | The bill is temporarily double while you run old and new side by side | Budget for the overlap; review after cut-over |
+| Teams with no control over their spend | Showing them a bill they can't change only frustrates them | Fix the ownership model first, or show it to whoever can change it |
+| Before tags and allocation are trusted | Chargeback on bad data starts wars | Showback only, and fix the data |
+
+> **Ivory tower alert:** The classic failure is a FinOps team that acts as a **toll booth**: every new resource needs a cost approval, every architecture review adds a "cost sign-off", and teams wait days to create a storage account. You've traded a cloud bill problem for a delivery speed problem, and Gayatri will rightly call you a bottleneck. Guardrails (policy, budgets, caps) are automatic. Approvals are for **commitments** and unusually large new spend, not for everyday work.
+
+### Hard boundaries and failure modes
+
+| Failure mode | What it looks like | Guardrail |
+|---|---|---|
+| **Optimising to the bone** | Removing redundancy, DR or headroom to hit a cost target; an outage costs more than a year of savings | Cost targets never override agreed SLOs, RPO or RTO. Cost is a trade-off, not a winner |
+| **Cost police** | FinOps lead names and shames teams in all-hands | Private numbers first; public charts by capability, not by person |
+| **Commitment lock-in** | 3-year Reservations block a planned migration | Architect signs every commitment proposal; commit to the floor; prefer savings plans during modernisation |
+| **Tag bureaucracy** | 25 mandatory tags, half of them wrong | Five mandatory tags; structure first; more tags only when someone will use them |
+| **Gamed unit metrics** | Teams move costs into "shared" to improve their unit cost | Track the unallocated and shared share; publish it |
+| **Saving theatre** | Celebrating "list price savings" that were never going to be paid | Report savings on **effective** cost, against a baseline both Finance and engineering agree |
+| **Forgetting the denominator** | Celebrating a lower bill while volume fell faster | Always show unit cost next to totals |
+| **Ignoring people cost** | Spending three engineer-months to save £500 a month | Estimate engineering effort in every optimisation; skip the ones with poor payback |
+
+> **Watch out!** A falling cloud bill is not automatically good. If NexaCorp's bill drops 10% because payment volume dropped 25%, unit cost went **up**. Never present a total without its unit cost beside it.
+
+### How to choose: one rule
+
+> **Make cost visible and owned before you make it smaller, and only make it smaller where the unit cost is getting worse or the spend buys no value.**
+
+In practice: Inform until at least 80–90% of spend has an owner. Optimize the top three unit-cost problems, not the top three line items. Operate with automatic guardrails, and keep human approvals for commitments and unusually large new spend.
+
+## Templates and artefacts
+
+All five templates are filled in with NexaCorp content. Copy them and replace the details. They also live in the [template library](#ea-templates).
+
+### Template 1: tagging standard
+
+```markdown
+# NexaCorp Azure tagging standard (v1.2)
+
+Owner: Vandana Shetty (FinOps) · Approver: Ankita Bhosale (Platform) · ADR: ADR-031
+Applies to: every resource group and resource in the NexaCorp tenant
+Review: quarterly, at the FinOps review
+
+## Principles
+1. Structure first: one subscription per team per environment, from subscription vending.
+2. Tags add what structure can't: capability, cost centre, data class.
+3. Tags are set in infrastructure as code, never by hand in the portal.
+4. Resource groups must carry every mandatory tag; resources inherit them.
+
+## Mandatory tags
+| Tag        | Allowed values                                  | Set at         | Enforcement                            |
+|------------|-------------------------------------------------|----------------|----------------------------------------|
+| owner      | team id from the team catalogue, e.g. team-payments-core | Resource group | Policy: deny if missing          |
+| capability | level-2 capability id from the capability map   | Resource group | Policy: deny if missing; modify to inherit |
+| costCenter | Finance's cost-centre list, e.g. CC-4120        | Resource group | Policy: deny if not in allowed list    |
+| env        | prod, staging, dev, sandbox                     | Resource group | Policy: deny if not in allowed list    |
+| dataClass  | public, internal, confidential, pci             | Resource group | Policy: audit now, deny from month 8   |
+
+## Optional tags (use only if someone consumes them)
+| Tag        | Purpose                                      |
+|------------|----------------------------------------------|
+| schedule   | office-hours or always-on, read by the start/stop automation |
+| expiresOn  | sandbox resources, YYYY-MM-DD; cleanup job deletes after this date |
+
+## Spelling and format
+- Keys are camelCase exactly as above. Values are lower-case kebab-case.
+- No personal names in tags. Use team ids.
+
+## Coverage target
+- Month 6: 80% of effective cost allocated to an owner
+- Month 8: 95%
+- Untagged spend is reported weekly by subscription owner.
+```
+
+### Template 2: monthly FinOps review agenda
+
+```markdown
+# NexaCorp monthly FinOps review — month 8
+
+Chair: Vandana Shetty · Attendees: Kamini Sarin, Sushant Grover, Ankita Bhosale,
+you (architecture), Gayatri Khanna or a product delegate, the five largest team leads
+Duration: 45 minutes · Pre-read sent 3 working days before
+
+## 1. Headline (5 min)
+- Total effective cost vs budget and forecast: £318K vs £330K budget
+- Cost per active customer: £5.42 (target £5.50) ↓ from £6.90 in month 5
+- Allocation coverage: 93% (target 95%)
+
+## 2. Unit economics (10 min)
+| Unit metric          | Last month | This month | Target | Trend |
+|----------------------|------------|------------|--------|-------|
+| Cost per payment     | 4.6p       | 4.3p       | 4.0p   | ↓     |
+| Cost per policy      | 26.1p      | 25.8p      | 25.0p  | ↓     |
+| Cost per onboarding  | £11.80     | £11.95     | £11.00 | ↑ investigate |
+
+## 3. Anomalies and incidents (5 min)
+- 2 anomalies this month, both resolved inside 24 hours (see runbook log)
+
+## 4. Optimisation backlog (10 min)
+- Top 5 open items by run-rate saving, owner and due date
+- Items closed since last review, with verified effective-cost saving
+
+## 5. Commitments (5 min)
+- Utilisation: savings plan 97%, Reservations 88%
+- Coverage of eligible steady compute: 64% (target 70%)
+- Proposals for decision: none this month
+
+## 6. Upcoming changes that affect cost (5 min)
+- Roadmap items from the architecture board with a cost section in their ADR
+- AI pilots requesting cap increases
+
+## 7. Decisions and actions (5 min)
+- Recorded in the FinOps decision log with owner and date
+```
+
+### Template 3: unit-economics sheet
+
+```markdown
+# Unit economics — Payment processing capability (month 8)
+
+Capability owner: Nitin Ahluwalia · Engineering lead: Mohit Chawla · FinOps: Vandana Shetty
+Source: FinOps hub (FOCUS effective cost) + payments volume from the data platform
+
+## Cost build-up (effective cost, illustrative)
+| Component                                   | £K / month | Allocation method          |
+|---------------------------------------------|-----------:|----------------------------|
+| Direct: payments subscriptions (prod)       | 98         | Subscription               |
+| Direct: payments non-prod                   | 9          | Subscription               |
+| Shared AKS cluster share                    | 14         | Namespace CPU/memory requests |
+| Shared Log Analytics share                  | 6          | GB ingested by team        |
+| Shared network hub and Defender share       | 5          | Proportional to direct cost|
+| NotifyHub (payment receipts), SaaS scope    | 4          | Messages sent              |
+| **Total**                                   | **136**    |                            |
+
+## Volume and unit cost
+| Metric                         | Month 5 | Month 8 | Target (Q3) |
+|--------------------------------|--------:|--------:|------------:|
+| Payments processed (millions)  | 3.10    | 3.16    | —           |
+| Total cost (£K)                | 162     | 136     | —           |
+| Cost per payment (pence)       | 5.2     | 4.3     | 4.0         |
+
+## What drives the unit cost
+1. Two overlapping payment services (consolidation in progress, ADR-027)
+2. Cosmos DB provisioned throughput sized for a peak that happens 2 days a month
+3. Log volume per payment (now 0.4 KB, was 3.1 KB)
+
+## Next three actions
+| Action                                          | Expected effect   | Owner  | Due     |
+|-------------------------------------------------|-------------------|--------|---------|
+| Autoscale Cosmos DB throughput for month-end    | −0.2p per payment | Mohit  | Month 9 |
+| Retire legacy payment-service-b endpoints       | −0.3p per payment | Nitin  | Month 10|
+| Move receipt PDFs to cool tier after 30 days    | −0.02p            | Mohit  | Month 9 |
+```
+
+### Template 4: commitment-purchase proposal
+
+```markdown
+# Commitment proposal CP-004 — Compute savings plan for the payments and policy floor
+
+Proposer: Vandana Shetty · Architecture review: you · Finance approval: Kamini Sarin
+Status: Approved (month 8)
+
+## Context
+Eligible compute (AKS nodes, App Service plans, Functions Premium) has had a steady
+hourly floor for the last 90 days, even at weekends. Current coverage of that floor is 22%.
+Two legacy VM Reservations are at 41% utilisation because the VM family was retired.
+
+## Proposal
+1. Buy a 1-year Azure savings plan for compute at an hourly commitment equal to
+   about 85% of the 90-day hourly floor (not the average, not the peak).
+2. Request exchange or return of the two under-used VM Reservations where the current
+   policy allows (check limits before submitting).
+3. Do NOT buy 3-year terms until the payments consolidation (ADR-027) lands.
+
+## Why a savings plan and not Reservations
+- The roadmap moves payments from VMs to AKS node pools in quarter 3 and may change VM family.
+- Policy admin may move to Container Apps in year 2.
+- A savings plan follows compute across services and regions; a Reservation would not.
+
+## Numbers (illustrative, effective cost)
+| Measure                         | Before   | After (expected) |
+|---------------------------------|----------|------------------|
+| Coverage of eligible floor      | 22%      | about 70%        |
+| Commitment utilisation          | 41%      | above 95%        |
+| Effective compute saving / month| —        | about £25K       |
+
+## Risks and mitigations
+| Risk                                    | Mitigation                                       |
+|-----------------------------------------|--------------------------------------------------|
+| Compute floor drops after consolidation | Committed at 85% of floor; consolidation reduces peak more than floor |
+| Workloads move to non-eligible services | Architecture confirms target platforms are eligible (check current list) |
+| Utilisation drift                       | Monthly review; alert if utilisation below 90% for 7 days |
+
+## Decision
+Approved by Kamini Sarin and Sushant Grover. Accounting treatment confirmed with Finance:
+effective (amortised) cost shown to teams.
+```
+
+### Template 5: cost-anomaly runbook
+
+```markdown
+# Runbook: cost anomaly response
+
+Owner: Vandana Shetty · Applies to: every production and non-production subscription
+Trigger: Cost Management anomaly alert, budget forecast alert, or a FinOps hub threshold query
+
+## Severity
+| Severity | Definition (daily effective cost vs expected)    | Response time | Who                    |
+|----------|--------------------------------------------------|---------------|------------------------|
+| S1       | > 3× expected, or > £5K/day above expected       | 4 hours       | Team on-call + Vandana |
+| S2       | 1.5–3× expected                                  | 1 working day | Team lead              |
+| S3       | Small drift caught by forecast                   | Next review   | Team lead              |
+
+## Steps
+1. **Acknowledge** in #finops-alerts with the subscription and the service.
+2. **Locate**: Cost analysis, group by resource and meter for the last 7 days.
+3. **Correlate**: recent deployments, config changes (Activity Log), autoscale events,
+   diagnostic settings, new resources.
+4. **Contain**: if spend is still climbing, apply a technical limit
+   (scale cap, Log Analytics daily cap, API Management quota, stop non-prod resource).
+   Never delete production data to contain cost.
+5. **Fix**: root-cause change through the normal pipeline.
+6. **Estimate impact**: effective cost above expected, this month and run-rate.
+7. **Communicate**: one-paragraph summary to the VP; Kamini only if forecast changes.
+8. **Learn**: add a preventive check (policy, pipeline check or alert) and log it.
+
+## Common causes at NexaCorp
+- Log level left at debug after an incident
+- Autoscale max set too high, combined with a retry storm
+- A non-prod environment's schedule tag removed
+- An AI pilot looping on tool calls
+- A new cross-region dependency
+```
+
+## The Microsoft and Azure ecosystem
+
+Here's how NexaCorp's FinOps practice maps to Microsoft tooling.
+
+```mermaid
+flowchart LR
+  subgraph sources["Billing and usage"]
+    CM["Cost Management"]
+    ADV["Azure Advisor"]
+    RES["Reservations"]
+  end
+  subgraph hub["FinOps hub"]
+    SA["Storage Account<br/>FOCUS exports"]
+    ADX["Azure Data Explorer"]
+  end
+  subgraph use["Insight and action"]
+    PBI["Power BI<br/>FinOps reports"]
+    MON["Azure Monitor<br/>alerts"]
+    POL["Azure Policy<br/>tag guardrails"]
+  end
+  CM -->|"scheduled FOCUS export"| SA
+  SA --> ADX
+  ADX --> PBI
+  ADV --> PBI
+  RES --> CM
+  CM -->|"budgets and anomalies"| MON
+  POL -->|"tags on resources"| CM
+```
+
+| Concept | Azure tool | What NexaCorp uses it for |
+|---|---|---|
+| Visibility | **Cost Management + Billing**: cost analysis, saved views | Daily views by subscription, capability tag and service |
+| Normalised data | **Cost Management exports** in **FOCUS** format, on a schedule, to a storage account | The single source for every report |
+| Data platform | **FinOps hubs** from the open-source **FinOps toolkit**, built on **Azure Data Explorer** and Data Lake Storage (or Microsoft Fabric in newer versions; check the docs) | Long history, KQL queries, unit-cost joins with business volumes |
+| Reports | **Power BI reports** from the FinOps toolkit (cost summary, rate optimisation and others) | Monthly review pack, team showback |
+| Allocation | **Tag inheritance** and **cost allocation rules** in Cost Management | Pushing resource group tags to usage; splitting shared subscriptions |
+| Guardrails | **Azure Policy**: built-in definitions such as "Require a tag on resource groups" (deny) and "Inherit a tag from the resource group if missing" (modify) | Enforcing the tagging standard |
+| Budgets and alerts | **Budgets** with actual and forecast thresholds; **anomaly alerts**; **action groups** in Azure Monitor | Routing alerts to team on-call channels |
+| Recommendations | **Azure Advisor** cost recommendations; the toolkit's optimisation workbook | Right-sizing and idle resource lists |
+| Rate optimisation | **Azure Reservations**, **Azure savings plan for compute**, **Azure Hybrid Benefit**, **Dev/Test pricing**, **spot VMs** | The commitment portfolio and non-prod pricing |
+| Architecture reviews | **Well-Architected Framework** cost optimisation pillar and **Azure Well-Architected Review** | Cost questions in ADRs and design reviews |
+| Operating model | **Cloud Adoption Framework** guidance on cost management | The FinOps operating model and roles |
+| Capability-to-cost link | EA repository tools such as **SAP LeanIX** or **Ardoq** | Mapping applications to capabilities and, depending on product features and integrations, to cost data. Check what your edition supports |
+
+A tagging policy, assigned at the NexaCorp landing zones management group, looks like this (shape only; use the built-in definition where one exists):
+
+```json
+{
+  "properties": {
+    "displayName": "Require an owner tag on resource groups",
+    "mode": "All",
+    "policyRule": {
+      "if": {
+        "allOf": [
+          { "field": "type", "equals": "Microsoft.Resources/subscriptions/resourceGroups" },
+          { "field": "tags['owner']", "exists": "false" }
+        ]
+      },
+      "then": { "effect": "deny" }
+    }
+  }
+}
+```
+
+And a FinOps hub query for cost per capability, which Vandana joins with business volumes in Power BI. Function and column names depend on your hub version, so check the FinOps toolkit docs:
+
+```kusto
+Costs()
+| where ChargePeriodStart >= startofmonth(ago(30d))
+| extend capability = tostring(Tags['capability'])
+| summarize EffectiveCost = sum(EffectiveCost) by capability, bin(ChargePeriodStart, 1d)
+| order by EffectiveCost desc
+```
+
+> **Try this Monday:** Turn on a scheduled **FOCUS** export from Cost Management for your largest billing scope today, even before you build a hub. Cost data history is the one thing you can't create retrospectively, and in three months you'll want it.
+
+> 🔗 **Deep dive:** Showback queries in KQL for AI usage are in [Agentic SDLC · Ch 9 · The enterprise playbook — 7. KQL: showback, throttling and an audit detection](#agentic-enterprise/h-7-kql-showback-throttling-and-an-audit-detection). AI budgets and alerts are in [Azure AI Playbook · Tokens and cost engineering — Part 7: Budgets, monitoring and chargeback](#azure-tokens-cost/h-part-7-budgets-monitoring-and-chargeback).
+
+## War stories
+
+> **War story:** **The Reservation nobody could use.** Two years before you arrived, a previous platform lead bought 3-year Reservations for a VM family to "save 40%". Six months later, the team moved those workloads to AKS on a different VM family, and nobody told Finance. For eighteen months, NexaCorp paid for capacity nobody used. Utilisation was 41%, and the "saving" was a loss. **Lesson:** commitments are architecture decisions. Every commitment proposal now goes through you, and the ADR template has a line: "Does this change affect any commitment?"
+
+> **War story:** **The dashboard that started a war.** In month 6, an engineer built a beautiful leaderboard of "most expensive teams" and posted it in the engineering channel. Payments was top. Nitin's team spent two weeks proving that a third of "their" cost was shared platform cost wrongly allocated to them, which was true. The real savings work stopped. Vandana took the leaderboard down and replaced it with private team views plus a public chart **by capability and unit cost**. **Lesson:** public totals by team create defensiveness; private numbers plus public unit costs create improvement.
+
+> **War story:** **The weekend that saved a quarter.** In month 8, a test of a new claims summarisation agent ran over a Friday night with no cap. It retried a failing tool call in a loop. By Saturday morning, it had spent more than the pilot's entire monthly budget. The anomaly alert fired, but it went to a shared mailbox nobody read at weekends. Since then, every AI pilot sits behind the API Management gateway with a hard quota, and anomaly alerts go to the owning team's on-call rota. **Lesson:** cost alerts are slow; **technical limits are instant**. Use both.
+
+## Interview corner
+
+**Q1. A CFO asks you, "Which feature is burning our cloud money?" You have a week. What do you do?**
+
+Don't start cutting. In week 1, get the bill into a normalised form (a FOCUS export), measure how much spend has an owner, and group by subscription and the best tags you have. Map the allocated spend to the capability map, and divide by the three business volumes the board already uses: for NexaCorp, payments, policies and active customers. Present unit costs with a six-month trend, show where unit cost is getting **worse**, and propose the top three fixes with owners, savings and risks. Then set up the routine (showback, a monthly review, anomaly alerts) so the answer stays current. More in [Interview bank · Tier 2](#ea-interview-tier2).
+
+**Q2. Showback or chargeback?**
+
+Showback first, always. Chargeback only works when allocation is trusted, shared costs are split by rules that teams accept, and teams actually control their spend. Otherwise you get chargeback wars: teams optimise the allocation, not the architecture. Many companies stay with showback plus unit cost targets and never need full chargeback. If you do chargeback, start with **direct** spend only and keep shared platform cost central.
+
+**Q3. Reservations vs savings plans: how do you choose, and how do you know it's working?**
+
+Reservations give deeper discounts for a specific resource type and region. Savings plans give smaller discounts but follow compute across services and regions. Choose Reservations for workloads that won't change shape for the term, and savings plans while you're modernising. Commit to the **floor** of usage, not the average or the peak. Track **utilisation** (are we using what we bought?) and **coverage** (how much steady usage is discounted?). You need both to be healthy.
+
+**Q4. How do you stop FinOps becoming an architecture bottleneck?**
+
+Make guardrails automatic (tag policies, budgets, caps, scale limits) and keep human approvals for commitments and unusually large new spend. Put a short cost section in the ADR template instead of a separate cost review. Give teams their own data so they optimise without being asked. Measure the FinOps team by unit-cost improvement and allocation coverage, not by the number of things it blocked.
+
+**Q5. Where does an enterprise architect add the most value in FinOps?**
+
+In **design-time** cost decisions: compute platform choices, data placement and replication, DR patterns tied to real RPO and RTO targets, log and telemetry design, AI gateway patterns, and making sure commitments match the roadmap. Rate optimisation saves a percentage. Architecture decides the number that percentage is taken from. More scenarios are in [Interview bank · Tier 2](#ea-interview-tier2) and executive cases in [Interview bank · Tier 3](#ea-interview-tier3).
+
+> 🔗 **Deep dive:** A system-level version of this question, with a full cost-per-order model, is [Services · Interview · Principal — Q56. What's SwiftBite's cost per order, and how would you set up a FinOps operating model?](#services-interview-principal/h-q56-what-s-swiftbite-s-cost-per-order-and-how-would-you-set-up-a-finops-operating-model).
+
+## Key takeaways
+
+- **Visibility, then ownership, then cost.** Fixing them in the wrong order cuts the wrong things.
+- FinOps is a loop: **Inform, Optimize, Operate**. Without Operate, every saving decays. The 2025 framework adds **Scopes** so the same discipline covers SaaS, data centre and AI.
+- **Unit economics** (cost per payment, per policy, per active customer) turn a finance problem into an engineering challenge teams want to win. Always show unit cost next to totals.
+- **FOCUS** gives you one billing language. Show teams **effective** (amortised) cost; show Finance billed and effective.
+- Allocate by **structure** (subscriptions from vending) first and **tags** second. Five mandatory tags, enforced by Azure Policy, with inheritance on.
+- **Showback before chargeback.** Chargeback on untrusted data starts wars. Split shared costs by measured usage where you can.
+- Budgets, forecasts and anomaly alerts go to **different people** with different response times, and fast-moving risks need **technical limits** too.
+- Commit to the **floor**. Track both **utilisation** and **coverage**. Commitments are architecture decisions and must match the roadmap.
+- The biggest savings come from **architecture**: right-size on peak, autoscale with limits, sleep non-prod, tier storage, cut log volume, keep traffic in region, and cap AI usage.
+- Apply **crawl, walk, run** per capability. Just enough FinOps, never a toll booth.
+
+## Sources
+
+- FinOps Foundation, *FinOps Framework* (including the 2025 revision with Scopes), principles, personas and maturity model: finops.org.
+- FinOps Foundation, *FOCUS: FinOps Open Cost and Usage Specification*, v1.2: focus.finops.org.
+- Microsoft Learn, *Cost Management + Billing documentation*: cost analysis, budgets, anomaly alerts, exports (including FOCUS), tag inheritance and cost allocation rules.
+- Microsoft Learn, *FinOps toolkit* and *FinOps hubs* documentation (open source on GitHub).
+- Microsoft Learn, *Azure Reservations* and *Azure savings plan for compute* documentation.
+- Microsoft Learn, *Azure Advisor cost recommendations*.
+- Microsoft Learn, *Azure Policy* built-in definitions for tags.
+- Microsoft Learn, *Azure Monitor Logs cost calculations and options* (table plans, commitment tiers).
+- Microsoft Learn, *Well-Architected Framework: Cost Optimization pillar*; *Cloud Adoption Framework: manage cloud costs*.
+- J.R. Storment and Mike Fuller, *Cloud FinOps*, 2nd edition (O'Reilly, 2023).
+- The Open Group, *The TOGAF Standard, 10th Edition* (2022), for the link between capabilities and cost in the architecture repository.

@@ -201,6 +201,30 @@ const TRACKS = [
     ],
   },
   {
+    id: "ea",
+    icon: "users",
+    title: "Enterprise Architecture",
+    blurb: "Enterprise architecture and technical leadership without the ivory tower, told as a new architect's first year at NexaCorp.",
+    topics: [
+      { group: "Start here", title: "The NexaCorp story and cross-link map", desc: "The premise, the cast, the crisis map and every link into your technical tracks.", status: "done", md: "ea-story" },
+      { group: "Start here", title: "Architect and leader cheat sheet", desc: "Every framework in a line, decision trees, phrases that translate tech into business.", status: "done", md: "ea-cheatsheet" },
+      { group: "Start here", title: "The template library", desc: "ADR, RFC, scorecards, TCO, roadmaps, FinOps reviews, memos and more, ready to copy.", status: "done", md: "ea-templates" },
+      { group: "1 · EA foundations", title: "Ch 1 · What enterprise architecture actually is", desc: "Solution vs technical vs enterprise architect, and TOGAF without the bureaucracy.", status: "done", md: "ea-what-is" },
+      { group: "1 · EA foundations", title: "Ch 2 · Capability maps and value streams", desc: "Speaking the board's language, heatmaps, Conway's law and Team Topologies.", status: "done", md: "ea-capabilities" },
+      { group: "2 · Decisions, strategy and roadmaps", title: "Ch 3 · ADRs and RFC culture", desc: "Decision records, RFC workflows and review boards that unblock, with a full ADR.", status: "done", md: "ea-adr-rfc" },
+      { group: "2 · Decisions, strategy and roadmaps", title: "Ch 4 · Build vs buy vs open source", desc: "Core vs context, Wardley thinking, five-year TCO and vendor exit plans.", status: "done", md: "ea-build-buy" },
+      { group: "2 · Decisions, strategy and roadmaps", title: "Ch 5 · Tech strategy, tech radar and roadmaps", desc: "Standards without a cage, golden paths, modernisation waves and quarterly roadmaps.", status: "done", md: "ea-tech-strategy" },
+      { group: "3 · Cloud economics, governance and risk", title: "Ch 6 · FinOps and cloud economics on Azure", desc: "Unit economics, tagging, showback, commitments and the architecture levers that cut the bill.", status: "done", md: "ea-finops" },
+      { group: "3 · Cloud economics, governance and risk", title: "Ch 7 · Governance as code and tech debt", desc: "Landing zones, Azure Policy, compliance and a technical debt register.", status: "done", md: "ea-governance" },
+      { group: "3 · Cloud economics, governance and risk", title: "Ch 8 · Data and AI governance", desc: "Data ownership, data contracts, AI risk tiers and the EU AI Act.", status: "done", md: "ea-data-ai" },
+      { group: "4 · Communication and leadership", title: "Ch 9 · Writing and presenting for executives", desc: "BLUF, the one-page memo and turning tech risk into revenue, risk, speed and cost.", status: "done", md: "ea-exec-communication" },
+      { group: "4 · Communication and leadership", title: "Ch 10 · Leading without authority", desc: "Influence, politics, mentoring architects and changing culture across teams.", status: "done", md: "ea-leading-influence" },
+      { group: "5 · Interview bank", title: "Interview · Tier 1, ADRs, governance and TOGAF", desc: "Foundation questions with model answers and CTO follow-ups.", status: "done", md: "ea-interview-tier1" },
+      { group: "5 · Interview bank", title: "Interview · Tier 2, FinOps, strategy and modernisation", desc: "Economics and strategy questions with follow-ups.", status: "done", md: "ea-interview-tier2" },
+      { group: "5 · Interview bank", title: "Interview · Tier 3, executive scenarios", desc: "CTO-level case studies with follow-ups.", status: "done", md: "ea-interview-tier3" },
+    ],
+  },
+  {
     id: "angular",
     icon: "shield",
     title: "Angular",
@@ -309,7 +333,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261202d";
+  const V = "20261202e";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
