@@ -402,13 +402,26 @@ const TRACKS = [
   {
     id: "ai",
     icon: "sparkles",
-    title: "RAG & LLM applications",
-    blurb: "Retrieval, grounding, orchestration and evaluation patterns.",
+    title: "RAG and LLM Applications",
+    blurb: "Production RAG from first principles: parsing, chunking, embeddings, hybrid search, agents, tools, memory, security and latency on Azure.",
     topics: [
-      { title: "RAG fundamentals", desc: "Chunking, embeddings, retrieval and grounding: the end-to-end pipeline.", status: "done", md: "rag-fundamentals" },
-      { title: "LangGraph agents", desc: "Stateful, multi-step agent workflows with tool calling.", status: "progress" },
-      { title: "Evaluating RAG with LangSmith", desc: "Datasets, evaluators and regression checks for answers.", status: "progress" },
-      { title: "Vector databases compared", desc: "Chroma, pgvector, Azure AI Search: trade-offs.", status: "planned" },
+      { group: "Start here", title: "The DocuMind AI story and cross-link map", desc: "The premise, cast, crisis map and links to sibling tracks.", status: "done", md: "rag-story" },
+      { group: "Start here", title: "RAG and LLM architecture cheat sheet", desc: "Decision tables, RRF, rerankers, chunking, vector stores, latency levers and current model facts.", status: "done", md: "rag-cheatsheet" },
+      { group: "Start here", title: "RAG fundamentals, a quick primer", desc: "The end-to-end pipeline in one page.", status: "done", md: "rag-fundamentals" },
+      { group: "1 · LLM foundations", title: "Ch 1 · How LLMs actually work", desc: "Tokens, attention, context windows, KV cache, lost in the middle, sampling and streaming.", status: "done", md: "rag-llm-internals" },
+      { group: "1 · LLM foundations", title: "Ch 2 · RAG vs long context vs fine-tuning", desc: "The architect's decision framework: cost, latency, freshness, citations and access.", status: "done", md: "rag-vs-long-context" },
+      { group: "1 · LLM foundations", title: "Ch 3 · Prompt and context engineering", desc: "Roles, delimiters, dynamic few-shot, reasoning models, structured outputs and grounding.", status: "done", md: "rag-context-engineering" },
+      { group: "2 · Ingestion, chunking and embeddings", title: "Ch 4 · Ingestion and layout-aware parsing", desc: "Tables, columns, scans and charts with Document Intelligence and Content Understanding.", status: "done", md: "rag-ingestion" },
+      { group: "2 · Ingestion, chunking and embeddings", title: "Ch 5 · Chunking and metadata", desc: "Fixed, recursive, structural, semantic, parent-child and contextual retrieval.", status: "done", md: "rag-chunking" },
+      { group: "2 · Ingestion, chunking and embeddings", title: "Ch 6 · Embeddings and vector indexes", desc: "Dense and sparse vectors, HNSW, DiskANN, quantization and choosing a store.", status: "done", md: "rag-embeddings-indexes" },
+      { group: "3 · Advanced retrieval", title: "Ch 7 · Hybrid search and reranking", desc: "BM25 plus vectors, RRF, HyDE, multi-query and cross-encoder reranking.", status: "done", md: "rag-hybrid-rerank" },
+      { group: "3 · Advanced retrieval", title: "Ch 8 · Agentic RAG and GraphRAG", desc: "Routing, CRAG, Self-RAG and GraphRAG, and when not to use them.", status: "done", md: "rag-agentic-graphrag" },
+      { group: "4 · Tools, memory and production", title: "Ch 9 · Tool calling and MCP", desc: "Schemas, parallel calls, error loops, MCP and safe text-to-SQL.", status: "done", md: "rag-tool-calling" },
+      { group: "4 · Tools, memory and production", title: "Ch 10 · Memory and security-trimmed RAG", desc: "Short and long-term memory, multi-tenancy and document-level access control.", status: "done", md: "rag-memory-security" },
+      { group: "4 · Tools, memory and production", title: "Ch 11 · Multimodal, latency and resilience", desc: "Visual retrieval, prompt and semantic caching, routing and 429 handling with APIM.", status: "done", md: "rag-multimodal-latency" },
+      { group: "5 · Interview bank", title: "Interview · Tier 1, tokens, embeddings and basic RAG", desc: "Core questions with follow-ups.", status: "done", md: "rag-interview-tier1" },
+      { group: "5 · Interview bank", title: "Interview · Tier 2, hybrid search, reranking, tools and memory", desc: "Production questions with follow-ups.", status: "done", md: "rag-interview-tier2" },
+      { group: "5 · Interview bank", title: "Interview · Tier 3, GraphRAG, security and system design", desc: "Principal and architect scenarios with follow-ups.", status: "done", md: "rag-interview-tier3" },
     ],
   },
   {
@@ -446,7 +459,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261203a";
+  const V = "20261203b";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;

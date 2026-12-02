@@ -15,15 +15,15 @@ A language model only knows what it was trained on. Retrieval-Augmented Generati
 
 ```mermaid
 flowchart TD
-  subgraph Indexing [Indexing, offline]
-    A[Sources: emails, runbooks, threads] --> B[Chunk] --> C[Embed]
+  subgraph Indexing["Indexing, offline"]
+    A["Sources: emails, runbooks, threads"] --> B["Chunk"] --> C["Embed"]
   end
-  subgraph Query [Querying, online]
-    Q[User question] --> E[Embed query]
+  subgraph Query["Querying, online"]
+    Q["User question"] --> E["Embed query"]
   end
-  C --> D[(Vector DB: Chroma)]
+  C --> D[("Vector DB: Chroma")]
   E --> D
-  D --> F[Top-k chunks] --> G[Prompt + context] --> H[LLM answer with sources]
+  D --> F["Top-k chunks"] --> G["Prompt plus context"] --> H["LLM answer with sources"]
 ```
 
 There are two halves:
@@ -59,7 +59,7 @@ retriever = store.as_retriever(search_kwargs={"k": 4})
 question = "How do we restart the nightly ingestion job?"
 context = "\n\n".join(d.page_content for d in retriever.invoke(question))
 
-llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
+llm = ChatOpenAI(model="your-small-chat-model", temperature=0)  # a current small model; see the RAG cheat sheet for names
 answer = llm.invoke(
     f"Answer only from the context. If it isn't there, say so.\n\n"
     f"Context:\n{context}\n\nQuestion: {question}"
