@@ -43,7 +43,7 @@ Tokenizers are built from the text they were trained on, which is heavily Englis
 
 | Tokenizer (tiktoken name) | Used by | Note |
 |---|---|---|
-| `o200k_base` | GPT-4o family, GPT-4.1 family, o-series and GPT-5-class models | Larger vocabulary; better for many non-English languages |
+| `o200k_base` | GPT-5.x models, plus the deprecated GPT-4o and GPT-4.1 families and the retired o-series (check the encoding for GPT-6.x models) | Larger vocabulary; better for many non-English languages |
 | `cl100k_base` | GPT-4, GPT-3.5 Turbo, `text-embedding-3-small` / `-large`, `text-embedding-ada-002` | Still used for counting embedding tokens |
 | Model-specific | Llama, Mistral, Phi and other catalogue models | Each has its own tokenizer; use its Hugging Face tokenizer to count |
 
@@ -97,7 +97,7 @@ Not all tokens cost the same. Here's the full menu.
 | Token type | What it is | Where you see it | How it's billed |
 |---|---|---|---|
 | **Input (prompt)** | Everything you send: instructions, history, chunks, tools, schema, the ticket | `usage.prompt_tokens` / `input_tokens` | Input price |
-| **Cached input** | Input tokens that matched a recent identical **prefix** | `prompt_tokens_details.cached_tokens` | Discounted input price on Standard; up to fully discounted on Provisioned (newer models may also charge for cache writes: check) |
+| **Cached input** | Input tokens that matched a recent identical **prefix** | `prompt_tokens_details.cached_tokens` (Responses: `input_tokens_details.cached_tokens`) | Discounted input price on Standard. On Provisioned, cached tokens don't consume capacity before GPT-6; GPT-6 counts cache reads and writes at set weights. From GPT-5.6, cache **writes** are reported in `cache_write_tokens` and can be charged |
 | **Output (completion)** | Everything the model writes | `usage.completion_tokens` / `output_tokens` | Output price, usually **several times** the input price |
 | **Reasoning** | Hidden "thinking" tokens from reasoning models | `completion_tokens_details.reasoning_tokens` | **Billed as output**, even though you never see them |
 | **Image** | Images converted into tokens | Part of `prompt_tokens` | Input price (model-specific token formula) |
@@ -130,7 +130,7 @@ pie title Billed output for one reasoning-model answer, in tokens
 
 ### Image tokens: the tile calculator
 
-For GPT-4o-class models, image cost depends on the `detail` setting (other models use different numbers, so check the vision documentation for yours):
+Image cost depends on the `detail` setting. The worked numbers below are the published formula for the GPT-4o generation, which is now deprecated; newer GPT-5.x and GPT-6.x models use different numbers, so treat this as an illustration of the method and check the vision documentation for your model:
 
 | `detail` | How it's counted | Example |
 |---|---|---|
@@ -237,8 +237,9 @@ Output (the form)         250 tokens
 First call of the day (no cache):
   cost = (1,800 × P_in + 250 × P_out) / 1,000,000
 
-Warm cache (the 1,500-token prefix hits; caching works in 128-token steps after the first 1,024,
-so the cached part is a little under or equal to the stable prefix):
+Warm cache (the 1,500-token prefix hits; on GPT-5.5 and earlier, caching works in 128-token steps
+after the first 1,024, so the cached part is a little under or equal to the stable prefix;
+GPT-5.6 and later have no 128-token rounding but may charge for the cache write):
   cost ≈ (300 × P_in + 1,500 × P_cin + 250 × P_out) / 1,000,000
 ```
 
@@ -385,7 +386,7 @@ flowchart LR
 | **Brief outputs** | Tight schemas, enums instead of free text, "max 3 sentences" | High, because output is expensive | Don't drop fields people actually use |
 | **Smaller models** | Use a mini or nano-class model where the eval says quality holds | Very high | Measure on your own data, not on benchmarks |
 | **Routing and cascades** | A small model triages; only hard cases go to the large model | High | The triage model's mistakes cost money too; measure both |
-| **Model router** | A Foundry model router deployment picks a model per request | Medium to high | Less control and harder debugging; check which modes are in preview |
+| **Model router** | A Foundry model router deployment picks a model per request | Medium to high | Less control and harder debugging. The GA router (version `2025-11-18`) offers Balanced, Quality and Cost modes; Auto mode and per-request controls are still preview. Its context window is the smallest in its pool |
 | **Lower `reasoning_effort`** | Less hidden thinking on reasoning models | High for reasoning models | Hard tickets may need more; route rather than lowering globally |
 | **Batch API** | Asynchronous jobs at roughly half price | High for backlogs | Not for anything a user is waiting on |
 | **Semantic caching** | API Management stores answers and serves similar questions from cache | High for repetitive FAQs | Wrong answers get cached too; scope the cache per tenant and per language; expire on document changes |

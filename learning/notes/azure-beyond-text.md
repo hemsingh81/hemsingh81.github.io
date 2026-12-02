@@ -35,7 +35,7 @@ Think of a **hospital**. A brilliant **general practitioner** can look at almost
 
 | | The generalist: a multimodal LLM | The specialists: Foundry Tools |
 |---|---|---|
-| Examples | A GPT-4o-class model reading images and audio | Azure AI Vision, Speech, Document Intelligence, Translator, Language |
+| Examples | A current multimodal GPT deployment (GPT-5.x or GPT-6.x class) reading images, or a `gpt-audio` model for speech | Azure AI Vision, Speech, Document Intelligence, Translator, Language |
 | Strength | Understands context, follows instructions, reasons across inputs | Precise, predictable, structured output, built for scale |
 | Weakness | Can invent details; costlier per item; less predictable | Does only its one job; needs gluing together |
 | Output | Whatever you ask for (ideally strict JSON) | A fixed, documented structure (words with positions, fields with confidence scores) |

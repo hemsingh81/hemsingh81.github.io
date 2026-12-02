@@ -636,7 +636,7 @@ timeline
   November 2026 : o-series retired : GPT-6.2 released
 ```
 
-> **Watch out!** Some Azure AI Playbook pages still name GPT-4o, GPT-4.1 or the o-series as current. Use them for concepts; use this table, and Microsoft Learn, for model names.
+> **Watch out!** Model names and parameter rules change monthly. The Azure AI Playbook's [Choosing and customising models](#azure-models) and [Calling the model](#azure-api-calls) pages were brought in line with this table in December 2026, but Microsoft Learn is always the final word before you deploy.
 
 ## Rules of thumb
 

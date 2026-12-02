@@ -80,6 +80,10 @@ Microsoft has renamed its AI products several times. If you read an older blog p
 | Semantic Kernel + AutoGen | **Microsoft Agent Framework** (version 1.0 reached general availability in April 2026; Semantic Kernel v1 is still supported, and AutoGen is in maintenance mode) |
 | Agentic retrieval / knowledge bases in Azure AI Search | **Foundry IQ** (core features generally available; some still in preview) |
 | Azure OpenAI "On Your Data" (`data_sources` on the chat call) | **Retired on 14 October 2026.** Use a Foundry IQ knowledge base on Azure AI Search, or your own retrieval code ([Ch 3](#azure-rag-search)) |
+| Azure OpenAI Assistants API (assistants, threads, runs) | **Retired.** Use the Responses API or Foundry Agent Service ([Calling the model](#azure-api-calls)) |
+| Azure AI Inference SDK (`azure-ai-inference`) | **Deprecated.** Use the OpenAI SDK on the `/openai/v1/` endpoint |
+| OpenAI o-series reasoning models (o1, o3, o4-mini…) | **Retired on 19 November 2026.** Reasoning is built into GPT-5.x and GPT-6.x; Microsoft names `gpt-5.6-sol` or `gpt-5.6-terra` as replacements ([Choosing models](#azure-models)) |
+| GPT-4o and GPT-4.1 | **Deprecated**, retiring between January and April 2027. Current flagships are GPT-6.x and GPT-5.6 |
 
 > **Watch out!** Product names, SDK package names and "preview vs generally available" status change often. Every page in this playbook was checked in December 2026, but before you build, **check the current Microsoft Learn page** for the service. The ideas will last longer than the names.
 

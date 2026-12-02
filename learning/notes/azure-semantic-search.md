@@ -215,7 +215,7 @@ Fast search methods are like a **recruiter scanning CVs**: quick and decent, but
 | Option | How it works | Best for | Watch out |
 |---|---|---|---|
 | **Azure AI Search semantic ranker** | A Microsoft language model re-reads the top results (up to 50) with the query and re-orders them; gives a **reranker score from 0 to 4**, plus **captions** and **answers** | Almost any text search on Azure AI Search; one setting to turn on | Adds some latency and has its own billing; check language support |
-| **Rerank models in the Foundry catalogue** (for example Cohere Rerank) | You send the query and candidate passages; it returns relevance scores | Stores without a built-in reranker (PostgreSQL, Cosmos DB, SQL); multilingual needs | One more API call; check catalogue availability |
+| **Rerank models in the Foundry catalogue** (for example Cohere Rerank v4.0, `-pro` or `-fast`) | You send the query and candidate passages; it returns relevance scores | Stores without a built-in reranker (PostgreSQL, Cosmos DB, SQL); multilingual needs | One more API call; check catalogue availability |
 | **A chat model as judge** | Ask a small chat model "which of these passages answer the question?" | Very specialised relevance rules | Slowest and most expensive; easy to overuse |
 | **Your own trained reranker** | A cross-encoder fine-tuned on your click or label data | Big search products with lots of feedback | A real ML project |
 
@@ -397,10 +397,10 @@ def help_search(text: str, product: str | None):
 | Store | Search types | Vector index options | Built-in reranking | Pick it when… | Watch out |
 |---|---|---|---|---|---|
 | **Azure AI Search** | Keyword (BM25), vector, hybrid, semantic ranker, agentic retrieval | HNSW, exhaustive KNN; scalar and binary quantization | **Yes** (semantic ranker) | Search quality matters most; documents from many sources; you want indexers, skillsets and Foundry IQ | Another service to run and pay for; data is copied in |
-| **Cosmos DB for NoSQL** | Vector, full-text, hybrid (check status of full-text features) | flat, quantizedFlat, DiskANN | No (use a catalogue reranker) | Your app data already lives in Cosmos DB; you want vectors **next to** the operational data, at global scale | quantizedFlat and DiskANN need at least 1,000 vectors; DiskANN shines above about 50,000 vectors per physical partition |
+| **Cosmos DB for NoSQL** | Vector, full-text (BM25) and hybrid with RRF, GA since May 2025 | flat, quantizedFlat, DiskANN | No (use a catalogue reranker) | Your app data already lives in Cosmos DB; you want vectors **next to** the operational data, at global scale | quantizedFlat and DiskANN need at least 1,000 vectors; DiskANN shines above about 50,000 vectors per physical partition |
 | **Azure DocumentDB** (formerly Cosmos DB for MongoDB vCore) | Vector, text | IVF, HNSW, DiskANN (check docs) | No | Your team speaks MongoDB | Feature set differs from Cosmos DB for NoSQL; check carefully |
 | **Azure Database for PostgreSQL** | Vector (pgvector), full-text (PostgreSQL), hybrid with SQL | HNSW, IVFFlat (pgvector); DiskANN (pg_diskann) | No (use a catalogue reranker) | Relational data with joins; you love SQL; one database for everything | You build hybrid fusion and reranking yourself |
-| **Azure SQL Database** | Vector, full-text, hybrid with T-SQL | Native vector type and distance functions; DiskANN vector index (check status) | No | .NET and SQL Server shops; vectors next to transactional tables | Newest of the options; check feature status per region |
+| **Azure SQL Database** | Vector, full-text, hybrid with T-SQL | Native vector type and distance functions; DiskANN vector index (GA in Azure SQL Database; preview in SQL Server 2025) | No | .NET and SQL Server shops; vectors next to transactional tables | Newest of the options; check feature status per region |
 | **Azure Managed Redis** | Vector, tag and numeric filters | FLAT, HNSW | No | Ultra-low latency, **semantic caching**, short-lived data | Memory cost; not a long-term system of record |
 | **Fabric / OneLake** | Via Azure AI Search or Foundry IQ knowledge sources | Through the search layer | Through AI Search | Your knowledge already lives in Fabric | Usually indexed into AI Search rather than searched directly |
 
@@ -510,7 +510,7 @@ flowchart TB
   big -->|"yes"| dann["diskANN<br/>approximate graph, mostly on disk"]
 ```
 
-Cosmos DB for NoSQL also offers **full-text search** and **hybrid search** that fuses vector and full-text ranks with RRF in a query. Check the current status of these features on Microsoft Learn before relying on them.
+Cosmos DB for NoSQL also offers **full-text search** and **hybrid search** that fuses vector and full-text ranks with RRF in a query. Full-text and hybrid search went GA in May 2025; check Microsoft Learn for current limits.
 
 **Pick it when:** the copilot's data (orders, tickets, chat history) already lives in Cosmos DB and you want vectors right beside it, with Cosmos DB's global distribution and scale.
 
@@ -584,7 +584,7 @@ merged = rrf(vector_ids, fulltext_ids)
 
 ### Azure SQL Database
 
-Azure SQL now has a native **vector data type** and functions like `VECTOR_DISTANCE`, so .NET and SQL Server teams can keep vectors right next to their tables. A **DiskANN-based vector index** is available for approximate search at scale; check its current status and limits on Microsoft Learn, because this area is moving fast.
+Azure SQL now has a native **vector data type** and functions like `VECTOR_DISTANCE`, so .NET and SQL Server teams can keep vectors right next to their tables. A **DiskANN-based vector index** is available for approximate search at scale; it is GA in Azure SQL Database (and still preview in SQL Server 2025), with insert, update and delete supported; check Microsoft Learn for current limits.
 
 ```sql
 -- Shape only: check syntax and feature status on Microsoft Learn.

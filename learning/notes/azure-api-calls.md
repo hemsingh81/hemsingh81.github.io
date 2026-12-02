@@ -58,15 +58,15 @@ flowchart TB
 | **OpenAI JavaScript / TypeScript SDK** | Same `OpenAI` client in Node or the browser backend | Node services, Next.js API routes | Never call from the browser with a key; keep calls server-side |
 | **OpenAI .NET SDK** (`OpenAI` package) | `ChatClient` / `ResponsesClient` with the v1 endpoint and a bearer token policy | ASP.NET Core, Azure Functions in C# | Package names and preview flags change; pin versions |
 | **Foundry Models endpoint** (non-OpenAI models) | Models from the Foundry catalogue (Llama, Mistral, DeepSeek, Phi and others) sold by Azure are exposed through an OpenAI-compatible endpoint on your Foundry resource | Swapping in non-OpenAI models with almost the same code | Not every model supports every feature (tools, JSON schema, images); check the model card |
-| **Azure AI Inference SDK** (`azure-ai-inference`) | Microsoft's model-agnostic client from earlier Foundry samples | Existing code that already uses it | Microsoft now steers new code to the OpenAI SDK on the v1 endpoint; check its status before starting anything new |
+| **Azure AI Inference SDK** (`azure-ai-inference`) | Microsoft's model-agnostic beta client from earlier Foundry samples | Nothing new: migrating old code off it | **Deprecated.** Learn gives its retirement as 26 August 2026 (one migration page says 30 May 2026, so check the current docs for the exact date). Move to the OpenAI SDK on the `/openai/v1/` endpoint |
 | **Microsoft Agent Framework / Semantic Kernel** | A higher-level orchestration layer that calls the same API for you | Agents, tools, multi-step workflows ([Chapter 4](#azure-agents)) | You still need to understand this page to debug them |
 | **LangChain / LlamaIndex** | Third-party frameworks with Azure OpenAI connectors | Teams already invested in those ecosystems | Another abstraction layer; versions move fast |
 
-**How to choose:** start with the **OpenAI SDK on the v1 endpoint** in your main language. Add Agent Framework or Semantic Kernel only when you need agents or orchestration. Reach for curl whenever something "mysteriously" fails, because it removes every layer between you and the truth.
+**How to choose:** start with the **OpenAI SDK on the v1 endpoint** in your main language. The v1 API (`https://<resource>.openai.azure.com/openai/v1/`) needs **no `api-version` parameter** and works with the standard `OpenAI()` client rather than the older `AzureOpenAI()` client, with automatic Entra token refresh. If an old sample passes `api_version="2024-..."` to `AzureOpenAI()`, it predates v1; the shape below replaces it. Add Agent Framework or Semantic Kernel only when you need agents or orchestration. Reach for curl whenever something "mysteriously" fails, because it removes every layer between you and the truth.
 
 > **Watch out!** Azure OpenAI **"On Your Data"** (the old `data_sources` extension that bolted Azure AI Search onto chat calls) was **retired on 14 October 2026**. If you find it in an old sample, don't copy it. Build retrieval yourself ([Chapter 3](#azure-rag-search)) or use Foundry IQ knowledge bases.
 
-> **Watch out!** The older **Assistants API** is being replaced by the **Responses API** and **Foundry Agent Service**. Don't start new work on Assistants; check Microsoft Learn for its retirement date.
+> **Watch out!** The older **Assistants API** is **retired**. Its replacements are the **Responses API** and **Foundry Agent Service**, and Microsoft Learn has a migration guide. If an old sample creates "assistants", "threads" and "runs", don't copy it.
 
 ### The raw request, with curl
 
@@ -147,14 +147,14 @@ Here's the first real decision. Azure gives you two main "letter formats" for te
 | Input | `messages`: a list of `{role, content}` | `input`: a string or a list of items, plus `instructions` |
 | State | Stateless: you resend history every time | Optional server-side state with `previous_response_id` (and `store`) |
 | Output shape | `choices[0].message` | `output`: a list of typed items (messages, tool calls, reasoning); `output_text` helper |
-| Tools | Your own functions | Your own functions plus built-in tools such as file search, code interpreter and MCP (availability varies by model and region) |
+| Tools | Your own functions, but the newest reasoning models restrict or reject `tools` here (see Part 3) | Your own functions plus built-in tools such as file search, code interpreter and MCP (availability varies by model and region) |
 | Reasoning models | Works, but reasoning is not carried between turns | Designed for them: reasoning items can carry over between turns |
 | Structured output | `response_format` | `text.format` |
 | Length cap | `max_completion_tokens` (older: `max_tokens`) | `max_output_tokens` |
 | Streaming | Chunks with `delta` | Typed events, such as `response.output_text.delta` |
 | Best for | Simple stateless calls, existing code, maximum compatibility with non-OpenAI models | New apps, multi-turn assistants, tool use, reasoning models |
 
-**How to choose:** for **new** OpenAI-model work on Azure, prefer the **Responses API**. Stay on **Chat Completions** when you need the widest compatibility (many catalogue models only speak the chat format), when you already have working code, or when you want to own all state yourself.
+**How to choose:** for **new** OpenAI-model work on Azure, use the **Responses API**: Microsoft's own guidance is "for Azure OpenAI models we recommend using the Responses API", and it's the only way to call tools on some GPT-6 models. Chat Completions is still supported, and stays the right choice when you need the widest compatibility (many catalogue models only speak the chat format), when you already have working code, or when you want to own all state yourself.
 
 ### The same call, side by side
 
@@ -222,21 +222,21 @@ sequenceDiagram
   API-->>App: A-55821
 ```
 
-> **Watch out!** Server-side state means the service **stores** responses for a retention period. If your data rules say "store nothing", set `store=False` and manage history yourself. Check the current retention period and your privacy agreement.
+> **Watch out!** Server-side state means the service **stores** responses: 30 days by default at the time of writing. If your data rules say "store nothing", set `store=False` and manage history yourself (reasoning items then come back with `encrypted_content` so you can pass them along). Check the current retention period and your privacy agreement. Very long chains can be shrunk with the Responses **compaction** feature (shape only — check the current docs).
 
 ## Part 3: The request payload, field by field
 
 Now the letter itself. This is the master table. Bookmark it.
 
-**Legend:** CC = Chat Completions name, R = Responses name. **Reasoning** = whether reasoning models (o-series and GPT-5-class "thinking" models) accept it. Support changes per model, so always check the model's page.
+**Legend:** CC = Chat Completions name, R = Responses name. **Reasoning** = whether reasoning models (the GPT-5.x and GPT-6.x families; the older o-series retired on 2026-11-19) accept it. Support changes per model, so always check the model's page.
 
 | Field | What it does | Typical value | Reasoning models |
 |---|---|---|---|
 | `model` | **Your deployment name**, not the model's family name | `"chat-main"` | Yes |
 | `messages` (CC) / `input` (R) | The conversation. Roles: `system`, `developer`, `user`, `assistant`, `tool` | List of messages | Yes (use `developer` instead of `system` on many) |
 | `instructions` (R) | The system/developer instructions as a separate field | `"You are AirPure's assistant..."` | Yes |
-| `temperature` | Randomness, 0 to 2. Low = consistent, high = creative | `0` to `0.3` for extraction, `0.7` for drafting | **Usually not supported** |
-| `top_p` | Nucleus sampling: only consider the top tokens whose probability adds up to `p`. Change this **or** temperature, not both | `1` (default) | **Usually not supported** |
+| `temperature` | Randomness, 0 to 2. Low = consistent, high = creative | `0` to `0.3` for extraction, `0.7` for drafting | **Not supported** on GPT-5.x; some GPT-6 models accept it (Learn is inconsistent, so test yours) |
+| `top_p` | Nucleus sampling: only consider the top tokens whose probability adds up to `p`. Change this **or** temperature, not both | `1` (default) | **Not supported** on GPT-5.x; some GPT-6 models accept it (as above) |
 | `max_tokens` (CC, older) | Cap on output tokens | `300` | **Not supported**: use `max_completion_tokens` |
 | `max_completion_tokens` (CC) / `max_output_tokens` (R) | Cap on output tokens **including hidden reasoning tokens** | `300` for a form; much more for reasoning | Yes, and it must leave room for reasoning |
 | `stop` | Up to a few strings where generation stops | `["\n\nCustomer:"]` | Often not supported |
@@ -245,15 +245,16 @@ Now the letter itself. This is the master table. Bookmark it.
 | `presence_penalty` | Nudges the model towards **new topics** (−2 to 2) | `0` | **Not supported** |
 | `frequency_penalty` | Discourages **repeating the same words** (−2 to 2) | `0` to `0.5` | **Not supported** |
 | `logit_bias` | Push specific token ids up or down (−100 to 100) | `{"1734": -100}` to ban a token | **Not supported** |
-| `logprobs` / `top_logprobs` | Return the probability of each output token (and the top alternatives) | `true`, `3` | **Not supported** |
+| `logprobs` / `top_logprobs` | Return the probability of each output token (and the top alternatives) | `true`, `3` | **Not supported** on GPT-5.x; `logprobs` may work on some GPT-6 models (check) |
 | `response_format` (CC) / `text.format` (R) | `text`, `json_object` (valid JSON, any shape) or `json_schema` with `strict: true` (exact shape) | `json_schema` + strict | Yes |
-| `tools` | Functions (and, in R, built-in tools) the model may call | List of tool definitions | Yes |
+| `tools` | Functions (and, in R, built-in tools) the model may call | List of tool definitions | Yes on R. On CC, some newer models reject it (see below) |
 | `tool_choice` | `auto`, `none`, `required`, or force one named tool | `"auto"` | Yes |
 | `parallel_tool_calls` | Let the model request several tool calls in one turn | `true` / `false` | Varies |
 | `stream` | Send the answer in pieces as it's generated | `true` for UIs | Yes |
 | `stream_options.include_usage` (CC) | Add a final chunk with token usage when streaming | `{"include_usage": true}` | Yes |
-| `reasoning_effort` (CC) / `reasoning.effort` (R) | How hard a reasoning model thinks: low, medium, high (some models add more levels) | `"low"` for simple jobs | **Only** reasoning models |
-| `user` / `safety_identifier` | A stable, **non-personal** id for the end user, used for abuse monitoring. Newer SDKs use `safety_identifier` | A hashed user id | Yes |
+| `reasoning_effort` (CC) / `reasoning.effort` (R) | How hard a reasoning model thinks: `none`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`, depending on the model (see below) | `"low"` for simple jobs | **Only** reasoning models |
+| `verbosity` | How long and detailed the visible answer is: `low`, `medium` or `high` | `"low"` for forms | Reasoning models that support it |
+| `user` / `safety_identifier` | A stable, **non-personal** id for the end user, used for abuse monitoring. Newer OpenAI SDKs use `safety_identifier`; Azure support for that name isn't confirmed, so check the current docs | A hashed user id | Yes |
 | `store` | Whether the service keeps the response (R; also some CC features) | `false` if you must store nothing | Yes |
 | `metadata` | Your own key-value tags on the request | `{"run_id": "r-123", "tenant": "airpure"}` | Yes |
 | `previous_response_id` (R) | Continue from an earlier response | `"resp_abc..."` | Yes |
@@ -261,6 +262,22 @@ Now the letter itself. This is the master table. Bookmark it.
 > **Aha!** `temperature` is the **creativity dial** and `top_p` is the **guest list**. Temperature changes how adventurous the model is when picking the next word; top_p decides which words are even allowed into the room. Turning both at once is like adjusting the bass and the equaliser at the same time: you'll never know which knob fixed the sound.
 
 > **Watch out!** The most common reasoning-model bug: you set `max_completion_tokens=200`, the model spends all 200 on **hidden reasoning**, and you get back an **empty answer** with `finish_reason: "length"`. Reasoning models need a much bigger budget, or a lower `reasoning_effort`.
+
+### Reasoning-model rules, as of December 2026
+
+These rules come from Microsoft Learn's reasoning-models page and change with almost every model release. Treat them as a checklist to verify, not a contract.
+
+| Rule | Detail |
+|---|---|
+| **Effort values depend on the model** | `max`: GPT-6 and GPT-5.6, Responses only. `xhigh`: GPT-6, GPT-5.6, GPT-5.5, GPT-5.4. `minimal`: original GPT-5 models only. `none`: rejected by `gpt-6-astra`, `gpt-6.1-sol` and the `gpt-6.2` models |
+| **Defaults differ** | `gpt-5.1` defaults to `none` (no reasoning), so pass an effort level if you want it to think. GPT-6 models don't default to `none` |
+| **Unsupported parameters** | On GPT-5.x: `temperature`, `top_p`, `presence_penalty`, `frequency_penalty`, `logprobs`, `top_logprobs`, `logit_bias` and `max_tokens`. Learn's GPT-6 table ticks `temperature`, `top_p` and `logprobs`, but its prose says only GPT-6 Astra supports them, so test the exact model |
+| **Tools on Chat Completions** | `gpt-6-astra`, `gpt-6.1-sol` and `gpt-6.2-*` **fail whenever `tools` is sent** on Chat Completions. GPT-5.6, `gpt-6-sol`, `gpt-6-luna` and `gpt-6.1-terra` accept tools there only with `reasoning_effort: none`. Use the **Responses API** for tool calling |
+| **Length cap** | `max_completion_tokens` (CC) or `max_output_tokens` (R). Reasoning tokens count towards it and are billed as output |
+| **Roles** | A `developer` message is treated as a `system` message. Send one or the other, not both |
+| **Raw reasoning** | You can ask for reasoning **summaries**; extracting the raw reasoning is prohibited |
+
+> **Interview tip:** "Which parameters does a reasoning model accept?" has no fixed answer any more. The strong answer is: "It depends on the model and the API, so we pin model versions, test each parameter in the eval suite, and use the Responses API for anything with tools."
 
 ### A full request, cleanly laid out
 
@@ -330,7 +347,7 @@ Here's a typical response to that request, from Azure:
   "id": "chatcmpl-AbC123",
   "object": "chat.completion",
   "created": 1764576000,
-  "model": "gpt-4o-2024-11-20",
+  "model": "<model-and-version-that-answered>",
   "system_fingerprint": "fp_abc123",
   "prompt_filter_results": [
     {
@@ -390,11 +407,25 @@ Here's a typical response to that request, from Azure:
 | `finish_reason` | **Why the model stopped** | Branch on it, every time (next section) |
 | `content_filter_results` | Azure's safety check on **the output** | If filtered, handle it as its own outcome |
 | `usage.prompt_tokens` | Input tokens billed | Log; feed your cost dashboard |
-| `usage.prompt_tokens_details.cached_tokens` | How many input tokens hit the prompt cache (billed at a discount) | Log; if it's always 0 on long prompts, your prefix isn't stable |
+| `usage.prompt_tokens_details.cached_tokens` | How many input tokens hit the prompt cache (billed at a discount) | Log; if it's always 0 on prompts over 1,024 tokens, your prefix isn't stable |
+| `cache_write_tokens` (GPT-5.6 and later; its exact place in `usage` is shape only — check the current docs) | How many tokens were **written** to the cache, which can be charged | Log next to `cached_tokens`; writes with no later reads are pure cost |
 | `usage.completion_tokens` | Output tokens billed, **including** hidden reasoning | Log |
 | `usage.completion_tokens_details.reasoning_tokens` | Hidden "thinking" tokens inside `completion_tokens` | Log; if large, consider a lower `reasoning_effort` |
 
-In the **Responses API** the same information is shaped differently: `output` is a list of items (`message`, `function_call`, `reasoning`), `status` replaces some `finish_reason` cases (`completed`, `incomplete` with `incomplete_details.reason`, `failed`), and usage lives in `usage.input_tokens`, `usage.output_tokens`, `usage.input_tokens_details.cached_tokens` and `usage.output_tokens_details.reasoning_tokens`.
+In the **Responses API** the same information is shaped differently: `output` is a list of items (`message`, `function_call`, `reasoning`), `status` replaces some `finish_reason` cases (`completed`, `incomplete` with `incomplete_details.reason`, `failed`), and usage lives in `usage.input_tokens`, `usage.output_tokens`, `usage.input_tokens_details.cached_tokens` and `usage.output_tokens_details.reasoning_tokens`. A Responses call can also return HTTP 200 with `status: "incomplete"`, and a streamed call can deliver an `error` event after a 200, so check `status`, not just the HTTP code.
+
+### Prompt caching: what the usage fields tell you
+
+Prompt caching is on by default for supported models. It only kicks in when the prompt is **at least 1,024 tokens** and its **first 1,024 tokens are identical** to a recent call; caches are never shared across subscriptions. How it behaves depends on the model generation:
+
+| | GPT-5.5 and earlier | GPT-5.6 and later |
+|---|---|---|
+| **Hits reported in** | `cached_tokens` (CC: `prompt_tokens_details`; R: `input_tokens_details`) | The same, plus `cache_write_tokens` for writes |
+| **Granularity** | After the first 1,024 tokens, hits come in 128-token steps | No 128-token rounding |
+| **Control** | Automatic; `prompt_cache_key` is a routing hint; `prompt_cache_retention` is `in_memory` or `24h` on supported models | Optional **explicit breakpoints**: `prompt_cache_breakpoint: {"mode": "explicit"}` on a content block, plus `prompt_cache_options` with `mode` (`implicit` by default, or `explicit`) and `ttl` (`30m` by default, or `12h` on Responses only) |
+| **Cost of writes** | Not reported | Cache writes can be charged on Standard deployments |
+
+> **Watch out!** Send the breakpoint fields to an older model and you get an **HTTP 400**. Keep caching options behind a per-deployment setting, not hard-coded in shared request code. Exact field placement is shape only — check the current docs. [Tokens and cost engineering](#azure-tokens-cost) covers how to lay out prompts so the cache actually hits.
 
 ### Reading the slip: handling every `finish_reason`
 
@@ -584,8 +615,21 @@ In [Chapter 1](#azure-how-ai-thinks) you met structured output. Here's the full 
 |---|---|---|---|
 | **Plain text** | Ask nicely for a format | Free-text replies | Parsing breaks the first time the model gets chatty |
 | **JSON mode** (`json_object`) | Guarantees valid JSON, not your shape | Quick experiments | Keys may be missing or extra; you must say "JSON" in the prompt |
-| **Structured outputs** (`json_schema`, `strict: true`) | The model is constrained to your exact schema | Any data your code consumes | Schema rules: all fields required (use `null` types for optional), `additionalProperties: false`, limited keywords |
-| **Tool calling with strict schemas** | The model fills function arguments | When the model must decide **whether** to call something | Same schema rules apply to arguments |
+| **Structured outputs** (`json_schema`, `strict: true`) | The model is constrained to your exact schema | Any data your code consumes | Schema rules below |
+| **Tool calling with strict schemas** | The model fills function arguments; set `"strict": true` on the function definition | When the model must decide **whether** to call something | Same schema rules apply to arguments; not supported together with parallel tool calls, so set `parallel_tool_calls: false` |
+
+**Where the schema goes:** Chat Completions uses `response_format: {"type": "json_schema", "json_schema": {"name", "strict": true, "schema"}}`. The Responses API uses `text.format`, with `type`, `name`, `schema` and `strict` side by side (not nested under `json_schema`).
+
+| Strict-schema rule | Detail |
+|---|---|
+| **Every field required** | List every property in `required`; make a field optional with a null type, such as `["string", "null"]` |
+| **No extra keys** | `additionalProperties: false` on **every** object |
+| **Root** | Must be an object, not `anyOf` |
+| **Size** | Up to 100 object properties in total and 5 levels of nesting |
+| **Unsupported keywords** | Strings: `minLength`, `maxLength`, `pattern`, `format`. Numbers: `minimum`, `maximum`, `multipleOf`. Objects: `patternProperties`. Arrays: `minItems`, `maxItems`, `uniqueItems`. Check these in your own code instead |
+| **Supported** | `enum`, `$defs`, `$ref` and recursion |
+| **Not available with** | Parallel function calls, Foundry Agent Service, `gpt-audio` models, and the retired Assistants and On Your Data features |
+| **Refusals** | `message.refusal` on Chat Completions; a `refusal` content item on Responses |
 
 ```python
 # Shape only: in recent SDKs the helpers are client.chat.completions.parse / client.responses.parse;
@@ -652,7 +696,8 @@ tools = [{
             "type": "object",
             "additionalProperties": False,
             "required": ["order_number"],
-            "properties": {"order_number": {"type": "string", "pattern": "^A-[0-9]{5}$"}},
+            # No "pattern" here: strict schemas don't support it. Check the format in run_tool_safely.
+            "properties": {"order_number": {"type": "string"}},
         },
     },
 }]
@@ -680,6 +725,36 @@ Three rules hide in that loop:
 1. **Append the assistant message** that contains `tool_calls` before the tool results, or the API rejects the next call.
 2. **Every `tool_call_id` needs a matching `tool` message.** With `parallel_tool_calls`, that's several.
 3. **Scope comes from the session**, never from the model (`customer_id=session.customer_id`). [Chapter 4](#azure-agents) explains why.
+
+> **Watch out!** That loop is Chat Completions, and it works on many models, but not all. As of December 2026, `gpt-6-astra`, `gpt-6.1-sol` and the `gpt-6.2` models reject any request on Chat Completions that includes `tools`, and several other GPT-5.6 and GPT-6 models only accept tools there with `reasoning_effort: "none"`. Microsoft recommends the **Responses API** for tool calling.
+
+The same round trip on the Responses API. Tool calls arrive as `function_call` items in `output`, and you answer each with a `function_call_output` item:
+
+```python
+# Shape only: check names against the SDK version you install.
+resp_tools = [{
+    "type": "function", "name": "lookup_order", "strict": True,
+    "description": "Get delivery status and warranty for one order the current customer owns.",
+    "parameters": {"type": "object", "additionalProperties": False,
+                   "required": ["order_number"],
+                   "properties": {"order_number": {"type": "string"}}},
+}]
+
+resp = client.responses.create(model="chat-main", input=TICKET, tools=resp_tools,
+                               instructions="You help AirPure customers. Use tools for order facts.")
+for _ in range(3):                                   # the same hard limit on tool rounds
+    calls = [item for item in resp.output if item.type == "function_call"]
+    if not calls:
+        break
+    results = [{"type": "function_call_output", "call_id": c.call_id,
+                "output": json.dumps(run_tool_safely(c.name, json.loads(c.arguments),
+                                                     customer_id=session.customer_id))}
+               for c in calls]
+    resp = client.responses.create(model="chat-main", previous_response_id=resp.id,
+                                   input=results, tools=resp_tools)
+
+print(resp.output_text)
+```
 
 | `tool_choice` | Behaviour | Use when |
 |---|---|---|
@@ -828,7 +903,7 @@ Every network call fails eventually. The question is whether it fails **politely
 |---|---|---|---|
 | **400** `context_length_exceeded` | Input plus `max_completion_tokens` is bigger than the model's context window | No | Trim history, reduce retrieved chunks, summarise |
 | **400** `content_filter` | Your **prompt** tripped the content filter (including Prompt Shields) | No | Return a safe outcome with a reason code; log the category |
-| **400** other | Bad schema, unsupported parameter (such as `temperature` on a reasoning model) | No | Fix the request; this is a bug |
+| **400** other | Bad schema, unsupported parameter (such as `temperature` on a GPT-5.x reasoning model, `tools` on Chat Completions with some GPT-6 models, or cache breakpoints on a model older than GPT-5.6) | No | Fix the request; this is a bug |
 | **401** | Missing or expired token, wrong token scope, wrong key | No (refresh token once) | Check the scope `https://ai.azure.com/.default` and the credential chain |
 | **403** | Identity lacks the role, or network rules block you (firewall, private endpoint) | No | Check role assignments and networking |
 | **404** `DeploymentNotFound` | Wrong deployment name, wrong resource, or still deploying | No | Use the **deployment** name; check the endpoint |
@@ -1012,8 +1087,10 @@ flowchart TB
 
 - Microsoft Learn: *Azure OpenAI in Microsoft Foundry Models v1 API* (API version lifecycle): https://learn.microsoft.com/en-us/azure/foundry/openai/api-version-lifecycle
 - Microsoft Learn: *Use the Azure OpenAI Responses API*: https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses
-- Microsoft Learn: *Azure OpenAI reasoning models* (supported and unsupported parameters)
-- Microsoft Learn: *How to use structured outputs* and *How to use function calling* with Azure OpenAI
+- Microsoft Learn: *Azure OpenAI reasoning models* (supported and unsupported parameters, effort levels, tool restrictions on Chat Completions): https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning
+- Microsoft Learn: *How to use structured outputs*: https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs, and *How to use function calling* with Azure OpenAI
+- Microsoft Learn: *Migrate from the Azure AI Inference SDK to the OpenAI SDK*: https://learn.microsoft.com/en-us/azure/foundry/how-to/model-inference-to-openai-migration
+- Microsoft Learn: *Assistants API (classic)*, retirement notice and migration to Foundry Agent Service: https://learn.microsoft.com/en-us/azure/foundry-classic/openai/how-to/assistant
 - Microsoft Learn: *Getting started with Azure OpenAI global batch deployments*
 - Microsoft Learn: *Content filtering* (annotations, `prompt_filter_results`, `content_filter` errors)
 - Microsoft Learn: *Prompt caching with Azure OpenAI in Microsoft Foundry Models*: https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching

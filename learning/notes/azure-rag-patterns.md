@@ -415,7 +415,7 @@ Search returns candidates. Post-retrieval patterns decide **which candidates the
 | Option on Azure | What it is | Notes |
 |---|---|---|
 | **Semantic ranker** (Azure AI Search) | Microsoft's built-in reranker over the top 50 hybrid results, with a 0–4 reranker score | One setting; the default choice ([Chapter 3](#azure-rag-search)) |
-| **Rerank models in the Foundry catalogue** | Third-party cross-encoder rerankers (for example Cohere's rerank models) deployed from Microsoft Foundry | Check availability and terms in your region |
+| **Rerank models in the Foundry catalogue** | Third-party cross-encoder rerankers (for example `Cohere-rerank-v4.0-pro` and `-fast`, GA and sold by Azure as of December 2026; v5 is in preview) deployed from Microsoft Foundry | Check availability and terms in your region |
 | **An LLM as reranker** | Ask a small model to score each chunk 0–3 for relevance | Flexible but slower and pricier; good for experiments |
 | **Your own cross-encoder** | An open-source cross-encoder on Azure Machine Learning | Full control, you run it |
 
@@ -554,6 +554,8 @@ def agentic_answer(question: str, user_groups: list[str], max_rounds: int = 3) -
     messages = [{"role": "system", "content": AGENT_SYSTEM}, {"role": "user", "content": question}]
     sources: dict[str, str] = {}
     for _ in range(max_rounds):
+        # Some newer reasoning models reject `tools` (and `temperature`) on Chat Completions;
+        # with those, run this loop on the Responses API instead (see Calling the model).
         r = llm().chat.completions.create(model=settings().chat_deployment, temperature=0,
                                           messages=messages, tools=TOOLS)
         msg = r.choices[0].message

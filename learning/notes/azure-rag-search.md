@@ -499,7 +499,7 @@ result = answer(question, user_groups)
 
 Write a test for it: a query as a customer must **never** return a chunk tagged only `staff`. Run it on every pull request.
 
-> **Watch out!** Azure AI Search is also adding built-in, document-level access control that can check **Microsoft Entra permissions** (and permissions copied from sources such as ADLS Gen2 or SharePoint) at query time. At the time of writing, parts of this are in **preview**. Check Microsoft Learn's "document-level access control" pages before you rely on it, and keep your own filter test either way.
+> **Watch out!** Azure AI Search now has built-in, document-level access control that checks **Microsoft Entra permissions** at query time through the `x-ms-query-source-authorization` header. ACLs and RBAC from ADLS Gen2, Blob RBAC, SharePoint ACLs and pushed ACLs became GA in REST API `2026-10-01`; Purview sensitivity labels are still preview. Check Microsoft Learn's "document-level access control" pages for the exact field setup, and keep your own filter test either way. The RAG track's [Chapter 10](#rag-memory-security) goes deeper.
 
 | Threat | Example | Defence |
 |---|---|---|

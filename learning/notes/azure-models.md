@@ -35,16 +35,31 @@ The Microsoft Foundry model catalogue is like a car showroom with every make in 
 
 | Family | Examples | Typical strengths |
 |---|---|---|
-| **Azure OpenAI GPT models** | GPT-4o, GPT-4.1 and GPT-5-class models, plus mini and nano sizes | Strong all-rounders, structured outputs, tool calling, vision |
-| **Reasoning models** | OpenAI o-series and reasoning modes of newer GPT models | Multi-step logic, maths, tricky policy questions |
+| **Azure OpenAI GPT models** | GPT-6.x (for example `gpt-6.2-astra`, `gpt-6.2-sol`), GPT-5.6 (`gpt-5.6-sol`, `-terra`, `-luna`), GPT-5.5 and GPT-5.4, plus mini and nano sizes | Strong all-rounders with built-in reasoning, structured outputs, tool calling, vision |
+| **Reasoning** | Built into the GPT-5.x and GPT-6.x models and controlled with a reasoning-effort setting. The separate OpenAI o-series retired on 2026-11-19 | Multi-step logic, maths, tricky policy questions |
 | **Microsoft Phi** | Phi small language models | Small, fast, can run on modest hardware and on devices |
-| **Meta Llama** | Llama open-weight models | Open weights, self-hosting, fine-tuning freedom |
-| **Mistral** | Mistral models | Efficient models, strong European language coverage |
-| **DeepSeek** | DeepSeek reasoning and chat models | Open-weight reasoning |
-| **Cohere** | Command, Embed and Rerank models | Retrieval: embeddings and reranking |
-| **xAI and others** | Grok and other partner models | Check each model card |
+| **Meta Llama** | Llama open-weight models (for example `Llama-4-Maverick`) | Open weights, self-hosting, fine-tuning freedom |
+| **Mistral** | Mistral models (for example Mistral Large, some versions in preview) | Efficient models, strong European language coverage |
+| **DeepSeek** | DeepSeek reasoning and chat models (for example DeepSeek-V4) | Open-weight reasoning |
+| **Cohere** | Command, Embed (`embed-v-4-0`) and Rerank (`Cohere-rerank-v4.0-pro` and `-fast`) models | Retrieval: embeddings and reranking |
+| **xAI and others** | Grok models (listed on Learn under "SpaceXAI"), Claude models through the partner catalogue, and other partner models | Check each model card |
 
-> **Watch out!** Model names, versions and regional availability change faster than any tutorial. Treat every name on this page as an **example**. The catalogue, its model cards and the "models by region" table on Microsoft Learn are the source of truth.
+**The Azure OpenAI line-up as of December 2026** (it changes monthly; check the models page before you quote it):
+
+| Model | Status | Context window | Notes |
+|---|---|---|---|
+| **GPT-6.2** (`gpt-6.2-astra`, `gpt-6.2-sol`) | Current flagship, released 2026-11-17 | About 1.05M tokens in total (up to 922K in, 128K out) | Reasoning built in; function tools only on the Responses API |
+| **GPT-6 and GPT-6.1** (`-astra`, `-sol`, `-terra`, `-luna`) | Current | About 1.05M tokens | Some quota tiers must request GPT-6 quota |
+| **GPT-5.6** (`gpt-5.6-sol`, `-terra`, `-luna`) | Current, released 2026-07-09 | About 1.05M tokens | The named replacement for the retired o-series |
+| **GPT-5.5 and GPT-5.4** | Current | About 1.05M tokens (`gpt-5.4-mini` and `-nano`: 400K) | `gpt-5.4-mini` and `-nano` are the small, cheap options |
+| **GPT-4.1 series** | Deprecated, retires 2027-04-14 | Up to about 1M tokens, less on some deployment types | Don't start new work on it |
+| **GPT-4o** | Deprecated: version 2024-05-13 retires 2027-01-14; 2024-08-06 and 2024-11-20 retire 2027-04-14 | 128K in, 16K out | Global and Data Zone Standard deployments auto-upgrade to `gpt-5.1` |
+| **o-series** (o1, o3, o3-mini, o3-pro, o4-mini, o3-deep-research) | **Retired on 2026-11-19** | n/a | Move to `gpt-5.6-sol` or `gpt-5.6-terra` |
+| **Embeddings:** `text-embedding-3-small` and `-large` | Current; retire 2028-02-09 (with `text-embedding-ada-002`) | About 8K tokens per input | No newer Azure OpenAI embedding model is listed yet |
+
+> **Watch out!** "Context window" is the **total**. Input, output and reasoning tokens share it, so you can't max out input and output at the same time.
+
+> **Watch out!** Model names, versions and regional availability change faster than any tutorial. Treat every name on this page as an **example**, correct as of December 2026. The catalogue, its model cards, the "models by region" table and the model retirement schedule on Microsoft Learn are the source of truth.
 
 ## Part 2: Model kinds, the right tool for each job
 
@@ -201,7 +216,7 @@ Most tickets are easy. A few are hard. Why pay big-model prices for all of them?
 
 | Option | How it works | Best for | Watch out |
 |---|---|---|---|
-| **Foundry model router** | You deploy a router as if it were one model; for each request it picks an underlying model based on the prompt | Mixed traffic with no time to build routing yourself | Less control over which model answers; some routing modes and model sets are in preview; check the docs and which models it can route to |
+| **Foundry model router** | You deploy a router as if it were one model. For each request it picks an underlying model from a pool (OpenAI, Anthropic, Microsoft AI, xAI, DeepSeek, Meta and others). Routing modes: **Balanced** (the default: the cheapest model within about 1–2% of the best quality), **Quality** and **Cost**. The response's `model` field names the model that answered | Mixed traffic with no time to build routing yourself | Version `2025-11-18` is GA; Auto mode, per-request controls and session affinity are still preview. The effective context window is the **smallest** in the pool, it routes on text only, and it silently drops parameters the chosen model doesn't support. Not in Azure Government |
 | **Your own cascade** | Code tries a small model first and escalates on a **measured** signal (a field abstained, a check failed, low agreement) | When you need predictable, auditable routing | You build and maintain it ([Chapter 4](#azure-agents), [Chapter 6](#azure-production)) |
 | **Rule-based routing** | Code picks the model from known features (ticket length, language, channel) | Clear, simple splits | Rules drift as traffic changes |
 | **API Management load balancing** | The gateway spreads the **same** model across several deployments and regions | Throughput and resilience, not quality routing | Doesn't choose between model sizes |
@@ -228,6 +243,8 @@ Models are not forever. Every model version has a **deprecation date** (no new d
 | **Retirement calendar** | Know your dates | Put every production model's retirement date in the team calendar |
 | **Upgrade through the eval gate** | Run the answer key on the new version before switching | Mandatory ([Chapter 6](#azure-production)) |
 | **Blue-green deployments** | Deploy the new version alongside the old, shift traffic gradually | Use for every model upgrade |
+
+> **War story:** On 2026-11-19 every OpenAI o-series model (o1, o3, o3-mini, o3-pro, o4-mini and o3-deep-research) retired on Azure, and calls to those deployments stopped working. Teams with the date in their calendar had already moved to `gpt-5.6-sol` or `gpt-5.6-terra` through the eval gate. GPT-4o and GPT-4.1 are next: they're deprecated, with retirements in January and April 2027, and some GPT-4o deployments on Global and Data Zone Standard **auto-upgrade** to `gpt-5.1`. An auto-upgrade you didn't plan is still a behaviour change.
 
 > **Watch out!** A version upgrade is a **behaviour change**, exactly like editing the prompt. The new version might be better on average and worse on your order-number field. Treat it like any other change: measure, compare, keep or revert.
 
@@ -261,7 +278,7 @@ flowchart TB
 
 ## Part 8: Fine-tuning, every type explained
 
-Fine-tuning trains a copy of a model on your examples. Microsoft Foundry offers several methods; **which ones are available depends on the model and region**, so check the current fine-tuning table on Microsoft Learn (for example, the docs list the GPT-4o and GPT-4.1 families with supervised fine-tuning and preference tuning).
+Fine-tuning trains a copy of a model on your examples. Microsoft Foundry offers several methods; **which ones are available depends on the model and region**, so check the current fine-tuning table on Microsoft Learn before you plan anything. The GPT-4o and GPT-4.1 families that most older fine-tuning guides use are now deprecated, so a fine-tune built on them has a retirement date too. Which GPT-5.x and GPT-6.x models accept which methods is not confirmed here: check the current docs.
 
 | Type | How it works | Training data | Best for | Watch out |
 |---|---|---|---|---|
@@ -449,8 +466,9 @@ Revisit when: new mini version released, monthly volume doubles, or accuracy dro
 - Microsoft Learn: [Endpoints for Microsoft Foundry Models](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/endpoints)
 - Microsoft Learn: Deployment types for Azure OpenAI in Foundry Models (global, data zone, regional, batch, provisioned)
 - Microsoft Learn: Provisioned throughput concepts
-- Microsoft Learn: Model router in Microsoft Foundry
-- Microsoft Learn: Azure OpenAI model deprecations and retirements; model version update policies
+- Microsoft Learn: [Foundry Models sold directly by Azure](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure) (model line-up, context windows and embedding limits, checked December 2026)
+- Microsoft Learn: [Model router in Microsoft Foundry](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-router)
+- Microsoft Learn: [Azure OpenAI model retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule); model version update policies
 - Microsoft Learn: [Fine-tuning in Microsoft Foundry](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview)
 - Microsoft Learn: [Manage fine-tuning costs in Microsoft Foundry](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/cost-management?view=foundry-classic)
 - Microsoft Learn: Direct preference optimization; reinforcement fine-tuning; vision fine-tuning (Azure OpenAI)

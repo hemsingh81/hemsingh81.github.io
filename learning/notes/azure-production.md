@@ -544,7 +544,7 @@ Get real prices from the **Azure OpenAI pricing page** and the **Azure pricing c
 |---|---|
 | **Token budgets** | Cap input size in the guard, set `max_tokens` (or `max_output_tokens`) on every call |
 | **Smaller prompts** | Write the output rules once, not per field; drop context that doesn't measurably help |
-| **Prompt caching** | Azure OpenAI caches long, identical prompt prefixes automatically on supported models, and charges cached input tokens at a discount. Keep the start of the prompt **stable** (system prompt, schema, examples) and put the variable ticket **last** |
+| **Prompt caching** | Azure OpenAI caches long, identical prompt prefixes (1,024 tokens or more) automatically on supported models, and charges cached input tokens at a discount. From GPT-5.6, cache writes are reported in `cache_write_tokens` and can be charged, so watch both numbers. Keep the start of the prompt **stable** (system prompt, schema, examples) and put the variable ticket **last** |
 | **Model routing ("cascade")** | A small, cheap model handles the easy work (triage, spam, language detection); only harder tickets go to the larger model |
 | **Batch API** | Overnight backlog processing through a Global Batch deployment is cheaper than real-time calls, in exchange for a longer completion window |
 | **Embeddings once** | Embed documents at ingestion time, not per request |

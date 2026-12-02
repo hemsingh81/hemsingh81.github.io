@@ -41,7 +41,7 @@ flowchart TB
   RG --> KV["Key Vault<br/>secrets you cannot avoid"]
   RG --> AI["Application Insights<br/>tracing and logs"]
   F --> P["Foundry project<br/>agents, evals, traces"]
-  F --> D1["Deployment: chat-main<br/>a GPT-4o-class model"]
+  F --> D1["Deployment: chat-main<br/>a current GPT chat model"]
   F --> D2["Deployment: chat-small<br/>a small, cheap model"]
   F --> D3["Deployment: embed<br/>an embedding model"]
 ```

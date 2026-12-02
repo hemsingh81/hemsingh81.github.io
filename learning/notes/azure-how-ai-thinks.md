@@ -113,7 +113,8 @@ It arrived yesterday but the fan makes a loud rattling noise. This is the
 second time this happens!! I want a replacement, not a refund.
 - Priya"""
 
-# o200k_base is the encoding used by recent GPT-4o-class models.
+# o200k_base is the encoding used from the GPT-4o generation onwards.
+# Shape only: check which encoding your exact model uses.
 enc = tiktoken.get_encoding("o200k_base")
 tokens = enc.encode(ticket)
 
@@ -360,7 +361,8 @@ Output rules:
 - Use ABSTAINED when the field is mentioned but unclear; explain why in remark.
 Where an instruction above conflicts with these rules, these rules apply."""
 
-completion = client.beta.chat.completions.parse(
+# Recent OpenAI SDKs expose this as client.chat.completions.parse; very old ones used client.beta.chat.completions.parse.
+completion = client.chat.completions.parse(
     model="ticket-model",            # your DEPLOYMENT name, not the model family name
     temperature=0,
     messages=[

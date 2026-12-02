@@ -503,17 +503,17 @@ Keep **enum values** and **field names** in English, so your code and reports st
 
 ## Part 3: Prompting reasoning models vs chat models
 
-Reasoning models (OpenAI's o-series and the reasoning modes of GPT-5-class models, available in the Foundry catalogue) **think before they answer**, using hidden reasoning tokens. They need a different prompting style.
+Reasoning models (the GPT-5.x and GPT-6.x families in the Foundry catalogue; the older OpenAI o-series retired on 19 November 2026) **think before they answer**, using hidden reasoning tokens. They need a different prompting style.
 
 | Topic | Chat model | Reasoning model |
 |---|---|---|
 | **Instructions** | Detailed steps help | State the **goal, constraints and output**; let it plan |
 | **Chain-of-thought** | "Think step by step" can help | **Don't.** It already does, and forcing it can hurt |
 | **Few-shot** | Often helps | Try zero-shot first; add examples only if the eval says so |
-| **Message role** | system or developer | **developer** message |
-| **Effort control** | Not applicable | `reasoning_effort` (for example low, medium, high; values vary by model) |
+| **Message role** | system or developer | **developer** message (treated like system; send one or the other, not both) |
+| **Effort control** | Not applicable | `reasoning_effort` (Chat Completions) or `reasoning.effort` (Responses): `none`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`, depending on the model. `gpt-5.1` defaults to `none`, so set it explicitly |
 | **Output limit** | `max_tokens` / `max_completion_tokens` | `max_completion_tokens`, which **includes hidden reasoning tokens**, so set it generously |
-| **Temperature / top_p** | Supported | Often **not supported**; check the model card |
+| **Temperature / top_p** | Supported | **Not supported** on GPT-5.x; some GPT-6 models accept them (Learn is inconsistent); check the model card |
 | **Cost** | Visible output tokens | Plus **reasoning tokens**, billed as output (see `usage.completion_tokens_details.reasoning_tokens`) |
 
 **Strong reasoning-model prompt (short on purpose):**
@@ -554,7 +554,7 @@ Research on long contexts ("Lost in the Middle", Liu et al., 2023) found models 
 
 ### Prompt caching layout
 
-Azure OpenAI caches the **prefix** of prompts of **1,024 tokens or more**, extending in 128-token steps, and reports hits in `usage.prompt_tokens_details.cached_tokens`. Any change in the first 1,024 tokens is a miss. So:
+Azure OpenAI caches the **prefix** of prompts of **1,024 tokens or more** and reports hits in `usage.prompt_tokens_details.cached_tokens` (`usage.input_tokens_details.cached_tokens` on the Responses API). On GPT-5.5 and earlier, hits extend in 128-token steps; GPT-5.6 and later add optional explicit cache breakpoints and report cache writes separately ([Calling the model](#azure-api-calls) has the fields). Any change in the first 1,024 tokens is a miss. So:
 
 ```text
 [ system rules ........ fixed ]   ← byte-for-byte identical every call

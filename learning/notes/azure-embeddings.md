@@ -43,7 +43,7 @@ What *is* true:
 
 ### Two kinds of model output you should never confuse
 
-| | Chat model (for example a GPT-4o-class model) | Embedding model (for example `text-embedding-3-large`) |
+| | Chat model (for example a GPT-5.x or GPT-6.x deployment) | Embedding model (for example `text-embedding-3-large`) |
 |---|---|---|
 | Input | Messages | Text (or image, for multimodal embedders) |
 | Output | New text | A fixed-length list of numbers |
@@ -59,8 +59,8 @@ What *is* true:
 |---|---|---|---|
 | **Azure OpenAI `text-embedding-3-small`** | Deploy in your Microsoft Foundry resource | Cheap, fast, 1,536 dimensions by default, supports shortening with `dimensions` | Slightly lower quality than `-large` on hard retrieval |
 | **Azure OpenAI `text-embedding-3-large`** | Same | Strong quality, 3,072 dimensions by default, shortens well | Bigger vectors mean more storage unless you shorten or compress |
-| **Azure OpenAI `text-embedding-ada-002`** (legacy) | Same, on older deployments | Huge amount of existing content uses it | Older generation, no `dimensions` parameter; plan a move to the `text-embedding-3` family (check retirement dates on Microsoft Learn) |
-| **Cohere Embed models** (for example multilingual and newer multimodal versions) | Foundry model catalogue, serverless deployment | Strong multilingual support, separate **query** and **document** modes, compact int8 and binary output options | Different API shape; check which versions and regions are in the catalogue |
+| **Azure OpenAI `text-embedding-ada-002`** (legacy) | Same, on older deployments | Huge amount of existing content uses it | Older generation, no `dimensions` parameter; plan a move to the `text-embedding-3` family. As of December 2026, ada-002 and both `text-embedding-3` models all retire on 9 February 2028, and Learn lists no newer Azure OpenAI embedding model yet. There's no in-place upgrade between embedding models: you re-embed everything |
+| **Cohere Embed models** (for example `embed-v-4-0`, GA and sold by Azure; Embed v5 in preview) | Foundry model catalogue | Strong multilingual support, text and image input, separate **query** and **document** modes, output sizes from 256 to 1,536 dimensions on v4 | Different API shape; Cohere's own API offers int8 and binary output, but Learn doesn't confirm it for the Foundry-hosted models. `embed-v-4-0` retires 1 June 2027 and Embed v3 is deprecated, so check the current catalogue |
 | **Other catalogue models** (open-weight embedders) | Foundry model catalogue on managed compute | Full control, can run in your own network, fine-tunable | You run and pay for the compute, even when idle |
 | **Azure AI Vision multimodal embeddings** | Azure AI Vision (a Foundry Tool) | Puts **images and text on the same map**: search photos with words | Separate service and API; check regions and status on Microsoft Learn |
 | **Your own fine-tuned embedder** | Azure Machine Learning | Best fit for very specialised vocabulary | Real ML project: data, training, evaluation, hosting |
@@ -216,7 +216,7 @@ The response gives you `data` (one item per input, each with `index` and `embedd
 
 ### Limits you must respect
 
-1. **Tokens per input.** Each input has a maximum length (for the `text-embedding-3` family, around 8,191 tokens). Longer text must be chunked first. Count with `tiktoken`, not with characters.
+1. **Tokens per input.** Each input has a maximum length (for the `text-embedding-3` family, about 8K tokens: Learn lists 8,192 per request, and tiktoken-based tools use 8,191). Longer text must be chunked first. Count with `tiktoken`, not with characters.
 2. **Inputs per request.** There's a maximum number of items per batch. Check the current limit for your model on Microsoft Learn.
 3. **Tokens per minute (TPM) and requests per minute (RPM).** Your deployment has a quota. Go over it and you get **HTTP 429**.
 

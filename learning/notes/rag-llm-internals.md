@@ -23,7 +23,7 @@ Key facts, as of December 2026:
 - Use the **v1 API** (`/openai/v1/`, plain `OpenAI()` client) and the **Responses API**. `reasoning_effort` takes `none` to `max` depending on the model, and reasoning tokens are billed as output.
 - **Prompt caching** needs 1,024 identical leading tokens and reports `cached_tokens`; GPT-5.6+ adds breakpoints, a TTL and `cache_write_tokens`.
 
-> 🔗 **Deep dive:** if words like "token", "context window" or "temperature" are new to you, read [Chapter 1 · How AI actually thinks](#azure-how-ai-thinks) in the Azure AI Playbook first, and [Calling the model: requests and responses](#azure-api-calls) for the anatomy of a request and response. The Playbook is the beginner's on-ramp; this track is the engineering depth. Note that some Playbook pages still name GPT-4o, GPT-4.1 and the o-series as current. Use them for concepts, not for model facts.
+> 🔗 **Deep dive:** if words like "token", "context window" or "temperature" are new to you, read [Chapter 1 · How AI actually thinks](#azure-how-ai-thinks) in the Azure AI Playbook first, and [Calling the model: requests and responses](#azure-api-calls) for the anatomy of a request and response. The Playbook is the beginner's on-ramp; this track is the engineering depth.
 
 ## The production AI failure
 
