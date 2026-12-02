@@ -119,6 +119,19 @@ QuickCart has two very different frontends:
 
 > **Watch out!** Azure Static Web Apps is **not** the place for Angular SSR. It's a supported host for SPAs and prerendered output, but server-side rendering of Angular isn't a supported SWA scenario. Run the SSR server on **App Service (Linux, Node)** or **Azure Container Apps**.
 
+The same choice as a decision, one question at a time:
+
+```mermaid
+flowchart TB
+  q1{"Does every page request<br/>need Node to render HTML?"}
+  q1 -->|"no, it is just files"| q2{"Must the files outlive<br/>a release?"}
+  q2 -->|"yes, remotes and element bundles"| blob["Blob Storage<br/>behind Front Door"]
+  q2 -->|"no, an SPA or prerendered site"| swa["Static Web Apps"]
+  q1 -->|"yes, Angular SSR"| q3{"What matters most?"}
+  q3 -->|"simplest platform with slots"| app["App Service"]
+  q3 -->|"revisions, traffic splits, scale-out"| aca["Container Apps"]
+```
+
 ### Azure Static Web Apps for the Admin SPA
 
 **Azure Static Web Apps** (SWA) hosts static files on a global network and adds the things an SPA always needs. All of it is configured in one file, `staticwebapp.config.json`, placed in the root of your build output (in an Angular project, put it in `public/` and the build copies it there).
@@ -421,6 +434,25 @@ Then purge the edge cache once (`az afd endpoint purge` with the affected paths)
 | **When NOT to use** | Never skip it | Never skip it | SSR pages where navigations must hit the server, unless configured carefully |
 | **Pros** | Invisible to users | Cheap; works on every host | Strongest guarantee; enables update prompts |
 | **Cons** | Storage grows; needs a retention rule | Users still see a prompt | Cache-invalidation mistakes are painful; must serve `ngsw.json` uncached |
+
+Here's Gopal's afternoon again, this time with layers 1 and 3 in place on Admin:
+
+```mermaid
+sequenceDiagram
+  participant G as Gopal's tab
+  participant SW as Service worker
+  participant H as Static Web Apps
+  Note over G,H: 07:00 release 41 is live, and the service worker has cached every chunk
+  Note over H: 16:40 release 42 deployed, release 41 hashed files merged back in
+  SW->>H: periodic check for updates
+  H-->>SW: ngsw.json lists release 42
+  SW->>SW: download and cache release 42
+  SW-->>G: VERSION_READY
+  G->>G: banner offers Reload or Later
+  G->>SW: click Refunds, import chunk-7QF3K2LM.js
+  SW-->>G: served from the release 41 cache
+  Note over G: Gopal reloads when it suits him and moves to release 42
+```
 
 **Compared with other ecosystems:** Next.js, Nuxt and SvelteKit ship host-specific adapters, and some hosts bundle "skew protection" that pins a client to its deployment's assets. Angular's SSR output is a plain Node server (Express by default), so it runs on any Node host, and you assemble the same protections yourself from the three layers above. React and Vue SPAs hit exactly the same chunk-load errors; the fixes are identical.
 
@@ -831,6 +863,21 @@ export const config = mergeApplicationConfig(appConfig, serverConfig);
 ```
 
 The server-rendering providers are **shape only**; match them to what `ng add @angular/ssr` generated for your version. The pattern is what matters: the server gets config from DI, the browser gets it from transfer state, and a pure SPA fetches it once.
+
+Here are those three paths through `load()`:
+
+```mermaid
+flowchart TB
+  s1["RuntimeConfig.load"] --> q1{"Running on the server?"}
+  q1 -->|"yes"| a1["Take the config from DI<br/>built from env vars"]
+  a1 --> a2["Put it in TransferState<br/>for the browser"]
+  q1 -->|"no"| q2{"Config already in<br/>TransferState?"}
+  q2 -->|"yes, after SSR"| b1["Use it, no request"]
+  q2 -->|"no, a pure SPA"| c1["fetch /config.json<br/>with no-cache"]
+  c1 --> q3{"Required fields valid?"}
+  q3 -->|"yes"| c2["Set the config signal"]
+  q3 -->|"no"| c3["Throw, so startup fails loudly"]
+```
 
 ### 5. Chunk-load error recovery
 
@@ -1450,6 +1497,25 @@ jobs:
 ```
 
 Between `canary` and `promote`, the approver watches Application Insights: failure rate, chunk-load errors, LCP and INP for the new `buildVersion` versus the old one. The label URL format and CLI flags can change; check the Container Apps docs and `az containerapp --help` for your CLI version.
+
+Here's the life of one storefront release through that workflow:
+
+```mermaid
+stateDiagram-v2
+  state "Image built, tagged by commit" as Built
+  state "New revision at 0 percent, label green" as Dark
+  state "10 percent of shoppers" as Canary
+  state "100 percent of shoppers" as Live
+  state "Old revision serves 100 percent" as Old
+  [*] --> Built: verify job passes
+  Built --> Dark: first approval
+  Dark --> Canary: green URL smoke test passes
+  Dark --> Old: smoke test fails, no shopper ever saw it
+  Canary --> Live: second approval after watching the dashboards
+  Canary --> Old: errors rise, move the weight back
+  Live --> Old: rollback while the old revision is still running
+  Live --> [*]
+```
 
 **The Azure DevOps alternative** (the same shape for Admin; task versions are shape only):
 

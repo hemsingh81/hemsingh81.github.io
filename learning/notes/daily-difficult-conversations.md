@@ -138,6 +138,19 @@ Sunita has to go back to leadership empty-handed and feels unsupported.
 
 **Follow-up email:** what happened, impact, fix, what's changed to stop it happening again. No excuses, no blame on individuals.
 
+The whole morning in order. Note where the call sits: before anyone at the client has noticed:
+
+```mermaid
+timeline
+  title From bug to disclosure, in time order
+  Last night : Release goes out with a bug
+  6 to 8 am : Morning report shows wrong regional totals
+  8 am : Team rolls back and the numbers are correct again
+  Before the client notices : You call Rajesh first : Issue, impact, apology and the fix
+  By noon : Short written summary sent
+  From now on : A new test that would have caught it : Releases move to Tuesday evenings
+```
+
 **Why it works:** the client hears it **from you, early**, with **ownership and a fix**. Clients often trust you more after a well-handled incident.
 
 ### Scenario 3: Pushing back on your own manager's estimate

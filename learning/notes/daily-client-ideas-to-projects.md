@@ -152,6 +152,22 @@ Compliance hears "risk" and stops it.
    > "The assistant only uses internal runbooks, never client data. Every answer shows its sources. Support staff decide whether to use the answer. It runs inside your own cloud."
 3. **Pitch to the business** with compliance already on board.
 
+The order is the whole trick: compliance hears it first, and the business hears it last:
+
+```mermaid
+sequenceDiagram
+  participant Y as You
+  participant C as Compliance team
+  participant B as Business
+  Y->>C: What would an AI tool need to show for you to be comfortable?
+  C-->>Y: No client data leaves the firm's cloud
+  C-->>Y: Every answer traceable, a human always in charge
+  Y->>Y: Design the proposal around those rules
+  Y->>C: Internal runbooks only, sources shown, staff decide, runs in your cloud
+  C-->>Y: On board
+  Y->>B: Pitch the assistant with compliance already on board
+```
+
 **Lesson:** **bring blockers in early and design around their concerns.** They become co-owners instead of gatekeepers.
 
 ### Scenario 3: The proof of concept that only half worked

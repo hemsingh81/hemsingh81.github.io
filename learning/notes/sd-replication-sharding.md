@@ -11,7 +11,7 @@ When one database can't keep up, you have two tools. **Replication** makes **cop
 
 ## The scaling crisis
 
-**Month 11. 180,000 users.** The web tier is stateless and scales beautifully ([Chapter 3](#sd-scaling)). There's just one problem: every instance talks to **one Azure SQL database**.
+**Month 12. 180,000 users.** The web tier is stateless and scales beautifully ([Chapter 3](#sd-scaling)). There's just one problem: every instance talks to **one Azure SQL database**.
 
 This week, **Tanvi Reddy** joins PulseStream as its database and data engineer. On her first evening she watches the database dashboard with Sid (Siddharth Nair).
 
@@ -39,11 +39,11 @@ Tanvi checks the replica lag graph: normally **under a second**, but during the 
 
 ### Fix 2: sharding, and a celebrity
 
-**Year 2. 3 million users.** Replicas solved reads. Now **writes** are the wall: likes, comments, follows and views. Every write must go to the one primary. Its log disk is saturated, and no replica can help, because replicas only copy writes, they don't share them.
+**Year 2, early. 1.2 million users.** Replicas solved reads. Now **writes** are the wall: likes, comments, follows and views. Every write must go to the one primary. Its log disk is saturated, and no replica can help, because replicas only copy writes, they don't share them.
 
 PulseStream **shards** its engagement data across 8 databases, with the shard chosen by a hash of the creator's ID. Writes spread out nicely across all eight.
 
-**Year 2, month 5. 5 million users.** **Anushka Rathore**, now with 12 million followers, goes live for a sneaker Drop.
+**Year 2, summer. 5 million users.** **Anushka Rathore**, now with 6 million followers, goes live for a sneaker Drop.
 
 **18:30.** Shard 6 (the one Anushka's ID hashes to) hits 100% CPU.
 **18:31.** The other seven shards sit at 20%.
@@ -501,6 +501,24 @@ Server=tcp:sql-pulse.database.windows.net;Database=pulse;Authentication=Active D
 
 With a failover group, use the listener names instead (`<group>.database.windows.net` for read-write, `<group>.secondary.database.windows.net` for read-only), so a regional failover doesn't need a config change.
 
+Here's what the read-write listener does for you when a region fails:
+
+```mermaid
+sequenceDiagram
+  participant APP as API instances
+  participant L as Read-write listener
+  participant P as Primary, region 1
+  participant G as Geo-secondary, region 2
+  APP->>L: Connect using the group name
+  L->>P: Route to the current primary
+  P-->>G: Asynchronous geo-replication
+  Note over P: Region 1 fails
+  Note over G: Failover promotes the geo-secondary
+  APP->>L: Reconnect with the same connection string
+  L->>G: Route to the new primary
+  Note over P,G: Writes that hadn't replicated yet can be lost in a forced failover
+```
+
 ### C#: read-your-writes routing
 
 The simplest fix that works: after a user writes, route **that user's** reads to the primary for a short window. Shape only.
@@ -578,6 +596,20 @@ Cosmos DB does the sharding for you, but **you choose the partition key**, and t
 At the time of writing, a physical partition supports up to **10,000 RU/s**, and a logical partition can hold up to **20 GB**. Check the current limits on Microsoft Learn before designing around them.
 
 That's exactly the celebrity problem: if the partition key is `creatorId`, **all** of Anushka's comments form one logical partition, capped at one physical partition's throughput and 20 GB.
+
+Here's the difference a second key level makes for her:
+
+```mermaid
+flowchart TB
+  subgraph ONE["Partition key: creatorId"]
+    A1["Logical partition: anushka<br/>every comment on every post"] --> PP1["One physical partition<br/>its RU/s ceiling and the 20 GB cap"]
+  end
+  subgraph HIER["Hierarchical key: creatorId, then postId"]
+    A2["anushka, post 1"] --> PPA["Physical partition A"]
+    A3["anushka, post 2"] --> PPB["Physical partition B"]
+    A4["anushka, post N"] --> PPC["Physical partition C"]
+  end
+```
 
 **Partition key choices for PulseStream's comments:**
 
@@ -805,7 +837,7 @@ With 32 sub-counters → ≈ 17 writes/s per key: easy
 Readers sum 32 values; cache the total for 2 seconds → reads hit Redis, not the shards
 ```
 
-**Step 5: replica lag sanity check.** If the primary writes 6,500 rows/s at peak, and a replica's apply rate drops to 6,000 rows/s during a heavy query, lag grows by **~500 rows every second**. After a 10-minute spike, the replica is about **5 minutes behind**. Lag isn't just "network delay"; it's a **throughput** race. That's why the feed reads moved to a **named replica sized for them**.
+**Step 5: replica lag sanity check.** If the primary writes 6,500 rows/s at peak, and a replica's apply rate drops to 6,000 rows/s during a heavy query, lag grows by **~500 rows every second**. After a 10-minute spike, the replica is about **300,000 rows (roughly 45 seconds of writes) behind**. Lag isn't just "network delay"; it's a **throughput** race. That's why the feed reads moved to a **named replica sized for them**.
 
 ## Production war stories
 

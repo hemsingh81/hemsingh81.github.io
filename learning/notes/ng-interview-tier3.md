@@ -666,6 +666,22 @@ flowchart LR
 | Feature workflow | Seller onboarding wizard | SignalStore provided on the route |
 | Event-heavy and audited | Admin refund approvals | Classic NgRx Store and Effects, or SignalStore with the Events plugin (check its status) |
 
+The same classification as a decision path, asked in order:
+
+```mermaid
+flowchart TB
+  s{"Who owns this state?"}
+  s -->|"the backend"| srv{"Live updates?"}
+  srv -->|"no"| res["httpResource<br/>with a parse schema"]
+  srv -->|"yes"| ent["SignalStore with entities<br/>fed by a WebSocket"]
+  s -->|"the user, and it must be shareable"| url["URL query parameters"]
+  s -->|"one component"| local["Component signals"]
+  s -->|"several features in the browser"| shared{"What shape is it?"}
+  shared -->|"small and shared"| svc["Root service<br/>private writable signals"]
+  shared -->|"a feature workflow"| route["SignalStore<br/>provided on the route"]
+  shared -->|"event-heavy and audited"| ngrx["Classic NgRx Store and Effects"]
+```
+
 ```ts
 // cart-store.ts — the default: a service with signals
 @Injectable({ providedIn: 'root' })
@@ -733,6 +749,24 @@ export function reportWebVitals(ai: ApplicationInsights, route: () => string, bu
 ```
 
 Send the **route template** (`/p/:slug`), never the raw URL: raw URLs explode cardinality and can carry personal data. The library's attribution build tells you which element was the LCP and which interaction was slow; add those as properties when you're hunting.
+
+The two loops, and how the field loop feeds work back into the lab loop:
+
+```mermaid
+flowchart TB
+  subgraph lab["Lab loop, before merge"]
+    pr["Pull request"] --> bud["CLI bundle budgets<br/>per-route JavaScript budgets"]
+    bud --> lh["Lighthouse CI<br/>on a preview environment"]
+    lh -->|"within budget"| merge["Merge and release"]
+  end
+  subgraph field["Field loop, after release"]
+    rum["web-vitals in real browsers"] --> ai["Application Insights<br/>route template, device, build id"]
+    ai --> p75["p75 per route against<br/>the good thresholds"]
+    p75 -->|"outside good for seven days"| team["The owning team fixes it<br/>in its next sprint"]
+  end
+  merge --> rum
+  team --> pr
+```
 
 ```text
 customMetrics
@@ -1125,6 +1159,20 @@ Feature requests are triaged against the map: if the route has moved, build it i
 The portal is behind a login, so SEO weighs less than form ergonomics. Hema's cost question has a concrete answer: React means rebuilding the component library (only the CSS-variable tokens carry over), a second toolchain for Manav's team, and less movement of people between teams. The benefit is a wider hiring pool. Recommendation: Angular, revisited if the programme becomes a separate organisation.
 
 **What would change my mind:** the portal has to embed inside partners' React apps (then ship embeddable widgets as Web Components, whatever the main framework is), or hiring data shows we can't staff Angular in a new region.
+
+The recommendation and the conditions that would flip it, as one decision:
+
+```mermaid
+flowchart TB
+  start["B2B portal for business buyers"] --> q1{"A separate organisation with React skills,<br/>React-only ecosystem needs, or hiring data<br/>that says we cannot staff Angular?"}
+  q1 -->|"any of these"| react["React"]
+  q1 -->|"none"| ng["Angular<br/>reuse design system, auth, telemetry, Nx"]
+  react --> q4{"Must it embed inside<br/>partner React apps?"}
+  ng --> q4
+  q4 -->|"yes"| wc["Ship embeddable widgets<br/>as Web Components"]
+  q4 -->|"no"| adr["ADR with weighted criteria<br/>and a revisit date"]
+  wc --> adr
+```
 
 **What great candidates add:**
 - An honest account of React's strengths, not tribalism.

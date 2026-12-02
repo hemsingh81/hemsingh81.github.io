@@ -11,7 +11,7 @@ Adding servers only helps if **any server can handle any request**. That's what 
 
 ## The scaling crisis
 
-**Month 7. 41,000 users.** PulseStream runs on **four app servers** behind the Application Gateway you set up in [Chapter 2](#sd-load-balancing). Autoscale is switched on, with a maximum of 12. Everyone feels quietly proud.
+**Month 11. 41,000 users.** PulseStream runs on **four app servers** behind the Application Gateway you set up in [Chapter 2](#sd-load-balancing). Autoscale is switched on, with a maximum of 12. Everyone feels quietly proud.
 
 Then **Anushka Rathore** joins. She's a sneaker creator with a big following on other apps, and tonight she posts her first PulseStream video: an unboxing of a limited-edition pair.
 
@@ -32,6 +32,24 @@ Then **Anushka Rathore** joins. She's a sneaker creator with a big following on 
 **Kunal**, a PulseStream user in Pune, adds the sneakers to his cart three times. Each time he refreshes, he's back on the login page.
 
 **19:22.** Sid finds the first culprit. "Sessions are stored **in server memory**. The load balancer sends Kunal's next request to a new instance, and that instance has never heard of him."
+
+What happened to Kunal, request by request:
+
+```mermaid
+sequenceDiagram
+  participant K as Kunal
+  participant LB as Load balancer
+  participant I2 as Instance 2
+  participant I7 as New instance 7
+  K->>LB: Log in and add sneakers to the cart
+  LB->>I2: Request
+  I2->>I2: Keep the session and cart in its own memory
+  I2-->>K: Logged in, cart saved
+  Note over LB,I7: Autoscale adds six new instances
+  K->>LB: Refresh
+  LB->>I7: Request, any instance will do
+  I7-->>K: Unknown session, back to the login page
+```
 
 **19:24.** Sid flips on **cookie-based affinity** (sticky sessions) on the gateway. Logouts stop. Everyone breathes out.
 
@@ -341,6 +359,21 @@ The last idea in this chapter: **never fix a running server by hand.** No SSH-an
 - To change anything, **build a new image and replace** the instances.
 - Configuration and secrets come from **outside** the image (App Configuration, Key Vault, environment variables).
 
+Here's the whole idea as a pipeline:
+
+```mermaid
+flowchart TB
+  CHG["A change: code, patch or package"] --> IMG["Build a new image, once"]
+  IMG --> ROLL["Replace the instances<br/>with identical copies"]
+  ROLL --> I1["Instance 1"]
+  ROLL --> I2["Instance 2"]
+  ROLL --> I3["Instance N"]
+  CFG["App Configuration and Key Vault<br/>config and secrets from outside the image"] -.->|"read at start"| I1
+  CFG -.-> I2
+  CFG -.-> I3
+  SSH["SSH in and patch instance 4"] -.->|"never"| DRIFT["Drift: servers that differ<br/>and autoscale copies the wrong one"]
+```
+
 If instance 4 is different from instance 3, autoscale will one day create a copy of the wrong one, and you'll spend a night finding out why "it works on some servers". Servers are **cattle** (numbered, identical, replaceable), not **pets** (named, unique, nursed back to health).
 
 ## Trade-offs and alternatives
@@ -366,6 +399,17 @@ If instance 4 is different from instance 3, autoscale will one day create a copy
 | **Signed token (JWT or encrypted cookie)** | Identity and a few claims | Large or fast-changing data; anything you must revoke instantly | No server storage at all; scales perfectly | Cookie size limits; hard to revoke before expiry | Key management and rotation; every request carries the data |
 
 **How to choose:** identity goes in a **signed token**, short-lived working state (carts, drafts) goes in **Redis**, and anything that represents money or a promise goes in the **database**.
+
+The same rule as a decision:
+
+```mermaid
+flowchart TB
+  Q{"What kind of state is it?"}
+  Q -->|"who the user is, a few claims"| TOK["Signed token<br/>cookie or JWT"]
+  Q -->|"short-lived working state<br/>carts, drafts"| RED["Redis<br/>shared session store"]
+  Q -->|"money or a promise"| DB["Database"]
+  Q -->|"a prototype on one instance"| MEM["In memory<br/>rewrite it the day you scale out"]
+```
 
 ### Sticky sessions
 
@@ -446,6 +490,19 @@ What changed after the crisis:
 | **Ops effort** | Lowest | Highest (you own the OS) | Low | High |
 | **PulseStream use** | Partner portal, admin site | Legacy media tools needing full VMs | Most APIs and workers | Only if the platform team needs full Kubernetes |
 
+PulseStream's picks from that last row, as a decision:
+
+```mermaid
+flowchart TB
+  Q1{"Needs a whole virtual machine?<br/>legacy media tools"}
+  Q1 -->|"yes"| VMSS["VM Scale Sets<br/>Flexible orchestration"]
+  Q1 -->|"no"| Q2{"Platform team needs<br/>full Kubernetes?"}
+  Q2 -->|"yes"| AKS["AKS"]
+  Q2 -->|"no"| Q3{"A simple web app<br/>like the partner portal or admin site?"}
+  Q3 -->|"yes"| APS["App Service"]
+  Q3 -->|"no, APIs and workers"| ACA["Container Apps<br/>scale on HTTP concurrency or queue length"]
+```
+
 For a deeper comparison of these platforms, see [Services, Chapter 8](#services-compute).
 
 ### App Service: affinity off, health check on, autoscale that scales out fast
@@ -512,7 +569,7 @@ resource autoscale 'Microsoft.Insights/autoscalesettings@2022-10-01' = {
       {
         // Scheduled profile: Anushka's live Drop. Capacity is ready before the crowd arrives.
         name: 'anushka-drop'
-        capacity: { minimum: '20', maximum: '40', default: '20' }
+        capacity: { minimum: '40', maximum: '60', default: '40' }
         fixedDate: {
           timeZone: 'India Standard Time'
           start: dropStart        // e.g. 30 minutes before the Drop
@@ -527,7 +584,7 @@ resource autoscale 'Microsoft.Insights/autoscalesettings@2022-10-01' = {
 
 > **Watch out!** When a scheduled or fixed-date profile is active, **only that profile's rules apply**. If you leave its `rules` empty, nothing scales reactively during the event. Copy the scale-out rule into every profile.
 
-**Per-app scaling:** if several small apps share one plan, App Service can scale each app to a different number of instances (`perSiteScaling` on the plan, `numberOfWorkers` on the site). Use it to stop a quiet admin app from running on all 30 instances during a Drop.
+**Per-app scaling:** if several small apps share one plan, App Service can scale each app to a different number of instances (`perSiteScaling` on the plan, `numberOfWorkers` on the site). Use it to stop a quiet admin app from running on all 40 instances during a Drop.
 
 ### Virtual Machine Scale Sets (Flexible orchestration)
 
@@ -862,6 +919,17 @@ The crowd arrives in           ~5 minutes
 ```
 
 **Conclusion:** reactive autoscale alone **can't** save a known event. A **scheduled profile** starts 40 instances 30 minutes early, and reactive rules stay underneath for surprises.
+
+The race, laid out in order:
+
+```mermaid
+timeline
+  title Drop night, scheduled profile versus reactive rules alone
+  30 minutes before : Scheduled profile starts 40 instances : They warm up and pass readiness
+  The Drop opens : The crowd arrives within about 5 minutes : Reactive alone starts from 4 instances
+  First 5 minutes : Reactive rules are still averaging CPU
+  The next half hour : Reactive alone adds 3 instances every 3 minutes : About 12 steps and 36 minutes to reach 41
+```
 
 **Step 4: in-flight requests (Little's Law).**
 

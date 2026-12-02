@@ -424,12 +424,12 @@ After a bio edit, Parth's Server Action calls `updateTag` with the same tag so t
 | Date | Event |
 |---|---|
 | 3 Dec 2025 | CVE-2025-55182: RCE via Server Function endpoints in `react-server-dom-webpack`, `-parcel` and `-turbopack` (19.0, 19.1.0–19.1.1, 19.2.0), reaching frameworks that bundle them, including Next.js 15 and 16 |
-| Days later | First fixes (19.0.1, 19.1.2, 19.2.1) proved incomplete |
+| Days later | Follow-up CVEs in the same code; the first patched versions (19.0.1, 19.1.2, 19.2.1) were still exposed |
 | 11 Dec 2025 | CVE-2025-55184 and CVE-2025-67779 (DoS), CVE-2025-55183 (source-code exposure) |
 | 26 Jan 2026 | CVE-2026-23864 (DoS) |
 | Baseline | 19.0.4, 19.1.5, 19.2.4 and later |
 
-The lesson: **your framework bundles React's server packages**, and the first fixes were incomplete, so you had to patch **again**, fast.
+The lesson: **your framework bundles React's server packages**, and follow-up advisories moved the safe baseline after the first patch, so you had to patch **again**, fast.
 
 **Layer 1: harden every Server Function.** Parth's checkout reservation:
 
@@ -894,6 +894,18 @@ Ask what problem you're solving. "Teams step on each other" has cheaper fixes th
 | A different framework or legacy stack | Hard | **Where MFEs shine** |
 
 The costs, concretely: two copies of React on a page cause "invalid hook call" errors and split contexts, and sharing React as a singleton means every remote must match the host's version, so the React 19 upgrade (Q57) needs cross-team coordination anyway. A remote can ship a breaking change at 3 p.m. and break the host in production without any build failing. Duplicate libraries cost Savita bandwidth. Two versions of `@pulse/ui` can share one page.
+
+The decision as a flowchart, with the cheaper fixes checked first:
+
+```mermaid
+flowchart TB
+  p["Teams step on each other"] --> q1{"Slow CI, unclear ownership<br/>or teams importing internals?"}
+  q1 -->|"yes"| mono["Monorepo modular monolith<br/>boundaries, affected CI, CODEOWNERS"]
+  q1 -->|"no, releases wait for others"| q2{"Can the teams share one train<br/>with a merge queue and flags?"}
+  q2 -->|"yes"| mono
+  q2 -->|"no, an acquisition, another framework,<br/>a legacy strangle or dozens of teams"| route["Route-level split first<br/>Front Door path routing"]
+  route --> mfe["Component-level Module Federation<br/>only for a real product need"]
+```
 
 What PulseStream built ([Chapter 17](#react-architecture)): one pnpm workspace with Turborepo; `apps/web` (Next.js) and `apps/board` (Vite); feature packages per team; shared `ui`, `data` and `schemas` packages; lint that lets features import shared packages but not each other; flags in **Azure App Configuration**. The one micro-frontend-like split was the legacy CRA admin during its migration (Q56), served under `/admin` through Front Door path routing: a **vertical split** by route, no shared runtime.
 

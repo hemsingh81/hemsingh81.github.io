@@ -69,6 +69,20 @@ What *is* true:
 
 > Start with **`text-embedding-3-small`** for a pilot (cheap and fast). Move to **`text-embedding-3-large`** if your retrieval eval shows it finds clearly more right answers. Reach for **Cohere** when you need strong multilingual or built-in query/document modes. Reach for **Azure AI Vision** when users search images. Consider an **open or fine-tuned** model only when you have a measured reason.
 
+The same rule as a decision tree:
+
+```mermaid
+flowchart TB
+  need{"What does the search need?"}
+  need -->|"users search images"| vis["Azure AI Vision<br/>multimodal embeddings"]
+  need -->|"multilingual, or query and document modes"| coh["Cohere Embed<br/>from the catalogue"]
+  need -->|"English business text"| small["Pilot on<br/>text-embedding-3-small"]
+  small --> ev{"Eval: does -large find<br/>clearly more right answers?"}
+  ev -->|"yes"| large["text-embedding-3-large"]
+  ev -->|"no"| stay["Stay on -small"]
+  large -.->|"only with a measured reason"| own["Open-weight or<br/>fine-tuned embedder"]
+```
+
 > **Watch out!** Model names, versions, regions and retirement dates change often. Always check the **Foundry model catalogue** and the **model retirement** page on Microsoft Learn before you commit, and **pin the version** of the deployment you use.
 
 ## 3. Dimensions: how many numbers do you keep?
@@ -328,6 +342,23 @@ Fake answer (generated, never shown to the user):
 → embed the fake answer, search with it, then answer from the REAL chunks found.
 ```
 
+The same trick in time order:
+
+```mermaid
+sequenceDiagram
+  participant App as Your code
+  participant Small as Small chat model
+  participant Emb as Embedding model
+  participant S as Vector index
+  App->>Small: write a short answer to "fan noise warranty?"
+  Small-->>App: a fake answer, never shown to anyone
+  App->>Emb: embed the fake answer
+  Emb-->>App: vector
+  App->>S: search with that vector
+  S-->>App: the REAL chunks
+  Note over App: answer only from the real chunks
+```
+
 > **Watch out!** HyDE adds a model call and some latency to every query, and the fake answer can drift if the question is ambiguous. Use it for short, vague queries, and measure. Never show the fake answer to anyone.
 
 ### Queries vs documents: asymmetric models
@@ -371,6 +402,16 @@ bytes = number_of_vectors × dimensions × bytes_per_number
 ### Oversampling and rescoring: getting the quality back
 
 > **Aha!** Compressed vectors are like a **blurry photo** of the map. Search the blurry photo to find, say, the top 50 candidates quickly, then look at those 50 with the **sharp** originals to pick the true top 5. That's **oversampling** (fetch more than you need) plus **rescoring** (re-rank with full precision).
+
+Here's that two-step search:
+
+```mermaid
+flowchart LR
+  q["Query vector"] --> blur["Search the compressed vectors<br/>fast, a little blurry"]
+  blur --> cand["Top 50 candidates<br/>oversampling"]
+  cand --> sharp["Re-score those 50 with the<br/>full-precision originals"]
+  sharp --> top["The true top 5"]
+```
 
 Azure AI Search supports **scalar and binary quantization** in its vector compression settings, with options for **oversampling and rescoring** using the original vectors, plus narrower field types for smaller storage. For models trained for shortening, it can also **truncate dimensions** as part of compression (check that your REST API version supports it). Setting it up is covered in [Semantic search and vector stores](#azure-semantic-search).
 
@@ -521,6 +562,18 @@ for c in range(k):
 
 > **Aha!** Clustering finds the groups; it doesn't name them. A lovely pattern: take ten tickets from each cluster and ask a chat model "give this group a short name". Now Nandini's dashboard says "Rattling fan after delivery: 1,240 tickets", not "Cluster 7".
 
+The whole find-then-name pattern, end to end:
+
+```mermaid
+flowchart LR
+  tk["Old tickets"] --> emb["Embed<br/>1,024 dimensions"]
+  emb --> km["KMeans<br/>try several values of k"]
+  km --> grp["Clusters<br/>numbered, not named"]
+  grp --> smp["10 sample tickets<br/>per cluster"]
+  smp --> nm["A chat model<br/>names each group"]
+  nm --> dash["Nandini's dashboard<br/>Rattling fan after delivery: 1,240 tickets"]
+```
+
 ### Finding duplicate tickets
 
 ```python
@@ -534,6 +587,19 @@ def likely_duplicates(new_vec, open_vecs, open_ids, top=3):
 ```
 
 > **Watch out!** "Very similar" isn't "the same". Two different customers with the same rattling fan write near-identical tickets, but they're **different orders**. Combine the embedding check with exact fields (customer id, order number) before merging anything, and let a person confirm.
+
+Here's the duplicate check with that warning built in:
+
+```mermaid
+flowchart TB
+  nt["New ticket"] --> emb["Embed it"]
+  emb --> near["Compare with open tickets<br/>top 3 by cosine"]
+  near --> thr{"Similarity at or above<br/>the threshold, 0.92 here?"}
+  thr -->|"no"| newt["Treat it as a new ticket"]
+  thr -->|"yes"| exact{"Same customer id<br/>and order number?"}
+  exact -->|"no"| diff["Different orders,<br/>not duplicates"]
+  exact -->|"yes"| person["A person confirms<br/>before anything is merged"]
+```
 
 ### kNN classification
 

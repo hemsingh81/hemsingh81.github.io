@@ -240,6 +240,25 @@ setCart(cart);         // Object.is(cart, cart) is true → "nothing changed"
 
 React skipped the render, so the badge stayed at 0. But the array really *had* changed, because Mihir mutated it in place. The next time anything else re-rendered the header (Kunal typing a coupon code), it read the mutated array and showed 3. Ghost items aren't ghosts; they're **mutations surfacing late**.
 
+The ghost items, in time order:
+
+```mermaid
+sequenceDiagram
+  participant K as Kunal
+  participant C as addToCart
+  participant R as React
+  participant B as Cart badge
+  K->>C: taps Add to cart
+  C->>C: cart.lines.push changes the array React holds
+  C->>R: setCart with the same cart object
+  R->>R: Object.is says unchanged, so skip the render
+  Note over B: still shows 0
+  K->>C: taps again, and each tap pushes again
+  K->>R: types a coupon code
+  R->>B: the header re-renders for another reason
+  B-->>K: reads the mutated array and shows 3
+```
+
 Mutation breaks more than one render:
 
 - `memo`, `useMemo` and `useCallback` compare references, so a mutated object looks unchanged ([Chapter 11](#react-performance)).
@@ -516,6 +535,22 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
     </CheckoutStateContext>
   );
 }
+```
+
+Why two contexts and not one:
+
+```mermaid
+flowchart TB
+  prov["CheckoutProvider<br/>useReducer owns state and dispatch"]
+  sc["CheckoutStateContext<br/>a new value on every transition"]
+  dc["CheckoutDispatchContext<br/>dispatch keeps one identity"]
+  readers["Components that read state<br/>re-render on every transition"]
+  writers["Components that only dispatch<br/>never re-rendered by state changes"]
+  prov --> sc
+  prov --> dc
+  sc --> readers
+  dc --> writers
+  dc -.->|"readers may dispatch too"| readers
 ```
 
 [Chapter 7](#react-context-state) covers when this is right and when Zustand or Redux Toolkit is better.
@@ -881,6 +916,30 @@ The reducer is pure and framework-free. A small helper answers "which idempotenc
 - a **new** key for a fresh attempt;
 - the **same** key when retrying after a network or server error, so if the first attempt actually went through, PayFlex returns that result instead of charging again;
 - **no** key (Pay not allowed) while submitting or after success.
+
+Here's a retry after a dropped connection, where reusing the key prevents a second charge:
+
+```mermaid
+sequenceDiagram
+  participant K as Kunal
+  participant P as CheckoutPanel
+  participant API as Orders API
+  participant PF as PayFlex
+  K->>P: taps Pay
+  P->>P: idle, so create key A and move to submitting
+  P->>API: POST /api/orders with Idempotency-Key A
+  API->>PF: charge with key A
+  PF-->>API: charged
+  API--xP: the connection drops before the answer arrives
+  P->>P: failed, network error, retryable
+  K->>P: taps Try again
+  P->>P: reuse key A, attempt 2
+  P->>API: POST /api/orders with key A again
+  API->>PF: charge with key A
+  PF-->>API: the earlier result, no second charge
+  API-->>P: orderId
+  P->>P: succeeded
+```
 
 **`src/features/checkout/checkout-machine.ts`**
 

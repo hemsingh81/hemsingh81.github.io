@@ -73,6 +73,17 @@ Friday, 10:00. Alok messages Madhav.
 
 > **Alok:** "I approved it. I didn't read it. I haven't really read most of them for two weeks. I can't be the human rubber stamp for thirty people and their agents. I'm taking the two weeks of leave I've been postponing since the summer."
 
+Here's how three weeks wore a careful reviewer down to a rubber stamp:
+
+```mermaid
+timeline
+  title Three weeks from careful reviewer to rubber stamp
+  Week 3 : 63 review requests waiting on Monday morning
+  Week 4 : Approving PRs close to midnight
+  Week 5 : Median time from PR open to approval falls from 22 minutes to under 2 : Thursday, a 1,140-line PR approved in 47 seconds
+  Week 5 Friday : Reconciliation flags 2,300 accounts with one-cent differences : Alok tells Madhav he stopped reading and takes leave
+```
+
 That same week, the quarterly developer survey comes back:
 
 - **34%** say agents make their work better. **41%** are neutral. **25%** say worse.
@@ -288,6 +299,17 @@ The method has four steps:
 | Legal and model-risk review | Estimate | $80,000 |
 | **Total** | | **$2,432,000** |
 
+Here's where the year-1 money goes. Model usage is about a sixth of it:
+
+```mermaid
+pie title ApexBank year-1 cost, illustrative
+  "Platform team" : 1200000
+  "Enablement" : 576000
+  "Model usage" : 396000
+  "Infrastructure" : 180000
+  "Legal and model-risk review" : 80000
+```
+
 **Year 1 benefits.** A fully loaded engineer costs about $180,000 a year, or $90 an hour over 2,000 hours. ApexBank counts 44 working weeks after leave, holidays and training.
 
 | Input | Conservative | Expected | Optimistic | Source |
@@ -305,6 +327,18 @@ The method has four steps:
 
 Of the expected $2.1M of realised value, about $750,000 is **cash**: contractors ApexBank had planned for its regulatory backlog and didn't hire. The rest is roadmap work delivered sooner. Never count both the hours and the contractors they replaced. That's double counting, and a CFO will spot it.
 
+Here's the expected column traced from hours to ROI:
+
+```mermaid
+flowchart TB
+  g["Gross time saved<br/>5.0 hours per engineer per week"] -->|"minus 1.2 extra review<br/>minus 0.8 rework"| n["Net time saved<br/>3.0 hours per engineer per week"]
+  n -->|"times 300 engineers, 44 weeks, 90 dollars an hour"| v["Freed hours worth<br/>$3,564,000"]
+  v -->|"times 60 percent realisation"| r["Realised value<br/>$2,138,400"]
+  r -->|"quality adjustment zero"| nb["Net benefit<br/>minus $293,600"]
+  c["Year-1 cost<br/>$2,432,000"] -->|"subtracted"| nb
+  nb --> roi["Expected year-1 ROI<br/>minus 12 percent"]
+```
+
 **Year 2 (650 engineers, expected case).** The platform team stays at six people. Champions drop to 5% of their time as the paved road matures. Model usage rises to $858,000, infrastructure to $250,000, enablement to $612,000, and legal to $30,000, for a total of **$2,950,000**. Realised value is 650 times 3 net hours times 44 weeks times $90 times 60%, or **$4,633,200**. That's an ROI of about **plus 57%**.
 
 > **Aha!** Look at what drives the result. Each **one hour per week** of net time across 300 engineers, at 60% realisation, is worth about **$712,800** a year. The **entire** year-1 token bill is $396,000. Alok's review tax was worth more than the model bill. That's why the review redesign is the most valuable ROI work in this chapter, and why arguing about model prices is mostly a distraction.
@@ -317,12 +351,12 @@ At six engineers plus Uday, the maths is simpler, and the real question isn't th
 
 | Item | Value |
 |---|---|
-| Claude spend (hard cap) | $1,800 a month, so $21,600 a year |
+| Claude spend (hard cap) | $1,500 a month, so $18,000 a year |
 | Setup and upkeep of context (Nupur's `CLAUDE.md` work, Tara's settings) | About 100 hours a year at $75, so $7,500 |
-| **Total cost** | **$29,100** |
+| **Total cost** | **$25,500** |
 | Net hours saved per engineer per week, after the fixes below | 4 |
 | Value (7 engineers times 4 hours times 46 weeks times $75) | $96,600 |
-| **ROI** | **About 3.3 times the cost** |
+| **ROI** | **About 3.8 times the cost** |
 
 That looks great. But look at the constraint: 61% of lead time was waiting for Pranav's review, and a third of the work came back. More generated code doesn't fix either. So you send Pranav three changes:
 
@@ -792,6 +826,21 @@ The "Reviewer guide" section is the cheapest review accelerator there is. The au
 
 ### 5. Review-load metrics
 
+Here's where each team's review data comes from before any query runs:
+
+```mermaid
+flowchart LR
+  subgraph apex["ApexBank"]
+    ado["Azure DevOps<br/>PR and vote events"] -->|"service hooks"| fn["Azure Functions<br/>a small ingestion function"]
+    fn -->|"Logs Ingestion API"| la["Log Analytics<br/>two custom tables"]
+    la --> kql["KQL queries<br/>load, first review, rubber stamps"]
+  end
+  subgraph swift["SwiftLaunch"]
+    gh["GitHub API<br/>PRs, reviews, changed files"] -->|"nightly job"| pg["PostgreSQL<br/>pr, pr_review, pr_file"]
+    pg --> sql["SQL queries<br/>load, waiting share, rework"]
+  end
+```
+
 **ApexBank (KQL).** Azure DevOps service hooks send PR and vote events to a small Azure Function, which writes them to two custom tables in Log Analytics through the Logs Ingestion API. Table and column names are ApexBank's own.
 
 ```kusto
@@ -964,6 +1013,26 @@ All figures are illustrative. Row R4 is the one to show leaders: it says how muc
 | 7 to 8 | Listen and fix | Pulse survey (five questions). Fix the top three friction items. Spec-first required for T2. | You | Top three fixes shipped and announced |
 | 9 to 10 | Next wave | Opt-in wave 3 teams onboard through the paved road, after their repos get tiers and rotas. Rotate the first champions. | Madhav and Sachin | Wave 3 teams have a first merged agent PR |
 | 11 to 12 | Readout | ROI model v1 with ranges. Board update. Decide wave 4 and the review-redesign backlog. | You, Bhavna and Girish | Board update delivered; wave 4 decision recorded |
+
+The same plan on a calendar, so the parallel workstreams show:
+
+```mermaid
+gantt
+  title ApexBank's 90-day change plan
+  dateFormat YYYY-MM-DD
+  axisFormat Week %W
+  section Trust and people
+  Baselines, survey and telemetry promise :b1, 2026-01-05, 14d
+  Name 20 champions, start office hours :b2, 2026-01-05, 14d
+  section Review system
+  Review redesign v1, tiers and rotas :r1, after b1, 14d
+  Pre-reviewer and PR rules shipped :r2, after b1, 14d
+  Size block at 800 lines, T0 auto-complete, demo day :r3, after r1, 14d
+  section Listen and scale
+  Pulse survey and top three fixes :l1, after r3, 14d
+  Wave 3 onboards, champions rotate :l2, after l1, 14d
+  ROI model v1 and board update :l3, after l2, 14d
+```
 
 And the 30-day version for SwiftLaunch:
 

@@ -106,6 +106,17 @@ Fixed names beat error messages because the UI can show the right message ("This
 
 > **Real-world scenario:** the Content Safety endpoint times out during a regional blip. Fail closed means those tickets get the reason code `GUARD_STEP_FAILED` and go to a human queue. Annoying? A little. Far better than sending unscanned input to a model that can take actions.
 
+The same rule as a decision:
+
+```mermaid
+flowchart TB
+  err["A guard or an extra step<br/>can't finish"] --> kind{"Is it about safety<br/>or correctness?"}
+  kind -->|"yes"| closed["Fail closed<br/>GUARD_STEP_FAILED,<br/>the ticket goes to a human queue"]
+  kind -->|"no, an optional extra"| open["Fail open, as a written-down exception<br/>switch the extra off, fill the rest"]
+  closed --> out["The outcome step still runs<br/>and logs one line"]
+  open --> out
+```
+
 ## 2. Guards before the model
 
 Here's the curiosity gap: **most AI incidents start with what goes into the model**, not with what comes out. Bouncers stand at the door, not in the middle of the dance floor.
@@ -211,6 +222,33 @@ Model deployments in **Microsoft Foundry** (formerly Azure AI Foundry) come with
 
 > **Aha!** Defence in depth. Platform filters, Prompt Shields, your own scanner, a strict schema and the evidence check (next section) each stop a different slice of attacks. No single layer is perfect. Five imperfect layers together are very good.
 
+Here are the guards in the order one ticket meets them:
+
+```mermaid
+sequenceDiagram
+  participant App as Support app
+  participant API as Copilot API
+  participant DB as Ticket database
+  participant Lang as Azure AI Language
+  participant CS as Azure AI Content Safety
+  participant M as Model
+  App->>API: ticketId and accountId, never the text
+  API->>DB: load the ticket, scoped to the account
+  DB-->>API: ticket text
+  API->>API: size check, 20,000 characters at most
+  API->>Lang: detect and redact the chosen PII categories
+  Lang-->>API: redacted text
+  API->>CS: Prompt Shields on the prompt and the documents
+  CS-->>API: attack detected or not
+  API->>CS: analyse the four harm categories
+  CS-->>API: a severity per category
+  alt attack detected, or a guard step could not finish
+    API-->>App: BLOCKED, with a reason code
+  else all clear
+    API->>M: redacted prompt and strict schema
+  end
+```
+
 ### Groundedness detection: a second opinion after the model
 
 Content Safety also offers **groundedness detection**: give it the model's answer and the source text, and it flags claims that the sources don't support. For a RAG answer about the AirPure warranty, that catches "the warranty is 5 years" when the manual says 2. It's a useful extra layer for free-text answers. At the time of writing, parts of it are in preview, so check its status and regions before you depend on it.
@@ -310,6 +348,29 @@ var credential = new DefaultAzureCredential();
 - Put Azure OpenAI, AI Search, Storage and Content Safety behind **private endpoints** inside a **virtual network**, and turn off public network access.
 - Let only your app's subnet (and API Management, section 9) reach them.
 - Use **Key Vault** for the few secrets you still have (third-party API keys, for example), read through the managed identity.
+
+Here's the private-by-default layout. Only your app and the gateway can reach the AI services:
+
+```mermaid
+flowchart TB
+  subgraph vnet["Virtual network"]
+    app["Container Apps<br/>your app, managed identity"]
+    apim["Azure API Management<br/>AI gateway"]
+  end
+  subgraph priv["Reached only through private endpoints"]
+    aoai["Azure OpenAI"]
+    srch["Azure AI Search"]
+    blob["Blob Storage"]
+    cs["Azure AI Content Safety"]
+  end
+  app --> apim
+  apim --> aoai
+  app --> srch
+  app --> blob
+  app --> cs
+  app --> kv["Key Vault<br/>the few secrets left"]
+  web(["Public internet"]) -.->|"blocked, public access off"| priv
+```
 
 ### Data
 

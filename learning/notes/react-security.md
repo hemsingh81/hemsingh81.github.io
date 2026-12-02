@@ -39,6 +39,26 @@ At 20:47, an account created that afternoon saved this bio:
 
 **21:19.** The attacker's server starts *using* the stolen tokens. Each token posts the same "restock link in my bio" comment under the newest Drop of whichever creator that victim follows. Every new comment sends more viewers to the profile. It's a worm.
 
+Here's the loop that made it one:
+
+```mermaid
+sequenceDiagram
+  participant X as New attacker account
+  participant API as PulseStream API
+  participant V as Viewer browser
+  participant S as Attacker server
+  X->>API: save a bio with an img onerror payload
+  X->>API: comment restock link in my bio
+  loop every new viewer
+    V->>API: open the profile
+    API-->>V: bio HTML, rendered with dangerouslySetInnerHTML
+    V->>V: the image fails to load, so onerror runs
+    V->>S: the access token from localStorage
+    S->>API: post the same comment with the stolen token
+    Note over V,API: the comment lands under a Drop the victim follows
+  end
+```
+
 **21:31.** Sid's comment API fires an alert: comments from long-established accounts are up 40×, and they all have identical text.
 
 **21:38.** Nikhil pages the web on-call. Tejas joins the bridge.
@@ -110,7 +130,25 @@ PulseStream Web has been on Next.js for months, with Server Actions for Follow a
 
 **11:10.** Production deploy. **11:30:** verified. The build ID on the live site matches the patched build, and the SBOM diff shows the patched Next.js release.
 
-Then comes the part that teaches the real lesson. On **11 December 2025**, follow-up advisories land: **CVE-2025-55184** and **CVE-2025-67779** (denial of service) and **CVE-2025-55183** (source-code exposure). The first fixes (19.0.1, 19.1.2, 19.2.1) turn out to be incomplete. Patch again. On **26 January 2026**, **CVE-2026-23864** (denial of service) arrives. Patch again. The patched baselines become **19.0.4, 19.1.5 and 19.2.4**, and later releases.
+Then comes the part that teaches the real lesson. On **11 December 2025**, follow-up advisories land: **CVE-2025-55184** and **CVE-2025-67779** (denial of service) and **CVE-2025-55183** (source-code exposure). The first patched versions (19.0.1, 19.1.2, 19.2.1) closed the remote-code-execution hole but were still exposed to these new issues in the same code. Patch again. On **26 January 2026**, **CVE-2026-23864** (denial of service) arrives. Patch again. The patched baselines become **19.0.4, 19.1.5 and 19.2.4**, and later releases.
+
+PulseStream's side of it, from the first read to the last patch:
+
+```mermaid
+timeline
+  title React2Shell at PulseStream
+  section 3 December 2025
+    08.55 : Nikhil reads the advisory
+    09.05 : War room opens
+    09.40 : Inventory done, PulseStream Web and the onboarding microsite affected
+    09.50 : Temporary WAF rule at Front Door
+    10.25 : Patched build on a preview environment, smoke suite green
+    11.10 : Production deploy
+    11.30 : Verified by build ID and SBOM diff
+  section Follow-ups
+    11 December 2025 : Three more CVEs, patch again
+    26 January 2026 : CVE-2026-23864, patch again
+```
 
 At the post-mortem, Ira writes three questions:
 1. Why could a creator's bio run code in a viewer's browser?
@@ -193,7 +231,7 @@ That's why React is safe by default. The holes are the places where you hand Rea
 2. **URLs** in `href`, `src`, `action` and `formAction`. A link to `javascript:fetch(...)` runs code when it's clicked. React has warned about `javascript:` URLs since 16.9, and newer versions block them in some attributes. But don't rely on that: it doesn't cover `data:` URLs, URLs you assign to `window.location`, or URLs you pass to third-party libraries. Check react.dev for the exact behaviour of your version.
 3. **Spreading untrusted objects as props**. `<div {...JSON.parse(widgetConfig)} />` looks harmless. But JSON can contain the key `dangerouslySetInnerHTML` with an `__html` value, or an `href`. Never spread data you don't control.
 4. **Escape hatches around React**: a ref plus `el.innerHTML = ...`, `eval`, `new Function`, `setTimeout` with a string, `document.write`, and Markdown libraries with raw HTML switched on.
-5. **Hand-rolled script tags in server-rendered HTML**. If you inline data with `<script dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />`, a value containing `</script>` closes your tag early and starts a new one. Frameworks escape their own payloads. Yours you must escape yourself: replace `<` with `<`.
+5. **Hand-rolled script tags in server-rendered HTML**. If you inline data with `<script dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />`, a value containing `</script>` closes your tag early and starts a new one. Frameworks escape their own payloads. Yours you must escape yourself: replace `<` with `\u003c`.
 
 > **Watch out!** A `<script>` inserted with `innerHTML` doesn't run. That's why Mihir's regex felt reasonable and why it was useless. Event-handler attributes (`onerror`, `onload`, `onfocus` with `autofocus`), SVG elements, `<iframe srcdoc>` and dozens of other tricks *do* run. Blocklists lose. Allow-lists, applied by a real HTML parser, win.
 
@@ -228,6 +266,19 @@ On the server there is no browser DOM, so you give DOMPurify one from **jsdom** 
 - **On render (client or Server Component)**: old rows written before the fix, rows written by another service, and future sanitiser improvements are covered too.
 
 It's like a restaurant that washes vegetables when they're delivered *and* again before they're cooked. The second wash costs little and catches what the first one missed.
+
+The two washes, with everything that reads the stored bio:
+
+```mermaid
+flowchart LR
+  ed["Creator saves a bio"] --> w["Sanitise on write<br/>server, DOMPurify allow-list"]
+  w --> db[("Stored bio HTML")]
+  old["Rows from before the fix<br/>or from another service"] --> db
+  db --> ios["iOS app"]
+  db --> mail["Emails and<br/>search snippets"]
+  db --> r["Sanitise on render<br/>Server Component or SafeRichText"]
+  r --> page["Profile page"]
+```
 
 > **Watch out!** Keep DOMPurify updated. Sanitisers fight an arms race against browser parsing quirks (search for "mutation XSS"). An old sanitiser version is a known hole.
 
@@ -406,7 +457,7 @@ Here's the real timeline, with nothing added:
 | Date | Event |
 |---|---|
 | 3 Dec 2025 | **CVE-2025-55182** published. CVSS 10.0. Unauthenticated remote code execution through Server Function endpoints. Affects `react-server-dom-webpack`, `-parcel` and `-turbopack` in 19.0, 19.1.0–19.1.1 and 19.2.0, and frameworks that bundle them, including Next.js 15 and 16. First fixes: 19.0.1, 19.1.2, 19.2.1. |
-| 11 Dec 2025 | Follow-ups: **CVE-2025-55184** and **CVE-2025-67779** (denial of service), **CVE-2025-55183** (source-code exposure). The first fixes were incomplete. |
+| 11 Dec 2025 | Follow-ups: **CVE-2025-55184** and **CVE-2025-67779** (denial of service), **CVE-2025-55183** (source-code exposure). The first patched versions were still exposed to these, so the safe baseline moved. |
 | 26 Jan 2026 | **CVE-2026-23864** (denial of service). |
 | Baselines | Patched: **19.0.4, 19.1.5, 19.2.4** and later releases. |
 
@@ -432,7 +483,21 @@ flowchart LR
 
 ### Supply chain: node_modules is part of your page
 
-A typical React app ships code from hundreds of packages written by thousands of people you've never met. Every one of them has a key to the flat-share. The hygiene that matters:
+A typical React app ships code from hundreds of packages written by thousands of people you've never met. Every one of them has a key to the flat-share. Here's Act 2's attack as a chain, with the defence that breaks each link:
+
+```mermaid
+flowchart TB
+  a["npm install regenerates<br/>the lockfile"] --> b["A transitive package moves to a<br/>poisoned patch inside its range"]
+  b --> c["Bundled into the vendor chunk<br/>runs from your own origin"]
+  c --> d["Reads tokens from localStorage"]
+  d --> e["Sends them to an unknown host"]
+  f1["npm ci and reviewed<br/>lockfile diffs"] -.->|"stops"| a
+  f2["A cooldown before<br/>adopting new releases"] -.->|"stops"| b
+  f3["BFF or HttpOnly cookie<br/>no token in JavaScript"] -.->|"stops"| d
+  f4["Enforcing CSP<br/>connect-src"] -.->|"stops"| e
+```
+
+The hygiene that matters:
 
 - **Commit the lockfile, and install with `npm ci`** in CI. `npm ci` installs exactly what the lockfile says and fails if `package.json` and the lockfile disagree. `npm install` may quietly move versions within their ranges, which is exactly what happened in Act 2.
 - **Review lockfile diffs** like code. Tools such as GitHub's dependency review action summarise them in the pull request: new packages, new versions and known vulnerabilities.
@@ -490,6 +555,24 @@ OWASP keeps excellent references: the XSS Prevention, CSRF Prevention, Content S
 | **When NOT to use** | Checkout, payouts, high-value accounts | Purely static sites with no server at all | When you need fine-grained token handling or many downstream APIs |
 | **Pros** | Simple deploy | Smallest blast radius, server-side refresh and revocation | Managed, configured in JSON |
 | **Cons** | XSS = token theft | A server to run and scale, CSRF to handle | Platform-specific, fewer knobs (check the docs for limits) |
+
+The same options on two axes, from the storage table earlier in the chapter. The placements are judgement calls:
+
+```mermaid
+quadrantChart
+  title Where the credential lives
+  x-axis Readable by page scripts --> Never in JavaScript
+  y-axis No server of your own --> A server to run
+  quadrant-1 Smallest blast radius
+  quadrant-2 Server cost, tokens still exposed
+  quadrant-3 Simple, XSS steals tokens
+  quadrant-4 Managed by the platform
+  localStorage token: [0.08, 0.12]
+  sessionStorage token: [0.18, 0.1]
+  In memory token: [0.35, 0.18]
+  SWA built-in auth: [0.82, 0.3]
+  BFF session cookie: [0.9, 0.85]
+```
 
 ### Common mistakes
 

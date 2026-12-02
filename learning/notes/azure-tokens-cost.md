@@ -118,6 +118,14 @@ Hidden reasoning: (checks warranty rules, dates, repeat-fault policy...)   (900 
 Billed output:    914 tokens
 ```
 
+Here's that bill as a pie. The slice you can actually read is a sliver:
+
+```mermaid
+pie title Billed output for one reasoning-model answer, in tokens
+  "Visible answer" : 14
+  "Hidden reasoning" : 900
+```
+
 > **Watch out!** A reasoning model on a simple job is like hiring a **chess grandmaster to play noughts and crosses**. It'll win, slowly, and charge you grandmaster rates. Use `reasoning_effort="low"` or a non-reasoning model for simple work, and save deep thinking for the tickets that need it.
 
 ### Image tokens: the tile calculator
@@ -129,6 +137,17 @@ For GPT-4o-class models, image cost depends on the `detail` setting (other model
 | `low` | A small **fixed** number of tokens (85 for GPT-4o-class models) | Any photo: ~85 tokens |
 | `high` | Scale the image to fit 2048 × 2048, then so its shortest side is 768 px; count the **512 × 512 tiles**; each tile costs 170 tokens, plus 85 base | A 1024 × 1024 photo → scaled to 768 × 768 → 4 tiles → 4 × 170 + 85 = **765 tokens** |
 | `auto` | The service decides | Unpredictable |
+
+The `high` calculation for that 1024 × 1024 photo, step by step, with `low` underneath for comparison:
+
+```mermaid
+flowchart LR
+  img["1024 × 1024 photo<br/>detail high"] --> fit["Fit inside 2048 × 2048<br/>already fits"]
+  fit --> short["Scale the shortest side to 768 px<br/>now 768 × 768"]
+  short --> tiles["Count 512 × 512 tiles<br/>2 across, 2 down: 4 tiles"]
+  tiles --> sum["4 × 170 + 85 base<br/>765 tokens"]
+  lowimg["Same photo<br/>detail low"] --> fixed["Fixed cost<br/>85 tokens"]
+```
 
 > **Try this yourself:** send the same damaged-unit photo with `low` and `high`, and compare `prompt_tokens`. Then ask yourself: does "is the casing cracked?" really need 765 tokens of detail?
 
@@ -340,6 +359,16 @@ But tokens per month aren't enough, because PTUs are sized for your **peak** thr
 
 Use the **capacity calculator** in the Foundry portal (and Microsoft's PTU sizing guidance) with your real token shapes, input and output per call, and calls per minute at peak. Then consider a **hybrid**: provisioned for the baseline, Standard for overflow.
 
+The hybrid as a picture, with each kind of traffic on the meter that suits it:
+
+```mermaid
+flowchart LR
+  live["Live requests"] --> fits{"Inside the<br/>provisioned capacity?"}
+  fits -->|"yes"| ptu["Provisioned deployment<br/>the steady baseline"]
+  fits -->|"no, a peak"| spill["Standard deployment<br/>spillover"]
+  later["Work that can wait"] --> bat["Global Batch<br/>the backlog"]
+```
+
 > **Real-world scenario:** AirPure's ticket volume is flat from 08:00 to 20:00 and almost zero at night. A provisioned deployment sized for the day would sit idle half the time. Their answer: Global Standard for live tickets, Global Batch for the overnight backlog, and a review of provisioned every quarter as volume grows.
 
 > **Watch out!** Provisioned capacity bills **by the hour, from the moment it's deployed**. A forgotten test PTU deployment is the AI equivalent of leaving the oven on for a month.
@@ -372,6 +401,28 @@ Use the **capacity calculator** in the Foundry portal (and Microsoft's PTU sizin
 | **Kill switch and budgets** | Turn a feature off or down when spend spikes | Protects against disasters | Decide in advance who can flip it |
 
 **How to choose:** sort by **impact × ease**. For most teams the order is: output caps and brief outputs → caching-friendly prompt layout → routing to smaller models → RAG top-k → batch for backlogs → semantic caching → provisioned throughput.
+
+Here's that order on an impact-and-ease grid. The placements are judgement calls that follow the order above, not measurements; yours will depend on your traffic:
+
+```mermaid
+quadrantChart
+  title Cost levers, impact against ease
+  x-axis Harder to do --> Easier to do
+  y-axis Smaller saving --> Bigger saving
+  quadrant-1 Do these first
+  quadrant-2 Plan for these
+  quadrant-3 Last resort
+  quadrant-4 Small, easy wins
+  Output caps and brief outputs: [0.85, 0.78]
+  Caching layout: [0.75, 0.74]
+  Routing to smaller models: [0.56, 0.86]
+  Fewer RAG chunks: [0.62, 0.64]
+  Batch for backlogs: [0.55, 0.6]
+  Semantic caching: [0.38, 0.68]
+  Provisioned throughput: [0.18, 0.58]
+  One answer per call: [0.9, 0.3]
+  Fewer tools per call: [0.66, 0.4]
+```
 
 > **Aha!** The cheapest token is the one you never send. The second cheapest is the one the cache already paid for. The most expensive is the one a big model writes, and nobody reads.
 

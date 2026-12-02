@@ -205,6 +205,23 @@ The result:
 
 Looking up a term is a dictionary lookup, so a search touches a few postings lists instead of 900 million rows. Positions make **phrase search** possible ("monsoon runner" means the two terms appear next to each other).
 
+Indexing and querying, sharing one analyzer:
+
+```mermaid
+flowchart TB
+  subgraph IDXP["Indexing, once per document"]
+    DOC["Post title"] --> AN1["Analyzer<br/>tokenise, normalise, stop words, stem"]
+    AN1 --> POST["Postings<br/>term to documents and positions"]
+  end
+  subgraph QRY["Querying"]
+    QTXT["sneakers for running"] --> AN2["The same analyzer<br/>sneaker, run"]
+    AN2 --> LOOK["Look up each term's postings"]
+    LOOK --> COMB["Combine<br/>all terms: posts 1 and 3, any term: 1, 2 and 3"]
+    COMB --> SCORE["Score with BM25<br/>return the top 20"]
+  end
+  POST -.-> LOOK
+```
+
 #### Relevance: TF-IDF and BM25 in plain words
 
 Which of posts 1 and 3 should come first? Scoring answers with three intuitions:
@@ -290,6 +307,24 @@ PulseStream's apps emit **clickstream events**: view started, video watched 50%,
 - **Kappa architecture:** run **only streaming**, and keep the raw event log long enough to **replay** it. To fix a bug or change logic, start a new stream job from the beginning of the log and swap over when it catches up. One codebase, but you need a replayable log (Event Hubs or Kafka retention, plus captured files in the lake).
 
 Most modern platforms land in between: one streaming path for real-time views, plus the same events captured to the lake for batch and machine learning.
+
+The two shapes side by side:
+
+```mermaid
+flowchart TB
+  subgraph LAMBDA["Lambda: the same logic twice"]
+    E1["Events"] --> BL["Batch layer<br/>recomputes from all the data"]
+    E1 --> SP["Speed layer<br/>approximate, real time"]
+    BL --> SV["Serving layer merges both"]
+    SP --> SV
+  end
+  subgraph KAPPA["Kappa: one streaming path"]
+    E2["Replayable event log<br/>Event Hubs or Kafka retention, lake files"] --> SJ["Stream job"]
+    SJ --> VW["Views"]
+    E2 -.->|"to change logic, replay from the start"| SJ2["New stream job<br/>swap over when it catches up"]
+    SJ2 -.-> VW
+  end
+```
 
 #### Windows: grouping an infinite stream
 
@@ -449,6 +484,21 @@ public sealed class UploadSasIssuer(BlobServiceClient blobService)   // built wi
 
 ### A resumable block upload in C#
 
+Here's Anushka's upload that drops at 97%, as the client sees it:
+
+```mermaid
+sequenceDiagram
+  participant App as Creator app
+  participant Blob as Blob Storage
+  App->>Blob: Put Block 000001 to 000290, each with a checksum
+  Note over App: Wi-Fi to mobile data, the connection drops at 97%
+  App->>Blob: Get Block List, uncommitted blocks
+  Blob-->>App: 000001 to 000290 are already stored
+  App->>Blob: Put Block 000291 to 000300 only
+  App->>Blob: Put Block List, in order
+  Note over Blob: The blob appears all at once, complete
+```
+
 The same algorithm a mobile SDK would follow, shown with the .NET Storage SDK.
 
 ```csharp
@@ -558,6 +608,23 @@ az eventgrid event-subscription create \
 ```
 
 The second rule needs **last access time tracking** turned on for the storage account.
+
+What the two rules do to a blob over time:
+
+```mermaid
+stateDiagram-v2
+  state "Raw upload, Hot" as RawHot
+  state "Raw upload, Cool" as RawCool
+  state "Raw upload, Archive" as RawArchive
+  state "Rendition, Hot" as RendHot
+  state "Rendition, Cool" as RendCool
+  [*] --> RawHot: a creator upload is committed
+  RawHot --> RawCool: 7 days after the last modification
+  RawCool --> RawArchive: 90 days after the last modification
+  [*] --> RendHot: a worker writes the rendition
+  RendHot --> RendCool: 60 days without access
+  RendCool --> RendHot: read again, auto-tiered back to Hot
+```
 
 ### An Azure AI Search index for posts
 

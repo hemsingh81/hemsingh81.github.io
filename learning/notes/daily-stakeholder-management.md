@@ -150,6 +150,27 @@ A RACI prevents the classic problems: two people both thinking they decide, or n
 
 **In the meeting:** both have already seen it and shaped it. Approval takes ten minutes.
 
+The pre-wiring week in time order:
+
+```mermaid
+sequenceDiagram
+  participant Y as You
+  participant C as CFO
+  participant O as IT operations head
+  participant S as Steering committee
+  Note over Y,O: The week before
+  Y->>C: 15 minutes on cost comparison and payback period
+  Y->>C: What would you need to see to be comfortable?
+  C-->>Y: What it would take to be comfortable
+  Y->>O: 30 minutes on operational impact, support model, training
+  Y->>O: What worries you most?
+  O-->>Y: Input that leads to a three-month parallel run
+  Y->>Y: Update the proposal and credit their input
+  Note over Y,S: The meeting
+  Y->>S: Proposal both have already seen and shaped
+  S-->>Y: Approved in ten minutes
+```
+
 ## Self-check
 
 - Can I name the five people with the **most power** over my current project?

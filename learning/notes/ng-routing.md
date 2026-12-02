@@ -324,6 +324,27 @@ return new RedirectCommand(router.parseUrl('/admin/no-access'), { skipLocationCh
 
 There's one more subtle thing about Back. When the user presses Back, the browser changes the URL *first*, and only then does Angular run guards. If `canDeactivate` says no, the router has to repair the browser history. By default (`'replace'`) it puts the old URL back with `replaceState`, which can leave history slightly out of step, so the *next* Back press goes somewhere surprising. Setting `withRouterConfig({ canceledNavigationResolution: 'computed' })` makes the router track the history position and restore it properly.
 
+Here's Thursday's Back press again, with the guard in place:
+
+```mermaid
+sequenceDiagram
+  participant Rad as Radhika
+  participant B as Browser
+  participant R as Router
+  participant G as unsavedChangesGuard
+  participant E as ProductEditor
+  Rad->>B: brushes the mouse Back button
+  B->>R: the URL has already changed to the product list
+  R->>G: canDeactivate on the editor being left
+  G->>E: hasUnsavedChanges
+  E-->>G: true, the dirty signal is set
+  G->>Rad: Leave without saving?
+  Rad-->>G: Cancel
+  G-->>R: false
+  R->>B: puts the history position back, computed mode
+  Note over Rad,E: the editor and its 40 minutes of edits stay on screen
+```
+
 > **Watch out!** `inject()` only works in an **injection context**, which for a guard means *synchronously, before the first `await`*. This crashes with `NG0203`:
 >
 > ```ts
@@ -771,6 +792,37 @@ export const ADMIN_ROUTES: Routes = [
     ],
   },
 ];
+```
+
+Together, the two route files form this tree, with each guard on the branch it protects:
+
+```mermaid
+flowchart LR
+  root["Root routes"]
+  sf["Storefront shell<br/>empty path"]
+  pub["Home, category<br/>and cart pages"]
+  prod["p/:productId<br/>productResolver first"]
+  auth["checkout and account<br/>canActivate authGuard"]
+  adm["admin<br/>canMatch requireRole staff<br/>preloaded for staff only"]
+  shell["AdminShell<br/>providers AdminApi<br/>canActivateChild staffSessionGuard"]
+  ad1["dashboard and orders"]
+  ed["products/:productId/edit<br/>canDeactivate unsavedChangesGuard"]
+  rf["refunds<br/>canMatch requireRole refunds"]
+  anf["Admin wildcard<br/>Admin not-found page"]
+  misc["login and error"]
+  nf["Root wildcard<br/>Page not found"]
+  root --> sf
+  root --> adm
+  root --> misc
+  root --> nf
+  sf --> pub
+  sf --> prod
+  sf --> auth
+  adm -->|"lazy admin chunk"| shell
+  shell --> ad1
+  shell --> ed
+  shell --> rf
+  shell --> anf
 ```
 
 **src/app/core/auth/auth-store.ts**
@@ -1522,6 +1574,29 @@ export function handleNavigationError(error: NavigationError): RedirectCommand |
   console.error('Navigation failed', error.url, error.error);
   return new RedirectCommand(router.parseUrl('/error'), { skipLocationChange: true });
 }
+```
+
+Here's the 3 a.m. case from the post-mortem, run through that handler:
+
+```mermaid
+sequenceDiagram
+  participant T as Old tab
+  participant R as Router
+  participant CDN as CDN
+  participant H as handleNavigationError
+  participant S as sessionStorage
+  T->>R: opens a product editor link
+  R->>CDN: fetch chunk-H2W8MD5C.js
+  CDN-->>R: not found, last night's deploy deleted it
+  R->>H: NavigationError with a chunk-load message
+  H->>S: already reloaded for this URL?
+  alt not yet
+    H->>S: remember this URL
+    H->>T: location.assign, one full reload
+    Note over T: the fresh page loads the new main.js and its chunks
+  else already tried once
+    H-->>R: RedirectCommand to /error, keeping the URL
+  end
 ```
 
 **src/app/core/navigation/navigation-progress.ts**

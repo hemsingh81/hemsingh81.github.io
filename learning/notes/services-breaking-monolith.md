@@ -11,7 +11,7 @@ You don't "rewrite into microservices". You **find the seams** in your business 
 
 ## The crisis
 
-It's **year 2**. SwiftBite has **500,000 users**, three cities, and **40 engineers** split into six teams. Maya's monolith, `SwiftBite.Web`, the one that saved the company in [Chapter 1](#services-monolith), has become the thing everybody complains about at lunch.
+It's the end of **year 1**. SwiftBite has **500,000 users**, three cities, and **40 engineers** split into six teams. Maya's monolith, `SwiftBite.Web`, the one that saved the company in [Chapter 1](#services-monolith), has become the thing everybody complains about at lunch.
 
 **Monday, 09:12.** Dev Sharma, now the Ordering team lead, opens his pull request. GitHub says: **"This branch has 47 conflicts."** Three teams touched `OrderService.cs` over the weekend. Promotions added discount logic. Delivery added an ETA field. Payments added a refund flag.
 
@@ -129,6 +129,31 @@ Contexts have relationships. DDD names the common ones, and naming them helps te
 | **Published language** | A well-documented shared format anyone can consume | The `OrderPlaced` event schema, published in the event catalogue |
 | **Open host service** | A public, general-purpose API for many consumers | The Partner API used by restaurants' POS systems |
 | **Separate ways** | No integration at all; duplicate rather than couple | The marketing website has its own tiny restaurant list |
+
+Here are the same relationships drawn as SwiftBite's context map:
+
+```mermaid
+flowchart TB
+  ord["Ordering"]
+  del["Delivery"]
+  evt["OrderPlaced event schema<br/>in the event catalogue"]
+  pf["PayFlow API<br/>SwiftBite conforms to it"]
+  subgraph PAYCTX["Payments context"]
+    acl["PayFlowAdapter<br/>anti-corruption layer"]
+    pay["Payments"]
+  end
+  papi["Partner API<br/>open host service"]
+  pos["Restaurants' POS systems"]
+  cat["Catalog"]
+  mkt["Marketing website<br/>its own tiny restaurant list"]
+  ord -->|"customer-supplier<br/>ready for pickup event"| del
+  ord ---|"shared kernel<br/>Money type"| pay
+  pf -->|"40-field response"| acl
+  acl -->|"clean PaymentResult"| pay
+  ord -->|"published language"| evt
+  papi -->|"used by"| pos
+  cat -.->|"separate ways<br/>duplicated, not integrated"| mkt
+```
 
 > **Watch out!** **Shared kernel** sounds friendly but becomes a coupling magnet. Keep it tiny (value types like `Money`, `Address`), version it, and never put business logic in it.
 
@@ -548,6 +573,24 @@ The messy names and nullable fields from the old world stop at the border. Insid
 | **Cut-over** | 100% new | Idle but deployable | Serves all | Two weeks stable |
 | **Delete** | 100% new | Removed | Owns it | Code, tables and config gone |
 
+The same stages as a lifecycle, including the way back that every stage before Delete keeps open:
+
+```mermaid
+stateDiagram-v2
+  state "Cut-over" as CutOver
+  state "Rolled back · all traffic on the monolith" as RolledBack
+  [*] --> Shadow
+  Shadow --> Canary: differences understood and fixed
+  Canary --> Ramp: errors and latency equal or better for 3 days
+  Ramp --> CutOver: same checks pass at each step
+  CutOver --> Delete: two weeks stable
+  Delete --> [*]
+  Canary --> RolledBack: regression
+  Ramp --> RolledBack: regression
+  CutOver --> RolledBack: regression
+  RolledBack --> Shadow: fix, then compare again
+```
+
 > **Production war story:** SwiftBite's first tracking cut-over went to 100% on day one because "it worked in staging". At 19:30 that Friday, rider pings hit 3,000 per second, the new service's database connection pool ran dry, and riders vanished from customers' maps for 12 minutes. The rollback was easy (Front Door route back to the monolith), but the lesson stuck: **ramp gradually, and ramp during busy hours, not quiet ones**, because quiet hours prove nothing.
 
 ### Step 5: count the hidden costs before going further
@@ -589,13 +632,41 @@ Situations where microservices are usually a mistake:
 
 ### The distributed monolith: the worst of both worlds
 
-Here's the trap SwiftBite almost fell into in year 3. The team extracted six services, but:
+Here's the trap SwiftBite almost fell into in year 2. The team extracted six services, but:
 - They all **shared one database** and read each other's tables.
 - Ordering called Catalog, which called Promotions, which called Accounts, **synchronously**, on every request.
 - Releasing a change to Ordering required releasing Catalog and Promotions **at the same time** because a shared DTO library changed.
 - One slow service made everything slow.
 
 That's a **distributed monolith**: you pay all the costs of distribution and get none of the independence.
+
+Side by side, the trap and the shape the fixes below point to:
+
+```mermaid
+flowchart TB
+  subgraph DM["Distributed monolith · the year 2 trap"]
+    direction TB
+    o1["Ordering"] -->|"sync call"| c1["Catalog"]
+    c1 -->|"sync call"| p1["Promotions"]
+    p1 -->|"sync call"| a1["Accounts"]
+    db1[("One shared database")]
+    lib["Shared DTO library"]
+    o1 --> db1
+    c1 --> db1
+    p1 --> db1
+    a1 --> db1
+    lib -.->|"forces lockstep releases"| o1
+    lib -.-> c1
+    lib -.-> p1
+  end
+  subgraph IS["Independent services · after the fixes"]
+    direction TB
+    c2["Catalog"] -->|"publishes menu changes"| bus["Service Bus"]
+    bus -->|"Ordering keeps a menu snapshot"| o2["Ordering"]
+    c2 --> cdb[("Catalog's own store")]
+    o2 --> odb[("Ordering's own store")]
+  end
+```
 
 | Symptom | What it tells you | Fix |
 |---|---|---|

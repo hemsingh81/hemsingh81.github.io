@@ -157,6 +157,21 @@ Think of a national helpline number. You dial the same number from anywhere, and
 
 DNS root servers, big public resolvers, Azure DNS name servers and Azure Front Door all use anycast. That's why a London user's TCP and TLS handshakes with Front Door happen in London, not Pune.
 
+The difference in one picture:
+
+```mermaid
+flowchart TB
+  subgraph UNI["Unicast: one IP, one place"]
+    U1["User in London"] -->|"every packet crosses to Pune"| O1["Server in Pune"]
+  end
+  subgraph ANY["Anycast: one IP, many doors"]
+    U2["User in London"] -->|"routing picks the nearest"| E1["Edge in London"]
+    U3["User in São Paulo"] -->|"routing picks the nearest"| E2["Edge in São Paulo"]
+    E1 -->|"warm backbone connection"| O2["Origin in Pune"]
+    E2 -->|"warm backbone connection"| O2
+  end
+```
+
 ### TCP: the reliable, slightly fussy courier
 
 **TCP** turns the unreliable internet (packets get lost, duplicated, reordered) into a reliable, ordered byte stream. The cost is a little ceremony.
@@ -186,6 +201,23 @@ One full round trip before any data. On a 330 ms path, that's a third of a secon
 **Session resumption.** If the client talked to this server recently, it can resume with a ticket and skip the certificate exchange, which is cheaper and faster.
 
 **0-RTT (early data).** On resumption, TLS 1.3 even lets the client send its first request **inside the very first flight**. Zero extra round trips. The catch: an attacker who captured that first flight can **replay** it. So 0-RTT is only safe for requests that are harmless to repeat (a GET of the home page), never for "place an order".
+
+A first visit and a resumed visit, compared:
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant S as Server
+  Note over C,S: First visit, TLS 1.3, one round trip
+  C->>S: ClientHello with a key share
+  S-->>C: ServerHello, certificate, Finished
+  C->>S: First encrypted HTTP request
+  S-->>C: Response
+  Note over C,S: Resumed visit with 0-RTT early data
+  C->>S: ClientHello, resumption ticket and GET home page as early data
+  S-->>C: ServerHello, Finished and the response
+  Note over C,S: Early data can be replayed, so only harmless requests go in it
+```
 
 > **Watch out!** If your edge enables 0-RTT, make sure non-idempotent requests (POST, PUT, DELETE) aren't accepted as early data. Good CDNs and front doors handle this for you, but know it exists. It ties directly to idempotency in [Services Ch 5](#services-resilience).
 
@@ -287,6 +319,23 @@ Imagine a bakery in Pune shipping fresh bread worldwide. Every order flies from 
 4. If not: **cache miss**. The edge fetches from the origin (possibly through a regional mid-tier cache), returns it to the user, and stores it for as long as the caching rules allow.
 5. When the copy expires, the next request **revalidates** with the origin (`If-None-Match` with an ETag). If unchanged, the origin replies `304 Not Modified` (tiny), and the copy is fresh again.
 
+The same steps as a flowchart:
+
+```mermaid
+flowchart TB
+  R["Request reaches the nearest edge"] --> K["Build the cache key<br/>host, path, chosen query parameters"]
+  K --> F{"Copy under that key?"}
+  F -->|"fresh"| HIT["Cache hit<br/>served from the edge in milliseconds"]
+  F -->|"expired"| RV["Revalidate with the origin<br/>If-None-Match with the ETag"]
+  RV -->|"304 Not Modified"| HIT
+  RV -->|"200 with a new body"| STORE["Store the new copy<br/>for as long as the rules allow"]
+  F -->|"none"| MID["Regional mid-tier cache"]
+  MID -->|"also a miss"| O["Origin"]
+  MID -->|"has it"| STORE
+  O --> STORE
+  STORE --> SERVE["Serve the user"]
+```
+
 **Cache-Control headers** are how your origin tells every cache what to do:
 
 | Header | Meaning | PulseStream use |
@@ -311,7 +360,7 @@ Imagine a bakery in Pune shipping fresh bread worldwide. Every order flies from 
 - **Split TCP/TLS**: the user's handshakes happen with the nearby edge (fast). The edge keeps **warm, pooled** connections to your origin over the provider's private backbone, so the expensive long-haul handshakes are paid once and reused for thousands of users.
 - **Route optimisation**: the provider's backbone often has better paths than the public internet.
 
-That alone took PulseStream's São Paulo "first byte" from about 1.3 seconds to under 0.5 seconds before any caching.
+That alone took PulseStream's São Paulo "first byte" from about 1.2 seconds (the waterfall above, DNS included; about 1.0 s once DNS is cached) to under 0.5 seconds before any caching.
 
 **Edge compute.** Some logic can run **at** the edge: redirects, header rewrites, A/B routing, blocking bad bots, even small functions. Keep it to **request shaping**; business logic at the edge is hard to test and debug.
 
@@ -495,6 +544,31 @@ az afd endpoint purge -g rg-edge --profile-name fd-pulsestream \
 | Sees the request | No | Yes: path, headers, cookies |
 | Good for | Non-HTTP endpoints, simple global DNS routing, a "front door for front doors" | Everything web and API |
 
+Here's what a client sees when origin A fails, with each one:
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant TM as Traffic Manager DNS
+  participant FD as Front Door edge
+  participant A as Origin A
+  participant B as Origin B
+  Note over C,B: DNS failover with Traffic Manager
+  C->>TM: Where is api.pulsestream.com?
+  TM-->>C: Origin A, cache it for the TTL
+  C-xA: Origin A is down, requests fail
+  Note over C: Keeps using the cached answer until the TTL ends
+  C->>TM: Ask again after the TTL
+  TM-->>C: Origin B
+  C->>B: Request
+  Note over C,B: Proxy failover with Front Door
+  FD-xA: Health probes fail
+  C->>FD: Request to the same anycast IP as always
+  FD->>B: Forward to the healthy origin
+  B-->>FD: Response
+  FD-->>C: Response, with no DNS change
+```
+
 **How to choose:** HTTP traffic goes through **Front Door**. Non-HTTP global routing (game servers, MQTT, SMTP) uses **Traffic Manager** or the **cross-region load balancer** ([Chapter 2](#sd-load-balancing)).
 
 ### Real-time on Azure: Web PubSub vs SignalR Service
@@ -569,6 +643,25 @@ es.addEventListener("new-follower", e => bumpBadge(JSON.parse(e.data)));
 2. When a viewer posts a comment, the hub **validates and rate-limits** it ([Chapter 8](#sd-resilience)), saves it, then **broadcasts** to the group.
 3. Azure SignalR Service holds every client connection; your app instances only hold a few connections to the service. Any instance can handle any message, so instances stay stateless.
 4. Viewers who reconnect fetch the last few comments over HTTP, then rejoin the group.
+
+Here's one comment's journey through those steps:
+
+```mermaid
+sequenceDiagram
+  participant K as Kunal
+  participant SIG as Azure SignalR Service
+  participant APP as Any app instance
+  participant DB as Comment store
+  participant V as Other viewers in the group
+  K->>SIG: JoinStream, join the stream's group
+  K->>SIG: PostComment
+  SIG->>APP: Hub call
+  APP->>APP: Validate and rate-limit
+  APP->>DB: Save the comment
+  APP->>SIG: Send to the stream's group
+  SIG-->>V: comment
+  SIG-->>K: comment
+```
 
 ```csharp
 // Shape only — check names against the package version you install.

@@ -102,7 +102,7 @@ Two companion headers:
 - **`tracestate`**: vendor-specific extra info (for example, a sampling decision from a particular tool). You pass it along unchanged.
 - **`baggage`**: key-value pairs *you* choose to carry across hops, e.g. `baggage: tenant=lakeview,channel=android`. Useful, but every hop pays to carry it, and every hop can read it.
 
-> **Watch out!** Never put personal data or secrets in `baggage`. It travels to every downstream service and often into third-party calls. "channel=android" is fine. "email=aisha@…" is a privacy incident.
+> **Watch out!** Never put personal data or secrets in `baggage`. It travels to every downstream service and often into third-party calls. "channel=android" is fine. "email=ananya@…" is a privacy incident.
 
 ### Watch Ananya's checkout carry its passport
 
@@ -121,6 +121,32 @@ Here's the journey of ORD-7781 after Sanjana's fix. Watch the trace ID stay the 
 | 9 | Notifications consumes message | read from message properties | Consumer span `i9`, linked to `h8` |
 
 Every log line written during any of those hops carries trace ID `4bf92f3577b34da6a3ce929d0e0e4736`. One query, one answer.
+
+Drawn as a tree, the same spans show who caused what, and every box shares that one trace ID:
+
+```mermaid
+flowchart TB
+  subgraph TR["Trace 4bf9…4736"]
+    direction TB
+    a1["a1 · APIM<br/>starts the trace"]
+    b2["b2 · Ordering"]
+    c3["c3 · Customer Accounts"]
+    d4["d4 · Promotions"]
+    e5["e5 · Catalog"]
+    f6["f6 · Payments"]
+    g7["g7 · PayFlow call<br/>dependency span"]
+    h8["h8 · publish order-placed<br/>producer span"]
+    i9["i9 · Notifications<br/>consumer span"]
+  end
+  a1 --> b2
+  b2 --> c3
+  b2 --> d4
+  d4 --> e5
+  b2 --> f6
+  f6 --> g7
+  b2 --> h8
+  h8 -.->|"span link through message properties"| i9
+```
 
 ### Propagation: the hard part
 
@@ -159,6 +185,32 @@ At 2 million users, SwiftBite produces tens of millions of spans per hour. Keepi
 | **No sampling for errors/logs, sampling for traces** | Keep all error logs; sample success traces | Good compromise | Must ensure the flag is consistent across services |
 
 The `sampled` flag (`-01` at the end of `traceparent`) is the agreement: if the first service decides "sample this", every downstream service honours it, so you never get half a trace.
+
+Here's where each kind of sampling makes its decision:
+
+```mermaid
+flowchart LR
+  subgraph HEAD["Head sampling · decide at the start"]
+    direction LR
+    h1{"First service<br/>keep this trace?"}
+    h2["Sampled flag travels<br/>in traceparent"]
+    h3["Every downstream service<br/>honours the same decision"]
+    h4["Whole trace dropped<br/>even if it fails later"]
+    h1 -->|"yes"| h2 --> h3
+    h1 -->|"no"| h4
+  end
+  subgraph TAIL["Tail sampling · decide at the end"]
+    direction LR
+    t1["Services send<br/>every span"]
+    t2["Collector buffers<br/>the whole trace"]
+    t3{"Error or slow?"}
+    t4["Keep all of it"]
+    t5["Keep a few percent"]
+    t1 --> t2 --> t3
+    t3 -->|"yes"| t4
+    t3 -->|"no"| t5
+  end
+```
 
 > **Watch out!** Metrics should be computed from **unsampled** data (or corrected for sampling). Otherwise a 10% sample rate makes your request count look ten times smaller. The Azure Monitor tooling records the sample rate so counts are scaled back up, but your own custom counters need care.
 
@@ -362,6 +414,24 @@ Turn on scopes for the exporter so they become custom dimensions (`IncludeScopes
 
 When Ordering publishes `order-placed`, the Azure SDK for Service Bus adds the current trace context to the message's **application properties** (`Diagnostic-Id`, and in newer versions W3C-style properties) when tracing is enabled. On the consuming side, the SDK's processor starts a consumer span that **links** to the producer span. The Azure Monitor distro collects Azure SDK activity for you; if you wire OpenTelemetry yourself, add the Azure SDK sources (`AddSource("Azure.*")`) and check whether your SDK version still needs the experimental switch for its activity sources.
 
+Here's how the trace crosses the queue, and how it breaks:
+
+```mermaid
+sequenceDiagram
+  participant ORD as Ordering
+  participant SB as Service Bus
+  participant NOT as Notifications
+  participant AI as Application Insights
+  ORD->>SB: order-placed with Diagnostic-Id
+  ORD->>AI: Producer span h8
+  SB->>NOT: Message and its properties
+  alt SDK processor or manual restore
+    NOT->>AI: Span i9 linked to h8
+  else Custom loop ignores properties
+    NOT->>AI: New trace, link lost
+  end
+```
+
 If you consume messages in your own loop (or via an older library), restore context manually:
 
 ```csharp
@@ -547,6 +617,21 @@ Health endpoints are telemetry too: they tell the *platform* what's going on.
 | **Readiness** | "Can this instance take traffic right now?" | Take it out of the load balancer | Critical dependencies (DB reachable, cache warmed) |
 | **Startup** | "Has it finished booting?" | Wait longer before other probes | Slow initialisation |
 
+As states, a database blip should only ever move an instance to "not ready", never to "restarting":
+
+```mermaid
+stateDiagram-v2
+  state "Ready · in the load balancer" as Ready
+  state "Not ready · out of the load balancer" as NotReady
+  [*] --> Starting
+  Starting --> Ready: startup and readiness probes pass
+  Ready --> NotReady: readiness fails, database unreachable
+  NotReady --> Ready: readiness passes again
+  Ready --> Restarting: liveness fails, process stuck
+  NotReady --> Restarting: liveness fails, process stuck
+  Restarting --> Starting
+```
+
 ```csharp
 builder.Services.AddHealthChecks()
     .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live"])
@@ -620,6 +705,17 @@ Result: a SQL query on the `PaymentProfiles` table went from 15 ms to 2.8 s.
 **21:01: mitigate.** Dev rolls Customer Accounts back to 3.7.2 (the zero-downtime rollback techniques are in [Chapter 9](#services-deployments)). By 21:04 the Payments → Accounts edge is green and checkout success is back above 99.7%.
 
 **Total time from alert to mitigation: 12 minutes.** Last time: 44 minutes, with the wrong team rolling back the wrong service and no proven root cause.
+
+The twelve minutes at a glance, counted from the alert at 20:52:
+
+```mermaid
+timeline
+  title Alert to mitigation in 12 minutes
+  Minute 0 : SLO fast-burn alert, checkout success at 96.1 percent
+  Minutes 1 to 3 : Application Map shows Payments to Accounts in red : Failures blade shows 3-second timeouts : One trace shows the first failing span
+  Minutes 5 to 7 : A PaymentProfiles query is at 2.8 seconds : Accounts 3.8.0 added a write on every read
+  Minutes 9 to 12 : Roll Accounts back to 3.7.2 : Edge green, checkout success above 99.7 percent
+```
 
 **Monday: the follow-ups.**
 

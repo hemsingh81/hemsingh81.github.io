@@ -30,6 +30,29 @@ In Friday's architecture review, Lakshmi Iyer (Head of Engineering) puts up a sl
 
 Maya looks at it for a long time, then says: "Then we need **one front door**, and we need it before the partner launch."
 
+Here's the fortnight in one picture: every client talks straight to the services, and each service guards its own door:
+
+```mermaid
+flowchart LR
+  app["Mobile app<br/>home screen takes 6.4 seconds on 4G"]
+  scr["Price-comparison scraper<br/>3,000 calls a second"]
+  subgraph pub["Every service is its own public front door"]
+    cat["Catalog<br/>autoscales to 40 instances"]
+    pro["Promotions<br/>accepts expired tokens"]
+    ord["Ordering"]
+    acc["Customer Accounts"]
+    del["Delivery<br/>/admin/riders on the internet"]
+    noti["Notifications"]
+  end
+  app -->|"2 calls"| cat
+  app -->|"2 calls"| pro
+  app -->|"2 calls"| ord
+  app -->|"1 call"| acc
+  app -->|"1 call"| del
+  app -->|"1 call"| noti
+  scr -->|"GET /menus"| cat
+```
+
 ## The concept in plain English
 
 ### The hotel reception
@@ -133,6 +156,19 @@ Rate limiting protects you from scrapers, runaway scripts, buggy clients that re
 | **Gateway** | User, subscription key, partner, product | Fair use, per-customer and per-partner quotas | APIM `rate-limit-by-key`, `quota-by-key` |
 | **Service** | Concurrency, resource cost | Overload of a database or a slow dependency | ASP.NET Core rate-limiting middleware |
 
+Here's one checkout request passing the three layers, each counting by a different key:
+
+```mermaid
+flowchart LR
+  req["Incoming request"] --> edge["Azure Front Door WAF<br/>loose limit per IP"]
+  edge -->|"within limit"| gw["Azure API Management<br/>fair limit per user or partner"]
+  gw -->|"within limit"| svc["Ordering service<br/>concurrency cap on checkout"]
+  svc -->|"permit granted"| ok["Order placed"]
+  edge -.->|"flood"| r1["Blocked at the edge"]
+  gw -.->|"over the limit"| r2["429 with Retry-After"]
+  svc -.->|"too many in flight"| r3["429, database connections protected"]
+```
+
 > **Watch out!** **Limiting only by IP address punishes the innocent.** Mobile carriers put thousands of phones behind one shared public IP (carrier-grade NAT), and offices do the same. Limit by **user or subscription** wherever you know who the caller is; keep IP-based limits loose and only at the edge.
 
 ### Who are you, and what may you do? Security across services
@@ -167,6 +203,33 @@ Once the customer's token reaches the Mobile BFF, the BFF must call Ordering. Wh
 | **Trusted subsystem** | BFF authenticates as **itself** (managed identity, app role) and passes the customer ID as data | Simple, fast, no user tokens inside the network | Services trust the BFF to tell the truth about the customer; a compromised BFF can act for any customer | Common and fine with narrow app roles, network isolation, ownership checks and audit logs |
 
 SwiftBite chooses **trusted subsystem** for most internal calls (the Mobile BFF has the app role `Orders.ReadWrite.ForCustomer`; Ordering still checks that the order belongs to the customer ID it was given), and **OBO** for Payments, where auditors want the customer's identity proven cryptographically at every step.
+
+Here are both choices in one request, from the phone to Ordering and Payments:
+
+```mermaid
+sequenceDiagram
+  participant App as Mobile app
+  participant APIM as API Management
+  participant BFF as Mobile BFF
+  participant Idp as Microsoft Entra
+  participant Ord as Ordering
+  participant Pay as Payments
+  App->>APIM: Customer token, audience is the Mobile BFF
+  APIM->>APIM: Validate token, audience and scopes
+  APIM->>BFF: Forward the request
+  BFF->>BFF: Validate the token again
+  Note over BFF,Ord: Trusted subsystem
+  BFF->>Idp: Managed identity asks for an Ordering token
+  Idp-->>BFF: Token with app role Orders.ReadWrite.ForCustomer
+  BFF->>Ord: Call as itself, customer ID sent as data
+  Ord->>Ord: Check the role and that the order belongs to that customer
+  Ord-->>BFF: Order details
+  Note over BFF,Pay: On-Behalf-Of
+  BFF->>Idp: Exchange the customer token for a Payments token
+  Idp-->>BFF: Token for Payments, still carrying the customer
+  BFF->>Pay: Call with the exchanged token
+  Pay->>Pay: Validate, customer identity proven at this hop too
+```
 
 > **Aha!** **Validate at every hop.** The gateway checks the token, and **so does every service**. That's **zero trust**: the network is not a security boundary, every call proves itself. Delivery's `/admin/riders` would have been safe if Delivery had validated tokens itself instead of trusting "anything that got through".
 
@@ -211,6 +274,21 @@ SwiftBite uses **URL path versions for public and partner APIs** (so partners ca
 - Announce the deprecation with a date; send **`Deprecation` and `Sunset` response headers** so clients' logs show the warning.
 - Keep the old version running for an agreed window: 6 months for mobile, 12 months for partners.
 - Watch usage per version in gateway analytics; contact the last callers personally.
+
+The life of an old version, using Menus v1 as the example:
+
+```mermaid
+stateDiagram-v2
+  [*] --> Current: Menus v1 in use
+  Current --> Deprecated: v2 ships with priceMinor, sunset date announced
+  Deprecated --> Deprecated: Deprecation and Sunset headers, usage per version watched
+  Deprecated --> Retired: window ends and the last callers are contacted
+  Retired --> [*]
+  note right of Deprecated
+    6 months for mobile
+    12 months for partners
+  end note
+```
 
 **Other habits of good APIs**
 - **Resource-oriented URLs**: `/restaurants/{id}/menus`, not `/getMenusForRestaurant`.
@@ -302,6 +380,21 @@ Several Azure services "sit in front" of your apps. They are not interchangeable
 | **Best for** | Public, global web apps and APIs | Regional apps needing a VNet-based L7 entry | Kubernetes ingress with the Gateway API, traffic splitting | Non-HTTP global failover | Raw TCP/UDP |
 
 **How to choose:** public HTTP traffic from many places → **Front Door**. A regional, private, VNet-only HTTP entry → **Application Gateway**. Kubernetes-native ingress → **Application Gateway for Containers**. Non-HTTP global failover → **Traffic Manager**.
+
+The same choice as a decision tree:
+
+```mermaid
+flowchart TB
+  q1{"Is the traffic HTTP or HTTPS?"}
+  q1 -->|"no"| q2{"Global failover<br/>across regions?"}
+  q2 -->|"yes"| tm["Traffic Manager<br/>answers DNS only"]
+  q2 -->|"no"| lb["Azure Load Balancer<br/>raw TCP or UDP"]
+  q1 -->|"yes"| q3{"Public users<br/>in many places?"}
+  q3 -->|"yes"| fd["Azure Front Door<br/>global edge, WAF, caching"]
+  q3 -->|"no, regional and private"| q4{"Kubernetes-native ingress?"}
+  q4 -->|"yes"| agc["Application Gateway for Containers"]
+  q4 -->|"no"| agw["Application Gateway<br/>VNet-based L7 entry"]
+```
 
 > **Watch out!** **Azure Front Door (classic) retires on 31 March 2027.** New work should use Standard or Premium; existing classic profiles need a migration plan.
 
@@ -567,6 +660,27 @@ static async Task<T> OrDefault<T>(Task<T> task, T fallback, ILogger log, string 
 ```
 
 > **Aha!** Notice the **graceful degradation**. If Promotions is down, the home screen shows no banners, and nobody notices. If Catalog is down, the screen genuinely can't work, so that call is allowed to fail the request. **Decide per field which parts are critical.** The new home screen loads in **1.1 seconds on 4G**.
+
+Here's one `/mobile/home` call on a bad day for Promotions:
+
+```mermaid
+sequenceDiagram
+  participant App as Mobile app
+  participant BFF as Mobile BFF
+  participant Cat as Catalog
+  participant Pro as Promotions
+  participant Ord as Ordering
+  App->>BFF: GET /mobile/home, one round trip
+  Note over BFF,Ord: All three calls fire in parallel
+  BFF->>Cat: Nearby restaurants
+  BFF->>Pro: Banners
+  BFF->>Ord: Active order
+  Cat-->>BFF: Restaurants, the critical part
+  Pro--xBFF: Error, Promotions is down
+  BFF->>BFF: Log a warning, use an empty banner list
+  Ord-->>BFF: Active order, or none
+  BFF-->>App: One home screen, 1.1 seconds on 4G
+```
 
 ### Rate limiting inside a service
 

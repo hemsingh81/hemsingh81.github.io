@@ -39,6 +39,27 @@ It's not a development password. Months ago, someone debugging a production issu
 
 **10:58.** The password is rotated. Ordering, the Payments reporting job and Partner Portal start failing. Checkout is down for 22 minutes while three teams rush out config updates.
 
+Here's Tuesday morning in order. Notice that deleting the repo changed nothing:
+
+```mermaid
+sequenceDiagram
+  participant V as Varun
+  participant GH as Public GitHub repo
+  participant Att as Unknown address
+  participant SQL as swiftbite-sql-prod
+  participant S as Sanjana
+  participant Apps as Three apps sharing sbadmin
+  V->>GH: 09:14 pushes appsettings.Development.json with the prod password
+  Att->>GH: Bots scan public repos for credentials
+  Att->>SQL: 09:20 first failed login attempts
+  V->>GH: 09:31 deletes the repo and tells nobody
+  Att->>SQL: A burst of successful logins as sbadmin
+  SQL->>S: 10:42 auditing alert, logins from an unknown address
+  S->>SQL: 10:58 rotates the password
+  SQL--xApps: Old password rejected
+  Note over S,Apps: Checkout is down for 22 minutes while three teams update config
+```
+
 ### Thursday, 16:05: the email from a stranger
 
 Two days later, while the team is still writing the postmortem, an email arrives from a security researcher:
@@ -130,6 +151,24 @@ How the token dance works:
 3. Entra ID returns an access token, valid for a limited time (typically about an hour).
 4. Your code sends that token to the database or broker. The SDK caches it and refreshes it before it expires.
 5. The target service checks the token's signature and asks: does this identity have a role that allows this action?
+
+The same dance as a sequence, for Ordering talking to Azure SQL:
+
+```mermaid
+sequenceDiagram
+  participant Code as Ordering code
+  participant Ep as Local identity endpoint
+  participant Entra as Microsoft Entra ID
+  participant SQL as Azure SQL
+  Code->>Ep: Token for Azure SQL, please
+  Ep->>Entra: Platform proves the request came from this app's compute
+  Entra-->>Ep: Access token, valid about an hour
+  Ep-->>Code: Access token
+  Code->>SQL: Connect with the token, no password
+  SQL->>SQL: Check the signature and the identity's role
+  SQL-->>Code: Connected
+  Note over Code,Ep: The SDK caches the token and refreshes it before it expires
+```
 
 > **Aha!** With managed identities, there is **no secret anywhere in your code, config, pipeline or laptop**. Varun couldn't have leaked the production database password, because there wouldn't have been one.
 
@@ -323,6 +362,28 @@ Your services need **data-plane** roles only. Here's SwiftBite's map:
 | id-ordering-prod | Azure SQL | `db_datareader` + `db_datawriter` (database roles) | Ordering database |
 
 > **Aha!** Look at the **Scope** column. Notifications can't read the Ordering subscription, can't send messages, and can't touch any other topic. If Notifications is ever compromised, the attacker gets a firehose of order events they could already see, and nothing more.
+
+Here's part of that map as a picture. Each arrow is one role, and each target is the smallest scope that works:
+
+```mermaid
+flowchart LR
+  ord["Managed identity<br/>id-ordering-prod"]
+  noti["Managed identity<br/>id-notifications-prod"]
+  cat["Managed identity<br/>id-catalog-prod"]
+  pay["Managed identity<br/>id-payments-prod"]
+  subgraph sbns["Service Bus namespace"]
+    topic["Topic order-events"]
+    subn["Subscription notifications"]
+  end
+  img["Blob container menu-images"]
+  kv["Payments Key Vault"]
+  sql[("Ordering database<br/>Azure SQL")]
+  ord -->|"Data Sender"| topic
+  ord -->|"db_datareader and db_datawriter"| sql
+  noti -->|"Data Receiver"| subn
+  cat -->|"Blob Data Reader"| img
+  pay -->|"Secrets User"| kv
+```
 
 > **Watch out!** Cosmos DB's data-plane RBAC uses its **own** role definitions and assignments (`sqlRoleAssignments` on the account), not the normal Azure RBAC role assignment resource. Azure SQL uses database users. Everything else uses normal Azure RBAC. Three systems, one idea.
 
@@ -663,13 +724,34 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection("AzureAd"));
 
 builder.Services.AddAuthorization(o =>
-    o.AddPolicy("CanCharge", p => p.RequireRole("Payments.Charge")));
+{
+    o.AddPolicy("CanCharge", p => p.RequireRole("Payments.Charge"));
+    o.AddPolicy("CanRefund", p => p.RequireRole("Payments.Refund"));
+});
 
 app.MapPost("/charges", ChargeHandler).RequireAuthorization("CanCharge");
 app.MapPost("/refunds", RefundHandler).RequireAuthorization("CanRefund");
 ```
 
 The Payments app registration defines app roles `Payments.Charge` and `Payments.Refund`. Only `id-ordering-prod` is assigned `Payments.Charge`. Only the Support tool's identity gets `Payments.Refund`. Promotions gets neither, so even from inside the network, Promotions can't charge a card.
+
+Here's one allowed call and one refused call, side by side:
+
+```mermaid
+sequenceDiagram
+  participant Ord as Ordering
+  participant Entra as Microsoft Entra ID
+  participant Pay as Payments
+  participant Pro as Promotions
+  Ord->>Entra: Managed identity asks for a token for the Payments API
+  Entra-->>Ord: Token with app role Payments.Charge
+  Ord->>Pay: POST /charges with the bearer token
+  Pay->>Pay: Validate issuer, audience, expiry and the role
+  Pay-->>Ord: Charge accepted
+  Pro->>Pay: POST /charges, token has no Payments role
+  Pay->>Pay: Token is valid but the role is missing
+  Pay-->>Pro: 403 Forbidden
+```
 
 > **Aha!** App roles answer a question the network can't: not "can this pod reach that pod?" but "is **Ordering** allowed to **charge**?" That's least privilege at the level of business actions.
 
@@ -706,6 +788,20 @@ SwiftBite never stores card numbers. The mobile app sends card details straight 
 Personal data spreads across microservices like glitter. Ananya's phone number might be in Customer Accounts, Ordering, Delivery and Notifications. Two rules:
 1. **Each service keeps only the personal data it needs**, for only as long as it needs it. Delivery needs a drop-off address for an active order, not Ananya's history.
 2. **Erasure is an event.** When Ananya asks to delete her account, Customer Accounts publishes a `CustomerErasureRequested` event. Every service that holds her data subscribes and deletes or anonymises. Track completion per service.
+
+Here's that erasure as a fan-out:
+
+```mermaid
+flowchart LR
+  req["Ananya asks to delete her account"] --> ca["Customer Accounts"]
+  ca -->|"publishes"| ev["CustomerErasureRequested event"]
+  ev --> ord["Ordering<br/>deletes or anonymises"]
+  ev --> del["Delivery<br/>deletes or anonymises"]
+  ev --> noti["Notifications<br/>deletes or anonymises"]
+  ord -->|"done"| track["Completion tracked per service"]
+  del -->|"done"| track
+  noti -->|"done"| track
+```
 
 And never log personal data (Chapter 4). Logs are copied to more places than databases.
 
@@ -925,6 +1021,16 @@ Every new SwiftBite service must tick these before its first production deploy. 
 ## Production war stories
 
 > **Production war story: the DNS that lied.** Three weeks into the private endpoint rollout, Sanjana's team moved the Catalog Cosmos DB account to a private endpoint and disabled public access at 14:00. At 14:02 every menu page failed. The private endpoint existed, but the `privatelink.documents.azure.com` zone had been created in the staging subscription and linked only to the staging VNet. Production's DNS still returned the public IP, which now refused connections. **Lesson:** create private DNS zones once, centrally in the hub, link them to every spoke, and let Azure Policy create the records. Test `nslookup` from inside the target VNet *before* disabling public access.
+
+Here's the DNS decision that broke the menu pages, and the setup that fixed it:
+
+```mermaid
+flowchart TB
+  q["Catalog in the production VNet<br/>looks up the Cosmos DB account name"] --> cname["Public DNS answers with a CNAME<br/>to the privatelink name"]
+  cname --> linked{"Is the privatelink.documents.azure.com zone<br/>linked to this VNet?"}
+  linked -->|"no, linked only to staging"| pub["Public IP returned<br/>public access disabled, connection refused"]
+  linked -->|"yes, hub zone linked to every spoke"| priv["Private 10.x address returned<br/>traffic goes through the private endpoint"]
+```
 
 > **Production war story: the vault that said "slow down".** After moving to Key Vault, a well-meaning engineer on Notifications wrote `GetSecretAsync("sms-token")` inside the send loop. On a promo night, Notifications sent 300,000 messages in an hour, Key Vault started returning 429 (throttled), and the SMS sends failed. **Lesson:** load secrets at start-up, cache them, reload on a timer. Key Vault is a safe, not a cache.
 

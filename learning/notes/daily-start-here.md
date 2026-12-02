@@ -114,6 +114,19 @@ Small, steady gains matter more than perfect weeks.
 
 How the routine looks in an ordinary, busy week. The people and events are practice scenarios, but this is the kind of week an architect really has.
 
+Here's the whole week at a glance, one skill a day and what it led to:
+
+```mermaid
+timeline
+  title One practice week, day by day
+  Monday : Introduction ran two minutes and attention dropped : Recorded the 15-second version three times
+  Tuesday : Answer-first in the stand-up : Scrum master moves on in 10 seconds
+  Wednesday : Listening-only design review : A quiet junior developer shares a caching idea
+  Thursday : Specific praise for Anita in the team channel : One private SBI suggestion
+  Friday : Client mentions manual Monday report copying : Noted as a possible automation idea
+  Weekend : Scorecard review : Next focus is staying calm when a design is challenged
+```
+
 ### Monday: the introduction that went too long
 
 **What happened:** A new client stakeholder joins the weekly call. The project manager says, "Hem, quick intro?" You start with "So I started my career in 2006 at Suntec…" and after two minutes you notice people checking their phones.

@@ -115,6 +115,29 @@ New orders need to **insert** into the Orders table. Inserts into a locked range
 
 **3. Shared everything means a shared fate.** The report, checkout and login all lived in the same process, used the same connection pool and hit the same database. There was no wall between them. One feature's bad day became everyone's bad day.
 
+Here's the whole chain on Friday night, in the order it happened:
+
+```mermaid
+sequenceDiagram
+  participant Owner as Spice Route owner
+  participant Cust as Customers
+  participant Web as SwiftBite.Web
+  participant Pool as Connection pool
+  participant SQL as Azure SQL
+  Owner->>Web: Open the report
+  Web->>SQL: Serializable query, no index
+  Note over SQL: Range locks on Orders
+  Cust->>Web: POST /orders
+  Web->>Pool: Borrow a connection
+  Web->>SQL: INSERT into Orders
+  SQL-->>Web: Wait for the lock
+  Note over Web,Pool: All 100 connections held
+  Cust->>Web: Open login
+  Web->>Pool: Borrow a connection
+  Pool-->>Web: None free
+  Web-->>Cust: Timeout, CPU at 35 percent
+```
+
 That's the answer to Maya's question. A report took down login because, in this monolith, **they shared a process, a connection pool and a database**. The monolith's greatest strength, sharing, is also its biggest risk.
 
 ### Scaling a monolith: how far can it go?
@@ -143,6 +166,29 @@ Here's how SwiftBite's monolith could slide into one:
 2. **Month 4:** Promotions needs to know a customer's order count. It joins straight onto `Orders`. Quicker.
 3. **Month 6:** Delivery adds a `RiderNotes` column to `Orders` because "it's about the order".
 4. **Month 9:** Nobody can change the `Orders` table without breaking four features. Nobody knows which four.
+
+Draw those shortcuts and the mud becomes visible:
+
+```mermaid
+flowchart LR
+  subgraph CODE["Feature code"]
+    cat["Catalog"]
+    ord["Ordering"]
+    pro["Promotions"]
+    del["Delivery"]
+  end
+  subgraph TABLES["Tables in the one database"]
+    rest[("Restaurants")]
+    orders[("Orders<br/>now with RiderNotes")]
+  end
+  m9["Month 9<br/>nobody can change Orders<br/>without breaking four features"]
+  cat -->|"owns"| rest
+  ord -->|"owns"| orders
+  ord -.->|"Month 2 · reads opening hours directly"| rest
+  pro -.->|"Month 4 · joins for order counts"| orders
+  del -.->|"Month 6 · adds a RiderNotes column"| orders
+  orders --- m9
+```
 
 Each step was quick and sensible. Together, they make a system where **everything depends on everything**. That's the real enemy. Not the monolith; the mud.
 
@@ -320,9 +366,41 @@ public static class PlaceOrder
 
 One transaction covers the order, the promo redemption and the payment record. If anything throws, the whole thing rolls back. No sagas, no compensations, no eventual consistency.
 
+Here's the same checkout as a sequence of calls. Notice where PayFlow sits:
+
+```mermaid
+sequenceDiagram
+  participant App as Customer app
+  participant Web as PlaceOrder endpoint
+  participant DB as Azure SQL
+  participant PF as PayFlow
+  App->>Web: POST /orders
+  Web->>DB: Begin transaction, RCSI
+  Web->>DB: Read menu prices
+  Web->>DB: Redeem the promo code
+  Web->>DB: Insert the order
+  Web->>PF: Charge the total
+  Note over Web,DB: Locks and a connection held
+  PF-->>Web: Charge reference
+  Web->>DB: Mark the order paid
+  Web->>DB: Commit, all or nothing
+  Web-->>App: 201 Created
+```
+
 > **Watch out!** There's a hidden problem in that code: an **external call to PayFlow inside a database transaction**. While PayFlow thinks about it (sometimes seconds), the transaction holds its locks and a pooled connection. It also hides a nastier question: if PayFlow times out, did the charge happen or not? At 50,000 users it's tolerable. At 3 million users it causes the double-charge crisis in [Chapter 5](#services-resilience). For now, note it and move on.
 
 ### Fixing Friday: five changes, in order of urgency
+
+The five fixes, laid out by when they landed:
+
+```mermaid
+timeline
+  title Fixing Friday, from that night to next month
+  That night : Fix 1 · drop the Serializable transaction from the report
+  Saturday : Fix 2 · add an index on RestaurantId and CreatedAt
+  Next week : Fix 3 · send reports to a read replica : Fix 4 · timeouts and cancellation everywhere
+  Next month : Fix 5 · pre-compute earnings in a background job every 15 minutes
+```
 
 **Fix 1 (that night): kill the serializable transaction.** Reports don't need a transaction at all. Under RCSI, a plain query reads a consistent snapshot without blocking writers.
 
@@ -603,7 +681,7 @@ Dev counts on his fingers. Then on his other hand. "Ordering. Delivery. Promotio
 
 Lakshmi nods slowly. "And last Tuesday's outage?"
 
-"A bug in a new Promotions banner," Dev says quietly. "It took down checkout for an hour."
+"A bug in a new Promotions banner," Dev says quietly. "It took down checkout for 38 minutes."
 
 You open the tipping-point scorecard. You count **six** tipping points.
 

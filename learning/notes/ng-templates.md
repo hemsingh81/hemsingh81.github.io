@@ -75,6 +75,22 @@ export class QuantityStepperComponent implements OnChanges {
 
 The cart page caps the quantity at the stock level: `(quantityChange)="line.quantity = min($event, line.stock)"`. Only 5 kettles were in stock. When Manoj pressed **+** at 5, the stepper's local `count` became 6 and it emitted 6. The cart page capped it back to 5. But `line.quantity` was *already* 5, so from Angular's point of view nothing changed, the input never updated, `ngOnChanges` never ran, and the stepper kept proudly showing **6**.
 
+Here's that exchange, step by step:
+
+```mermaid
+sequenceDiagram
+  participant M as Manoj
+  participant S as Quantity stepper
+  participant P as Cart page
+  Note over S,P: line.quantity is 5, and only 5 kettles are in stock
+  M->>S: presses plus
+  S->>S: its local count becomes 6, and the screen shows 6
+  S-->>P: emits quantityChange with 6
+  P->>P: caps it at the stock level, so line.quantity stays 5
+  Note over S,P: 5 to 5 is not a change, so the binding sends nothing and ngOnChanges never runs
+  Note over M,S: the stepper still shows 6, and the order goes through for 5
+```
+
 **15:20.** Shreya Bhat, QuickCart's UX designer, is testing Yash's filter panel. She picks "Under 100". The grid shrinks to 212 products, but the heading still says "2,000 products". She presses **Reset filters**. Nothing happens. She reloads the page, and now the filter panel *starts* on "Under 100".
 
 The cause:
@@ -492,6 +508,30 @@ export class FilterPanel {
 
 And freeze the defaults: `Object.freeze<CatalogFilters>({...})`. ES modules run in strict mode, so any code that tries to mutate a frozen object throws a `TypeError` immediately, in development, where you'll see it. Yash's original bug would have failed on the very first click.
 
+Before and after, side by side:
+
+```mermaid
+flowchart LR
+  subgraph BEFORE["Before: three names, one object"]
+    d1["DEFAULT_FILTERS"]
+    p1["page filters"]
+    c1["FilterPanel input"]
+    o1(["the one filters object<br/>maxPrice now 100"])
+    d1 --> o1
+    p1 --> o1
+    c1 -->|"sets maxPrice in place,<br/>nobody is told"| o1
+  end
+  subgraph AFTER["After: one owner, new objects"]
+    s2["page filters signal<br/>the only owner"]
+    c2["FilterPanel model"]
+    d2(["DEFAULT_FILTERS<br/>frozen"])
+    s2 -->|"current value down"| c2
+    c2 -->|"update with a new object"| s2
+    d2 -.->|"reset reads it, nobody changes it"| s2
+  end
+  BEFORE -->|"the fix"| AFTER
+```
+
 > **Aha!** Signals compare with `Object.is` too. If you mutate an object in place and then call `filters.set(sameObject)`, the signal sees the same reference and notifies **no one**. Immutability isn't a style preference in modern Angular. It's how change gets noticed.
 
 ### Queries: finding things in your own template and in your content
@@ -608,6 +648,26 @@ export class Tab {
 ```
 
 Now the reviews component is only created when its tab becomes active. (For "load the *code* later, too", there's `@defer`, in [Chapter 7](#ng-routing).)
+
+The two versions of the Reviews tab, over time:
+
+```mermaid
+sequenceDiagram
+  participant PP as Product page template
+  participant T as Reviews tab
+  participant R as Reviews component
+  participant API as Reviews API
+  alt ng-content inside an if block
+    PP->>R: creates it on page load, because projected content belongs to the parent
+    R->>API: GET reviews, although the tab is hidden
+    T->>T: active is false, so nothing is shown
+  else ng-template stamped with ngTemplateOutlet
+    PP->>T: hands over the template, nothing is created yet
+    T->>T: the shopper opens Reviews, active becomes true
+    T->>R: stamps the template, creating the component now
+    R->>API: GET reviews, only when needed
+  end
+```
 
 ### Template outlets with a typed context
 

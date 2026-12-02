@@ -11,7 +11,7 @@ A service that shares its database with other services isn't independent; it's j
 
 ## The crisis
 
-It's the start of **year 3**. SwiftBite has crossed **1 million users**. Notifications and Delivery Tracking are running as separate services ([Chapter 2](#services-breaking-monolith)), and the team is extracting Catalog and Promotions. The dashboards look healthy. Everyone feels very modern.
+It's **year 2**. SwiftBite has crossed **1 million users**. Notifications and Delivery Tracking are running as separate services ([Chapter 2](#services-breaking-monolith)), and the team is extracting Catalog and Promotions. The dashboards look healthy. Everyone feels very modern.
 
 There's one small detail nobody wants to talk about: **every service still connects to the same Azure SQL database**, `swiftbite-prod`.
 
@@ -45,6 +45,28 @@ A shared database creates **invisible coupling**:
 - **Deployment coupling:** schema migrations must be coordinated across teams.
 - **Technology coupling:** everyone is stuck with one database engine, even when another would fit better.
 - **Ownership confusion:** if three services write to `Orders`, who is responsible for its rules?
+
+Here's Thursday's database drawn out, with the schema coupling and the load coupling that both hit SwiftBite:
+
+```mermaid
+flowchart TB
+  subgraph CALLERS["Callers, split in code only"]
+    pro["Promotions service"]
+    ord["Ordering service"]
+    menu["Menu browsing<br/>millions of customers"]
+  end
+  subgraph DB["One Azure SQL database · swiftbite-prod at 94% CPU"]
+    coupons[("promotions.Coupons<br/>DiscountPct renamed<br/>to DiscountPercent")]
+    view["SQL view<br/>reads promotions.Coupons"]
+    orders[("Order tables<br/>checkout writes")]
+    menus[("Menu tables<br/>about 90% of the load")]
+  end
+  pro -->|"renames a column"| coupons
+  ord -->|"validates coupons"| view
+  view -.->|"hidden read"| coupons
+  ord -->|"slowed by the load"| orders
+  menu -->|"evening reads"| menus
+```
 
 The rule that fixes it is simple to say and hard to do:
 
@@ -166,6 +188,23 @@ CQRS often gets mixed up with **event sourcing**. They're different.
 
 > **Aha!** Normal storage is a **bank balance**. Event sourcing is the **bank statement**. You can always compute the balance from the statement, but not the other way round.
 
+Here's ORD-7781 stored both ways:
+
+```mermaid
+flowchart LR
+  subgraph ES["Event sourcing · the statement"]
+    direction TB
+    e1["1 · Placed"] --> e2["2 · Paid"] --> e3["3 · Accepted by restaurant"]
+    e3 --> e4["4 · Rider assigned"] --> e5["5 · Picked up"] --> e6["6 · Delivered"]
+  end
+  replay["Replay every event<br/>in order"]
+  cur["Current state<br/>ORD-7781 · Delivered"]
+  subgraph NORMAL["Normal storage · the balance"]
+    row["One row<br/>ORD-7781 · Delivered"]
+  end
+  ES --> replay --> cur
+```
+
 | | Event sourcing worth it | Event sourcing not worth it |
 |---|---|---|
 | **Audit** | Regulators need every change, forever (payments ledger) | A simple log table would do |
@@ -192,6 +231,32 @@ Three problems to design for:
 - **TTL (time to live):** how long is stale acceptable? Menu: 5 minutes is fine. Rider location: 10 seconds. Price at checkout: **zero**; always check the source of truth before charging.
 - **Cache stampede:** a hot key expires and 5,000 requests hit the database at once. Fix with request coalescing (one request reloads, the others wait), jittered TTLs, or refresh-ahead.
 - **Invalidation:** when Catalog changes a menu, it publishes `MenuUpdated`; a subscriber deletes or refreshes the cache key. Event-driven invalidation beats short TTLs.
+
+Cache-aside for one menu, from the first miss to an event-driven invalidation:
+
+```mermaid
+sequenceDiagram
+  participant C as Customer
+  participant API as Catalog API
+  participant R as Managed Redis
+  participant DB as Cosmos DB
+  participant INV as Invalidator
+  C->>API: GET menu
+  API->>R: Get menu key
+  R-->>API: Miss
+  API->>DB: Read the menu once
+  Note over API,DB: Other requests wait, no stampede
+  API->>R: Set with a 5-minute TTL
+  API-->>C: Menu
+  C->>API: GET menu again
+  API->>R: Get menu key
+  R-->>API: Hit
+  API-->>C: Menu, no database read
+  Note over API,DB: The restaurant changes a price
+  API->>DB: Save the new price
+  API->>INV: MenuUpdated via Service Bus
+  INV->>R: Remove the menu key
+```
 
 ### Consistency: strong vs eventual
 
@@ -533,6 +598,37 @@ The pattern that works:
 4. Accounts tracks completions and **escalates** if a service hasn't confirmed within the deadline.
 5. Caches expire naturally or are cleared by the same event; read models are rebuilt or patched.
 6. **Logs and traces** must not contain personal data in the first place (see [Chapter 4](#services-observability)), so they don't need scrubbing.
+
+Here's the flow for Ananya's request, end to end:
+
+```mermaid
+sequenceDiagram
+  participant ACC as Customer Accounts
+  participant SB as Service Bus
+  participant ORD as Ordering
+  participant DEL as Delivery
+  participant NOT as Notifications
+  Note over ACC: Ananya asks to delete her account
+  ACC->>ACC: Record ErasureRequested
+  ACC->>SB: CustomerErasureRequested
+  par Ordering
+    SB->>ORD: Erasure requested
+    ORD->>ORD: Anonymise, keep totals
+    ORD->>SB: Erasure completed
+  and Delivery
+    SB->>DEL: Erasure requested
+    DEL->>DEL: Delete or anonymise
+    DEL->>SB: Erasure completed
+  and Notifications
+    SB->>NOT: Erasure requested
+    NOT->>NOT: Delete or anonymise
+    NOT->>SB: Erasure completed
+  end
+  SB->>ACC: CustomerErasureCompleted events
+  opt No confirmation by the deadline
+    ACC->>ACC: Escalate
+  end
+```
 
 > **Aha!** Keep a **data inventory**: a simple table of "which service stores which personal fields, and how it handles erasure". It's the map you'll need for every privacy request, every audit and every security review ([Chapter 10](#services-security)).
 

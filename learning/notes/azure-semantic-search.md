@@ -118,6 +118,16 @@ To find the nearest neighbours **exactly**, you'd compare the query to **every**
 | **IVF** | Divide the map into **districts**, only search the nearest districts | Large collections in some stores | Needs tuning of how many districts to visit |
 | **DiskANN** | A clever graph designed to live mostly **on disk**, with compressed vectors in memory | Very large collections at lower memory cost | Availability and status differ by service; check docs |
 
+Here's the motorway network behind HNSW, layer by layer. The `m` and `efSearch` knobs below tune exactly this graph:
+
+```mermaid
+flowchart TB
+  entry["Query enters at the top"] --> l2["Top layer<br/>few nodes, long links: the motorway"]
+  l2 -->|"hop towards the query, then drop down"| l1["Middle layer<br/>more nodes, shorter links"]
+  l1 -->|"hop closer, then drop down"| l0["Bottom layer<br/>every vector: the local streets"]
+  l0 --> nn["Nearest neighbours<br/>almost certainly the true ones"]
+```
+
 > **Aha!** **Recall** is the price of speed. If the exact top 10 contains ten documents and your ANN search returns nine of them, its recall is 90%. Every ANN knob is a dial between **"faster"** and **"finds more of the true neighbours"**.
 
 ### HNSW knobs (as named in Azure AI Search)
@@ -141,6 +151,22 @@ Filters and ANN don't naturally get along. Imagine a graph of 1 million vectors 
 |---|---|---|
 | **Pre-filter** (Azure AI Search default) | Apply the filter first, then search among what's left | Slightly slower, but you get your full *k* results |
 | **Post-filter** | Search first, then drop results that fail the filter | You ask for 10, the top 10 were mostly other products, you get 2 |
+
+The same 1 million vectors both ways, asking for 10 results:
+
+```mermaid
+flowchart TB
+  subgraph pre["Pre-filter · the Azure AI Search default"]
+    a1["1 million vectors"] --> a2["Filter first<br/>2,000 AirPure 300 vectors left"]
+    a2 --> a3["Nearest-neighbour search<br/>among those 2,000"]
+    a3 --> a4["Your full 10 results"]
+  end
+  subgraph post["Post-filter"]
+    b1["1 million vectors"] --> b2["Nearest-neighbour search<br/>top 10 overall"]
+    b2 --> b3["Drop the other products"]
+    b3 --> b4["Only 2 results left"]
+  end
+```
 
 > **Watch out!** With very selective filters (one customer's documents, one product among thousands), check that you still get enough results. Pre-filtering is the safe default. For tiny filtered sets, exhaustive KNN on just those documents can be faster and exact.
 
@@ -380,6 +406,25 @@ def help_search(text: str, product: str | None):
 
 > **Aha!** Notice the pattern: **Azure AI Search is a search engine that stores data; the others are databases that can search.** If search quality, ranking, captions and connectors matter most, choose the search engine. If keeping vectors next to your live data and transactions matters most, choose the database.
 
+Here's that pattern as a map. The placements are judgement calls from the table above, not measurements:
+
+```mermaid
+quadrantChart
+  title Where the vectors live, against search features built in
+  x-axis Fewer search features --> More search features
+  y-axis Copied into another service --> Next to the live data
+  quadrant-1 Few stores sit here
+  quadrant-2 Databases that can search
+  quadrant-3 Caches and temporary data
+  quadrant-4 Search engines that store data
+  Azure AI Search: [0.88, 0.15]
+  Cosmos DB for NoSQL: [0.42, 0.93]
+  Azure Database for PostgreSQL: [0.26, 0.82]
+  Azure SQL Database: [0.38, 0.71]
+  Azure DocumentDB: [0.2, 0.6]
+  Azure Managed Redis: [0.2, 0.25]
+```
+
 ### Choosing, as a decision tree
 
 ```mermaid
@@ -453,6 +498,17 @@ for it in items:
 | **flat** | Exact search over full vectors | Small sets, or when exact results matter most |
 | **quantizedFlat** | Exact-style scan over compressed vectors | Medium sets; needs at least 1,000 vectors |
 | **diskANN** | Approximate graph search, mostly on disk | Large sets; best above about 50,000 vectors per physical partition |
+
+The same table as a quick decision:
+
+```mermaid
+flowchart TB
+  n{"How many vectors?"}
+  n -->|"fewer than 1,000, or exact results matter most"| flat["flat<br/>exact search over full vectors"]
+  n -->|"1,000 or more"| big{"Above about 50,000<br/>per physical partition?"}
+  big -->|"no"| qf["quantizedFlat<br/>exact-style scan, compressed"]
+  big -->|"yes"| dann["diskANN<br/>approximate graph, mostly on disk"]
+```
 
 Cosmos DB for NoSQL also offers **full-text search** and **hybrid search** that fuses vector and full-text ranks with RRF in a query. Check the current status of these features on Microsoft Learn before relying on them.
 
@@ -555,6 +611,28 @@ ORDER BY Distance;     -- exact search; use the vector index for large tables
 Redis keeps everything in memory, so lookups are extremely fast. It supports vector fields with FLAT and HNSW indexes plus tag and numeric filters.
 
 Its killer use in AI apps is the **semantic cache**: store "question vector → answer" for recent questions, and serve near-identical questions instantly. Azure API Management's semantic caching policies for Azure OpenAI use Redis for exactly this (see [Chapter 6](#azure-production)).
+
+Here's one semantic-cache lookup in time order:
+
+```mermaid
+sequenceDiagram
+  participant App as Copilot app
+  participant APIM as API Management
+  participant R as Azure Managed Redis
+  participant AOAI as Azure OpenAI
+  Note over App,APIM: general questions only, never ones that depend on who asks
+  App->>APIM: how long is the warranty?
+  APIM->>R: any recent question with a near-identical vector?
+  alt cache hit
+    R-->>APIM: the stored answer
+    APIM-->>App: answer, instantly
+  else cache miss
+    APIM->>AOAI: the question
+    AOAI-->>APIM: answer
+    APIM->>R: store the question vector and the answer
+    APIM-->>App: answer
+  end
+```
 
 **Pick it when:** you need a cache or very hot, short-lived data. Don't make it your only copy of the knowledge base.
 

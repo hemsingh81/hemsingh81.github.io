@@ -69,6 +69,25 @@ Month 5 of your time at ApexBank, a Thursday.
 
 Deepa's line at the post-incident review: "Every signal we needed was in Log Analytics by 02:45. We spent 80 minutes finding it."
 
+The night on one line, with the hunt in the middle:
+
+```mermaid
+timeline
+  title fx-rates revision 57, the original night
+  section Failure
+    02.38 : Revision 57 deploys : The cache TTL is now 5 seconds, not 5 minutes
+    02.41 : The fx-rates Azure SQL Database hits 100 percent CPU
+    02.44 to 02.58 : 340 alerts across 27 services
+  section The hunt
+    02.51 : On-call engineer paged, escalates to Deepa
+    03.04 : Bridge call opens, nine people by 03.30
+    03.47 : A database engineer spots the fx-rates CPU
+    04.05 : The 02.38 deploy found on the change calendar
+  section Recovery
+    04.19 : Emergency rollback approved
+    04.31 : Recovered after 1 hour 50 minutes
+```
+
 There's a second, slower problem. Madhav's platform team has **140 infrastructure tickets** in its queue, and a Bicep or Terraform change takes a median of **11 days** to land. Teams route around the queue: an internal audit found **23 production resources** changed by hand in the Azure portal "just this once", with no trace in code.
 
 At the steering meeting, the leaders each set a condition:
@@ -294,6 +313,30 @@ The drafter gets the human's one-line instruction, and optionally the triage sum
 
 Branch protection does the rest. The bot can't approve its own PR. `main` needs a human approval. The normal canary pipeline deploys the merge, so a hotfix gets no shortcut past the gate.
 
+The two identities never touch the same thing, and a human sits between them:
+
+```mermaid
+flowchart LR
+  subgraph TRI["Triage agent"]
+    t1["Reads production telemetry<br/>and runbooks"]
+    t2["Writes nothing<br/>read-only roles"]
+  end
+  sum["Triage summary<br/>built from logs, untrusted"]
+  hum["On-call human<br/>one-line instruction"]
+  subgraph DRA["Hotfix drafter on a disposable CI runner"]
+    d1["Reads the repo<br/>no production credentials"]
+    d2["Pushes a hotfix branch<br/>opens a draft PR"]
+  end
+  bp["Branch protection<br/>a human approves main"]
+  can["The normal canary pipeline"]
+  TRI --> sum
+  sum --> hum
+  hum -->|"draft a fix for incident X"| DRA
+  sum -.->|"optional, treated as untrusted"| DRA
+  DRA --> bp
+  bp --> can
+```
+
 > **Small team tip:** SwiftLaunch's Slack summary ends with two links. One opens the `rollback` workflow and the other opens the `draft-hotfix` workflow, both in GitHub Actions with "Run workflow" one tap away. No Slack app, no bot tokens, no new infrastructure. The human taps from bed. The agent never does.
 
 ### Part 5 · Blast-radius rules
@@ -306,6 +349,19 @@ Branch protection does the rest. The bot can't approve its own PR. `main` needs 
 | **L1 · Propose** | Create branches, draft PRs, incident tickets, change-record drafts | The hotfix drafter, the IaC agent | Repo-scoped tokens; no Azure roles |
 | **L2 · Pre-approved actions** | Run a **named, reversible, idempotent** runbook: roll back to the previous revision, scale out to N replicas | A pipeline identity, **triggered by a human click** | The runbook is code-reviewed; the trigger is logged with who clicked |
 | **L3 · Break-glass** | Anything else in production | **Humans only**, never an agent | Just-in-time elevation through Microsoft Entra Privileged Identity Management (PIM): time-boxed (1–2 hours), justification, a second approver, full audit |
+
+To place any new action on that scale, walk down this path:
+
+```mermaid
+flowchart TB
+  a["A new action an agent<br/>or a pipeline wants"] --> r{"Does it only read?<br/>logs, metrics, config, runbooks"}
+  r -->|"yes"| L0["L0 · Read<br/>narrow standing roles"]
+  r -->|"no"| p{"Does it only propose?<br/>branch, draft PR, ticket"}
+  p -->|"yes"| L1["L1 · Propose<br/>repo-scoped token, no Azure roles"]
+  p -->|"no"| n{"A named, reversible,<br/>idempotent runbook?"}
+  n -->|"yes"| L2["L2 · Pre-approved<br/>pipeline identity, a human clicks"]
+  n -->|"no"| L3["L3 · Break-glass<br/>humans only, through PIM"]
+```
 
 **The rules SwiftLaunch and ApexBank wrote down:**
 1. **Read-only by default.** Agents start at L0; moving up needs a PR to this policy and a named owner.
@@ -792,6 +848,29 @@ jobs:
 
 A HOLD verdict does nothing: the canary stays at 10% and the Slack summary says why. A small scheduled workflow flags any canary older than 24 hours, so a HOLD can't be forgotten.
 
+A new revision's life under this workflow:
+
+```mermaid
+stateDiagram-v2
+  state "Canary at 10 percent" as Canary
+  state "Soaking for 15 minutes" as Soak
+  state "Gate verdict" as Verdict
+  state "Stable at 100 percent" as Stable
+  state "Rolled back to 0 percent" as Rolled
+  state "Held at 10 percent" as Held
+  state "Flagged for a human" as Flagged
+  [*] --> Canary: weights pinned, old 90 and new 10
+  Canary --> Soak
+  Soak --> Verdict: canary-gate.sh, no LLM
+  Verdict --> Stable: PROMOTE, thresholds met in promotion hours
+  Verdict --> Rolled: ROLLBACK, errors or p95 over the limit
+  Verdict --> Held: HOLD, too few requests, slower p95 or outside hours
+  Held --> Flagged: still a canary after 24 hours
+  Stable --> [*]
+  Rolled --> [*]
+  Flagged --> [*]: a human decides
+```
+
 ### 5. The deterministic gate
 
 ```bash
@@ -1273,6 +1352,34 @@ sequenceDiagram
 | On-call humans | PIM-eligible Contributor, 2 hours, approval required | Production resource groups | Break-glass (L3) |
 
 **Never granted to agents:** Contributor or Owner anywhere, any `*/write` on production, Key Vault data roles on application vaults, Storage data roles on application storage, `Microsoft.Authorization/*`.
+
+The same profile as a map. The thick arrows are the only paths that can change production, and neither belongs to an agent:
+
+```mermaid
+flowchart LR
+  subgraph IDS["Identities"]
+    i1["id-sre-intake<br/>Function"]
+    i2["id-sre-agent<br/>worker"]
+    i3["id-deploy<br/>pipeline"]
+    i4["Hotfix drafter<br/>CI"]
+    i5["On-call humans"]
+  end
+  st["SRE storage account<br/>queue and table"]
+  law["Log Analytics<br/>operations workspace"]
+  prod["Production resource groups"]
+  fdy["Microsoft Foundry"]
+  kv["Key Vault<br/>SRE vault only"]
+  aca["Container Apps<br/>api only"]
+  repo["Repo<br/>hotfix branches only"]
+  i1 -->|"queue and table data roles"| st
+  i2 -->|"Log Analytics Reader"| law
+  i2 -->|"Reader, Monitoring Reader"| prod
+  i2 -->|"Cognitive Services User"| fdy
+  i2 -->|"Secrets User, webhook URL"| kv
+  i3 ==>|"custom role, L2 weights"| aca
+  i4 -->|"draft PRs, L1"| repo
+  i5 ==>|"PIM Contributor, 2 hours, L3"| prod
+```
 
 ```bash
 AGENT=$(az identity show -g rg-sre -n id-sre-agent --query principalId -o tsv)

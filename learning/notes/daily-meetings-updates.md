@@ -19,6 +19,30 @@ Every meeting needs a **purpose, an agenda and an outcome**. Every update should
 
 ## Running a meeting
 
+The whole life of a useful meeting, starting with whether to hold it at all:
+
+```mermaid
+flowchart TB
+  need{"Is a meeting needed?"}
+  upd["Send a written update instead"]
+  subgraph sBefore["Before"]
+    prep["Purpose in one line<br/>Agenda with times, shared in advance<br/>Only the people needed"]
+  end
+  subgraph sDuring["During"]
+    open["Open<br/>goal and time available"]
+    run["Keep time<br/>bring in quiet people<br/>summarise decisions as you go"]
+    close["Close<br/>decisions, owners, dates"]
+  end
+  subgraph sAfter["After"]
+    notes["Notes sent the same day"]
+  end
+  park["Parked side topics<br/>taken offline"]
+  need -->|"no, it is just information"| upd
+  need -->|"yes"| prep
+  prep --> open --> run --> close --> notes
+  run -.->|"side topic comes up"| park
+```
+
 ### Before
 
 - **Is a meeting needed?** If it's just information, send an update instead.

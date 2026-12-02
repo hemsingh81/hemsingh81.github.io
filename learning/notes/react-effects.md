@@ -81,6 +81,25 @@ Production logs show exactly one `profile_view` per page load. The double fire o
 >
 > **Tejas:** "Tonight."
 
+The four bugs at a glance, each with its cause and its fix:
+
+```mermaid
+mindmap
+  root((Four effect bugs))
+    Search shows lipstick
+      A slow old response lands last
+      Clean up with abort or an ignore flag
+    Chat reconnects per keystroke
+      A new options object every render
+      Build the object inside the effect
+    Stats strip, 40,000 requests a second
+      A new filters object plus setStats loops
+      Depend on primitives, not objects
+    profile_view fires twice
+      Strict Mode, in development only
+      Not a bug, so fix cleanups and add no guards
+```
+
 > **Aha!** Every one of these bugs came from asking the wrong question. "When should this code run?" leads to lifecycle thinking and bugs. "What outside system must stay in sync with which values?" leads to correct effects, or to deleting the effect entirely.
 
 ## How it works in plain English
@@ -395,6 +414,26 @@ The rules (from react.dev's `useEffectEvent` reference):
 - **Don't use it to hide real dependencies.** If the effect *should* re-run when a value changes, that value is reactive. `useEffectEvent` isn't a lint silencer.
 
 > **Aha!** The question to ask about every value in an effect: "If this changes, should the external system re-synchronise?" `roomId` changes → yes, reconnect. `soundOn` changes → no, just use the new value next time. Yes means dependency; no means Effect Event.
+
+Here's the split at work: muting leaves the connection alone, switching rooms doesn't.
+
+```mermaid
+sequenceDiagram
+  participant K as Kunal
+  participant R as React
+  participant E as Chat effect
+  participant S as Chat server
+  participant EV as onMessage Effect Event
+  K->>R: turns sound off
+  R->>R: render and commit, serverUrl and roomId unchanged
+  Note over E,S: no cleanup, no reconnect
+  S->>E: a message mentioning Kunal
+  E->>EV: onMessage with that message
+  EV->>EV: reads the latest soundOn, now false, so no ping
+  K->>R: switches room
+  R->>E: cleanup, then setup with the new roomId
+  E->>S: disconnect from the old room, connect to the new one
+```
 
 > **Watch out!** Effect Events are for code that runs **from an effect**. A debounced function you call from an `onChange` handler is not that. For those, keep the latest-callback ref pattern, which [Chapter 6](#react-custom-hooks) builds into `useDebouncedCallback`.
 
@@ -764,6 +803,25 @@ The profile page renders `<CreatorVideoSearch key={creatorId} creatorId={creator
 
 > **Aha!** There's no `isLoading` state and no `setIsLoading(true)` at the top of the effect. Loading is **derived**: "the latest result isn't for the current query". That removes a synchronous `setState` in the effect (which the compiler-powered lint rules flag) and a whole class of "spinner stuck on" bugs.
 
+The search box's states, all derived from `text` and `result` rather than stored:
+
+```mermaid
+stateDiagram-v2
+  state "Too short · type at least 2 characters" as TooShort
+  state "Searching · last good hits, dimmed" as Searching
+  state "Results · hits for this query" as Results
+  state "Failed · an alert for this query" as Failed
+  [*] --> TooShort
+  TooShort --> Searching: the query reaches minLength
+  Searching --> Results: success for the current query
+  Searching --> Failed: error for the current query
+  Results --> Searching: text changes, the old request is aborted
+  Failed --> Searching: text changes
+  Searching --> TooShort: text cleared, the request is aborted
+  Results --> TooShort: text cleared
+  Failed --> TooShort: text cleared
+```
+
 ### Fix 2: chat that connects once per room
 
 **src/features/chat/chat-connection.ts**
@@ -1104,6 +1162,23 @@ export function OfflineBanner() {
     </div>
   );
 }
+```
+
+What happens when Kunal's phone drops its connection:
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant R as React
+  participant O as OfflineBanner
+  R->>B: getSnapshot reads navigator.onLine, true
+  R->>O: render, online, so nothing shows
+  R->>B: after commit, subscribe once to online and offline
+  B->>R: the offline event calls onStoreChange
+  R->>B: getSnapshot again, now false
+  R->>R: false differs from true, so re-render the readers
+  R->>O: render the offline banner
+  Note over R,O: every component reading the store sees the same value in the same render
 ```
 
 > **Watch out!** `navigator.onLine === true` only means the device has *a* network connection, not that PulseStream is reachable (MDN says so explicitly). Use it for a hint banner, and let failed requests tell you the truth.

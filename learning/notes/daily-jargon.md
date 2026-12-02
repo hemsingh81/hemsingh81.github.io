@@ -104,6 +104,24 @@ The words **out of scope** and **phase two** turn a "no" into a plan.
 | **RCA** | Root cause analysis: finding the real cause of a problem | "We'll share the RCA by Wednesday." |
 | **Post-mortem / retrospective** | A blame-free review after an incident or sprint | "Let's hold a blameless post-mortem on Monday." |
 
+Many of these terms mark the steps of a single release, in order:
+
+```mermaid
+stateDiagram-v2
+  state "Go or no-go meeting" as GoNoGo
+  state "Blameless post-mortem and RCA" as Review
+  [*] --> Build
+  Build --> UAT: meets the definition of done
+  UAT --> GoNoGo: users confirm it meets their needs
+  GoNoGo --> Build: no-go
+  GoNoGo --> Cutover: go
+  Cutover --> Hypercare: smoke tests pass
+  Cutover --> Rollback: smoke tests fail
+  Rollback --> Review: last working version restored
+  Review --> Build: fix the root cause
+  Hypercare --> [*]: extra support period ends
+```
+
 ## 4. Architecture
 
 | Term | What it means | Example |
@@ -124,8 +142,28 @@ The words **out of scope** and **phase two** turn a "no" into a plan.
 | **Observability** | Being able to understand what the system is doing from logs, metrics and traces | "We need better observability. Right now we find failures from users." |
 | **Technical debt** | Shortcuts that make future change slower and riskier | "This quick fix adds technical debt. Let's schedule the proper fix next sprint." |
 | **Reference architecture** | A reusable, standard design others follow | "This could become our reference architecture for AI integration." |
-| **Well-Architected Framework** | Microsoft's and AWS's guidance: reliability, security, cost, operations, performance | "Let's review the design against the Azure Well-Architected pillars." |
+| **Well-Architected Framework** | Cloud design guidance from Microsoft and AWS: reliability, security, cost, operations, performance (AWS adds a sixth pillar, sustainability) | "Let's review the design against the Azure Well-Architected pillars." |
 | **Zero trust** | Never trust by default; always verify every access | "Following zero trust, every service authenticates, even inside the network." |
+
+The two pairs people mix up most, drawn with the example numbers from the table:
+
+```mermaid
+flowchart LR
+  subgraph rec["RPO and RTO"]
+    copy["Last safe copy<br/>of the data"]
+    fail["Failure"]
+    back["Service<br/>running again"]
+    copy -->|"RPO · at most 15 minutes of data lost"| fail
+    fail -->|"RTO · at most four hours to recover"| back
+  end
+  subgraph rel["SLI, SLO and SLA"]
+    sli["SLI<br/>the actual measurement"]
+    slo["SLO<br/>internal target 99.9%"]
+    sla["SLA<br/>contract promise 99.5%"]
+    sli -->|"checked against"| slo
+    slo -->|"kept stricter than"| sla
+  end
+```
 
 ### Scenario: a design review with the client's architect
 
@@ -163,6 +201,28 @@ Four precise terms, each one doing real work. No filler.
 | **LLMOps** | Running AI in production: monitoring, versioning, evaluation, cost | "We need basic LLMOps: prompt versions, cost tracking and quality dashboards." |
 | **MCP (Model Context Protocol)** | An open standard for connecting AI assistants to tools and data | "Exposing our systems through MCP would let different AI assistants use them in the same way." |
 | **Responsible AI** | Designing AI to be fair, safe, transparent and accountable | "Our responsible AI checklist covers bias, privacy and explainability." |
+
+Here's where the main terms sit in one RAG request, from question to answer:
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant A as Assistant app
+  participant V as Vector database
+  participant L as LLM
+  U->>A: Asks a question
+  A->>A: Guardrails scan for prompt injection
+  A->>V: Hybrid search using the question's embedding
+  V-->>A: Matching chunks, reranked by relevance
+  A->>L: System prompt plus the retrieved chunks
+  L-->>A: Draft answer grounded in those chunks
+  alt The sources support the answer
+    A-->>U: Answer with links to its sources
+  else No support found
+    A-->>U: Says so instead of guessing
+  end
+  Note over A,L: Evals test this whole path before every release
+```
 
 ### Scenario: explaining AI risk to a client executive
 

@@ -417,6 +417,29 @@ What goes wrong:
 - **It costs an extra pass**, because the effect writes a signal the template reads.
 - **It invites loops.** The docs warn about circular updates, unnecessary change-detection cycles and, in older setups, `ExpressionChangedAfterItHasBeenChecked` errors.
 
+Here's the stale window, next to the computed version that has none:
+
+```mermaid
+sequenceDiagram
+  participant C as Your code
+  participant I as items signal
+  participant E as Sync effect
+  participant T as total
+  alt total is a signal kept in sync by an effect
+    C->>I: items.set with a new line
+    C->>T: reads total straight away
+    T-->>C: the old number
+    Note over E: the effect is scheduled, it has not run yet
+    E->>I: reads items when change detection runs
+    E->>T: total.set with the new sum
+  else total is a computed
+    C->>I: items.set with a new line
+    C->>T: reads total straight away
+    T->>I: pulls items, which changed
+    T-->>C: the new number, computed once
+  end
+```
+
 The fix is almost always a one-liner:
 
 ```ts
@@ -594,6 +617,24 @@ Solid is the closest cousin: the same getter-function style and push-pull graph.
 4. **Must it leave the signal world (storage, logs, a third-party widget)?** Use `effect`, or `afterRenderEffect` if it touches the rendered DOM.
 5. **Is it a stream of events where timing matters (debounce, cancel, retry)?** Use RxJS ([Chapter 6](#ng-rxjs)).
 6. **Is it server data that arrives later?** Use `resource` or `httpResource` ([Chapter 6](#ng-rxjs)).
+
+The same six questions as a decision tree:
+
+```mermaid
+flowchart TB
+  q1{"Is it a value that changes?"}
+  q1 -->|"yes"| q2{"Can it be calculated<br/>from other signals?"}
+  q2 -->|"no"| sig["signal"]
+  q2 -->|"yes"| q3{"Can the user override it<br/>until the source changes?"}
+  q3 -->|"no"| cmp["computed<br/>always try this first"]
+  q3 -->|"yes"| lnk["linkedSignal"]
+  q1 -->|"no"| q4{"What is it, then?"}
+  q4 -->|"a side effect outside<br/>the signal world"| q5{"Does it touch<br/>the rendered DOM?"}
+  q5 -->|"yes"| are["afterRenderEffect"]
+  q5 -->|"no"| eff["effect"]
+  q4 -->|"events where timing matters"| rx["RxJS"]
+  q4 -->|"server data that arrives later"| res["resource or httpResource"]
+```
 
 ## The production code
 
@@ -918,6 +959,43 @@ export class OrderDashboardStore {
 ```
 
 > **Aha!** Look at what's *not* here: no getters, no `ngOnChanges`, no `BehaviorSubject`, no effect that calls `.set()`. Two effects, and both leave the signal world. Everything else is a formula.
+
+Here's the store's shape, and the components that use it:
+
+```mermaid
+classDiagram
+  direction LR
+  class OrderDashboardStore {
+    -orders writable signal
+    -filters writable signal
+    -now writable signal
+    +filters read-only view
+    +filteredOrders computed
+    +totals computed
+    +zoneSummaries computed
+    +selectedId linkedSignal
+    +loadSnapshot(orders)
+    +upsertMany(batch)
+    +toggleStatus(status)
+    +setLateOnly(lateOnly)
+    +select(id)
+  }
+  class OrderDashboard {
+    +rows computed
+  }
+  class ZoneTile {
+    +summary input
+    +selected input
+    +picked output
+  }
+  class Sparkline {
+    +points input
+    +label input
+  }
+  OrderDashboard *-- OrderDashboardStore : providers, one store per dashboard
+  OrderDashboard --> ZoneTile : one per zone summary
+  OrderDashboard --> Sparkline : lateTrend as points
+```
 
 **src/app/admin/dashboard/zone-tile.ts**
 

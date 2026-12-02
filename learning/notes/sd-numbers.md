@@ -39,6 +39,18 @@ Sid stares at the napkin. "So we don't need Kubernetes on Saturday."
 
 Saturday's stream hit 23,000 viewers. Nothing fell over.
 
+Here's Ira's napkin as a picture:
+
+```mermaid
+flowchart TB
+  V["20,000 viewers on Saturday"] --> POLL["Each browser polls every second<br/>20,000 reads per second"]
+  V --> W["About 1 comment per 100 viewers per minute<br/>3 to 4 new comments per second"]
+  POLL --> R{"20,000 reads a second<br/>to deliver 4 new things?"}
+  W --> R
+  R -->|"a design problem, not a scaling problem"| FIX["Push instead of poll<br/>database on its own machine<br/>videos off the database disk"]
+  FIX --> SAT["Saturday: 23,000 viewers<br/>nothing fell over"]
+```
+
 > **Aha!** Ten minutes of arithmetic replaced a month of infrastructure work. **Estimation is not about being exact. It's about finding the one number that changes the decision.** Here, it was the ratio: 20,000 reads per second for 4 writes per second. That ratio *screamed* "wrong pattern", not "need more servers".
 
 ## Latency numbers every engineer should know
@@ -175,6 +187,24 @@ A_total = 1 − (1 − A1) × (1 − A2)
 
 Example: two independent regions, each 99.9%
 A_total = 1 − (0.001 × 0.001) = 0.999999  →  "six nines" on paper
+```
+
+Both shapes side by side, with the catch that the next callout explains:
+
+```mermaid
+flowchart TB
+  subgraph SER["In series: multiply, about 99.93%"]
+    direction LR
+    FD["Front Door<br/>99.99%"] --> API["API<br/>99.95%"] --> DB["Database<br/>99.99%"]
+  end
+  subgraph PAR["In parallel: six nines on paper"]
+    direction LR
+    R1["Region 1<br/>99.9%"]
+    R2["Region 2<br/>99.9%"]
+    SH["Shared cause: same bad deploy,<br/>certificate or DNS"]
+    SH -.->|"fails both at once"| R1
+    SH -.->|"fails both at once"| R2
+  end
 ```
 
 > **Watch out!** The parallel formula assumes failures are **independent**. They rarely are. Two regions running the same buggy deployment, the same expired certificate or the same misconfigured DNS fail *together*. Real multi-region availability is far below the paper maths. That's why [Ch 11](#sd-multi-region) obsesses over staggered deployments and independent failure domains.
@@ -360,6 +390,16 @@ No human can read 670 comments per second anyway. So the design **samples and ba
 Batched fan-out = 2M viewers × 1 batch/s = 2 million messages/s
 ```
 
+The two fan-out designs side by side:
+
+```mermaid
+flowchart TB
+  IN["2 million viewers<br/>2% comment once a minute"] --> C["About 670 comments per second"]
+  C -->|"naive: every comment to every viewer"| N["About 1.3 billion deliveries per second<br/>impossible, and unreadable"]
+  C -->|"sample and batch"| S["One batch per viewer per second<br/>at most about 10 highlighted comments"]
+  S --> B["2 million messages per second<br/>a sizing problem, not physics"]
+```
+
 Still big, but now it's a sizing problem for a real-time service, not physics.
 
 **Servers or service units:**
@@ -397,6 +437,18 @@ Success rate = 10,000 ÷ 5,000,000 = 0.2%
 
 ```text
 Time to authorise 10,000 payments at 500/s = 20 seconds
+```
+
+Here's the funnel those numbers force on the design:
+
+```mermaid
+flowchart TB
+  U["5 million users<br/>about 3 taps each in 10 seconds"] --> E["1.5 million requests per second<br/>at the edge"]
+  E -->|"99.8%"| NO["Sold out, or you're in the queue<br/>a cheap, fair no before any database"]
+  E -->|"admitted"| Q["Waiting room, rate limits<br/>and a queue in front of checkout"]
+  Q --> INV["Atomic stock counter<br/>10,000 units"]
+  INV --> PAY["Payment provider<br/>about 500 authorisations per second"]
+  PAY --> DONE["10,000 orders<br/>about 20 seconds of payments"]
 ```
 
 **What the numbers tell you:**

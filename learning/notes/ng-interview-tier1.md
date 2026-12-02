@@ -275,6 +275,26 @@ With `track product.id`, Angular keys each row by id. After "Add to cart", the i
 
 Making `track` **mandatory** was deliberate: `trackBy` was optional in `*ngFor`, and most teams forgot it until a performance bug like this one.
 
+Here's what one "Add to cart" does to the 2,000 rows, with and without a stable key:
+
+```mermaid
+sequenceDiagram
+  participant U as Shopper
+  participant S as Cart store
+  participant F as For block
+  participant D as DOM
+  U->>S: Add to cart
+  S->>F: 2,000 new product objects
+  alt track product.id
+    F->>F: Same 2,000 ids, all matched
+    F->>D: Reuse rows, update changed bindings
+  else No trackBy, compared by reference
+    F->>F: 2,000 unknown references
+    F->>D: Destroy and re-create every row
+    Note over D: Images flicker, scroll jumps
+  end
+```
+
 **What great candidates add:**
 - `@let` declares a read-only template variable, which helps both readability and type narrowing (Q13).
 - The migration: `ng generate @angular/core:control-flow`.
@@ -428,6 +448,23 @@ export class ProductList {
 
 See [Chapter 2](#ng-templates).
 
+The choice comes down to who creates the content, and how often and when it renders:
+
+```mermaid
+flowchart TB
+  q1{"Must the child render it<br/>more than once, such as per row?"}
+  q2{"Does it need data<br/>from the child?"}
+  q3{"Should it be created lazily,<br/>only when shown?"}
+  tpl["ng-template plus ngTemplateOutlet<br/>the child stamps it with a context"]
+  proj["ng-content<br/>the parent creates it once"]
+  q1 -->|"yes"| tpl
+  q1 -->|"no"| q2
+  q2 -->|"yes"| tpl
+  q2 -->|"no"| q3
+  q3 -->|"yes"| tpl
+  q3 -->|"no"| proj
+```
+
 **What great candidates add:**
 - Projected content belongs to the **parent's** view: it's created, change-detected and styled as part of the parent.
 - `ngProjectAs` lets content match a slot selector it wouldn't otherwise match (handy when wrapping content in `<ng-container>`).
@@ -497,6 +534,23 @@ export class StickyCartBar {
 ```
 
 Note the order: `inject()` and `afterNextRender` are called in the constructor (the **injection context**), the DOM is touched only after rendering, and cleanup is registered where the resource is created. See [Chapter 3](#ng-directives-pipes) and [Chapter 5](#ng-signals).
+
+The same component's life in order, with the one step that never runs on the server:
+
+```mermaid
+stateDiagram-v2
+  state "Inputs set" as InputsSet
+  [*] --> Constructed: Angular creates the component
+  Constructed --> InputsSet: parent bindings applied
+  InputsSet --> Initialised: ngOnInit runs
+  Initialised --> Rendered: first render
+  Rendered --> Rendered: a read signal or input changes
+  Rendered --> Destroyed: removed from the page
+  Destroyed --> [*]
+  note right of Constructed: inject and effects here, inputs not set yet
+  note right of Rendered: afterNextRender runs, browser only
+  note right of Destroyed: DestroyRef cleanup runs
+```
 
 **What great candidates add:**
 - `afterNextRender` and `afterEveryRender` take phases (`earlyRead`, `write`, `mixedReadWrite`, `read`) so reads and writes batch and avoid layout thrashing.
@@ -640,6 +694,18 @@ Now the pipe only runs when the price or the discount actually changes. The prom
 | Caching | Last result per usage | None |
 | Sees mutation inside an array | No | Yes |
 | Typical use | Formatting, mapping | `AsyncPipe`, rare stateful cases |
+
+What Angular decides for one pipe usage each time it checks the component:
+
+```mermaid
+flowchart TB
+  cd["Angular checks the<br/>component's template"] --> pure{"Is the pipe pure?"}
+  pure -->|"no, impure"| run["Run transform<br/>on every check"]
+  pure -->|"yes"| changed{"Did the input or an argument<br/>change, by strict equality?"}
+  changed -->|"yes"| recompute["Run transform<br/>and cache the result"]
+  changed -->|"no"| cached["Return the cached result"]
+  push["products.push keeps<br/>the same array reference"] -.->|"looks unchanged"| cached
+```
 
 **What great candidates add:**
 - A pure pipe is a **memoised pure function** in the template; if it isn't a pure function, it shouldn't be a pure pipe.
@@ -905,6 +971,20 @@ The template narrows the union:
 
 Inside `@case ('loaded')`, the template type checker knows `state` has `data`; inside `@case ('error')`, it knows `state` has `message`. Reaching for `state.data` in the error case is a compile error. A loading flag, a data field and an error field as three separate properties allow impossible combinations ("loading **and** error"); a union makes them unrepresentable.
 
+The two models side by side:
+
+```mermaid
+flowchart LR
+  subgraph flags["Three separate fields"]
+    f1["loading flag<br/>optional data<br/>optional error"] --> f2["The type allows impossible mixes<br/>such as loading and error at once"]
+  end
+  subgraph union["Discriminated union"]
+    k{"state.kind"} -->|"loading"| u1["Skeleton grid"]
+    k -->|"loaded"| u2["state.data is typed<br/>and only exists here"]
+    k -->|"error"| u3["state.message is typed<br/>and only exists here"]
+  end
+```
+
 The CLI's new-project `tsconfig.json` turns on `strict` plus Angular's `strictTemplates`, `strictInjectionParameters` and `strictInputAccessModifiers`. Keep them on.
 
 **What great candidates add:**
@@ -962,6 +1042,30 @@ export const routes: Routes = [
 ```
 
 `account.routes.ts` must `export default` its routes array for that `loadChildren` form to work. With `withComponentInputBinding()` in `provideRouter`, the `:slug` parameter flows straight into `readonly slug = input.required<string>()` on the product page, with no `ActivatedRoute` plumbing.
+
+Here's what happens the first time a shopper opens `/account`:
+
+```mermaid
+sequenceDiagram
+  participant U as Shopper
+  participant R as Router
+  participant G as isSignedIn guard
+  participant B as Browser
+  participant O as router-outlet
+  U->>R: Navigate to /account
+  R->>R: Match routes in order, first match wins
+  R->>G: canMatch
+  alt Signed in
+    G-->>R: true
+    R->>B: Dynamic import of account.routes
+    B-->>R: Account chunk downloaded, only now
+    R->>O: Render the matched child component
+  else Not signed in
+    G-->>R: false
+    R->>R: Try the next routes, the wildcard matches
+    R->>O: Render NotFound, the account chunk never loads
+  end
+```
 
 **What great candidates add:**
 - Routes match **in order**, first match wins, and the `**` wildcard goes last.

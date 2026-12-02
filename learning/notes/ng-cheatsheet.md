@@ -386,12 +386,58 @@ export const retryReads: HttpInterceptorFn = (req, next) =>
 provideHttpClient(withInterceptors([correlationId, retryReads]), withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }));
 ```
 
+One GET through that chain, where a retry keeps the same correlation ID because `retryReads` runs after `correlationId`:
+
+```mermaid
+sequenceDiagram
+  participant C as Component
+  participant H as HttpClient
+  participant CI as correlationId
+  participant RR as retryReads
+  participant B as Fetch backend and API
+  C->>H: GET /api/cart
+  H->>CI: the request
+  CI->>RR: a clone with X-Correlation-Id
+  RR->>B: send
+  B--xRR: the request fails
+  Note over RR: a GET without NO_RETRY, so wait and retry, at most twice
+  RR->>B: send again, same correlation ID
+  B-->>RR: 200 with the cart
+  RR-->>CI: response
+  CI-->>H: response
+  H-->>C: the cart
+```
+
 ### Async data: resource, httpResource and rxResource
 
 - `httpResource<T>(() => url)`: a GET as signals, re-fetched when the signals in the URL change. Variants `.text()`, `.blob()` and `.arrayBuffer()`; a `parse` option validates the response (for example with Zod). For reads only, never mutations.
 - `resource({ params, loader })`: any async loader. The loader gets `{ params, previous, abortSignal }`. If `params` returns `undefined`, the status is `idle`. A `stream` option exists for streaming values.
 - `rxResource({ params, stream })` from `@angular/core/rxjs-interop`: the same idea with an Observable (shape only).
 - Members: `value()`, `hasValue()`, `error()`, `isLoading()`, `status()` and `reload()`. Statuses: `'idle'`, `'loading'`, `'reloading'`, `'resolved'`, `'error'` and `'local'`.
+
+How a resource moves between those six statuses; from any of them, new `params` start a fresh load and `undefined` params return it to idle:
+
+```mermaid
+stateDiagram-v2
+  state "idle" as Idle
+  state "loading" as Loading
+  state "resolved" as Resolved
+  state "error, value throws" as Failed
+  state "reloading, old value kept" as Reloading
+  state "local" as Local
+  [*] --> Idle: params returns undefined
+  [*] --> Loading: params returns a value
+  Idle --> Loading: params becomes defined
+  Loading --> Resolved: the loader returns
+  Loading --> Failed: the loader throws
+  Resolved --> Reloading: reload
+  Failed --> Reloading: reload
+  Local --> Reloading: reload
+  Reloading --> Resolved: the loader returns
+  Reloading --> Failed: the loader throws
+  Resolved --> Local: set or update
+  Resolved --> Loading: params change
+```
 
 ```ts
 // product-page.ts (fragment)
@@ -776,6 +822,30 @@ The tags turn the folder structure into rules that lint can enforce with Nx's mo
 | `admin` | `admin`, `shared` |
 | `shared` | `shared` only |
 
+The same two tables as one picture, where an arrow means "may depend on" and any other import fails lint:
+
+```mermaid
+flowchart TB
+  subgraph TYPE["By type"]
+    feat["feature<br/>may also use other features"]
+    ui["ui<br/>may also use other ui"]
+    da["data-access<br/>may also use other data-access"]
+    util["util<br/>util only"]
+  end
+  subgraph SCOPE["By scope"]
+    sf["storefront"]
+    adm["admin"]
+    sh["shared<br/>shared only"]
+  end
+  feat --> ui
+  feat --> da
+  feat --> util
+  ui --> util
+  da --> util
+  sf --> sh
+  adm --> sh
+```
+
 ## Performance checklist
 
 **Loading**
@@ -812,6 +882,29 @@ The tags turn the folder structure into rules that lint can enforce with Nx's mo
 - Real-user monitoring with the Application Insights browser SDK shows the numbers from real phones ([Ch 16](#ng-azure-deploy)).
 
 ## Security checklist
+
+Here's where each of these checks lives:
+
+```mermaid
+flowchart LR
+  subgraph EDGE["Edge and host"]
+    afd["Azure Front Door, the SSR server<br/>or staticwebapp.config.json<br/>security headers, Cache-Control"]
+  end
+  subgraph BROWSER["Browser"]
+    app["Angular app<br/>sanitiser on, no bypass<br/>guards are UX only, no secrets"]
+    pol["CSP and Trusted Types<br/>refuse unexpected scripts"]
+  end
+  subgraph SERVER["Server side"]
+    bff["BFF<br/>tokens in HttpOnly cookies<br/>checks the XSRF header"]
+    api["APIs<br/>authorise every request"]
+    kv["Key Vault<br/>server secrets"]
+  end
+  afd -->|"page and headers"| app
+  afd -.->|"the CSP header turns it on"| pol
+  app -->|"cookie and XSRF header"| bff
+  bff --> api
+  api -.-> kv
+```
 
 - Nothing calls `bypassSecurityTrust*` on content a user or seller wrote. Any remaining call has a code comment explaining why it's safe ([Ch 3](#ng-directives-pipes)).
 - Untrusted HTML is bound only through `[innerHTML]`, so Angular sanitises it. Plain text bindings are preferred ([Ch 9](#ng-http)).
@@ -920,7 +1013,7 @@ npx @angular/cli mcp
 | Accessibility | Angular Aria stable | |
 | Removed in v22 | `ComponentFactoryResolver` and `ComponentFactory`, the HammerJS integration, `provideRoutes` | See the legacy table above |
 | Releases | One major every 12 months, four to six minors each; v23 expected around June 2027 | |
-| Support | 12 months active plus 12 months LTS. v22: active to June 2027, LTS to June 2028. v21: LTS to June 2027. v20: out of support since 28 November 2026 | |
+| Support | From v22: 12 months active plus 12 months LTS. v22: active to June 2027, LTS to June 2028. v21: LTS to June 2027. v20: out of support since 28 November 2026 | |
 | Node.js and TypeScript minimums | Change per release | Check the version compatibility table on angular.dev |
 
 ## Sources

@@ -97,6 +97,25 @@ Picture the conveyor belt in Gopal's fulfilment centre: parcels arrive **one at 
 - After `complete` or `error`, **nothing else ever arrives**. This matters for error handling.
 - You start by **subscribing** and leave by **unsubscribing**, which runs the belt's **teardown** (closing a socket, aborting a request, clearing a timer).
 
+Here's one subscription's whole life:
+
+```mermaid
+stateDiagram-v2
+  state "Defined, nothing runs yet" as Defined
+  state "Running, next delivers values" as Running
+  state "Completed, nothing more arrives" as Completed
+  state "Errored, nothing more arrives" as Errored
+  state "Unsubscribed" as Unsubscribed
+  [*] --> Defined: the observable is created
+  Defined --> Running: subscribe starts the producer
+  Running --> Completed: complete
+  Running --> Errored: error
+  Running --> Unsubscribed: unsubscribe
+  Completed --> [*]: teardown runs
+  Errored --> [*]: teardown runs
+  Unsubscribed --> [*]: teardown runs
+```
+
 **Operators** are stations along the belt. `filter` is a quality inspector that drops some parcels; `map` relabels each one; `debounceTime` is a gate that waits for a quiet gap before letting the last parcel through. You chain them with `pipe()`, and the result is a new belt.
 
 ```ts
@@ -850,6 +869,28 @@ export class RefundButton {
 ```
 
 > **Watch out!** Look at that `share()`. `toSignal` subscribes to `#results$`, and so does the parent's `(refunded)` listener. Without `share()`, each subscriber gets its **own** `exhaustMap` pipeline, and one click sends **two** refunds: the original bug, reintroduced by a tidy refactor.
+
+Here's Friday's refund replayed against the new button, slow Wi-Fi and all:
+
+```mermaid
+sequenceDiagram
+  participant A as Support agent
+  participant B as RefundButton
+  participant X as exhaustMap
+  participant API as RefundApi and the BFF
+  A->>B: clicks Refund
+  B->>X: clicks.next
+  X->>API: POST /api/refunds with the idempotency key
+  Note over B,X: pending, so the button is disabled and exhaustMap ignores any extra click
+  API--xX: the response is lost on the slow Wi-Fi
+  X-->>B: failed, it is safe to try again
+  A->>B: clicks Refund again
+  B->>X: clicks.next
+  X->>API: POST again with the same key
+  API-->>X: the original result if the first one landed, else a new refund
+  X-->>B: done, the button stays disabled
+  Note over A,API: one refund either way
+```
 
 **src/app/admin/live/live-order-feed.ts**
 

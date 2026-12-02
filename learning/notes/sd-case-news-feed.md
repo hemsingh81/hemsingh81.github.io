@@ -11,7 +11,7 @@ The home feed and the notification system are two different machines that look l
 
 ## The story
 
-It's year 3. PulseStream has just crossed **100 million daily active users**. The home feed was built in month 6 by Sid Nair as a single SQL query:
+It's year 5. PulseStream has just reached **100 million daily active users**. The home feed was built in month 6 by Sid Nair as a single SQL query:
 
 ```sql
 SELECT TOP 20 p.* FROM Posts p
@@ -125,6 +125,17 @@ This is where feeds get expensive.
 - **The Drop reminder blast:** Anushka's Saturday Drop reminder goes to 40M followers. If you want it to land within 5 minutes: 40,000,000 ÷ 300 s ≈ **133,000 pushes per second** for one campaign. That's 20× the average rate. It needs scheduling and staggering, not a bigger hammer.
 - Notification log for the bell icon: 600M a day × ~500 bytes = **300 GB a day**. Keep 90 days hot ≈ **27 TB**, with TTL.
 
+The notification numbers as a funnel: most candidates are never sent, and most of what is sent is push.
+
+```mermaid
+flowchart LR
+  ev["About 3 billion<br/>candidate events a day"] -->|"preferences, grouping,<br/>rate limits"| sent["About 600 million<br/>sent a day"]
+  sent -->|"75%"| push["Push"]
+  sent -->|"20%"| inapp["In-app"]
+  sent -->|"4.9%"| email["Email"]
+  sent -->|"0.1%"| sms["SMS"]
+```
+
 | Quantity | Estimate |
 |---|---|
 | Feed reads | 23k QPS average, 70k peak |
@@ -205,6 +216,44 @@ Two modelling choices matter most:
 
 > **Watch out!** A celebrity's follower list in a single logical partition is a hot partition **and** a size problem. Bucket it: `/creatorId` + `/bucket` where bucket = hash(followerId) mod 64. Fan-out workers then read 64 buckets in parallel. See [Chapter 4](#sd-replication-sharding).
 
+Here's how the main entities relate:
+
+```mermaid
+erDiagram
+  USER ||--o{ FOLLOW : "follows through"
+  CREATOR ||--o{ FOLLOW : "is followed through"
+  CREATOR ||--o{ POST : "publishes"
+  CREATOR ||--o| CELEB_LIST : "has one if a celebrity"
+  USER ||--|| TIMELINE : "has a cached"
+  TIMELINE }o--o{ POST : "holds IDs of"
+  CELEB_LIST }o--o{ POST : "holds IDs of"
+  USER ||--o{ NOTIFICATION : "receives in the bell"
+  USER ||--|| PREFERENCES : "sets"
+  USER ||--o{ DEVICE : "registers for push"
+  POST {
+    string postId PK
+    string authorId "partition key"
+    string status "active or deleted"
+    string visibility
+  }
+  FOLLOW {
+    string creatorId "stored by creator and by user"
+    string userId
+    bool favourite
+  }
+  TIMELINE {
+    string userId "one sorted set per user"
+    string postId "member"
+    double score "rank key, newest 300 kept"
+  }
+  NOTIFICATION {
+    string id PK
+    string userId "partition key, TTL 90 days"
+    string type
+    bool read
+  }
+```
+
 ## Step 5 · High-level design
 
 ```mermaid
@@ -274,6 +323,21 @@ There are only three ways to build a feed. Think of a newspaper.
 2. Normal authors: fan-out on write, to active followers only.
 3. Celebrities: no fan-out. Their posts go to `celeb:{authorId}`, a small sorted set of their last ~100 posts.
 4. On read: take the user's timeline (normal authors), plus the recent posts of the few celebrities they follow (a user follows maybe 5–50 celebrities, not 40 million), merge, rank and filter.
+
+The hybrid as one picture, writes on top and the read-time merge below:
+
+```mermaid
+flowchart TB
+  post["Creator posts<br/>PostCreated"] --> chk{"Fan-out cost<br/>over budget?"}
+  chk -->|"no, normal author"| push["Push the post ID into<br/>active followers' timelines"]
+  chk -->|"yes, celebrity"| celeb["One write to the<br/>celebrity list, last 100 posts"]
+  push --> tl[("Timeline per user<br/>Redis sorted set")]
+  celeb --> cl[("Celebrity list per author<br/>Redis sorted set")]
+  open["Kunal opens the feed"] --> merge["Merge by score"]
+  tl -->|"read one list"| merge
+  cl -->|"the 5 to 50 celebrities he follows"| merge
+  merge --> rank["Filter and rank<br/>top 20"]
+```
 
 | Approach | Read cost | Write cost | Freshness | Best for | Breaks when |
 |---|---|---|---|---|---|
@@ -451,6 +515,24 @@ public static class CursorCodec
 
 **Ranked feeds make cursors harder.** If the ranking changes between page 1 and page 2 (a post got popular), items can move across the page boundary. The standard fix: when the session starts, rank a **window of candidates** (say 500), store the ranked list against the `SessionId` in Redis for 30 minutes, and page through that **snapshot**. New posts during the session show up through the **New posts** pill, not by reshuffling what Kunal is scrolling.
 
+Here's a ranked session from the first page to the second:
+
+```mermaid
+sequenceDiagram
+  participant K as Kunal's app
+  participant F as Feed service
+  participant R as Redis
+  K->>F: GET feed, no cursor
+  F->>F: rank a window of 500 candidates
+  F->>R: store the ranked list under the session ID for 30 min
+  F-->>K: page 1 and a signed cursor
+  Note over K,F: New posts arrive meanwhile. They reach Kunal as a pill, not inside the snapshot
+  K->>F: GET feed with the cursor
+  F->>F: check the cursor signature
+  F->>R: read the next 20 from the snapshot
+  F-->>K: page 2, no duplicates and no skips
+```
+
 | Paging approach | Duplicates or skips? | Works with ranking? | Cost |
 |---|---|---|---|
 | Offset (`page=3`) | Yes, whenever data changes | Badly | Cheap but wrong |
@@ -602,6 +684,23 @@ Wednesday's triple push happened because a sender crashed after calling the push
 3. If the `SET` fails because the key exists, this notification was already sent on this channel: **skip it**.
 4. If the send then fails permanently, delete the key so a later legitimate retry can go through.
 
+Here's Wednesday's crash replayed with the dedup key in place:
+
+```mermaid
+sequenceDiagram
+  participant S as Push sender
+  participant R as Redis
+  participant NH as Notification Hubs
+  S->>R: SET the dedup key for push, NX, 24 h
+  R-->>S: OK, first time
+  S->>NH: send to Kunal
+  NH-->>S: success
+  Note over S: Crash before the batch is marked done
+  S->>R: after restart, SET the same dedup key, NX
+  R-->>S: key already exists
+  Note over S: Skip it. Kunal's phone buzzes once
+```
+
 This turns "the queue delivered it twice" and "the sender retried a batch" into no-ops. It's the same idea as the idempotent consumer in [Messaging Chapter 2](#messaging-delivery).
 
 ```csharp
@@ -655,6 +754,19 @@ public async Task<SendResult> SendOnceAsync(Notification n, Channel channel, Can
 2. At the scheduling step, convert "now" to the user's local time.
 3. If it's quiet hours and the notification is **not critical**: social notifications are downgraded to **in-app only** (they wait in the bell); marketing is **rescheduled** to 09:00 local plus a small random jitter.
 4. Critical notifications (security, payment) always go through.
+
+The scheduling decision for one notification:
+
+```mermaid
+flowchart TB
+  n["Notification ready to schedule"] --> crit{"Critical?<br/>security or payment"}
+  crit -->|"yes"| now["Send now"]
+  crit -->|"no"| local["Convert now to<br/>the user's local time"]
+  local --> quiet{"Inside quiet hours?<br/>default 22:00 to 08:00"}
+  quiet -->|"no"| now
+  quiet -->|"yes, social"| bell["In-app only<br/>waits in the bell"]
+  quiet -->|"yes, marketing"| later["Reschedule to 09:00 local<br/>plus a small random jitter"]
+```
 
 Rescheduling uses **Service Bus scheduled messages** for individual items, or, at scale, a **time-bucketed schedule** in Cosmos DB (`/bucket` = minute, `/userId`) that a scheduler drains minute by minute.
 
@@ -841,6 +953,19 @@ Read-time filtering. The post's status flips to `deleted` (or `blocked-by-trust-
 
 **Follow-up 4: "Your push provider has an outage for 20 minutes. What happens to notifications?"**
 Critical notifications retry with backoff and fall back to another channel: SMS for a login alert, email for a payment issue. Social pushes back up in the `social` queue; once their age exceeds the freshness limit (say 15 minutes), they're **dropped from push** but remain in the in-app bell. When the provider recovers, the backlog drains under rate limits so you don't re-trigger throttling. Users don't get 20 minutes of stale "X liked your post" pushes all at once.
+
+The outage, path by path:
+
+```mermaid
+flowchart TB
+  out["Push provider down<br/>for 20 minutes"] --> crit["Critical queue"]
+  out --> soc["Social queue"]
+  crit -->|"retries with backoff fail"| fb["Fall back to another channel<br/>SMS for login, email for payment"]
+  soc --> age{"Older than<br/>15 minutes?"}
+  age -->|"yes"| drop["Dropped from push<br/>still in the in-app bell"]
+  age -->|"no"| wait["Waits in the queue"]
+  wait --> rec["Provider recovers<br/>backlog drains under rate limits"]
+```
 
 **Follow-up 5: "Why not just use Kafka exactly-once and skip the dedup keys?"**
 Exactly-once inside Kafka covers Kafka-to-Kafka processing. The push provider, the email service and the user's phone are outside that transaction. A sender can call the provider and crash before recording success, and no broker setting can undo a push that already buzzed a phone. Idempotency at the **effect** (dedup key per channel) is the only real protection. See [Messaging Chapter 2](#messaging-delivery).

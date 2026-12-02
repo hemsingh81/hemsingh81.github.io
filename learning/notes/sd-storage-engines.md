@@ -362,6 +362,22 @@ Engineers compare storage engines with three numbers:
 | Updates in place | Yes | No (new version + compaction) | No |
 | Typical engines | SQL Server, PostgreSQL, InnoDB | Cassandra default, many time-series engines | RocksDB, LevelDB |
 
+Here are the three engines placed on two of those axes (judgement placements from the table, not measurements). Nothing lands in the cheap-both-ways corner:
+
+```mermaid
+quadrantChart
+  title Write versus read amplification
+  x-axis Low write amplification --> High write amplification
+  y-axis Low read amplification --> High read amplification
+  quadrant-1 Costly both ways
+  quadrant-2 Cheap writes and costly reads
+  quadrant-3 Cheap both ways
+  quadrant-4 Cheap reads and costly writes
+  B-tree: [0.5, 0.18]
+  LSM size-tiered: [0.18, 0.78]
+  LSM levelled: [0.82, 0.4]
+```
+
 There's no universally best column. There's only the column that matches your read/write ratio and your tolerance for latency spikes.
 
 ### 10. Indexes: the price of fast reads
@@ -425,6 +441,20 @@ Analogy: a nightclub bouncer who doesn't remember faces, only a few features: "t
 3. **Add** an item: compute its k positions and set those bits to 1.
 4. **Check** an item: compute its k positions. If **any** of those bits is 0, the item was **definitely never added**. If **all** are 1, it was **probably** added (or those bits were set by other items: a **false positive**).
 5. You can't remove items from a plain Bloom filter (clearing a bit might erase someone else's). Variants like counting Bloom filters or cuckoo filters support deletion.
+
+Adding and checking, side by side:
+
+```mermaid
+flowchart TB
+  subgraph ADD["Add an item"]
+    A1["Item"] --> A2["k hash functions<br/>give k bit positions"] --> A3["Set those k bits to 1"]
+  end
+  subgraph CHECK["Check an item"]
+    C1["Item"] --> C2["The same k hash functions<br/>give the same k positions"] --> C3{"Are all k bits 1?"}
+    C3 -->|"no, at least one is 0"| NO["Definitely not in the set<br/>skip the disk read"]
+    C3 -->|"yes"| MAYBE["Probably in the set<br/>check the real data"]
+  end
+```
 
 **Sizing it (plain-text formulas):**
 
@@ -536,6 +566,24 @@ How can a long report read a table while thousands of likes are updating it, wit
 Instead of overwriting a row in place and making readers wait, the database keeps **versions**: the old version stays readable for transactions that started earlier, while the new version is being written. Readers see a consistent **snapshot**; writers don't block readers, and readers don't block writers. (Writers still block other writers on the same row, which is exactly what bit PulseStream's like counter.)
 
 PostgreSQL keeps old row versions in the table and cleans them up with `VACUUM`. Azure SQL keeps them in a version store when **read committed snapshot isolation (RCSI)** or **snapshot isolation** is on; RCSI is on by default in Azure SQL Database.
+
+Here's a long report and two likes touching the same row:
+
+```mermaid
+sequenceDiagram
+  participant REP as Long report
+  participant ROW as Post row, LikeCount
+  participant L1 as Like 1
+  participant L2 as Like 2
+  REP->>ROW: Read, sees version 1
+  L1->>ROW: UPDATE, takes the row lock, writes version 2
+  REP->>ROW: Read again, still sees committed version 1, no waiting
+  L2->>ROW: UPDATE the same row
+  Note over L2,ROW: Waits for Like 1's lock
+  L1->>ROW: COMMIT, lock released
+  ROW-->>L2: Lock granted, writes version 3
+  Note over REP,L2: The reader never waited, the second writer did
+```
 
 | Isolation level | Prevents | Allows | Typical use |
 |---|---|---|---|
@@ -680,6 +728,26 @@ Count in memory, persist in batches.
 2. A background worker runs every few seconds: it takes the dirty set, reads and resets each counter's **delta** atomically, and adds the delta to the durable count in Cosmos DB.
 3. Reads serve the durable count plus any unflushed delta.
 4. If Redis loses data, you lose at most a few seconds of deltas, and you can rebuild the true count from the like records.
+
+One like, then one flush, in order:
+
+```mermaid
+sequenceDiagram
+  participant K as Kunal
+  participant API as Likes API
+  participant COS as Cosmos DB
+  participant RED as Azure Managed Redis
+  participant W as Flush worker
+  K->>API: Like post 42
+  API->>COS: Write the like record, unique per user and post
+  API->>RED: INCR the delta for post 42 and add it to the dirty set
+  Note over W: Every few seconds
+  W->>RED: Take the dirty set
+  W->>RED: Read and reset the delta in one Lua script
+  RED-->>W: Delta
+  W->>COS: Patch, increment likeCount by the delta
+  Note over K,W: Reads show the durable count plus any unflushed delta
+```
 
 ```csharp
 // Shape only — check names against the package version you install.

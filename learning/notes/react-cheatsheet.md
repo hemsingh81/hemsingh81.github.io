@@ -69,6 +69,31 @@ Most React code you'll inherit is older than the code you'll write. When Tejas r
 
 Each line is one API with what it's for. Imports: hooks and components from `"react"`; `createRoot` and `hydrateRoot` from `"react-dom/client"`; `createPortal`, `flushSync`, `useFormStatus` and the resource hints from `"react-dom"`.
 
+The same import map as a picture, with the server-rendering packages from the end of this section:
+
+```mermaid
+mindmap
+  root((React 19.3 APIs by package))
+    react
+      Hooks for state, refs and ids
+      Hooks for effects and external stores
+      Hooks for concurrency, context and actions
+      Suspense, Activity, ViewTransition, StrictMode
+      memo, lazy, createContext, cache
+    react-dom/client
+      createRoot for a client app
+      hydrateRoot for server HTML
+    react-dom
+      createPortal and flushSync
+      useFormStatus
+      preload, preinit and preconnect
+    react-dom/server
+      renderToReadableStream
+      renderToPipeableStream
+    react-dom/static
+      prerender for static HTML
+```
+
 ### Hooks: state, refs and ids
 
 ```tsx
@@ -328,6 +353,18 @@ These come from react.dev's "Rules of React". The React Compiler assumes them; b
 | **Values passed to JSX are immutable** | Don't change an object after you've rendered it | The compiler's lint rules |
 | **React calls components and hooks** | Write `<Card />`, never `Card()`; never pass hooks around as values | Lint rules; broken state |
 
+What the React Compiler does with a component, depending on whether it keeps these rules:
+
+```mermaid
+flowchart TB
+  c["A component or hook"] --> q1{"Does it follow<br/>the Rules of React?"}
+  q1 -->|"yes"| m["The compiler memoises it<br/>at build time"]
+  q1 -->|"no, and the compiler can tell"| s["The compiler skips it<br/>and the lint rules say why"]
+  q1 -->|"no, and it cannot tell"| b["The compiler may memoise a bug<br/>stale or wrong UI"]
+  s -.->|"fix the code"| c
+  b -.->|"Strict Mode and lint help catch it"| c
+```
+
 > **Aha!** Strict Mode is **development only**. It double-invokes render and runs effect setup, cleanup, setup again to surface impure code and missing cleanups. It never affects production. If your analytics event "fires twice" only in development, React is doing you a favour ([Chapter 5](#react-effects)).
 
 ## Rules of thumb
@@ -561,7 +598,19 @@ az containerapp up --name pulsestream-web --source .       # build and deploy a 
 
 **Removed in React 19** (fix these before upgrading): `propTypes` and `defaultProps` checks on function components, string refs, legacy context, and `ReactDOM.render` and `hydrate`. `react-test-renderer` is deprecated.
 
-**Security baselines:** React2Shell (CVE-2025-55182, 3 December 2025, CVSS 10.0) and its follow-ups (CVE-2025-55184, CVE-2025-67779 and CVE-2025-55183 on 11 December 2025; CVE-2026-23864 on 26 January 2026) hit the RSC packages `react-server-dom-webpack`, `-parcel` and `-turbopack`. The first fixes were incomplete. The patched baselines were 19.0.4, 19.1.5 and 19.2.4 and later releases. ([Ch 15](#react-security))
+**Security baselines:** React2Shell (CVE-2025-55182, 3 December 2025, CVSS 10.0) and its follow-ups (CVE-2025-55184, CVE-2025-67779 and CVE-2025-55183 on 11 December 2025; CVE-2026-23864 on 26 January 2026) hit the RSC packages `react-server-dom-webpack`, `-parcel` and `-turbopack`. The first patched versions were still exposed to the follow-ups, so the safe baseline moved. The patched baselines were 19.0.4, 19.1.5 and 19.2.4 and later releases. ([Ch 15](#react-security))
+
+The same advisories in order:
+
+```mermaid
+timeline
+  title React2Shell and its follow-ups
+  3 Dec 2025 : React2Shell, CVE-2025-55182, CVSS 10.0 : Hits the RSC packages
+  11 Dec 2025 : CVE-2025-55184 : CVE-2025-67779 : CVE-2025-55183
+  26 Jan 2026 : CVE-2026-23864
+  Patched baselines : 19.0.4, 19.1.5 and 19.2.4 or later
+  Today : The latest 19.3.x and Next.js 16.4.x patch
+```
 
 **Around React:** Next.js 16.4.x, Vite 8.4, Vitest 5.1, React Router 8.5.x, TanStack Query v5, TanStack Router v1, TanStack Virtual v3, Zod 4.6, React Hook Form v7 (v8 in beta), Zustand v5, Redux Toolkit 2.x, Tailwind CSS v4 and MSW v2. React is governed by the React Foundation (Linux Foundation) since 24 February 2026.
 

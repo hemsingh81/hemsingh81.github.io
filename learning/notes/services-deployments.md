@@ -172,7 +172,7 @@ az webapp deployment slot swap --resource-group rg-swiftbite-prod \
   --name swiftbite-partner-portal --slot staging --target-slot production
 ```
 
-Three slot features you must know:
+Four slot features you must know:
 
 | Feature | What it does | Why it matters |
 |---|---|---|
@@ -530,6 +530,11 @@ output principalId string = app.identity.principalId
 // main.bicep: compose services from modules
 param imageTag string
 
+// The Container Apps environment already exists (created in Ch 8)
+resource environment 'Microsoft.App/managedEnvironments@2024-03-01' existing = {
+  name: 'cae-swiftbite-prod'
+}
+
 module ordering 'modules/container-app.bicep' = {
   name: 'ordering'
   params: {
@@ -556,6 +561,20 @@ az deployment group what-if --resource-group rg-swiftbite-prod \
 - Regular **what-if** (Bicep) or **plan** (Terraform) runs that alert when they show unexpected changes.
 - **Deployment stacks** in Azure, which manage a group of resources as one unit and can block changes made outside the stack (check current capabilities).
 
+Here's the loop that keeps the recipe and the meal in step, including the night someone clicks in the portal:
+
+```mermaid
+flowchart LR
+  git["Bicep in Git"] --> pr["Pull request review"]
+  pr --> wi["what-if preview"]
+  wi --> dep["Pipeline applies the change"]
+  dep --> res["Real Azure resources"]
+  hand["Hand change in the portal<br/>at 2 a.m."] -.->|"drift"| res
+  res -.->|"compared by"| chk["Scheduled what-if run"]
+  chk -->|"unexpected change, alert"| fix["Write the change back into Bicep<br/>the next morning"]
+  fix --> git
+```
+
 **Azure Developer CLI (azd)** ties infrastructure and code together for a whole app: `azd up` provisions the Bicep and deploys the services. It's great for new projects, demos and per-developer environments; many teams later move the same Bicep into their main pipelines.
 
 ### CI/CD: the conveyor belt
@@ -574,6 +593,23 @@ SwiftBite uses **trunk-based development**: short-lived branches (hours to a cou
 | **Production** | Customers | Gated: canary + automated checks, approvals for high-risk services |
 
 **GitHub Actions with OIDC: no passwords to Azure.** The pipeline proves who it is with a short-lived token from GitHub, exchanged for an Azure token through a **federated credential** on a managed identity or app registration. No client secret is stored anywhere.
+
+Here's that login, step by step:
+
+```mermaid
+sequenceDiagram
+  participant Job as GitHub Actions job
+  participant GH as GitHub OIDC provider
+  participant Entra as Microsoft Entra ID
+  participant Az as Azure
+  Job->>GH: Ask for an ID token, allowed by id-token write
+  GH-->>Job: Short-lived signed token naming the repo and branch or environment
+  Job->>Entra: azure/login presents the token
+  Entra->>Entra: Match it to the federated credential
+  Entra-->>Job: Short-lived Azure access token
+  Job->>Az: az acr build, then az containerapp update
+  Note over Job,Az: No client secret stored in GitHub or anywhere else
+```
 
 ```yaml
 name: ordering-release
@@ -714,6 +750,17 @@ The DORA research programme found four measures that separate strong delivery te
 **18:44.** Android payments are back to normal. **Fifty-odd** customers saw an error and retried successfully. Nobody had to rebuild anything. Nobody had to write a reverse migration.
 
 **18:50.** Dev finds the bug (a currency rounding issue in the Android client's request) and opens a fix for Monday. Maya is at dinner. She finds out from the automated message, smiles, and goes back to her food.
+
+The same week as a timeline. Each day widens the blast radius a little, and only after the last step looked safe:
+
+```mermaid
+timeline
+  title The replayed week, Checkout v2.1
+  Tuesday : Expand migration adds the new column : Still rollback-safe
+  Wednesday : New revision deployed with 0% traffic : CheckoutV2 flag off : Smoke tests on the label URL
+  Thursday : Flag on for staff : Web and iOS groups at 10%, then 50%
+  Friday evening : Flag on for 5% of Android users : Alert fires three minutes later : Flag off for Android within 30 seconds
+```
 
 Lakshmi's three questions, answered:
 1. **Why did 100% get it at once?** → Now: canary revisions and targeted flags. Blast radius: 5% of one platform.

@@ -33,9 +33,9 @@ connections were in use and max pool size was reached.
 
 **12:14.** The homepage stops loading. So does search. So does the product page. None of those pages send email, but all of them need a database connection, and there are none left. The App Service health check, which runs a tiny database query, starts failing. The platform does exactly what it was told to do: it takes the "unhealthy" instances out of rotation and restarts them. The survivors get even more traffic.
 
-**12:14 to 12:52.** QuickCart is down.
+**12:14 to 13:00.** QuickCart is down.
 
-Tarun finds the cause at 12:31. He comments out one line, the call to the email provider, and pushes a hotfix. The site recovers at **12:58**.
+Tarun finds the cause at 12:31. He comments out one line, the call to the email provider, and pushes a hotfix. The site recovers at **13:00**.
 
 ### The damage
 
@@ -298,6 +298,21 @@ JOIN next ON e.Id = next.Id;
 On PostgreSQL the same trick is `SELECT ... FOR UPDATE SKIP LOCKED LIMIT 10`.
 
 > **Aha!** Look closely at that `VisibleAtUtc` column. If a worker crashes, the row becomes visible again after five minutes and another worker picks it up. You've just reinvented a broker's **lock and redelivery**, which means you've also reinvented **at-least-once delivery** and its duplicates ([Chapter 2](#messaging-delivery)). The table doesn't escape the hard problems; it just makes them visible in SQL.
+
+Each row goes through the same lifecycle a broker message does:
+
+```mermaid
+stateDiagram-v2
+  [*] --> Visible: row inserted, VisibleAtUtc is now
+  Visible --> Claimed: a worker claims it, VisibleAtUtc plus 5 minutes, Attempts plus 1
+  Claimed --> Completed: email sent, CompletedAtUtc set
+  Claimed --> Visible: the worker crashed, the 5 minutes run out
+  Completed --> [*]
+  note right of Claimed
+    The same lock and redelivery as a broker,
+    so the same at-least-once duplicates
+  end note
+```
 
 **Use a table when** volume is low, there's one consumer, and the work is already in the same database. **Use a broker when** you need fan-out to consumers you haven't met yet, need to absorb spikes an order of magnitude above normal, need producer and consumer to fail independently, or the polling itself is becoming a load problem.
 
@@ -601,6 +616,22 @@ public sealed class ConfirmationEmailWorker : BackgroundService
 }
 ```
 
+Every path through that handler ends in a deliberate settlement:
+
+```mermaid
+flowchart TB
+  R["Message from the email subscription<br/>PeekLock, locked for this worker"] --> P{"Body parses?"}
+  P -->|"no, it never will"| DL["Dead-letter now<br/>reason MalformedBody"]
+  P -->|"yes"| S{"Email already sent<br/>for this order?"}
+  S -->|"yes, a duplicate"| C1["Complete"]
+  S -->|"no"| E{"Email provider<br/>available?"}
+  E -->|"yes"| C2["Send, mark sent,<br/>then complete"]
+  E -->|"no"| A["Abandon<br/>redelivered almost at once"]
+  A --> M{"MaxDeliveryCount<br/>reached?"}
+  M -->|"no"| R
+  M -->|"yes"| DLQ["The broker dead-letters it<br/>into the subscription's DLQ"]
+```
+
 > **Watch out!** `AbandonMessageAsync` makes the message available again **almost immediately**, with no backoff. If the email provider is down for twenty minutes, ten quick abandons will burn through `MaxDeliveryCount` in seconds and dead-letter perfectly good messages. That's fine for a first version, because you'll see them in the DLQ and can replay them. [Chapter 8](#messaging-failures) replaces this with proper backoff (scheduling a delayed retry) and a circuit breaker that pauses the processor while the provider is down.
 
 ### Step 6: the fan-out moment, from queue to topic
@@ -641,6 +672,28 @@ The producer code barely changes: `CreateSender("order-placed")` works the same 
 2. One **topic**, `order-placed`, with **duplicate detection** on, so a resend with the same `MessageId` within ten minutes is dropped by the broker.
 3. One **subscription per consuming service**, each with a sensible lock duration, a maximum delivery count, and dead-lettering on expiry.
 4. **Least-privilege roles:** checkout's managed identity can only *send*; the workers' identity can only *receive*.
+
+Here's what the template creates, and who may touch what:
+
+```mermaid
+flowchart TB
+  CK["Checkout API on App Service<br/>its own managed identity"]
+  subgraph NS["Namespace · Standard tier · shared keys switched off"]
+    T["Service Bus topic order-placed<br/>duplicate detection 10 minutes<br/>messages live 7 days"]
+    SE["Subscription email<br/>lock 1 minute, 10 deliveries max"]
+    SA["Subscription analytics<br/>lock 1 minute, 10 deliveries max"]
+    DE["Dead-letter queue<br/>of email"]
+    DA["Dead-letter queue<br/>of analytics"]
+  end
+  WK["Email and analytics workers<br/>their own managed identity"]
+  CK -->|"Data Sender role on the topic"| T
+  T --> SE
+  T --> SA
+  SE -.->|"after 10 deliveries or on expiry"| DE
+  SA -.->|"after 10 deliveries or on expiry"| DA
+  SE -->|"Data Receiver role on the topic"| WK
+  SA --> WK
+```
 
 ```bicep
 // order-messaging.bicep: shape only; check the latest API versions and role IDs.

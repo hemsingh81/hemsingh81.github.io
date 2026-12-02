@@ -137,6 +137,24 @@ At QuickCart:
 - "Order QC-20417 was placed" is an **event** several services care about, so it goes on a **topic**.
 - Every click on the website goes into a **stream**, because Analytics and Recommendations want to reprocess history whenever their models change.
 
+The same three examples, drawn:
+
+```mermaid
+flowchart LR
+  subgraph QUEUE["Queue: one owner"]
+    q1["Ship order QC-20417"] --> w1["One worker takes it<br/>then it is gone"]
+  end
+  subgraph TOPIC["Topic: a copy each"]
+    t1["Order QC-20417 was placed"] --> s1["Notifications"]
+    t1 --> s2["Analytics"]
+    t1 --> s3["Loyalty"]
+  end
+  subgraph STREAM["Stream: kept and re-read"]
+    l1[("Website clicks<br/>kept until retention")] --> g1["Analytics<br/>at its own offset"]
+    l1 --> g2["Recommendations<br/>rewinds after a model change"]
+  end
+```
+
 > **Watch out!** The word "topic" means three different things. A **Service Bus topic** is a fan-out point with independent subscriptions. A **Kafka topic** is a partitioned log, and fan-out comes from consumer groups. A **RabbitMQ topic exchange** is a router that copies messages into queues. Say which one you mean.
 
 **What great candidates add:**
@@ -365,6 +383,21 @@ How PeekLock works:
 | **Defer** | Set aside; only retrievable later by its sequence number |
 
 4. If the lock expires first, the message becomes available again and the delivery count goes up. When it reaches `MaxDeliveryCount` (10 by default), the broker dead-letters it.
+
+The life of one message under PeekLock:
+
+```mermaid
+stateDiagram-v2
+  [*] --> Available
+  Available --> Locked: received, lock timer starts
+  Locked --> Completed: Complete
+  Locked --> Available: Abandon, or the lock expires, delivery count plus 1
+  Locked --> DeadLettered: DeadLetter with a reason
+  Locked --> Deferred: Defer
+  Deferred --> Locked: received later by sequence number
+  Available --> DeadLettered: delivery count reaches MaxDeliveryCount
+  Completed --> [*]: deleted
+```
 
 ```csharp
 // shape only
@@ -627,6 +660,18 @@ On Black Friday, QuickCart's Notifications queue fell 20 minutes behind, and tha
 
 Think of supermarket checkout lanes. Each lane serves its customers strictly in order. More lanes means more throughput. And if your loyalty card (the key) always sends you to the same lane, your shopping trips are always served in order.
 
+Here's the loyalty-card rule in action, with three of the lanes:
+
+```mermaid
+flowchart LR
+  e1["OrderPlaced<br/>key QC-20417"] --> hp(["Partitioner<br/>hashes the key"])
+  e2["PaymentCaptured<br/>key QC-20417"] --> hp
+  e3["OrderPlaced<br/>another order's key"] --> hp
+  hp -->|"same key, same lane"| p1["Partition 1<br/>QC-20417 events in order"]
+  hp -->|"other keys"| p0["Partition 0"]
+  hp -->|"other keys"| p2["Partition 2"]
+```
+
 ```csharp
 // Confluent.Kafka — shape only
 await producer.ProduceAsync("orders.v1", new Message<string, string>
@@ -808,6 +853,19 @@ Four IDs get confused all the time:
 | **CorrelationId** | The whole business conversation (e.g. order `QC-20417`) | Finding everything about one order |
 | **CausationId** | The message that caused this one | Rebuilding the chain of cause and effect |
 | **Trace ID** (W3C `traceparent`) | One distributed trace | Application Insights end-to-end views |
+
+Here's how they travel through one order. Each message gets its own id, points back at its cause, and shares the conversation's correlation ID:
+
+```mermaid
+sequenceDiagram
+  participant CH as Checkout
+  participant PA as Payments
+  participant SH as Shipping
+  CH->>PA: PaymentRequested, id QC-20417:PaymentRequested
+  PA->>SH: PaymentCaptured, id QC-20417:PaymentCaptured, caused by PaymentRequested
+  SH->>SH: Publishes ShipmentRequested, id QC-20417:ShipmentRequested, caused by PaymentCaptured
+  Note over CH,SH: Every message carries CorrelationId QC-20417 and a traceparent
+```
 
 ```csharp
 // shape only

@@ -289,7 +289,31 @@ Avni's checklist, which is also roughly what WCAG 2.2 asks for in 1.3.1, 3.3.1, 
 
 ### 13. File uploads with progress
 
-The Drop's cover image is uploaded straight to Azure Blob Storage, not through Sid's API. The API hands out a short-lived, write-only **SAS URL** for one blob, the browser `PUT`s the file there, and the form stores the resulting public URL. `fetch` has no upload-progress event, so the classic `XMLHttpRequest` does this job:
+The Drop's cover image is uploaded straight to Azure Blob Storage, not through Sid's API. The API hands out a short-lived, write-only **SAS URL** for one blob, the browser `PUT`s the file there, and the form stores the resulting public URL. Here's the round trip, with the API only handing out the slot:
+
+```mermaid
+sequenceDiagram
+  participant U as Creator
+  participant F as CoverImageField
+  participant A as API
+  participant B as Blob Storage
+  U->>F: picks an image file
+  F->>A: POST /api/uploads/cover
+  A-->>F: uploadUrl, a short-lived write-only SAS URL, and publicUrl
+  F->>B: PUT the file with XMLHttpRequest
+  loop while bytes are sent
+    F->>U: xhr.upload.onprogress moves the progress bar
+  end
+  alt upload succeeds
+    B-->>F: 2xx response
+    F->>F: setValue coverImageUrl to publicUrl
+  else network or HTTP error
+    F->>F: setError coverImageUrl, try again
+  end
+  Note over A,B: the server re-checks type and size after upload
+```
+
+`fetch` has no upload-progress event, so the classic `XMLHttpRequest` does this job:
 
 ```ts
 export function uploadWithProgress(file: File, sasUrl: string, onProgress: (fraction: number) => void): Promise<void> {
@@ -735,6 +759,22 @@ export function ErrorSummary<T extends FieldValues>({ errors, noun, ref }: Error
     </section>
   );
 }
+```
+
+Here's the submit lifecycle `DropForm` implements, including where focus goes after each failure:
+
+```mermaid
+stateDiagram-v2
+  state "Submitting, button disabled" as Submitting
+  [*] --> Editing
+  Editing --> Validating: Create Drop pressed
+  Validating --> Invalid: zodResolver finds issues
+  Validating --> Submitting: dropSchema parses
+  Submitting --> Created: 2xx with the Drop id
+  Submitting --> Rejected: ProblemDetails returned
+  Invalid --> Editing: error summary takes focus
+  Rejected --> Editing: applyProblemDetails, then the summary takes focus
+  Created --> [*]: reset, new Idempotency-Key, onCreated
 ```
 
 **`src/features/drops/DropForm.tsx`**: RHF + `zodResolver` + `useFieldArray` + `Controller` + server-error mapping.

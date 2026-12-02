@@ -199,6 +199,20 @@ flowchart TB
 
 **Azure architecture:** ticket → guard → classifier → checks (is the label in the allowed list?) → route. Often the **first rung of a cascade**: a cheap classifier decides whether the expensive model is needed at all.
 
+Here's the cascade at run time, with the human re-route that you count as a miss:
+
+```mermaid
+flowchart LR
+  tk["Ticket"] --> guard["Guard"]
+  guard --> small["Cheap classifier<br/>small model, strict enum"]
+  small --> hard{"Hard case?"}
+  hard -->|"no"| chk["Check in code<br/>label in the allowed list"]
+  hard -->|"yes"| big["Bigger model"]
+  big --> chk
+  chk --> route["Route to a queue<br/>Priya: defect, high,<br/>replacements team"]
+  route -.->|"wrong queue"| fix["A person re-routes it<br/>counted against the label"]
+```
+
 **Options to choose between:**
 
 | Option | How it works | Best for | Watch out | Azure service |
@@ -264,6 +278,25 @@ resp = client.chat.completions.create(
 | **Extractive** | Pick the most important *original* sentences | Legal or regulated text; no rewording allowed | Can read choppily | LLM with "quote only" rules, or Azure AI Language |
 | **Structured summary** | Schema-forced fields: issue, actions, next steps, mood | Calls, meetings, handovers | Needs a schema per use case | Azure OpenAI structured outputs |
 | **Call and meeting summary** | Transcribe, separate speakers, then summarise | Contact centres, meetings | Consent and recording rules | Azure AI Speech + Azure OpenAI |
+
+The two ways to handle a pile too big for one call, side by side:
+
+```mermaid
+flowchart TB
+  subgraph MR["Map-reduce · in parallel"]
+    c1["Chunk 1"] --> s1["Summary 1"]
+    c2["Chunk 2"] --> s2["Summary 2"]
+    c3["Chunk 3"] --> s3["Summary 3"]
+    s1 --> fin["Summary of the summaries"]
+    s2 --> fin
+    s3 --> fin
+  end
+  subgraph RF["Refine · one after another"]
+    r1["Summarise chunk 1"] --> r2["Improve it with chunk 2"]
+    r2 --> r3["Improve it with chunk 3"]
+    r3 --> rfin["Final summary"]
+  end
+```
 
 **How to choose:** structured summaries whenever someone will *act* on the summary. Map-reduce for big piles. Extractive when the exact wording matters.
 
@@ -669,7 +702,7 @@ Then ask two more questions that change everything:
 
 ## Combining types: real products are cocktails
 
-Almost no real product is one pure type. The AirPure Support Copilot you build in this playbook is four types working together, plus a fifth from Chapter 5:
+Almost no real product is one pure type. The AirPure Support Copilot you build in this playbook is four types working together, plus two more from Chapter 5:
 
 ```mermaid
 flowchart TB
@@ -719,6 +752,29 @@ Whatever type you landed on, the first two weeks look almost the same. They're t
 | **8** | Automate the evaluation: one command scores the slice against the answer key | A repeatable score |
 | **9** | Estimate cost per item and per month; run a safety review (private data, Prompt Shields, Content Safety, who approves actions) | A cost estimate and a risk list |
 | **10** | Demo to the business **with numbers**: baseline vs AI, cost, risks, next steps | A clear go, change or stop decision |
+
+The days aren't separate chores. Here's how each day's output feeds the Day 10 decision:
+
+```mermaid
+flowchart LR
+  subgraph W1["Week 1 · understand and measure"]
+    cv["Day 1<br/>Use-case canvas"] --> ex["Day 2<br/>30–50 real examples"]
+    ex --> key["Day 3<br/>Answer key"]
+    ex --> base["Day 4<br/>Baseline by hand"]
+    key --> first["Day 5<br/>First rough score"]
+  end
+  subgraph W2["Week 2 · a thin slice"]
+    slice["Days 6–7<br/>End-to-end slice"] --> ev["Day 8<br/>One-command evaluation"]
+    cost["Day 9<br/>Cost estimate and risk list"]
+    demo["Day 10<br/>Demo with numbers"]
+  end
+  key --> ev
+  first --> slice
+  base --> demo
+  ev --> demo
+  cost --> demo
+  demo --> dec{"Go, change or stop?"}
+```
 
 ### The use-case canvas
 

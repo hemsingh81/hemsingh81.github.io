@@ -79,6 +79,27 @@ Chetan Mehta, the SRE lead, winces. "That's worse than an outage. At least an ou
 
 The plan fits on one slide. Shreya leads a six-week squad with three streams: **fix the blockers**, **build one shared UI library on design tokens**, and **make every string translatable**.
 
+Here's that slide, with the problems each stream takes on:
+
+```mermaid
+mindmap
+  root((EU launch readiness))
+    Fix the blockers
+      Names for icon buttons
+      A keyboard-proof country picker
+      Announced cart updates
+      Focus kept inside dialogs
+      Visible focus and enough contrast
+    One shared UI library
+      Design tokens
+      One Button for three teams
+      One brand blue instead of seventeen
+    Every string translatable
+      3,100 hard-coded strings
+      212 concatenations in code
+      German, French and Japanese formats
+```
+
 ## How it works in plain English
 
 ### Why accessibility matters: people, business and law
@@ -365,6 +386,19 @@ Languages count differently. English has "1 item" and "2 items". French treats 0
 
 **ICU message format** (from the International Components for Unicode project) puts the rules in the translation. Templates support two kinds. **plural**: `=0` and `=1` match exact numbers, while `one`, `few`, `many` and `other` are the language's **plural categories** from Unicode CLDR data, and translators add whichever their language needs. **select** picks text by a string value.
 
+Here's how a plural message picks its text at runtime:
+
+```mermaid
+flowchart TB
+  n1["The count arrives"] --> q1{"Does an exact case match?<br/>=0 or =1"}
+  q1 -->|"yes"| e1["Use the exact text<br/>Your cart is empty"]
+  q1 -->|"no"| c1["The locale's CLDR rules<br/>pick a category"]
+  c1 --> k1["one, few, many or other"]
+  k1 --> q2{"Did the translator<br/>write that category?"}
+  q2 -->|"yes"| t1["Use it<br/>Polish adds few and many"]
+  q2 -->|"no"| o1["Use other<br/>Japanese needs only other"]
+```
+
 ```html
 @let count = itemCount();
 <span i18n="@@cart.badge.items">{count, plural, =0 {Your cart is empty} =1 {1 item in your cart} other {{{count}} items in your cart}}</span>
@@ -445,6 +479,24 @@ Japanese can use just `other`; Polish can add `few` and `many`.
 | **When NOT to use** | Material's look is fine | Aria already has the pattern | Brand must not look like Material | Any of the others fits |
 | **Pros** | Keyboard and ARIA handled | Mature, flexible | Token theming, harnesses included | Total control |
 | **Cons** | Newer; you write all CSS | You assemble patterns | Opinionated look, heavier | Easy to get subtly wrong |
+
+Another way to see the same choice: who supplies the behaviour, and who supplies the look. The placements are judgement calls, and the old `.btn-primary` classes from the crisis sit in the corner nobody should want:
+
+```mermaid
+quadrantChart
+  title Who supplies the behaviour and who supplies the look
+  x-axis You write the styling --> Styling included
+  y-axis You build the behaviour --> Behaviour included
+  quadrant-1 Finished components
+  quadrant-2 Headless patterns
+  quadrant-3 Do it yourself
+  quadrant-4 Paint only
+  Angular Material: [0.85, 0.85]
+  Angular Aria: [0.15, 0.8]
+  CDK primitives: [0.25, 0.55]
+  Built by hand: [0.1, 0.1]
+  Copied CSS framework classes: [0.75, 0.2]
+```
 
 ### Design tokens and one library vs per-team styles
 
@@ -1180,6 +1232,25 @@ ng build --configuration production # dist/storefront/browser/en, de, fr, ja
 ## War stories
 
 > **Production war story:** *The Enter key that chose for you.* Two weeks after the Japan launch, support sees orders going to the wrong prefecture. The address form's prefecture combobox acted on Enter, but Japanese shoppers press Enter to *confirm* characters in their IME, so the first Enter picked whichever option happened to be active. One `if (event.isComposing) return;` fixed it. **Lesson:** keyboard handling is part of internationalisation. Test with a real IME, not just translated strings.
+
+Here's the same Enter key, before and after the fix:
+
+```mermaid
+sequenceDiagram
+  participant S as Shopper in Japan
+  participant IME as Input method editor
+  participant CB as Prefecture combobox
+  S->>IME: types a prefecture name
+  IME->>CB: composing text fills the input, the list filters
+  S->>IME: Enter to confirm the characters
+  IME->>CB: keydown Enter with isComposing true
+  alt before the fix
+    CB->>CB: picks whichever option is active
+    Note over S,CB: the order goes to the wrong prefecture
+  else after the fix
+    CB->>CB: isComposing is true, so return early
+  end
+```
 
 > **Production war story:** *The page that went blank for screen readers.* A common pattern in the wild: a hand-rolled modal sets `aria-hidden="true"` on every sibling of the dialog when it opens, and an error path closes the dialog without removing it. Sighted users see a normal page; screen-reader users hear nothing, because the whole app is hidden from the accessibility tree. **Lesson:** use `<dialog>` with `showModal()`, the `inert` attribute or the CDK `Dialog`, and run an axe check after closing every modal.
 

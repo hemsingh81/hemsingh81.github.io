@@ -29,7 +29,7 @@ gets $10 store credit. Add tests.
 
 The agent does a genuinely good job of what it was asked. It reads the checkout code, adds two tables (`referral_codes` and `referral_rewards`) with a migration, a share button on the order-confirmation page, a discount at checkout and a credit on the referrer's account. It writes 41 tests. All green.
 
-**14:05.** Pull request #412: 23 files changed. Pranav reviews it at 15:30. The code is clean, the names are sensible, the tests are thorough. He approves. **16:10**: Tara's GitHub Actions pipeline deploys it to Container Apps. Leela emails every brand the next morning: "Referrals are live!"
+**14:05.** Pull request #431: 23 files changed. Pranav reviews it at 15:30. The code is clean, the names are sensible, the tests are thorough. He approves. **16:10**: Tara's GitHub Actions pipeline deploys it to Container Apps. Leela emails every brand the next morning: "Referrals are live!"
 
 **Day 9, 11:02.** The founder of a candle brand emails support: "Something is wrong with referrals. My margins went negative this week." Ojas, who owns payments, pulls the numbers for that one store:
 
@@ -68,6 +68,26 @@ The tester uses a 10-day-old test account:
 - **16:12.** She asks a colleague acting as branch staff to send $2,400. Approved.
 
 That's **$7,200 in seven minutes**, nearly three times the limit. Then she waits. At midnight UTC, early evening in New York, the mobile app's counter resets. The web counter doesn't reset until midnight Eastern.
+
+Each channel checked only its own counter:
+
+```mermaid
+sequenceDiagram
+  participant T as Compliance tester
+  participant Mob as Mobile counter
+  participant Web as Web counter
+  participant Br as Branch, no counter
+  Note over T: 10-day-old account, rule allows $2,500 in any rolling 24 hours
+  T->>Mob: 16.05 send $2,400 on the mobile app
+  Mob-->>T: approved, $2,400 of $2,500 used
+  T->>Web: 16.07 send $2,400 on the web
+  Web-->>T: approved, $2,400 of $2,500 used
+  T->>Br: 16.12 branch staff send $2,400 for her
+  Br-->>T: approved, nothing to check
+  Note over T,Br: $7,200 in seven minutes, nearly three times the limit
+  Mob->>Mob: resets at midnight UTC
+  Web->>Web: resets at midnight Eastern
+```
 
 **16:40.** Rekha calls Sachin Goyal, the senior developer on the Payments team. **17:30.** A war room: Rekha, Sachin, Madhav Srinivasan (Head of Platform Engineering and DevEx), three channel product owners and you, ApexBank's new Principal AI Engineering Architect.
 
@@ -181,7 +201,7 @@ Once the spec is approved, it stops being a document and becomes a **contract** 
 
 1. **Agents optimise for what's written, literally.** A human developer brings years of implicit context ("credits on refunded orders? obviously not"). An agent brings general knowledge, not *your* business rules. If it isn't written, it's a guess.
 2. **Acceptance criteria become executable tests.** Each Given/When/Then scenario becomes a test, ideally written *before* the implementation. "Done" stops being a feeling and becomes a green test run.
-3. **Reviewers review against the spec, not their imagination.** Pranav approved PR #412 because the code was good. With a spec, the reviewer's question changes from "is this nice code?" to "does this satisfy AC-REF-01 to AC-REF-26, and nothing else?".
+3. **Reviewers review against the spec, not their imagination.** Pranav approved PR #431 because the code was good. With a spec, the reviewer's question changes from "is this nice code?" to "does this satisfy AC-REF-01 to AC-REF-26, and nothing else?".
 4. **"Out of scope" stops gold-plating.** Agents love to be helpful. An explicit "out of scope" list stops them adding a leaderboard nobody asked for.
 5. **The spec lives in git, next to the code.** It's versioned, diffable and reviewed through the same pull-request process. When the rule changes next year, you change the spec first and the agent updates code and tests to match.
 6. **It's reusable context.** Every implementation session starts by reading `specs/<feature>/`, so the tenth session knows exactly what the first one decided. Chapter 4 ([Context engineering](#agentic-context)) shows how `CLAUDE.md` points agents at the spec.
@@ -205,6 +225,19 @@ Interview me about this feature before writing anything.
   or the money. Skip cosmetic ones; list those as assumptions at the end.
 - Stop when further answers would not change the design. Then summarise
   every decision and every assumption, and wait.
+```
+
+Those four rules turn the interview into a loop with a clear exit:
+
+```mermaid
+flowchart TB
+  start["An idea<br/>for example add referrals"] --> q["Claude asks ONE question<br/>2 to 4 options and a recommended default"]
+  q --> own["The decision owner answers<br/>Leela for product, Ojas for money"]
+  own --> more{"Would another answer change<br/>the design, data model or money?"}
+  more -->|"yes"| pick["Next question<br/>highest impact first"]
+  pick --> q
+  more -->|"no"| sum["Summarise every decision<br/>and every assumption"]
+  sum --> wait["Wait for the humans"]
 ```
 
 Here is part of SwiftLaunch's real redo, with Leela, Pranav and (for the money questions) Ojas around one laptop:
@@ -296,6 +329,22 @@ Any four of these (and there are more):
 | **4. Release** | The usual release process (CAB at ApexBank) | Deployment | Covered in [Chapter 7](#agentic-deploy-sre). |
 
 At SwiftLaunch, gates 1 and 2 collapse into one 15-minute review: Leela approves the "Decisions" section and Pranav approves the ADR and plan, in the same pull request. At ApexBank, gates 1 and 2 are separate approvals by different people, enforced by Azure Repos branch policies. Because the spec is in git, approval is just a pull request with **required reviewers**: a `CODEOWNERS`-style rule (or an Azure Repos required-reviewer policy on the `specs/` path) means a spec can't merge without the product owner, and a regulated spec can't merge without Compliance.
+
+Seen through the `status` field in the PRD template below, those gates give every spec a short life cycle:
+
+```mermaid
+stateDiagram-v2
+  state "draft" as Draft
+  state "in-review" as InReview
+  state "approved" as Approved
+  state "superseded" as Superseded
+  [*] --> Draft: the agent writes the PRD
+  Draft --> InReview: spec pull request opened
+  InReview --> Draft: an approver asks for changes
+  InReview --> Approved: required human reviewers approve, never the agent
+  Approved --> Superseded: the rule changes and a new spec replaces it
+  Superseded --> [*]
+```
 
 > **Watch out!** **Approval theatre** is the most common failure of spec-driven development. Claude can write a 30-page PRD in two minutes, and nobody reads page 23. Keep specs **short**, and put "Decisions needed" and "Assumptions" at the top, where approvers actually look. If a PRD for a small feature is longer than two pages, the agent is padding it.
 
@@ -402,6 +451,26 @@ The agent's job in an ADR is to **draft options with honest trade-offs**. The hu
 
 You and Sachin chose **B**, recorded as `ADR-031: Central instant-payment limit service`, with the fail-closed rule as an explicit consequence. Rekha signed off on the consequence, because "fail closed" means some legitimate payments will be refused during an outage, and that's a business decision, not a technical one.
 
+Option B, as ADR-031 describes it:
+
+```mermaid
+flowchart LR
+  subgraph CH["Channels"]
+    mob["Mobile app"]
+    web["Web banking"]
+    br["Branch staff"]
+  end
+  lim["Central limit service<br/>owned by Payments"]
+  sql[("Azure SQL Database<br/>rolling-window ledger")]
+  fc["Ledger unreachable<br/>refuse, fail closed"]
+  rail["Instant payment rail"]
+  CH -->|"1 check before submitting"| lim
+  lim -->|"read and record"| sql
+  lim -.->|"2 allow or refuse, with the remaining amount"| CH
+  lim -.-> fc
+  CH -->|"3 submit only if allowed"| rail
+```
+
 > **Try this yourself:** Pick one decision in your codebase that new developers (or agents) keep getting wrong. Write it as a five-section ADR in 20 minutes. Then ask Claude Code to implement a small change in that area, with and without the ADR referenced in `CLAUDE.md`. Compare the diffs.
 
 ### Both stories, replayed
@@ -484,6 +553,17 @@ What did the spec work cost in tokens? Sachin's sessions used about 1.8 million 
 | **Best for** | Spikes, prototypes, copy changes | Most product features at any company | Regulated, financial, security or cross-team changes |
 
 > **How to choose:** **Spec weight should scale with the cost of being wrong, not with the size of the team.** A six-person startup building payouts needs a real spec. A bank changing a button label doesn't. Ask: "If the agent guesses wrong here, who loses money, data or trust, and how fast would we notice?"
+
+The table as a decision path, asking the costliest question first:
+
+```mermaid
+flowchart TB
+  w["A new piece of work"] --> r{"Regulated, financial, security<br/>or cross-team?"}
+  r -->|"yes"| full["Full spec with traceability<br/>clause to test, days"]
+  r -->|"no"| s{"Spike, prototype<br/>or copy change?"}
+  s -->|"yes"| none["No spec<br/>minutes to first code"]
+  s -->|"no"| light["Lightweight spec<br/>most product features, 30 to 60 minutes"]
+```
 
 ## The Claude + Azure blueprint
 
@@ -1174,6 +1254,36 @@ async def main() -> None:
 
 if __name__ == "__main__":
     asyncio.run(main())
+```
+
+Here's what happens when the agent asks for a write:
+
+```mermaid
+sequenceDiagram
+  participant C as Claude
+  participant P as can_use_tool callback
+  participant H as Human at the keyboard
+  participant A as Audit log
+  participant B as Azure Boards via MCP
+  Note over C,P: read tools are in allowed_tools and never reach the callback
+  C->>P: asks for a tool that isn't pre-approved
+  alt not one of the three write tools
+    P->>A: deny, not in workflow
+    P-->>C: denied
+  else sets State, Assigned To or Iteration, or lacks the agent-drafted tag
+    P-->>C: denied, with the reason
+  else a clean write
+    P->>H: show the payload, approve this write?
+    alt the human types y
+      P->>A: allow, with the input
+      P-->>C: allowed
+      C->>B: create the draft stories
+    else anything else
+      H-->>P: a reason
+      P->>A: deny, with the reason
+      P-->>C: rejected by a human, do not retry
+    end
+  end
 ```
 
 A few notes:

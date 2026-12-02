@@ -276,7 +276,7 @@ export async function setFollow(input: unknown) {
 
 Next.js adds defence in depth (check its data security guide for your version): it compares the `Origin` header with the host to block cross-site POSTs, it doesn't expose actions your code never uses, and it encrypts values that inline actions close over. None of that is authorisation. That's your job.
 
-> **Production war story:** **React2Shell, December 2025 (real event).** On 3 December 2025, **CVE-2025-55182** was published with a CVSS score of **10.0**: unauthenticated remote code execution through **Server Function endpoints**. It affected React's RSC packages (`react-server-dom-webpack`, `-parcel` and `-turbopack`) in 19.0, 19.1.0–19.1.1 and 19.2.0, and reached frameworks that bundle them, including Next.js 15 and 16. The first fixes (19.0.1, 19.1.2, 19.2.1) were incomplete. Follow-up advisories on 11 December 2025 covered denial of service (CVE-2025-55184, CVE-2025-67779) and source-code exposure (CVE-2025-55183), and another denial-of-service issue (CVE-2026-23864) followed on 26 January 2026. The patched baselines are **19.0.4, 19.1.5 and 19.2.4** and later. The lessons PulseStream took: **your framework bundles React's server packages**, so you must track them; **patch and redeploy fast**; a WAF rule is only a stopgap; keep an **SBOM** and dependency alerts. [Chapter 15](#react-security) tells PulseStream's side of the emergency patch.
+> **Production war story:** **React2Shell, December 2025 (real event).** On 3 December 2025, **CVE-2025-55182** was published with a CVSS score of **10.0**: unauthenticated remote code execution through **Server Function endpoints**. It affected React's RSC packages (`react-server-dom-webpack`, `-parcel` and `-turbopack`) in 19.0, 19.1.0–19.1.1 and 19.2.0, and reached frameworks that bundle them, including Next.js 15 and 16. The first patched versions (19.0.1, 19.1.2, 19.2.1) closed the RCE but were still exposed to new issues in the same code. Follow-up advisories on 11 December 2025 covered denial of service (CVE-2025-55184, CVE-2025-67779) and source-code exposure (CVE-2025-55183), and another denial-of-service issue (CVE-2026-23864) followed on 26 January 2026. The patched baselines are **19.0.4, 19.1.5 and 19.2.4** and later. The lessons PulseStream took: **your framework bundles React's server packages**, so you must track them; **patch and redeploy fast**; a WAF rule is only a stopgap; keep an **SBOM** and dependency alerts. [Chapter 15](#react-security) tells PulseStream's side of the emergency patch.
 
 ### 6. The React 19 Action hooks
 
@@ -465,6 +465,23 @@ In Next.js, prefer the **Metadata API** for `<head>` tags: it understands layout
 - Its numbers are **live** over WebSockets; the server-render would be stale in a second.
 - Heavy **client state** (filters in the URL, TanStack Query caches, undo stacks) lives in the browser anyway.
 - RSC would add a **Node.js server tier** to run, scale and patch, for very little gain. A static SPA on **Static Web Apps** is cheaper and simpler ([Chapter 16](#react-azure-deploy)).
+
+The same reasoning as a map, using the examples from the strategy table in section 1. The placements are judgement calls, not measurements:
+
+```mermaid
+quadrantChart
+  title Where PulseStream pages sit
+  x-axis Read mostly --> Interactive and live
+  y-axis Private behind login --> Public and shared
+  quadrant-1 Server shell with client islands
+  quadrant-2 Cached Server Components
+  quadrant-3 Server-rendered per request
+  quadrant-4 SPA territory
+  Help pages: [0.1, 0.8]
+  Creator profiles: [0.3, 0.92]
+  Order history: [0.25, 0.2]
+  PulseBoard: [0.88, 0.12]
+```
 
 | Approach | Model | Ships JS for | Good fit |
 |---|---|---|---|
@@ -1046,6 +1063,29 @@ export function FollowButton({ creatorId, following, followers }: FollowButtonPr
 
 ### 6. Add to bag: Zod validation, auth checks and `useActionState`
 
+Here's one tap on "Add to bag", from the form to the Core API and back. The action checks before it calls anything, and the API makes the business decision:
+
+```mermaid
+sequenceDiagram
+  participant S as Savita
+  participant F as AddToCartForm
+  participant A as addToCart Server Action
+  participant C as Core API
+  S->>F: picks a size and taps Add to bag
+  F->>A: POST FormData, natively or after hydration
+  A->>A: getSession, then check the account is active
+  A->>A: safeParse productId, size and quantity
+  A->>C: POST /me/cart/items with the session token
+  alt stock and limits allow it
+    C-->>A: cartCount
+    A->>A: refresh so the cart badge re-renders
+    A-->>F: status added
+  else 409, 403 or 429
+    C-->>A: sold out, limit reached or too busy
+    A-->>F: status rejected with a friendly message
+  end
+```
+
 **`app/actions/cart.ts`**
 
 ```ts
@@ -1581,6 +1621,25 @@ export async function POST(request: Request): Promise<Response> {
 }
 ```
 
+That's the third way the profile's data changes. All three side by side, each with its own tool:
+
+```mermaid
+flowchart LR
+  subgraph W1["Anushka edits her bio"]
+    b1["updateBio<br/>Server Action"] --> b2["updateTag<br/>creator:handle"]
+    b2 --> b3["Cache expired, and this request<br/>reads fresh: read-your-writes"]
+  end
+  subgraph W2["A clip arrives from the mobile app"]
+    c1["Core API calls the webhook<br/>signed with HMAC"] --> c2["Route handler checks<br/>signature and payload"]
+    c2 --> c3["revalidateTag<br/>creator-clips, max"]
+    c3 --> c4["Visitors keep the cached grid<br/>while it refreshes"]
+  end
+  subgraph W3["Follow or Add to bag"]
+    f1["setFollow or addToCart"] --> f2["refresh"]
+    f2 --> f3["Uncached follow slot and<br/>cart badge re-render"]
+  end
+```
+
 ### The results (illustrative, field data four weeks after the move)
 
 | Metric, creator profile pages, mobile p75 | SPA | Next.js App Router |
@@ -1613,7 +1672,7 @@ export async function POST(request: Request): Promise<Response> {
 
 > **Production war story:** **The layout that went client** (a well-known public pattern). A team adds `"use client"` to the root layout to use one `useState` for a mobile menu. The whole app silently becomes client code again; bundle size triples and Server Component data fetching stops working in that tree. The fix is always the same: extract the menu into its own small Client Component and keep the layout a Server Component.
 
-> **Production war story:** **React2Shell night.** When CVE-2025-55182 landed in December 2025, PulseStream Web had been on Next.js for months. Parth found that the app's React server packages were in an affected range. Dhruv Sinha's pipeline shipped a patched build within hours, and Gauri added a temporary WAF rule at Front Door while it rolled out. A week later the follow-up advisories meant patching again, because the first fixes were incomplete. The full story, and the runbook it produced, is in [Chapter 15](#react-security).
+> **Production war story:** **React2Shell night.** When CVE-2025-55182 landed in December 2025, PulseStream Web had been on Next.js for months. Parth found that the app's React server packages were in an affected range. Dhruv Sinha's pipeline shipped a patched build within hours, and Gauri added a temporary WAF rule at Front Door while it rolled out. A week later the follow-up advisories meant patching again: new issues in the same code left the first patched versions exposed. The full story, and the runbook it produced, is in [Chapter 15](#react-security).
 
 ## Interview corner
 

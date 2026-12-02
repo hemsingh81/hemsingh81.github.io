@@ -33,6 +33,25 @@ Sid looks up from the floor. "Is it me, or is everything slow?"
 
 It's not him. Every viewer's browser is asking the server for new comments **every second**. 2,000 browsers × 1 request per second = 2,000 requests per second, against one machine that was happy at 50. The database sits on the same disk as the video files. Each new comment write waits behind a 200 MB video upload.
 
+Here's why the one box fell over, in one picture:
+
+```mermaid
+flowchart TB
+  V["2,000 browsers<br/>each asks for new comments every second"]
+  subgraph BOX["One virtual machine runs everything"]
+    APP["Web app and API<br/>comfortable at 50 requests per second"]
+    DB["Database"]
+    VID["Uploaded video files"]
+    DISK["One shared disk"]
+    APP --> DB
+    APP --> VID
+    DB --> DISK
+    VID --> DISK
+  end
+  V -->|"2,000 requests per second"| APP
+  DISK -->|"comment writes queue behind 200 MB uploads"| OUT["CPU from 12% to 100%<br/>comments stop, video freezes, Buy spins"]
+```
+
 Ira restarts the app. It comes back for ninety seconds, then falls over again. The Drop sells exactly one pair of sneakers. The buyer's payment goes through twice.
 
 At 1:30 a.m., the four of you sit around the whiteboard. Ishaan, to his credit, is still smiling. "So," he says. "The good news is people *want* this."
@@ -99,6 +118,17 @@ So every chapter here follows the same **problem-first loop**:
 | **Anushka Rathore** | Celebrity creator (eventually 40 million followers) — the source of hotspots and stampedes |
 | **Kunal** | A regular PulseStream user in Pune; the everyday user in examples |
 | **You** | PulseStream's founding architect, later principal architect. Narration talks to "you". |
+
+The engineers don't all arrive at once. Here's who is in the room at each stage of the story:
+
+```mermaid
+timeline
+  title Who joins PulseStream, and when
+  Launch week : Ira Deshpande, CTO : Ishaan Kapoor, CEO : Sid Nair, engineer number 1 : You, founding architect
+  Chapter 1 : Gauri Patil joins for network and edge
+  Part II, Chapter 4 : Tanvi Reddy joins for databases and data
+  Part III, Chapter 7 : Nikhil Bose joins as SRE lead
+```
 
 A few things to know about them:
 
@@ -200,6 +230,31 @@ That **"each region: identical cell"** box is the big idea of Chapter 11. PulseS
 
 ## The master table of contents
 
+Here's the whole section as a map, part by part, before the detail in the table below:
+
+```mermaid
+mindmap
+  root((PulseStream system design))
+    Story and Numbers
+    Part I Front door and compute
+      Networking and the edge
+      Load balancing
+      Scaling out
+    Part II Data at scale
+      Replication and sharding
+      Storage engines
+      Caching
+    Part III Theory and reliability
+      Consistency
+      Rate limiting and resilience
+      IDs, locks and clocks
+    Part IV Advanced architectures
+      Blobs, search and pipelines
+      Multi-region
+    Part V Six case studies
+    Part VI Interview bank
+```
+
 | Page | The crisis that opens it | What you'll own after reading |
 |---|---|---|
 | [The PulseStream story](#sd-story) | Launch week melts down at 2,000 viewers | The cast, the timeline, the map (you are here) |
@@ -261,6 +316,19 @@ You'll also see these callouts everywhere:
 > **Mini-challenge:** A question to test yourself before you move on.
 
 ## How to study this section
+
+Not sure which path fits you? Pick one like this:
+
+```mermaid
+flowchart TB
+  Q1{"Interview in about three weeks?"}
+  Q1 -->|"yes"| P2["Path 2<br/>interview in three weeks"]
+  Q1 -->|"no"| Q2{"Already know the theory,<br/>need the Azure mapping?"}
+  Q2 -->|"yes"| P3["Path 3<br/>Azure blueprint and trade-offs sections, then case studies"]
+  Q2 -->|"no"| Q3{"Want a fixed weekly schedule?"}
+  Q3 -->|"yes"| P6["Six-week plan<br/>about an hour a day"]
+  Q3 -->|"no"| P1["Path 1<br/>read in order at your own pace"]
+```
 
 ### Path 1: Learn system design from zero
 

@@ -203,6 +203,25 @@ Disclosure isn't about blame. It **calibrates the review**. Reviewers read an ag
 - a `concurrency` group stops pile-ups;
 - a repository variable, `AI_CI_ENABLED`, which every AI workflow checks first.
 
+Here's the week-3 plan as one PR's life, with the human gate at the end:
+
+```mermaid
+sequenceDiagram
+  participant Dev as Engineer
+  participant GH as GitHub
+  participant Bot as Claude in CI
+  participant Rev as Human reviewer
+  Dev->>GH: Opens a non-draft PR
+  GH->>Bot: Review job starts, if AI_CI_ENABLED is not false
+  Bot->>GH: One summary comment, findings by severity
+  Dev->>GH: Comments @claude add tests for the referral edge cases
+  GH->>Bot: Mention job starts, capped by max-turns and max-budget-usd
+  Bot->>GH: Pushes the tests to the PR branch
+  Rev->>GH: Reads the diff and the bot's advice, then approves
+  Note over GH: Branch protection needs one human approval
+  GH->>Dev: Merge allowed
+```
+
 **How it actually went.** On-demand tests through `@claude` mentions worked from week 3. **Automatic review on every PR was deferred**. After Chirag's $63 day, Pranav wanted a month of cost data before adding anything that ran on its own. By week 9 the human review backlog had reached two days and hallucinated APIs were breaking the build. The review job arrived then, under pressure ([Chapter 6](#agentic-testing-review)). Pranav's verdict in hindsight: "The cost risk was solved by caps in week 2. Waiting was the expensive choice."
 
 ### Week 4: measure and decide
@@ -242,6 +261,17 @@ Leela's number for the investor update was honest: "**Median lead time down from
 
 > **Aha!** Day 30 already showed both of SwiftLaunch's later problems: the review-wait share creeping up, and the PR-size tail growing. The data was there. What was missing was **someone looking every month**. A scheduled report and a named owner cost almost nothing; skipping them cost a quarter.
 
+Here's how the deferred and dropped items came back, in order:
+
+```mermaid
+timeline
+  title How the skipped half of the plan came back
+  Day 30 : Automatic CI review deferred : Review-wait share and PR-size tail ignored : Stand-down and metrics re-runs dropped
+  Week 9 : Two-day review backlog : Hallucinated APIs break the build : CI review job added under pressure
+  Month 3 : Stale CLAUDE.md contributes to nine double refunds
+  Month 6 : 61% of lead time is waiting for review : Metrics script run again : PR template arrives with the review redesign
+```
+
 ### Month 2: onboarding Uday without growing a dependency
 
 Uday is bright, keen and has used AI tools throughout his degree. That's both the opportunity and the risk.
@@ -259,6 +289,22 @@ Uday is bright, keen and has used AI tools throughout his degree. That's both th
 7. **Narrower permissions for month 1.** No push without a prompt, and no agent edits on payments paths.
 
 **How it actually went.** The rules were right; the enforcement slipped when the team got busy. In his first month Uday merged 19 PRs, more than anyone. In month 6, a retry bug in one of them made a customer's webhooks arrive twice ([Chapter 10](#agentic-change-roi)). Ojas then turned rule 1 into a hard gate: **before you open a PR, explain the change without the agent open. If you can't, it isn't ready.** Uday hated it for two weeks. By month 8 he was the one who spotted a missing idempotency key in Chirag's agent's PR, which is the real graduation test.
+
+Uday's first eight months, scored by how each moment felt at the time:
+
+```mermaid
+journey
+  title Uday learns to work without leaning on the agent
+  section His first month
+    Ships agent-written PRs that pass review: 4: Uday
+    Cannot say why the webhook handler checks the signature first: 1: Uday, Ojas
+    The team writes its onboarding rules: 3: Uday, Nupur, Ojas
+  section Month 6
+    His retry bug sends a customer's webhooks twice: 1: Uday
+    Explain without the agent open becomes a hard gate: 2: Uday, Ojas
+  section Month 8
+    Spots a missing idempotency key in an agent PR: 5: Uday
+```
 
 **How to tell it's working:**
 - Rework after review on the junior's PRs falls month by month.
@@ -310,7 +356,7 @@ flowchart TB
 - output: 0.004 × $10 = **$0.04**;
 - total: about **$0.18 per review**.
 
-About 140 PRs a month, re-reviewed on new pushes, gives roughly 225 runs, or **about $40**. On-demand test generation adds about 35 runs at about $0.90 each, **about $32**. That's well inside the $250 CI workspace. Prompt caching makes repeated context cheaper still. The seats are most of the monthly bill.
+About 80 PRs a month (the day-30 rate of 18 a week), re-reviewed on new pushes, gives roughly 130 runs, or **about $23**. On-demand test generation adds about 35 runs at about $0.90 each, **about $32**. That's well inside the $250 CI workspace. Prompt caching makes repeated context cheaper still. The seats are most of the monthly bill.
 
 The lesson: **for a small team, CI is cheap, and runaway loops are what's expensive.** Pranav's nine-hour Saturday cost more than two months of CI reviews.
 
@@ -356,6 +402,23 @@ Back to Madhav's list. You go through SwiftLaunch's plan line by line:
 
 **What ApexBank should copy exactly: the order.** Baseline, foundations, habits, pipeline, then evidence. Most enterprise rollouts fail by doing it backwards: licences for everyone, then a policy, then an attempt to measure, with no baseline.
 
+The same order at both scales, with the backwards version beside it:
+
+```mermaid
+flowchart TB
+  subgraph order["Copy this order"]
+    s1["Baseline<br/>SwiftLaunch: 90 days of GitHub data<br/>ApexBank: per pilot team, six weeks of history"]
+    s2["Foundations<br/>SwiftLaunch: CLAUDE.md, repo settings, caps<br/>ApexBank: managed settings, the gateway, layered rules"]
+    s3["Habits<br/>SwiftLaunch: a sceptic and an enthusiast<br/>ApexBank: two pilot teams, one sceptical"]
+    s4["Pipeline<br/>SwiftLaunch: the Claude GitHub Action<br/>ApexBank: headless claude -p in Azure Pipelines"]
+    s5["Evidence<br/>SwiftLaunch: the day-30 decision<br/>ApexBank: model-risk validation, a quarter-end gate"]
+    s1 --> s2 --> s3 --> s4 --> s5
+  end
+  subgraph back["Not this one"]
+    b1["Licences for everyone"] --> b2["Then a policy"] --> b3["Then an attempt to measure<br/>with no baseline"]
+  end
+```
+
 **What ApexBank should copy from SwiftLaunch's mistakes:** put the measurement on a schedule with an owner, and don't defer review automation once PR volume rises. Both of SwiftLaunch's later crises were visible in the day-30 data.
 
 **What SwiftLaunch skips that ApexBank can't:** model-risk evidence, audit trails, data residency review, a review of Anthropic's commercial terms alongside Microsoft's, and separation of duties. SwiftLaunch will need a lighter version of several of these when its first enterprise customer sends a questionnaire.
@@ -387,6 +450,25 @@ Madhav's summary for Girish: "**We can't copy their calendar. We can copy their 
 | **Hidden costs** | Platform team capacity; managed-settings change control; eval maintenance; training reviewers (Alok's review fatigue in [Chapter 10](#agentic-change-roi)); helpdesk load from every bad default |
 
 **The how-to-choose rule:** *copy the order and the measurement from small teams; copy the controls from regulated ones. A small team needs locks only where a mistake is irreversible. An enterprise needs them everywhere a mistake can repeat 650 times.*
+
+The rule as a chart. The placements are judgement calls, not measurements:
+
+```mermaid
+quadrantChart
+  title Where a lock beats a nudge
+  x-axis Easy to undo --> Irreversible
+  y-axis Happens once --> Repeats at scale
+  quadrant-1 Lock it at any size
+  quadrant-2 Lock it at enterprise scale
+  quadrant-3 A nudge is enough
+  quadrant-4 Lock it even on a small team
+  Secret in a prompt: [0.88, 0.65]
+  Applying a migration: [0.8, 0.3]
+  Force push to main: [0.7, 0.2]
+  Oversized agent PR: [0.25, 0.78]
+  Stale shared rules file: [0.35, 0.62]
+  Formatting drift: [0.12, 0.22]
+```
 
 ## The Claude + Azure blueprint
 
@@ -537,6 +619,23 @@ Owner: <name>. Reviewed monthly. Change by PR only; every line names the mistake
 ```
 
 Rules are evaluated deny, then ask, then allow, and the first match wins. So `git push --force` is denied even though `git push` asks. `mcp__github` allows every GitHub MCP tool, which is safe only because each engineer's token is read-only. The token is the real control. The secrets hook is explained in Chapter 1.
+
+Here's the path one tool call takes through this file:
+
+```mermaid
+flowchart TB
+  tc["Claude wants to run a tool"] --> hook{"Secrets hook<br/>PreToolUse"}
+  hook -->|"touches a secret"| blocked["Blocked"]
+  hook -->|"clean"| deny{"Matches a deny rule?"}
+  deny -->|"yes, e.g. git push --force"| blocked
+  deny -->|"no"| ask{"Matches an ask rule?"}
+  ask -->|"yes, e.g. git push"| human["A human approves or refuses"]
+  ask -->|"no"| allow{"Matches an allow rule?"}
+  allow -->|"yes, e.g. pnpm test"| run["Runs without a prompt"]
+  allow -->|"no"| mode["No rule matches:<br/>the current mode decides"]
+  human -->|"approved"| run
+  run -->|"Edit or Write"| post["Format hook<br/>PostToolUse"]
+```
 
 `.claude/hooks/format-changed.sh`:
 

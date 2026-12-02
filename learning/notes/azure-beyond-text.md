@@ -104,6 +104,17 @@ Notice the design choices:
 
 > **Watch out!** Multimodal models can **hallucinate visual details**, confidently describing a crack that's actually a reflection. For anything that moves money (approving a replacement), the image classification is **input to a human decision**, never the decision itself.
 
+Here's where the model's answer goes, and where it stops:
+
+```mermaid
+flowchart LR
+  ph["Customer photo"] --> mm["Multimodal model<br/>enums, evidence, image quality"]
+  mm --> q{"Image quality?"}
+  q -->|"poor"| ask["Please send a clearer photo"]
+  q -->|"good"| out["Damage type, likely cause<br/>and the evidence sentence"]
+  out --> hum["A person decides<br/>on the replacement"]
+```
+
 > **Try this yourself:** Run the code on three photos: a clearly damaged product, an undamaged one, and a photo of your coffee mug. Does the mug come back as `product_visible: false`? If not, improve the system prompt and run all three again.
 
 ### Images and tokens: the hidden cost
@@ -154,6 +165,18 @@ for block in result.read.blocks:
 | "Does this photo match the customer's complaint?" | **Multimodal LLM** | Reasoning across text and image |
 
 > **Aha!** For **exact characters** (serial numbers, codes, amounts), use OCR, then *validate* with code: a regex for the serial format, then an exact lookup in your product registry. An LLM might "helpfully" correct `AP300-0047719` to something that *looks* more right.
+
+The exact-characters path, step by step:
+
+```mermaid
+flowchart LR
+  st["Photo of the<br/>serial sticker"] --> ocr["Azure AI Vision<br/>Read OCR"]
+  ocr --> rx{"Matches the<br/>serial format?"}
+  rx -->|"yes"| look{"Exact match in the<br/>product registry?"}
+  look -->|"yes"| ok["Serial confirmed"]
+  rx -->|"no"| bad["Rejected by code"]
+  look -->|"no"| bad
+```
 
 ## Part 4: Ears, Azure AI Speech
 
@@ -479,6 +502,20 @@ Pin this one to your wall:
 Never guess prices. They change, and they differ by region and deployment type. Use the **Azure pricing calculator** and each service's pricing page, and record **cost per ticket** in your own telemetry ([Chapter 6](#azure-production)).
 
 > **Real-world scenario:** A team sends every invoice PDF, all 20 pages, straight to a large multimodal model. The bill shocks everyone. They switch to Document Intelligence for extraction (per page, cheap) and send only the extracted fields to a small model for the "does this look odd?" check. Cost drops sharply, and accuracy goes *up*, because the specialist reads numbers more reliably.
+
+The same invoice job, before and after the switch:
+
+```mermaid
+flowchart TB
+  subgraph before["Before · one giant call"]
+    pdf1["Invoice PDF, all 20 pages"] --> big["Large multimodal model"]
+  end
+  subgraph after["After · the specialist extracts, the generalist reasons"]
+    pdf2["Invoice PDF"] --> di["Document Intelligence<br/>prebuilt invoice, priced per page"]
+    di --> fld["Extracted fields<br/>with confidence scores"]
+    fld --> sm["Small model<br/>does this look odd?"]
+  end
+```
 
 ## Part 10: Pitfalls hall of fame
 

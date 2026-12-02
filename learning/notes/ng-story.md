@@ -89,6 +89,31 @@ Riya explains. "We change one thing at a time, and only when something hurts. Ev
 
 That's the rule the whole section follows. You'll meet each Angular idea at the exact moment QuickCart needs it, never before, and you'll see what it costs as well as what it fixes.
 
+Here's what ends up on the whiteboard that morning: each thing that hurts in launch month, and the modern default that removes it.
+
+```mermaid
+flowchart LR
+  subgraph HURTS["What hurts in launch month"]
+    h1["140 declarations<br/>in shared.module.ts"]
+    h2["NaN prices<br/>on Hema's TV"]
+    h3["Every tile flickers<br/>on Add to cart"]
+    h4["4-minute builds"]
+    h5["The link preview<br/>says App"]
+  end
+  subgraph BOARD["On the whiteboard"]
+    f1["Standalone components<br/>list their own dependencies · Ch 1"]
+    f2["Strict types<br/>a missing price fails the build · Ch 1"]
+    f3["Signals<br/>update only what changed · Ch 5"]
+    f4["esbuild and Vite<br/>builds in seconds · Ch 1"]
+    f5["Server rendering<br/>crawlers see the product · Ch 12"]
+  end
+  h1 --> f1
+  h2 --> f2
+  h3 --> f3
+  h4 --> f4
+  h5 --> f5
+```
+
 Naina nods slowly. Then she asks the question you've been expecting. "Before we go any further: are we even right to stay on Angular? Half the internet says React."
 
 "Fair question," you say. "Give me until Friday. I'll bring an honest answer, including the parts that don't favour Angular."
@@ -197,6 +222,23 @@ Your Friday page has a section that surprises Naina: when you **wouldn't** pick 
 - **A tiny widget embedded in other people's pages**, where every kilobyte counts. Svelte, Preact or plain web components are lighter. (Angular Elements can do it, as [Chapter 15](#ng-micro-frontends) shows, but it's not the lightest option.)
 - **A hackathon prototype** built by someone who knows a different framework well. Use what you know.
 
+The same section of your Friday page, as a decision tree:
+
+```mermaid
+flowchart TB
+  q1{"Mostly static content?<br/>a blog, docs, a landing page"}
+  q1 -->|"yes"| a1["A static site generator<br/>or an islands framework such as Astro"]
+  q1 -->|"no"| q2{"Does the team already know React<br/>deeply, with a working stack?"}
+  q2 -->|"yes"| a2["Stay with React"]
+  q2 -->|"no"| q3{"Must it share code with<br/>a React Native app?"}
+  q3 -->|"yes"| a2
+  q3 -->|"no"| q4{"A tiny widget embedded<br/>in other people's pages?"}
+  q4 -->|"yes"| a4["Svelte, Preact<br/>or plain web components"]
+  q4 -->|"no"| q5{"A hackathon prototype?"}
+  q5 -->|"yes"| a5["Use what you know"]
+  q5 -->|"no"| ng["Angular fits<br/>large teams, forms and tables,<br/>a long-lived product"]
+```
+
 ### QuickCart's decision
 
 You recommend staying on Angular, for five reasons that are specific to QuickCart:
@@ -237,6 +279,21 @@ Naina, Tarun, Pallavi, Chetan, Jayant, Hema, Ishita, Manoj and Harish are **the 
 | **Ishita** | A loyal customer | Launch year | Her order **QC-20417**, which turns up in more incidents than she'd like |
 | **Manoj** and **Harish** | Customers | Launch year | Ordinary shoppers in examples: browsing, comparing, buying |
 | **You** | QuickCart's principal frontend architect | Launch month | Every decision about how QuickCart's frontends are built, and owning the consequences |
+
+Here's when each of them enters the story, as the cast grows with the apps:
+
+```mermaid
+timeline
+  title When each person enters the frontend story
+  Before the story : Naina, co-founder and CTO : Tarun, engineer number one
+  Launch month : You and Riya, the first frontend hires : Pallavi and Hema, at the demo
+  Month 3 : Yash, junior Angular developer
+  Month 5 : Shreya, UX and accessibility
+  Year 2 : Radhika, Admin product manager : Vivek, the APIs and the BFF : Gopal, fulfilment centre operations
+  Year 3 : Chetan, SRE lead : Jayant, with the NorthStar acquisition : Asha, the budget-phone shopper
+  Year 3 to 4 : Aditi, QA and test automation
+  Year 4 : Manav, frontend builds and deploys
+```
 
 A few recurring names that aren't people:
 
@@ -391,6 +448,19 @@ Notice what *isn't* in that picture: a micro-frontend for every team. The Storef
 | **Angular Aria** | Headless, accessible UI patterns you style yourself | Stable in v22 | Hand-rolled ARIA and keyboard handling | [Ch 13](#ng-a11y-i18n) |
 | **Vitest** | The default unit-test runner for new projects, using jsdom by default | Since v21 | Karma and Jasmine | [Ch 14](#ng-testing) |
 
+The same defaults, sorted by the version that brought them:
+
+```mermaid
+timeline
+  title How today's defaults arrived
+  v16 : Signals introduced
+  v17 : Built-in control flow : esbuild and Vite build for new projects
+  v19 : Standalone by default : Signal inputs, outputs and queries stable
+  v20 : Shorter file names in the style guide : ngIf, ngFor and ngSwitch deprecated : Core signal APIs stable
+  v21 : Zoneless for new apps : Vitest for new projects
+  v22 : OnPush by default : Async signals and Signal Forms stable : Fetch backend and incremental hydration by default : Angular Aria stable
+```
+
 ### Release cadence and support
 
 Angular changed its rhythm with v22. It used to ship a major version every six months; from v22, it ships **one major every twelve months**, with four to six minor releases in between.
@@ -402,7 +472,7 @@ Angular changed its rhythm with v22. It used to ship a major version every six m
 | **v20** | **Out of support** | Left LTS on 28 November 2026 |
 | **v23** | Planned | Expected around June 2027 |
 
-Every version gets 12 months of active support plus 12 months of LTS. Minimum Node.js and TypeScript versions change between releases, so **check the version compatibility table on angular.dev** rather than trusting any number in a blog post (v22 works with TypeScript 6).
+From v22, every major gets 12 months of active support plus 12 months of LTS (v20 and v21 came from the older six-month cycle). Minimum Node.js and TypeScript versions change between releases, so **check the version compatibility table on angular.dev** rather than trusting any number in a blog post (v22 works with TypeScript 6).
 
 > **Mini-challenge:** Tarun's prototype never sets `changeDetection` on any component, and it loads Zone.js in its polyfills. Riya runs `ng update` to move it to v22. Does the app suddenly start behaving differently?
 
@@ -452,6 +522,19 @@ Look out for these callouts:
 ## Choose your reading path
 
 Not everyone needs every page in order. Pick the path that matches where you are.
+
+If you're not sure which one that is, start here:
+
+```mermaid
+flowchart TB
+  q1{"Have you built anything<br/>in Angular before?"}
+  q1 -->|"no"| p1["Path 1 · New to Angular<br/>read in order, over five weeks"]
+  q1 -->|"yes"| q2{"Is an interview<br/>two weeks away?"}
+  q2 -->|"yes"| p3["Path 3 · Interview in two weeks"]
+  q2 -->|"no"| q3{"Is your app still on NgModules,<br/>Zone.js and decorator inputs?"}
+  q3 -->|"yes"| p2["Path 2 · Upgrading from legacy Angular<br/>about a week of evenings"]
+  q3 -->|"no"| p4["Path 4 · The architect track<br/>decisions for a whole frontend estate"]
+```
 
 ### Path 1: New to Angular
 
@@ -611,6 +694,21 @@ ng serve --proxy-config proxy.conf.json
 ```
 
 Check the "Proxying to a backend server" section of the CLI docs on angular.dev if your version handles the options differently.
+
+Here's what happens to one request while you develop:
+
+```mermaid
+sequenceDiagram
+  participant C as Your Angular code
+  participant D as ng serve on port 4200
+  participant M as The mock API on its port
+  C->>D: GET /api/products
+  Note over D: proxy.conf.json matches /api, and pathRewrite removes it
+  D->>M: GET /products
+  M-->>D: the products JSON
+  D-->>C: the same JSON
+  Note over C,M: In production the same /api path reaches the real API, so your code never changes
+```
 
 ### Five first experiments
 

@@ -959,6 +959,25 @@ export function currencySymbol(locale: string, currency: string): string {
 }
 ```
 
+Here's the path a typed amount takes through `parseMoneyOrNull`:
+
+```mermaid
+flowchart TB
+  raw["What the seller typed"] --> sp["Remove every space,<br/>including no-break spaces"]
+  sp --> empty{"Anything left?"}
+  empty -->|"no"| nul["null<br/>an empty field"]
+  empty -->|"yes"| sym["Drop currency symbols,<br/>letters and signs"]
+  sym --> dec{"Contains the locale's<br/>decimal separator?"}
+  dec -->|"yes"| split["Split there into<br/>whole part and fraction"]
+  dec -->|"no"| lone{"Is the last separator followed by<br/>no more digits than the currency allows?"}
+  lone -->|"yes, so it is a decimal point"| split
+  lone -->|"no"| whole["A whole amount,<br/>no fraction"]
+  split --> check{"Only digits once group separators go,<br/>and a short enough fraction?"}
+  whole --> check
+  check -->|"yes"| minor["Integer minor units<br/>de-DE 1.299,00 and 1299.00 both give 129900"]
+  check -->|"no"| nan["NaN<br/>MoneyInput reports moneyFormat"]
+```
+
 **src/app/shared/forms/money-input.ts**
 
 ```ts
@@ -1297,6 +1316,31 @@ function applyServerErrors(form: FormGroup, error: unknown): boolean {
   }
   return applied;
 }
+```
+
+Here's what `submit()` does, as a set of states the form moves through:
+
+```mermaid
+stateDiagram-v2
+  state "Editing" as Editing
+  state "Checking validity" as Checking
+  state "Waiting for the async check" as Waiting
+  state "Error summary shown and focused" as Summary
+  state "Submitting, button disabled" as Submitting
+  state "Field errors from the server" as ServerErrors
+  state "Form-level error, answers kept" as FormError
+  [*] --> Editing
+  Editing --> Checking: Submit marks every field touched
+  Checking --> Waiting: a control is still pending
+  Waiting --> Checking: the status settles
+  Checking --> Summary: the form is invalid
+  Summary --> Editing: the seller fixes fields
+  Checking --> Submitting: the form is valid
+  Submitting --> ServerErrors: 400 with field paths
+  Submitting --> FormError: any other failure
+  ServerErrors --> Editing: errors shown on their fields
+  FormError --> Editing: try again
+  Submitting --> [*]: marked pristine, navigate to welcome
 ```
 
 **src/app/sellers/onboarding/seller-onboarding.html** (abridged to the interesting sections; the remaining fields follow the same pattern)
@@ -2133,7 +2177,7 @@ QuickCart's migration order: new forms in Signal Forms from day one; then leaf f
 
 ## War stories
 
-> **Production war story:** *The German decimal point that cost a factor of a hundred.* The first MoneyInput only knew the locale's own separators. A seller in Hamburg, using the German locale, typed "1299.00" in the English style. The parser dutifully removed the "group separator" and stored 129,900 euros. The `max` validator, added "just in case", rejected it with "That's higher than we allow. Check the decimal separator", and the seller fixed it in two seconds. **Lesson:** money parsing needs an ambiguity rule (a lone separator followed by one or two digits is a decimal point) *and* a sanity ceiling. Belt and braces.
+> **Production war story:** *The German decimal point that cost a factor of a hundred.* The first MoneyInput only knew the locale's own separators. A seller in Hamburg, using the German locale, typed "1299.00" in the English style. The parser dutifully removed the "group separator" and stored 129,900 euros. The `max` validator, added "just in case" with a ceiling of €100,000 at the time (today's code allows up to €5,000,000), rejected it with "That's higher than we allow. Check the decimal separator", and the seller fixed it in two seconds. **Lesson:** money parsing needs an ambiguity rule (a lone separator followed by one or two digits is a decimal point) *and* a sanity ceiling. Belt and braces.
 
 > **Production war story:** *The form that was pending forever.* A team wrote an async validator that returned `control.valueChanges.pipe(debounceTime(300), switchMap(...))`. It looked clever. But `valueChanges` never completes, so the validator's Observable never completed, the control stayed `PENDING` forever, and the Submit button (disabled while pending) never came back. This is a well-known reactive-forms trap. **Lesson:** an async validator must return an Observable that **completes**. Use `timer(...)` plus `switchMap` to an HTTP call, which completes on its own, or add `take(1)` / `first()`.
 

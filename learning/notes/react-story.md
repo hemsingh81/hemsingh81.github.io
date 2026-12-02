@@ -66,6 +66,24 @@ He counts on his fingers:
 4. **A counter that adds instead of counts.** One double-counted poll or missed deletion, and it's wrong forever.
 5. He taps `${c.text}`. "And that goes straight into `innerHTML`. If someone types a script tag as a comment, every viewer runs it."
 
+Here's how one slow poll turns into duplicate comments, a wrong count and a wiped reply box:
+
+```mermaid
+sequenceDiagram
+  participant T as setInterval timer
+  participant API as Comments API
+  participant P as Comments panel
+  T->>API: poll A, after lastId
+  Note over API: the server is slow, poll A takes over a second
+  T->>API: poll B, still after the same lastId
+  API-->>P: poll A returns the new comments
+  P->>P: innerHTML += rebuilds every row, and Kunal's reply box is wiped
+  P->>P: the counter adds the number of new comments
+  API-->>P: poll B returns the same comments
+  P->>P: appends them again and adds them to the counter again
+  Note over P: the panel only ever adds, so a deleted comment never leaves
+```
+
 Ira goes pale. "Can they really?"
 
 "Only once," Tejas says. "After that, it's called an incident report." (Years later, a creator bio teaches that lesson for real in [Chapter 15](#react-security).)
@@ -154,6 +172,29 @@ React is a **UI library**: it turns state into UI and keeps them in sync. Almost
 - **A team that knows Angular or Vue deeply** and has a working app. Switching costs months.
 - **A tiny widget embedded in other people's pages.** Preact, Svelte or web components are lighter.
 - **A deadline next week and nobody who knows React.** Use what you know.
+
+The same four checks as one quick decision:
+
+```mermaid
+flowchart TB
+  q1{"Mostly static content?"}
+  q2{"A team deep in Angular or Vue<br/>with a working app?"}
+  q3{"A tiny widget inside<br/>other people's pages?"}
+  q4{"A deadline next week and<br/>nobody who knows React?"}
+  a1["Astro or a static site generator<br/>far less JavaScript"]
+  a2["Stay where you are<br/>switching costs months"]
+  a3["Preact, Svelte<br/>or web components"]
+  a4["Use what you know"]
+  fit["React is a fair choice<br/>record each decision in an ADR"]
+  q1 -->|"yes"| a1
+  q1 -->|"no"| q2
+  q2 -->|"yes"| a2
+  q2 -->|"no"| q3
+  q3 -->|"yes"| a3
+  q3 -->|"no"| q4
+  q4 -->|"yes"| a4
+  q4 -->|"no"| fit
+```
 
 Ira reads it twice. "And if we're wrong?" "Then something specific will hurt," you say, "and we'll write down what."
 
@@ -308,6 +349,22 @@ The seven teams look roughly like this: **Web Platform** (Tejas), **Design Syste
 | **Vitest 5 + Testing Library + MSW v2 + Playwright** | The default testing stack; `react-test-renderer` is deprecated | Vitest 5: 3 Sep 2026 | [14](#react-testing) |
 | **The React Foundation** | React's home under the Linux Foundation | 24 Feb 2026 | — |
 
+The same milestones in the order they arrived:
+
+```mermaid
+timeline
+  title Modern React, milestone by milestone
+  Dec 2024 : React 19.0 with Actions, use and ref as a prop
+  Feb 2025 : Create React App deprecated
+  Oct 2025 : React 19.2 with Activity and useEffectEvent : React Compiler 1.0 stable
+  Dec 2025 : React2Shell advisory and emergency patches
+  Feb 2026 : React Foundation under the Linux Foundation
+  Mar 2026 : Vite 8 bundles with Rolldown
+  Sep 2026 : Vitest 5 : React 19.3.0
+  Oct 2026 : Next.js 16.4 : React 19.3.1
+  Nov 2026 : Vite 8.4 : React Router 8.5.x
+```
+
 > **Production war story:** On 3 December 2025, React2Shell (CVE-2025-55182, CVSS 10.0) allowed unauthenticated remote code execution through Server Function endpoints in React's server packages, reaching frameworks that bundle them, Next.js 15 and 16 included. The lesson in one line: **your framework ships React's server code, so patch and redeploy in hours, not sprints** ([Chapter 15](#react-security)).
 
 > **Mini-challenge:** Ira's prototype calls `ReactDOM.render`, sets `defaultProps` on a function component and wraps an input in `forwardRef`. You bump React from 18 to 19.3. What breaks?
@@ -434,6 +491,24 @@ export const handlers = [
 ```
 
 In `src/main.tsx`, before `createRoot`, start the worker only in development: when `import.meta.env.DEV` is true, dynamically import `setupWorker` from `"msw/browser"`, call `setupWorker(...handlers).start()` and wait for it (the MSW docs show the full pattern). Also change the Vite template's default-exported `App` to `export function App()` to match this section's conventions. The same handlers power your tests in [Chapter 14](#react-testing).
+
+Here's what happens to one request once the worker is running:
+
+```mermaid
+sequenceDiagram
+  participant C as PulseBoard component
+  participant W as MSW service worker
+  participant H as handlers.ts
+  participant API as The real API
+  C->>W: fetch a Drop's comments
+  W->>H: does a handler match this request?
+  H->>H: wait 150 ms
+  H-->>W: HttpResponse.json with the mock comments
+  W-->>C: the response, as if a server had sent it
+  opt no handler matches
+    W->>API: the request goes to the network unchanged
+  end
+```
 
 > **Try this yourself:** In React DevTools' settings, turn on **Highlight updates when components render**. Type into any input and watch what flashes. Now imagine Ira's comments panel doing that for 2,000 viewers. That's your first performance investigation.
 

@@ -35,6 +35,34 @@ flowchart TB
 
 ## Versions you can use
 
+Pick the version from the situation you're in. Every path ends the same way:
+
+```mermaid
+flowchart TB
+  q{"Where are you<br/>introducing yourself?"}
+  v15["15 seconds<br/>Role, strength, current project"]
+  q2{"Do they want<br/>the full story?"}
+  v60["60 seconds<br/>Present, past, future with numbers"]
+  v2m["2 minutes<br/>Add the challenge, your decision, one lesson"]
+  cl["Client kick-off<br/>Their problem, not your history"]
+  tm["New team<br/>Warm, humble, how you will help"]
+  nw["Networking<br/>Short, human, one hook"]
+  door(["End with an open door<br/>a question or an offer to go deeper"])
+  q -->|"meeting or call round"| v15
+  q -->|"interview"| q2
+  q2 -->|"no"| v60
+  q2 -->|"yes"| v2m
+  q -->|"client"| cl
+  q -->|"team"| tm
+  q -->|"conference"| nw
+  v15 --> door
+  v60 --> door
+  v2m --> door
+  cl --> door
+  tm --> door
+  nw --> door
+```
+
 ### 15 seconds: in a meeting or call round
 
 > "Hi, I'm Hem, solution architect at 3Pillar Global. I design enterprise systems on Azure and .NET, and lately AI systems. Right now I'm building an AI clinical documentation engine for a healthcare client."

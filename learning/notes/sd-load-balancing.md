@@ -183,6 +183,27 @@ Round robin and even least connections only decide where a connection goes **whe
 - After a **rolling restart**, the last server restarted dumps all its sockets onto the others, and the earliest restarted servers end up overloaded.
 - When autoscaling **adds** a server, it starts with **zero** sockets and gets only new ones. The old servers stay hot.
 
+Here's the month-8 rolling restart, step by step:
+
+```mermaid
+sequenceDiagram
+  participant LB as Round-robin balancer
+  participant A1 as app-1
+  participant A2 as app-2
+  participant A3 as app-3
+  Note over A1,A3: Before the deploy, sockets are spread evenly
+  A1->>LB: app-1 restarts, its 1,800 sockets reconnect
+  LB->>A2: some of them
+  LB->>A3: the rest
+  A2->>LB: app-2 restarts, its 2,700 sockets reconnect
+  LB->>A1: some of them
+  LB->>A3: the rest
+  A3->>LB: app-3 restarts, every socket it held reconnects
+  LB->>A1: some of them
+  LB->>A2: the rest
+  Note over A1,A3: app-1 3,900, app-2 1,500, app-3 100, and nothing rebalances
+```
+
 **Fixes, in order of preference:**
 
 1. **Let a managed service hold the sockets** (Azure Web PubSub or SignalR Service, [Chapter 1](#sd-networking)). Your app servers handle short HTTP calls, and the imbalance problem becomes the service's problem.
@@ -211,6 +232,21 @@ Round robin and even least connections only decide where a connection goes **whe
 
 **Slow start.** A freshly started server has cold caches and an unwarmed runtime. Slow start ramps its share of traffic from a trickle up to normal over a minute or two, instead of hitting it with a full share immediately.
 
+Put together, one backend's life as the balancer sees it:
+
+```mermaid
+stateDiagram-v2
+  state "Slow start" as SlowStart
+  [*] --> SlowStart: starts and passes readiness
+  SlowStart --> Healthy: share ramps up over a minute or two
+  Healthy --> Unhealthy: N failed probes in a row
+  Unhealthy --> Healthy: M successful probes in a row
+  Healthy --> Ejected: too many errors in real traffic
+  Ejected --> Healthy: after the ejection period
+  Healthy --> Draining: deploy or scale-in
+  Draining --> [*]: in-flight requests finish or the drain time runs out
+```
+
 ### Session persistence ("sticky sessions")
 
 Some balancers can pin a user to one server, using a cookie (L7) or an IP hash (L4). It's tempting when the server keeps a user's session **in memory**. [Chapter 3](#sd-scaling) explains why that hurts (uneven load, lost sessions on restart, and autoscaling that doesn't help). The short version: **make servers stateless** and turn stickiness off.
@@ -222,6 +258,24 @@ Some balancers can pin a user to one server, using a cookie (L7) or an IP hash (
 | **Termination (offload)** | Balancer decrypts; plain HTTP to servers | L7 routing, WAF, one place for certificates, less CPU on servers | Traffic inside your network is unencrypted | Almost never alone today; at most inside a strictly private network |
 | **Passthrough** | Balancer forwards encrypted bytes (L4) | End-to-end encryption; servers hold the keys | No L7 features at the balancer; certificates on every server | Non-HTTP protocols, strict "only the app sees plaintext" requirements |
 | **Re-encryption (end-to-end TLS)** | Balancer decrypts, inspects, **re-encrypts** to servers | L7 features **and** encryption on every hop | Double TLS work; two sets of certificates | **The modern default** (zero trust: encrypt every hop) |
+
+Where the traffic is encrypted in each mode:
+
+```mermaid
+flowchart TB
+  subgraph TERM["Termination"]
+    direction LR
+    C1["Client"] -->|"TLS"| B1["Balancer decrypts"] -->|"plain HTTP"| S1["Server"]
+  end
+  subgraph PASS["Passthrough"]
+    direction LR
+    C2["Client"] -->|"TLS"| B2["L4 balancer forwards the bytes"] -->|"same TLS session"| S2["Server decrypts"]
+  end
+  subgraph REENC["Re-encryption"]
+    direction LR
+    C3["Client"] -->|"TLS"| B3["Balancer decrypts and inspects"] -->|"new TLS session"| S3["Server"]
+  end
+```
 
 **Certificate management** is where outages hide (PulseStream's month 9). Rules:
 
@@ -580,13 +634,32 @@ A 5,500-viewer live stream with 10 comments/s fanned out to everyone:
 
 That last line is why PulseStream moved sockets to **Web PubSub**: fan-out at that rate is exactly what a managed service is built for.
 
-**3. Imbalance cost.** With 3 servers and the month-8 split of 3,900 / 1,500 / 100 sockets, the busiest server carried **2.3×** its fair share. To stay under 70% CPU on the hottest server you'd need roughly 2.3× the capacity you actually need. Balancing well is literally a capacity multiplier.
+**3. Imbalance cost.** With 3 servers and the month-8 split of 3,900 / 1,500 / 100 sockets, the busiest server carried **2.1×** its fair share. To stay under 70% CPU on the hottest server you'd need roughly 2.1× the capacity you actually need. Balancing well is literally a capacity multiplier.
 
 ## Production war stories
 
 **1. The rolling restart that piled everything on app-1 (PulseStream, month 8).** Covered above. The fix: sockets moved to Web PubSub; app servers handle only short HTTP requests; deploys drain over 60 seconds; clients reconnect with jitter.
 
 **2. The health check that killed the fleet (PulseStream, month 11).** Sid made the readiness check also run `SELECT 1` against the database "to be safe". During a 12-second managed-database failover, **every** API instance failed its readiness check, Application Gateway marked **all** backends unhealthy and returned 502 to everyone, and the outage lasted 70 seconds instead of 12. Readiness went back to local-only checks; database blips are now absorbed by retries with backoff and a circuit breaker ([Chapter 8](#sd-resilience)).
+
+The same incident as a sequence:
+
+```mermaid
+sequenceDiagram
+  participant AGW as Application Gateway
+  participant API as Every API instance
+  participant DB as Managed database
+  Note over DB: A 12-second managed failover begins
+  AGW->>API: GET /health/ready
+  API->>DB: SELECT 1
+  DB--xAPI: No answer during the failover
+  API-->>AGW: Unhealthy
+  Note over AGW: Every backend is unhealthy, 502 for everyone
+  Note over DB: Failover finishes after 12 seconds
+  AGW->>API: Keeps probing, needs several successes in a row
+  API-->>AGW: Healthy again
+  Note over AGW,DB: The outage lasts 70 seconds instead of 12
+```
 
 **3. The certificate nobody owned (PulseStream, month 9).** One VM's hand-installed certificate expired; one in three calls failed for nine hours. Certificates moved into Key Vault, TLS terminated and re-encrypted at Application Gateway with auto-renewing certificates, and an Azure Monitor alert now fires 30 days before any expiry. This class of outage is famously common across the industry, including at very large companies: expired certificates are a classic, entirely preventable cause of downtime.
 

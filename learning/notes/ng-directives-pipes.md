@@ -451,6 +451,24 @@ All four escape text by default, but only Angular sanitises its raw-HTML binding
 
 > Use a **binding** if you can. If not, an **attribute directive** with `host`; a **component** if you need markup; `@if`, or a **structural directive** when the rule is domain logic. Format with **pure pipes**, derive state with **`computed()`**. Touch the DOM only in **render hooks**, through **`Renderer2`** and **`DOCUMENT`**. Never ask the sanitiser to look away.
 
+The same rule as a decision tree:
+
+```mermaid
+flowchart TB
+  start{"What does the job need?"}
+  start -->|"change how an element<br/>looks or behaves"| b{"Can a binding do it?"}
+  b -->|"yes"| bind["A binding<br/>class, style, attr"]
+  b -->|"no"| m{"Does it need<br/>its own markup?"}
+  m -->|"yes"| comp["A component"]
+  m -->|"no"| s{"Does it decide whether<br/>a template is stamped?"}
+  s -->|"yes"| sd["at-if, or a structural directive<br/>when the rule is domain logic"]
+  s -->|"no"| ad["An attribute directive<br/>with host"]
+  start -->|"show a value"| f{"Does other code<br/>need the value too?"}
+  f -->|"yes"| cmp["computed"]
+  f -->|"no, display only"| pp["A pure pipe"]
+  start -->|"touch the real DOM"| rh["Render hooks, Renderer2<br/>and the DOCUMENT token"]
+```
+
 ## The production code
 
 All code targets Angular 22 with strict TypeScript and strict templates. File names follow the CLI's v20+ convention (`zoom-on-hover.ts`, `discounted-price-pipe.ts`); older projects use `zoom-on-hover.directive.ts` and `discounted-price.pipe.ts`. The storefront is zoneless (the default for new apps since v21), so signals, not Zone.js, update the screen. `DOCUMENT` is imported from `@angular/core`; older code imports it from `@angular/common`, so check the docs for your version.
@@ -692,6 +710,30 @@ export class HasPermission {
 `grant` is typed `Grant`, so a typo fails the build. And Pallavi Shah's standing rule still holds: **the API checks the permission again**. This directive is UX, not a lock ([Chapter 7](#ng-routing) covers guards, [Chapter 9](#ng-http) the API side).
 
 ### 3. Tooltip, built from bricks with `hostDirectives`
+
+Here's how the three bricks below snap together:
+
+```mermaid
+classDiagram
+  direction TB
+  class InfoButton {
+    +topic input, the accessible name
+  }
+  class Tooltip {
+    +qcTooltip input, the hint text
+    -bubble span appended to body
+    afterRenderEffect positions it
+  }
+  class FocusHover {
+    +active computed
+    -hovered signal
+    -focused signal
+    dismissed signal, set by Escape
+  }
+  InfoButton *-- Tooltip : hostDirectives, qcTooltip exposed as hint
+  Tooltip *-- FocusHover : hostDirectives
+  Tooltip ..> FocusHover : injects it and reads active
+```
 
 **`src/app/ui/focus-hover.ts`**
 

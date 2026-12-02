@@ -92,6 +92,25 @@ A quick way to share any update or finding.
 
 Ask yourself: **"What is the one thing I want them to remember?"** Say that first.
 
+Then pick the structure that fits the moment:
+
+```mermaid
+flowchart TB
+  one["10-second check<br/>What is the one thing they must remember?"]
+  q{"What are you<br/>about to say?"}
+  bluf["BLUF<br/>Answer first, then the details"]
+  prep["PREP<br/>Point, reason, example, point"]
+  star["STAR<br/>Situation, task, action, result"]
+  scqa["SCQA<br/>Situation, complication, question, answer"]
+  wsn["What, so what, now what"]
+  one --> q
+  q -->|"status update or a direct question"| bluf
+  q -->|"an opinion"| prep
+  q -->|"a story about your work"| star
+  q -->|"a problem or a proposal"| scqa
+  q -->|"a finding or quick update"| wsn
+```
+
 ## Practice exercise
 
 - Rewrite your last three status messages using BLUF.

@@ -192,6 +192,20 @@ const MessageRow = memo(function MessageRow({ message, onReport }: MessageRowPro
 ))}
 ```
 
+Here's the check `memo` runs for each of the 5,000 rows, and the step where Mihir's inline arrow broke it:
+
+```mermaid
+flowchart TB
+  why{"Why is MessageRow<br/>about to render?"}
+  why -->|"own state or a context it reads"| run["Renders<br/>memo can't help"]
+  why -->|"parent LiveChat rendered"| cmp["memo compares each prop<br/>with Object.is"]
+  cmp --> msg{"message is the<br/>same object?"}
+  msg -->|"no"| run2["Renders"]
+  msg -->|"yes"| fn{"onReport is the<br/>same function?"}
+  fn -->|"no, a new inline arrow"| run2
+  fn -->|"yes, module-level reportMessage"| skip["Skipped<br/>last output reused"]
+```
+
 `memo` is a chain, and **one unstable prop breaks the whole chain**. The common chain-breakers:
 
 | Chain-breaker | Example | Fix |
@@ -490,6 +504,19 @@ It gives you back the **virtual items** to render, each with an `index`, a `key`
 - **Batch incoming messages.** Sixty messages a second means sixty renders a second. Buffer them and flush every 100 ms: ten small renders a second, and nobody can read faster than that anyway.
 - **Cap the list.** Keep the last 5,000 messages and drop older ones, but only while the viewer is at the bottom, so the content under their thumb never shifts.
 
+Those four rules make the chat list a two-state machine:
+
+```mermaid
+stateDiagram-v2
+  state "Following the bottom" as Following
+  state "Paused, reader scrolled up" as Paused
+  [*] --> Following
+  Following --> Following: flush every 100 ms, append, cap at 5,000, scroll to newest
+  Following --> Paused: viewer scrolls up
+  Paused --> Paused: new messages counted on the pill, list untouched
+  Paused --> Following: taps the pill or scrolls back to the bottom
+```
+
 > **Watch out!** Virtualisation has costs. Browser find (Ctrl+F) can't find rows that aren't rendered. Screen readers see only the rendered rows. Scroll position restoration needs care. For long but not huge lists, try the CSS property `content-visibility: auto` (with `contain-intrinsic-size`) first: the browser skips layout and paint for off-screen sections, though React still renders every component. Check browser support for your audience.
 
 ### 8. Code splitting: `lazy`, Suspense and preloading
@@ -538,6 +565,24 @@ Two uses:
 
 1. **Keep state across tab switches.** Hidden chat keeps its draft and its messages. Its effects (like the socket subscription) are cleaned up while hidden and set up again when visible.
 2. **Pre-render what's likely next.** Render the Products tab hidden while the user watches the video, so its code, data and images start loading at low priority without running its effects.
+
+Use 1 in time order, when Kunal peeks at the products and comes back:
+
+```mermaid
+sequenceDiagram
+  participant K as Kunal
+  participant T as DropTabs
+  participant C as Chat Activity
+  participant S as Chat socket
+  K->>T: opens the Products tab
+  T->>C: mode becomes hidden
+  C->>S: effect cleanup unsubscribes
+  Note over C: display none, draft and messages kept in state
+  K->>T: back to Chat
+  T->>C: mode becomes visible
+  C->>S: effect runs again and re-subscribes
+  Note over C: the half-typed draft is still there
+```
 
 > **Watch out!** Hidden means `display: none`, not "stopped". Some DOM side effects keep going: a `<video>` element keeps playing audio unless an effect cleanup pauses it (react.dev covers this). And hidden trees still use memory: keep a handful of hidden screens, not fifty.
 
@@ -647,6 +692,23 @@ flowchart TB
 The fixes Tejas's team shipped before the next big Drop. PulseStream Web is still a **Vite 8 + React 19.3 SPA** at this point (it moves to Next.js in [Chapter 12](#react-server-components)); PulseBoard is a Vite SPA too. TypeScript runs in `strict` mode with `noUncheckedIndexedAccess`.
 
 A note on style, once: we type props on the function parameter instead of using `React.FC`. `React.FC` adds nothing useful since React 18 removed its implicit `children`, and it makes generic components and parameter defaults clumsier.
+
+Here's how the shipped pieces fit together on the Drop page, and where each piece of state lives:
+
+```mermaid
+flowchart TB
+  tabs["DropTabs<br/>active tab set in a transition"]
+  tabs --> chatA["Chat Activity"]
+  tabs --> prodA["Products Activity<br/>pre-rendered while hidden"]
+  chatA --> live["LiveChat<br/>paused state"]
+  live -.->|"calls"| feed["useLiveChatFeed<br/>messages, flushed every 100 ms"]
+  live --> list["ChatMessageList<br/>virtualised, about 30 rows mounted"]
+  list --> row["MessageRow<br/>memo with stable reportMessage"]
+  live --> comp["ChatComposer<br/>draft state lives here"]
+  prodA --> shop["DropShop<br/>urgent query and chip,<br/>category in a transition"]
+  shop --> grid["ProductGrid<br/>memo, reads the deferred query"]
+  grid --> card["ProductCard<br/>memo"]
+```
 
 ### 1. Field data: report Web Vitals
 
@@ -937,7 +999,7 @@ Tejas's Profiler numbers, step by step (illustrative, development build, 4× CPU
 | + `memo` on rows, inline arrow still passed | 1.1 ms | 0 | 598 ms (memo defeated) |
 | + stable `reportMessage` | 1.1 ms | 0 | 44 ms (only new rows render) |
 | + virtualisation, about 30 rows mounted | 1.1 ms | 0 | 5 ms |
-| Field INP p75 after release | | | **640 ms → 85 ms** |
+| Field INP p75 after release | | | **690 ms → 85 ms** |
 
 > **Aha!** The single biggest win (642 ms → 1 ms per keystroke) came from moving one `useState` down. No memoisation at all.
 
@@ -1468,6 +1530,25 @@ Usage: chat keeps its draft and messages when Kunal peeks at products, and the p
 > **Aha!** While the chat tab is hidden, `useLiveChatFeed`'s effect is cleaned up, so the socket subscription stops and the phone isn't processing 60 messages a second for an invisible tab. The messages already in state are kept. When Kunal comes back, the effect re-subscribes.
 
 ### 10. A Web Worker for PulseBoard's sales buckets
+
+The hook below posts each job with a `requestId` and keeps only the latest answer. Here's what happens when new orders arrive mid-job:
+
+```mermaid
+sequenceDiagram
+  participant C as ChartKit chart
+  participant H as useSalesBuckets
+  participant W as Worker thread
+  C->>H: orders and bucketMs
+  H->>W: postMessage with requestId 1
+  Note over C,H: status computing, previous buckets shown dimmed
+  C->>H: new orders arrive
+  H->>W: postMessage with requestId 2
+  W-->>H: buckets for requestId 1
+  H->>H: ignored, a newer request is in flight
+  W-->>H: buckets for requestId 2
+  H->>H: setComputed with the matching inputs
+  H-->>C: status ready with fresh buckets
+```
 
 **`src/workers/salesBuckets.types.ts`**
 

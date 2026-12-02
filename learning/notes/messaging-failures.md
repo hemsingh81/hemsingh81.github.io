@@ -49,6 +49,24 @@ The checkout flow is choreographed with events:
 
 And then... nothing. Nobody was subscribed to `StockReservationFailed`. Harish's money is taken. His order page says "Processing". It will say "Processing" until he calls support on Monday.
 
+Here's the whole chain, ending in the event that went nowhere:
+
+```mermaid
+sequenceDiagram
+  participant CO as Checkout
+  participant PA as Payments
+  participant PG as PayGate
+  participant IN as Inventory
+  participant NB as Nobody subscribed
+  CO->>PA: OrderPlaced for QC-58817
+  PA->>PG: Capture 1,249 euros
+  PG-->>PA: Captured
+  PA->>IN: PaymentCaptured
+  Note over IN: Stale stock count, nothing left
+  IN-)NB: StockReservationFailed
+  Note over CO: Order page still says Processing
+```
+
 By midnight there are **2,914 orders like Harish's**.
 
 ### The morning after
@@ -111,6 +129,19 @@ The Rotterdam worker did something that sounds responsible: "if anything goes wr
 5. Go to step 2. There is no delay anywhere in this loop.
 
 There is no counter, no delay and no exit. The loop runs as fast as the CPU allows, and every lap writes a log line.
+
+Drawn as states, the loop has no way out:
+
+```mermaid
+stateDiagram-v2
+  state "Head of the queue" as Head
+  state "Delivered to the worker" as Delivered
+  state "Handler throws" as Failed
+  [*] --> Head: scanner sends quantity two
+  Head --> Delivered: broker hands M over instantly
+  Delivered --> Failed: JsonException on quantity
+  Failed --> Head: BasicNack with requeue true, no delay
+```
 
 The cure has two parts: **count the attempts** (so there's an exit) and **wait between them** (so the loop doesn't spin). Every broker gives you some way to do both.
 
@@ -185,6 +216,24 @@ The consumer version of a circuit breaker:
 2. **Open** (dependency is failing): **pause the receiver**. Messages wait in the queue, delivery counts untouched.
 3. **Half-open** (after a break, say 60 s): resume, let a few messages through as a probe.
 4. Probes succeed → back to closed. Probes fail → open again, maybe with a longer break.
+
+The same four rules as a state machine:
+
+```mermaid
+stateDiagram-v2
+  state "Closed, receive and process" as Closed
+  state "Open, receiver paused" as Open
+  state "Half-open, a few probes" as HalfOpen
+  [*] --> Closed
+  Closed --> Open: PayGate keeps failing
+  Open --> HalfOpen: break ends, say 60 s
+  HalfOpen --> Closed: probes succeed
+  HalfOpen --> Open: probes fail, maybe a longer break
+  note right of Open
+    Messages wait in the broker
+    with delivery counts untouched
+  end note
+```
 
 ### Dead-letter queues: the lost-property office
 
@@ -656,6 +705,22 @@ On Kafka, the same idea uses `consumer.Pause(assignment)` and `consumer.Resume(a
 5. Complete the DLQ copy **only after** the replay send succeeds.
 6. Emit metrics: DLQ depth, **age of the oldest message**, replayed and archived counts.
 
+Here's where each dead-lettered message can end up:
+
+```mermaid
+stateDiagram-v2
+  state "Grouped by reason" as Triaged
+  state "Left for a human" as Human
+  [*] --> DeadLettered
+  DeadLettered --> Triaged: drain job reads in PeekLock
+  Triaged --> Replayed: replayable reason, fewer than 2 replays
+  Triaged --> Archived: permanently broken reason
+  Triaged --> Human: unknown reason, or replayed twice already
+  Human --> DeadLettered: abandoned and logged
+  Replayed --> [*]: rate-limited copy sent, then DLQ copy completed
+  Archived --> [*]: bytes saved to Blob Storage, then completed
+```
+
 ```csharp
 public sealed class DeadLetterReplayJob(
     ServiceBusClient client,
@@ -866,6 +931,25 @@ Then, the next day, ship the code above so that procedure is never needed again.
 4. On permanent failure or exhausted retries, `nack` with **`requeue: false`**, so the DLX routes it to a parking queue.
 5. Triage the parking queue by reading `x-death`: it records the original queue, exchange, routing key, reason and count.
 
+Here's the whole topology, including the way back from each retry queue:
+
+```mermaid
+flowchart LR
+  pub["Publisher"] --> wx["warehouse<br/>topic exchange"]
+  wx --> work["pick-lists<br/>quorum queue"]
+  work --> cons["Pick-list worker"]
+  cons -->|"transient, publish copy then ack"| rx["warehouse.retry<br/>direct exchange"]
+  rx --> r10["pick-lists.retry.10s"]
+  rx --> r1m["pick-lists.retry.1m"]
+  rx --> r10m["pick-lists.retry.10m"]
+  r10 -.->|"TTL expires"| work
+  r1m -.->|"TTL expires"| work
+  r10m -.->|"TTL expires"| work
+  cons -->|"permanent, nack with requeue false"| dlx["warehouse.dlx<br/>fanout exchange"]
+  work -.->|"delivery limit 5 reached"| dlx
+  dlx --> park["pick-lists.parked"]
+```
+
 ```csharp
 public static class WarehouseTopology
 {
@@ -952,6 +1036,31 @@ QuickCart rebuilt checkout as an **orchestrated** saga on Durable Functions. The
 6. Confirm the order and publish `OrderConfirmed` (retriable).
 7. If any step **before the pivot** fails or times out, pop and run every compensation in reverse order, then mark the order failed and tell the customer.
 8. Compensations are idempotent and retried. If a compensation still fails, park it on a **compensation-failed** queue for a human. That's money, so it never disappears silently.
+
+The same saga as states, with the pivot and the compensation path:
+
+```mermaid
+stateDiagram-v2
+  state "Reserve stock" as Reserving
+  state "Authorise the card" as Authorising
+  state "Wait for the warehouse" as AwaitingPick
+  state "Capture payment, the pivot" as Capturing
+  state "Confirm the order" as Confirming
+  state "Run compensations in reverse" as Compensating
+  state "Order marked failed" as Failed
+  [*] --> Reserving: OrderPlaced starts one saga per order
+  Reserving --> Authorising: stock reserved
+  Authorising --> AwaitingPick: authorised, not captured
+  AwaitingPick --> Capturing: pick confirmed
+  Capturing --> Confirming: payment captured
+  Confirming --> [*]: OrderConfirmed published
+  Reserving --> Failed: reservation fails, nothing to undo
+  Authorising --> Compensating: authorisation fails
+  AwaitingPick --> Compensating: pick failed or 15-minute timeout
+  Capturing --> Compensating: capture fails
+  Compensating --> Failed: void, then release, failures parked
+  Failed --> [*]: customer told
+```
 
 ```csharp
 public static class CheckoutSaga

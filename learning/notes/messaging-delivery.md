@@ -229,11 +229,28 @@ The fixes, in the order you should try them:
 2. **Composite key with bounded sub-sharding.** If customer-level ordering is truly needed, split the whale across N lanes: key = `customerId:shard` where `shard = hash(orderId) % 16` for the whale only. Ordering now holds per (customer, shard). That is a real relaxation, so it must be an agreed, documented trade, never a silent one.
 3. **Isolate the whale.** A dedicated topic and consumer fleet for the hot tenant. Limits the blast radius, adds routing complexity.
 
+The three fixes, as the questions to ask in order:
+
+```mermaid
+flowchart TB
+  W["One reseller places 40 percent of all orders<br/>keyed by customerId, one lane saturates"]
+  Q1{"Is ordering really needed per customer,<br/>or only per order?"}
+  F1["Key by orderId<br/>the hot lane disappears"]
+  Q2{"Can the team agree, in writing,<br/>to ordering per customer and shard?"}
+  F2["Composite key customerId:shard<br/>16 lanes for the whale only"]
+  F3["Isolate the whale<br/>dedicated topic and consumer fleet"]
+  W --> Q1
+  Q1 -->|"per order is enough"| F1
+  Q1 -->|"truly per customer"| Q2
+  Q2 -->|"yes, documented"| F2
+  Q2 -->|"no"| F3
+```
+
 ### A safety net: make consumers tolerant of disorder
 
 Keys and sessions give you order *inside the broker*. But orders can still get scrambled by a producer bug, a replay, a partition expansion or a second producer. So the best teams add a **second line of defence in the consumer**:
 
-- **State machines that ignore backward moves.** If an order is already `Cancelled`, a late `OrderPlaced` is ignored. If it is `Shipped`, a late `PaymentAuthorised` changes nothing.
+- **State machines that ignore backward moves.** If an order is already `Cancelled`, a late `OrderPlaced` is ignored. If it is `Shipped`, a late `PaymentCaptured` changes nothing.
 - **Version or sequence numbers per entity.** Each event carries `orderVersion: 7`. The consumer stores the last version it applied and ignores anything lower or equal.
 - **Tombstones for deletes.** If `OrderCancelled` arrives for an order you have never seen, store a "cancelled" marker so that the late `OrderPlaced` finds it and stops.
 
@@ -511,6 +528,26 @@ public sealed class PayGateClient(HttpClient http)
 
 > **Real-world scenario:** with this one header, Ishita's second delivery would have reached PayGate, PayGate would have answered "already captured, here is the original receipt", and the worker would have recorded nothing new. One header, one line of code, zero refunds.
 
+Ishita's Tuesday, replayed with the header in place:
+
+```mermaid
+sequenceDiagram
+    participant B as Service Bus
+    participant W1 as Worker 1
+    participant W2 as Worker 2
+    participant PG as PayGate
+    B->>W1: deliver QC-20417 under a lock
+    W1->>PG: capture 1249 EUR, Idempotency-Key QC-20417:capture
+    PG-->>W1: OK, captured
+    W1-xB: Complete lost in the network blip
+    Note over B: Lock expires. Broker assumes failure.
+    B->>W2: redeliver QC-20417
+    W2->>PG: capture 1249 EUR, same Idempotency-Key
+    PG-->>W2: already captured, here is the original receipt
+    W2->>B: complete, nothing new recorded
+    Note over PG: One charge. Ishita pays once.
+```
+
 ### 4. Per-order ordering with Service Bus sessions
 
 **The algorithm:**
@@ -638,6 +675,25 @@ public async Task ApplyAsync(OrderEvent evt, CancellationToken ct)
     view.LastVersion = evt.OrderVersion;
     await db.SaveChangesAsync(ct);
 }
+```
+
+The one-way state machine in that code, drawn out:
+
+```mermaid
+stateDiagram-v2
+  [*] --> Unknown: first event for this order, a tombstone view
+  Unknown --> Placed: OrderPlaced
+  Unknown --> Cancelled: OrderCancelled arrives first
+  Placed --> PaymentCaptured: PaymentCaptured
+  Placed --> Cancelled: OrderCancelled
+  PaymentCaptured --> Cancelled: OrderCancelled
+  PaymentCaptured --> Shipped: OrderShipped
+  Cancelled --> Cancelled: a late OrderPlaced is ignored
+  Shipped --> Shipped: late events change nothing
+  note right of Unknown
+    Before any of these rules, an event whose
+    orderVersion is not above LastVersion is skipped
+  end note
 ```
 
 ### 7. Carry the correlation and trace context

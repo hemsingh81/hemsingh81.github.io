@@ -93,6 +93,25 @@ Riya writes four lines on the whiteboard:
 
 That's this chapter.
 
+Here's Riya's first Monday at a glance, with each step scored by how it felt (5 is best):
+
+```mermaid
+journey
+  title Riya's first Monday in launch month
+  section Morning
+    Clone and run ng serve: 3: Riya
+    First build, 4 min 12 s: 2: Riya
+    One-word rebuild, 31 s: 2: Riya
+  section Midday
+    NG8004, pipe not found: 1: Riya
+    Hunt through SharedModule: 1: Riya
+    Pipe moved, now 141: 2: Riya
+  section Afternoon
+    300 prices say NaN: 1: Riya, Hema
+    Trace it to variant prices: 3: Riya, Tarun
+    Four fixes for Naina: 4: Riya, Naina
+```
+
 ## How it works in plain English
 
 ### Angular is a platform, not a library
@@ -523,6 +542,27 @@ From v22, Angular ships **one major release every 12 months**, with 4 to 6 minor
 | v22 | 3 June 2026 (v22.3 on 18 November 2026) | Active until June 2027, LTS until June 2028 |
 | v23 | Planned for around June 2027 | |
 
+The same support windows on a calendar:
+
+```mermaid
+gantt
+  title Angular support windows, as of December 2026
+  dateFormat YYYY-MM-DD
+  axisFormat %b %Y
+  todayMarker off
+  section v20
+    Active, then LTS until 28 Nov 2026 :done, t20, 2025-05-01, 2026-11-28
+  section v21
+    Active, then LTS until June 2027 :t21, 2025-11-01, 2027-06-01
+  section v22
+    Active support :active, t22a, 2026-06-03, 2027-06-01
+    LTS, security and critical fixes :t22l, 2027-06-01, 2028-06-01
+  section v23
+    Expected around June 2027 :milestone, t23, 2027-06-01, 0d
+  section Today
+    December 2026 :milestone, tnow, 2026-12-01, 0d
+```
+
 For QuickCart, Riya writes the policy into the README: **stay on a supported major, upgrade once a year, one major at a time, with `ng update`**. For minimum TypeScript and Node versions, check the version compatibility table on angular.dev; v22 works with TypeScript 6.
 
 ## Modern vs legacy, and the trade-offs
@@ -592,6 +632,22 @@ Riya makes one more deliberate call in launch month: **no SSR yet**. The storefr
 ## The production code
 
 Here's the QuickCart storefront skeleton after Riya's week: a strict, standalone, zoneless Angular 22 app. File names use the v20+ convention (`product-card.ts`, not `product-card.component.ts`). No component sets `changeDetection`, because OnPush is the v22 default.
+
+Here's how the files below connect at runtime, from the URL to the cart badge:
+
+```mermaid
+flowchart LR
+  r1["Route c/:slug"] -->|"slug input"| cat["CategoryPage"]
+  r2["Route p/:slug"] -->|"slug input"| pp["ProductPage"]
+  cat -->|"rxResource"| api["ProductApi"]
+  pp -->|"rxResource"| api
+  api -->|"HttpClient GET"| be["/api/catalog<br/>the ASP.NET Core API"]
+  cat -->|"product input"| card["ProductCard"]
+  card -.->|"addToCart output"| cat
+  cat -->|"cart.add"| store["CartStore<br/>lines signal, count computed"]
+  pp -->|"cart.add"| store
+  store -.->|"count"| app["App header<br/>the cart badge"]
+```
 
 **`src/main.ts`**
 

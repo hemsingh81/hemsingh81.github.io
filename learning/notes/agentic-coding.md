@@ -35,6 +35,25 @@ He starts three Claude Code sessions **in the same checkout**. Within ten minute
 
 "Worktrees stop agents overwriting each other's **files**," Tara says. "They don't stop them overwriting each other's **decisions**."
 
+Here's how two clean, green branches produced one broken database:
+
+```mermaid
+sequenceDiagram
+  participant RA as Referral agent worktree
+  participant WA as Waitlist agent worktree
+  participant M as main
+  participant DB as Migration runner on staging
+  Note over RA,WA: both start from the same commit on main
+  RA->>RA: create 0042_add_referral_codes.sql
+  WA->>WA: create 0042_add_waitlist_tiers.sql
+  RA->>M: PR merged, tests green
+  WA->>M: PR merged, tests green
+  M->>DB: deploy
+  DB->>DB: apply 0042_add_referral_codes and record 0042
+  DB->>DB: 0042 already applied, skip 0042_add_waitlist_tiers
+  DB-->>M: no tier column, waitlist pages return HTTP 500
+```
+
 That evening Pranav messages you:
 
 > "Three agents, three worktrees, one disaster. How do you run agents in parallel without them stepping on each other? And should we even be doing this, or is one agent at a time just... better?"
@@ -427,6 +446,36 @@ Use this decision table:
 | You want an independent review before humans look | **Coder + Reviewer** (two agents) |
 | A repeatable, gated flow in CI with audit needs | **Planner → Coder → Reviewer in the Agent SDK** |
 | A job whose pieces you can't know in advance, over many files or services | **Orchestrator-workers**, with spend and depth caps |
+
+The same table as a decision path, starting from the simplest setup:
+
+```mermaid
+flowchart TB
+  q1{"A clear, small change<br/>in one area?"}
+  q2{"Need to read a lot without<br/>polluting the main context?"}
+  q3{"Independent tickets<br/>in different lanes?"}
+  q4{"Pieces unknown in advance,<br/>across many files or services?"}
+  q5{"Want an independent review<br/>before humans look?"}
+  q6{"A repeatable, gated flow<br/>in CI with audit needs?"}
+  a1["One agent<br/>plan mode, small diff"]
+  a2["One agent plus<br/>Explore subagents"]
+  a3["Parallel sessions<br/>in worktrees"]
+  a4["Orchestrator-workers<br/>with spend and depth caps"]
+  a5["Coder plus Reviewer"]
+  a6["Planner, Coder, Reviewer<br/>in the Agent SDK"]
+  q1 -->|"yes"| a1
+  q1 -->|"no"| q2
+  q2 -->|"yes"| a2
+  q2 -->|"no"| q3
+  q3 -->|"yes"| a3
+  q3 -->|"no"| q4
+  q4 -->|"yes"| a4
+  q4 -->|"no"| q5
+  q5 -->|"no"| a1
+  q5 -->|"yes"| q6
+  q6 -->|"no"| a5
+  q6 -->|"yes"| a6
+```
 
 > **Aha!** A single agent with good context beats three agents with bad context. Before you add a second agent, ask: *what does it need that the first one can't have?* A separate context window, a different permission set, or an independent point of view are good answers. "It sounds more advanced" is not.
 
@@ -1065,6 +1114,31 @@ The shape of the inbound policy (check element names and attributes against the 
 ```
 
 Steps 3 and 4 are the "no token passthrough" rule made concrete. The backend sees APIM's identity plus an `x-apexbank-caller-oid` header for logging; it never sees the developer's token. ApexBank's own servers skip interactive OAuth discovery by using the `headersHelper`; if you want third-party MCP clients to discover the gateway's authorization server, publish Protected Resource Metadata as the spec describes (check the APIM MCP docs for built-in support).
+
+Follow one tool call and watch the identity change hands at the gateway:
+
+```mermaid
+sequenceDiagram
+  participant CC as Claude Code
+  participant HH as mcp-entra-token helper
+  participant G as Azure API Management
+  participant E as Entra ID
+  participant S as sql-payments-ro on Container Apps
+  participant DB as Azure SQL Database
+  CC->>HH: run at connection time
+  HH-->>CC: Authorization header for the MCP gateway audience
+  CC->>G: tools/call get_payment_status with the developer token
+  G->>G: validate audience, issuer and the Mcp.Payments.Read role
+  G->>G: rate limit by oid, copy oid into x-apexbank-caller-oid
+  G->>G: delete the developer token
+  G->>E: managed identity token for the sql-payments-ro audience
+  E-->>G: gateway token
+  G->>S: forward with the gateway token and the caller oid header
+  S->>DB: SELECT on reporting views with its own managed identity
+  DB-->>S: masked rows, at most 200
+  S-->>G: tool result
+  G-->>CC: tool result
+```
 
 ### 7. Claude Code subagents: planner, coder, reviewer
 

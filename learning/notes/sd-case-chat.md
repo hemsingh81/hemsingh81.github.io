@@ -11,7 +11,7 @@ Chat looks simple: a box, a send button, a bubble. Underneath, it's one of the h
 
 ## The story
 
-Year 3. PulseStream launched DMs as a "small feature" in year 2. Sid Nair built it in a sprint: messages were HTTP POSTs into SQL, and the app polled every 3 seconds for new ones. It worked for 50,000 people. Now 40 million people use chat every day, and creators want group chats with their fans.
+Year 5. PulseStream launched DMs as a "small feature" in year 2. Sid Nair built it in a sprint: messages were HTTP POSTs into SQL, and the app polled every 3 seconds for new ones. It worked for 50,000 people. Now 40 million people use chat every day, and creators want group chats with their fans.
 
 The last month was rough:
 
@@ -175,6 +175,44 @@ Design notes:
 
 > **Watch out!** Don't put "all messages of all chats" in one container partitioned by `messageId`. Every conversation read would become a cross-partition query. **Partition by the thing you read together**: the conversation. Then add time buckets so no single conversation partition grows without bound ([Chapter 4](#sd-replication-sharding)).
 
+Here's how the Cosmos DB containers relate:
+
+```mermaid
+erDiagram
+  CONVERSATION ||--o{ MESSAGE : "holds, ordered by seq"
+  CONVERSATION ||--o{ MEMBER : "lists, for creator channels"
+  USER ||--o{ INBOX_ENTRY : "sees in the chat list"
+  CONVERSATION ||--o{ INBOX_ENTRY : "appears as"
+  USER ||--o{ DEVICE : "connects from"
+  DEVICE ||--o{ CURSOR : "keeps one per conversation"
+  CONVERSATION ||--o{ CURSOR : "is tracked by"
+  CONVERSATION {
+    string conv PK "partition key"
+    string type "dm, group or channel"
+    long lastSeq "the sequence counter"
+  }
+  MESSAGE {
+    string conv "partition key, then month bucket"
+    long seq "order inside the conversation"
+    string clientMsgId "idempotency key"
+    string mediaId
+    bool deleted
+  }
+  INBOX_ENTRY {
+    string userId "partition key"
+    string conv
+    long lastSeq
+    bool muted
+  }
+  CURSOR {
+    string userId "partition key"
+    string deviceId
+    string conv
+    long deliveredUpTo
+    long readUpTo
+  }
+```
+
 ## Step 5 · High-level design
 
 ```mermaid
@@ -310,6 +348,29 @@ Remember the triple "Yes, I'll take it". The network is unreliable, so the clien
 
 Because Cosmos DB transactional batches are atomic within one logical partition, and both documents share the partition key `/conv`, you get **gap-free, duplicate-free sequences** without a separate lock service.
 
+Here's a race and a retry in the same conversation, starting from `lastSeq = 182`:
+
+```mermaid
+sequenceDiagram
+  participant K as Kunal's send
+  participant S as Seller's send
+  participant M as Message service
+  participant C as Cosmos DB conv partition
+  K->>M: send with clientMsgId c1
+  S->>M: send with clientMsgId c2
+  M->>C: batch for c1, seq 183 if the ETag matches
+  M->>C: batch for c2, seq 183 if the ETag matches
+  C-->>M: c1 stored as seq 183
+  C-->>M: c2 precondition failed, ETag changed
+  M->>C: re-read lastSeq, batch for c2 as seq 184
+  C-->>M: c2 stored as seq 184
+  Note over K,M: Kunal's app times out and resends c1
+  K->>M: send with clientMsgId c1 again
+  M->>C: batch for c1 again
+  C-->>M: conflict, the c1 message already exists
+  M-->>K: sent, the original seq 183
+```
+
 ```csharp
 // Shape only — check names against the Microsoft.Azure.Cosmos version you install.
 public async Task<SendResult> AppendAsync(string conv, string clientMsgId, MessageBody body,
@@ -399,6 +460,28 @@ Kunal's tablet has been off for two days. He opens it. What happens?
 4. Conversations with huge gaps (thousands of messages) fetch only the **latest page**, and older messages load when the user scrolls (`beforeSeq`).
 5. Live messages arriving during the sync are buffered by the client and merged by `seq`, so nothing is shown twice or out of order.
 
+Here's Kunal's tablet coming back after two days:
+
+```mermaid
+sequenceDiagram
+  participant T as Kunal's tablet
+  participant G as Gateway
+  participant S as Chat services
+  participant C as Cosmos DB
+  T->>G: connect, then send per-device cursors
+  G->>S: compare the cursors with lastSeq
+  S->>C: read Kunal's inbox partition
+  C-->>S: lastSeq per conversation
+  S-->>T: conversations with gaps, newest first
+  loop each conversation with a gap
+    T->>S: GET messages afterSeq the cursor, limit 200
+    S-->>T: the missing messages in seq order
+  end
+  G-)T: a live message arrives during the sync
+  Note over T: Buffer live frames and merge by seq, so nothing shows twice
+  T->>G: ack deliveredUpTo per conversation
+```
+
 **Detecting gaps live:** if a device receives `seq 190` while its cursor is `186`, it knows it missed 187–189 (a lost live frame) and fetches them with `afterSeq=186`. Sequence numbers make missing messages **visible**, which is why lossy live delivery is acceptable.
 
 **Push notifications when offline:**
@@ -445,6 +528,19 @@ Presence looks trivial ("is she online?") and causes more outages than messages 
 5. On disconnect, the gateway waits a **grace period** (say 20 seconds) before marking the user offline. A phone switching from Wi-Fi to 4G reconnects within that window, and no "offline, online" flicker is ever broadcast.
 6. **Last seen** is written on disconnect (after the grace period), at minute precision.
 
+One user's presence, as the server sees it:
+
+```mermaid
+stateDiagram-v2
+  state "Grace period" as Grace
+  [*] --> Offline
+  Offline --> Online: connects, presence written once
+  Online --> Grace: socket closes
+  Grace --> Online: reconnects within 20 s, nothing broadcast
+  Grace --> Offline: 20 s pass, last seen written
+  Online --> Offline: gateway crashed, its node key expires within 30 s
+```
+
 **Who receives presence updates?**
 - Not all friends: only friends **currently looking** at a screen that shows presence (the chat list or a conversation). The app subscribes to presence for the ~20–50 people visible, and unsubscribes when they scroll away.
 - Users who hide their status, or who blocked the viewer, are filtered out server-side.
@@ -472,7 +568,7 @@ public async Task<PresenceStatus> GetPresenceAsync(string userId)
 | Write on connect/disconnect only | ~Connection churn rate | Crashed gateway's users look online forever | Wrong after crashes |
 | **Connect/disconnect + node liveness + grace period** | Churn rate + ~30 node refreshes/s | Users flip offline within ~30 s, without a write storm | Good, cheap |
 
-> **Production war story:** The month-one presence storm was caused by a perfectly reasonable "mark everyone offline when the gateway disconnects them" handler. A rolling deploy of 30 gateways produced 30 waves of 50,000 offline-then-online events. **Lesson:** presence changes must be **debounced**, and liveness should hang off the **gateway**, not off every user.
+> **Production war story:** A second presence storm, separate from the gateway crash in the opening, was caused by a perfectly reasonable "mark everyone offline when the gateway disconnects them" handler. A rolling deploy of 30 gateways produced 30 waves of 50,000 offline-then-online events. **Lesson:** presence changes must be **debounced**, and liveness should hang off the **gateway**, not off every user.
 
 ### Deep dive 7 · Typing indicators
 
@@ -495,6 +591,20 @@ Media never travels through the WebSocket or the Message service.
 4. A Blob-created event (Event Grid) triggers processing: malware scan, content safety check, thumbnail and low-resolution preview generation, metadata stripping (GPS location in photos).
 5. The client sends the chat message with `mediaId` (not the bytes). Recipients fetch media through **Front Door / CDN** using short-lived signed URLs that check conversation membership.
 6. Lifecycle rules move old media to cool and cold tiers; deleted messages delete their media.
+
+The bytes and the message take different roads:
+
+```mermaid
+flowchart LR
+  app["Kunal's app"] -->|"1 ask for an upload URL"| media["Media service<br/>limits, mediaId"]
+  media -->|"2 write-only SAS URL"| app
+  app -->|"3 upload directly, resumable"| blob[("Blob Storage")]
+  blob -->|"4 blob created"| eg["Event Grid"]
+  eg --> proc["Processing<br/>malware scan, safety check,<br/>thumbnail, strip GPS"]
+  app -->|"5 chat message with mediaId only"| msg["Message service"]
+  rcpt["Recipient's app"] -->|"6 fetch media"| fd["Azure Front Door<br/>signed URL, membership check"]
+  fd --> blob
+```
 
 | Option | Pros | Cons |
 |---|---|---|
@@ -690,6 +800,18 @@ flowchart TB
 
 **Follow-up 1: "A gateway node dies with 50,000 users on it. Walk me through the next 60 seconds."**
 Their sockets close. Clients start reconnecting with jittered backoff, spreading over roughly 0–30 seconds, landing on other gateways via the load balancer. Any messages sent to them during the gap were already persisted; live frames published to the dead gateway's Redis channel are lost, which is fine. On reconnect, each device sends its cursors and fetches anything with `seq` above them. The dead gateway's `node:` key expires within 30 seconds, so presence reads show those users offline (unless they've already reconnected, in which case their new `presence:` entry points to a live node). No presence storm is broadcast because of the grace period. HPA adds capacity if remaining gateways are now too full.
+
+The same 60 seconds as a timeline:
+
+```mermaid
+timeline
+  title A gateway dies with 50,000 users on it
+  At once : Sockets close : Frames on its Redis channel are lost, but every message is already stored
+  0 to 30 s : Clients reconnect with jittered backoff : The load balancer spreads them over other gateways
+  On reconnect : Each device sends its cursors : It fetches everything above them by seq
+  Within 30 s : The dead gateway's node key expires : Presence reads show offline unless the user is back
+  Afterwards : HPA adds capacity if the remaining gateways are too full
+```
 
 **Follow-up 2: "Why not use a message broker like Kafka between the Message service and the gateways for guaranteed delivery?"**
 Because delivery to a **device** is the unreliable hop, not delivery to a gateway. A durable broker can guarantee a gateway receives the frame, but the gateway's socket to a phone in a tunnel can still drop it. You still need device-level acks and cursor-based sync. Once you have those, the broker adds latency and cost for no extra guarantee. Brokers do belong in the side flows (search indexing, moderation, analytics) where replay and decoupling help.

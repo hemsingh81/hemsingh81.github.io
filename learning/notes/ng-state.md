@@ -834,6 +834,29 @@ function write(cart: Cart): void {
 
 Start it once in `app.config.ts`: `provideAppInitializer(() => { inject(CartSync); })`.
 
+Here's what `CartSync` does when a shopper comes back, and how a second tab hears about it without an echo loop:
+
+```mermaid
+sequenceDiagram
+  participant SV as SSR server
+  participant TA as Tab A
+  participant LS as localStorage
+  participant API as Cart API
+  participant TB as Tab B
+  SV-->>TA: HTML rendered with no cart yet
+  TA->>TA: hydrate, so the first render matches the server
+  TA->>LS: afterNextRender reads qc.cart.v1
+  LS-->>TA: snapshot under 24 hours old, the badge shows it
+  TA->>API: load, revalidate from the server
+  API-->>TA: cart version 18
+  TA->>LS: effect saves the new snapshot
+  TA->>TB: BroadcastChannel qc-cart says version 18
+  TB->>API: load, because 18 is newer than its copy
+  API-->>TB: cart version 18
+  TB->>TA: version 18 announced back
+  TA->>TA: ignored, not newer
+```
+
 **`src/app/layout/cart-badge.ts`**, **`mini-cart.ts`** and **`add-to-cart-button.ts`**: three widgets, one source.
 
 ```ts
@@ -991,6 +1014,25 @@ export class CategoryPage {
 ## War stories
 
 > **Production war story:** *The cart that cancelled itself.* Before the rewrite, Yash's first SignalStore draft used `switchMap` for add-to-cart. Ishita tapped "+" three times quickly; `switchMap` cancelled the first two requests in the browser, but the server had already received and processed them. The UI showed 1 and the server had 3, which was the same bug the chapter started with, in a new costume. Yash spotted it himself in the network tab, and the operator table above is his. **Lesson:** cancelling an HTTP request stops you *listening*; it doesn't un-send it. Writes use `mergeMap` or `concatMap`, and the client reconciles with the server.
+
+Here's what Yash saw in the network tab:
+
+```mermaid
+sequenceDiagram
+  participant I as Ishita
+  participant S as Draft SignalStore
+  participant API as Cart API
+  I->>S: tap plus
+  S->>API: POST add, request 1
+  I->>S: tap plus
+  S->>S: switchMap stops listening to request 1
+  S->>API: POST add, request 2
+  I->>S: tap plus
+  S->>S: switchMap stops listening to request 2
+  S->>API: POST add, request 3
+  API->>API: all three requests already arrived and were processed
+  Note over I,API: the UI shows 1, the server cart has 3
+```
 
 > **Production war story:** *The effect that ate the cart.* The first version of `CartSync` persisted with a plain `effect(() => write(store.cart()))`. Its first run happened before the snapshot was restored, so it saved an empty cart over every returning shopper's saved one. Badges showed 0 until the API answered, and on Asha's slow connection that was three seconds of "your cart is empty". **Lesson:** effects run once immediately. Gate persistence on a `restored` signal, and read the gate *first* so the effect tracks it.
 

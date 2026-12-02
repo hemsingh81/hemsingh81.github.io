@@ -116,6 +116,20 @@ When you deploy, Azure asks for a **deployment type**. Think of it like choosing
 
 > **Watch out!** "Global" means your **prompt may be processed** in another geography, even though your data at rest stays where your resource is. For many companies that's fine. For a bank or a healthcare client, it may not be. Ask the security team **before** you pick, not after the pilot.
 
+The same choice as a decision tree (agree the residency branch with your security team):
+
+```mermaid
+flowchart TB
+  wait{"Can the results wait<br/>about a day?"}
+  wait -->|"yes"| bat["Batch<br/>global or data zone"]
+  wait -->|"no"| steady{"High, steady traffic that needs<br/>predictable speed and cost?"}
+  steady -->|"yes"| prov["Provisioned<br/>reserved PTUs"]
+  steady -->|"no"| res{"Data-residency rules?"}
+  res -->|"none"| glob["Global Standard"]
+  res -->|"zone level, like EU only"| dz["Data Zone Standard"]
+  res -->|"one region only"| reg["Standard, regional"]
+```
+
 ### Quotas: the hidden speed limit
 
 Every subscription gets a **quota** per model and region, measured in **tokens per minute (TPM)**. When you create a deployment, you assign it part of that quota. If your app sends more than its share, Azure returns **HTTP 429 (Too Many Requests)**.
@@ -207,6 +221,27 @@ print(response.output_text)
 ```
 
 What `DefaultAzureCredential` does is quietly brilliant: it tries a list of ways to find an identity, in order. On your laptop, it finds your `az login`. In Azure App Service, Container Apps or Functions, it finds the **managed identity**. Same code, everywhere, no secrets.
+
+Here's what happens on every keyless call, from token to answer:
+
+```mermaid
+sequenceDiagram
+  participant Code as Your code
+  participant Cred as DefaultAzureCredential
+  participant Entra as Microsoft Entra ID
+  participant Dep as Deployment chat-main
+  Code->>Cred: I need a token for ai.azure.com
+  Cred->>Entra: sign in as you locally, or as the managed identity in Azure
+  Entra-->>Cred: short-lived token
+  Cred-->>Code: token
+  Code->>Dep: request with model chat-main and the token
+  Dep->>Dep: does this identity hold Cognitive Services OpenAI User?
+  alt role assigned and active
+    Dep-->>Code: the response
+  else role missing or still propagating
+    Dep-->>Code: 401 or 403
+  end
+```
 
 > **Aha!** Notice `model="chat-main"`. That's the **deployment** name, the phone extension. If you see an error like "deployment not found", you almost always passed the model's name instead of your deployment's name.
 
@@ -372,6 +407,23 @@ airpure-copilot/
 ```
 
 **The dependency rule:** calls flow one way: `api → pipeline → (guards, schema, tools, retrieval, services) → repositories → core`. A repository never imports a service. A guard never calls the model.
+
+The dependency rule as a picture. Every arrow points one way, towards `core`:
+
+```mermaid
+flowchart LR
+  api["api<br/>HTTP endpoints"] --> pipe["pipeline<br/>the request steps"]
+  subgraph mid["Called by the pipeline"]
+    guards["guards"]
+    schema["schema"]
+    tools["tools"]
+    retr["retrieval"]
+    svc["services"]
+  end
+  pipe --> mid
+  mid --> repo["repositories<br/>the only database access"]
+  repo --> core["core<br/>settings, logging, errors, clients"]
+```
 
 ### Four tiers of tests
 

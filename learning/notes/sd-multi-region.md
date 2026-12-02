@@ -11,7 +11,7 @@ Availability zones protect you from a building catching fire. **Regions** protec
 
 ## The scaling crisis
 
-**Year 3. 80 million daily active users, climbing fast towards 100 million.**
+**Year 4. 80 million daily active users, climbing fast towards 100 million.**
 
 PulseStream runs in **Central India** (Pune), with a warm standby in **South India**. Europe and the Americas are served from India through Front Door, which caches video at the edge. Ira Deshpande, the CTO, signed off this design eighteen months ago: "Active-passive is enough. A region going down is a once-in-a-decade event."
 
@@ -126,6 +126,24 @@ Imagine five ways to have a spare kitchen for a restaurant:
 | **Active-active** | Seconds or zero, depending on the data design | Seconds to a minute (traffic shifts automatically) | Highest (2–3× compute running, plus replication) | Highest | Global, always-on, latency-sensitive products |
 
 The numbers are typical ranges, not promises. **Your real RPO and RTO are whatever your last drill measured.**
+
+Here are the five rungs placed on cost and recovery speed. The placements are judgements from the table, and nothing lands in the fast-and-cheap corner:
+
+```mermaid
+quadrantChart
+  title The DR ladder, cost against recovery time
+  x-axis Slow recovery --> Fast recovery
+  y-axis Low cost --> High cost
+  quadrant-1 Fast and expensive
+  quadrant-2 Slow and expensive
+  quadrant-3 Slow and cheap
+  quadrant-4 Fast and cheap
+  Backup and restore: [0.08, 0.08]
+  Pilot light: [0.3, 0.24]
+  Warm standby: [0.55, 0.45]
+  Active-passive: [0.76, 0.7]
+  Active-active: [0.93, 0.92]
+```
 
 > **Aha!** Notice what's missing from the table: **"active-active means zero data loss"**. It doesn't. Active-active means **zero waiting for a standby to wake up**. Data loss depends entirely on how your data replicates: if two regions replicate asynchronously, an active-active system can still lose the last few seconds of writes in the region that died.
 
@@ -271,6 +289,22 @@ Value = sum of slots = 1,618
 
 Each region only ever **increments its own slot**. Merge takes the max per slot, which is safe because a slot only ever grows. You can merge in any order, merge twice, merge stale copies: the answer always converges.
 
+Last-write-wins and a G-Counter, side by side:
+
+```mermaid
+flowchart TB
+  subgraph LWWBOX["One number, last write wins"]
+    I1["India: likes = 1,203"] --> PICK["Keep the later timestamp"]
+    E1["Europe: likes = 1,198"] --> PICK
+    PICK --> LOST["One region's likes vanish<br/>the count can go backwards"]
+  end
+  subgraph GCBOX["G-Counter, one slot per region"]
+    I2["India's copy<br/>India 1,203, Europe 410"] --> MAX["Take the max per slot"]
+    E2["Europe's copy<br/>India 1,190, Europe 415"] --> MAX
+    MAX --> SUM["India 1,203, Europe 415<br/>value 1,618, never backwards"]
+  end
+```
+
 **PN-Counter (positive-negative counter): likes *and* unlikes.** Two G-Counters, one for increments (P) and one for decrements (N). Value = sum(P) − sum(N).
 
 **LWW-Register: a single value with a timestamp.** It's last-write-wins, but formalised: merge keeps the value with the highest (timestamp, region-id) pair. The region id breaks ties deterministically. It's still lossy by design, so it's only right for "latest value wins" fields like a bio or an avatar URL.
@@ -280,6 +314,22 @@ Each region only ever **increments its own slot**. Merge takes the max per slot,
 - Europe, which has seen `a1`, removes X (removes tag `a1`).
 - At the same moment, US adds X again (tag `c7`).
 - Merge: tag `a1` removed, tag `c7` present → **X is in the set**. The concurrent add wins over a remove that didn't know about it. That's usually what users expect ("I just added it!").
+
+The same three steps as a sequence:
+
+```mermaid
+sequenceDiagram
+  participant IN as India
+  participant EU as Europe
+  participant US as US
+  IN->>IN: Add sneaker X with tag a1
+  IN->>EU: Replicate the add of a1
+  EU->>EU: Remove X, which removes tag a1 only
+  US->>US: At the same moment, add X again with tag c7
+  EU->>US: Replicate the removal of a1
+  US->>EU: Replicate the add of c7
+  Note over IN,US: After merging, a1 is gone and c7 remains, so X is in the set
+```
 
 | CRDT | Stores | Merge rule | PulseStream use |
 |---|---|---|---|
@@ -567,6 +617,18 @@ Cosmos DB gives you three conflict modes for multi-region writes:
 2. **Custom with a merge stored procedure**: the database runs your procedure to merge.
 3. **Custom without a procedure**: conflicts land in a **conflicts feed**; a background worker reads and resolves them.
 
+What happens to one conflict under each policy:
+
+```mermaid
+flowchart TB
+  W1["Write in Central India"] --> CF{"The same item written in two regions<br/>a conflict is detected"}
+  W2["Write in West Europe"] --> CF
+  CF -->|"Last writer wins, the default"| LWW["Highest _ts or chosen numeric field wins<br/>the other write is discarded<br/>the comments container"]
+  CF -->|"Custom with a merge procedure"| SPROC["The database runs your<br/>stored procedure to merge"]
+  CF -->|"Custom without a procedure"| FEED["Conflicts feed<br/>the follows container"]
+  FEED --> WK["Background worker<br/>reads and resolves"]
+```
+
 The app connects with **preferred regions**, so each instance reads and writes to its nearest region and fails over automatically:
 
 ```csharp
@@ -700,6 +762,24 @@ az sql failover-group set-primary \
   --allow-data-loss
 ```
 
+The two commands, side by side as a sequence:
+
+```mermaid
+sequenceDiagram
+  participant OPS as Incident commander
+  participant FOG as Failover group
+  participant P as Primary, Central India
+  participant S as Secondary, South India
+  Note over OPS,S: Planned failover, for drills and planned moves
+  OPS->>FOG: set-primary
+  FOG->>S: Wait until fully in sync with the primary
+  FOG->>S: Swap roles, no data lost
+  Note over OPS,S: Forced failover, the primary is unreachable
+  OPS->>FOG: set-primary with allow-data-loss
+  FOG->>S: Promote now
+  Note over P,S: Writes not yet shipped are lost, about 4 seconds on Drop night
+```
+
 > **Watch out!** With a Microsoft-managed (automatic) failover policy, Azure waits for the grace period before failing over with data loss, because it's protecting you from unnecessary loss during a temporary glitch. That's exactly why PulseStream's database stayed stuck for the "one-hour" window. For critical systems, **own the decision**: use customer-managed failover, with a runbook and a time-boxed rule for when to force it. Microsoft's guidance currently leans the same way; check the latest failover-group docs.
 
 ### Storage redundancy at a glance
@@ -727,12 +807,12 @@ Owner: incident commander on call   Last drill: <date>   Last measured RTO: <x m
    If not within 2 minutes: disable <R> origins in Front Door manually.
 3. CAPACITY: Confirm the remaining regions are scaling. Pre-approved: raise max replicas to <N>.
 4. FEATURES: Pause Drops (feature flag drops.enabled=false) until inventory writer is confirmed.
-5. DATA (human decision):
+5. FENCE: Make sure <R> workers can't write (scale to 0 / revoke identities) before any promotion in step 6.
+6. DATA (human decision, only after step 5 is confirmed):
    a. Cosmos DB: multi-write accounts keep working in other regions. Verify.
    b. Azure SQL orders: if primary unreachable > 5 min, FORCE failover (allow data loss).
       Record the time. Start the reconciliation job (outbox + payment provider records).
    c. Redis: linked caches keep serving; warm-up not required.
-6. FENCE: Make sure <R> workers can't write (scale to 0 / revoke identities) before <R> recovers.
 7. COMMS: Status page update every 15 minutes.
 8. RECOVERY: Do NOT fail back automatically. Reconcile, then schedule failback in a quiet window.
 ```

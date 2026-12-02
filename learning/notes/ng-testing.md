@@ -40,6 +40,23 @@ return this.http.post<CouponResponse>('/api/coupons/apply', { couponCode: code }
 
 The API expects `code`. The frontend now sends `couponCode`. And the component turned *every* error into "This coupon isn't valid", so shoppers were told their perfectly good coupons were wrong.
 
+Here's Ishita's attempt, hop by hop, with both bugs in it:
+
+```mermaid
+sequenceDiagram
+  participant I as Ishita
+  participant CF as Coupon field
+  participant CA as CouponApi
+  participant API as Checkout API
+  I->>CF: types WINTER15 and clicks Apply
+  CF->>CA: apply WINTER15
+  CA->>API: POST /api/coupons/apply with couponCode
+  API-->>CA: 400, The Code field is required
+  CA-->>CF: error
+  CF-->>I: This coupon isn't valid
+  Note over I,API: our request was wrong, but the shopper was told her coupon was
+```
+
 **17:48.** The rollback finishes. In 1 hour 38 minutes, about **1,900 shoppers** saw a false "invalid coupon" message and support received **410 tickets**. Pallavi Shah, the payments lead, spends Wednesday issuing **236 partial refunds** to customers who paid full price, Ishita included, each one exactly once, with an idempotency key, because she will never let a customer be refunded twice.
 
 ### Wednesday, the post-mortem
@@ -424,6 +441,26 @@ React and Vue teams converged on the same shape: Testing Library plus Vitest or 
 | **Pros** | Milliseconds, precise | Realistic and fast | Highest confidence |
 | **Cons** | Low confidence alone | Needs a good network fake | Slow, flaky without discipline, needs environments |
 
+The same trade-off as a chart, with the hollow tests from the crisis placed alongside. The positions are judgement calls, not measurements:
+
+```mermaid
+quadrantChart
+  title Confidence per minute by kind of test
+  x-axis Cheap to write and run --> Costly to run and maintain
+  y-axis Low confidence --> High confidence
+  quadrant-1 Worth it for critical journeys
+  quadrant-2 Best value
+  quadrant-3 Cheap but shallow
+  quadrant-4 Avoid
+  Static checks and API types: [0.08, 0.6]
+  Pure unit tests: [0.15, 0.4]
+  Integration tests: [0.35, 0.8]
+  Playwright journeys: [0.85, 0.9]
+  Should create tests: [0.08, 0.05]
+  Mocks of our own services: [0.6, 0.12]
+  E2E full of sleeps: [0.9, 0.25]
+```
+
 > **How to choose:** Ask "what would a real user or caller do, and where is the boundary we don't own?" Test through the public surface (the DOM for components, the methods and signals for stores), fake only at that boundary, and push each test down to the cheapest level that can still catch the bug. Keep E2E for the journeys that would cost money or trust if they broke.
 
 ## The production code
@@ -705,6 +742,21 @@ export class CouponField {
     }
   </p>
 </form>
+```
+
+The field's whole lifecycle fits in one picture, and each arrow out of `Checking` gets a test below:
+
+```mermaid
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> Checking: Apply with a non-empty code
+  Checking --> Checking: a second click is ignored
+  Checking --> Applied: 200, emits applied
+  Checking --> Rejected: 422, shows the server reason
+  Checking --> Unavailable: 400, 5xx or a network error
+  Applied --> Checking: Apply again
+  Rejected --> Checking: Apply again
+  Unavailable --> Checking: Apply again
 ```
 
 This integration test uses the **real** component, the **real** `CouponApi`, the real `HttpClient` and the real Button, and fakes only the network. It's the test the incident needed: it would have failed on the error-message bug, and with the generated types the rename would never have compiled.

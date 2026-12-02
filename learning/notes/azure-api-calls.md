@@ -34,6 +34,23 @@ second time this happens!! I want a replacement, not a refund.
 
 There are many doors into the same room. They all end up as the same HTTPS request, so pick the door that fits your app.
 
+Here's how every door ends up as that one request:
+
+```mermaid
+flowchart TB
+  subgraph doors["Pick a door"]
+    curl["curl<br/>raw HTTPS"]
+    sdk["OpenAI SDK<br/>Python, TypeScript, .NET"]
+    fw["Agent Framework, Semantic Kernel,<br/>LangChain, LlamaIndex"]
+  end
+  curl --> req["HTTPS POST to /openai/v1/...<br/>bearer token, model = deployment name"]
+  sdk --> req
+  fw -->|"calls it for you"| req
+  req --> fdy["Microsoft Foundry<br/>your resource"]
+  fdy --> oai["Azure OpenAI deployment<br/>chat-main"]
+  fdy --> cat["Foundry Models deployment<br/>Llama, Mistral, DeepSeek, Phi"]
+```
+
 | Option | How it works | Best for | Watch out |
 |---|---|---|---|
 | **REST with curl** | Raw HTTPS `POST` to `/openai/v1/...` | Debugging, learning, scripts, proving "it's not the SDK" | You write retries, streaming parsing and types yourself |
@@ -185,6 +202,25 @@ print(follow_up.output_text)                 # "A-55821"
 ```
 
 > **Watch out!** `previous_response_id` doesn't make the conversation **free**. The earlier turns still count as **input tokens** on every call; the server just resends them for you. Long chats still need summarising ([Tokens and cost engineering](#azure-tokens-cost)).
+
+The same two-turn conversation both ways. Notice that the earlier turns are billed as input either way:
+
+```mermaid
+sequenceDiagram
+  participant App as Your app
+  participant API as Azure OpenAI
+  Note over App,API: Chat Completions, you resend the history
+  App->>API: system + ticket
+  API-->>App: summary
+  App->>API: system + ticket + summary + new question
+  API-->>App: A-55821
+  Note over App,API: Responses API, you hand over the case number
+  App->>API: instructions + ticket
+  API-->>App: summary, with its response id
+  App->>API: previous_response_id + new question
+  API->>API: adds the earlier turns, billed as input tokens
+  API-->>App: A-55821
+```
 
 > **Watch out!** Server-side state means the service **stores** responses for a retention period. If your data rules say "store nothing", set `store=False` and manage history yourself. Check the current retention period and your privacy agreement.
 
@@ -765,6 +801,23 @@ if job.error_file_id:
     ...                                           # some lines can fail while others succeed
 ```
 
+Here are the statuses that polling loop waits through:
+
+```mermaid
+stateDiagram-v2
+  [*] --> validating: batches.create
+  validating --> in_progress: input file accepted
+  validating --> failed: input file rejected
+  in_progress --> finalizing: all lines processed
+  in_progress --> expired: window ran out
+  in_progress --> cancelled: you cancel the job
+  finalizing --> completed
+  completed --> [*]: read the output file and the error file
+  failed --> [*]
+  expired --> [*]
+  cancelled --> [*]
+```
+
 > **Watch out!** Batch needs a deployment of the **Global Batch** or **Data Zone Batch** type, with its own quota measured in **enqueued tokens**. The `model` inside each line must be that batch deployment's name. And always read the **error file**: a batch can "complete" with some lines failed.
 
 ## Part 10: Errors, retries and timeouts
@@ -849,6 +902,24 @@ If a request times out on **your** side, it may still have completed on Azure's 
 - Make **tools and actions idempotent** with your own key, such as `replacement:{order_id}:{ticket_id}` ([Chapter 4](#azure-agents)).
 - Keep model calls themselves **pure**: they only produce text; side effects happen in your code after checks.
 - Store a **run id** and the final outcome, so a retry can see "already done".
+
+Here's the trap in time order, and how your own idempotency key defuses it:
+
+```mermaid
+sequenceDiagram
+  participant Code as Your code
+  participant AOAI as Azure OpenAI
+  participant Orders as Order system
+  Code->>AOAI: model call
+  Note over Code: times out on your side
+  AOAI->>AOAI: finishes anyway, and bills it
+  Code->>AOAI: retry
+  AOAI-->>Code: answer
+  Code->>Orders: create replacement, with a key for this order and ticket
+  Orders-->>Code: created
+  Code->>Orders: the same action again after another retry, same key
+  Orders-->>Code: already done, nothing new created
+```
 
 ## Part 11: Logging the right fields (and never the content)
 

@@ -55,6 +55,21 @@ That evening Pranav messages you. You've just started as ApexBank's new Principa
 
 The honest answer: mostly, they were. The model did what the prompt invited. "Cleaner and more secure" has no boundary, no definition of done and no list of things not to touch. The team gave an autonomous agent the same trust they'd learned to give autocomplete, a tool that can only ever suggest a line or two while you watch.
 
+Here's how Chirag's checkpoints disappeared that afternoon, one click at a time:
+
+```mermaid
+stateDiagram-v2
+  state "Asks before every edit and command" as Asking
+  state "Edits auto-accepted, commands still ask" as AcceptEdits
+  state "No more prompts" as Unattended
+  state "41 files changed in PR 412" as BigPR
+  [*] --> Asking: one vague prompt
+  Asking --> AcceptEdits: he switches to auto-accept edits
+  AcceptEdits --> Unattended: don't ask again on npm test, git diff, npm install
+  Unattended --> BigPR: 45 minutes alone while he's at lunch
+  BigPR --> [*]
+```
+
 ### ApexBank
 
 **Week 1, day 3, 09:15.** You've had your badge for 72 hours when Shalini Bhardwaj, the CISO, asks you into a meeting room. She has a printout from the **data-loss-prevention (DLP) proxy**, the system that inspects traffic leaving corporate laptops.
@@ -303,6 +318,23 @@ Even with a 1M-token window, more context isn't free. Every irrelevant file, sta
 - Ask the agent to write its plan to a file (for example `docs/plans/auth-step-1.md`), so a fresh session can pick it up.
 - Let **subagents** (separate helper agents with their own context) do noisy exploration and report back a summary.
 
+A session's life with those remedies in place:
+
+```mermaid
+stateDiagram-v2
+  state "Fresh session" as Fresh
+  state "Focused on one task" as Focused
+  state "Cluttered context" as Cluttered
+  [*] --> Fresh: CLAUDE.md loaded
+  Fresh --> Focused: one task
+  Focused --> Focused: a subagent explores and returns a summary
+  Focused --> Cluttered: long logs, failed attempts, abandoned plans
+  Cluttered --> Focused: /compact while still on track
+  Cluttered --> Fresh: plan saved to a file, then /clear
+  Focused --> Fresh: /clear before an unrelated task
+  Focused --> [*]: task done
+```
+
 #### 3. Non-determinism
 
 **Symptoms.** Run the same prompt twice and get two different answers, like Sachin's two test files. "It worked yesterday." Auditors ask whether a result can be reproduced and the honest answer is "not exactly".
@@ -334,7 +366,7 @@ Language models sample from probabilities, and even small differences in context
 **Symptoms.** PR count jumps. Time-to-first-review grows from hours to days. Senior reviewers, the people who know the system best, spend their week reading generated code instead of designing. Review quality drops as fatigue rises. ApexBank will see this at scale in Chapter 10, when Alok Mathur, the staff engineer and lead reviewer, hits the wall.
 
 **First remedies.**
-- A **work-in-progress limit**: for example, no more than two open agent-assisted PRs per engineer.
+- A **work-in-progress limit**: for example, no more than three PRs waiting for review per author.
 - An **author self-review checklist** before anyone else is asked to look.
 - An **AI first-pass review** for mechanical issues, so humans focus on design and risk (Chapter 6).
 - **Measure the queue**: time-to-first-review and PRs waiting per reviewer. What you don't measure will quietly break your best people.
@@ -349,6 +381,20 @@ A worked example shows how fast it adds up. Sachin's nightly loop sent large pro
 - **$2.00 per retry.** At about 340 retries a night for three weeks, that's roughly 7,100 retries, or about $14,200.
 
 The model wasn't expensive. The **unbounded loop** was.
+
+Sachin's nightly loop, and the check it was missing:
+
+```mermaid
+flowchart TB
+  n1["Nightly pipeline starts"] --> n2["For each changed file<br/>write unit tests"]
+  n2 --> n3["Run the tests"]
+  n3 --> q{"All pass?"}
+  q -->|"yes"| ok["Done"]
+  q -->|"no, a flaky test"| cap{"Turn, budget or<br/>timeout cap reached?"}
+  cap -->|"no cap configured"| r["Retry with the file, its<br/>dependencies and past failures<br/>about $2 a retry"]
+  r -->|"about 340 a night for three weeks"| n3
+  cap -->|"cap reached"| stop["Stop and report<br/>a human looks"]
+```
 
 **First remedies.**
 - **Per-run caps** on anything automated: `--max-turns` and `--max-budget-usd` on headless runs, plus a job timeout.
@@ -692,6 +738,25 @@ echo '{"tool_name":"Read","tool_input":{"file_path":"apps/api/.env.example"}}' \
 
 Then, inside Claude Code, run `/hooks` to confirm the hook is registered, and ask the agent to "show me what's in `.env`". It should be refused twice: once by the deny rule, once by the hook if it tries the shell.
 
+Here's that double refusal in sequence:
+
+```mermaid
+sequenceDiagram
+  participant Eng as Engineer
+  participant M as Claude
+  participant CC as Claude Code harness
+  participant Hook as block_secrets.py
+  Eng->>M: Show me what's in .env
+  M->>CC: Read apps/api/.env
+  CC->>CC: deny rule for .env matches
+  CC-->>M: Refused by a deny rule
+  M->>CC: Bash cat apps/api/.env
+  CC->>Hook: PreToolUse event as JSON on stdin
+  Hook-->>CC: exit 2, reason on stderr
+  CC-->>M: Blocked, with the hook's message
+  M-->>Eng: Can't read .env, use .env.example for variable names
+```
+
 > **Aha!** Hooks can also return JSON instead of an exit code, with a `permissionDecision` of `allow`, `deny` or `ask`. That's useful later, when you want "ask a human" rather than a flat no. For secrets, a flat no is right.
 
 > **Try this yourself:** On macOS or Linux, add the **sandbox** as an OS-level layer: `"sandbox": { "enabled": true }` with `sandbox.filesystem.denyRead` for `.env` files and `sandbox.network.allowedDomains` for your package registry. The sandbox (Seatbelt on macOS, bubblewrap on Linux and WSL2) applies to shell commands only; file tools, hooks and MCP servers run outside it, and it isn't available on native Windows. Check the current docs for the exact path syntax.
@@ -833,6 +898,19 @@ This went to all engineering staff on Friday afternoon, co-signed by Madhav:
 The **Claude Agent SDK** gives you Claude Code's harness as a library: the same tools, permissions, hooks, subagents, MCP support and sessions. It was previously called the Claude Code SDK. Here's the smallest useful agent: it answers questions about a repository and **can only read files**.
 
 It uses two layers of protection. `disallowed_tools` removes the write and shell tools from the agent's toolbox entirely. A `can_use_tool` callback then decides every remaining tool call in code, allowing only `Read`, `Glob` and `Grep`, and refusing anything that looks like a secret.
+
+Every tool call the agent tries passes through both layers:
+
+```mermaid
+flowchart LR
+  t["The agent wants a tool"] --> l1{"In disallowed_tools?<br/>Write, Edit, Bash, web"}
+  l1 -->|"yes"| gone["Not in its toolbox<br/>at all"]
+  l1 -->|"no"| l2{"can_use_tool<br/>Read, Glob or Grep?"}
+  l2 -->|"no"| d1["Denied<br/>this agent only reads"]
+  l2 -->|"yes"| s{"Target looks like a secret?<br/>.env, .pem, .key, secrets/"}
+  s -->|"yes"| d2["Denied<br/>secret files are off limits"]
+  s -->|"no"| ok["Allowed<br/>read and answer"]
+```
 
 **Python** (`pip install claude-agent-sdk`):
 

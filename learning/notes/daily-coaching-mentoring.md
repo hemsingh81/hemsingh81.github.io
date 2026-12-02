@@ -88,6 +88,23 @@ The **Situational Leadership** model, created by Paul Hersey and Ken Blanchard (
 
 The same person might need **directing** on a new technology and **delegating** on something they know well.
 
+Blanchard draws the four styles on two axes: how much you direct and how much you support. Here are the table's examples on that grid, placed by judgement:
+
+```mermaid
+quadrantChart
+  title Situational leadership styles
+  x-axis Low directive --> High directive
+  y-axis Low supportive --> High supportive
+  quadrant-1 Coaching
+  quadrant-2 Supporting
+  quadrant-3 Delegating
+  quadrant-4 Directing
+  New joiner first deployment: [0.78, 0.25]
+  Stuck on first design document: [0.75, 0.8]
+  Senior developer first client demo: [0.25, 0.8]
+  Tech lead owning a full module: [0.2, 0.2]
+```
+
 ## Delegation that grows people
 
 1. **Delegate the outcome**, not only the steps: "Own the reporting API. The goal is under 2-second responses at month-end."

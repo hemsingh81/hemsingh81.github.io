@@ -23,6 +23,24 @@ Now picture the same Monday with a small, well-built AI system sitting beside Sa
 
 Sameer handles the ticket in **ninety seconds**, and spends the saved time on the customers who really need a human.
 
+Here's Sameer's morning both ways, step by step (the score is how each step feels, from 1 for painful to 5 for easy):
+
+```mermaid
+journey
+  title Sameer handles Priya's ticket
+  section Without the copilot, eleven minutes
+    Read the ticket: 3: Sameer
+    Find the order number: 2: Sameer
+    Search the warranty PDF: 1: Sameer
+    Check the order system: 2: Sameer
+    Type a reply: 2: Sameer
+  section With the copilot, ninety seconds
+    Read the filled form: 4: Sameer
+    See the highlighted quotes: 5: Sameer
+    Check the warranty clause: 4: Sameer
+    Click Approve: 5: Sameer
+```
+
 > **Aha!** Nothing in that story is science fiction, and none of it needs a PhD in machine learning. It's a normal backend service, plus a handful of Azure services, plus **disciplined engineering**. That discipline is what this playbook is really about.
 
 ## Why AI on Azure is a superpower right now
@@ -271,6 +289,20 @@ Did Sameer send the draft reply as it was, edit it, or bin it? Record that at th
 A system that says "I couldn't find that in our policies" is *working*. A system that invents a policy is broken. Test with questions that have no answer, on purpose. ([Ch 3](#azure-rag-search))
 
 > **Real-world scenario:** a team launches a policy chatbot without rule 15. In week two, a customer asks about a "lifetime warranty" that doesn't exist. The bot, trying to be helpful, describes one in detail. The screenshot reaches social media before lunch. With rule 15 (and a test question about a policy that doesn't exist), that bug is caught in a two-minute test run, months earlier.
+
+Here's where most of the rules bite as one ticket moves through the system, and how rules 8 and 9 close the loop:
+
+```mermaid
+flowchart LR
+  tk["Ticket arrives"] --> guard["Check the input<br/>rules 2 and 11"]
+  guard --> model["Model proposes<br/>rules 1, 4 and 13"]
+  model --> chk["Code checks it<br/>rules 3, 5 and 15"]
+  chk --> person["A person approves<br/>rule 12"]
+  person --> act["Code acts"]
+  act --> rec["Record how it ended<br/>rules 6, 7 and 14"]
+  rec -.->|"new test cases"| key["Answer key<br/>rules 8 and 9"]
+  key -.->|"keep or revert a change"| model
+```
 
 > **Mini-challenge:** pick the three rules you think you'd be most tempted to break on a deadline. Write them on a sticky note. Seriously. Those are the ones that will bite.
 

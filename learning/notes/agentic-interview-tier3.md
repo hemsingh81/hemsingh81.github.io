@@ -156,6 +156,27 @@ Then go past the contract to **every path data takes**, because configuration de
 6. **Telemetry:** Claude Code's own telemetry, error reporting and `/feedback` are off by default on Foundry; ApexBank's OTel goes only to its own collector.
 7. **Tools:** every MCP server has its own data path and needs its own entry.
 
+Every path from that list on one picture, with the control on each:
+
+```mermaid
+flowchart LR
+  dev["Engineer's Claude Code"]
+  subgraph azure["Inside Azure"]
+    gw["Azure API Management<br/>AI gateway"]
+    haz["Foundry, Hosted on Azure<br/>approved for all repos"]
+    otel["ApexBank's own<br/>OTel collector"]
+  end
+  anth["Foundry, Hosted on Anthropic infrastructure<br/>not approved for regulated code"]
+  pre["api.anthropic.com<br/>WebFetch preflight"]
+  disk["Laptop transcripts<br/>kept 7 days"]
+  dev --> gw
+  gw --> haz
+  gw -.->|"never as failover"| anth
+  dev -.->|"off: skipWebFetchPreflight"| pre
+  dev -->|"telemetry"| otel
+  dev --> disk
+```
+
 Rekha's output is a one-page **AI data-processing record** listing each approved model, hosting option, deployment type, retention terms and the contract that governs it. [Chapter 9](#agentic-enterprise) walks through it.
 
 **What great candidates add:**
@@ -216,6 +237,16 @@ az resource update --ids "$FOUNDRY_ID" --set properties.disableLocalAuth=true
 1. **On-behalf-of for user data.** The MCP server exchanges the user's token for a downstream token, so the database sees the *user*, and row-level security and permissions apply.
 2. **Scope the server per data class.** One MCP server per classification, each reachable only by the Entra groups allowed to see that class.
 3. **Never pass the client's token through.** The MCP authorization spec requires servers to validate the token's audience and not forward it. On-behalf-of creates a new token for the downstream audience; passthrough reuses the old one.
+
+The card-disputes question, both ways:
+
+```mermaid
+flowchart TB
+  ask["Payments developer asks:<br/>how many card disputes yesterday?"] --> mcp["SQL MCP server"]
+  mcp -->|"queries as itself,<br/>db_datareader on six databases"| leak["Answer returned<br/>data the developer may not see"]
+  mcp -->|"on-behalf-of token<br/>for the developer"| db["Azure SQL Database<br/>sees the user"]
+  db --> deny["Permissions and row-level security<br/>refuse the cards data"]
+```
 
 **Microsoft Entra Agent ID** is an identity framework for AI agents, with agent identities and blueprints, that may eventually give each agent a first-class identity with a sponsor and lifecycle. Some features need Agent 365 licensing and its status is moving, so I'd check the current docs and design so that adopting it later is a swap of identity type, not a redesign.
 
@@ -455,6 +486,15 @@ resource pool 'Microsoft.ApiManagement/service/backends@2024-05-01' = {
 
 Each member backend carries a `circuitBreaker` rule (for example: five failures with status 429 or 500–599 in one minute trips it for one minute). Check the API version you deploy with for pool and circuit-breaker support.
 
+The pool, and the rule failover must never break:
+
+```mermaid
+flowchart LR
+  gw["Azure API Management<br/>foundry-claude-pool"] -->|"priority 1"| p1["Foundry deployment, East US 2<br/>pinned version, Hosted on Azure"]
+  gw -->|"priority 2, while the breaker<br/>on priority 1 is tripped"| p2["Foundry deployment, Central US<br/>same version, zone and hosting"]
+  gw -.->|"never"| no["A different model version<br/>or Anthropic infrastructure"]
+```
+
 **What great candidates add:**
 - **Failover must preserve three things:** the hosting option (never fail over to Anthropic infrastructure), the data zone, and the **pinned model version**. Otherwise a regional blip silently changes your model (see Q51).
 - Separate APIM products for interactive use and for CI, so a runaway pipeline can't starve developers.
@@ -631,6 +671,28 @@ APIM can also **expose REST APIs as MCP servers and govern existing MCP servers*
 | What did the agent read, run and change, and what did the human approve or reject? | Agent | Claude Code OTel via a collector into Application Insights |
 | What merged and deployed, who approved it, and was it AI-assisted? | Delivery | Azure DevOps audit log, branch policies, PR labels and trailers |
 
+How the three trails come together:
+
+```mermaid
+flowchart LR
+  subgraph trails["Three trails"]
+    gwt["Gateway trail<br/>Azure API Management diagnostics"]
+    agt["Agent trail<br/>Claude Code OTel, tool details on, prompts off"]
+    dlv["Delivery trail<br/>Azure DevOps audit, PRs, trailers"]
+  end
+  key["Claude Code session ID<br/>recorded in each PR"]
+  la["Log Analytics<br/>restricted workspace"]
+  sen["Sentinel<br/>detections"]
+  imm["Immutable storage<br/>for the retention period"]
+  gwt --> la
+  agt --> la
+  dlv --> la
+  key -.->|"joins"| agt
+  key -.->|"joins"| dlv
+  la --> sen
+  la --> imm
+```
+
 Claude Code's OTel is switched on with `CLAUDE_CODE_ENABLE_TELEMETRY=1` and exporter variables. The metrics include `claude_code.session.count`, `claude_code.token.usage`, `claude_code.cost.usage` (an estimate), `claude_code.commit.count`, `claude_code.pull_request.count` and `claude_code.code_edit_tool.decision`. The events include `claude_code.user_prompt` (content redacted unless `OTEL_LOG_USER_PROMPTS` is set), `tool_result`, `tool_decision`, `api_request` and `api_error`. A collector on Container Apps forwards them:
 
 ```yaml
@@ -806,6 +868,24 @@ flowchart TB
 
 The key argument to make, clearly: **the model's output is never the final control.** Tests, gates and a named human reviewer are. So validation has to cover how well those controls catch the model's mistakes, not only how often the model makes them.
 
+The pack's life after sign-off, including the pause rule from the follow-up below:
+
+```mermaid
+stateDiagram-v2
+  state "Thresholds agreed with Rekha" as Thresholds
+  state "Validation pack built" as Pack
+  state "Approved and monitored" as Live
+  state "Re-validation" as Reval
+  state "Paused by a ring-back" as Paused
+  [*] --> Thresholds: before any results are seen
+  Thresholds --> Pack: evals, judge calibration, control evidence
+  Pack --> Live: Rekha signs off
+  Live --> Reval: model, prompt, CLAUDE.md or tool change
+  Reval --> Live: results within the thresholds
+  Live --> Paused: a pause threshold is breached
+  Paused --> Reval: after the cause is fixed
+```
+
 **What great candidates add:**
 - Stratified eval sets, so a great TypeScript score can't hide a poor C# one.
 - Thresholds agreed **before** results are seen, which stops anyone moving the goalposts.
@@ -890,6 +970,23 @@ Note what isn't on the list: GitHub Copilot Workspace was a technical preview th
 4. **Evidence:** can you evaluate it on your own tasks and produce a model-risk pack (Q52)?
 5. **Total cost:** licences, tokens, and the engineers needed to run it.
 6. **Exit:** what you lose if you switch.
+
+ApexBank's options on the build-or-buy axes. The placements are judgement calls:
+
+```mermaid
+quadrantChart
+  title Build or buy, the ApexBank view
+  x-axis Commodity capability --> Context only ApexBank has
+  y-axis Outside the data boundary --> Inside the data boundary
+  quadrant-1 Build on the Agent SDK
+  quadrant-2 Buy, pilot carefully
+  quadrant-3 Not for regulated work
+  quadrant-4 Build, but inside the boundary
+  Agent SDK engineering agents: [0.82, 0.88]
+  Azure SRE Agent: [0.3, 0.66]
+  Copilot coding agent: [0.32, 0.38]
+  Claude Managed Agents: [0.5, 0.14]
+```
 
 **What great candidates add:**
 - A **bake-off on the same task set**: replay 50 past incidents through both Azure SRE Agent and a home-grown Agent SDK triage agent, and score them the same way ([Chapter 7](#agentic-deploy-sre)).
@@ -980,15 +1077,17 @@ flowchart LR
   SELF --> CI["CI gates<br/>tests, analysis, secrets"]
   CI --> AIR["AI pre-review<br/>author resolves comments"]
   AIR --> TIER{"Risk tier"}
-  TIER -->|"tier 0 and 1"| ONE["One trained reviewer"]
+  TIER -->|"tier 0"| AUTO["Automated checks only<br/>weekly sample audit"]
+  TIER -->|"tier 1"| ONE["One trained reviewer"]
   TIER -->|"tier 2 and 3"| TWO["Code owners<br/>and a senior reviewer"]
-  ONE --> MQ["Merge queue"]
+  AUTO --> MQ["Merge queue"]
+  ONE --> MQ
   TWO --> MQ
 ```
 
 | Tier | Examples | Human review |
 |---|---|---|
-| **0** | Docs, test-only changes, patch updates from the approved feed | One reviewer, any trained engineer |
+| **0** | Docs, test-only changes that don't delete assertions, patch updates from the approved feed | None: automated checks only, with a weekly sample audit of auto-merged PRs |
 | **1** | Ordinary feature and bug-fix code | One reviewer from the owning team |
 | **2** | Auth, crypto, money movement, pipeline YAML, infrastructure | Two, including a code owner for the path |
 | **3** | Core ledger, fee and interest engines, anything feeding the COBOL batch | Two plus the principal engineer, and the CAB |
@@ -1010,9 +1109,9 @@ flowchart LR
 **Answer:** This is ApexBank's [Chapter 10](#agentic-change-roi) story, where Alok, the lead reviewer, hit the wall. I'd redesign in five moves, in this order, and hold quality constant the whole way.
 
 1. **Diagnose with data before changing anything.** Where did the 300% come from: many tiny PRs, a few huge ones, or bots? What's the review time per PR, the rework rate, and the reviewer distribution? The usual finding is that a small group of seniors does a large share of all reviews, and that a big slice of PRs are trivial changes that didn't need their eyes.
-2. **Cut volume at the source.** Group trivial changes (weekly dependency batches instead of one PR each), cap open agent-assisted PRs per author (say three), cap PR size (around 400 changed lines, excluding generated files and tests), require a linked spec or work item, and use stacked PRs for big changes so each piece is reviewable.
+2. **Cut volume at the source.** Group trivial changes (weekly dependency batches instead of one PR each), cap each author at three PRs waiting for review, cap PR size (around 400 changed lines, excluding generated files and tests), require a linked spec or work item, and use stacked PRs for big changes so each piece is reviewable.
 3. **Move quality left of the human.** Required checks before a human is asked: tests, coverage on changed lines, static analysis, secret scanning, and an AI pre-review whose comments the author must resolve. Authors complete a self-review checklist and own the agent's code as if they'd typed it. Rework rate per author becomes a coaching signal, not a punishment.
-4. **Tier and route.** Tiers 0 and 1 go to trained mid-level reviewers; seniors review only tiers 2 and 3 and the code they own. Code-owner routing by path in branch policies sends each PR to the right person first time.
+4. **Tier and route.** Tier 0 merges on automated checks with a weekly sample audit, tier 1 goes to trained mid-level reviewers, and seniors review only tiers 2 and 3 and the code they own. Code-owner routing by path in branch policies sends each PR to the right person first time.
 5. **Grow and protect reviewer capacity.** Train mid-level engineers as reviewers through a review guild, rotate review duty with protected time, count reviewing in performance goals, and cap any one person's weekly review load. Give reviewers an agent-generated **review guide** per PR ("start with `FeeService.cs`; the risky change is the rounding at line 88").
 
 Then **measure the guardrails**: review latency at p50 and p90, review load per person, after-hours reviewing (a burnout signal), change failure rate, revert rate and escaped defects. If quality dips, tighten the tiers before anything else. The goal isn't fewer AI PRs; it's that a senior engineer's attention is spent only where it changes the outcome.

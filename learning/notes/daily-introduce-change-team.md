@@ -52,6 +52,27 @@ If adoption stalls, find which step is missing for that person.
 7. **Expand to the whole team** with a short demo and pair sessions.
 8. **Make it normal**: add it to onboarding, the definition of done, or team templates.
 
+The same eight steps as a flow, with the honest exit if the pilot doesn't pay off:
+
+```mermaid
+flowchart TB
+  p1["1 · Start with the problem<br/>a fact, not a solution"]
+  p2["2 · Find 2 or 3 early adopters"]
+  p3["3 · Small pilot for 2 to 4 weeks<br/>real but low-risk work"]
+  p4["4 · Measure something simple<br/>time saved, defects, feedback"]
+  p5["5 · Share the results honestly"]
+  q{"Did it help?"}
+  stop["Say so openly<br/>adjust it or stop"]
+  p6["6 · Write simple guidelines"]
+  p7["7 · Expand to the whole team<br/>short demo and pair sessions"]
+  p8(["8 · Make it normal<br/>onboarding, definition of done, templates"])
+  p1 --> p2 --> p3 --> p4 --> p5 --> q
+  q -->|"yes"| p6
+  p6 --> p7 --> p8
+  q -->|"no"| stop
+  stop -.->|"try a changed version"| p3
+```
+
 ## Worked example: GitHub Copilot rollout (from your TCW experience)
 
 Your CV says you introduced AI-assisted development at TCW, driving GitHub Copilot adoption and setting usage and review guidelines. Here's how to tell that story with this framework (add your real details):

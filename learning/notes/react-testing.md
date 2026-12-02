@@ -262,6 +262,23 @@ Kriti's policy:
 3. Fix it within **14 days**, or delete it and write a better one.
 4. **Tests tagged `@critical` can never be quarantined**: checkout, sign-in and buying in a Drop. A flaky critical test is a release blocker until it's fixed.
 
+The same policy as a lifecycle every test can go through:
+
+```mermaid
+stateDiagram-v2
+  state "Flaky, reported on the PR" as Flaky
+  state "Quarantined, runs nightly, never blocks merges" as Quarantined
+  state "Release blocker" as Blocker
+  [*] --> Passing
+  Passing --> Flaky: passes only on retry
+  Flaky --> Quarantined: tagged quarantine, with an owner and a ticket
+  Flaky --> Blocker: the test is tagged critical
+  Quarantined --> Passing: fixed within 14 days
+  Quarantined --> Deleted: still flaky after 14 days, a better test replaces it
+  Blocker --> Passing: fixed before the release ships
+  Deleted --> [*]
+```
+
 Rule 4 alone would have saved the Winter Capsule Drop.
 
 ### 12. Accessibility, visual and contract tests
@@ -275,7 +292,18 @@ Rule 4 alone would have saved the Winter Capsule Drop.
 - **Consumer-driven contracts** with Pact: the web tests record the requests and responses they rely on, and the ASP.NET Core build verifies the API still honours them (check the Pact docs for the .NET verifier).
 - **Schema-first:** ASP.NET Core publishes an OpenAPI document; the web build generates TypeScript types or Zod schemas from it; MSW fixtures are typed with `satisfies` against those types, so a renamed field fails `tsc`. A small `@smoke` Playwright set also runs against staging.
 
-PulseStream chose schema-first: it reuses tooling both teams already have.
+PulseStream chose schema-first: it reuses tooling both teams already have. As a pipeline, it moves the `totalMinor` rename from a broken staging to a failed build:
+
+```mermaid
+flowchart LR
+  api["ASP.NET Core API<br/>Sid's team"] --> oas["OpenAPI document"]
+  oas --> gen["Web build generates<br/>TypeScript types or Zod schemas"]
+  gen --> fx["MSW fixtures<br/>typed with satisfies"]
+  fx --> tsc{"tsc passes?"}
+  tsc -->|"a field was renamed"| red["Build fails before merge"]
+  tsc -->|"types match"| ok["Integration tests run<br/>on honest fixtures"]
+  smoke["Small smoke set<br/>in Playwright"] -.->|"runs against staging"| api
+```
 
 ### 13. Why snapshot tests mostly hurt
 
@@ -1137,6 +1165,25 @@ Pin each action to its current major version. A nightly workflow runs the same s
 ## War stories
 
 > **Production war story: the suite that tested its mocks.** A common pattern in large React codebases: a team mocks every child component and hook "for isolation", coverage reaches 90%, and each test checks that a mock received certain props. A refactor changes how two real components talk; every test passes, because none renders them together. The fix: delete the mocks, render the real tree, mock only the network.
+
+The two suites side by side, with the seam where each one fakes things:
+
+```mermaid
+flowchart LR
+  subgraph MOCKED["Mocked for isolation"]
+    t1["Test"] --> a1["Component A"]
+    a1 -.->|"wiring never runs"| b1["Child B<br/>a mock"]
+    a1 -.-> h1["Own hook<br/>a mock"]
+    t1 -->|"asserts the props the mock got"| b1
+  end
+  subgraph REAL["Real tree, network mocked"]
+    t2["Test"] -->|"clicks by role"| a2["Component A"]
+    a2 --> b2["Child B<br/>real"]
+    a2 --> h2["Own hook<br/>real"]
+    h2 --> msw["MSW at the<br/>network boundary"]
+    t2 -->|"asserts what the user sees"| b2
+  end
+```
 
 > **Production war story: green on retry.** Before Kriti's policy, PulseStream's E2E suite ran with three retries and reported a pass on any attempt. A real race in the Drop countdown (the Buy button enabled one render too early) failed about 1 run in 5, so every run eventually went green. After the policy, the test was reported as flaky on its first day, and the race was fixed in an afternoon.
 

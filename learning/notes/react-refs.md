@@ -62,6 +62,23 @@ function showToast() {
 
 `useRef(initial)` returns a plain object `{ current: initial }`. React hands back **the same object** on every render. Conceptually it's `useState({ current: initial })[0]` with the setter thrown away.
 
+Here's the difference across two renders:
+
+```mermaid
+sequenceDiagram
+  participant R1 as Render 1
+  participant H as showToast handler
+  participant TR as toastTimer ref
+  participant RX as React
+  participant R2 as Render 2
+  R1->>TR: useRef hands back the box
+  H->>TR: current = a new timer ID
+  Note over TR,RX: React is not told, so nothing re-renders
+  H->>RX: later, a state setter is called
+  RX->>R2: re-render with a new state snapshot
+  R2->>TR: useRef hands back the same box, timer ID inside
+```
+
 | | `useRef` | `useState` |
 |---|---|---|
 | Returns | `{ current }`, the same object every render | `[value, setValue]` |
@@ -493,6 +510,31 @@ Start with **props and state**. Reach for a ref only when you need something Rea
 - content that must escape its parent's CSS → a portal (or native `<dialog>`);
 - an imperative library → the six-step recipe.
 
+The same choices as a flowchart:
+
+```mermaid
+flowchart LR
+  q0{"Can props and state<br/>express it?"}
+  none["No ref needed"]
+  q1{"What do you need?"}
+  v["useRef"]
+  n["A ref prop<br/>a callback ref for lists"]
+  g["A Fragment ref"]
+  h["useImperativeHandle"]
+  m["useLayoutEffect<br/>plus ResizeObserver"]
+  p["A portal<br/>or a native dialog"]
+  lib["The six-step recipe"]
+  q0 -->|"yes"| none
+  q0 -->|"no"| q1
+  q1 -->|"a value that must not re-render"| v
+  q1 -->|"a DOM node"| n
+  q1 -->|"a group of nodes, no wrapper"| g
+  q1 -->|"a command API for parents"| h
+  q1 -->|"a measurement that affects layout"| m
+  q1 -->|"content escaping the parent's CSS"| p
+  q1 -->|"an imperative library"| lib
+```
+
 ## The production code
 
 PulseStream Web is still a **Vite + React 19.3 SPA**. **ClipKit** and **ChartKit** are made-up libraries; their type declarations are included so everything compiles under strict TypeScript.
@@ -639,6 +681,32 @@ export function AutoplayOnScroll({ src, label, poster, playAt = 0.6 }: AutoplayO
     </div>
   );
 }
+```
+
+What happens as a viewer scrolls past a video:
+
+```mermaid
+sequenceDiagram
+  participant V as Viewer
+  participant IO as IntersectionObserver
+  participant A as AutoplayOnScroll
+  participant P as VideoPlayer handle
+  participant C as ClipKit
+  V->>IO: scrolls until 60 percent of the slot is visible
+  IO->>A: an entry with intersectionRatio at least playAt
+  A->>P: play
+  P->>C: play
+  alt autoplay allowed
+    C-->>V: the video plays, muted and inline
+  else autoplay blocked
+    C-->>P: play rejects, often with NotAllowedError
+    P-->>A: the promise rejects
+    A->>A: catch it, and ClipKit shows its own play button
+  end
+  V->>IO: scrolls on, below the threshold
+  IO->>A: an entry below playAt
+  A->>P: pause
+  P->>C: pause
 ```
 
 ### Chat input: `ref` as a prop, merged with an internal ref

@@ -160,6 +160,30 @@ A few terms in that table need unpacking:
 - **MACC-eligible.** Claude on Foundry can count toward a Microsoft Azure Consumption Commitment. Check the terms of your own agreement.
 - **Global Standard vs Data Zone Standard.** Global Standard can route requests across Azure's global capacity. **Data Zone Standard** keeps processing within a data zone; for Claude today that's the **US** data zone, for hosted-on-Azure versions of some models. A US bank that wants US-only processing picks Data Zone Standard where it's offered.
 
+Here's where a prompt is processed on each path, and who bills for it:
+
+```mermaid
+flowchart LR
+  cc["Claude Code or<br/>an Agent SDK agent"]
+  subgraph ANT["Processed on Anthropic infrastructure"]
+    api["Anthropic API<br/>Anthropic invoice, API keys"]
+    fb["Foundry deployment labelled<br/>hosted on Anthropic infrastructure<br/>Fable 5.x, preview"]
+  end
+  subgraph AZ["Processed inside Azure"]
+    fa["Microsoft Foundry<br/>hosted on Azure<br/>Opus, Sonnet, Haiku 5.5"]
+  end
+  bill["Azure Marketplace billing<br/>CCU, MACC-eligible"]
+  dp["Anthropic is a data processor<br/>on all three paths"]
+  cc -->|"API key"| api
+  cc -->|"Entra ID or key"| fa
+  cc -->|"Entra ID or key"| fb
+  fa -.-> bill
+  fb -.-> bill
+  api -.-> dp
+  fa -.-> dp
+  fb -.-> dp
+```
+
 **Retention and training.** On Anthropic's commercial offerings (Team, Enterprise, the API and the cloud platforms), customer data isn't used for training unless the customer opts in. Commercial API retention defaults to **30 days**. **Zero data retention (ZDR)** is arranged per organisation through Anthropic's account team; some of the newest models (such as Fable) require 30-day retention, so **check eligibility** for each model you plan to use. On Foundry, ask both Anthropic and Microsoft how retention applies to your specific deployments.
 
 > **Aha!** The best model isn't always where your data is allowed to go. Fable 5.2 is offered on Foundry only as **hosted on Anthropic infrastructure**. For ApexBank, whose rule is "data stays in Azure", Fable fails the residency gate no matter how well it scores. That's not a flaw in the scorecard. It's the scorecard working.
@@ -223,7 +247,7 @@ Three notes on the agents that live inside GitHub:
 
 ### The evaluation scorecard
 
-Now you have the options. Here's how to compare them on evidence. The full matrix, with every option scored, lives in [the evaluation matrix and cheat sheet](#agentic-scorecard); this is the method.
+Now you have the options. Here's how to compare them on evidence. The eight criteria below are a condensed view of the full twelve-criterion matrix, with every option scored, in [the evaluation matrix and cheat sheet](#agentic-scorecard); this is the method.
 
 | Criterion | What it really means | How to measure it in a bake-off |
 |---|---|---|
@@ -276,6 +300,15 @@ A worked example for SwiftLaunch, using **list prices (Dec 2026; check current p
 | Abandoned attempts (one in five sessions, about $2 each) | | **$0.50** per merged PR |
 | **Total model spend per merged PR** | | **about $4.26** |
 
+Most of that $4.26 is the coding session itself:
+
+```mermaid
+pie title Model spend per merged PR, about 4.26 dollars
+  "Coding session on Sonnet 5.5" : 2.80
+  "Automated review on Opus 5.5" : 0.96
+  "Abandoned attempts" : 0.50
+```
+
 This ignores **prompt caching**, which makes repeated input much cheaper (check the current cache pricing), so real numbers are usually lower. At 120 agent-assisted PRs a month, that's roughly $510 of API spend. If interactive work is on per-seat plans instead, the seat cost is fixed, and cost per PR is the seat cost divided by PRs plus any API usage (CI, bots).
 
 > **Mini-challenge:** ApexBank's config with Haiku 5.5 costs $0.90 in model spend per passed task; Sonnet 5.5 costs $1.90. Haiku passes 44% of golden tasks first time, Sonnet 71%. A failed task costs an engineer 45 minutes to finish by hand, at a loaded cost of $90 an hour. Which is cheaper per **completed** task?
@@ -326,6 +359,19 @@ The budget split, against the $1,500 cap:
 | CI and bots (API workspace) | $250 hard cap | Workspace spend limit; per-run `--max-budget-usd` |
 | Experiments (Fable, new tools) | $150 | A second workspace with its own limit |
 | Buffer | The rest | Reviewed at the monthly retro |
+
+Here's how the caps nest, from the monthly ceiling down to a single CI run (the workflows are in the blueprint below):
+
+```mermaid
+flowchart TB
+  cap["$1,500 a month, all in"]
+  cap --> seats["Team plan seats for 6<br/>fixed, admin console"]
+  cap --> ci["CI and bots workspace<br/>$250 hard cap"]
+  cap --> exp["Experiments workspace<br/>$150, Fable and new tools"]
+  cap --> buf["Buffer<br/>reviewed at the monthly retro"]
+  ci --> act["claude.yml on an @claude mention<br/>20 turns, $2 a run, 20 minutes"]
+  ci --> dep["Weekly dependency brief<br/>haiku, 5 turns, $0.50 a run"]
+```
 
 > **Small team tip:** At six people, the scorecard is a 30-minute conversation with a table on a whiteboard, not a project. The discipline that matters is the **golden tasks**: real work from your own repo, with a check command. Five of them beat any public benchmark for your decision.
 
@@ -383,6 +429,22 @@ flowchart LR
 | B | 70% | 22 of 30 | 7.0 | $1.95 | 4.0 |
 | C | 78% | 25 of 30 | 9.1 | $2.70 | 4.3 |
 | D | 44% | 14 of 30 | 4.2 | $0.90 | 3.2 |
+
+Plotting pass rate against model cost per passed task, on a $0 to $3 scale, shows the trade at a glance:
+
+```mermaid
+quadrantChart
+  title Week 5 configurations, illustrative numbers
+  x-axis Cheaper per passed task --> Costlier per passed task
+  y-axis Lower pass rate --> Higher pass rate
+  quadrant-1 Capable but costlier
+  quadrant-2 Capable and cheap
+  quadrant-3 Cheap but unreliable
+  quadrant-4 Costly and unreliable
+  A and B with or without APIM: [0.64, 0.70]
+  C opusplan: [0.90, 0.78]
+  D haiku: [0.30, 0.44]
+```
 
 The review bot (E) flagged 61% of the issues human reviewers had raised on the 50 historical PRs, and produced 1.4 false alarms per PR. Good enough for a first-pass reviewer, not a replacement (Chapter 6).
 
@@ -545,6 +607,31 @@ jobs:
 > **Watch out!** `--max-budget-usd` works from Claude Code's **cost estimate**, and it's a per-run ceiling, not a monthly one. Keep the workspace spend limit as the monthly backstop, and check the current docs for exactly how a run behaves when it hits the cap.
 
 ### ApexBank setup
+
+Here's what the five steps below build, end to end:
+
+```mermaid
+flowchart LR
+  subgraph CALLERS["Callers"]
+    dev["Pilot engineers<br/>Claude Code, az login"]
+    pipe["Azure Pipelines agents<br/>workload identity, no egress"]
+  end
+  entra["Entra ID<br/>sg-ai-pilot-engineers"]
+  apim["Azure API Management<br/>validate token, llm-token-limit"]
+  subgraph SPOKE["AI spoke"]
+    pe["Private Endpoint"]
+    fdy["Microsoft Foundry<br/>public access off, no keys"]
+    dep["Pinned deployments<br/>Data Zone Standard, no auto-upgrade"]
+  end
+  appi["Application Insights<br/>token metrics per caller"]
+  entra -.->|"issues tokens"| CALLERS
+  dev -->|"Entra token"| apim
+  pipe -->|"Entra token"| apim
+  apim -->|"gateway managed identity"| pe
+  pe --> fdy
+  fdy --> dep
+  apim -.->|"llm-emit-token-metric"| appi
+```
 
 #### 1. The Foundry resource and a pinned Claude deployment (az CLI)
 
@@ -829,6 +916,28 @@ Inside the `AzureCLI@2` task, the Azure CLI is signed in with the service connec
 ### The bake-off harness
 
 The harness is the heart of both bake-offs. It runs each golden task in a **fresh git worktree** at a fixed commit, calls `claude -p` with `--output-format json`, copies in the **hidden tests** from the historical PR (so the agent can't see or edit them), runs the check, and records pass/fail, time, tokens and estimated cost.
+
+One run of one golden task, step by step:
+
+```mermaid
+sequenceDiagram
+  participant H as run_bakeoff.py
+  participant G as git worktree
+  participant C as claude -p
+  participant T as Hidden tests
+  participant O as Results CSV
+  loop Each golden task, three runs
+    H->>G: add a detached worktree at base_commit
+    H->>C: prompt with allowed tools, max turns, budget and timeout
+    C-->>H: JSON with cost, turns, tokens and session_id
+    H->>G: record git diff --shortstat
+    H->>T: copy hidden tests in after the agent finishes
+    T-->>H: the check command passes or fails
+    H->>G: remove the worktree
+    H->>O: one row per run
+  end
+  H->>O: pass rate, stable tasks, median time, cost per passed run
+```
 
 A golden task looks like this:
 

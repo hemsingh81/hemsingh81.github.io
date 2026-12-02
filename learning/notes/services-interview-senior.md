@@ -302,6 +302,24 @@ The **command side**. Ordering re-validates prices against Catalog's source of t
 2. Writer B updates the price and deletes the cache key.
 3. Reader A, slightly slow, writes the **old** price into the cache.
 
+The same race as a sequence:
+
+```mermaid
+sequenceDiagram
+  participant A as Reader A
+  participant B as Writer B
+  participant DB as Database
+  participant C as Cache
+  A->>C: Get the price
+  C-->>A: Miss
+  A->>DB: Read the price
+  DB-->>A: Old price
+  B->>DB: Update the price
+  B->>C: Delete the key
+  A->>C: Store the old price
+  Note over C: Stale until the TTL expires
+```
+
 Now the cache holds stale data until the TTL. Mitigations: keep a TTL as a safety net (never infinite); store a version with the value and only overwrite if newer; or use a short lease or lock when repopulating after a write.
 
 **Follow-up:** *"How do you invalidate in-memory (L1) caches across 30 instances?"*
@@ -879,6 +897,17 @@ app.UseRateLimiter();
 app.MapGet("/restaurants/{id}/menu", GetMenu).RequireRateLimiting("menu");
 ```
 
+The token bucket in that code, as a picture:
+
+```mermaid
+flowchart LR
+  refill["Refill 50 tokens a second<br/>the bucket holds at most 100"] --> bucket[("Token bucket<br/>menu endpoint, per instance")]
+  req["Menu request"] --> check{"Token left?"}
+  bucket -.-> check
+  check -->|"yes, spend one"| serve["Serve the menu"]
+  check -->|"no, queue limit is 0"| reject["429 with Retry-After"]
+```
+
 **Follow-up:** *"The scraper rotates IP addresses. Now what?"*
 
 IP limits alone won't work. Require an API key or sign-in for the full menu API, turn on WAF bot protection and managed rule sets, limit by behaviour (requests per key or per device), and make scraping cheap for you by caching menus at the edge. Your terms of service and legal options also exist.
@@ -953,6 +982,19 @@ A realistic policy for SwiftBite's Orders API:
 | `cache-lookup` / `cache-store` | inbound / outbound | Cache identical GETs (menus) |
 | `forward-request timeout` | backend | Don't let a slow backend hold connections forever |
 | `on-error` | on-error | Consistent error shape, trace ID for support |
+
+Here's how a request moves through the four sections:
+
+```mermaid
+flowchart LR
+  req["Client request"] --> inb["inbound<br/>global, product, API, operation<br/>joined by the base element"]
+  inb --> back["backend<br/>forward-request with a timeout"]
+  back --> outb["outbound<br/>hide server headers"]
+  outb --> resp["Response to the client"]
+  inb -.->|"validate-jwt fails"| err["on-error<br/>consistent error, trace ID"]
+  back -.->|"forward-request times out"| err
+  err -.-> resp
+```
 
 **Practical habits:**
 - **Policy fragments** for reusable blocks (standard JWT validation used by every API).
@@ -1064,6 +1106,28 @@ AppRequests
 ```
 
 The pipeline gate: if the new version's failure rate exceeds the old one's by more than an agreed margin (or p95 latency regresses), set its weight to 0 and fail the deployment. Otherwise, step up: 5%, 25%, 50%, 100%.
+
+The same gate as a state diagram. Every step can only go up or straight to zero:
+
+```mermaid
+stateDiagram-v2
+  state "New revision, 0% traffic" as Deployed
+  state "5% canary" as Five
+  state "25% of traffic" as TwentyFive
+  state "50% of traffic" as Fifty
+  state "100%, promoted" as Promoted
+  state "Weight 0, deployment failed" as RolledBack
+  [*] --> Deployed
+  Deployed --> Five: pipeline sends the first slice
+  Five --> TwentyFive: enough requests, gate passes
+  TwentyFive --> Fifty: enough requests, gate passes
+  Fifty --> Promoted: enough requests, gate passes
+  Five --> RolledBack: failure rate or p95 worse than the old version
+  TwentyFive --> RolledBack: gate fails
+  Fifty --> RolledBack: gate fails
+  Promoted --> [*]
+  RolledBack --> [*]
+```
 
 **Follow-up:** *"The canary at 5% looked fine, but the bug only affects Android users, who are 3% of traffic. How do you catch that?"*
 

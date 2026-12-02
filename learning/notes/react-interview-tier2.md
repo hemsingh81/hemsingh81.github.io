@@ -60,6 +60,23 @@ export function DropClaim() {
 
 Think of each render as a **photograph**. The handler was created inside the photo where `left` is 10, and it keeps that photo no matter what happens later. The variable isn't "not updated yet"; it belongs to a render that will never change.
 
+The same click, step by step:
+
+```mermaid
+sequenceDiagram
+  participant U as Viewer
+  participant H as handleClaim from render 1
+  participant R as React
+  participant T as Timer
+  U->>H: Clicks Claim while left is 10
+  H->>R: setLeft, replace with 10 minus 1
+  H->>R: setLeft again from the same snapshot, so 9 again
+  H->>H: console.log prints 10
+  H->>T: Schedule an alert that closes over left 10
+  R->>U: Render 2, the button shows 9
+  T->>U: Three seconds later, the alert shows 10
+```
+
 **Why React works this way.** A whole render uses one consistent set of values, so the UI never mixes old and new state halfway through a tree. That consistency is also what makes concurrent rendering safe: React can prepare a render in the background, pause it or throw it away, and no handler ever sees half-applied state.
 
 **Legacy vs modern.** Class components read `this.state` and `this.props`, which are mutable and always point at the *latest* values. That causes the opposite bug: a "Follow" button that starts a request, waits, then reads `this.props.creatorId` can act on a *different* creator if the user navigated meanwhile. Snapshots fix that class of bug by design. The full story, with Mihir's month 3 cart bugs, is in [Chapter 3](#react-state).
@@ -394,6 +411,25 @@ export function LiveDropAlerts({ dropId }: { dropId: string }) {
 ```
 
 The mental model: an Effect Event is like an event handler, except it's fired by something your effect set up (a socket message, a timer) rather than by a click.
+
+Only `dropId` can re-run the effect; `muted` is read at the moment a restock arrives:
+
+```mermaid
+flowchart TB
+  subgraph reactive["Reactive, in the dependency array"]
+    drop["dropId"]
+  end
+  subgraph readonly["Read only, never a dependency"]
+    muted["muted"]
+  end
+  drop -->|"changes"| eff["Effect<br/>close the old socket, subscribe again"]
+  eff -->|"restock message"| ev["onRestock<br/>Effect Event"]
+  muted -.->|"latest value at call time"| ev
+  ev --> q{"Muted?"}
+  q -->|"no"| chime["playChime"]
+  q -->|"yes"| quiet["No chime"]
+  ev --> ann["Announce the restock"]
+```
 
 **The rules** (the linter in `eslint-plugin-react-hooks` v6 understands them):
 - Call it only from inside effects (or from other Effect Events).
@@ -841,6 +877,23 @@ export function checkoutReducer(state: CheckoutState, action: CheckoutAction): C
 }
 ```
 
+The reducer as a state diagram; any event not drawn here is ignored:
+
+```mermaid
+stateDiagram-v2
+  state "editing" as Editing
+  state "submitting" as Submitting
+  state "paid" as Paid
+  state "failed" as Failed
+  [*] --> Editing
+  Editing --> Editing: qtyChanged
+  Editing --> Submitting: submitted
+  Submitting --> Paid: succeeded
+  Submitting --> Failed: failed
+  Failed --> Editing: retried
+  note right of Paid: a late failed event is ignored, so an order cannot be un-paid
+```
+
 The side effect (calling PayFlex) lives in the handler, around the dispatches:
 
 ```tsx
@@ -1222,6 +1275,32 @@ export function DropAnalyticsPage({ dropId }: { dropId: string }) {
 
 **Waterfalls are the classic trap.** If `DropStats` suspends and its child `TopBuyers` also suspends, the child's request doesn't even start until the parent's data arrives. Start fetches early instead: prefetch in the route loader (`queryClient.ensureQueryData(...)`), use `useSuspenseQueries` for parallel queries, or kick them off in a parent. In Next.js, start promises in a Server Component and pass them down to `use()` in Client Components.
 
+The waterfall and the early start, side by side:
+
+```mermaid
+sequenceDiagram
+  participant L as Route loader
+  participant R as React
+  participant S as DropStats
+  participant T as TopBuyers
+  participant A as API
+  alt Each component starts its own fetch
+    R->>S: Render
+    S->>A: Fetch stats, then suspend
+    A-->>S: Stats
+    R->>T: Render the child, only now
+    T->>A: Fetch top buyers, then suspend
+    A-->>T: Top buyers
+  else Fetches started early in the route loader
+    L->>A: ensureQueryData for stats
+    L->>A: ensureQueryData for top buyers
+    A-->>L: Both arrive in parallel
+    L->>R: Render the route
+    R->>S: Render, data already cached
+    R->>T: Render, data already cached
+  end
+```
+
 **Transitions vs fallbacks.** When Anushka switches from Drop A to Drop B, the page shouldn't collapse back into skeletons. If the navigation runs in a transition (routers do this for you), React keeps showing Drop A, with a pending indicator, until Drop B is ready. If you *want* a fresh fallback, give the boundary a `key={dropId}`.
 
 **What great candidates add:**
@@ -1545,6 +1624,23 @@ export function DropEndsAt({ endsAt }: { endsAt: string }) {
 
   return <time dateTime={endsAt}>{local ? `Ends at ${local}` : "Ends tonight"}</time>;
 }
+```
+
+How the two-pass version gets through hydration, and where the original version failed:
+
+```mermaid
+flowchart TB
+  subgraph server["Server render"]
+    s1["local is null"] --> s2["HTML says Ends tonight"]
+  end
+  subgraph browser["Browser in IST"]
+    c1["Hydration render<br/>local is null again"] --> c2{"Same markup<br/>as the server?"}
+    c2 -->|"yes"| c3["Hydrated, no error"]
+    c3 --> c4["Effect runs after mount<br/>setLocal with his local time"]
+    c4 --> c5["Second render<br/>Ends at 8:00 PM"]
+    c2 -->|"no, if it formatted the time during render"| c6["Recoverable error<br/>React re-renders that part on the client"]
+  end
+  s2 --> c1
 ```
 
 The better long-term fix for PulseStream was to know the viewer's time zone on the server (from a cookie set on first visit) and format with it on both sides, so the correct time is in the HTML for SEO and link previews, with no second render.

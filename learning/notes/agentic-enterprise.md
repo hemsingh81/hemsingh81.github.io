@@ -90,6 +90,31 @@ Madhav has to build whatever comes next. He says what everyone is thinking.
 
 You have one quarter. That's this chapter.
 
+Here's the chapter as a map: each of Shalini's questions, and the controls that answer it.
+
+```mermaid
+mindmap
+  root((Shalini's five questions))
+    Where does the data go
+      Hosted on Azure deployments only
+      Rekha's data-processing record
+    Who can call the model
+      Entra ID and Conditional Access
+      Short-lived tokens from apiKeyHelper
+    What did the agent do
+      Gateway log
+      Agent log through OpenTelemetry
+      Delivery log in Azure DevOps
+    What stops it doing something else
+      Managed settings that lock
+      Sandboxes on devices and servers
+      Private Endpoint, no public access
+    Who approved what it shipped
+      Pull-request gate
+      Release gate
+      Change-advisory gate
+```
+
 ## How the agentic solution works
 
 ### Zero trust, applied to agents
@@ -299,6 +324,26 @@ Managed settings become powerful when they **lock** things. These are the keys t
 
 Project and local settings can't set `defaultMode` to `auto` or `bypassPermissions` anyway. The managed locks close the remaining doors: command-line flags and personal settings.
 
+Here's the stack of settings layers, and what the locks do to the ones below:
+
+```mermaid
+flowchart TB
+  subgraph org["Set by ApexBank"]
+    m["Managed settings<br/>pushed by Intune, always win"]
+  end
+  subgraph dev["Set by developers and repos"]
+    cli["Command-line flags"]
+    local["Local project settings<br/>personal, gitignored"]
+    proj["Shared project settings<br/>committed to the repo"]
+    user["User settings<br/>personal, all projects"]
+  end
+  m -->|"beats"| cli
+  cli -->|"beats"| local
+  local -->|"beats"| proj
+  proj -->|"beats"| user
+  lock["Lock keys<br/>allowManaged...Only and disableBypassPermissionsMode"] -.->|"lower layers can't add permission rules,<br/>hooks, MCP servers or bypass mode"| dev
+```
+
 **Short-lived credentials with `apiKeyHelper`.** Instead of a key in an environment variable, Claude Code runs a script you name and uses whatever it prints as the credential. ApexBank's helper calls `az account get-access-token` for the gateway's scope. The token lasts about an hour and is useless anywhere except the gateway. If the device falls out of compliance, Conditional Access stops issuing tokens and Claude Code simply stops working on that device. Check the current docs for how `apiKeyHelper` interacts with the Foundry provider settings in your version. If it doesn't fit your setup, a launcher that sets `ANTHROPIC_FOUNDRY_AUTH_TOKEN`, or the Azure default credential chain, are the alternatives.
 
 **The sandbox on the device.** Claude Code's sandbox wraps shell commands in a filesystem and network boundary. It uses Seatbelt on macOS and bubblewrap on Linux and WSL2. ApexBank turns it on with `failIfUnavailable: true` and a network allow-list of the internal package feeds and the gateway. Two limits shape the design:
@@ -420,6 +465,31 @@ Bhavna's goal is simple to say: every token has an owner, and no owner gets surp
 2. **Showback first, chargeback later.** In quarter 3, each cost centre sees its own usage (showback) but isn't billed for it. In quarter 4, once the numbers are trusted, the cost is allocated to the cost centre's budget (chargeback). Charging people for numbers they don't yet trust starts arguments, not savings.
 3. **Reconcile estimates with the invoice.** The gateway's token metrics multiplied by a rate card give an **estimate** per cost centre. Cost Management shows the **actual** CCU charges, but only per resource, not per team. Each month Bhavna allocates the real invoice in proportion to the estimates, and explains the gap (prompt-caching discounts and rate differences).
 
+Here's how a month of tokens becomes a number each cost centre can trust:
+
+```mermaid
+flowchart LR
+  subgraph est["Estimate, per cost centre"]
+    gw["Azure API Management<br/>token metrics by cost centre"]
+    ai["Application Insights<br/>prompt and completion tokens"]
+    rate["Rate card<br/>per model"]
+  end
+  subgraph act["Actual, per resource"]
+    cm["Cost Management<br/>CCU charges on the invoice"]
+  end
+  alloc["Bhavna allocates the invoice<br/>in proportion to the estimates"]
+  gap["Explain the gap<br/>caching discounts, rate differences"]
+  q3["Quarter 3: showback<br/>teams see usage, no bill"]
+  q4["Quarter 4: chargeback<br/>cost lands on the team's budget"]
+  gw --> ai
+  ai --> alloc
+  rate --> alloc
+  cm --> alloc
+  alloc --> gap
+  alloc --> q3
+  q3 -->|"once the numbers are trusted"| q4
+```
+
 A worked example helps people see where the money goes. These are list prices, Dec 2026 — check current pricing; Foundry bills in Claude Consumption Units.
 
 | Workload | Monthly tokens | Model | Estimated cost |
@@ -444,6 +514,39 @@ Pranav doesn't need APIM Premium v2 or Dev Box. He needs honest answers, backed 
 | Saturday | Replace the CI credential with GitHub OIDC to Azure (workload identity federation) and set `--max-budget-usd` on every Claude job. Add a Cost Management budget alert. | Tara |
 | Sunday | List sub-processors (Microsoft, Anthropic), download both DPAs, and draw a one-box data-flow diagram. | Leela and Ojas |
 | Monday | Answer Section 14 with evidence attached. | Pranav |
+
+Every gap on Tara's whiteboard lands on one day of the plan:
+
+```mermaid
+flowchart LR
+  subgraph gaps["Tara's whiteboard gaps"]
+    g1["No AI usage policy"]
+    g7["No rule on production data"]
+    g2["No sub-processor list or DPA"]
+    g3["Six different configurations"]
+    g4["Agent can read .env files"]
+    g6["No usage logs"]
+    g5["Uncapped CI credential"]
+  end
+  subgraph plan["The five-day plan"]
+    fri["Friday · Pranav<br/>one-page policy"]
+    sat1["Saturday · Tara<br/>one managed-settings.json via MDM<br/>sandbox and OTel on"]
+    sat2["Saturday · Tara<br/>GitHub OIDC, per-job budget,<br/>budget alert"]
+    sun["Sunday · Leela and Ojas<br/>sub-processors, both DPAs,<br/>a data-flow diagram"]
+    mon["Monday · Pranav<br/>Section 14 with evidence"]
+  end
+  g1 --> fri
+  g7 --> fri
+  g2 --> sun
+  g3 --> sat1
+  g4 --> sat1
+  g6 --> sat1
+  g5 --> sat2
+  fri --> mon
+  sat1 --> mon
+  sat2 --> mon
+  sun --> mon
+```
 
 And here's how the five hard questions get answered:
 
@@ -1237,6 +1340,25 @@ The agent's service principal can open the PR and run the pipeline up to the app
 > **Production war story: the token that went one hop too far.** In week 2 of the gateway rollout, a log review found something odd: requests reaching Foundry carried an `x-api-key` header that looked like a JWT. The policy replaced `Authorization` with the gateway's managed identity, but nobody had removed the second header that carried the same user token. Foundry ignored it, so nothing broke, and that's exactly why nobody noticed. **Lesson:** strip **every** inbound credential header, not just the one you expect, and add a gateway test that asserts the backend never sees a caller's token. It's the same "no token passthrough" rule the MCP spec makes for MCP servers.
 
 > **Production war story: quota day.** In quarter 4, the Payments cost centre hit its monthly token quota on day 24, in the middle of a regulatory deadline. Every agent on the team stopped with a 429 at 14:10. The quota worked exactly as designed. The process around it didn't: alerts went to a mailbox nobody read, and there was no way to raise the limit quickly. **Lesson:** quotas need owners, not just numbers. Alert the team lead and Bhavna at 80% and 95%, publish a break-glass process (a time-boxed quota increase approved by FinOps within an hour), and show each developer their team's remaining quota in the response header.
+
+The quota's life after that fix, with someone told at every step:
+
+```mermaid
+stateDiagram-v2
+  state "Under quota" as Normal
+  state "Alerted at 80 percent" as Warn80
+  state "Alerted at 95 percent" as Warn95
+  state "Quota spent, every call gets a 429" as Exhausted
+  state "Break-glass request" as BreakGlass
+  [*] --> Normal
+  Normal --> Normal: developers see the remaining quota in a response header
+  Normal --> Warn80: team lead and Bhavna told
+  Warn80 --> Warn95: team lead and Bhavna told again
+  Warn95 --> Exhausted: usage keeps climbing
+  Exhausted --> BreakGlass: the team must keep working
+  BreakGlass --> Normal: FinOps approves a time-boxed increase within an hour
+  Exhausted --> Normal: the monthly quota resets
+```
 
 > **Production war story: the filter that ate the test card.** The PII check went live for a pilot group on a Monday. By Tuesday, the Cards team's agents were failing on almost every request. Their test fixtures used the well-known test card number that every payments developer knows, and the check flagged it with high confidence. One developer "fixed" it by asking the agent to generate random card-like numbers, which then failed Luhn validation and broke 40 tests. **Lesson:** pilot content checks in log-only mode first, keep an allow-list for known test values, and prefer synthetic data generators that produce valid-format fakes.
 

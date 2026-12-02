@@ -21,6 +21,24 @@ The agent reasonably concludes that v1 is the convention, 38 votes to 2. It impo
 
 **Wednesday, 12:30.** The payment provider has a slow afternoon, and refund calls start timing out. The dashboard retries. Without idempotency keys, each retry is a new refund. By 13:15, **9 orders have been refunded twice, $1,140 in total**. Ojas spends Thursday on the phone recovering what he can.
 
+Here's why a retry became a second refund:
+
+```mermaid
+sequenceDiagram
+  participant D as Brand dashboard
+  participant API as SwiftLaunch API with the v1 client
+  participant P as Payment provider
+  D->>API: refund this order
+  API->>P: create refund, no idempotency key
+  Note over P: slow afternoon, the call times out
+  P--xAPI: timeout
+  D->>API: retry the refund
+  API->>P: create refund, no idempotency key
+  P-->>API: refund created
+  Note over P: the timed-out refund went through too, so the order is refunded twice
+  Note over D,P: with @swiftlaunch/pay the retry reuses the same key and the provider returns the first refund
+```
+
 "Third time this month," Ojas says at the retro. "Three different people, three different agents, same deprecated client."
 
 Then Nupur, the front-end engineer who has been openly sceptical of agents since month 1, puts two things on the screen.
@@ -540,6 +558,18 @@ The layers:
 Two weeks later the v1 client is deleted. In the next 30 agent-assisted PRs, there are zero attempts to import it. Uday says the `CLAUDE.md` was the best onboarding document he's read.
 
 Pranav's next message: "Nupur has become our best context engineer. I'm not sure whether to be impressed or worried that the sceptic won."
+
+SwiftLaunch's `CLAUDE.md`, from stale draft to the truth, at a glance:
+
+```mermaid
+timeline
+  title SwiftLaunch's CLAUDE.md, month 1 to month 3
+  Month 1 : Someone runs /init and gets 280 lines : Nobody touches it again
+  Month 2 : The team moves to pnpm : Ojas ships @swiftlaunch/pay and migrates 2 call sites : 38 call sites stay on v1
+  Month 3 : Uday's refund button imports v1 : 9 orders refunded twice, $1,140 : Line 112 still says use v1
+  Month 3, week 4 : Nupur cuts the file to 74 lines : ESLint blocks new v1 imports : A CI drift check keeps it honest
+  Two weeks later : The v1 client is deleted : Zero v1 imports in the next 30 agent PRs
+```
 
 **ApexBank, quarter 3.** The new stack is in place:
 
@@ -1193,6 +1223,24 @@ Engineers sign in once with `/mcp`. The server publishes OAuth protected-resourc
 ### CI drift check for context files
 
 This check runs on every pull request in every repo, from a shared template at ApexBank and as a plain GitHub Actions step at SwiftLaunch. It validates structure, not behaviour; the evals in [Chapter 12](#agentic-evals) handle behaviour.
+
+What the check fails on, and what it leaves to the evals:
+
+```mermaid
+flowchart LR
+  pr["Every pull request"] --> chk["check_context.py"]
+  chk --> c1["Token budget<br/>per file"]
+  chk --> c2["Imports with @<br/>still resolve"]
+  chk --> c3["Backticked paths<br/>still exist"]
+  chk --> c4["pnpm scripts and<br/>dotnet targets exist"]
+  c1 --> r{"Any failure?"}
+  c2 --> r
+  c3 --> r
+  c4 --> r
+  r -->|"yes"| fail["Build fails<br/>with the list"]
+  r -->|"no"| ok["Context files<br/>are valid"]
+  ok -.->|"behaviour is a separate question"| ev["Golden-task evals<br/>Chapter 12"]
+```
 
 ```python
 #!/usr/bin/env python3

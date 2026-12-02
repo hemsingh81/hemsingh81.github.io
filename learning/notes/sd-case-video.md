@@ -100,6 +100,15 @@ Stored per day               = 1,000,000 × 140 MB = 140 TB/day
 Five years (no deletion)     = 140 TB × 365 × 5 ≈ 255 PB
 ```
 
+Where the 140 MB per video goes:
+
+```mermaid
+pie title Stored per 60-second video, about 140 MB
+  "ABR renditions" : 77
+  "Original upload" : 60
+  "Thumbnails and manifests" : 1
+```
+
 255 PB is a scary number, and that's the point. **Storage tiering and retention rules are part of the design, not an afterthought.** We'll cut it hard in Deep dive 6.
 
 ### Transcoding compute
@@ -306,6 +315,32 @@ The three subgraphs **scale independently**:
 4. If the network drops, the app keeps its local list of finished block IDs. On resume, it asks `GET /upload`. The API reads the blob's **uncommitted block list** with its own identity and returns it, so the app uploads only what's missing.
 5. When every block is up, the app calls `upload:complete` with the ordered list. The API checks the count, total size and declared duration limits, then calls **Put Block List**. Only now does the blob "exist", and Event Grid fires **BlobCreated**.
 6. Uncommitted blocks that are never committed are garbage-collected by Blob Storage after about a week, so abandoned uploads clean themselves up. (Check current behaviour in the Put Block documentation.)
+
+Here's an upload that survives a dropped connection:
+
+```mermaid
+sequenceDiagram
+  participant A as Creator app
+  participant API as Video API
+  participant B as Blob Storage raw
+  participant EG as Event Grid
+  A->>API: POST /v1/videos with size and duration
+  API-->>A: videoId and a one-blob, write-only SAS
+  par 3 to 4 blocks at a time
+    A->>B: Put Block 000001 with its MD5
+  and
+    A->>B: Put Block 000002 with its MD5
+  end
+  Note over A,B: The network drops halfway
+  A->>API: GET upload status
+  API->>B: read the uncommitted block list
+  API-->>A: block IDs already uploaded
+  A->>B: Put Block for the missing IDs only
+  A->>API: upload complete, with the ordered block IDs
+  API->>API: check count, size and limits
+  API->>B: Put Block List
+  B-)EG: BlobCreated starts the pipeline
+```
 
 ```csharp
 // Shape only — check names against the Azure.Storage.Blobs version you install.
@@ -608,6 +643,29 @@ Most short videos follow a **steep power law**: a burst of views in the first da
 | **Delete temporary work** | `work/` deleted after 2 days | Avoids silent growth |
 | **Re-encode on demand** | Keep the original plus one mid rendition; regenerate others if the video wakes up | The most saving, at the cost of first-viewer latency after a revival |
 
+Here's what the lifecycle rules below do to each kind of blob:
+
+```mermaid
+stateDiagram-v2
+  state "Original, Hot" as RawHot
+  state "Original, Cold" as RawCold
+  state "Original, Archive" as RawArchive
+  state "Segments, Hot" as SegHot
+  state "Segments, Cool" as SegCool
+  state "Segments, Cold" as SegCold
+  state "Work chunks" as Work
+  [*] --> RawHot: upload committed
+  RawHot --> RawCold: 30 days after modification
+  RawCold --> RawArchive: 180 days after modification
+  [*] --> SegHot: video published
+  SegHot --> SegCool: 60 days since the last read
+  SegCool --> SegHot: read again, auto-tiered back
+  SegCool --> SegCold: 180 days since the last read
+  [*] --> Work: pipeline writes chunks
+  Work --> [*]: deleted after 2 days
+  note right of RawArchive: must be rehydrated before any read, so never for streaming
+```
+
 ```json
 {
   "rules": [
@@ -712,6 +770,19 @@ A view counter looks trivial (`UPDATE videos SET views = views + 1`) and is a cl
 5. **Persist hourly totals** to the analytics store, the source of truth for creator analytics and payouts. The Redis number is the **display** number.
 6. **Display rounded**: "1.2M views". Nobody needs exactness to the last view on a video page, and rounding hides the few seconds of lag.
 
+The whole counting path, from beacon to display:
+
+```mermaid
+flowchart LR
+  p["Player beacons<br/>batched every 10 s"] --> ing["Ingestion endpoint"]
+  ing --> eh["Event Hubs<br/>partitioned by videoId"]
+  eh --> sa["Stream Analytics<br/>dedupe per viewer per 30 min,<br/>aggregate per 10 s"]
+  sa -->|"one INCRBY per video per window"| red["Azure Managed Redis<br/>views counter + HyperLogLog"]
+  sa -->|"hourly totals"| adx["Azure Data Explorer<br/>the source of truth"]
+  red --> show["Video page<br/>1.2M views"]
+  adx --> pay["Creator analytics<br/>and payouts"]
+```
+
 ```csharp
 // After the stream job emits per-window aggregates — shape only (StackExchange.Redis).
 public async Task ApplyAsync(VideoWindowAggregate a)
@@ -757,6 +828,19 @@ Live is a different animal: there's no "process then publish". Encoding, packagi
 3. **Package** into short segments, and for low latency into **partial segments** (LL-HLS or low-latency DASH with chunked CMAF).
 4. **Deliver** through the CDN, with playlist TTLs of a second or two.
 5. **Sync commerce to the stream.** When the creator says "Drop is open!", the purchase button must appear for viewers *at the moment they see it*, not when the server says so. Send the event with the **stream timestamp** and let the player reveal it at that point in playback (timed metadata, such as ID3 tags in HLS).
+
+The live path, end to end:
+
+```mermaid
+flowchart LR
+  cr["Creator app<br/>or studio software"] -->|"RTMP, SRT or WebRTC"| ing["Ingest endpoint<br/>near the creator"]
+  ing --> tx["Live transcode<br/>720p, 480p, 240p"]
+  tx --> pk["Package<br/>LL-HLS partial segments"]
+  pk --> cdn["CDN<br/>playlist TTL 1 to 2 s"]
+  cdn --> pl["Viewer's player"]
+  ev["Drop is open event<br/>with the stream timestamp"] -.->|"timed metadata"| pk
+  pl -->|"reveals Buy at that moment"| buy["Purchase button"]
+```
 
 | Approach | Typical glass-to-glass latency (rough) | Scale | Use at PulseStream |
 |---|---|---|---|
@@ -885,6 +969,25 @@ The SAS is **single-blob, write-only, short-lived**, and the blob only counts on
 
 **8. "Live shopping: the purchase button appears before viewers see the creator say 'go'. Why, and how do you fix it?"**
 The commerce event travelled on a fast path (a push channel) while video travels on a slow path (encode, package, CDN, player buffer: several seconds). Fix it by **timestamping the event with the stream's presentation time** and delivering it *inside* the stream (timed metadata), or by sending it early with the timestamp and letting the player reveal it when playback reaches that moment. The server-side Drop must also enforce its own start time, so early clicks fail politely.
+
+The bug and the fix, in time order:
+
+```mermaid
+sequenceDiagram
+  participant C as Creator
+  participant V as Video path
+  participant F as Push channel
+  participant P as Viewer's player
+  C->>V: says the Drop is open, at stream time T
+  C->>F: Drop open event
+  F-->>P: arrives in under a second
+  Note over P: Bug, Buy appears before the viewer hears go
+  V-->>P: video for time T, several seconds later
+  Note over C,P: Fix, stamp the event with presentation time T
+  C->>V: event carried inside the stream as timed metadata
+  V-->>P: video and event for time T, together
+  P->>P: reveal Buy when playback reaches T
+```
 
 ## Key takeaways
 

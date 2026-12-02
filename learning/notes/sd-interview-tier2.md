@@ -148,6 +148,30 @@ In Cosmos DB, the equivalent tools are a **synthetic or hierarchical partition k
 
 **What happened to Kunal (Chapter 4's crisis):** his comment was written to the primary at 12:00:00.000. The page refresh at 12:00:00.400 read from a replica that was 900 ms behind. The comment "disappeared" for under a second, but users don't measure in milliseconds; they post again, and now there are duplicates.
 
+The same refresh with and without read-your-writes:
+
+```mermaid
+sequenceDiagram
+  participant K as Kunal's app
+  participant API as Comment API
+  participant P as Primary
+  participant R as Replica 900 ms behind
+  K->>API: post a comment at 12.00.00.000
+  API->>P: write
+  P--)R: replicate, arrives about 900 ms later
+  API-->>K: posted
+  K->>API: refresh at 12.00.00.400
+  alt no read-your-writes
+    API->>R: read comments
+    R-->>API: list without the new comment
+    API-->>K: the comment has vanished
+  else recent writer reads from the primary
+    API->>P: read comments, Kunal wrote in the last 5 s
+    P-->>API: list with the new comment
+    API-->>K: the comment is there
+  end
+```
+
 **The consistency guarantees you actually want here:**
 
 | Guarantee | Plain meaning | Fixes |
@@ -319,6 +343,25 @@ flowchart TB
 
 **A read on an LSM-tree** checks the memtable, then SSTables from newest to oldest, skipping files that can't contain the key thanks to **Bloom filters** ([Q24](#sd-interview-tier2)) and key-range metadata.
 
+Both LSM paths side by side:
+
+```mermaid
+flowchart LR
+  subgraph WP["Write path"]
+    w1["Write"] --> wal["Append to the WAL"]
+    wal --> mem["Memtable<br/>sorted, in memory"]
+    mem -->|"when full"| sst["New SSTable<br/>sorted, immutable"]
+    sst -->|"in the background"| comp["Compaction<br/>merge, drop old versions"]
+  end
+  subgraph RP["Read path"]
+    r1["Read a key"] --> rm["Check the memtable"]
+    rm -->|"not there"| bf{"Bloom filter: might<br/>this SSTable have it?"}
+    bf -->|"no, skip the file"| nxt["Next older SSTable"]
+    nxt --> bf
+    bf -->|"maybe"| rd["Read the SSTable"]
+  end
+```
+
 | | B-tree | LSM-tree |
 |---|---|---|
 | Write cost | Random page writes, page splits | Sequential appends, later compaction |
@@ -434,6 +477,28 @@ public sealed class BloomFilter(int bits, int hashes)
 1. On a miss, try to become the **loader** for that key (an in-process lock per key, or a short Redis lock across instances).
 2. The loader reads the database and fills the cache.
 3. Everyone else waits briefly for the loader's result, or gets the stale value if you kept one.
+
+Single-flight on one app instance:
+
+```mermaid
+sequenceDiagram
+  participant A as First request
+  participant B as Other requests on this instance
+  participant I as App instance
+  participant C as Redis
+  participant D as Database
+  A->>I: get Anushka's profile
+  I->>C: read the key
+  C-->>I: miss, it just expired
+  I->>I: the first request becomes the loader
+  B->>I: same key
+  Note over B,I: They wait for the loader, or get the stale copy
+  I->>D: one database read
+  D-->>I: profile
+  I->>C: fill the cache
+  I-->>A: profile
+  I-->>B: the same profile
+```
 
 In .NET, `HybridCache` coalesces concurrent loads for the same key within an instance out of the box. Across 300 instances that means at most ~300 database loads, not 200,000, which is usually enough.
 
@@ -552,6 +617,18 @@ The reader was slow; it read the old value, then wrote it into the cache **after
 ```text
 N = 3, W = 2, R = 2   →   R + W = 4 > 3   overlap guaranteed
 Write lands on: A, B        Read asks: B, C   → B has the new version
+```
+
+The same overlap, drawn:
+
+```mermaid
+flowchart LR
+  w["Write v2<br/>W = 2"] --> A["Replica A<br/>v2"]
+  w --> B["Replica B<br/>v2"]
+  C["Replica C<br/>still v1"]
+  r["Read<br/>R = 2"] --> B
+  r --> C
+  B -->|"highest version wins"| res["The reader sees v2"]
 ```
 
 **What great candidates add:**
@@ -753,6 +830,16 @@ attempt 1: 0–200 ms, attempt 2: 0–400 ms, attempt 3: 0–800 ms (cap at, say
 The randomness stops thousands of clients from retrying in lockstep.
 
 **How retries amplify.** A request passes through gateway → feed service → profile service → database. If each layer retries 3 times, a database blip can turn one user request into 3 × 3 × 3 = **27** database calls, exactly when the database is weakest.
+
+How one request becomes 27 database calls:
+
+```mermaid
+flowchart LR
+  u["1 user request"] --> g["Gateway<br/>up to 3 tries"]
+  g -->|"3 calls"| f["Feed service<br/>3 tries each"]
+  f -->|"9 calls"| p["Profile service<br/>3 tries each"]
+  p -->|"27 calls"| d[("Database<br/>having a blip")]
+```
 
 **Guards:**
 1. **Retry at one layer**: usually the caller closest to the failing dependency.
@@ -985,6 +1072,18 @@ Without the token check, Worker A's late write would silently overwrite B's work
 4. The leader appends client commands to its log and replicates them; an entry is **committed** once a majority stores it.
 5. A node that sees a higher term steps down. Because two majorities always overlap, two leaders can't both be confirmed in the same term.
 
+The three roles a Raft node moves between:
+
+```mermaid
+stateDiagram-v2
+  [*] --> Follower
+  Follower --> Candidate: no heartbeat before a random timeout
+  Candidate --> Candidate: split vote, new timeout and term
+  Candidate --> Leader: votes from a majority
+  Candidate --> Follower: hears a leader or a higher term
+  Leader --> Follower: sees a higher term and steps down
+```
+
 **What great candidates add:**
 - An old leader may still **act** after a new one is elected (it doesn't know yet); fencing tokens (the term number) stop its actions from taking effect.
 - Election speed vs stability: short timeouts fail over fast but cause needless elections under load.
@@ -1139,6 +1238,23 @@ sequenceDiagram
 Query "limited sneaker" → intersect → [doc 12, doc 451, …] → rank by BM25
 ```
 
+Indexing and querying, end to end:
+
+```mermaid
+flowchart LR
+  subgraph IDX["Indexing"]
+    t["Limited-edition sneakers!"] --> tok["Tokenise<br/>limited, edition, sneakers"]
+    tok --> norm["Normalise<br/>lowercase, stem to sneaker"]
+    norm --> post["Posting lists<br/>term to document IDs"]
+  end
+  subgraph QRY["Query"]
+    q["limited sneaker"] --> look["Look up each term's list"]
+    look --> inter["Intersect<br/>doc 12, doc 451"]
+    inter --> bm["Rank by BM25"]
+  end
+  post -.-> look
+```
+
 **Why `LIKE '%sneaker%'` is slow:** a B-tree index is sorted by the beginning of the value, so a leading wildcard can't use it; the database reads every row.
 
 **Ranking, in plain words (BM25):** a document scores higher when the query term appears often in it, when the term is rare across all documents, and less so when the document is very long.
@@ -1226,6 +1342,23 @@ Query "limited sneaker" → intersect → [doc 12, doc 451, …] → rank by BM2
 | Pilot light | Data replicated; minimal compute ready | Seconds to minutes | Tens of minutes to hours | Low |
 | Warm standby | Scaled-down full stack running in region 2 | Seconds | Minutes | Medium |
 | Active-active | Full traffic in several regions | Near zero for local writes | Seconds (routing shift) | Highest, plus conflict handling |
+
+The four strategies placed by cost and recovery speed (judgement placements, not measurements):
+
+```mermaid
+quadrantChart
+  title DR strategies by cost and recovery speed
+  x-axis Low cost --> High cost
+  y-axis Slow recovery --> Fast recovery
+  quadrant-1 Fast and expensive
+  quadrant-2 Fast and cheap, rare
+  quadrant-3 Slow and cheap
+  quadrant-4 Slow and expensive, avoid
+  Backup and restore: [0.15, 0.12]
+  Pilot light: [0.35, 0.38]
+  Warm standby: [0.6, 0.68]
+  Active active: [0.82, 0.88]
+```
 
 **PulseStream's tiers:**
 

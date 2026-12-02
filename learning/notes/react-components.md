@@ -190,6 +190,18 @@ function Example(props: ProductCardProps) {
 
 Now `<ProductCard variant="drop" product={p} />` is a **compile error**: a Drop card without a `drop` and `onBuy` can't exist. That's how you delete the sold-out Quick buy bug *before* it's written.
 
+How TypeScript checks a call site against the union:
+
+```mermaid
+flowchart TB
+  site["A ProductCard call site"] --> v{"Which variant?"}
+  v -->|"standard"| s["Needs product<br/>and onAddToCart"]
+  v -->|"drop"| d["Needs product,<br/>drop and onBuy"]
+  s --> ok["Compiles<br/>props narrowed inside the component"]
+  d --> ok
+  v -->|"drop, missing drop or onBuy"| bad["Compile error<br/>this card cannot exist"]
+```
+
 #### Why not `React.FC`?
 
 You'll see `const Card: React.FC<CardProps> = (props) => ...` in older code. PulseStream doesn't use it:
@@ -545,6 +557,21 @@ Just this instance. The next generic name (`.badge`, `.price`, `.title`) in any 
 ### How to choose
 
 **Start with props and `children`. When a component grows a "show this?" flag, add a slot. When it grows exclusive modes, add a variant union. When several parts share state, make them compound components. Share logic with hooks. Style with tokens: Tailwind for most UI, CSS Modules for the tricky bits, and global CSS only for resets and variables.**
+
+The component-API half of that rule as a decision flow:
+
+```mermaid
+flowchart TB
+  s0["Start with props and children"] --> q1{"Growing a show-this flag?"}
+  q1 -->|"yes"| slot["Add a slot"]
+  q1 -->|"no"| q2{"Growing exclusive modes?"}
+  q2 -->|"yes"| union["Add a variant union"]
+  q2 -->|"no"| q3{"Several parts share state?"}
+  q3 -->|"yes"| compound["Compound components<br/>with Context"]
+  q3 -->|"no"| q4{"Sharing logic, not markup?"}
+  q4 -->|"yes"| hook["A custom hook"]
+  q4 -->|"no"| plain["Plain props are enough"]
+```
 
 ## The production code
 
@@ -947,6 +974,23 @@ export const Drop = {
 ```
 
 A sold-out Drop can't show an active Buy button any more: the button reads `status` from the same place as everything else, and `disabled` follows from it.
+
+The four statuses `getStatus` can return, with the Buy button's label in each:
+
+```mermaid
+stateDiagram-v2
+  state "scheduled · Notify me" as Scheduled
+  state "live · Buy now" as Live
+  state "sold-out · Sold out" as SoldOut
+  state "ended · Drop ended" as Ended
+  [*] --> Scheduled
+  Scheduled --> Live: startsAt reached
+  Live --> Ended: endsAt reached
+  Scheduled --> SoldOut: stockLeft reaches 0
+  Live --> SoldOut: stockLeft reaches 0
+  SoldOut --> [*]
+  Ended --> [*]
+```
 
 **`src/features/products/ProductCard.tsx`** (23 booleans become one variant, one enum and one slot)
 

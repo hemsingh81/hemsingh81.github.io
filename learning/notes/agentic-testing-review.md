@@ -45,7 +45,7 @@ That evening Pranav messages you:
 
 **Month 5. Wednesday, 16:20.**
 
-Alok Mathur, staff engineer and lead reviewer for Payments and the core platform, opens his review queue. **47 pull requests** are assigned to him. Since the agent pilot widened to 120 engineers, those teams' PR volume has gone from about 310 to about 520 a week. The median time from "PR opened" to "first review" is **4.5 days**. The median time to merge is **9 days**.
+Alok Mathur, staff engineer and lead reviewer for Payments and the core platform, opens his review queue. **47 pull requests** are assigned to him. Since the agent pilot widened to 120 engineers, the pilot teams' PR volume has gone from about 310 to about 520 a week, up about 68%. (The 300% jump comes later, with the wider rollout in [Chapter 10](#agentic-change-roi).) The median time from "PR opened" to "first review" is **4.5 days**. The median time to merge is **9 days**.
 
 The third PR in his queue has been open for six days. It calls `_logger.LogSensitiveRedacted(...)`, an extension method from ApexBank's internal logging package. The method was added in version 4 of that package. The repo uses version 3. The build failed on day one, but build validation on that repo was optional, and nobody looked.
 
@@ -760,6 +760,31 @@ Notes:
 - On `main`, add branch protection that requires approval of the most recent push. A self-heal commit then needs a human's fresh approval before merge.
 - If attempt 2 never starts, the action's human-actor check may be rejecting the bot that pushed attempt 1. Decide deliberately whether to list it in `allowed_bots`; your attempt counter, not that check, is the real limit.
 
+From the pull request's side, the bounded loop looks like this:
+
+```mermaid
+stateDiagram-v2
+  state "CI running" as Running
+  state "CI red" as Red
+  state "Gates checked" as Gated
+  state "Claude attempt, at most 3" as Attempt
+  state "PR comment, no commit" as Comment
+  state "A human takes over" as Human
+  state "CI green" as Green
+  state "Human approves the latest push" as Approved
+  [*] --> Running: push to a PR branch
+  Running --> Green: every check passes
+  Running --> Red: a check fails
+  Red --> Gated: workflow_run completed with failure
+  Gated --> Attempt: agent-autofix label, latest commit, fewer than 3 attempts
+  Gated --> Human: any gate fails
+  Attempt --> Running: fix commit with an Autofix-Attempt trailer
+  Attempt --> Comment: looks flaky, environmental or unrelated
+  Comment --> Human
+  Green --> Approved: human review
+  Approved --> [*]: merge
+```
+
 ### 6. Azure Pipelines: Claude Code against Foundry (ApexBank)
 
 ApexBank's review job lives in a protected template repository. The Foundry service connection has a **required template** check, so only pipelines extending this template can use it. Each application repo has a tiny pipeline that is added to `main` as an **optional** build-validation policy:
@@ -882,6 +907,34 @@ stages:
 ```
 
 Teams that can't use workload identity federation yet swap the token line for a Foundry API key pulled from Key Vault (an `AzureKeyVault@2` task mapping the secret into the step's environment as `ANTHROPIC_FOUNDRY_API_KEY`). Federation is the target state: nothing to rotate, nothing to leak.
+
+Here's who can change what, and which identity reaches Foundry:
+
+```mermaid
+flowchart LR
+  subgraph APP["Application repo, editable by the PR"]
+    tiny["azure-pipelines-claude-review.yml<br/>extends the template"]
+  end
+  subgraph TPL["Platform/pipeline-templates, protected"]
+    t["claude-review.yml<br/>tag claude-review-v3"]
+    p["Review prompt and schema"]
+  end
+  trust["CLAUDE.md, REVIEW.md, .claude<br/>restored from the target branch"]
+  feed["Azure Artifacts feed<br/>pinned Claude Code"]
+  sc["Service connection<br/>workload identity federation<br/>required template check"]
+  fdy["Microsoft Foundry<br/>over a Private Endpoint"]
+  pr["PR comment threads<br/>advisory, never a vote"]
+  ev["review.json<br/>kept as audit evidence"]
+  tiny --> t
+  tiny -.->|"refused without the template"| sc
+  p -.-> t
+  trust -.-> t
+  feed --> t
+  t --> sc
+  sc -->|"Entra token for ai.azure.com"| fdy
+  t -->|"post_review.py with System.AccessToken"| pr
+  t --> ev
+```
 
 The review prompt (`claude/review-prompt.md` in the template repo) mirrors the GitHub one: follow `REVIEW.md` and `CLAUDE.md`, read tests first, confirm APIs exist in the referenced package versions, at most 10 findings, suggestions only. The structured-output schema (`claude/review-schema.json`):
 

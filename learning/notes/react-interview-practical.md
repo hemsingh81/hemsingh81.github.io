@@ -298,6 +298,21 @@ export function useLocalStorage<T>(
 
 **Usage:** `const [theme, setTheme] = useLocalStorage<Theme>("pulse.theme", "system", isTheme)`, where `isTheme` is a type guard that checks for `"light"`, `"dark"` or `"system"`.
 
+How a write in either tab reaches every component, and why an unchanged value costs nothing:
+
+```mermaid
+flowchart TB
+  set["setValue in this tab"] --> write["localStorage.setItem"]
+  write --> ev1["Dispatch the same-tab event"]
+  other["Another tab writes"] --> ev2["storage event"]
+  ev1 --> sub["subscribe callback"]
+  ev2 --> sub
+  sub --> snap["getSnapshot reads<br/>the raw string"]
+  snap --> same{"Same string<br/>by Object.is?"}
+  same -->|"yes"| skip["No re-render"]
+  same -->|"no"| rerender["Re-render, useMemo<br/>decodes and validates"]
+```
+
 **What great candidates add:**
 - **Validate what you read.** localStorage is user-editable and may hold a value from an older version of the app. The type guard turns garbage into the fallback.
 - **SSR for free.** During hydration React uses the server snapshot (`null`, so the fallback), then re-renders with the real value. There's no hydration mismatch.
@@ -434,6 +449,29 @@ export function useSetLike(postId: string) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   });
 }
+```
+
+One tap through the TanStack Query version:
+
+```mermaid
+sequenceDiagram
+  participant K as Kunal
+  participant M as useSetLike mutation
+  participant C as Query cache
+  participant A as Like API
+  K->>M: Taps the heart
+  M->>C: cancelQueries for the post
+  M->>C: Snapshot the previous post
+  M->>C: setQueryData, liked and the count plus 1
+  C-->>K: The heart fills at once
+  M->>A: PUT like, the desired final state
+  alt Request fails
+    A-->>M: Error
+    M->>C: onError restores the snapshot
+  else Request succeeds
+    A-->>M: The updated post
+  end
+  M->>C: onSettled invalidates the post to resync
 ```
 
 **Solution (React 19 `useOptimistic` with a Server Action):**
@@ -980,6 +1018,29 @@ export function checkoutReducer(state: CheckoutState, event: CheckoutEvent): Che
     }
   }
 }
+```
+
+The six states and every transition the reducer allows; any other event, including a result for an abandoned attempt, is ignored:
+
+```mermaid
+stateDiagram-v2
+  state "cart" as Cart
+  state "details" as Details
+  state "paying" as Paying
+  state "failed" as Failed
+  state "confirmed" as Confirmed
+  state "expired" as Expired
+  [*] --> Cart
+  Cart --> Details: PROCEED
+  Details --> Cart: BACK
+  Details --> Paying: SUBMIT_DETAILS
+  Paying --> Confirmed: PAYMENT_SUCCEEDED
+  Paying --> Failed: PAYMENT_FAILED
+  Failed --> Paying: RETRY
+  Failed --> Details: BACK
+  Cart --> Expired: HOLD_EXPIRED
+  Details --> Expired: HOLD_EXPIRED
+  Failed --> Expired: HOLD_EXPIRED
 ```
 
 **`Checkout.tsx`**

@@ -206,6 +206,24 @@ traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
 
 Why not a custom `X-Correlation-ID`? Application Insights, OpenTelemetry and API Management understand `traceparent` automatically and build a span tree from it; a custom header is one flat ID every service must be taught to read. Two rules: **first-party URLs only** (elsewhere it leaks IDs, and a custom header on a cross-origin call triggers a CORS preflight), and **one owner** (if the Application Insights JavaScript SDK also adds correlation headers, pick one and check the network tab; [Chapter 16](#ng-azure-deploy) sets up the SDK). Support can now query `union requests, dependencies, exceptions | where operation_Id == "4bf92f35..."` and see Ishita's whole journey.
 
+Here's that journey end to end, from the failed call to the support query:
+
+```mermaid
+sequenceDiagram
+  participant SF as Storefront
+  participant OA as Orders API
+  participant AI as Application Insights
+  participant SU as Support
+  Note over SF: correlationInterceptor starts trace 4bf92f35
+  SF->>OA: GET /api/orders/QC-20417 with traceparent
+  OA->>AI: request and exception stored under operation_Id 4bf92f35
+  OA-->>SF: 503 problem+json with the same traceId
+  SF->>SF: errorInterceptor maps it to an ApiError of kind server
+  Note over SF: Ishita sees Ref 4BF92F35 in the toast
+  SU->>AI: query where operation_Id is 4bf92f35
+  AI-->>SU: every request, dependency and exception in her journey
+```
+
 ### Retries, backoff and jitter: knocking politely
 
 A retry turns most of Asha's dropped connections into a short pause, if you follow four rules:
@@ -217,6 +235,21 @@ A retry turns most of Asha's dropped connections into a short pause, if you foll
 
 ```text
 attempt 1 x 503 -> wait 0..300 ms -> attempt 2 x status 0 -> wait 0..600 ms -> attempt 3 ok
+```
+
+The same rules as the decision QuickCart's retry interceptor makes on every failure:
+
+```mermaid
+flowchart TB
+  f1["A request fails"] --> q1{"Idempotent method?<br/>GET, HEAD or OPTIONS"}
+  q1 -->|"no"| x1["Pass the error up<br/>writes are never retried here"]
+  q1 -->|"yes"| q2{"Transient failure?<br/>status 0, 408, 429, 502, 503, 504<br/>or a timeout"}
+  q2 -->|"no"| x2["Pass the error up<br/>a 400 fails forever"]
+  q2 -->|"yes"| q3{"Attempts left?"}
+  q3 -->|"no"| x3["Pass the last error up"]
+  q3 -->|"yes"| w1["Wait for Retry-After, or a random delay<br/>up to a doubling ceiling, capped at 5 s"]
+  w1 --> r1["Send again<br/>auth stamps the newest token"]
+  r1 -->|"fails again"| q2
 ```
 
 In the APAC pilot, two retries with full jitter cut user-visible failures on budget phones from **7%** to about **0.4%**. The same interceptor adds a **timeout** per attempt with the RxJS `timeout` operator, because a hung request is worse than a failed one. (Recent versions also accept a `timeout` request option; check the API for yours.)
@@ -323,7 +356,22 @@ The browser holds only an opaque cookie; the BFF signs in, keeps tokens and atta
 
 ### OIDC, PKCE, MSAL, CORS and the supply chain
 
-Browser sign-in should use OpenID Connect's **authorization code flow with PKCE** (RFC 7636), which works like a coat check with a secret: the app sends only the hash of a secret it invented, gets back a short-lived code, and must present code *plus secret* to get tokens, so a stolen code is useless. The old implicit flow is deprecated by RFC 9700. When there's truly no server for a BFF, **MSAL Angular** (`@azure/msal-angular` with `@azure/msal-browser`) is Microsoft's supported way to sign in with **Microsoft Entra ID**. It provides `MsalGuard` and a *class-based* `MsalInterceptor` registered via `withInterceptorsFromDi()`. Check its docs for the version that supports your Angular major.
+Browser sign-in should use OpenID Connect's **authorization code flow with PKCE** (RFC 7636), which works like a coat check with a secret: the app sends only the hash of a secret it invented, gets back a short-lived code, and must present code *plus secret* to get tokens, so a stolen code is useless. Here's the coat check step by step:
+
+```mermaid
+sequenceDiagram
+  participant CL as Client, the BFF or MSAL
+  participant EN as Microsoft Entra ID
+  CL->>CL: invent a random secret, the code verifier
+  CL->>EN: authorize request with only the hash of the secret
+  EN-->>CL: user signs in, short-lived authorization code comes back
+  CL->>EN: token request with the code plus the original secret
+  EN->>EN: hash the secret and compare it with the first request
+  EN-->>CL: ID token and access token
+  Note over CL,EN: a stolen code alone fails the comparison
+```
+
+The old implicit flow is deprecated by RFC 9700. When there's truly no server for a BFF, **MSAL Angular** (`@azure/msal-angular` with `@azure/msal-browser`) is Microsoft's supported way to sign in with **Microsoft Entra ID**. It provides `MsalGuard` and a *class-based* `MsalInterceptor` registered via `withInterceptorsFromDi()`. Check its docs for the version that supports your Angular major.
 
 **CORS** is how a server opts in to letting another origin read its responses. JSON bodies, `Authorization` and custom headers like `traceparent` trigger an `OPTIONS` **preflight**. With cookies, the server must name the exact origin and send `Access-Control-Allow-Credentials: true`. CORS protects *browsers*, not servers (`curl` ignores it), and the easiest policy is none: a same-origin BFF.
 
@@ -713,6 +761,22 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     }),
   );
 };
+```
+
+Together, `AuthSession` and `authInterceptor` move the access token through these states:
+
+```mermaid
+stateDiagram-v2
+  [*] --> NoToken
+  NoToken --> Refreshing: first 401
+  Refreshing --> Refreshing: more 401s share the in-flight refresh
+  Refreshing --> Active: refresh returns a token
+  Refreshing --> SignedOut: refresh fails
+  Active --> Refreshing: one minute before expiry
+  Active --> Refreshing: 401 sent with the current token
+  Active --> Active: straggler 401 replays with the current token
+  Active --> SignedOut: signOut clears token and cache
+  SignedOut --> [*]
 ```
 
 **`src/app/app.config.ts`**

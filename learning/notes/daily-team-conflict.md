@@ -47,6 +47,24 @@ The Thomas–Kilmann model describes five ways people handle conflict. None is a
 | **Accommodating** | Let the other side have their way | The issue matters more to them than to you |
 | **Avoiding** | Postpone or step away | Emotions are too high, or the issue is trivial |
 
+The model places the styles on two axes: how hard you push for your own concerns (assertiveness) and how much you work for the other side's (cooperativeness). Compromising sits in the middle:
+
+```mermaid
+quadrantChart
+  title Thomas–Kilmann conflict styles
+  x-axis Low cooperativeness --> High cooperativeness
+  y-axis Low assertiveness --> High assertiveness
+  quadrant-1 A solution for everyone
+  quadrant-2 Stand firm
+  quadrant-3 Postpone or step away
+  quadrant-4 Let the other side have it
+  Collaborating: [0.85, 0.85]
+  Competing: [0.15, 0.85]
+  Avoiding: [0.15, 0.15]
+  Accommodating: [0.85, 0.15]
+  Compromising: [0.5, 0.38]
+```
+
 ## Useful phrases
 
 - "Help me understand your concern."

@@ -97,6 +97,28 @@ Everything in this chapter follows from that one idea:
 | **Dead-letter queue (DLQ)** | A built-in sub-queue on every queue and subscription, for messages that will never succeed | The "return to sender" shelf |
 | **Messaging unit (MU)** | Premium's unit of dedicated capacity | Renting more counters at the post office |
 
+Here's how those blocks nest inside one namespace:
+
+```mermaid
+flowchart TB
+  NS["Namespace<br/>one hostname, one bill, one capacity setting"]
+  Q["Queue<br/>each message to one worker"]
+  T["Topic<br/>one copy per subscription"]
+  S["Subscription<br/>a durable copy that behaves like a queue"]
+  R["Rules, each with a filter<br/>on message properties"]
+  QD["Dead-letter queue<br/>built into every queue"]
+  SD["Dead-letter queue<br/>built into every subscription"]
+  SE["Sessions, if switched on<br/>messages grouped by SessionId"]
+  NS -->|"contains"| Q
+  NS -->|"contains"| T
+  T -->|"one or more"| S
+  S -->|"decide which copies arrive"| R
+  Q --> QD
+  S --> SD
+  Q -.-> SE
+  S -.-> SE
+```
+
 ### PeekLock: a library loan with a due date
 
 There are two ways to receive a message, and they're the two answers to "do we acknowledge before or after the work?" from [Chapter 2](#messaging-delivery):
@@ -184,6 +206,20 @@ Read that sentence again: *any of its rules*. That's the whole `$Default` story:
 3. Rules are combined with **OR**. Everything matched `$Default`, so everything was delivered.
 
 The filter was right. The rule they forgot to delete was wrong.
+
+Here's one ordinary order arriving at the fraud team's subscription:
+
+```mermaid
+flowchart TB
+  M["OrderPlaced for an ordinary order<br/>property high-value = false"] --> T["Topic order-events"]
+  T --> SUB["Subscription fraud-review<br/>two rules"]
+  SUB --> R1["Rule $Default<br/>filter 1=1, always true"]
+  SUB --> R2["The fraud team's rule<br/>high-value = true"]
+  R1 -->|"matches"| ANY{"Does any rule match?"}
+  R2 -->|"does not match"| ANY
+  ANY -->|"yes, rules are ORed"| IN["Copied into fraud-review<br/>so every order arrives"]
+  IN -.->|"the fix"| FIX["Delete $Default, or create the<br/>subscription with your rule"]
+```
 
 > **Watch out!** This is the most common Service Bus misconfiguration in production, and it fails quietly. "Too much data" doesn't raise an alarm the way "no data" does. Always **delete `$Default` before adding your own rule**, or create the subscription with your rule from the start. Then add a test that counts the rules on each subscription.
 
@@ -362,6 +398,25 @@ flowchart TB
 4. On Premium, capacity is **messaging units** in fixed steps (1, 2, 4, 8, 16). Each step doubles both capacity and cost. There's no "6".
 5. Estimate from a load test, not a brochure. A rough planning number is about a thousand small messages per second per messaging unit, but measure your own message sizes and patterns.
 6. If one namespace at its maximum still isn't enough, **split by domain** (orders, notifications, telemetry) before you shard by key, and move firehoses to Event Hubs.
+
+The same choice as a decision tree:
+
+```mermaid
+flowchart TB
+  Q2{"Need private networking, predictable latency,<br/>large messages or dedicated capacity?"}
+  Q1{"Need topics, sessions<br/>or transactions?"}
+  B["Basic<br/>queues only, never production"]
+  S["Standard<br/>shared capacity, pay per operation<br/>dev, test and small steady loads"]
+  P["Premium<br/>dedicated messaging units"]
+  MU["Pick 1, 2, 4, 8 or 16 MUs<br/>from a load test, not a brochure"]
+  SPLIT["Split by domain<br/>and move firehoses to Event Hubs"]
+  Q2 -->|"yes"| P
+  Q2 -->|"no"| Q1
+  Q1 -->|"yes"| S
+  Q1 -->|"no"| B
+  P --> MU
+  MU -.->|"still not enough at the maximum"| SPLIT
+```
 
 | | Basic | Standard | Premium |
 |---|---|---|---|
@@ -813,6 +868,26 @@ QuickCart's changes after the sale:
 | Email | No idempotency | **Email provider idempotency key = invoice ID** | A duplicate delivery can't become a duplicate email |
 | Monitoring | None | **`DeliveryCount` histogram and lock-renewal counter** | A rising tail means locks are expiring |
 
+Here's the redesigned invoice path, with renewal doing its job in the background:
+
+```mermaid
+sequenceDiagram
+  participant SB as Service Bus
+  participant P as Processor
+  participant H as Invoice handler
+  participant BL as Blob Storage
+  SB->>P: deliver PaymentCaptured for QC-20417, lock 60 s
+  Note over P: PrefetchCount 0, so nothing waits locked in a buffer
+  P->>H: hand over the message
+  loop while the handler renders the PDF, for up to 5 minutes
+    P->>SB: renew the lock
+  end
+  H->>BL: store the rendered PDF
+  H->>SB: send a separate SendInvoice message
+  H->>SB: complete PaymentCaptured
+  Note over SB,H: One delivery. A slow template service only adds delay.
+```
+
 > **Production war story:** in a near-identical incident in the source material, a payment worker had prefetch 100 and a 2-second handler. Messages near the back of the buffer expired before being touched and were redelivered across the fleet. The payment provider flagged duplicate capture *attempts*, and idempotency keys meant no customer was charged twice. Without them, it would have been a refund exercise. The fix was the same: prefetch 0, lower concurrency, renewal sized for the worst case, and an alert on the delivery-count tail.
 
 ### 6. Sessions: ordered sagas with built-in state
@@ -880,6 +955,21 @@ public sealed class OrderSagaWorker : BackgroundService
 
     private sealed record SagaState(string OrderId, string Step);
 }
+```
+
+The saga in that handler is a small state machine, kept in session state between messages:
+
+```mermaid
+stateDiagram-v2
+  [*] --> Started: first message, no session state yet
+  Started --> AwaitingPayment: OrderPlaced
+  AwaitingPayment --> AwaitingStock: PaymentCaptured
+  AwaitingStock --> Completed: StockReserved
+  Completed --> [*]: clear the state and release the session
+  note right of AwaitingPayment
+    A duplicate or unexpected message leaves
+    the state unchanged and is still completed
+  end note
 ```
 
 Fixing the Friday load test took **one line in the test script**: generate 20,000 distinct order IDs instead of 8. The real production fix was a cap. QuickCart set its KEDA `maxReplicaCount` near the realistic concurrent-session count divided by `MaxConcurrentSessions`. That saved money and stopped the "why are 50 pods idle?" questions. [Chapter 9](#messaging-dapr-keda) covers KEDA in depth.
@@ -1210,6 +1300,18 @@ flowchart TB
 1. Make a session queue. Run a processor with `MaxConcurrentSessions = 20`.
 2. Send 200 messages spread over **4** session IDs. **Watch:** only 4 handlers are ever busy.
 3. Spread them over 200 session IDs. **Watch:** 20 busy handlers.
+
+Exercise 4 is the sessions formula from earlier, made visible:
+
+```mermaid
+flowchart LR
+  subgraph RUN1["Run 1 · 200 messages over 4 session IDs"]
+    A1["4 sessions<br/>50 messages each"] --> A2["Processor<br/>MaxConcurrentSessions 20"] --> A3["4 handlers busy<br/>16 slots idle"]
+  end
+  subgraph RUN2["Run 2 · 200 messages over 200 session IDs"]
+    B1["200 sessions<br/>1 message each"] --> B2["Processor<br/>MaxConcurrentSessions 20"] --> B3["20 handlers busy<br/>the rest wait their turn"]
+  end
+```
 
 **Exercise 5: ReceiveAndDelete loses work.**
 

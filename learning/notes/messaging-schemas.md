@@ -55,6 +55,31 @@ The post-mortem is short and uncomfortable.
 > **Tarun:** "How was I supposed to know who reads it?"
 > **You:** "You weren't. That's exactly the problem we need to fix. Today the contract lives in fourteen people's heads."
 
+Sorted by how each one failed, the consumers in the timeline look like this:
+
+```mermaid
+flowchart LR
+  ev["OrderPlaced after the deploy<br/>totalAmount gone, orderTotal in cents"]
+  subgraph LOUD["Rejected, so recoverable"]
+    pay["Payments<br/>threw, dead-lettered, paged Chetan"]
+    ns["NorthStar warehouse bridge<br/>strict check, rejected to its DLX"]
+  end
+  subgraph SILENT["Accepted, and silently wrong"]
+    loy["Loyalty<br/>0 points per order"]
+    fr["Fraud scoring<br/>every order low risk"]
+    an["Analytics<br/>€0 revenue rows"]
+  end
+  subgraph FINE["Unaffected"]
+    sh["Shipping<br/>never reads the total"]
+  end
+  ev --> pay
+  ev --> ns
+  ev --> loy
+  ev --> fr
+  ev --> an
+  ev --> sh
+```
+
 Two weeks later Naina adds a second item to your plate:
 
 > **Naina:** "And before next Black Friday, I want NorthStar off RabbitMQ and onto Service Bus. One platform to run, one set of alerts. Without losing a single shipment."
@@ -191,6 +216,32 @@ How it works, in plain English:
 2. If it's new, the registry compares it with the previous versions using the configured compatibility rule.
 3. If it's compatible, it gets an id. The producer sends the **schema id** with the message (a few bytes) instead of the whole schema.
 4. The consumer reads the id, fetches the writer's schema (and caches it), and resolves it against the schema it was compiled with.
+
+The same four steps in time order:
+
+```mermaid
+sequenceDiagram
+  participant PR as Producer serializer
+  participant RG as Schema registry
+  participant BK as Broker
+  participant CO as Consumer
+  PR->>RG: Is this schema registered?
+  alt New schema
+    RG->>RG: Compare with earlier versions under the compatibility rule
+    alt Compatible
+      RG-->>PR: Registered, here is its schema id
+    else Not compatible
+      RG-->>PR: Rejected, so the publish fails
+    end
+  else Already registered
+    RG-->>PR: Its schema id
+  end
+  PR->>BK: Message carrying the schema id, not the schema
+  BK->>CO: Message
+  CO->>RG: Fetch the writer schema for this id, then cache it
+  RG-->>CO: Writer schema
+  Note over CO: Resolves it against the schema it was compiled with
+```
 
 On Azure you have two common choices:
 
@@ -455,6 +506,19 @@ var props = new BasicProperties
 3. If the version is **newer** than you know, try to read it tolerantly (additive changes are fine). If it's **older**, upcast it.
 4. Deserialise with options that **ignore unknown fields**.
 5. Validate only the fields **you use**. If one is missing, dead-letter with a clear reason. Never invent a default for money.
+
+Payments' version of those steps, as a flowchart:
+
+```mermaid
+flowchart TB
+  in["OrderPlaced arrives"] --> hv{"schema-version<br/>header present?"}
+  hv -->|"no"| dl1["Dead-letter<br/>MissingSchemaVersion"]
+  hv -->|"yes"| de["Deserialise tolerantly<br/>unknown fields skipped"]
+  de --> up["Upcast to the current shape"]
+  up --> amt{"Usable amount?<br/>orderTotalMinor, else totalAmount"}
+  amt -->|"no"| dl2["Dead-letter MissingAmount<br/>where the crisis message lands"]
+  amt -->|"yes"| auth["Authorise the payment<br/>then complete the message"]
+```
 
 ```csharp
 public sealed class PaymentsOrderPlacedHandler(IPaymentService payments, ILogger<PaymentsOrderPlacedHandler> log)
@@ -805,6 +869,31 @@ The bridge **copies, never moves**. On RabbitMQ that's easy: you bind a **new qu
 5. If the send fails transiently, `nack` with requeue (the next attempt keeps the same `MessageId`, and **Service Bus duplicate detection** absorbs any double send). If the message itself is broken, `nack` without requeue so it goes to the bridge's own DLX.
 6. Emit metrics: copied per routing key, failures, and lag of `bridge.shipments`.
 
+Here's one message crossing the bridge, including the two failure paths:
+
+```mermaid
+sequenceDiagram
+  participant EX as shipments exchange
+  participant BQ as bridge.shipments queue
+  participant BR as Bridge
+  participant SB as Service Bus
+  EX->>BQ: A copy of every message
+  Note over EX: The old NorthStar queues still get their own copies
+  BQ->>BR: Deliver, manual ack
+  BR->>SB: Same body, MessageId and CorrelationId, plus routing-key
+  alt Send succeeds
+    SB-->>BR: Accepted
+    BR->>BQ: Ack, only after the send
+  else Transient Service Bus failure
+    BR->>BQ: Nack with requeue
+    BQ->>BR: Same message again
+    BR->>SB: Resend with the same MessageId
+    Note over SB: Duplicate detection absorbs the double send
+  else The message itself is broken
+    BR->>BQ: Nack without requeue, so it goes to bridge.dlx
+  end
+```
+
 ```csharp
 using System.Text;
 using Azure.Messaging.ServiceBus;
@@ -923,7 +1012,7 @@ Order of cut-over, least critical first:
 | 4 | Stock movements | Reconcilable against the warehouse count |
 | 5 | **Customs and payment-on-delivery** | **Last. Money and legal.** |
 
-Each type goes **5% for two days → 50% for three days → 100% for one week** before the next type starts. Between steps, someone checks the **verification report**:
+Each type goes **5% for two days → 50% for three days → 100% for one week**. The next type starts its 5% step once the previous one reaches 100%, so the types overlap and all five are at 100% in about five weeks (5 days × 4 staggered starts + 12 days for the last type), inside the six-week phase. Between steps, someone checks the **verification report**:
 
 - **Counts.** Messages per type per hour: Rabbit publishes (from the bridge/producer metrics) against Service Bus `IncomingMessages` per entity. They must match within the in-flight window.
 - **Id checksums.** Each hour, both sides write the sorted list of message ids they handled; a job compares a hash of each list and, if they differ, the actual set difference.

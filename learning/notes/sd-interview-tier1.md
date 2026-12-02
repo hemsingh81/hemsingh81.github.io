@@ -140,6 +140,27 @@ Why the edge matters, in numbers: if Kunal talked directly to an origin in the U
 
 **The PulseStream migration story.** In launch year, Gauri moved PulseStream from a single VM to a load-balanced setup. She changed the A record at 10:00. The TTL was 24 hours. Users kept hitting the old VM until the next day, because every resolver that had cached the old answer at 09:59 was entitled to keep it for 24 hours.
 
+Here's that day from one resolver's point of view:
+
+```mermaid
+sequenceDiagram
+  participant K as Kunal's phone
+  participant R as Recursive resolver
+  participant D as Azure DNS
+  K->>R: lookup at 09.59
+  R->>D: not cached, ask the authoritative server
+  D-->>R: old VM address, TTL 24 hours
+  R-->>K: old VM address
+  Note over D: At 10.00 Gauri changes the A record
+  K->>R: lookup at 10.30
+  R-->>K: old VM address, still fresh in the cache
+  Note over R: The cached answer expires only at 09.59 the next day
+  K->>R: lookup the next morning, after 09.59
+  R->>D: cache expired, ask again
+  D-->>R: new address
+  R-->>K: new address
+```
+
 The right playbook:
 1. Two days before, lower the TTL from 24 hours to 5 minutes. (You must wait **one full old TTL** for that change itself to spread.)
 2. On the day, change the record. Users move within minutes.
@@ -335,6 +356,21 @@ That's it. It sounds too simple, but it avoids the worst hotspots almost as well
 | Azure / .NET | YARP, NGINX on AKS | Load Balancer, Application Gateway | API Management |
 
 The **BFF (backend for frontend)** pattern adds one more idea: instead of one gateway serving every client, each client type (mobile app, web, partner API) gets its own thin backend that shapes responses for it. PulseStream's mobile home screen needs one call that returns the feed, unread count and live badge, not five.
+
+Here's where each piece sits for PulseStream's clients:
+
+```mermaid
+flowchart TB
+  mob["Mobile app"] --> apim["Azure API Management<br/>auth, rate limits, quotas"]
+  web["Web app"] --> apim
+  partner["Partner integrations<br/>API keys"] --> apim
+  apim --> mbff["Mobile BFF<br/>one call for the home screen"]
+  apim --> wbff["Web BFF"]
+  apim --> papi["Partner API"]
+  mbff --> feed["Feed"]
+  mbff --> unread["Notifications<br/>unread count"]
+  mbff --> live["Live streams<br/>live badge"]
+```
 
 **Where to draw the line:** gateways should handle **cross-cutting** concerns (who are you, are you allowed, how often). **Business logic** belongs in services. A gateway full of business rules becomes a fragile monolith that every team must change.
 
@@ -550,6 +586,17 @@ flowchart TB
 
 **The mechanism in plain words.** Imagine the phone book sorted by surname. To find "Rathore", you don't read every page: you open the middle, decide left or right, and repeat. A B-tree does this with very wide nodes, so even a billion rows need only a handful of steps (each step is one page read). The leaf entries point to the rows, or, in a **clustered** index, *are* the rows.
 
+Finding Rathore in a three-level B-tree takes three page reads:
+
+```mermaid
+flowchart TB
+  root["Root page<br/>A to M, N to Z"] -->|"Rathore is in N to Z"| p2["Branch page<br/>N to P, Q to S, T to Z"]
+  root -.-> p1["Branch page<br/>A to M"]
+  p2 -->|"Rathore is in Q to S"| leaf["Leaf page<br/>Raj to Ray"]
+  p2 -.-> p3["Other leaf pages"]
+  leaf -->|"points to the row,<br/>or is the row if clustered"| row["Row for Rathore"]
+```
+
 **Composite indexes and order.** An index on `(creator_id, created_at)` is sorted by creator first, then time. It's perfect for "Anushka's posts, newest first". It's useless for "all posts from last hour" across creators, because time isn't the leading column. That's the **leftmost prefix** rule.
 
 **Covering indexes.** If the index includes every column the query needs (`INCLUDE (title, thumbnail_url)`), the database answers from the index alone, without touching the table.
@@ -635,6 +682,25 @@ public Task<Profile> GetProfileAsync(string id, CancellationToken ct) =>
 
 **Answer:** Possibly a race: a reader missed the cache, read the old value from a lagging replica, and wrote it back into the cache just after the writer deleted the key. Mitigations: read your own writes from the primary for a short window, short TTLs, delayed double delete, or version numbers on cached entries. Tier 2's [Q26](#sd-interview-tier2) goes deep.
 
+The race, step by step:
+
+```mermaid
+sequenceDiagram
+  participant Rd as Reader
+  participant W as Writer
+  participant C as Redis
+  participant P as Primary DB
+  participant Rp as Lagging replica
+  Rd->>C: get the profile
+  C-->>Rd: miss
+  Rd->>Rp: read the profile
+  Rp-->>Rd: old bio, the replica is behind
+  W->>P: update the bio
+  W->>C: delete the profile key
+  Rd->>C: set the profile with the old bio
+  Note over C: The old bio is now cached until its TTL expires
+```
+
 **Follow-up:** *Redis failed over and came back empty. The database is now at 100% CPU. What happened, and how do you prevent it next time?*
 
 **Answer:** Every request missed at once and fell through to the database: a cold-cache stampede. Prevent with request coalescing (one load per key), a small in-process cache layer in front of Redis, rate limiting fall-through reads, gradual warm-up of hot keys after a failover, and replicas or geo-replication so a failover doesn't start empty.
@@ -715,6 +781,23 @@ public Task<Profile> GetProfileAsync(string id, CancellationToken ct) =>
 **Follow-up:** *The primary fails and an async replica is promoted. What's lost?*
 
 **Answer:** Any writes confirmed by the old primary but not yet copied to the replica, up to the replication lag at that moment. That's your **RPO** in practice. If the old primary comes back, you must not let it keep accepting writes (split brain), and you may need to reconcile its unreplicated writes.
+
+Here's the loss window:
+
+```mermaid
+sequenceDiagram
+  participant K as Kunal's app
+  participant P as Primary
+  participant R as Async replica
+  K->>P: post a comment
+  P-->>K: confirmed
+  P--)R: replicate, still in flight
+  Note over P: The primary dies before the change reaches the replica
+  R->>R: promoted to primary
+  K->>R: read my comment
+  R-->>K: not found, the write is lost
+  Note over P,R: The lost window is the replication lag, your real RPO
+```
 
 **Follow-up:** *How would you monitor replication lag, and what would you do when it grows?*
 
@@ -800,6 +883,19 @@ Because networks fail, P isn't optional. So the real choice is **CP** (during a 
 | Drop stock count, payments | **CP**: refuse the purchase | Overselling 1,000 limited sneakers is unacceptable |
 | Like counts, view counts | **AP**: keep counting, reconcile later | A slightly wrong number is fine |
 | Feed, profiles | **AP** | Stale for seconds is fine |
+
+The PACELC choice as a decision, with PulseStream's answers:
+
+```mermaid
+flowchart TB
+  q{"Is the network<br/>partitioned right now?"}
+  q -->|"yes"| pc{"Availability or<br/>consistency?"}
+  q -->|"no, the normal case"| el{"Latency or<br/>consistency?"}
+  pc -->|"consistency"| cp["Refuse some requests<br/>Drop stock, payments"]
+  pc -->|"availability"| ap["Answer, maybe stale<br/>likes, views, feed"]
+  el -->|"latency"| fast["Answer from the<br/>nearest replica"]
+  el -->|"consistency"| slow["Wait for far replicas<br/>tens to hundreds of ms"]
+```
 
 **On Azure:** Cosmos DB lets you choose per account (and relax per request) from five consistency levels: strong, bounded staleness, session, consistent prefix, eventual. That's PACELC made into a setting.
 

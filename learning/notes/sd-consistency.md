@@ -344,7 +344,7 @@ Common settings and their character:
 | 3, 2, 2 | Yes (4 > 3) | The balanced default: tolerates one slow or dead replica for both reads and writes |
 | 3, 3, 1 | Yes (4 > 3) | Fast reads, slow and fragile writes (all replicas must be up to write) |
 | 3, 1, 3 | Yes (4 > 3) | Fast writes, slow and fragile reads |
-| 3, 1, 1 | No (2 = 3 is false) | Fastest and most available, but reads may miss recent writes: eventual |
+| 3, 1, 1 | No (2 > 3 is false) | Fastest and most available, but reads may miss recent writes: eventual |
 
 > **Watch out!** R + W > N gives you a **much stronger** read, but it's **not** automatically linearizable. Concurrent writes, failed writes that landed on fewer than W replicas, clock-based conflict resolution and sloppy quorums can all break it. Dynamo-style quorums are best described as "usually fresh", not "strong".
 
@@ -523,6 +523,24 @@ The algorithm in plain words:
 3. On the next read for that user, pass the token in the request options.
 4. Cosmos DB guarantees that read reflects at least that session's writes, waiting or routing as needed.
 
+Kunal's write and his next read, landing on different replicas:
+
+```mermaid
+sequenceDiagram
+  participant K as Kunal app
+  participant R7 as API replica 7
+  participant R23 as API replica 23
+  participant C as Cosmos DB
+  K->>R7: PUT my profile with a new photo
+  R7->>C: Upsert the profile
+  C-->>R7: Saved, plus a session token
+  R7-->>K: 200 OK, token in the x-pulse-session header
+  K->>R23: GET my profile, sending the token back
+  R23->>C: Read with that session token
+  C-->>R23: The profile, including Kunal's write
+  R23-->>K: The new photo, not the old one
+```
+
 ```csharp
 // Shape only: check names against the Microsoft.Azure.Cosmos version you install.
 using System.Net;
@@ -592,6 +610,18 @@ The algorithm in plain words:
 3. Write it back with "only if the ETag still matches".
 4. If someone else wrote in between, the database rejects your write (HTTP 412 Precondition Failed).
 5. Re-read, re-apply your change, and try again, a bounded number of times.
+
+The same loop as a flowchart:
+
+```mermaid
+flowchart TB
+  R["Read the item<br/>and remember its ETag"] --> CH["Change it in memory"]
+  CH --> W{"Replace it, only if the ETag still matches"}
+  W -->|"matches"| OK["Saved"]
+  W -->|"412 Precondition Failed<br/>someone else wrote first"| A{"Fewer than 5 attempts so far?"}
+  A -->|"yes"| R
+  A -->|"no"| FAIL["Give up: too much contention"]
+```
 
 ```csharp
 public async Task<CreatorProfile> AddBadgeAsync(string creatorId, string badge, CancellationToken ct)
@@ -718,6 +748,22 @@ Within one region (across zones)  ~ 1-2 ms RTT
 - Leader in Central India, N = 3 regions, **W = 2** (majority): the leader counts itself, and the fastest other replica is South India at 20 ms. **Write ≈ 20 ms + processing.**
 - Same setup, **W = 3** (all): must wait for Southeast Asia. **Write ≈ 60 ms.**
 - **Session consistency, single write region, async replication**: the write commits within Central India's zones. **Write ≈ 2 ms.**
+
+The two quorum cases on one timeline:
+
+```mermaid
+sequenceDiagram
+  participant L as Leader, Central India
+  participant SI as South India
+  participant SEA as Southeast Asia
+  L->>L: Write locally
+  L->>SI: Replicate
+  L->>SEA: Replicate
+  SI-->>L: Ack after about 20 ms
+  Note over L: W = 2 reached, the write is confirmed
+  SEA-->>L: Ack after about 60 ms
+  Note over L: W = 3 only confirms now
+```
 
 At 30,000 writes per second, the difference between 2 ms and 60 ms per write isn't just user latency. With each in-flight write holding a connection, **Little's Law** says connections in use = rate × time:
 

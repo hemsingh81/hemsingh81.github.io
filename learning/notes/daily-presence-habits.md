@@ -162,6 +162,35 @@ Then deliver it by Wednesday, or earlier.
    > "If we can't find the cause by 6:45, we roll back."
 4. **After it's fixed, thank the team** and schedule a **blame-free** review on Monday.
 
+The same evening as a flow, with the one decision rule set in advance:
+
+```mermaid
+flowchart TB
+  down["Friday 6 pm<br/>Production is down"]
+  lead["You coordinate<br/>Team channel kept clear"]
+  subgraph inv["Investigation in parallel"]
+    db["Ravi and Divya<br/>investigate the database"]
+    dep["Anita<br/>checks the last deployment"]
+  end
+  upd["Client update every 30 minutes<br/>even with no news"]
+  q{"Cause found by 6:45?"}
+  fix["Fix it forward"]
+  rb["Roll back"]
+  thanks["Thank the team"]
+  rev["Blame-free review on Monday"]
+  down --> lead
+  lead --> db
+  lead --> dep
+  lead --> upd
+  db --> q
+  dep --> q
+  q -->|"yes"| fix
+  q -->|"no"| rb
+  fix --> thanks
+  rb --> thanks
+  thanks --> rev
+```
+
 **Why it works:** in a crisis, people look for someone **calm, clear and decisive**. That is what presence really means.
 
 ## Related case studies

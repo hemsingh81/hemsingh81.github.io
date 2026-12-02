@@ -602,6 +602,18 @@ app.Use(async (ctx, next) =>
 });
 ```
 
+What that middleware sheds at each level of load:
+
+```mermaid
+flowchart TB
+  L{"Current utilisation"}
+  L -->|"below 75%"| ALL["Serve everything"]
+  L -->|"75 to 85%"| S3["Shed P3<br/>recommendations, analytics events"]
+  L -->|"85 to 95%"| S2["Shed P2 and P3<br/>feed, comments and profile views go too"]
+  L -->|"above 95%"| S1["Shed P1, P2 and P3<br/>Drop page, stock banner and live stream go too"]
+  S1 --> P0["P0 keeps running<br/>checkout, payment callbacks, login"]
+```
+
 ### Graceful degradation and fallbacks
 
 Better than a rejection is a **smaller answer**. Decide in advance what each feature does when its dependency is down:
@@ -623,6 +635,21 @@ Sometimes the problem isn't failure, it's the **slow tail**. If one replica out 
 
 A **hedged request** sends the request to one replica; if no answer arrives within, say, the **95th-percentile** latency, it sends a **second** copy to another replica and uses whichever answers first, cancelling the other. Jeff Dean and Luiz André Barroso's "The Tail at Scale" showed this cuts tail latency dramatically for a small increase in load (only around 5% of requests get a second copy).
 
+One hedged read, step by step:
+
+```mermaid
+sequenceDiagram
+  participant C as Caller
+  participant R1 as Replica 1, having a bad moment
+  participant R2 as Replica 2
+  C->>R1: Read request
+  Note over C: No answer by the 95th-percentile latency
+  C->>R2: The same read, a second copy
+  R2-->>C: Answer
+  C->>R1: Cancel the first copy
+  Note over C,R2: Only around 5% of requests ever send a second copy
+```
+
 **Only hedge idempotent reads.** Hedging a payment is how you charge someone twice.
 
 ### Backpressure
@@ -636,7 +663,7 @@ Here's the same night with everything in this chapter applied:
 1. **Edge:** Front Door WAF rate-limits `/drops/checkout` per IP and blocks known bots; suspicious traffic gets a challenge.
 2. **Waiting room:** everyone gets a random queue position at 20:55; the clicking-speed advantage of bots disappears.
 3. **Gateway:** APIM limits each account to 3 checkout attempts per minute.
-4. **Service:** the Checkout service has its **own** container app (bulkhead), a concurrency limit of 2,000 in-flight PaySetu calls, and a **leaky bucket** that never exceeds PaySetu's 2,000 per second.
+4. **Service:** the Checkout service has its **own** container app (bulkhead), a concurrency limit of 200 in-flight PaySetu calls per instance, and a **leaky bucket** that never exceeds PaySetu's 2,000 per second.
 5. **Calls to PaySetu:** 1.5-second attempt timeout, at most 2 retries with full jitter, a retry budget of 10%, and a circuit breaker.
 6. **Idempotency keys** on every payment call, so a retry can't charge twice.
 7. **Load shedding:** at 85% utilisation, recommendations and analytics are shed first.
@@ -897,6 +924,20 @@ builder.Services.AddHttpClient<PaySetuClient>(c => c.BaseAddress = new Uri("http
         // Innermost: each attempt gets 1.5 s (just above PaySetu's healthy p99)
         pipeline.AddTimeout(TimeSpan.FromMilliseconds(1500));
     });
+```
+
+The layers a PaySetu call passes through, outermost first:
+
+```mermaid
+flowchart TB
+  CALL["Checkout calls PaySetu"] --> T1["Total timeout<br/>4 seconds, retries included"]
+  T1 --> CL["Concurrency limiter<br/>200 in flight, the 201st fails fast"]
+  CL --> RT["Retry<br/>up to 2 more attempts, backoff with jitter<br/>each attempt passes the layers below"]
+  RT --> CB["Circuit breaker<br/>opens at 50% failures over 10 s, once 50 calls are seen"]
+  CB --> T2["Attempt timeout<br/>1.5 seconds per try"]
+  T2 --> POOL["Its own connection pool<br/>200 connections"]
+  POOL --> PAY["PaySetu"]
+  CB -.->|"while open: fail instantly"| CALL
 ```
 
 And every payment call carries an **idempotency key** so the retries above can never double-charge:

@@ -93,6 +93,19 @@ SwiftBite grows fast. Each stage brings a new crisis, and each crisis teaches a 
 | Year 4 | 8M | Security engineer joins | Dozens of resources, many secrets | A SQL connection string lands in a public GitHub repo, and a storage account of rider documents is found public | [Chapter 10](#services-security) |
 | Year 5 | 10M | | A platform serving a whole region | Cricket-final night: traffic hits 15 times normal, then an Azure region has an outage | [Chapter 11](#services-scale) |
 
+The same growth as a timeline, with each stage's crises stacked under it:
+
+```mermaid
+timeline
+  title SwiftBite's growth, one crisis at a time
+  Launch · 50k : A report query locks the Orders table on a Friday night
+  Year 1 · 500k : 40 engineers, a 50-minute build, and a Promotions bug takes down checkout
+  Year 2 · 1M–2M : A renamed column breaks Ordering : Twelve services log errors nobody can join up
+  Year 3 · 3M–5M : Ananya is charged twice for ORD-7781 : A Notifications outage blocks checkout : A scraper hammers the menu API
+  Year 4 · 6M–8M : A hosting zoo and a growing bill : A Friday deploy breaks Android payments : A leaked connection string and a public storage account
+  Year 5 · 10M : Cricket-final traffic at 15 times normal, then a regional outage
+```
+
 > **Watch out!** Notice what's **not** on this timeline: "Year 1: rewrite everything as microservices." SwiftBite only splits things when a specific, measurable pain demands it. That restraint is the most important lesson in the whole section.
 
 ## How the architecture evolves
@@ -235,6 +248,21 @@ The war stories in this section are **illustrative**: they're the kinds of incid
 | **An architect** designing a platform | Everything in order, then the Principal interview bank | The full journey, then the questions you'll be challenged with |
 | **Preparing for an interview in two weeks** | See the plan below | |
 
+If you're not sure which row is you, start from what you need this month:
+
+```mermaid
+flowchart TB
+  q{"What do you need<br/>from this section?"}
+  dev["Developer path<br/>Chapters 1, 2, 4, 5, 6, 9"]
+  lead["Tech lead path<br/>Chapters 1, 2, 3, 8, 9, 4"]
+  arch["Architect path<br/>all eleven chapters in order,<br/>then the Principal interview bank"]
+  intv["Interview path<br/>the two-week plan below"]
+  q -->|"patterns I'll write code for"| dev
+  q -->|"when and how to split my monolith"| lead
+  q -->|"a whole platform design"| arch
+  q -->|"an interview in two weeks"| intv
+```
+
 **The two-week interview plan:**
 
 | Day | Read | Practise |
@@ -253,6 +281,31 @@ The war stories in this section are **illustrative**: they're the kinds of incid
 | 12 | Chapter 11 | Design multi-region for checkout; state your SLO |
 | 13 | Senior interview bank | Time yourself: 3 minutes per answer |
 | 14 | Principal interview bank | Do one full system-design round with a friend |
+
+Seen as a plan, each week is a run of chapters that ends with an interview-bank checkpoint:
+
+```mermaid
+gantt
+  title The two-week interview plan
+  dateFormat YYYY-MM-DD
+  axisFormat Day %d
+  section Week 1
+  Story page and Chapter 1 :w1, 2026-01-01, 1d
+  Chapter 2 bounded contexts :w2, after w1, 1d
+  Chapter 3 data and CQRS :w3, after w2, 1d
+  Chapter 4 correlation IDs :w4, after w3, 1d
+  Chapter 5 the double-charge fix :w5, after w4, 1d
+  Chapter 6 messaging services :w6, after w5, 1d
+  Junior and mid-level bank :crit, w7, after w6, 1d
+  section Week 2
+  Chapter 7 gateway and BFFs :w8, after w7, 1d
+  Chapter 8 compute choices :w9, after w8, 1d
+  Chapter 9 blue-green vs canary :w10, after w9, 1d
+  Chapter 10 managed identity :w11, after w10, 1d
+  Chapter 11 multi-region and SLOs :w12, after w11, 1d
+  Senior bank :crit, w13, after w12, 1d
+  Principal bank :crit, w14, after w13, 1d
+```
 
 ## What you need before you start
 

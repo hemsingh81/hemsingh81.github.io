@@ -32,6 +32,29 @@ POST /orders                                   28,104 ms  ❌
 
 The push-notification provider SwiftBite uses has a regional problem. The Notifications service is waiting on it. Ordering is waiting on Notifications. Every waiting request holds a thread and a database connection. The Ordering instances run out of both. New orders can't even start.
 
+The same chain as a sequence, with every caller stuck behind the slowest one:
+
+```mermaid
+sequenceDiagram
+  participant ORD as Ordering
+  participant CAT as Catalog
+  participant PAY as Payments
+  participant DEL as Delivery
+  participant NOT as Notifications
+  Note over ORD: POST /orders arrives
+  ORD->>CAT: GET /prices
+  CAT-->>ORD: 42 ms
+  ORD->>PAY: POST /authorise
+  PAY-->>ORD: 310 ms
+  ORD->>DEL: POST /dispatch-requests
+  DEL-->>ORD: 120 ms
+  ORD->>NOT: POST /order-confirmed
+  Note over NOT: Push provider hangs
+  Note over ORD,CAT: Thread and DB connection held
+  NOT--xORD: Timeout at 27,600 ms
+  Note over ORD,CAT: POST /orders fails after 28 s
+```
+
 Maya Rao, the CTO, joins the call at 12:58 and asks the question everyone is thinking:
 
 > "Help me understand. A message that says *'your food is being prepared'* failed to send. **Why does that stop people from buying food?**"
@@ -186,6 +209,24 @@ Several instances of the *same* receiver read from one queue, and each message g
 
 One sender publishes to a **topic**; every **subscription** gets its own copy. It's a **newsletter**: the publisher sends one issue, and every subscriber gets it in their own inbox. Adding a new subscriber needs **no change to the publisher**. This is the pattern that would have saved Sunday lunch.
 
+Competing consumers and publish/subscribe side by side:
+
+```mermaid
+flowchart LR
+  subgraph QUEUE["Queue · competing consumers"]
+    s1["Sender"] --> q["Queue"]
+    q -->|"message 1"| w1["Consumer instance 1"]
+    q -->|"message 2"| w2["Consumer instance 2"]
+    q -->|"message 3"| w3["Consumer instance 3"]
+  end
+  subgraph TOPIC["Topic · publish and subscribe"]
+    p1["Ordering"] -->|"OrderPlaced"| t["order-events topic"]
+    t -->|"own copy"| sd["delivery subscription"]
+    t -->|"own copy"| sn["notifications subscription"]
+    t -->|"own copy"| sp["promotions subscription"]
+  end
+```
+
 #### Request-reply over messaging
 
 Sometimes you need an answer, but not *right now*, or the work takes minutes. The sender puts a `ReplyTo` address and a `CorrelationId` on the request; the receiver sends the result back to that address later. Think of **posting a form and getting a reply letter** with your reference number on it. On HTTP, the matching pattern is *Asynchronous Request-Reply*: return `202 Accepted` with a status URL the client can poll.
@@ -201,6 +242,25 @@ Martin Fowler famously pointed out that "event-driven" means at least three diff
 | **Event sourcing** | Every change as an event; the **log is the database** | Rebuilds state by replaying events | Complete audit trail, time travel, rebuild read models | Steep learning curve; querying and versioning are hard |
 
 SwiftBite uses **event-carried state transfer** for `OrderPlaced` (Delivery needs the address and items without calling back to Ordering in the middle of a lunch rush) and plain **notification** events for low-value signals like `MenuImageUploaded`. It does **not** use full event sourcing except in Payments' ledger, where an append-only history is exactly what the auditors want.
+
+Here's what Delivery does with each of the first two flavours when an order is placed:
+
+```mermaid
+sequenceDiagram
+  participant ORD as Ordering
+  participant TOP as order-events topic
+  participant DEL as Delivery
+  alt Event notification
+    ORD->>TOP: OrderPlaced with the order ID only
+    TOP->>DEL: OrderPlaced
+    DEL->>ORD: Call back for the address and items
+    ORD-->>DEL: Details, but only if Ordering is up
+  else Event-carried state transfer
+    ORD->>TOP: OrderPlaced with items, address and totals
+    TOP->>DEL: OrderPlaced
+    DEL->>DEL: Keep a local copy, no callback needed
+  end
+```
 
 #### Choreography vs orchestration (a quick recap)
 
@@ -303,6 +363,25 @@ A consumer receives a message under a **lock**. It then settles it one of four w
 | `Defer` | "Not yet; I'll ask for it by sequence number later." | Out-of-order arrival you want to handle later |
 
 If the consumer crashes, the lock expires and the message comes back. After `MaxDeliveryCount` attempts (default 10), Service Bus moves it to the **dead-letter queue** automatically.
+
+One message's life under peek-lock:
+
+```mermaid
+stateDiagram-v2
+  state "Active in the queue" as Active
+  state "Locked by one consumer" as Locked
+  state "Completed and deleted" as Completed
+  state "Dead-letter queue" as DeadLettered
+  [*] --> Active: sent
+  Active --> Locked: received under peek-lock
+  Locked --> Completed: Complete
+  Locked --> Active: Abandon, or the lock expires, delivery count goes up
+  Locked --> DeadLettered: DeadLetter with a reason
+  Active --> DeadLettered: delivery count passes MaxDeliveryCount
+  Locked --> Deferred: Defer
+  Deferred --> Locked: received later by sequence number
+  Completed --> [*]
+```
 
 **Sessions: ordering where it matters**
 Messages with the same `SessionId` are delivered **in order to one consumer at a time**. SwiftBite sets `SessionId = orderId`, so `OrderPlaced`, `OrderPaid` and `OrderCancelled` for the same order are never processed out of order, while thousands of *different* orders are processed in parallel.
@@ -690,6 +769,29 @@ Async systems fail in the gaps between services, so test the gaps.
 | **Integration tests with a real broker** | Settlement, sessions, DLQ and retries behave as expected | Testcontainers; the **Service Bus emulator** and **Event Hubs emulator** for local runs (check current status and feature gaps); Azurite for storage; or a real dev namespace |
 | **End-to-end tests** | A business flow completes across services | Polling assertions with timeouts ("eventually the order is Dispatched"), never `Thread.Sleep(5000)` |
 | **Chaos and failure tests** | The system survives a consumer being down | Stop a consumer, place orders, restart it, check the backlog drains ([Chapter 11](#services-scale)) |
+
+The chaos test from the last row, step by step:
+
+```mermaid
+sequenceDiagram
+  participant T as Test
+  participant ORD as Ordering
+  participant TOP as order-events topic
+  participant NOT as Notifications consumer
+  T->>NOT: Stop the consumer
+  loop A batch of test orders
+    T->>ORD: POST /orders
+    ORD-->>T: Order saved
+    ORD->>TOP: OrderPlaced via outbox
+  end
+  Note over TOP: Backlog grows, checkout still works
+  T->>NOT: Restart the consumer
+  NOT->>TOP: Drain the backlog
+  loop Poll with a timeout, no fixed sleep
+    T->>NOT: All confirmations sent?
+  end
+  NOT-->>T: Yes, backlog empty
+```
 
 > **Mini-challenge:** Write a test that sends the same `OrderPlaced` message **twice** to the Delivery handler and asserts that only **one** dispatch request exists. If that test is hard to write, your handler isn't idempotent yet.
 

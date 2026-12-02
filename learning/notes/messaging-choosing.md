@@ -65,6 +65,27 @@ Forget brand names for a moment. Message brokers make one of three promises:
 | **The queue** | The ticket rail in a restaurant kitchen. Each order ticket is taken by **one** cook, who spikes it when the dish is done. Burnt dishes go to the manager. | "Exactly one worker will handle this job, and it won't be lost if they drop it." | **Service Bus**, RabbitMQ **queues**, Storage Queues |
 | **The router** | A post office sorting room. Letters are copied into the right mailboxes by address rules that change without telling the sender. | "The right people get a copy, and new people can sign up without me changing anything." | **RabbitMQ** exchanges; Service Bus **topic filters**; Event Grid **subscriptions** |
 
+Here's what happens to one message under each promise:
+
+```mermaid
+flowchart LR
+  subgraph LOG["The log"]
+    lp["Producer"] --> lg[("Log, kept in order")]
+    lg --> lr1["Reader A<br/>at its own offset"]
+    lg --> lr2["Reader B<br/>rereads it next month"]
+  end
+  subgraph QUEUE["The queue"]
+    qp["Producer"] --> qq["Queue"]
+    qq -->|"one worker takes it"| qw["Worker"]
+    qq -.->|"keeps failing"| qd["Dead-letter queue<br/>for a human"]
+  end
+  subgraph ROUTER["The router"]
+    rp["Producer"] --> rx{"Address rules"}
+    rx -->|"copy"| rm1["Mailbox A"]
+    rx -->|"copy"| rm2["Mailbox B<br/>signed up later"]
+  end
+```
+
 > **Aha!** Most arguments about brokers are really arguments about which promise you need. "We need Kafka" usually means "we need replay". "We need Service Bus" usually means "we need retries and a dead-letter queue we don't have to build". Say the promise out loud, and half the debate ends.
 
 ### Two shapes of traffic
@@ -100,7 +121,7 @@ Before choosing **which** broker, check that you need one. Tick every statement 
 1. **Do several teams need the same message, at different times, with history?** Yes → question 2. No → question 4.
 2. **Is sustained peak above ~50k messages per second?** Yes → **Kafka or Event Hubs**. No, but replay still matters → question 3.
 3. **Are you all-in on Azure and want zero brokers to operate?** Yes → **Event Hubs** for the log (plus **Service Bus** if you also have commands). No → **Kafka** (managed if possible).
-4. **Do you need per-message scheduling, per-message TTL, priority, or routing that changes without a redeploy?** Yes → question 3 for the Azure-or-not decision, leaning **Service Bus** (scheduling, TTL) or **RabbitMQ** (priority, routing). No → question 5.
+4. **Do you need per-message scheduling, per-message TTL, priority, or routing that changes without a redeploy?** Yes → **Service Bus** on Azure (scheduling, TTL, sessions), **RabbitMQ** off Azure or when rich routing and priority matter most. No → question 5.
 5. **Is a small ops team your hard constraint?** Yes, on Azure → **Service Bus**. Yes, not on Azure → a **managed** RabbitMQ or queue. No → **RabbitMQ** is a fine, portable choice.
 
 **The tie-breaker:** if two options survive, pick the one **your team can debug at 3 AM**. Operational familiarity beats a 15% benchmark win every time.
@@ -217,6 +238,26 @@ Service Bus isn't Azure's only messaging service, and two of the cheapest are of
 | Payment worker → PayGate | **200–800 ms** | **20%–80%** |
 | Payment worker → database write | 5–30 ms | ~3% |
 
+The same checkout in time order, with the slowest hop marked:
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant API as Order API
+  participant DB as Database
+  participant BR as Broker
+  participant PW as Payment worker
+  participant PG as PayGate
+  C->>API: Place order via Front Door, 20 to 80 ms
+  API->>DB: Write order and outbox row, 5 to 20 ms
+  DB->>BR: Outbox row published
+  BR->>PW: Consumed 3 to 200 ms after publish
+  PW->>PG: Authorise payment
+  PG-->>PW: Authorised, 200 to 800 ms round trip
+  PW->>DB: Write the result, 5 to 30 ms
+  Note over PW,PG: 20 to 80 percent of the 1-second budget
+```
+
 The payment provider's bad day costs more than any broker choice. Optimise the broker only after the budget says it matters.
 
 **Throughput** numbers assume the workload each product is built for. Kafka's millions per second are real for batched, keyed, sequential traffic. Kafka used as a job queue, one message per poll with slow handlers, performs unremarkably and rebalances constantly.
@@ -311,6 +352,28 @@ You spent the first week on requirements, because **prioritisation is the whole 
 - **#3 (100k/sec)** rules out **RabbitMQ as the only broker**, and Service Bus for the firehose.
 
 Everything else is a trade-off. Those three are **constraints**: an option that fails one is out, however well it scores elsewhere.
+
+Drawn out, the three constraints act as filters before any scoring happens:
+
+```mermaid
+flowchart TB
+  r12["Requirements 1 and 2<br/>no lost orders, no double charges"]
+  r8["Requirement 8<br/>7-year retention"]
+  r3["Requirement 3<br/>100k events per second"]
+  all["Every design needs a transactional outbox<br/>and idempotent consumers"]
+  nosb["Service Bus as the only broker is out"]
+  norm["RabbitMQ as the only broker is out"]
+  nofire["Service Bus is out for the firehose"]
+  cand["Options that pass every constraint<br/>are then compared on scores"]
+  r12 --> all
+  r8 --> nosb
+  r3 --> norm
+  r3 --> nofire
+  all --> cand
+  nosb --> cand
+  norm --> cand
+  nofire --> cand
+```
 
 **Explicit non-requirements**, written down because they save months:
 - **Global ordering.** Not needed; **per-order** ordering is enough. That's the difference between a feasible design and an impossible one.
@@ -419,7 +482,7 @@ Scored 1–5 against the prioritised requirements. **A failed constraint isn't c
 | — | **Portability** | — | 5 | **1: total lock-in** | 5 |
 | — | **Time to first production** | — | 2: ~4 months | **4: ~2 months** | 3: ~3 months |
 
-**Totals: A = 64, B = 66, C = 52.** The totals are close and mostly beside the point: **C fails two constraints outright**, and that ends its candidacy.
+**Totals: A = 64, B = 63, C = 57.** The totals are close and mostly beside the point: **C fails two constraints outright**, and that ends its candidacy.
 
 **What the table doesn't show:**
 - Kafka's weakest area, **dead-letter and retry ergonomics**, isn't a requirement, so it doesn't score, but it's weeks of real work.
@@ -603,6 +666,27 @@ The bridge is the highest-risk part of the design, so it gets the most care.
 7. **Copy, never move.** The bridge doesn't delete or alter the log; other readers keep their own view.
 8. Emit metrics: per-partition lag, commands sent, events parked.
 
+Here's why "send first, checkpoint second" is safe, shown for one order with and without a crash:
+
+```mermaid
+sequenceDiagram
+  participant EH as Event Hubs orders
+  participant BR as Bridge
+  participant SB as Service Bus
+  participant CK as Checkpoint store
+  EH->>BR: OrderPlaced for QC-20417
+  BR->>SB: CapturePayment with MessageId QC-20417:capture-payment
+  BR->>SB: ReserveStock with MessageId QC-20417:reserve-stock
+  alt Normal run
+    BR->>CK: Checkpoint after the sends
+  else Crash before the checkpoint
+    Note over BR: Restarts from the last checkpoint
+    EH->>BR: OrderPlaced for QC-20417 again
+    BR->>SB: Same deterministic MessageIds re-sent
+    Note over SB: Duplicate detection drops the copies
+  end
+```
+
 ```csharp
 // Shape only — check names against Azure.Messaging.EventHubs.Processor and Azure.Messaging.ServiceBus versions.
 using Azure.Identity;
@@ -726,7 +810,8 @@ flowchart TB
   Q2 -->|"no"| Q3
   Q3 -->|"yes"| SB
   Q3 -->|"no"| KAF
-  Q4 -->|"yes"| Q3
+  Q4 -->|"yes, on Azure"| SB
+  Q4 -->|"yes, not on Azure"| RMQ
   Q4 -->|"no"| Q5
   Q5 -->|"yes, on Azure"| SB
   Q5 -->|"no"| RMQ
@@ -800,7 +885,20 @@ A team put product-view tracking, a classic firehose, onto **Service Bus Standar
 
 ### The log that became a job queue
 
-An early QuickCart prototype rendered invoice PDFs from a **Kafka** topic. Rendering took 30–90 seconds. Handlers regularly exceeded `max.poll.interval.ms`, so consumers were evicted mid-work, the group **rebalanced**, the work was redelivered, and evicted again. Throughput collapsed into a loop. The team raised the poll interval twice, then started building retry topics, a scheduler and a dead-letter tool. Three weeks in, someone asked the right question: *"Is this a stream or a set of jobs?"* It was jobs. It moved to a Service Bus queue in two days, with retries and dead-lettering built in.
+An early QuickCart prototype rendered invoice PDFs from a **Kafka** topic. Rendering took 30–90 seconds. Handlers regularly exceeded `max.poll.interval.ms`, so consumers were evicted mid-work, the group **rebalanced**, the work was redelivered, and evicted again. Throughput collapsed into a loop:
+
+```mermaid
+stateDiagram-v2
+  [*] --> Assigned
+  Assigned --> Rendering: consumer polls an invoice job
+  Rendering --> Done: render finishes inside the poll interval
+  Rendering --> Evicted: handler runs past max.poll.interval.ms
+  Evicted --> Rebalancing: group reassigns partitions
+  Rebalancing --> Assigned: same job redelivered
+  Done --> [*]
+```
+
+The team raised the poll interval twice, then started building retry topics, a scheduler and a dead-letter tool. Three weeks in, someone asked the right question: *"Is this a stream or a set of jobs?"* It was jobs. It moved to a Service Bus queue in two days, with retries and dead-lettering built in.
 
 ### The hybrid that nobody designed
 

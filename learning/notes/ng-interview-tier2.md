@@ -134,6 +134,29 @@ export class OrderBoardSelection {
 
 `selectedOrderId.set('QC-20417')` works when Gopal clicks a row; a filter change recomputes it. The effect syncs to `localStorage`, a non-signal API, which is exactly its job.
 
+Here's why the selection is a `linkedSignal` and not an effect, traced through one region change:
+
+```mermaid
+sequenceDiagram
+  participant G as Gopal
+  participant R as region signal
+  participant V as Order board view
+  participant S as Selection
+  G->>R: Picks another region
+  R->>V: Mark the view for refresh
+  alt Selection reset by an effect
+    V->>S: Read selectedOrderId
+    S-->>V: The old order, no longer visible
+    Note over V: One render with inconsistent state
+    S->>S: The effect runs later and resets it
+    S->>V: A second refresh
+  else Selection is a linkedSignal
+    V->>S: Read selectedOrderId
+    S->>S: Source changed, recompute on read
+    S-->>V: The kept order if still visible, else the first visible one
+  end
+```
+
 | | `computed` | `linkedSignal` | `effect` |
 |---|---|---|---|
 | Returns | Read-only signal | Writable signal | `EffectRef` |
@@ -434,6 +457,21 @@ export class OrderDetail {
 }
 ```
 
+Where `takeUntilDestroyed` sits decides what the destroy actually stops:
+
+```mermaid
+flowchart LR
+  subgraph good["takeUntilDestroyed last"]
+    a1["toObservable orderId"] --> a2["switchMap to watchOrder"] --> a3["takeUntilDestroyed"] --> a4["subscribe"]
+    d1["Component destroyed"] -->|"unsubscribes everything upstream"| a3
+  end
+  subgraph bad["takeUntilDestroyed before switchMap"]
+    b1["toObservable orderId"] --> b2["takeUntilDestroyed"] --> b3["switchMap to watchOrder"] --> b4["subscribe"]
+    d2["Component destroyed"] -->|"completes the outer stream only"| b2
+    b3 -.->|"the live feed never completes"| z["Zombie subscription<br/>keeps the dead component in memory"]
+  end
+```
+
 **Diagnosing a leak** in Chrome DevTools: take a heap snapshot, open and close the order detail 20 times, force garbage collection, take another, and compare. Look for growing counts of the component class and for **detached** DOM elements. The Performance monitor's "DOM nodes" and "JS heap size" lines should go up and back down, not climb forever.
 
 **What great candidates add:**
@@ -573,6 +611,31 @@ protected readonly stock = rxResource({
 ```
 
 Statuses are `'idle' | 'error' | 'loading' | 'reloading' | 'resolved' | 'local'`. Reading `value()` in the error state throws, so guard with `hasValue()`. See [Chapter 6](#ng-rxjs).
+
+How a resource moves between those statuses:
+
+```mermaid
+stateDiagram-v2
+  state "idle" as Idle
+  state "loading" as Loading
+  state "resolved" as Resolved
+  state "error" as Failed
+  state "reloading" as Reloading
+  state "local" as Local
+  [*] --> Idle: params return undefined
+  [*] --> Loading: params return a value
+  Idle --> Loading: params get a value
+  Loading --> Loading: params change, the old load is aborted
+  Loading --> Resolved: loader succeeds
+  Loading --> Failed: loader fails
+  Resolved --> Loading: params change
+  Resolved --> Reloading: reload with the same params
+  Failed --> Reloading: reload
+  Reloading --> Resolved: loader succeeds
+  Reloading --> Failed: loader fails
+  Resolved --> Local: value set locally
+  Local --> Reloading: reload
+```
 
 **What great candidates add:**
 - `httpResource` takes a `parse` option (for example a Zod schema) to validate the response, and has `.text()`, `.blob()` and `.arrayBuffer()` variants.
@@ -729,6 +792,23 @@ export class MoneyInput implements ControlValueAccessor {
 ```
 
 The internal state lives in **signals**. That matters in v22: OnPush is the default and reactive forms' `setValue` doesn't schedule change detection by itself, so a CVA that stored the display value in a plain field could show stale text. A signal marks the view for refresh.
+
+Which way each callback carries data between the form and the money input:
+
+```mermaid
+sequenceDiagram
+  participant F as Form control
+  participant C as MoneyInput CVA
+  participant U as Seller
+  F->>C: registerOnChange and registerOnTouched, once
+  F->>C: writeValue 129900
+  C->>C: Show 1,299.00, never call onChange here
+  U->>C: Edits the price
+  C->>F: onChange with the parsed minor units, or null
+  U->>C: Leaves the field
+  C->>F: onTouched, so errors can show
+  F->>C: setDisabledState when the form disables it
+```
 
 The Signal Forms shape is much smaller (shape only; check the Signal Forms guide):
 
@@ -1011,6 +1091,21 @@ export default [
 
 With `withComponentInputBinding()`, the resolved `order` arrives as `readonly order = input.required<Order>()`. In v22, `paramsInheritanceStrategy` defaults to `'always'`, so child routes see their parents' params and resolved data.
 
+Where each guard and resolver runs during one navigation:
+
+```mermaid
+flowchart TB
+  n1["Navigation starts"] --> n2{"canMatch<br/>while routes are matched"}
+  n2 -->|"false"| n3["Try the next route<br/>with the same path"]
+  n2 -->|"true"| n4["Route matched<br/>loadChildren code downloads"]
+  n4 --> n5{"canDeactivate<br/>on the page being left"}
+  n5 -->|"false"| n6["Navigation cancelled<br/>stay on the page"]
+  n5 -->|"true"| n7{"canActivateChild<br/>and canActivate"}
+  n7 -->|"false or a redirect"| n8["Cancel or redirect"]
+  n7 -->|"true"| n9["Resolvers run<br/>navigation waits for them"]
+  n9 --> n10["Component activates<br/>resolved data arrives as inputs"]
+```
+
 **What great candidates add:**
 - A guard runs in the browser, where the user controls everything. The API checks roles on every request; that's the boundary.
 - Prefer loading data **in the component** with `httpResource` and a skeleton; use a resolver only when the page is meaningless without the data, and keep it fast.
@@ -1022,7 +1117,7 @@ With `withComponentInputBinding()`, the resolved `order` arrives as `readonly or
 
 **Follow-up:** *`canMatch` or `canActivate` for the admin area?*
 
-**Answer:** `canMatch`. It runs before the route is chosen, so a non-admin never downloads the admin chunk, and the router can fall through to another route with the same path (for example, a seller dashboard at `/dashboard`). `canActivate` runs after matching, by which point the lazy code has been fetched. Either way, the API is the real protection.
+**Answer:** `canMatch`. It runs before the route is chosen, so a non-admin never downloads the admin chunk, and the router can fall through to another route with the same path (for example, a seller dashboard at `/dashboard`). `canActivate` runs after matching, by which point a `loadChildren` route's lazy code has already been fetched (a `loadComponent` route downloads later, after its guards pass, so `canMatch` is the guard that reliably keeps both away from non-admins). Either way, the API is the real protection.
 
 **Follow-up:** *`canDeactivate` doesn't fire when Radhika closes the tab. Why, and what do you add?*
 
@@ -1070,6 +1165,26 @@ With `withComponentInputBinding()`, the resolved `order` arrives as `readonly or
 - **Legal footer**: server-rendered HTML that never hydrates, so its component code isn't downloaded on a server-rendered page load.
 
 `@loading (after 150ms; minimum 400ms)` means "only show the spinner if loading takes over 150 ms, and then keep it for at least 400 ms", which prevents a flash of spinner. See [Chapter 7](#ng-routing) and [Chapter 12](#ng-ssr).
+
+The two kinds of block in that template have different lives, shown here in one state diagram:
+
+```mermaid
+stateDiagram-v2
+  state "Placeholder shown" as Placeholder
+  state "Loading block" as Loading
+  state "Content rendered" as Content
+  state "Error block shown" as Failed
+  state "Server HTML, not hydrated" as Dehydrated
+  state "Hydrated" as Hydrated
+  [*] --> Placeholder: plain defer, server too
+  Placeholder --> Placeholder: prefetch on idle
+  Placeholder --> Loading: on viewport
+  Loading --> Content: code ready
+  Loading --> Failed: code fails
+  [*] --> Dehydrated: hydrate trigger
+  Dehydrated --> Hydrated: interaction, event replayed
+  note right of Dehydrated: hydrate never stays here
+```
 
 **What great candidates add:**
 - The deferred components must be **standalone** and not referenced anywhere else in the file, or they're bundled eagerly.
@@ -1219,6 +1334,22 @@ In year 2, Yash's order page set the page header's title in `ngAfterViewInit`. T
 ngAfterViewInit(): void {
   this.pageHeader.title = `Order ${this.orderId()}`;
 }
+```
+
+The order of events that made the verifying pass throw:
+
+```mermaid
+sequenceDiagram
+  participant CD as Change detection
+  participant H as Page header
+  participant P as Order page
+  CD->>H: Check the header, render the old title
+  CD->>P: Check the order page and its view
+  P->>H: ngAfterViewInit sets a new title
+  Note over CD,P: Development mode only
+  CD->>H: Verifying pass, check the header again
+  H-->>CD: The title differs from what was rendered
+  CD->>CD: Throw NG0100
 ```
 
 The fix was to stop the child pushing state **up** during rendering. The page title now comes from the route (`title` and `data` in the route config, read by the header through the router state), so it's known before anything renders. The other common causes:
@@ -1476,6 +1607,23 @@ describe('ProductPage', () => {
     http.verify();
   });
 });
+```
+
+The test drives the component in this order:
+
+```mermaid
+sequenceDiagram
+  participant T as Test
+  participant P as ProductPage
+  participant H as HttpTestingController
+  T->>P: setInput slug, as a parent binding would
+  T->>P: TestBed.tick runs change detection and effects
+  P->>H: httpResource sends GET /api/products/noise-cancelling-headphones
+  T->>H: expectOne the URL, then flush a product
+  H-->>P: Response delivered
+  T->>P: await fixture.whenStable
+  T->>P: Query the h1 and assert the product name
+  T->>H: verify, so no unexpected requests remain
 ```
 
 The exact calls to flush effects and resources have shifted between versions, so check the testing guide for yours. The principles don't change: drive the component through its public surface (inputs, DOM events), stub only the **network boundary**, and assert what a user would see. See [Chapter 14](#ng-testing).

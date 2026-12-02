@@ -192,6 +192,26 @@ With that shape, every future question has an obvious binding:
 
 Quorum queues fix this with Raft. Raft is like a committee that only acts on a majority vote: with three replicas, any two agree on the truth, and the lone node on the wrong side of a split simply refuses to accept writes. A partition becomes a slow-down, not data loss.
 
+Here's the same network split under both designs:
+
+```mermaid
+flowchart LR
+  subgraph MIR["Classic mirrored queue"]
+    M1["Side A of the split<br/>accepts writes"]
+    M2["Side B of the split<br/>accepts writes too"]
+    M3["Network heals<br/>one side's messages are discarded"]
+    M1 --> M3
+    M2 --> M3
+  end
+  subgraph QUO["Quorum queue, three replicas, Raft"]
+    Q1["Majority side, two replicas<br/>keeps accepting writes"]
+    Q2["Minority side, one replica<br/>refuses writes"]
+    Q3["Network heals<br/>the minority catches up, nothing lost"]
+    Q1 --> Q3
+    Q2 --> Q3
+  end
+```
+
 > **Aha!** If a cluster still has classic mirrored queues, migrating them isn't a style preference. It's a blocker for upgrading to RabbitMQ 4.x, and it's a data-loss risk today.
 
 **Streams** deserve a special mention because they answer the question Thursday's crisis raised: *what if we genuinely need to keep messages to re-read later?* A stream keeps messages after they're read, retained by size or age. Each consumer picks a starting offset (`first`, `last`, `next`, a timestamp, or a specific offset), and **super streams** split one logical stream into partitions for parallelism.
@@ -212,6 +232,23 @@ When RabbitMQ hands a message to a consumer, the message becomes **unacknowledge
 | *(connection drops)* | Every unacknowledged message returns to the queue with `redelivered = true`. |
 
 That third row is a trap worth saying loudly. A message that **always** fails (malformed JSON, say) gets requeued to the head and redelivered instantly, forever. It pins a CPU core at 100%, blocks everything behind it, and fills the log disk. That's the **requeue poison loop**, and [Chapter 8](#messaging-failures) is built around it.
+
+The whole contract as a message's lifecycle, including the ways it can leave through the dead-letter exchange (covered below):
+
+```mermaid
+stateDiagram-v2
+  state "Dead-lettered" as DeadLettered
+  [*] --> Ready: published and routed to the queue
+  Ready --> Unacked: delivered to a consumer
+  Unacked --> Acked: BasicAck
+  Acked --> [*]: deleted by the broker
+  Unacked --> Ready: nack with requeue, or the connection drops
+  Unacked --> DeadLettered: nack without requeue, or past the delivery limit
+  Unacked --> Dropped: nack without requeue and no DLX
+  Ready --> DeadLettered: TTL expired, or the queue is full
+  DeadLettered --> [*]: routed by the DLX, with an x-death header
+  Dropped --> [*]
+```
 
 > **Watch out!** Never write `catch (Exception) { BasicNack(requeue: true); }`. Requeue only when you **know** the fault is transient **and** you have a retry ceiling. On quorum queues, set `x-delivery-limit` as a broker-side backstop: after N redeliveries the broker dead-letters the message itself. RabbitMQ 4.0 introduced a default delivery limit for quorum queues; set your own value explicitly so it's visible in code.
 
@@ -291,6 +328,23 @@ Now one queue that grows too large rejects new publishes **to itself**, instead 
 
 > **Aha!** A bounded queue converts a cluster-wide outage into a single, visible, local failure. That's the single most valuable line of RabbitMQ configuration you'll ever write.
 
+Thursday, replayed with and without the bound:
+
+```mermaid
+flowchart TB
+  subgraph UNB["Unbounded queue, what happened"]
+    U1["Forklift telemetry consumer<br/>scaled to zero"] --> U2["forklift.telemetry grows<br/>to 12 million messages"]
+    U2 --> U3["Broker memory crosses<br/>the high watermark"]
+    U3 --> U4["Every publisher in the cluster blocked<br/>Shipping, pick lists, returns"]
+    U4 --> U5["2,300 orders stuck on Processing<br/>nothing ships for 37 minutes"]
+  end
+  subgraph BND["Bounded queue, x-max-length with reject-publish"]
+    B1["Forklift telemetry consumer<br/>scaled to zero"] --> B2["forklift.telemetry reaches<br/>its length limit"]
+    B2 --> B3["Only publishes to that one queue<br/>are rejected, loudly"]
+    B3 --> B4["Shipping and every other<br/>publisher carry on"]
+  end
+```
+
 ### Connections, channels and threads
 
 - A **connection** is a TCP socket: expensive. Use **one per process** (or a small number).
@@ -351,6 +405,27 @@ If a consumer holds an unacknowledged message longer than **`consumer_timeout`**
 Two defences:
 1. Set `consumer_timeout` to match your real worst-case handler time.
 2. Handle the consumer-cancelled event in code: log it, and **exit the process** so Kubernetes restarts it cleanly.
+
+Here's the difference that second defence makes:
+
+```mermaid
+sequenceDiagram
+  participant B as RabbitMQ broker
+  participant C as Consumer pod
+  participant K as Kubernetes
+  B->>C: deliver a message, now unacked
+  Note over C: the handler is stuck past consumer_timeout, 30 minutes by default
+  B->>C: cancel this consumer
+  B->>B: return its unacked messages to the queue
+  alt cancellation not handled
+    Note over C: pod stays up, logs nothing alarming, consumes nothing
+    Note over B: queue grows with zero consumers
+  else cancellation handled
+    C->>C: log it and exit the process
+    K->>C: restart the pod
+    C->>B: reconnect and consume again
+  end
+```
 
 ### Clustering, quorum and rolling restarts
 
@@ -413,6 +488,22 @@ Every concept above exists in some form in all three brokers, but each makes a d
 > **RabbitMQ** is the best router and task queue of the three, and it is **not a log**.
 > **Service Bus** is the managed workhorse for business commands, and it is **not a log** either.
 > **Kafka** is the log, and it is a poor job queue.
+
+The same one-liners on two axes. The placements are judgement calls from the table above, not measurements:
+
+```mermaid
+quadrantChart
+  title Routing against replay
+  x-axis No replay --> Full replay
+  y-axis No broker routing --> Rich broker routing
+  quadrant-1 Nobody does both well
+  quadrant-2 Routers and task queues
+  quadrant-3 Simple queues
+  quadrant-4 Logs
+  RabbitMQ: [0.28, 0.92]
+  Service Bus: [0.12, 0.62]
+  Kafka and Event Hubs: [0.8, 0.1]
+```
 
 [Chapter 7](#messaging-choosing) turns those one-liners into a decision.
 
@@ -733,6 +824,31 @@ public sealed class ShipmentPublisher : IAsyncDisposable
 }
 ```
 
+Here are the three ways a publish can end, and what the outbox relay sees in each:
+
+```mermaid
+sequenceDiagram
+  participant O as Outbox relay
+  participant P as ShipmentPublisher
+  participant X as Broker, exchange shipments
+  participant Q as Queue pick.list.work
+  O->>P: PublishAsync AllocateShipment for QC-20417
+  P->>X: publish shipment.eu.allocated, mandatory, persistent
+  alt a binding matches
+    X->>Q: route a copy
+    Note over X,Q: stored on a majority of replicas
+    X-->>P: confirm
+    P-->>O: returns normally
+    O->>O: mark the outbox row sent
+  else no binding matches
+    X-->>P: basic.return 312 NO_ROUTE
+    P-->>O: PublishException, the row stays unsent
+  else the broker nacks
+    X-->>P: nack
+    P-->>O: PublishException, the row stays unsent
+  end
+```
+
 > **Try this yourself:** comment out `mandatory: true`, publish with a routing key nobody binds (`shipment.mars.allocated`), and watch the publish "succeed". Put it back, and watch `OnReturnedAsync` fire. That one flag is the difference between a log line and six lost hours.
 
 ### The consumer
@@ -749,6 +865,22 @@ public sealed class ShipmentPublisher : IAsyncDisposable
 6. Watch for the broker **cancelling** the consumer (`consumer_timeout`): log it and exit so Kubernetes restarts the pod.
 7. On shutdown: cancel the consumer, let in-flight work finish, then close.
 8. Create **one channel per consumer**. Never share it across threads.
+
+The failure paths in steps 3 to 5, as a decision tree:
+
+```mermaid
+flowchart TB
+  D["Delivery from pick.list.work<br/>prefetch 20, manual ack"] --> S{"MessageId already<br/>processed?"}
+  S -->|"yes"| A1["Ack, nothing else"]
+  S -->|"no"| J{"Body parses?"}
+  J -->|"no"| PARK["Nack, requeue false<br/>dead-lettered to warehouse.parked"]
+  J -->|"yes"| W{"Pick list created?"}
+  W -->|"yes"| A2["Record MessageId, then ack"]
+  W -->|"no, it threw"| T{"Transient and x-retry-count<br/>still under 5?"}
+  T -->|"yes"| R["Publish a copy to the next retry tier<br/>30s, 30s, 5m, 5m, then 30m"]
+  R --> A3["Ack the original<br/>after the copy is confirmed"]
+  T -->|"no"| PARK
+```
 
 ```csharp
 // Shape only — RabbitMQ.Client v7+ async API.

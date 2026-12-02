@@ -50,6 +50,18 @@ Nikhil opens his dashboards. API p95 latency: 84 ms. Errors: zero. CPU: 30%. Eve
 3. Why is each build tied to one environment, and why is there a key in our JavaScript?
 4. How do we know what users actually experience?
 
+The week at a glance. Monday to Thursday each feed one of Nikhil's questions:
+
+```mermaid
+timeline
+  title The deploy week
+  Monday : Web deploy fails, over the 250 MB limit for hybrid Next.js : The hosting docs page says Preview
+  Tuesday : 16.02 routine PulseBoard release : 3,412 chunk-load errors by 16.30
+  Wednesday : 09.30 a bug bounty finds VITE_EXPORT_API_KEY in the bundle : 15.10 a hotfix built for the wrong environment talks to staging for 18 minutes
+  Thursday : Revenue takes about eight seconds to open every afternoon : API dashboards are all green, and there is no RUM
+  Friday : Nikhil writes four questions
+```
+
 > **Aha!** All four problems come from one mistake: treating a frontend deploy as "copy some files". A frontend deploy is a **distributed system**: thousands of browsers running different versions of your code, talking to servers and caches that change underneath them.
 
 ## How it works in plain English
@@ -142,6 +154,17 @@ Static Web Apps (SWA) is built for exactly what PulseBoard is: a folder of stati
 - **Preview environments per pull request**: every PR gets its own temporary URL with that PR's build. Kriti's Playwright tests run against it. Preview URLs are reachable by anyone who knows them unless you protect them; check the docs for password protection and per-plan quotas.
 - **Linked backends** (Standard plan): requests to `/api/*` go to an App Service, Container Apps, API Management or Functions backend that you link. PulseBoard calls Sid's APIs as same-origin `/api/...` requests with SWA's session cookie, so **no token ever reaches JavaScript**. Lock the backend so only your static web app can reach it; check the linked-backend docs for how that works for each backend type.
 - **`forwardingGateway`** (Standard plan): when Front Door sits in front, require the `X-Azure-FDID` header so nobody can bypass Front Door and its WAF by calling the SWA hostname directly.
+
+Here's how a request for a path with no file behaves. On Tuesday the assets weren't on the exclude list, so a missing chunk took the `navigationFallback` branch and came back as `index.html`:
+
+```mermaid
+flowchart TB
+  req["A request for a path<br/>on Static Web Apps"] --> file{"A file exists<br/>at that path?"}
+  file -->|"yes"| serve["Serve it with<br/>globalHeaders"]
+  file -->|"no"| ex{"Path matches the<br/>exclude list?"}
+  ex -->|"yes, like a missing assets file"| nf["A real 404<br/>honest, and retry code can spot it"]
+  ex -->|"no, like /drops/42/revenue"| idx["navigationFallback serves index.html<br/>React Router takes over"]
+```
 
 ### Next.js hybrid on Static Web Apps: the honest picture
 
@@ -365,6 +388,25 @@ When RUM went live on PulseBoard, the first week's numbers told the whole Thursd
 
 - **Don't ship the raw flag definitions to the browser.** Targeting rules reveal unreleased features, internal group names and sometimes lists of user IDs.
 - **Evaluate on the server or in a BFF endpoint**, and send the browser only the results: `{ "newRevenueChart": true }`. PulseStream Web evaluates flags in Server Components. PulseBoard asks `/api/flags` (Sid's API evaluates them with the .NET feature-management library).
+
+Where the rules live, and where they're evaluated, for both apps:
+
+```mermaid
+flowchart LR
+  ac["Azure App Configuration<br/>flags and targeting rules"]
+  subgraph SRV["Evaluated on a server"]
+    sc["PulseStream Web<br/>Server Components"]
+    api["Sid's API<br/>.NET feature management"]
+  end
+  subgraph BR["Browsers get results only"]
+    w["PulseStream Web page<br/>newRevenueChart true"]
+    pb["PulseBoard<br/>calls /api/flags"]
+  end
+  ac --> sc
+  ac --> api
+  sc -->|"rendered with the result"| w
+  api -->|"JSON results"| pb
+```
 
 A shape-only sketch of the Next.js side; the package names and APIs below match Microsoft's JavaScript feature-management libraries at the time of writing, so check the current docs:
 
@@ -807,6 +849,26 @@ The archive step uses the OIDC identity, which only needs the **Storage Blob Dat
 
 ### 6. GitHub Actions: PulseStream Web to Container Apps with a canary
 
+Here's the life of one revision through this workflow, with its two approvals:
+
+```mermaid
+stateDiagram-v2
+  state "Image built once in the registry" as Built
+  state "New revision at 0 percent" as Zero
+  state "Labelled candidate" as Candidate
+  state "Canary at 10 percent" as Canary
+  state "Promoted to 100 percent" as Promoted
+  state "Rolled back, stable at 100 percent" as RolledBack
+  [*] --> Built: push to main, verify passes
+  Built --> Zero: approval 1 starts the canary
+  Zero --> Candidate: label added
+  Candidate --> Canary: health check and Playwright smoke pass
+  Canary --> Promoted: approval 2 after watching the dashboards
+  Canary --> RolledBack: the dashboards look wrong
+  Promoted --> [*]
+  RolledBack --> [*]
+```
+
 ```yaml
 # .github/workflows/pulsestream-web.yml
 name: pulsestream-web
@@ -1212,6 +1274,20 @@ export function CrashScreen() {
 `AppInsightsContext` is a regular React context, so React 19's `<Context value>` provider syntax works. If your version of the plugin exports something else, use `AppInsightsContext.Provider` as Microsoft's docs show.
 
 ### 9. A lazy-import retry helper
+
+What `lazyWithRetry` does when an import fails:
+
+```mermaid
+flowchart TB
+  f["A lazy import fails"] --> ce{"A chunk-load error?"}
+  ce -->|"no"| eb1["Throw to the<br/>error boundary"]
+  ce -->|"yes"| left{"Retries left?"}
+  left -->|"yes"| w["Short wait,<br/>then import again"]
+  w --> f
+  left -->|"no"| rec{"Reloaded in the last minute,<br/>or storage blocked?"}
+  rec -->|"no"| rl["Note the time and reload once<br/>Suspense keeps showing"]
+  rec -->|"yes"| eb2["Throw, and the error<br/>boundary offers Refresh"]
+```
 
 ```ts
 // src/lib/lazyWithRetry.ts

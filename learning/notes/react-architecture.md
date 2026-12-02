@@ -896,6 +896,28 @@ export function ModerationQueue({ creatorId, pageSize = 25 }: ModerationQueuePro
 
 Three lifecycles became **one effect**: "poll this creator's queue". Parameter defaults replace `defaultProps`, and `useApi()` replaces legacy context. With PulseBoard's TanStack Query setup, the effect later shrinks to a `useQuery` with `refetchInterval: 15_000`.
 
+Where each piece of the class went:
+
+```mermaid
+flowchart LR
+  subgraph BEFORE["Class: grouped by moment"]
+    m["componentDidMount<br/>load, start the timer, focus the string ref"]
+    u["componentDidUpdate<br/>load again if creatorId changed"]
+    w["componentWillUnmount<br/>clear the timer"]
+    lc["contextTypes<br/>legacy context for the api"]
+  end
+  subgraph AFTER["Function: grouped by concern"]
+    e["useEffect on api, creatorId and pageSize<br/>load, poll, and a cleanup that aborts and clears"]
+    f["useEffect once<br/>focus through useRef"]
+    ua["useApi<br/>reads ApiContext with use"]
+  end
+  m --> e
+  m --> f
+  u --> e
+  w --> e
+  lc --> ua
+```
+
 **The one class that stays: `apps/admin/src/shared/ui/ErrorBoundary.tsx`**
 
 ```tsx
@@ -1046,7 +1068,36 @@ In Next.js 16, `reactCompiler: true` in `next.config.ts` turns it on everywhere 
 
 > **Production war story:** *The cache that shipped staging to production.* In week two on Turborepo, PulseBoard's production deploy calls the **staging** API. `VITE_API_BASE_URL` wasn't a declared input, so production got a cache hit on the staging build's hash. Dhruv declared `VITE_*` and `NEXT_PUBLIC_*` in `turbo.json`, added a post-build check for the expected API host, and moved real config to runtime ([Chapter 16](#react-azure-deploy)).
 
+How the cache served the wrong build, in order:
+
+```mermaid
+sequenceDiagram
+  participant S as Staging deploy
+  participant T as Turborepo
+  participant C as Remote cache
+  participant P as Production deploy
+  S->>T: build board with the staging API URL
+  T->>T: hash sources, dependencies and declared env vars only
+  T->>C: store dist under that hash
+  P->>T: build board with the production API URL
+  T->>T: the URL isn't a declared input, so the hash is the same
+  T->>C: look up the hash
+  C-->>T: cache hit
+  T-->>P: the staging dist, replayed
+  Note over P: production now calls the staging API
+```
+
 > **Production war story:** *The rewrite that never shipped.* (A well-known public pattern, famously argued in Joel Spolsky's "Things You Should Never Do".) A team freezes a working app to rewrite it, and eighteen months later the new app still lacks features the old one gained meanwhile. PulseStream's admin went the other way: moderation moved behind a Front Door route in week 2 and payouts in week 4. Mihir, now two years in, ran the codemods and reviewed every manual conversion. The CRA app was deleted in week 12.
+
+The admin strangler, week by week:
+
+```mermaid
+timeline
+  title Strangling the CRA admin app
+  Week 2 : Moderation moves behind a Front Door route into PulseBoard
+  Week 4 : Payouts follow
+  Week 12 : The CRA app is deleted
+```
 
 ## Interview corner
 

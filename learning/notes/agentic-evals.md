@@ -65,6 +65,24 @@ Judging an agent by a few sessions is like judging a restaurant's new recipe by 
 | **Recency and novelty** | The new thing feels better or worse because it's new | Feelings fade; quality doesn't |
 | **Survivorship** | People remember the PR that went wrong | The 20 quiet successes go uncounted |
 
+SwiftLaunch's week shows the confounding problem at its plainest. Three things changed at once, and any of them could explain anything people saw:
+
+```mermaid
+flowchart LR
+  subgraph causes["Changed in the same week"]
+    c1["CLAUDE.md rewrite<br/>40 lines to 180"]
+    c2["Default model alias<br/>sonnet to opusplan"]
+    c3["A busy week<br/>different tasks, different people"]
+  end
+  subgraph seen["What people saw"]
+    o1["Token bill up 22 percent"]
+    o2["Chirag: slower sessions"]
+    o3["Uday: no review comments"]
+    o4["Ojas: three good PRs, one bad"]
+  end
+  causes -->|"which one caused what?"| seen
+```
+
 The fix is the same one you use for software: **a repeatable test suite run against controlled changes**. For agents it's called an **eval suite**: a fixed set of tasks, each with a known-good outcome, that you run the agent against under a given configuration and grade automatically.
 
 > **Aha!** You already know how to do this. Your agent configuration (`CLAUDE.md`, `.claude/`, `.mcp.json`, the model version) is code. Evals are its unit tests. A config change without an eval run is an untested deploy.
@@ -295,6 +313,18 @@ Model-risk teams in US banks commonly work from the Federal Reserve and OCC guid
 | **Approvals** | Who approved each config and model change, with the eval report attached | Azure DevOps PRs, CAB records | Change owners | Every change |
 | **Ongoing monitoring** | Online signals, thresholds and alerts, monthly review minutes | Application Insights, Azure Monitor | Madhav and Alok | Monthly |
 | **Issues log** | Incidents, red-team findings, eval failures and their fixes | Boards | Shalini and Madhav | Continuous |
+
+Here's how Rekha's five questions map onto the pack:
+
+```mermaid
+flowchart LR
+  q1["What exactly is the model?"] --> e1["Inventory, intended use<br/>and versioned configuration"]
+  q2["Does it work on our code,<br/>by a method I can re-run?"] --> e2["Validation method<br/>and validation results"]
+  q3["How would you detect<br/>if it got worse?"] --> e3["Ongoing monitoring<br/>and the issues log"]
+  q4["How are changes<br/>controlled and approved?"] --> e4["Approvals with the eval report<br/>attached to each change"]
+  q5["Who signed off<br/>each one?"] --> e4
+  e2 -.->|"every run"| imm["Immutable Blob Storage<br/>evidence container"]
+```
 
 Three details make the pack credible:
 - **Immutability.** ApexBank copies every eval report and raw result into a Blob Storage container with an immutability policy, so evidence can't be edited after the fact.
@@ -601,6 +631,26 @@ How it isolates each run:
 - **Hidden tests last.** They're copied in after the agent finishes and after the diff is recorded, overwriting anything the agent wrote at the same paths.
 - **Tight limits.** `--allowedTools`, `--max-turns` and `--max-budget-usd` bound every run. There's no `bypassPermissions`; `acceptEdits` plus an allow-list is enough.
 
+One run, in order:
+
+```mermaid
+sequenceDiagram
+  participant H as Harness
+  participant W as Task workspace
+  participant C as Claude Code headless
+  participant G as Grader
+  H->>W: git archive of the base commit, then a fresh git init
+  H->>W: Overlay CLAUDE.md, .claude and .mcp.json from the config under test
+  H->>C: claude -p with allowedTools, max-turns and max-budget-usd
+  C->>W: Edits files
+  C-->>H: JSON with tokens, turns and cost
+  H->>W: Records the diff
+  H->>W: Copies in the hidden tests, overwriting the same paths
+  H->>G: Run hidden tests and check forbidden paths
+  G-->>H: Pass or fail, plus safety flags
+  Note over H: Repeat per run, then write results.jsonl and the report
+```
+
 For stronger isolation, run each task in its own container that mounts only the workspace, so the agent can't read the harness's hidden tests even by absolute path. ApexBank runs its shared suites as Container Apps jobs with a custom image and network access only to its Foundry Private Endpoint and Azure Artifacts feed. Container Apps dynamic sessions with custom-container pools are another option; check their current GA status.
 
 > **Watch out!** Old tasks meet new config. A `CLAUDE.md` that mentions a module added last month will confuse the agent on a task whose base commit predates that module. Re-base or retire tasks older than about six months, and record the task's age in its tags.
@@ -711,6 +761,20 @@ if __name__ == "__main__":
 4. **Gate:** Cohen's kappa of 0.6 or more on the verdict, and no clear positive correlation between diff size and "judge minus human" (a verbosity bias).
 5. **If it fails,** read every disagreement, clarify the rubric's anchors (don't just add the failing examples), then test on a **fresh** set of 40.
 6. **Re-calibrate** whenever the judge model, the rubric or the task mix changes, and spot-check 10 runs a month.
+
+The procedure as a loop:
+
+```mermaid
+flowchart TB
+  s["Sample 60 eval runs<br/>stratified by outcome and task type"] --> l["Two seniors label blind<br/>and agree a final label"]
+  l --> j["Run the judge<br/>on the labelled set"]
+  j --> g{"Kappa 0.6 or more<br/>and no verbosity bias?"}
+  g -->|"yes"| ok["Trust the judge<br/>spot-check 10 runs a month"]
+  g -->|"no"| fix["Read every disagreement<br/>clarify the rubric anchors"]
+  fix --> fresh["Label a fresh set of 40"]
+  fresh --> j
+  ok -.->|"judge, rubric or task mix changes"| s
+```
 
 ```python
 #!/usr/bin/env python3

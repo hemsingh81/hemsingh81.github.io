@@ -121,6 +121,23 @@ export function DashboardPage() {
 
 `DashboardLayout`, `MetricSection` and `MetricCard` become **frames** that render `children`, as with the slots in [Chapter 2](#react-components). Instead of passing a parcel along a line of ten people, you walk it to the person at the end; the other nine are shelves.
 
+The two shapes side by side:
+
+```mermaid
+flowchart TB
+  subgraph drill["Prop drilling · ten layers"]
+    d1["DashboardPage<br/>owns currency"] --> d2["DashboardLayout"]
+    d2 --> d3["MainColumn"]
+    d3 --> d4["Six more layers<br/>passing currency along"]
+    d4 --> d5["ValueLabel<br/>finally uses it"]
+  end
+  subgraph comp["Composition · walk it to the end"]
+    c1["DashboardPage<br/>owns currency"] -->|"children"| c2["DashboardLayout, MetricSection<br/>and MetricCard as frames"]
+    c1 -->|"currency"| c3["RevenueChart"]
+    c2 -.->|"renders children"| c3
+  end
+```
+
 Composition stops working when the leaf is rendered by **code you don't control** (ChartKit renders its own tooltip, where `ValueLabel` lives), or when **dozens of leaves** need the value. Then you reach for Context.
 
 ### 3. Context mechanics: what really happens
@@ -142,7 +159,7 @@ flowchart TB
   P --> C["ChatPanel<br/>reads user"]
   P --> F["Feed<br/>reads nothing, skipped"]
   F --> PC["PostCard x 300<br/>each reads user"]
-  H -.->|"re-renders"| HX["10 child components"]
+  H -.->|"re-renders"| HX["9 child components"]
   C -.->|"re-renders"| CX["200 message rows"]
   PC -.->|"re-renders"| PX["900 child components"]
 ```
@@ -278,6 +295,21 @@ The double call, `create<CounterState>()(...)`, is the curried form that lets Ty
 
 In a Vite SPA a module-level store is fine: each tab has its own copy of the module. On a **Node.js server** (Next.js, [Chapter 12](#react-server-components)) a module is loaded once per process and shared by **every request**, so a module-level store can hold one viewer's data while the server renders another viewer's page. The fix uses everything above: **create a store per request and inject it with Context.**
 
+What goes wrong with a module-level store on a server:
+
+```mermaid
+sequenceDiagram
+  participant N as Node.js server process
+  participant M as Module-level store
+  participant A as Render for viewer A
+  participant B as Render for viewer B
+  N->>M: module loaded once, shared by every request
+  A->>M: write viewer A's data
+  B->>M: read while rendering viewer B's page
+  M-->>B: viewer A's data, now in viewer B's HTML
+  Note over A,B: the fix creates a store per mounted tree in useState and passes it down with Context
+```
+
 **drop-room-store.tsx (Next.js; shape only, check the Zustand Next.js guide)**
 
 ```tsx
@@ -316,6 +348,18 @@ Redux keeps shared client state in **one store**. Every change is a plain **acti
 - **`createEntityAdapter`** stores collections normalised as `{ ids, entities }`, with ready-made reducers (`addOne`, `upsertMany`, `removeOne`) and memoised selectors. PulseBoard's saved views use one: `createEntityAdapter<SavedView>({ sortComparer: (a, b) => a.name.localeCompare(b.name) })`.
 - **Redux DevTools** shows every action and the state diff it caused, and can "time travel".
 - **Listener middleware** (`createListenerMiddleware`) runs side effects when actions happen: analytics, debounced saves, cross-slice syncing. It's a lighter alternative to sagas.
+
+One action's trip through a Redux Toolkit store:
+
+```mermaid
+flowchart LR
+  ui["CurrencyToggle<br/>dispatch currencyChanged"] -->|"action"| red["filtersSlice reducer<br/>Immer turns mutations into a new state"]
+  red --> st["Store<br/>new state object"]
+  st -->|"selector result changed"| a["ValueLabel and other<br/>currency readers re-render"]
+  st -.->|"selector result equal"| b["Other subscribers<br/>skip the render"]
+  st -.->|"after the reducer"| lis["Listener middleware<br/>analytics, debounced saves"]
+  st -.->|"action and diff"| dt["Redux DevTools<br/>log and time travel"]
+```
 
 **When does the structure pay off?** With **big teams** needing shared conventions; when you need an **event history** (the action log answers "why did the filters change?", and undo falls out of it); for **cross-cutting workflows**; and in an **existing Redux codebase** (migrate it, don't rewrite it).
 
@@ -717,6 +761,23 @@ export function connectLiveCounters(url: string): () => void {
     socket?.close()
   }
 }
+```
+
+The socket's lifecycle, backoff included:
+
+```mermaid
+stateDiagram-v2
+  state "Waiting · backoff doubles, capped at 30 s, with jitter" as Waiting
+  [*] --> Connecting
+  Connecting --> Open: onopen resets attempt to 0
+  Open --> Open: a tick is buffered and flushed to the store within 100 ms
+  Open --> Waiting: onclose
+  Connecting --> Waiting: onclose
+  Waiting --> Connecting: the retry timer fires
+  Connecting --> Stopped: cleanup
+  Open --> Stopped: cleanup closes the socket
+  Waiting --> Stopped: cleanup clears the retry timer
+  Stopped --> [*]
 ```
 
 **src/live/LiveCountersBridge.tsx** and **src/live/ViewerCount.tsx**

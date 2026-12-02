@@ -11,7 +11,7 @@ A flash sale is the most violent traffic shape in commerce: **millions of people
 
 ## The story
 
-It's year 3, and PulseStream Drops have become the company's biggest revenue line. Ishaan Kapoor, the CEO, has just signed the deal of the year: a limited sneaker collaboration with Anushka Rathore. **10,000 pairs. One Drop. 18:00 India time on a Saturday.** Anushka announces it to her 40 million followers.
+It's year 5, and PulseStream Drops have become the company's biggest revenue line. Ishaan Kapoor, the CEO, has just signed the deal of the year: a limited sneaker collaboration with Anushka Rathore. **10,000 pairs. One Drop. 18:00 India time on a Saturday.** Anushka announces it to her 40 million followers.
 
 Ira Deshpande, the CTO, calls a meeting in the big room.
 
@@ -122,6 +122,25 @@ orders                               = 10,000 → trivial
 
 The data is tiny. **This is purely a load and correctness problem.**
 
+Put the numbers together and you get a funnel: each layer turns away most of the load before it reaches the next one.
+
+```mermaid
+flowchart TB
+  herd["5,000,000 people on the Drop page<br/>1.5 million requests/s with no protection"]
+  edge["Azure Front Door<br/>static page + state.json, max-age 2 s"]
+  origin["state.json origin<br/>about 100 requests/s"]
+  join["Join API + Redis<br/>up to 33,000 joins/s in the last minute"]
+  admit["Admit + checkout pass<br/>about 2,000 people/s"]
+  sql["Azure SQL Database<br/>10,000 slot rows"]
+  pay["Payment provider<br/>100 to 200 payments/s at peak"]
+  herd --> edge
+  edge -->|"one fetch per POP every 2 s"| origin
+  herd -->|"Join, 17:45 to 18:00"| join
+  join -->|"lottery threshold rises from 18:00"| admit
+  admit -->|"reservation calls, at most 2,000/s"| sql
+  sql -->|"10,000 reservations"| pay
+```
+
 ## Step 3 · API design
 
 ```http
@@ -213,9 +232,9 @@ flowchart TB
 The life of one lucky shopper, Kunal in Pune:
 
 1. **17:52.** Kunal opens the Drop page. It's static HTML from the Front Door edge; the origin isn't involved.
-2. **17:53.** He taps **Join**. The Drop API checks he's signed in, pre-registered and not a bot, adds him to the waiting room, and returns a queue token with a secret random score, say 0.0371.
+2. **17:53.** He taps **Join**. The Drop API checks he's signed in, pre-registered and not a bot, adds him to the waiting room, and returns a queue token with a secret random score, say 0.0021.
 3. **17:53 → 18:00.** His app reads `state.json` every 2 seconds (from the edge cache) and shows a countdown.
-4. **18:00:00.** The controller starts raising the admission threshold from 0. At 18:00:02 it reaches 0.04. Kunal's app sees `threshold = 0.04 > 0.0371`: it's his turn.
+4. **18:00:00.** The controller starts raising the admission threshold from 0, by about 0.0004 a second (2,000 of 5 million joiners). At 18:00:02 it's 0.0008. At 18:00:06 it reaches 0.0024, and Kunal's app sees `threshold = 0.0024 > 0.0021`: it's his turn, well before the Drop sells out at about 0.004 (18:00:10).
 5. His app calls **admit**, exchanging the queue token for a device-bound checkout pass.
 6. He taps **Buy**. The API checks the fast Redis stock gate, then **claims one slot row** in SQL. He has a reservation and 10 minutes.
 7. He pays on the provider's page. The provider sends a signed webhook; the order worker marks his slot **Sold** and his order **Paid**.
@@ -233,7 +252,7 @@ The cheapest request is the one that never reaches you.
 **The static Drop page.** The Drop page is pre-rendered HTML, CSS, JS and images, stored in Blob Storage and served through Front Door with a long cache time and a versioned URL. All dynamic state comes from one tiny file:
 
 ```json
-{ "phase": "admitting", "threshold": 0.0412, "soldOut": false, "serverTime": "…" }
+{ "phase": "admitting", "threshold": 0.0024, "soldOut": false, "serverTime": "…" }
 ```
 
 `state.json` is served with `Cache-Control: public, max-age=2`. Every client in the world reads the same file from its nearest edge.
@@ -261,9 +280,35 @@ PulseStream uses the **lottery**, implemented without anyone needing to ask "wha
 
 1. **At join**, the server draws a random score between 0 and 1 from a cryptographic random generator and puts it, signed, inside the queue token. Users who join **after** 18:00 get a score of 1 plus the fraction of the minute, so they queue behind every early joiner, in join order.
 2. The server adds the score to a **histogram** in Redis (1,000 bands, sharded into 16 buckets by user hash so no single key is hot).
-3. **From 18:00**, the admission controller raises a **threshold** every 250 ms so that about 2,000 people per second have scores below it. It uses the histogram to translate "admit 500 more" into "raise the threshold to 0.0412".
+3. **From 18:00**, the admission controller raises a **threshold** every 250 ms so that about 2,000 people per second have scores below it. It uses the histogram to translate "admit 500 more" into "raise the threshold from 0.0020 to 0.0021".
 4. It writes the threshold to `state.json`. Every client compares its own score with the threshold locally.
 5. When a client's score is below the threshold, it calls **admit**. The server verifies the signature on the queue token, checks the score really is below the current threshold, and issues a checkout pass.
+
+Here's the lottery from one client's point of view:
+
+```mermaid
+sequenceDiagram
+  participant C as Kunal's app
+  participant API as Drop API
+  participant R as Azure Managed Redis
+  participant CTL as Admission controller
+  participant ST as state.json at the edge
+  C->>API: POST join, before 18:00
+  API->>R: add to the joined set and the score histogram
+  API-->>C: signed queue token with a secret score
+  loop every 250 ms from 18:00
+    CTL->>R: read the histogram
+    CTL->>ST: write a higher threshold
+  end
+  loop every 2 s
+    C->>ST: GET state.json
+    ST-->>C: current threshold, from the edge cache
+  end
+  Note over C: My score is below the threshold, so it is my turn
+  C->>API: POST admit with the queue token
+  API->>API: verify the signature and the score
+  API-->>C: device-bound checkout pass
+```
 
 ```csharp
 // Shape only: check names against the package versions you install.
@@ -362,6 +407,22 @@ OUTPUT inserted.SlotNo;
 1. **The gate (Redis, Option A):** 20 stock shards of 500, each on a different cluster slot. The user's shard is chosen by user hash; if it's empty, the API tries up to three other shards. When the gate says no, the request ends in under a millisecond. When the **total** hits zero, the controller sets `soldOut: true` in `state.json`, and clients stop calling.
 2. **The truth (SQL, Option D):** only requests that pass the gate reach SQL, which claims a real row inside a transaction together with the order and an outbox message.
 
+The two layers as one request path:
+
+```mermaid
+flowchart TB
+  buy["Admitted user taps Buy"] --> idem{"Idempotency key<br/>seen before?"}
+  idem -->|"yes"| same["Return the same reservation"]
+  idem -->|"no"| gate{"Fast gate: a unit left<br/>in my shard or 3 others?"}
+  gate -->|"no, under 1 ms"| sold["Sold out"]
+  gate -->|"yes"| claim{"SQL claims a free row<br/>UPDLOCK, READPAST"}
+  claim -->|"row claimed"| ok["Slot + order + outbox<br/>in one transaction"]
+  claim -->|"no free row"| back["Return the unit to the gate"]
+  back --> sold
+  claim -->|"unique index error 2601"| dup["Return the unit<br/>already reserved"]
+  ok --> pay["Reserved, 10 minutes to pay"]
+```
+
 > **Aha!** Redis can lie (after a failover it might say "3 left" when there are none), but it can only lie in the **optimistic** direction for a few writes, and SQL catches every lie because there's no row to claim. Redis can also lie pessimistically (say "0 left" when a reservation just expired); the expiry worker fixes that by re-adding stock to the gate. **Redis protects SQL from load. SQL protects customers from overselling.**
 
 ```csharp
@@ -438,6 +499,21 @@ sequenceDiagram
 3. If definitely unpaid, set the slot to Free, cancel the order, and return one unit to the Redis gate.
 4. Tell the admission controller: released units let it admit more people from the waiting room (the "second chance").
 
+Put together, one slot row moves through these states:
+
+```mermaid
+stateDiagram-v2
+  [*] --> Free: slot rows created before the Drop
+  Free --> Reserved: claimed with READPAST
+  Reserved --> Sold: payment webhook, order Paid
+  Reserved --> Free: expired and definitely unpaid
+  Reserved --> PaymentUnknown: expired, provider timed out
+  PaymentUnknown --> Sold: provider confirms payment
+  PaymentUnknown --> Free: provider confirms no payment
+  Sold --> [*]
+  note right of Free: every release returns one unit to the Redis gate
+```
+
 > **Watch out!** The most expensive bug in flash sales is "the payment timed out, so we released the pair, then the payment succeeded". Now you've charged someone for a pair you sold to someone else. A timeout is **not** a failure; it's **unknown**. Hold the slot until you know.
 
 ### Deep dive 5: bots, scalpers and fairness
@@ -485,6 +561,33 @@ PulseStream runs in three regions. Where does the inventory live?
 | **Multi-region writes** (Cosmos DB, last-writer-wins) | Every region decrements locally | Fast | **Oversells.** Concurrent writes in two regions both "win". Never use LWW for inventory. |
 
 PulseStream chooses **one global pool**. The claim is **one call per admitted shopper**, so an extra 200 ms is invisible next to a payment page. The waiting room, `state.json`, the static page and the rest of the API stay regional. If the primary region fails mid-Drop, the Drop **pauses** (phase `paused` in `state.json`) while SQL fails over to its geo-secondary; pausing a Drop is embarrassing, overselling is worse. ([Chapter 11](#sd-multi-region) covers the trade-off in general.)
+
+Here's what stays regional and what goes to the one pool:
+
+```mermaid
+flowchart TB
+  subgraph EU["Europe region"]
+    euapi["Container Apps<br/>Drop API"]
+    eur["Azure Managed Redis<br/>waiting room"]
+  end
+  subgraph US["US region"]
+    usapi["Container Apps<br/>Drop API"]
+    usr["Azure Managed Redis<br/>waiting room"]
+  end
+  subgraph IN["Central India, primary"]
+    inapi["Container Apps<br/>Drop API"]
+    inr["Azure Managed Redis<br/>waiting room"]
+    sqlp[("Azure SQL Database<br/>the one global slot pool")]
+  end
+  geo[("Geo-secondary")]
+  euapi --> eur
+  usapi --> usr
+  inapi --> inr
+  euapi -->|"claim, roughly 150 to 250 ms"| sqlp
+  usapi -->|"claim, roughly 150 to 250 ms"| sqlp
+  inapi -->|"local claim"| sqlp
+  sqlp -.->|"failover, Drop paused meanwhile"| geo
+```
 
 > **Watch out!** "Can't we just use Cosmos DB multi-region writes for stock?" is a common interview trap. Last-writer-wins resolves conflicts by **discarding** one write, which for a counter means **losing a decrement**. You need a single writer (or a conflict-free design) for anything that must never go negative.
 
@@ -611,7 +714,7 @@ A Front Door rule that caches `state.json` for exactly 2 seconds is a rule set w
 | T-7 days | Nikhil, you | Full rehearsal with Azure Load Testing: 50,000 joins/s, 5,000 claims/s, edge `state.json` at 1M requests/s from many locations; Chaos Studio: Redis failover and SQL failover during the test |
 | T-3 days | Tanvi | Create 10,000 slot rows; verify counts; dry-run reconciliation on a test Drop |
 | T-1 day | Gauri | Front Door: Drop page published and cached; `state.json` rule verified; WAF rules in prevention mode |
-| T-2 h | Ishaan's team | Pre-registration closes; final audience number shared with SRE |
+| T-1 h | Ishaan's team | Pre-registration closes; final audience number shared with SRE |
 | T-60 min | Everyone | Deploy freeze for all PulseStream services; war room open; dashboards on the wall |
 | T-30 min | Pipeline | Pre-scale Container Apps; raise SQL and Redis capacity if needed; warm pools; seed Redis gate from SQL |
 | T-15 min (17:45) | Controller | Phase `joining`: Join button live |
@@ -642,6 +745,22 @@ A Front Door rule that caches `state.json` for exactly 2 seconds is a rule set w
 
 **1. "Why not just put the orders on a queue and process them one by one? A queue guarantees no oversell."**
 A single consumer processing a queue in order can't oversell, true. But it turns the herd into a **backlog**: 5 million requests in a queue means most people wait minutes to learn they lost, and the queue still has to accept millions of writes in seconds. Queues are great **after** the reservation (payment events, emails), but the **decision** "did you get one?" should be instant. Shed the losers early instead of queueing them.
+
+The two shapes side by side:
+
+```mermaid
+flowchart LR
+  subgraph Q["Queue every Buy"]
+    q1["5 million Buy requests"] --> q2["Queue takes millions<br/>of writes in seconds"]
+    q2 --> q3["One consumer,<br/>in order"]
+    q3 --> q4["Most learn they lost<br/>minutes later"]
+  end
+  subgraph S["Shed the losers early"]
+    s1["5 million on the page"] --> s2["Lottery threshold<br/>in state.json at the edge"]
+    s2 --> s3["About 2,000 admitted<br/>per second"]
+    s3 --> s4["Instant answer,<br/>reserved or sold out"]
+  end
+```
 
 **2. "Redis says 5 left, SQL says 0. What does the user see, and how do you fix the drift?"**
 The user passes the gate, the SQL claim finds no free row, and they get "sold out", correctly. The API returns the unit to the gate (or the resync job sets the shard to SQL's free-slot count). The drift costs one wasted SQL round trip per user while it lasts, and it's bounded by the number of lost Redis writes.

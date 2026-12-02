@@ -36,6 +36,27 @@ Last week, Manav Sethi, the platform engineer on Chetan Mehta's team who owns bu
 
 **04:18.** Labels print correctly. The night shift relabels 214 parcels by hand.
 
+Here's the night as a sequence, and where the only working build machine turned out to be:
+
+```mermaid
+sequenceDiagram
+  participant OC as On-call engineer
+  participant J as Jayant
+  participant CI as New build agents
+  participant L as Jayant's laptop
+  participant M as Manav
+  participant WS as Old NorthStar web server
+  Note over OC: 02:47 labels print with last month's carrier code
+  OC->>J: 02:58 wakes Jayant
+  J->>J: finds the hard-coded carrier code in four minutes
+  J->>CI: 03:05 pushes the one-line fix
+  CI-->>J: red, node-sass will not install without Node 10
+  J->>L: 03:31 builds with Node 10 through nvm
+  L-->>M: the dist folder, 6 minutes 40 seconds later
+  M->>WS: 03:52 copies dist by hand
+  Note over OC,WS: 04:18 labels print correctly, and 214 parcels are relabelled by hand
+```
+
 ### The post-mortem
 
 Naina Oberoi, QuickCart's CTO, reads the timeline twice.
@@ -161,11 +182,28 @@ You don't need to memorise every release. You need to know which hops carry heav
 | **16 → 17** | Built-in **control flow** and `@defer`. The esbuild and Vite **application builder** becomes the default for new projects. |
 | **17 → 18** | Zoneless as an experiment. `HttpClientModule` deprecated for `provideHttpClient()`. |
 | **18 → 19** | **Standalone becomes the default**; the update adds `standalone: false` to NgModule declarations. `provideAppInitializer` arrives. Signal inputs, outputs and queries stable. |
-| **19 → 20** | Signals stable. **`*ngIf`, `*ngFor` and `*ngSwitch` deprecated.** Zoneless stable. New file-naming style guide. |
+| **19 → 20** | Signals stable. **`*ngIf`, `*ngFor` and `*ngSwitch` deprecated.** Zoneless in developer preview, then stable in 20.2. New file-naming style guide. |
 | **20 → 21** | **Zoneless and Vitest become the defaults for new projects.** |
 | **21 → 22** | **OnPush becomes the default**; the update adds `ChangeDetectionStrategy.Eager` to existing components. **`ComponentFactoryResolver` and the HammerJS integration removed.** `FetchBackend` is the default. Releases move to **one major every 12 months**. |
 
 > **Legacy vs modern:** the portal is written in the Angular of the "modules and decorators" era: `NgModule`, `@Input()`, `*ngIf`, constructor injection, Zone.js. Modern Angular is standalone, signal-based, zoneless and OnPush by default. The climb gets you to the modern **version**. The schematics and a little hand work get you to the modern **style**. Those are two different jobs; plan them separately.
+
+Here's the portal's own climb as a timeline, grouped by the programme phases described below, with the hops that force extra work marked:
+
+```mermaid
+timeline
+  title The portal's climb from 8 to 22
+  section Phase 1, 8 to 12
+    v9 : Ivy replaces View Engine : the barcode library goes behind BarcodeScanner
+    v11 : TSLint and Codelyzer deprecated
+    v12 : Protractor deprecated : TSLint and Protractor deleted after Playwright parity
+  section Phase 2, 12 to 16
+    v13 : IE11 support ends : the portal moves to RxJS 7
+    v16 : ngcc removed, so the barcode library and flex-layout must already be gone
+  section Phase 3, 16 to 22
+    v17 : control flow, deferrable views and the application builder
+    v22 : OnPush default, Eager added to every existing component : ComponentFactoryResolver and HammerJS removed
+```
 
 ### "Get current, then get modern"
 
@@ -234,6 +272,22 @@ Until v22, a component with no `changeDetection` setting was checked on every ch
 That would break old code silently, so the v22 `ng update` **adds `changeDetection: ChangeDetectionStrategy.Eager`** to every existing component that didn't set a strategy. `Eager` is simply the new name for the old check-always behaviour. Your app behaves exactly as before.
 
 Then you pay the "Eager debt" down, one component at a time: move its state into signals (or make sure it uses `async`, immutable inputs and `markForCheck`), delete the `Eager` line, and test. [Chapter 11](#ng-change-detection) shows the mechanics.
+
+Each of the portal's components goes through the same states, while anything written new on v22 starts at OnPush:
+
+```mermaid
+stateDiagram-v2
+  state "Check always, the old default" as Old
+  state "Eager, written in by ng update" as Eager
+  state "OnPush, the v22 default" as OnPush
+  state "Zoneless ready" as Ready
+  [*] --> Old: built before v22 with no strategy
+  Old --> Eager: the v22 ng update adds the Eager line
+  Eager --> OnPush: burn-down PR moves state to signals and deletes Eager
+  [*] --> OnPush: new component written on v22
+  OnPush --> Ready: the zoneless checklist passes for its area
+  Ready --> [*]
+```
 
 > **Watch out!** `ng update` migrates **your** source code. It does not migrate compiled third-party library code. A library component that quietly relied on the old default can stop updating after v22. That's the CarouselKit story from Chapter 11, and it's why each library gets its own line in the assessment.
 
@@ -367,6 +421,20 @@ No. At v17, control flow was still in developer preview, and the `*ngIf` family 
 > **Legacy vs modern:** React teams lean on codemods; Vue 2 to 3 offered a compatibility build. Angular's edge is that the **framework team ships the codemods with every major** and runs them through `ng update`. AngularJS to Angular is the cautionary tale: a different framework with no automatic path.
 
 **How to choose:** if it's Angular 2 or later and basically healthy, **climb it in place**. If it also has to merge into another app, or new features can't wait, **add a strangler** and build new things in the new app. Reserve a **big-bang rewrite** for small apps on dead frameworks, and even then, ship it route by route.
+
+The same advice as a decision. NorthStar's portal takes the climb-plus-strangler path:
+
+```mermaid
+flowchart TB
+  q1{"Angular 2 or later?"}
+  q1 -->|"no, AngularJS"| a1["ng update cannot help<br/>ngUpgrade hybrid, or a rewrite<br/>behind a strangler, route by route"]
+  q1 -->|"yes"| q2{"Basically healthy?"}
+  q2 -->|"no, too tangled to climb"| s1["Strangler fig<br/>the new app takes routes over"]
+  q2 -->|"yes"| c1["Climb it in place<br/>one major at a time"]
+  c1 --> q3{"Must it merge into another app,<br/>or can new features not wait?"}
+  q3 -->|"yes"| s2["Add a strangler<br/>new features go in the new app"]
+  q3 -->|"no"| d1["Climbing is enough"]
+```
 
 ## The production code
 
@@ -821,6 +889,31 @@ export class LegacyHandoff {
 
 At the edge, Azure Front Door sends `/warehouse-legacy/*` to the portal's own origin (built with `ng build --base-href /warehouse-legacy/`) and everything else to Admin. One host name means the BFF session cookie from [Chapter 9](#ng-http) serves both apps (the portal's only auth change in the whole climb), so nobody logs in twice. Links inside the portal to features that now live in Admin are plain `href`s, so they're full page loads too.
 
+Here's one request for pick lists, with the flag on and with it off:
+
+```mermaid
+sequenceDiagram
+  participant G as Gopal's browser
+  participant FD as Azure Front Door
+  participant AD as QuickCart Admin router
+  participant FF as FeatureFlags
+  participant NS as NorthStar portal
+  G->>FD: GET /warehouse/pick-lists
+  FD->>AD: not a legacy path, so Admin
+  AD->>FF: whenMigrated pick-lists, is the flag on
+  alt flag on
+    FF-->>AD: on
+    AD-->>G: the migrated pick lists, Angular 22
+  else flag off
+    FF-->>AD: off
+    AD->>AD: the route does not match, so the catch-all LegacyHandoff renders
+    AD->>G: location.replace to /warehouse-legacy/pick-lists
+    G->>FD: GET /warehouse-legacy/pick-lists
+    FD->>NS: legacy path, the portal's own origin
+    NS-->>G: the Angular 8 page, same host and same session cookie
+  end
+```
+
 ### The strangler: an Admin widget inside the old portal
 
 ```ts
@@ -874,6 +967,7 @@ QuickCart didn't need it: on v22, the portal's features moved into Admin's Nx mo
 > **Production war story:** *The thirteen-version jump.* A team set every `@angular/*` package straight to the latest major and forced the install. It compiled after two weeks of fixes, but none of the in-between migrations had run: the typed forms rename, the router changes, the builder config. Runtime bugs trickled in for months. They reset and climbed one hop a week; it finished sooner than the "shortcut". **Lesson:** the handrail only exists one step at a time.
 
 > **Production war story:** *The label printer that waited for a zone.* In the zoneless trial on staging, labels stopped printing. No errors. The print service had waited for `NgZone.onStable` so the label template was rendered before calling the printer. Without Zone.js, `onStable` never emits, so it waited forever. A Playwright test that checked "label job sent" caught it before production. The fix was `afterNextRender` in the print component. **Lesson:** grep for `NgZone` before you remove Zone.js, and test the side effects, not just the screen.
+
 ## Interview corner
 
 **Q: Why can't you jump from Angular 8 straight to 22?**

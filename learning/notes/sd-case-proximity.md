@@ -161,6 +161,18 @@ Design notes:
 
 Partition key: **hierarchical** `/regionCell` + `/geohash5`, where `regionCell` is a precision-3 geohash (about 156 km × 156 km) and `geohash5` is about 4.9 km. A nearby query for a 3 km radius touches a handful of logical partitions **within one region cell**, not the whole container.
 
+Here's what that nesting means for one query:
+
+```mermaid
+flowchart TB
+  q["Nearby query<br/>3 km around Kunal in Pune"] --> rc["Level 1: regionCell tek<br/>precision 3, about 156 km"]
+  rc --> a["Level 2: geohash5 tek92<br/>about 4.9 km"]
+  rc --> b["Level 2: a neighbouring<br/>geohash5 cell"]
+  rc -.->|"never touched"| c["Every other geohash5<br/>partition in tek"]
+  a --> d["Place documents<br/>geohash7 such as tek92es"]
+  b --> e["Place documents"]
+```
+
 ```json
 {
   "id": "pl_01JD8M2…",
@@ -230,7 +242,7 @@ The query layer merges both, the ranker orders them, and a per-cell cache in fro
 The `BETWEEN` query fails in three ways:
 
 1. **Indexes are one-dimensional.** An index on `Lat` finds the stripe of the planet between two latitudes. That stripe holds every place at that latitude, from Pune to Mexico. The database then filters longitude row by row. An index on `(Lat, Lon)` doesn't help much either: within a latitude range the longitudes aren't contiguous.
-2. **Degrees aren't distances.** One degree of latitude is about 111 km everywhere, but one degree of longitude is about 111 km × cos(latitude): roughly 105 km in Pune, 63 km in Oslo, 0 km at the poles. A square in degrees is a squashed rectangle on the ground.
+2. **Degrees aren't distances.** One degree of latitude is about 111 km everywhere, but one degree of longitude is about 111 km × cos(latitude): roughly 105 km in Pune, 56 km in Oslo, 0 km at the poles. A square in degrees is a squashed rectangle on the ground.
 3. **A box isn't a circle.** "Within 3 km" is a circle. You still have to compute the **great-circle distance** (the haversine formula, or the database's geodesic functions) and drop the corners.
 
 The fix: **divide the world into cells**, give every cell an ID that **sorts so that nearby cells have nearby IDs**, and index the cell ID. The query becomes:
@@ -308,6 +320,20 @@ The next five bits, `01101` = 13, give **`e`**. Keep going and Pune's centre com
 4. Compute the haversine distance for each candidate and drop those outside the radius.
 5. If there are too few results, drop one character (bigger cells) and repeat.
 
+The same query as a flowchart, including the widening loop:
+
+```mermaid
+flowchart TB
+  start["Location and radius"] --> prec["Pick a precision<br/>cell about the radius size"]
+  prec --> nine["The user's cell<br/>plus its 8 neighbours"]
+  nine --> fetch["Fetch places in<br/>those 9 prefixes"]
+  fetch --> dist["Haversine distance<br/>drop those outside the radius"]
+  dist --> enough{"Enough results?"}
+  enough -->|"yes"| done["Rank and return"]
+  enough -->|"no"| wider["Drop one character<br/>cells about 32 times bigger"]
+  wider --> nine
+```
+
 ```csharp
 // Geohash encode + neighbours — shape only, for teaching. Use a tested library in production.
 public static class GeoHash
@@ -383,6 +409,21 @@ A fixed geohash precision has a problem: a precision-6 cell in central Pune hold
 3. When a leaf holds more than **K** places (say 100), **split it into 4 children** (NE, NW, SE, SW) and move its places down.
 4. Repeat. Dense city centres end up deep in the tree with tiny cells; deserts stay as huge single leaves.
 
+Here's the shape that produces. Only crowded quarters keep splitting:
+
+```mermaid
+flowchart TB
+  root["Root: the whole country<br/>more than K places, so split"] --> q1["Quarter with a big city<br/>split"]
+  root --> q2["Rural quarter<br/>leaf, few places"]
+  root --> q3["Desert quarter<br/>leaf, almost empty"]
+  root --> q4["Quarter with towns<br/>leaf"]
+  q1 --> c1["City-centre quarter<br/>split again, many levels"]
+  q1 --> c2["Suburb quarter<br/>leaf"]
+  q1 --> c3["Suburb quarter<br/>leaf"]
+  q1 --> c4["Park and river quarter<br/>leaf"]
+  c1 --> d1["Tiny leaves<br/>at most K places each"]
+```
+
 **Querying it, in plain English:**
 
 1. Descend from the root to the leaf containing the user's point. That's O(depth), about 15–20 levels.
@@ -435,6 +476,31 @@ At 21,000 QPS, many queries are **almost identical**. Thousands of people around
 5. **Live sellers aren't cached this way**: they're fetched fresh from Redis GEO each time (it's already in memory and fast), then merged.
 6. **Invalidate** by cell when a place in that cell changes: the change feed handler deletes `near:*:{cell}:*` for the cell and its neighbours. Or simply let the 60-second TTL expire if a minute of staleness is acceptable.
 
+Two people in the same festival cell, one miss and one hit:
+
+```mermaid
+sequenceDiagram
+  participant A as First user in the cell
+  participant B as Second user in the cell
+  participant API as Local API
+  participant R as Redis cell cache
+  participant G as Geo query layer
+  A->>API: nearby, pop-ups, open now, 3 km
+  API->>R: get the key for cell tek92e, popup, open, 3 km
+  R-->>API: miss
+  API->>G: search from the cell centre, radius plus half the cell diagonal
+  G-->>API: top 200 candidates with coordinates
+  API->>R: store for 60 s
+  API->>API: exact distances from A, keep the top 50
+  API-->>A: results
+  B->>API: same filters, a few metres away
+  API->>R: same cell, same key
+  R-->>API: hit, 200 candidates
+  API->>API: exact distances from B, keep the top 50
+  API-->>B: results
+  Note over API: Live sellers come fresh from Redis GEO each time and are merged in
+```
+
 > **Aha!** The cache stores **candidates**, not **answers**. The expensive part (searching the index) is shared by everyone in the cell. The cheap part (exact distances and the final sort) stays personal. This "coarse shared, fine personal" split is reusable for feeds, recommendations and pricing too.
 
 Cache-stampede protection matters here: when a festival cell's entry expires, thousands of requests would recompute it at once. Use a short **lock or single-flight** per key, or refresh-ahead before the TTL ends. See [Chapter 6](#sd-caching).
@@ -464,6 +530,20 @@ Live sellers flip every assumption about static places:
 3. `GEOADD live:geo:{regionCell} lon lat sessionId` and `ZADD live:seen:{regionCell} now sessionId`.
 4. If the seller crossed into a new region cell, remove them from the old one.
 5. A sweeper every 30 seconds removes members whose last-seen time is older than 2 minutes: `ZRANGEBYSCORE live:seen:{cell} -inf (now-120)`, then `ZREM` and `ZREM` from the GEO set. Sorted-set members have no individual TTL, which is why we keep the side set.
+
+A live seller's pin, from start to finish:
+
+```mermaid
+stateDiagram-v2
+  state "Pin on the map" as Live
+  state "Pin gone" as Gone
+  [*] --> Live: seller starts live mode and consents
+  Live --> Live: fix accepted, snapped, GEOADD and ZADD
+  Live --> Gone: seller taps stop, DELETE removes it at once
+  Live --> Gone: sweeper sees no update for 2 minutes
+  Gone --> [*]
+  note right of Live: phone sends after 15 s and 50 m moved, or every 60 s as a heartbeat
+```
 
 ```csharp
 // Shape only — StackExchange.Redis; check method names for your version.
@@ -670,6 +750,17 @@ For static places, the product owner agreed to up to **60 seconds** of staleness
 
 **7. "How would you support delivery zones ('we deliver within this polygon')?"**
 Points-in-polygon is a different query: "which zones contain this point?" Store zones as **polygons** (Azure SQL `geography` with `STContains`/`STIntersects`, or Cosmos DB `ST_WITHIN` with Polygon types), pre-index them by the cells they cover (an S2/H3 cover set) for a fast candidate lookup, then do the exact containment test. It's still the same idea: cells first, exact geometry second.
+
+The zone lookup as a flow:
+
+```mermaid
+flowchart LR
+  pt["Buyer's point"] --> cell["Cell ID for the point<br/>S2 or H3"]
+  cell --> idx["Zones whose cover set<br/>includes that cell"]
+  idx --> exact{"Exact test<br/>STContains or ST_WITHIN"}
+  exact -->|"inside"| yes["Zone delivers here"]
+  exact -->|"outside"| no["Drop the candidate"]
+```
 
 **8. "How would you stop someone using Local to track a specific seller?"**
 Snap individuals' positions (100 m) and round displayed distances; **rate-limit the number of distinct search origins** per user per hour (a stalker must query from many points to triangulate); give sellers one-tap stop-sharing that takes effect at once; never expose historical tracks; alert on query patterns concentrated around one seller. Privacy is a design input with requirements and tests, not a policy page.

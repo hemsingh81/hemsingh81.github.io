@@ -17,7 +17,7 @@ The first one is brilliant with words. Priya writes in about her rattling AirPur
 
 The second assistant writes a slightly plainer reply, but first it:
 1. looks up order **#A-55821** and confirms it belongs to Priya,
-2. checks the date: delivered 6 days ago, inside the 30-day window,
+2. checks the date: delivered 1 day ago, inside the 30-day window,
 3. drafts a replacement request,
 4. shows a support agent a card: **[Approve] [Change] [Reject]**,
 5. creates the request only after the click, and tells Priya the real request number.
@@ -464,6 +464,24 @@ Why you'd want that:
 
 The basic objects are always the same: an **agent** (model, instructions, tools), a **thread** (one conversation), **messages**, and a **run** (the agent processing the thread). When a run needs one of *your* function tools, it pauses with a "requires action" status. Your code executes the function and submits the output, and the run continues. That's the same "model asks, code runs" loop from Part 1, just hosted.
 
+Here's the life of one run, including the pause where your code steps in:
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued: run created on the thread
+  queued --> in_progress
+  in_progress --> requires_action: needs one of your function tools
+  requires_action --> in_progress: your code runs it and submits the output
+  requires_action --> expired: output not submitted in time
+  in_progress --> completed: reply added to the thread
+  in_progress --> failed
+  in_progress --> cancelled: you cancel the run
+  completed --> [*]
+  failed --> [*]
+  expired --> [*]
+  cancelled --> [*]
+```
+
 > **Real-world scenario:** A retail team prototypes in the Foundry portal's agent playground on Monday: model, instructions, the product-manual index as a knowledge tool, and a sandbox order-lookup function. By Wednesday, the business owner has tried it with 50 real (anonymised) tickets. Only then do they write the production code. Nobody wasted a sprint building infrastructure for an idea that might not work.
 
 > **Try this yourself:** In the Foundry portal, create an agent, attach a few AirPure FAQ files with the file search tool, and ask "Is the fan covered by warranty?" Then ask "What's the weather in Paris?" Does it stay in scope? If not, tighten the instructions and try again.
@@ -495,6 +513,21 @@ Here's a problem you'll hit fast. You build `lookup_order` for the support copil
 The **Model Context Protocol (MCP)** is an open standard that solves this. You put your tools behind one small **MCP server**, and any MCP-aware client can use them: Agent Framework, Foundry Agent Service, Copilot Studio, VS Code and GitHub Copilot.
 
 > **Aha!** MCP is like a **USB port for AI tools**. Build the "orders" device once, and plug it into every assistant.
+
+Build it once, plug it in everywhere:
+
+```mermaid
+flowchart LR
+  subgraph clients["Any MCP-aware client"]
+    af["Agent Framework"]
+    fas["Foundry Agent Service"]
+    cs["Copilot Studio"]
+    vsc["VS Code and GitHub Copilot"]
+  end
+  clients --> apim["Azure API Management<br/>auth, rate limits, monitoring"]
+  apim --> mcp["Orders MCP server<br/>lookup_order, read-only by default"]
+  mcp --> db[("Order system<br/>scoped to the caller in code")]
+```
 
 MCP rules that keep you safe:
 

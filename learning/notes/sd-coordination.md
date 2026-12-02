@@ -34,9 +34,27 @@ When there was one database there was one counter. Now there are sixteen counter
 
 **02:00.** The weekly creator payout job starts. It runs on a scheduler that has two instances for high availability. The rule for "who's the leader" is a row in a SQL table: *the instance whose heartbeat is younger than 30 seconds is the leader*. Each instance compares the heartbeat timestamp with **its own clock**.
 
-**02:00:03.** A network blip separates instance B from the database for 40 seconds. When it comes back, its clock is also 12 seconds behind instance A's (an NTP sync had failed on that VM for weeks). B reads the table, does the arithmetic with its own wrong clock, decides A's heartbeat is stale, and promotes itself. A never stopped being the leader.
+**02:00:03.** A network blip separates instance B from the database for 40 seconds. When it comes back, its clock is also 12 seconds ahead of instance A's (an NTP sync had failed on that VM for weeks). B reads the table, does the arithmetic with its own wrong clock, decides A's heartbeat is stale, and promotes itself. A never stopped being the leader.
 
 **02:00:51.** Two leaders. Both run the payout job. **3,412 creators are paid twice.** Finance spends a week asking creators to return money, and Ishaan Kapoor (CEO) spends the week apologising to the biggest ones, including Anushka's manager.
+
+How two leaders happened:
+
+```mermaid
+sequenceDiagram
+  participant A as Scheduler A, the leader
+  participant T as Heartbeat row in SQL
+  participant B as Scheduler B, clock 12 s ahead
+  A->>T: Heartbeat, stamped with A's clock
+  Note over B,T: A network blip cuts B off for 40 seconds
+  A->>T: Heartbeat
+  Note over B: Reconnects
+  B->>T: Read the leader's last heartbeat
+  T-->>B: Heartbeat time
+  B->>B: Compare with its own wrong clock, it looks stale
+  B->>T: Promote itself to leader
+  Note over A,B: A never stopped leading, so both run the payout job
+```
 
 ### Friday: the live chat that answered before the question
 
@@ -152,6 +170,19 @@ One round trip per 1,000 IDs instead of one per ID. If an instance dies, its unu
 | Client-generated idempotency keys, upload IDs | **UUIDv7** | The phone can create it offline, no coordination |
 | Public order numbers | **Random, non-sequential** code like `PS-7KQ2-M9XA` | Doesn't leak sales volume or invite enumeration |
 | Internal batch IDs in reports | **Range allocation** from an Azure SQL sequence | Simple, human-readable, gaps don't matter |
+
+The same choices as a decision tree:
+
+```mermaid
+flowchart TB
+  Q1{"Will the public see it?"}
+  Q1 -->|"yes, like an order number"| RND["Random, non-sequential code<br/>and check permissions anyway"]
+  Q1 -->|"no"| Q2{"Created offline or by the client?"}
+  Q2 -->|"yes"| U7["UUIDv7 or ULID"]
+  Q2 -->|"no"| Q3{"A busy table that must stay compact?"}
+  Q3 -->|"yes"| SF["Snowflake-style 64-bit ID"]
+  Q3 -->|"no, simple internal batches"| RA["Range allocation<br/>from an Azure SQL sequence"]
+```
 
 > **Watch out!** Sequential public IDs leak information. In World War II, the Allies estimated German tank production from serial numbers on captured tanks ("the German tank problem"). If your order numbers go 100,412 then 100,980 an hour later, a competitor can work out your Drop sales. And `/orders/100413` is an open invitation to enumerate. You still need authorisation checks, but don't hand out the map.
 
@@ -293,6 +324,18 @@ Raft (Ongaro and Ousterhout, 2014) was designed to be easy to understand, and it
 4. A candidate with votes from a **majority** becomes leader and immediately sends heartbeats so nobody else starts an election.
 5. The randomised timers make it unlikely that two candidates start at once; if they split the vote, both time out and try again with a new term.
 
+The three roles, and what moves a node between them:
+
+```mermaid
+stateDiagram-v2
+  [*] --> Follower
+  Follower --> Candidate: election timeout fires with no heartbeat
+  Candidate --> Candidate: split vote, try again with a new term
+  Candidate --> Leader: votes from a majority
+  Candidate --> Follower: hears from a leader of the current term
+  Leader --> Follower: sees a higher term
+```
+
 ```mermaid
 sequenceDiagram
     participant N1 as Node 1
@@ -398,6 +441,24 @@ Leslie Lamport's 1978 paper *Time, Clocks, and the Ordering of Events in a Distr
 - Server B receives the question from A: B = max(0, 1) + 1 = 2.
 - The moderator, connected to B, answers: B goes to 3. The answer is stamped 3.
 
+The same example as a sequence:
+
+```mermaid
+sequenceDiagram
+  participant V as Viewer
+  participant A as Server A
+  participant B as Server B
+  participant C as Server C
+  participant M as Moderator
+  V->>A: Is the jacket waterproof?
+  A->>A: Counter 0 to 1, the question is stamped 1
+  A->>B: Forward the question with timestamp 1
+  B->>B: max of 0 and 1, plus 1, counter is now 2
+  M->>B: Yes, fully waterproof!
+  B->>B: Counter 2 to 3, the answer is stamped 3
+  Note over C: An unrelated hello also gets 1
+```
+
 The question (1) is now guaranteed to sort before the answer (3). **If event X could have caused event Y, X's Lamport timestamp is smaller.** Break ties with the server ID, and every event has a single total order consistent with cause and effect.
 
 The limitation: the reverse isn't true. C's "hello" (1) and B's answer (3) are unrelated, but the numbers make it look as if "hello" came first. **Lamport timestamps can't tell you that two events were concurrent.**
@@ -418,6 +479,17 @@ Vector clocks can.
 - Moderator on A edits: A's vector becomes `[A:3, B:1]`.
 - Moderator on B edits, not having seen A's edit: `[A:2, B:2]`.
 - Compare `[3,1]` and `[2,2]`: 3 > 2 but 1 < 2. Neither dominates, so the edits are **concurrent**. Surface both to a human, or merge them, instead of silently keeping whichever had the later wall-clock time.
+
+The two edits as a picture:
+
+```mermaid
+flowchart TB
+  S["Pinned Drop rules message<br/>A=2, B=1"] --> EA["Moderator on server A edits<br/>A=3, B=1"]
+  S --> EB["Moderator on server B edits<br/>A=2, B=2"]
+  EA --> CMP{"Does either vector dominate?<br/>3 beats 2, but 1 loses to 2"}
+  EB --> CMP
+  CMP -->|"neither"| CON["Concurrent edits<br/>merge them or show both to a human"]
+```
 
 The cost: one counter per participant. Fine for a handful of replicas (Amazon's Dynamo paper used vector clocks for exactly this), too big for millions of phones.
 
@@ -591,6 +663,24 @@ public sealed class SnowflakeIdGenerator
 }
 ```
 
+The decisions inside `NextId`, as a flowchart:
+
+```mermaid
+flowchart TB
+  N["Read now, in ms since the epoch"] --> B{"Earlier than the last ms used?"}
+  B -->|"by more than 5 ms"| ERR["Refuse to issue IDs<br/>and raise an alarm"]
+  B -->|"by 5 ms or less"| WAIT["Wait for the clock to catch up"]
+  B -->|"no"| SAME{"Same ms as the last ID?"}
+  WAIT --> SAME
+  SAME -->|"yes"| SEQ["Sequence plus 1"]
+  SEQ --> OVF{"Past 4,095?"}
+  OVF -->|"yes"| NEXT["Wait for the next ms<br/>sequence back to 0"]
+  OVF -->|"no"| GLUE["Glue together<br/>timestamp, worker ID, sequence"]
+  SAME -->|"no, a new ms"| RESET["Sequence back to 0"]
+  RESET --> GLUE
+  NEXT --> GLUE
+```
+
 **Getting a worker ID in an autoscaled fleet.** Create 1,024 tiny blobs (`worker-slots/0000` … `worker-slots/1023`). At startup, try to acquire a lease on a random slot, keep trying until one succeeds, and renew it while the process lives. If renewal ever fails, **stop issuing IDs immediately** before the lease can expire, then reacquire. Same pattern as the leader election below.
 
 ### Leader election with a Blob lease, plus an epoch for fencing
@@ -602,6 +692,19 @@ Blob leases are a simple, strongly consistent referee you already have. A lease 
 2. If you get it, increment the job's **epoch** in Azure SQL. That's your fencing token.
 3. Renew every 10 seconds. If a renewal fails, or 20 seconds pass without a successful one (measured with the **monotonic** clock), **stop working immediately**.
 4. Stamp every write with the epoch. The ledger rejects writes with an older epoch.
+
+The elector's states:
+
+```mermaid
+stateDiagram-v2
+  [*] --> Candidate
+  Candidate --> Candidate: someone else holds the lease, wait 10 s and retry
+  Candidate --> Leader: acquire the 30-second lease, then increment the epoch
+  Leader --> Leader: renew every 10 s
+  Leader --> SteppingDown: no successful renewal for 20 s
+  Leader --> SteppingDown: the work finishes or the host stops
+  SteppingDown --> Candidate: stop working and release the lease
+```
 
 ```csharp
 using Azure.Storage.Blobs;

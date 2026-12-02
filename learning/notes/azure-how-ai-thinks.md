@@ -34,6 +34,18 @@ You know the autocomplete on your phone keyboard? You type "See you" and it sugg
 
 So when you ask "Summarise this ticket", the model doesn't produce the summary in one go. It writes **one token, then the next, then the next**, each time re-reading everything so far. That's why answers stream in word by word, and why long answers take longer.
 
+Here's that loop as a picture. Every answer you'll ever get comes out of it, one token per lap:
+
+```mermaid
+flowchart LR
+  txt["All the text so far<br/>prompt plus the answer so far"] --> pred["Predict the next token"]
+  pred --> add["Add it to the text"]
+  add --> done{"Finished?"}
+  done -->|"no, go again"| txt
+  done -->|"answer complete"| ok["finish_reason: stop"]
+  done -->|"hit the max output tokens"| cut["finish_reason: length<br/>cut off, a failure"]
+```
+
 ### Three stages of growing up
 
 Modern chat models are made in roughly three stages. You don't need the maths, but the stages explain the behaviour:
@@ -128,6 +140,20 @@ Three things beginners get wrong:
 1. **"The model remembers our last conversation."** It doesn't. Each API call starts with a clean desk. If it seems to remember, your *application* is re-sending the previous messages each time. Memory is your job, not the model's.
 2. **"Bigger context means I can paste everything."** You can, but you pay for every token, every call, and answers get slower. Worse, models can miss details buried in the middle of a huge context. Retrieving the *five right paragraphs* (Chapter 3) usually beats pasting the whole 400-page manual.
 3. **"The answer will fit."** The answer shares the desk. You also set a **maximum output tokens** limit. If the answer hits that limit, it is cut off mid-sentence, or mid-JSON. Treat a cut-off answer as a **failure** (`OUTPUT_TRUNCATED`), never as a partial success.
+
+Here's what a chat's "memory" really is, across two turns: your app re-sending the history on every call.
+
+```mermaid
+sequenceDiagram
+  participant App as Your app
+  participant M as Model
+  App->>M: system rules + user turn 1
+  M-->>App: answer 1
+  Note over App: saves turn 1 and answer 1
+  App->>M: system rules + turn 1 + answer 1 + user turn 2
+  M-->>App: answer 2
+  Note over M: every call starts on a clean desk
+```
 
 > **Watch out!** Every Azure OpenAI response has a `finish_reason`. If it says `length`, the answer was truncated. If it says `content_filter`, Azure's content filter stepped in. **Check it on every call.** Code that ignores `finish_reason` will one day save half a JSON object to your database.
 
@@ -264,6 +290,20 @@ For AirPure, each field in the form comes back as a small object. This little ob
 | `remark` | Why it abstained, or a note | Helps the human reviewer |
 
 > **Aha!** **Three states, not two.** If Priya had written "order A-55821, sorry I mean A-55812", the right answer is `ABSTAINED` with the remark "two order numbers". A reviewer ignores a `null`, but looks carefully at an `ABSTAINED`. That one design choice saves people from shipping the wrong replacement.
+
+The same three states as a decision, with the check your code runs afterwards:
+
+```mermaid
+flowchart TB
+  q1{"Does the ticket mention<br/>the field at all?"}
+  q1 -->|"no"| nul["Whole field is null"]
+  q1 -->|"yes"| q2{"Clear and consistent?"}
+  q2 -->|"no"| abst["ABSTAINED<br/>remark says why"]
+  q2 -->|"yes"| fnd["FOUND<br/>quote and value"]
+  fnd --> chk{"Your code: is the quote<br/>in the ticket word for word?"}
+  chk -->|"yes"| show["Value shown to the reviewer"]
+  chk -->|"no"| drop["Value thrown away"]
+```
 
 Use **dropdowns (enums)** wherever you can. "Issue type" as free text gives you "broken", "defective", "faulty unit" and "not working". As an enum (`Damaged / defective`, `Late delivery`, `Wrong item`, `Billing`, `Other`), the model **must** pick one, and your reporting stays clean.
 

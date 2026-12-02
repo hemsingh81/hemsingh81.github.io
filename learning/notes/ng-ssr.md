@@ -47,6 +47,21 @@ You borrow a phone like Asha's, Chetan's reference shopper on a budget Android p
 
 Then the page **moves**. The photo had no reserved space, so it pushes the price and the buttons down 380 pixels as it appears. A cookie banner slides in at the top and pushes everything down again. The reviews widget loads and pushes things a third time. **CLS** (Cumulative Layout Shift, which scores how much the page jumps around) is **0.27**. "Good" is 0.1 or less. In a support ticket, Asha says she tapped **Add to wishlist** three times by accident, because **Add to cart** kept moving out from under her thumb.
 
+Here's that visit from Asha's side of the screen:
+
+```mermaid
+journey
+  title Asha opens a product page, before the fix
+  section Loading
+    Taps a product link: 3: Asha
+    Watches a spinner while the JavaScript boots: 1: Asha
+    Sees the photo at last, 5.8 seconds in: 2: Asha
+  section Shopping
+    Price and buttons drop 380 pixels: 1: Asha
+    Cookie banner pushes everything down again: 1: Asha
+    Taps Add to wishlist instead of Add to cart: 1: Asha
+```
+
 **Tuesday 16:00.** Yash Saxena runs `ng add @angular/ssr` on a branch. Product titles appear in the HTML at last. Then:
 - **The server crashes:** `ReferenceError: localStorage is not defined`. The "recently viewed" service reads `localStorage` in its constructor, and Node has no `localStorage`.
 - **After he fixes that, the browser console fills with NG0500 errors** (hydration mismatches) on product pages.
@@ -287,6 +302,25 @@ There's a dangerous moment on any SSR page: the HTML is visible, but the JavaScr
 
 Event replay is automatic with incremental hydration. In older versions you turned it on with `withEventReplay()`.
 
+Here are both cases, an early tap on the buy box and a tap inside a dehydrated block:
+
+```mermaid
+sequenceDiagram
+  participant A as Asha
+  participant H as Server HTML
+  participant R as Event replay script
+  participant NG as Angular
+  A->>H: taps Add to cart before the JavaScript is ready
+  H->>R: the inline script records the click
+  NG->>NG: main JS arrives and hydrates the buy box
+  R->>NG: replay the recorded click
+  NG-->>A: item added, one tap was enough
+  A->>H: taps a review filter in the dehydrated reviews block
+  H->>R: recorded, and the hydrate on interaction trigger fires
+  NG->>NG: download the reviews chunk and hydrate the block
+  R->>NG: replay the tap against the live component
+```
+
 > **Watch out!** Event replay makes taps *work*, but it doesn't make them *fast*. If a tap triggers a download plus hydration, that interaction's INP includes all of it. Keep the buy box (gallery, price, Add to cart) in the main, eagerly hydrated part of the page. Defer only what can afford a small delay.
 
 ### The HTTP transfer cache: don't fetch twice
@@ -450,6 +484,20 @@ PageSpeed Insights shows both: CrUX field data at the top, and a Lighthouse lab 
 
 The **`web-vitals`** library from the Chrome team is the standard way to collect field data yourself. It provides `onLCP`, `onINP`, `onCLS`, `onFCP` and `onTTFB`. Each reports a metric with a `value`, a `rating` (`good`, `needs-improvement` or `poor`) and an `id`. Its attribution build adds diagnostics, such as which element was the LCP and which interaction was slowest. QuickCart sends these to its own endpoint, which forwards them to Application Insights ([Chapter 16](#ng-azure-deploy), [Services: observability](#services-observability)).
 
+Here's where each kind of data comes from and what it's for:
+
+```mermaid
+flowchart LR
+  subgraph FIELD["Field data: real visits"]
+    wv["web-vitals in the browser<br/>LCP, INP, CLS, FCP, TTFB"] -->|"sendBeacon when the page is hidden"| ep["QuickCart RUM endpoint"]
+    ep --> ai["Application Insights"]
+    ai --> dash["p75 by route and device<br/>alerts at the good thresholds"]
+  end
+  subgraph LAB["Lab data: one synthetic load"]
+    lh["Lighthouse in CI"] --> gate["Regression guard<br/>on pull requests"]
+  end
+```
+
 > **Try this yourself:** Run Lighthouse on your product page on your laptop, then look up the same URL in PageSpeed Insights. If the lab score is green and the field data is red, your users have slower phones and networks than you do. Believe the field data.
 
 ### Asha's before and after
@@ -485,6 +533,18 @@ Six weeks later, Asha's phone shows a different store. The numbers are illustrat
 | **Non-destructive** (v16+) | Reuse the server DOM and attach listeners | The whole page hydrates at once |
 | **Incremental** (default in v22) | Hydrate `@defer` blocks on triggers; replay events | Interactions inside dehydrated blocks pay the hydration cost |
 | `ngSkipHydration` | Destructive for one subtree | All the old downsides, for that part of the page |
+
+The same history as a timeline, with the SSR packaging changes alongside:
+
+```mermaid
+timeline
+  title Angular SSR and hydration over the years
+  Before v16 : Angular Universal with a separate server module : destructive hydration re-renders the page
+  v16 : non-destructive hydration reuses the server DOM
+  v17 : SSR moves into the Angular SSR package
+  About v19 : server routes with render modes : incremental hydration as an opt-in
+  v22 : incremental hydration and event replay on by default
+```
 
 > **Legacy vs modern:** Angular Universal used the `@nguniversal/express-engine` package and a separate server module. Since v17, SSR lives in `@angular/ssr`, and since v19 or so, server routes with render modes replaced most hand-written Express logic. If you find `@nguniversal` in a project, plan the migration ([Chapter 17](#ng-migration)).
 
@@ -1226,6 +1286,24 @@ export class WebVitalsReporter {
 > **Production war story: the CDN that ate the comments.** This is a well-known public pattern. A team turns on their CDN's "auto-minify HTML" feature to save a few kilobytes. Overnight, hydration fails on every page, with errors that don't reproduce locally. The minifier stripped HTML comments, and Angular uses comment nodes as markers for views and containers in server-rendered HTML. The Angular hydration guide warns about exactly this. QuickCart's guardrail came from reading that page: anything that rewrites HTML between `server.ts` and the browser must leave comments alone.
 
 > **Production war story: "Hi Manoj" for everyone.** In the second week of the SSR rollout, the header's mini-cart was briefly server-rendered on product pages, using the shopper's session cookie. Front Door cached product pages for 60 seconds. For about four minutes, Harish and a few hundred other shoppers saw "Hi Manoj · 3 items" in the header of a cached headphones page. No order data leaked, because the cart API itself checked the session, but Pallavi Shah and the security team still wrote a full incident report. The fix had three parts: the mini-cart moved into a plain `@defer (on immediate)` island (only a placeholder on the server); the server stopped forwarding cookies on cacheable routes; and a test now fails if any `RenderMode.Server` page's HTML contains text that varies by user.
+
+Here's how one cookie became everyone's header:
+
+```mermaid
+sequenceDiagram
+  participant M as Manoj
+  participant FD as Azure Front Door
+  participant N as SSR server
+  participant H as Harish
+  M->>FD: GET the headphones page with his session cookie
+  FD->>N: cache miss, cookie forwarded
+  N-->>FD: HTML with Hi Manoj and 3 items in the header
+  FD->>FD: cache it for 60 seconds
+  FD-->>M: his own page
+  H->>FD: GET the same headphones page
+  FD-->>H: cached HTML that greets him as Manoj
+  Note over FD,H: repeated for about four minutes, for a few hundred shoppers
+```
 
 > **Production war story: green in the lab, red in the field.** Before the launch, a Lighthouse run on a developer laptop scored 98, and the team celebrated. Two weeks later, CrUX still showed LCP p75 at 3.9 seconds on mobile. The real-user data, with attribution, found the cause in a day: an A/B test had swapped the product hero for a carousel, and the carousel's first image was **lazy-loaded**, so the browser didn't even request the LCP image until layout finished. Lazy-loading the LCP image is one of the most common LCP mistakes on the web. `NgOptimizedImage` warns about it in development, but the experiment used a plain `<img>`. QuickCart now gives every experiment the same image rules, and the RUM dashboard compares LCP per variant.
 

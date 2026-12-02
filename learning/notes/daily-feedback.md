@@ -70,6 +70,23 @@ It's natural to feel defensive. Use this four-step response:
 
 Even if you disagree, take a day before responding. Look for the part that's true.
 
+The four steps as a flow, including the pause when you don't agree yet:
+
+```mermaid
+flowchart TB
+  fb["Feedback arrives<br/>and you feel defensive"]
+  listen["1 · Listen fully<br/>no interrupting"]
+  thank["2 · Thank them"]
+  clar["3 · Clarify<br/>ask for an example"]
+  q{"Do you agree?"}
+  wait["Take a day before responding<br/>look for the part that is true"]
+  act(["4 · Reflect and act<br/>name what you will try next"])
+  fb --> listen --> thank --> clar --> q
+  q -->|"yes"| act
+  q -->|"not yet"| wait
+  wait --> act
+```
+
 **Example:**
 > Manager: "Your updates to the client are very detailed, but they sometimes miss the main point."
 > You: "Thank you, that's helpful. Could you point me to one recent example? … I see it. I'll start each update with the main point and a one-line summary."

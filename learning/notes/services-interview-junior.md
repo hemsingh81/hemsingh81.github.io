@@ -176,6 +176,19 @@ app.MapGet("/restaurants/{id}/menu", async (string id, HybridCache cache, Catalo
         cancellationToken: ct));
 ```
 
+The read path and the write path, side by side:
+
+```mermaid
+flowchart LR
+  req["GET menu"] --> look{"In the cache?"}
+  look -->|"hit"| ret["Return the cached menu"]
+  look -->|"miss"| db["Read the Catalog database"]
+  db --> store["Store in cache<br/>with a 5-minute TTL"]
+  store --> ret
+  upd["Restaurant edits its menu"] --> write["Write to the database"]
+  write --> del["Delete the cached entry<br/>next read is a miss"]
+```
+
 | What goes wrong | What it looks like | Fix |
 |---|---|---|
 | **Stale data** | Old price shown after an update | Delete on write + TTL as a safety net |
@@ -387,6 +400,23 @@ app.MapPost("/orders", async (
 });
 ```
 
+Here's what the key buys you when a response gets lost:
+
+```mermaid
+sequenceDiagram
+  participant App as Mobile app
+  participant Ord as Ordering
+  participant DB as Orders database
+  App->>Ord: POST /orders with Idempotency-Key K1
+  Ord->>DB: Save the order, unique on customer and key
+  DB-->>Ord: Saved as ORD-7781
+  Ord--xApp: Response lost, the app times out
+  App->>Ord: Retry POST /orders with the same key K1
+  Ord->>DB: Already placed for this customer and key?
+  DB-->>Ord: Yes, ORD-7781
+  Ord-->>App: The original result, no second order
+```
+
 **Follow-up:** *"Is `PUT /orders/{id}/tip` with body `{ "amount": 5 }` idempotent? What about `POST /orders/{id}/tip/increment`?"*
 
 The PUT sets the tip to 5 however many times you send it, so it's idempotent. The increment adds each time, so it isn't: three retries give the rider a 15 tip. Design APIs around **setting state** where you can.
@@ -495,6 +525,23 @@ catch (InvalidPhoneNumberException ex)
 2. **Triage** with a runbook: read the reason, the payload and the trace ID.
 3. **Fix** the cause (code bug, bad data, missing configuration).
 4. **Replay** with a tool that resubmits to the main queue, or **discard** deliberately, with a record of why.
+
+The life of one Service Bus message, including both ways into the DLQ and both ways out:
+
+```mermaid
+stateDiagram-v2
+  state "Being processed" as Processing
+  [*] --> Active: message sent
+  Active --> Processing: consumer receives it
+  Processing --> Completed: processed successfully
+  Processing --> Active: abandoned or failed, delivery count goes up
+  Processing --> DeadLettered: poison, dead-lettered with a reason
+  Active --> DeadLettered: MaxDeliveryCount exceeded, or TTL expired
+  DeadLettered --> Active: cause fixed, message replayed
+  DeadLettered --> Discarded: discarded on purpose, reason recorded
+  Completed --> [*]
+  Discarded --> [*]
+```
 
 **Follow-up:** *"The DLQ has 40,000 messages after a bad deploy. Do you replay them all?"*
 
@@ -795,6 +842,25 @@ Use always-ready instances on Flex Consumption or pre-warmed instances on Premiu
 | **Isolation strength** | Strong | Good, but the kernel is shared |
 | **Azure options** | Virtual Machines, VM Scale Sets | Container Apps, AKS, App Service for containers, Container Instances |
 
+The picture interviewers expect you to draw. Each VM carries its own OS; containers share one kernel:
+
+```mermaid
+flowchart TB
+  subgraph vmside["Two virtual machines"]
+    va["Ordering app"] --- vo1["Guest OS"]
+    vb["Catalog app"] --- vo2["Guest OS"]
+    vo1 --- hv["Hypervisor"]
+    vo2 --- hv
+  end
+  subgraph ctside["Two containers"]
+    ca["Ordering container<br/>app and dependencies"] --- rt["Container runtime"]
+    cb["Catalog container<br/>app and dependencies"] --- rt
+    rt --- k["Shared host OS kernel"]
+  end
+  hv --- hw1["Host hardware"]
+  k --- hw2["Host hardware"]
+```
+
 A multi-stage Dockerfile for SwiftBite's Ordering service:
 
 ```dockerfile
@@ -853,6 +919,26 @@ az webapp deployment slot swap \
   --name app-partner-portal \
   --slot staging \
   --target-slot production
+```
+
+Here's the order of events in a swap, and the swap back:
+
+```mermaid
+sequenceDiagram
+  participant Pipe as Pipeline
+  participant New as New version, staging slot
+  participant Old as Old version, production slot
+  participant Users as Customers
+  Pipe->>New: Deploy and smoke test on the staging hostname
+  Pipe->>New: Start the swap, apply production's settings
+  New->>New: Restart and warm up, Health check path passes
+  Note over New,Old: Only now does routing switch
+  Users->>New: Production traffic, no cold start
+  Note over Old: Old version waits, warm, in the staging slot
+  opt Errors spike five minutes later
+    Pipe->>Old: Swap back
+    Users->>Old: Production traffic again within seconds
+  end
 ```
 
 **Follow-up:** *"The swap went fine, but five minutes later errors spike. How do you roll back?"*

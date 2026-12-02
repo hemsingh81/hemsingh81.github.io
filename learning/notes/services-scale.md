@@ -110,6 +110,20 @@ But here's what the napkin also shows: **each in-flight checkout holds a databas
 
 > **Aha!** When latency goes up, W goes up, so L goes up, so more connections are held, so latency goes up more. That's the death spiral SwiftBite hit at 20:45. Little's Law explains why "the system was fine, then suddenly it wasn't".
 
+Here's the spiral as a loop. Every arrow makes the next box worse:
+
+```mermaid
+flowchart TB
+  arr["Innings break<br/>900 checkouts a second"] --> inflight["More checkouts in flight<br/>L = λ × W"]
+  inflight --> scale["Ordering scales out<br/>6 to 40 replicas"]
+  scale --> conns["Up to 4,000 database connections<br/>40 replicas × pool of 100"]
+  conns --> dbq["Requests queue inside the database"]
+  dbq --> slow["Checkout latency W rises<br/>400 ms to 9 seconds"]
+  slow -->|"W up, so L up"| inflight
+  slow -->|"app times out at 10 seconds"| retry["Retries arrive as new checkouts"]
+  retry -->|"λ up, so L up"| inflight
+```
+
 ### Scale up vs scale out, and why stateless matters
 
 | | Scale up (vertical) | Scale out (horizontal) |
@@ -233,6 +247,24 @@ Two acronyms first:
 | **Active-passive (hot)** | Full copy in region B, ready, but not taking traffic | Minutes | Seconds | High | Medium-high |
 | **Active-active** | Both regions serve real traffic all the time | Near zero for stateless paths | Depends on data design | Highest | Highest |
 
+The same five patterns on two axes. The placements are judgement calls read from the table, not measurements:
+
+```mermaid
+quadrantChart
+  title Multi-region patterns, cost vs recovery speed
+  x-axis Low cost --> High cost
+  y-axis Slow recovery --> Fast recovery
+  quadrant-1 Fast but expensive
+  quadrant-2 Fast and cheap
+  quadrant-3 Cheap but slow
+  quadrant-4 Slow and expensive
+  Backup and restore: [0.1, 0.1]
+  Pilot light: [0.3, 0.35]
+  Warm standby: [0.5, 0.6]
+  Active-passive: [0.75, 0.75]
+  Active-active: [0.92, 0.92]
+```
+
 > **Watch out!** Active-active for stateless services is easy. Active-active for **writes** is hard: two regions can change the same data at the same time. Decide per data type, not per system.
 
 ### SLIs, SLOs, SLAs and error budgets
@@ -249,7 +281,7 @@ Your SLO should be **stricter** than any SLA you sign, so you notice trouble bef
 
 #### The maths of nines
 
-| Availability | Downtime per year | Downtime per 30-day month |
+| Availability | Downtime per year | Downtime per average month |
 |---|---|---|
 | 99% | 3.65 days | 7.3 hours |
 | 99.9% | 8.76 hours | 43.8 minutes |
@@ -272,6 +304,23 @@ Parallel paths work the other way. If two independent regions can each serve che
 > A(parallel) = 1 − (1 − A_regionA) × (1 − A_regionB)
 
 With two regions at an illustrative 99.75% each: 1 − 0.0025 × 0.0025 ≈ 99.9994%. In reality failover isn't instant and failures aren't fully independent, so you get less than that. But the direction is right: **redundancy multiplies the nines; dependencies divide them.**
+
+Here are both calculations side by side, with the same illustrative numbers:
+
+```mermaid
+flowchart LR
+  subgraph series["In series: every link must work"]
+    s1["Dependency 1<br/>99.9%"] --> s2["Dependency 2<br/>99.9%"]
+    s2 --> s3["Dependency 3<br/>99.95%"]
+  end
+  s3 --> sres["Whole chain<br/>about 99.75%"]
+  subgraph parallel["In parallel: either region will do"]
+    ra["Region A<br/>99.75%"]
+    rb["Region B<br/>99.75%"]
+  end
+  ra --> pres["Both down at once is rare<br/>about 99.9994% on paper"]
+  rb --> pres
+```
 
 > **Aha!** This is why Chapter 6 moved Notifications **off** the checkout path. Every synchronous dependency you remove from a critical flow raises its availability.
 
@@ -694,6 +743,26 @@ When load is extreme, it's better to offer a **simpler** SwiftBite than **no** S
 | **3: Queue** | Ordering near database limits | Orders accepted into the queue with a longer ETA message: "Busy night! Your order is confirmed; we'll assign a rider shortly" | Slower, but orders are safe |
 | **4: Protect** | Still overloaded | Pause new sign-ups and non-urgent features; partner report exports disabled | New users wait |
 
+The ladder as states. Each step down is a flag flip, and so is each step back up:
+
+```mermaid
+stateDiagram-v2
+  state "Level 0 Normal" as Normal
+  state "Level 1 Lighten" as Lighten
+  state "Level 2 Simplify" as Simplify
+  state "Level 3 Queue" as Queue
+  state "Level 4 Protect" as Protect
+  [*] --> Normal
+  Normal --> Lighten: checkout p95 over 1.5 s
+  Lighten --> Simplify: Catalog or Cosmos DB throttling
+  Simplify --> Queue: Ordering near database limits
+  Queue --> Protect: still overloaded
+  Protect --> Queue: load eases
+  Queue --> Simplify: load eases
+  Simplify --> Lighten: load eases
+  Lighten --> Normal: load eases
+```
+
 ```csharp
 // Recommendations: off at degradation level 1 and above (shape only)
 app.MapGet("/home/feed", async (IFeatureManager features, FeedBuilder feed, ClaimsPrincipal user) =>
@@ -775,6 +844,19 @@ Six months later, the Lakeview Lions are in the final again. This time, Marketin
 - **23:00:** autoscale shrinks everything back down. The next day's dashboard shows match night's **cost per order was lower than an ordinary Tuesday**, because the fixed costs were spread over three times as many orders.
 
 Total checkout downtime: **about 11 minutes** of degraded service, inside the RTO target, with no lost orders. Error budget used: about 30% of the month's budget. Nobody panics. The postmortem is two pages long, and most of it is "what went well".
+
+The replayed final as a timeline, from the first test to the morning dashboard:
+
+```mermaid
+timeline
+  title The cricket final, replayed
+  Two weeks before : Spike test at 20× normal peak : Partner Portal queries moved to the analytics store
+  One week before : Region failover game day in staging : Checkout success stays at 99.7%
+  Evening : KEDA cron pre-warms Ordering to 12 and Dispatch to 20 : Redis warm, Cosmos DB maximum raised
+  Innings break : 950 orders a second : 97% menu cache hit rate : Checkout stops at 28 replicas : Level 1 degradation turns on
+  Region A fails : Front Door moves traffic to B in about two minutes : SQL failover group triggered : Checkout fully back after about 11 minutes
+  Late night : Autoscale shrinks everything back : Cost per order below an ordinary Tuesday
+```
 
 ## Production war stories
 

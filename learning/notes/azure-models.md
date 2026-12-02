@@ -113,6 +113,18 @@ The Foundry portal offers **model leaderboards and side-by-side comparisons** on
 
 > **Try this yourself:** pick three models from the catalogue that pass your hard requirements. Run 20 AirPure tickets through each, three times. Does the leaderboard order match your order? (Often it doesn't.)
 
+Here's the whole method in one pass, from the showroom to the one model you deploy:
+
+```mermaid
+flowchart TB
+  cat["Foundry catalogue"] --> short["Shortlist<br/>leaderboards and model cards"]
+  short --> hard{"Step 1 · Passes every<br/>hard requirement?"}
+  hard -->|"no"| out["Out, however clever it is"]
+  hard -->|"yes"| score["Step 2 · Score on your answer key<br/>several runs per model:<br/>a strong model sets the bar,<br/>then try smaller ones"]
+  score --> soft["Step 3 · Weigh the soft factors<br/>cost, quota, ecosystem,<br/>upgrade path, team skills"]
+  soft --> pick["Pick the smallest model that meets<br/>the bar on every important field"]
+```
+
 ## Part 4: Deployment options, every way to run a model
 
 Choosing a model is half the decision. **How you deploy it** decides where data is processed, how you pay, and how much traffic you can handle. (The setup steps are in [Chapter 2](#azure-workbench).)

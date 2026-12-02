@@ -103,6 +103,16 @@ Before any negotiation, know: **"What will I do if we don't agree?"** For exampl
 > You: "Then here's an option. We prioritise those six, plus the eight most-used operational reports, all live by 31 March. The remaining six follow by 30 April. The board sees exactly what it needs, and we don't risk quality on all 20."
 > Client: "That works."
 
+The agreed option on a timeline. The board's need is met on time, and none of the 20 reports is dropped:
+
+```mermaid
+timeline
+  title 20 reports, split around the board meeting
+  31 March : Six executive dashboards live : Eight most-used operational reports live
+  2 April : Quarterly board meeting uses the six dashboards
+  30 April : Remaining six reports live
+```
+
 **Why it works:** you found the **interest** (the board meeting) behind the **position** (all 20 by March), and invented an option that meets it.
 
 ### Scenario 2: Persuading a senior developer to adopt a new standard

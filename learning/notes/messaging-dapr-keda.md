@@ -13,7 +13,7 @@ summary: How QuickCart stopped scaling forty consumers by spreadsheet, using Dap
 
 ### Year 4: forty consumers, three brokers, one spreadsheet
 
-By year 4, QuickCart runs **forty consumer services**. Checkout and payments live on Azure Service Bus. Inventory, clickstream and recommendations run on Kafka through Event Hubs. The NorthStar warehouses still run on RabbitMQ.
+By year 4, QuickCart runs **forty consumer services**. Checkout and payments live on Azure Service Bus. Inventory, clickstream and recommendations run on Kafka, with the move to Event Hubs scheduled for after Black Friday. The NorthStar warehouses still run on RabbitMQ.
 
 Each team wrote its consumers its own way. Three teams copied Tarun's Service Bus handler from year 2, bugs included. Two wrote their own Kafka retry loops, one of them infinite. Every service has its own logging, its own retry settings and its own idea of what a dead letter is.
 
@@ -146,6 +146,27 @@ Then comes the part everyone must understand. **Dapr decides what happens next f
 | `200 OK` with `{"status": "DROP"}` | Discards it with a warning log |
 | Any non-2xx status, or an unhandled exception | Treated as **RETRY** |
 
+Here's that conversation between the sidecar and your handler:
+
+```mermaid
+sequenceDiagram
+  participant BR as Broker
+  participant SC as daprd sidecar
+  participant APP as Your handler
+  BR->>SC: Message on topic orders
+  SC->>APP: HTTP POST with the message
+  alt SUCCESS
+    APP-->>SC: 200 OK, status SUCCESS
+    SC->>BR: Acknowledge, the message is done
+  else RETRY, any non-2xx, or an escaped exception
+    APP-->>SC: status RETRY, or a 500
+    SC->>APP: Redeliver per the resiliency policy
+  else DROP
+    APP-->>SC: 200 OK, status DROP
+    Note over SC: Discarded with a warning log
+  end
+```
+
 > **Watch out!** That last row is a trap. An unhandled `NullReferenceException` becomes a 500, which Dapr reads as RETRY, which becomes a retry loop that looks exactly like a broker problem. **Never let an exception escape a Dapr handler.** Catch everything, classify it ([Chapter 8](#messaging-failures)), and return an explicit status.
 
 > **Watch out!** Whether a `DROP` is forwarded to your dead-letter topic or simply discarded has varied across Dapr versions and components. **Test it on your version.** If you must keep a permanently failed message, either let retries exhaust into the dead-letter topic, or publish it to your own parking topic before returning `DROP`.
@@ -195,6 +216,19 @@ By default Dapr wraps your payload in a **CloudEvents** envelope, a CNCF standar
 2. **The envelope `id` is useless as an idempotency key.** It's generated fresh on every publish. Keep your **own deterministic ID inside the payload**.
 3. **Messages grow** by a few hundred bytes. Irrelevant for 10 KB orders; significant for a 200-byte clickstream event at 100,000 a second.
 4. **The trace context rides in the envelope**, which is genuinely useful.
+
+Here's Meghna's outage as one topic with two kinds of reader:
+
+```mermaid
+flowchart LR
+  pub["Notifications API<br/>publishes through Dapr"] --> env["CloudEvents envelope<br/>payload inside data"]
+  env --> topic["notifications topic"]
+  topic --> dsub["Dapr subscriber<br/>sidecar unwraps it"]
+  topic --> native["Native Kafka consumer<br/>expects the bare payload"]
+  dsub --> handled["Handled"]
+  native --> dlq["JsonException<br/>30,000 records in the DLQ"]
+  env -.->|"fresh id on every publish"| idem["Useless as an<br/>idempotency key"]
+```
 
 You can opt out per message with `rawPayload: "true"`, at the price of the tracing the envelope carried. **Decide before the first message ships**: changing the envelope on a live topic is a breaking schema change ([Chapter 10](#messaging-schemas)).
 
@@ -265,7 +299,20 @@ add ~50% headroom for bursts → maxReplicas = 60
 
 Now check the database: 60 replicas × a pool capped at **20** connections = **1,200** connections at worst. Compare that with the database's documented session limit for its tier, **before** Black Friday, not during it.
 
-The year-3 configuration had `maxReplicaCount: 1000` "just to be safe" and a default pool size of 100. That's a theoretical 100,000 connections against a database that accepts a small fraction of that.
+The whole sizing chain, from arrival rate to the number the database has to survive:
+
+```mermaid
+flowchart LR
+  rate["3,000 payment commands<br/>a second"] --> busy["600 handlers busy<br/>at 0.2 s each"]
+  busy --> reps["38 replicas<br/>at 16 handlers each"]
+  reps --> mr["maxReplicas 60<br/>with about 50% headroom"]
+  mr --> conns["1,200 connections at worst<br/>with pools capped at 20"]
+  conns --> chk{"Below the database<br/>session limit?"}
+  chk -->|"yes"| ship["Ship the setting"]
+  chk -->|"no"| fix["Lower maxReplicas<br/>or the pool size"]
+```
+
+The first pilot configuration had `maxReplicaCount: 1000` "just to be safe" and a default pool size of 100. That's a theoretical 100,000 connections against a database that accepts a small fraction of that.
 
 > **Watch out!** `maxReplicas` is not a safety net. It's a **promise to your dependencies** about the most load you'll ever send them. Derive it from Little's Law and the tightest downstream limit, not from a round number.
 
@@ -723,6 +770,24 @@ resource notificationsWorker 'Microsoft.App/containerApps@2024-03-01' = {
 
 Give the identity the **Azure Service Bus Data Sender** and **Data Receiver** roles on the namespace (or on specific entities), and the component authenticates with no secret anywhere.
 
+The pieces at a glance:
+
+```mermaid
+flowchart LR
+  subgraph ENV["Container Apps environment"]
+    api["notifications-api<br/>Container Apps, Dapr on"]
+    worker["notifications-worker<br/>Container Apps, Dapr on"]
+    comp["Dapr component pubsub<br/>declared once, scoped to both apps"]
+  end
+  mi["Managed identity<br/>Data Sender and Data Receiver roles"]
+  sb["Service Bus namespace"]
+  comp -.->|"tells each sidecar the broker"| api
+  comp -.->|"tells each sidecar the broker"| worker
+  api -->|"publish through the sidecar"| sb
+  sb -->|"delivered through the sidecar"| worker
+  mi -.->|"role assignment, no secret"| sb
+```
+
 ### 7. Dapr on AKS
 
 On AKS, install Dapr as a cluster **extension**, so Azure manages the control plane's lifecycle:
@@ -944,7 +1009,7 @@ QuickCart's sizing sheet (the spreadsheet survived, but now it holds **formulas*
 ```csharp
 builder.Services.Configure<HostOptions>(o =>
 {
-    o.ShutdownTimeout = TimeSpan.FromSeconds(60);   // set explicitly; don't rely on the default
+    o.ShutdownTimeout = TimeSpan.FromSeconds(45);   // set explicitly; must be below Dapr's 60s block-shutdown
 });
 
 public sealed class PaymentsWorker(ServiceBusProcessor processor) : BackgroundService
@@ -964,6 +1029,26 @@ public sealed class PaymentsWorker(ServiceBusProcessor processor) : BackgroundSe
 ```
 
 The timeouts must nest, from the inside out: **slowest handler < `ShutdownTimeout` < Dapr block-shutdown duration < `terminationGracePeriodSeconds`**. Get the order wrong and the outer one kills the inner one mid-message.
+
+Here's one replica being removed, in time order:
+
+```mermaid
+sequenceDiagram
+  participant KD as KEDA and the HPA
+  participant PL as Platform
+  participant APP as Worker app
+  participant SC as daprd sidecar
+  participant BR as Broker
+  KD->>PL: Scale in by one replica
+  PL->>APP: SIGTERM
+  PL->>SC: SIGTERM
+  APP->>BR: Stop receiving new messages
+  APP->>BR: Complete, commit or ack every in-flight message
+  Note over APP: All within ShutdownTimeout
+  Note over SC: Kept alive by the block-shutdown duration
+  APP-->>PL: Exit cleanly
+  Note over PL: Before terminationGracePeriodSeconds runs out
+```
 
 ### Production guardrails
 

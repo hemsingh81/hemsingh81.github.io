@@ -403,6 +403,25 @@ async function handleBuy() {
 | React 17 and earlier | Batched | **Not batched**: each setter caused its own render |
 | React 18+ with `createRoot` | Batched | Batched ("automatic batching") |
 
+Here's how the four setters in `handleBuy` turn into renders in React 18 and later:
+
+```mermaid
+sequenceDiagram
+  participant H as handleBuy
+  participant Q as React update queue
+  participant R as Render and commit
+  participant P as PayFlex
+  H->>Q: setStatus submitting
+  H->>Q: setError null
+  H->>P: await charge
+  Q->>R: One render for both updates
+  P-->>H: Result
+  H->>Q: setStatus paid or failed
+  H->>Q: setReceipt
+  Q->>R: One more render for both
+  Note over Q,R: React 17 rendered once per setter after the await
+```
+
 Two more details interviewers like:
 
 - **Lazy initialisers.** `useState(readDraft())` calls `readDraft` on *every* render and ignores the result after the first. `useState(() => readDraft())` calls it once.
@@ -559,6 +578,25 @@ export function ReportForm({ onReport }: ReportFormProps) {
 | Re-renders per keystroke | Yes | No |
 | Live validation, masking, dependent fields | Easy | Harder |
 | Best for | Small interactive inputs, search boxes, chat | Big forms, file inputs, progressive enhancement |
+
+Where the value lives on each keystroke, in the chat composer and in the report form:
+
+```mermaid
+sequenceDiagram
+  participant K as Kunal
+  participant D as DOM input
+  participant R as React state
+  alt Controlled chat composer
+    K->>D: Types a letter
+    D->>R: onChange calls setText
+    R->>D: Re-render, the value prop sets the input
+    Note over R: The counter and the Send button update live
+  else Uncontrolled report form
+    K->>D: Types, and the DOM keeps the value
+    K->>D: Submits the form
+    D->>R: The Action reads FormData once
+  end
+```
 
 A few facts worth knowing cold:
 - React's `onChange` fires on **every keystroke** (like the native `input` event), not on blur like the native `change` event.
@@ -734,6 +772,20 @@ The key goes on the `li` (the outermost element in the callback), not on `Produc
 - Lift the draft up so it survives.
 - Hide with CSS, which keeps everything mounted and its effects running (the WebSocket stays open).
 - Use `<Activity mode="hidden">` (React 19.2). It hides the UI, keeps the state, and cleans up effects while hidden, then restores them when it becomes visible again.
+
+The chat panel's life under `<Activity>`, compared with a plain conditional render:
+
+```mermaid
+stateDiagram-v2
+  state "Visible, effects running" as Visible
+  state "Hidden, state kept, effects cleaned up" as Hidden
+  state "Unmounted, draft and scroll gone" as Gone
+  [*] --> Visible: Kunal opens the chat panel
+  Visible --> Hidden: Activity mode hidden
+  Hidden --> Visible: Activity mode visible, effects set up again
+  Visible --> Gone: closed with a conditional render
+  Gone --> Visible: reopened with a fresh, empty draft
+```
 
 **What great candidates add:**
 - When ternaries nest, extract a component or switch on a status: readability is the point.
@@ -1088,6 +1140,18 @@ export function useTheme(): ThemeContextValue {
 
 **How it works.** When a component reads a context, React walks up the tree to the nearest matching provider. When that provider's `value` changes (compared with `Object.is`), React re-renders **every** component that reads it, even through parents wrapped in `memo`. If there's no provider above, the consumer gets the default value passed to `createContext`.
 
+Who re-renders when the theme changes:
+
+```mermaid
+flowchart TB
+  prov["ThemeProvider<br/>value changes by Object.is"] --> lay["memo Layout<br/>does not read the context, skipped"]
+  lay --> head["Header<br/>reads ThemeContext"]
+  lay --> card["DropCard<br/>does not read it, skipped"]
+  card --> btn["BuyButton<br/>reads ThemeContext"]
+  prov -.->|"re-rendered directly,<br/>past the memo boundary"| head
+  prov -.->|"re-rendered directly"| btn
+```
+
 **Where it went wrong at PulseStream.** In year 2 there was one giant `AppContext` holding the user, the theme, the cart and the **live viewer count**. The viewer count ticked about once a second for every live stream on the page, and every tick re-rendered all 1,400 components that read `AppContext`, even the ones that only wanted the theme. The fix in [Chapter 7](#react-context-state): split contexts by how often they change, memoise provider values, and move high-frequency data into a store with selectors.
 
 **What great candidates add:**
@@ -1341,6 +1405,20 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
 **Placement is a product decision.** One boundary at the root gives you a nicer crash page and nothing else. PulseStream wraps each independent widget (chat, video player, recommendations) so a failure in one never takes down checkout. The `key={dropId}` resets the boundary when Kunal moves to another Drop.
 
+The year 3 crash with the boundaries in place:
+
+```mermaid
+flowchart TB
+  page["DropPage"] --> b1["ErrorBoundary around LiveChat<br/>key is dropId"]
+  page --> b2["ErrorBoundary around<br/>the video player"]
+  page --> b3["ErrorBoundary around<br/>recommendations"]
+  page --> buy["Buy button and checkout<br/>keep working"]
+  b1 --> chat["LiveChat"]
+  chat --> row["ChatMessageRow<br/>throws on a null author"]
+  row -.->|"render error goes to<br/>the nearest boundary"| b1
+  b1 -.->|"renders"| fb["Fallback<br/>Chat is taking a break"]
+```
+
 **What it doesn't catch, and what to do instead:**
 
 | Error source | Caught? | What to do |
@@ -1439,6 +1517,30 @@ export function ReportCommentForm({ commentId }: { commentId: string }) {
     </form>
   );
 }
+```
+
+What happens when Kunal submits that form:
+
+```mermaid
+sequenceDiagram
+  participant K as Kunal
+  participant F as Report form
+  participant B as SubmitButton
+  participant A as Action
+  participant API as API
+  K->>F: Submits
+  F->>A: Runs in a transition
+  F-->>B: pending, button disabled
+  A->>API: reportComment
+  alt Success
+    API-->>A: OK
+    A-->>F: status sent
+    F-->>K: Thank-you message
+  else Failure
+    API-->>A: Throws
+    A-->>F: status error
+    F-->>K: Alert to try again
+  end
 ```
 
 And `use` reading a promise, which suspends until it resolves:

@@ -183,6 +183,23 @@ Set priority High, Medium or Low. Examples:
 
 **Dynamic few-shot:** when you have hundreds of labelled tickets, don't pick examples by hand. Embed them once, then for each new ticket fetch the 3 **most similar** labelled tickets (with [embeddings](#azure-embeddings) and [vector search](#azure-semantic-search)) and insert those.
 
+Here's the dynamic version, and where the examples land in the prompt:
+
+```mermaid
+flowchart LR
+  new["New ticket"] --> emb["Embed it"]
+  emb --> vs["Vector search over<br/>the labelled tickets"]
+  vs --> top["The 3 most similar<br/>labelled tickets"]
+  subgraph prm["The prompt, in this order"]
+    fixed["Fixed rules<br/>the cached prefix"]
+    ex["The 3 examples"]
+    tkt["The ticket, last"]
+  end
+  top --> ex
+  new --> tkt
+  prm --> mdl["Model"]
+```
+
 | Option | How it works | Best for | Watch out |
 |---|---|---|---|
 | **Static few-shot** | Same examples every time | Small, stable tasks | Misses rare cases |
@@ -226,6 +243,25 @@ from collections import Counter
 votes = [ask(SYSTEM, ticket, temperature=0.7) for _ in range(5)]
 answer, count = Counter(votes).most_common(1)[0]
 confidence = count / len(votes)   # 5/5 agree: confident. 3/5: send to a human
+```
+
+The same idea as a picture. The vote is counted in code, never by the model:
+
+```mermaid
+flowchart LR
+  same["Same prompt and ticket<br/>temperature 0.7"] --> r1["Run 1"]
+  same --> r2["Run 2"]
+  same --> r3["Run 3"]
+  same --> r4["Run 4"]
+  same --> r5["Run 5"]
+  r1 --> vote["Count the answers<br/>in code"]
+  r2 --> vote
+  r3 --> vote
+  r4 --> vote
+  r5 --> vote
+  vote --> agree{"How many agree?"}
+  agree -->|"5 of 5"| conf["Confident: use it"]
+  agree -->|"a split like 3 of 5"| human["Send to a human"]
 ```
 
 | Good for | Not good for |
@@ -274,6 +310,21 @@ Action: lookup_order(order_id="A-55821")
 Observation: {"delivered": "2026-03-10", "product": "AirPure 300"}
 Thought: Delivered 1 day ago, inside the 30-day window. The fault is a rattle.
 Action: draft_reply(...)
+```
+
+The same loop as a sequence. The model only asks; your code runs every tool and hands back the observation:
+
+```mermaid
+sequenceDiagram
+  participant M as Model
+  participant C as Your code
+  Note over M: Thought, I need the delivery date of A-55821
+  M->>C: Action, lookup_order A-55821
+  C-->>M: Observation, delivered 2026-03-10, AirPure 300
+  Note over M: Thought, inside the 30-day window, the fault is a rattle
+  M->>C: Action, draft_reply
+  C-->>M: Observation, the draft
+  Note over M,C: a replacement is only ever proposed, a human approves it
 ```
 
 Today you rarely write the "Thought / Action" text yourself. **Function calling** in Azure OpenAI and frameworks like **Microsoft Agent Framework** run the loop for you ([Chapter 4](#azure-agents)). Your prompt's job is to say **when** each tool should be used and **what not to do**.
@@ -367,6 +418,17 @@ Rules:
 ```
 
 Then **check in code** that every cited id was actually provided, and that `NOT_FOUND` routes to a human. Never trust citations you haven't verified.
+
+Those two checks as a flowchart:
+
+```mermaid
+flowchart LR
+  ans["Model answer"] --> nf{"Exactly NOT_FOUND?"}
+  nf -->|"yes"| human["Route to a human"]
+  nf -->|"no"| cite{"Every cited id<br/>was in the sources sent?"}
+  cite -->|"yes"| show["Show the answer<br/>with its sources"]
+  cite -->|"no"| drop["Treat as invented<br/>and drop it"]
+```
 
 ### 2.14 Output constraints and structured outputs
 
@@ -626,6 +688,19 @@ The model can't reliably tell **your instructions** from **text that looks like 
 | **6 · Human approval** | Anything with real consequences (refunds, replacements) is proposed by the model and approved by a person |
 | **7 · Output checks** | Code checks the answer: no promises, citations valid, values quoted from the input |
 
+Here's where each layer sits on the path of one ticket:
+
+```mermaid
+flowchart LR
+  untr["Untrusted text<br/>ticket, email, retrieved source"] --> cs["Azure AI Content Safety<br/>Prompt Shields · layer 4"]
+  cs --> pr["Prompt built in code<br/>layers 1 to 3"]
+  pr --> mdl["Model"]
+  mdl -.->|"tool calls"| tl["Tools scoped to this customer<br/>layer 5"]
+  tl -.->|"results"| mdl
+  mdl --> oc["Code checks the answer<br/>layer 7"]
+  oc --> ha["A person approves actions<br/>layer 6"]
+```
+
 **Never put secrets in prompts.** No API keys, connection strings, internal URLs or other customers' data. Assume anything in a prompt can be echoed back to a user someday.
 
 > **Aha!** Prompt wording is the **lock on a screen door**. It keeps honest mistakes out. The real security is the layers **around** the model: Prompt Shields before, least-privilege tools during, and code checks after. Full detail in [Chapter 6](#azure-production).
@@ -763,7 +838,7 @@ Before any prompt change merges, check:
 2. Name two reasons dynamic few-shot examples should go **after** the fixed part of the prompt.
 3. What does self-consistency give you that asking the model for its confidence doesn't?
 4. Why is "it looked better on three tickets" not evidence?
-5. Which two prompt-security layers don't depend on the model obeying instructions at all?
+5. Which prompt-security layers don't depend on the model obeying instructions at all? (Look at the layer table: there are four.)
 
 ## Sources
 

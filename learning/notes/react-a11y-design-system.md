@@ -290,6 +290,18 @@ Don't re-render the tree through React context to switch colours. Put **semantic
 | Japanese | other only | No grammatical plural at all |
 | Hindi | one, other | `one` covers **both 0 and 1** |
 
+So a plural message picks its branch in a fixed order:
+
+```mermaid
+flowchart TB
+  n["A count and the locale"] --> ex{"An exact branch<br/>such as =0 matches?"}
+  ex -->|"yes"| use1["Use the exact branch"]
+  ex -->|"no"| cat["Intl.PluralRules picks the<br/>CLDR category for the locale"]
+  cat --> has{"The message has a branch<br/>for that category?"}
+  has -->|"yes"| use2["Use it, with the count<br/>formatted in place"]
+  has -->|"no"| oth["Fall back to other"]
+```
+
 > **Try this yourself:** In a browser console, run `new Intl.PluralRules("hi").select(0)`, then `new Intl.PluralRules("en").select(0)`. Then try `new Intl.NumberFormat("hi-IN", { style: "currency", currency: "INR" }).format(12345678)` and look at the digit grouping.
 
 **The `Intl` APIs** are built into every modern browser and Node.js:
@@ -411,6 +423,24 @@ PulseStream Web chose **FormatJS**: the translation vendor works in ICU, and `cr
 ## The production code
 
 The slice of the monorepo that came out of the seven weeks: React 19.3, Next.js 16.4.x (latest patch), Tailwind CSS v4, strict TypeScript. Plain functions with typed props; no `React.FC`, which adds nothing typed props don't already give.
+
+Here's how one colour travels through `tokens.css` to the Button, and why switching themes needs no React re-render:
+
+```mermaid
+flowchart LR
+  subgraph PRIM["Primitive tokens, private"]
+    p6["pulse-600"]
+    p3["pulse-300"]
+  end
+  scheme{"color-scheme<br/>from data-theme or the OS"}
+  acc["Semantic token accent<br/>light-dark picks one"]
+  util["Tailwind theme inline block<br/>color-accent becomes bg-accent"]
+  btn["Button primary variant<br/>bg-accent and text-accent-ink"]
+  p6 -->|"light"| acc
+  p3 -->|"dark"| acc
+  scheme -.->|"chooses"| acc
+  acc --> util --> btn
+```
 
 **packages/ui/src/tokens.css**
 
@@ -769,6 +799,25 @@ export function SizePicker({ legend, soldOutLabel, sizes, value, onChange }: Siz
     </fieldset>
   );
 }
+```
+
+The hand-built combobox keeps two pieces of state, `isOpen` and `activeIndex`. Together they form this small machine, which the keyboard test further down walks through:
+
+```mermaid
+stateDiagram-v2
+  state "Open, nothing highlighted" as OpenNone
+  state "Open, option highlighted" as OpenActive
+  [*] --> Closed
+  Closed --> OpenNone: typing filters the list
+  Closed --> OpenNone: Alt and ArrowDown
+  Closed --> OpenActive: ArrowDown or ArrowUp
+  OpenNone --> OpenActive: ArrowDown or ArrowUp
+  OpenActive --> OpenActive: arrows move the highlight and wrap
+  OpenActive --> OpenNone: typing clears the highlight
+  OpenActive --> Closed: Enter commits the option
+  OpenNone --> Closed: Escape or blur
+  OpenActive --> Closed: Escape or blur
+  Closed --> Closed: Escape clears the input
 ```
 
 **packages/ui/src/combobox.tsx** (hand-built, to see every wire)

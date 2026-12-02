@@ -249,6 +249,19 @@ This turns "180,000 database reads" into "one per app instance". With 60 instanc
 
 **Fix 3: stale-while-revalidate.** Keep two times on each entry: a **soft** expiry (when it should be refreshed) and a **hard** expiry (when it must not be served). Between the two, serve the old value immediately and refresh in the background. Users never wait.
 
+One hot entry's life with a soft and a hard expiry:
+
+```mermaid
+stateDiagram-v2
+  [*] --> Missing
+  Missing --> Fresh: one request loads it while the others wait for that result
+  Fresh --> Stale: soft expiry passes
+  Stale --> Refreshing: a read gets the old value and starts a background refresh
+  Refreshing --> Fresh: the refresh stores the new value
+  Stale --> Missing: hard expiry passes with no refresh
+  Fresh --> Missing: deleted after a write
+```
+
 **Fix 4: probabilistic early expiration ("XFetch").** Each reader rolls a weighted die: the closer the entry is to expiring, and the longer it takes to rebuild, the more likely that reader recomputes it **early**. One lucky request refreshes the key a little before it expires, so the expiry never happens under load.
 
 ```text
@@ -274,6 +287,22 @@ Fixes:
 2. **Cache the "not found".** Store a small tombstone (`post:9999999999 → NULL`) with a **short** TTL, say 30–60 seconds. Repeat lookups now hit the cache. Keep the TTL short in case the ID is created later.
 3. **Put a Bloom filter in front.** Keep a Bloom filter of every post ID that exists ([Chapter 5](#sd-storage-engines)). If it says "definitely not", return 404 without touching the cache or the database. False positives just mean an occasional extra lookup.
 4. **Rate-limit at the edge.** Thousands of misses per second from a handful of clients is abuse, not traffic. Block it at Front Door's WAF with rate-limit rules ([Chapter 8](#sd-resilience)).
+
+The four defences in the order a request meets them:
+
+```mermaid
+flowchart TB
+  R["Request for a post ID"] --> E{"Edge: this client sending<br/>thousands of misses a second?"}
+  E -->|"yes"| BLK["Blocked by a WAF rate-limit rule"]
+  E -->|"no"| V{"A valid 64-bit post ID?"}
+  V -->|"no, like abc123"| NF["404 with no lookup at all"]
+  V -->|"yes"| BF{"Bloom filter: could this ID exist?"}
+  BF -->|"definitely not"| NF
+  BF -->|"maybe"| C{"In the cache?<br/>a post or a not-found tombstone"}
+  C -->|"hit"| ANS["Answer from the cache"]
+  C -->|"miss"| DB["Database"]
+  DB -->|"cache the post, or a short-lived tombstone"| ANS
+```
 
 > **Watch out!** Caching "not found" for too long creates a different bug: a creator publishes a post and their followers keep getting 404s for minutes. Short TTLs, and delete the tombstone when the item is created.
 
@@ -599,6 +628,25 @@ public async Task UpdateCaptionAsync(long postId, string caption, HybridCache ca
 ```
 
 > **Watch out!** HybridCache's L1 lives in **each** instance. Removing a key clears your local L1 and the shared L2, but other instances keep their L1 copy until its (short) local expiry. That's why the L1 lifetime is 5 seconds, not 5 minutes. For faster cross-instance invalidation, broadcast a message (Redis pub/sub or a Service Bus topic) that tells every instance to drop the key.
+
+Here's that caveat with two instances and one edit:
+
+```mermaid
+sequenceDiagram
+  participant A as Instance A
+  participant B as Instance B
+  participant L2 as Redis, the L2
+  participant DB as Cosmos DB
+  A->>L2: GetOrCreate post 42, a miss in L1 and L2
+  A->>DB: One factory call, shared by concurrent misses
+  DB-->>A: Post 42
+  A->>L2: Store for 60 s, and in A's own L1 for 5 s
+  B->>L2: Read post 42, keep it in B's L1 for 5 s
+  Note over A: The caption is edited, RemoveAsync post 42
+  A->>L2: Remove from L2 and from A's L1
+  Note over B: Still serves its L1 copy for up to 5 s
+  Note over A,B: A pub/sub message can tell B to drop it sooner
+```
 
 ### TTL jitter helper
 

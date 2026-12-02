@@ -191,6 +191,15 @@ Here's a complete 45-minute interview, condensed. **I** is the interviewer; **C*
 
 **Why this scores well:** the numbers immediately told the candidate where the difficulty is, and where it isn't.
 
+The candidate's three numbers, and the decision each one drove:
+
+```mermaid
+flowchart TB
+  w["About 60M hashtag events a day<br/>700 a second, design for 10,000"] -->|"modest writes"| d1["One event stream<br/>partitioned by tag"]
+  r["About 1 billion reads a day<br/>peaks of 50,000 to 100,000 a second"] -->|"same list per country"| d2["Edge cache absorbs reads<br/>the API sees a few hundred a second"]
+  t["5 to 10 million distinct tags a day<br/>mostly used once or twice"] -->|"huge long tail"| d3["The real problem<br/>top-K over sliding windows"]
+```
+
 ### Minutes 9–12: API
 
 > **C:** One read API for clients:
@@ -233,11 +242,37 @@ flowchart TB
 > **I:** Millions of distinct tags, most used once. Do you keep counters for all of them?
 >
 > **C:** That's the long-tail problem. Two techniques. First, a **Count-Min Sketch**: a fixed-size table of counters with several hash functions, which estimates any tag's count in constant memory. It can over-count, never under-count, and the error is bounded by the sketch size. Second, a **heavy-hitters heap**: keep exact counters only for tags whose sketch estimate passes a threshold, plus a min-heap of the current top-K. A tag used twice never gets an exact counter. Since the interviewer said small errors at the bottom are fine, this fits perfectly.
->
+
+What happens to each event in that answer:
+
+```mermaid
+flowchart TB
+  ev["HashtagUsed event"] --> cms["Add to the Count-Min Sketch<br/>fixed memory, may over-count"]
+  cms --> est{"Estimate above<br/>the threshold?"}
+  est -->|"no, long tail"| skip["No exact counter<br/>a tag used twice stays here"]
+  est -->|"yes"| exact["Exact counter for the tag"]
+  exact --> heap["Min-heap of the current top-K"]
+  heap -->|"every 30 s"| out["Top candidates<br/>to the aggregator"]
+```
+
 > **I:** Partitioning by tag. What happens when one hashtag explodes? Say #AnushkaDrop gets 40% of all events.
 >
 > **C:** Then one stream partition gets 40% of the load: a classic hot key. Fix: **two-stage aggregation**. Partition the first stage by a **salted key**, (tag + random 0–15), so #AnushkaDrop spreads across 16 partitions. Each partial counter emits every few seconds; a second stage, partitioned by the real tag, sums 16 partial counts. That's cheap because it's 16 numbers, not millions of events.
->
+
+The two stages, drawn out:
+
+```mermaid
+flowchart LR
+  ev["AnushkaDrop events<br/>40% of all traffic"] --> salt["Salt the key<br/>tag + random 0 to 15"]
+  salt --> p1["Partition 0<br/>partial count"]
+  salt --> p2["Partitions 1 to 14<br/>partial counts"]
+  salt --> p3["Partition 15<br/>partial count"]
+  p1 --> sum["Stage 2, keyed by the real tag<br/>sums 16 numbers"]
+  p2 --> sum
+  p3 --> sum
+  sum --> topk["Top-K per scope"]
+```
+
 > **I:** And the deduplication per user?
 >
 > **C:** Exact dedup means remembering every (user, tag) pair for the window. For the hot tags, that's tens of millions of pairs. Options: a set per tag with a TTL (exact, heavy), or a **probabilistic structure**: a HyperLogLog per (tag, bucket) gives an approximate count of **distinct users**, which is literally what we want to rank by. HyperLogLog uses about 12 KB per counter regardless of how many users, with roughly 1% error. Redis supports it natively. So the score becomes "distinct users per tag per window", deduplication included.

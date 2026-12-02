@@ -76,6 +76,18 @@ Both waited for `NgZone.onStable` before touching the DOM. Without Zone.js, `onS
 
 That's this chapter.
 
+Here's the week at a glance:
+
+```mermaid
+timeline
+  title Black Friday year 3, nine days out
+  Monday : Yash demos the Doorbuster Wall, 48 tiles with their own timers
+  Tuesday : a 5 percent canary : INP p75 on /deals jumps from 170 ms to 610 ms : 24 stock requests a second per open tab : Asha ends up with two TVs
+  Wednesday : go or no-go meeting, Riya's four-step plan
+  Thursday : v22 reaches staging, the CarouselKit hero freezes on slide 1
+  Friday : zoneless branch up, Back to results and the sticky header break
+```
+
 ## How it works in plain English
 
 ### What change detection actually is: the stock-take
@@ -306,7 +318,7 @@ Some things **no longer** trigger a pass by themselves:
 > **Aha!** Zoneless is OnPush thinking applied to the whole app. If your components already follow OnPush rules, zoneless mostly just works.
 
 Here are the facts to remember:
-- **The provider.** It's `provideZonelessChangeDetection()`, stable since v20.
+- **The provider.** It's `provideZonelessChangeDetection()`, stable since v20.2 (it was a developer preview in v20.0).
 - **The default.** New apps have been zoneless since **v21**.
 - **The way back.** `provideZoneChangeDetection()`, with `zone.js` in the polyfills, keeps or restores Zone.js.
 - **Zone.js apps listen too.** Since around v18, they also respond to these notifications, so a signal set outside the zone still refreshes the screen. Check the API docs for the options.
@@ -403,6 +415,23 @@ export class DealBanner {
 
 Usually both passes land in the same second. But every few hundred passes, a second boundary falls between them, and you get `Previous value: '42'. Current value: '41'.`
 
+Here's that unlucky pass in slow motion:
+
+```mermaid
+sequenceDiagram
+  participant CD as Change detection
+  participant DB as DealBanner getter
+  participant CL as Date.now
+  CD->>DB: pass reads secondsLeft
+  DB->>CL: what time is it
+  DB-->>CD: 42, written to the DOM
+  Note over CL: a second boundary passes
+  CD->>DB: dev-mode verifying pass reads secondsLeft again
+  DB->>CL: what time is it
+  DB-->>CD: 41
+  CD->>CD: 42 is not 41, throw NG0100
+```
+
 The classic cause is different, though. A child pushes state into its parent from `ngAfterViewInit`, after the parent's header has already rendered "Showing 0 products".
 
 **The real fixes** make the value derived from one source of truth:
@@ -424,6 +453,20 @@ The classic cause is different, though. A child pushes state into its parent fro
 | `detectChanges()` | Runs a pass on this view and its children, synchronously, right now | Rarely: synchronous DOM measurement, some old tests |
 | `detach()` | Removes the view from passes. Its bindings freeze, **even if signals it reads change** | A very busy widget rendered at a fixed rate, by hand |
 | `reattach()` | Puts a detached view back | When the frozen panel is needed again |
+
+Direction is what trips people up. Here's which way the first two levers travel from the carousel's parent, the drawing that finally made it click for Yash:
+
+```mermaid
+flowchart TB
+  subgraph MFC["markForCheck in the parent flags upward"]
+    a1["App and other ancestors<br/>flagged"] --> h1["Parent of the carousel<br/>flagged, the caller"]
+    h1 --> k1["ck-carousel<br/>clean OnPush, skipped"]
+  end
+  subgraph DC["detectChanges on the parent runs downward"]
+    a2["App and other ancestors<br/>not involved"] --> h2["Parent of the carousel<br/>checked now, the caller"]
+    h2 --> k2["ck-carousel<br/>clean OnPush, still skipped"]
+  end
+```
 
 Gopal keeps a live "orders per minute" ticker open in QuickCart Admin all day. Its feed updates about 50 times a second, and nobody can read 50 numbers a second. The old answer was `detach()` plus a `setInterval` calling `detectChanges()` four times a second. The modern answer says what you want, not how to do it:
 
@@ -506,6 +549,18 @@ Here's where the Doorbuster Wall ended up. The numbers are illustrative but real
 | **When NOT to use** | New code; pages with heavy third-party async noise | Before removing `onStable` usage and plain-field updates |
 | **Pros** | Old code keeps working | Fewer passes, smaller startup, clean stack traces, no patched browser |
 | **Cons** | Zone pollution, `runOutsideAngular` discipline | Code that relied on "Zone.js will notice" goes stale until it's fixed |
+
+The version history behind these defaults, one step per release:
+
+```mermaid
+timeline
+  title How Angular change detection reached v22
+  About v17 : a signal change refreshes only the views that read it
+  About v18 : Zone.js apps also respond to zoneless notifications
+  v20 : provideZonelessChangeDetection is stable : afterRender is renamed afterEveryRender
+  v21 : new apps are zoneless by default
+  v22 : OnPush is the default and check-always is spelled Eager : TestBed is zoneless by default
+```
 
 ### How to notify Angular
 

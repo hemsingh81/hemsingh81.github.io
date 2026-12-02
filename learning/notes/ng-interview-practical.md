@@ -145,6 +145,26 @@ export class ProductSearch {
 
 The `@let` gives the template a local variable, so `@if (s.status === 'ok')` narrows the union and `s.hits` type-checks.
 
+Here's the race-free path for a shopper who pauses on "head" and then finishes typing "headphones":
+
+```mermaid
+sequenceDiagram
+  participant S as Shopper
+  participant Q as query signal
+  participant P as RxJS pipeline
+  participant A as Search API
+  S->>Q: Types head, then pauses
+  Q->>P: head
+  P->>P: 250 ms pass with no new keystroke
+  P->>A: GET search for head
+  S->>Q: Types the rest of headphones
+  P->>P: Debounce waits for the last keystroke
+  P--xA: switchMap unsubscribes, the head request is aborted
+  P->>A: GET search for headphones
+  A-->>P: Results for headphones
+  P-->>S: State ok with the headphones hits
+```
+
 **What great candidates add:**
 - The `catchError` sits **inside** `switchMap`. Put it outside and one failed request kills the whole search stream forever.
 - A polite live region for the result count, and full combobox keyboard behaviour (the WAI-ARIA combobox pattern, or Angular Aria's patterns).
@@ -537,6 +557,21 @@ export class CartStore {
     });
   }
 }
+```
+
+How the visible cart is derived from two sources, and what each server outcome does to them:
+
+```mermaid
+flowchart TB
+  tap["Asha taps plus<br/>setQty"] -->|"at once"| pend["pending map<br/>optimistic quantity"]
+  tap --> api["Server call"]
+  api -->|"success"| conf["confirmed<br/>replaced with the server cart"]
+  api -->|"success or failure"| clr["Pending entry cleared<br/>a failure snaps back"]
+  api -.->|"overtaken by a newer change"| ign["Response ignored"]
+  clr -.-> pend
+  conf --> lines["lines computed<br/>confirmed overlaid with pending"]
+  pend --> lines
+  lines --> views["count and totalMinor<br/>badge, mini-cart and cart page"]
 ```
 
 Adding a **new** line is deliberately not optimistic: you need the server's price and stock answer anyway, and a 300 ms spinner on "Add to cart" is honest.
@@ -1053,6 +1088,28 @@ In a debugging round, the interviewer cares more about your **method** than the 
 **Symptoms:** Minutes after each deploy, Application Insights shows a spike of "Failed to fetch dynamically imported module" errors, or a MIME-type error for a `.js` file. Users report that clicking a menu item "does nothing" until they refresh.
 
 **Short answer:** Old tabs still run the previous release and ask for chunk files that the new deploy deleted. Either the file is gone (404), or the SPA fallback answers with `index.html`, which isn't JavaScript. Keep old assets, never fall back to HTML for assets, and recover once in the app.
+
+What an old tab goes through when it asks for a deleted chunk, before and after the fallback fix:
+
+```mermaid
+sequenceDiagram
+  participant T as Old tab
+  participant E as Static hosting
+  participant R as Router error handler
+  participant S as sessionStorage
+  T->>E: A menu click requests an old chunk
+  alt The SPA fallback catches asset requests
+    E-->>T: index.html with a 200
+    Note over T: A confusing MIME-type error instead of a clear 404
+  else Assets excluded from the fallback
+    E-->>T: An honest 404
+    T->>R: Failed to fetch dynamically imported module
+    R->>S: Already reloaded for this URL?
+    S-->>R: No, so record it now
+    R->>T: Full page load of the URL on the new release
+  end
+  Note over T,E: Additive deploys keep old chunks, so most clicks never fail
+```
 
 **Diagnosis steps:**
 1. Group the errors by release and time: they start right after a deploy and fade as tabs refresh.

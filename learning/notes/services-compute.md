@@ -126,6 +126,18 @@ You push images to **Azure Container Registry (ACR)**, Azure's private image lib
 
 > **Watch out!** The "admin user" on ACR is a shared username and password. Leave it **off**. Use managed identities for pulls and federated credentials from your pipeline for pushes. Chapter 10 explains why shared passwords are a breach waiting to happen.
 
+Here's the path an Ordering image takes from source code to the platforms that run it, with no password anywhere:
+
+```mermaid
+flowchart LR
+  src["Ordering source code<br/>and Dockerfile"] --> build["Multi-stage build<br/>SDK image builds, runtime image ships"]
+  build -->|"push with a federated credential"| acr["Azure Container Registry<br/>admin user off, old images purged"]
+  def["Defender for Containers<br/>vulnerability scanning"] -.->|"scans images"| acr
+  acr -->|"pull with managed identity"| app["App Service"]
+  acr -->|"pull with managed identity"| aca["Container Apps"]
+  acr -->|"pull with managed identity"| aks["AKS"]
+```
+
 Now, the four homes.
 
 ## Monolith vs microservices
@@ -591,6 +603,23 @@ spec:
 | **Team skills needed** | Web development | Event thinking, triggers | Containers | Containers + Kubernetes + platform engineering |
 | **Typical use** | Web apps, APIs, portals | Glue, event processing, timers, workflows | Microservices, APIs, workers, jobs | Large fleets, special requirements, platform teams |
 
+Two rows of that table, **idle cost** and **ops effort**, decide most of the real bill. Here they are as a map; the placements are judgement calls, not measurements:
+
+```mermaid
+quadrantChart
+  title Idle cost vs ops effort
+  x-axis Low ops effort --> High ops effort
+  y-axis Near-zero idle cost --> Always billed
+  quadrant-1 Always billed and hands-on
+  quadrant-2 Always billed but easy
+  quadrant-3 Pay per use and easy
+  quadrant-4 Pay per use but hands-on
+  App Service: [0.2, 0.75]
+  Functions: [0.15, 0.12]
+  Container Apps: [0.4, 0.18]
+  AKS: [0.85, 0.88]
+```
+
 ### The decision tree
 
 ```mermaid
@@ -699,6 +728,21 @@ You will move services between homes over the years. Make that cheap:
 | Container Apps → AKS | Medium | Same images; write Kubernetes manifests; recreate scaling (KEDA works on both), ingress and identity |
 | AKS → Container Apps | Medium | Remove cluster-only dependencies (CRDs, mesh-specific config) |
 | VM → anything | Hard | Containerise first; remove local disk and machine assumptions |
+
+The same moves as a map, with how hard each step is:
+
+```mermaid
+flowchart LR
+  vm["Virtual Machines"] -->|"hard, containerise first"| img["Container image<br/>the passport"]
+  asc["App Service, code"] -->|"easy, add a Dockerfile"| asi["App Service, container"]
+  asi -->|"easy to medium"| aca["Container Apps"]
+  fn["Azure Functions"] -->|"medium, worker with KEDA rules"| aca
+  aca -->|"medium, write manifests"| aks["AKS"]
+  aks -->|"medium, drop CRDs and mesh config"| aca
+  img --> asi
+  img --> aca
+  img --> aks
+```
 
 Three habits keep every move cheap:
 1. **Containerise early**, even on App Service. The image is your passport.

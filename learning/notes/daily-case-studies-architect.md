@@ -78,6 +78,19 @@ A US asset-management client has a reporting modernisation project. The architec
 
 Core reports went live on the original date and the rest three weeks later, as promised. The sponsor later extended the engagement into a second phase.
 
+The whole rescue at a glance, week by week:
+
+```mermaid
+timeline
+  title Rescuing the project, week by week
+  Week 1 : One-to-ones with every team member : Last six status reports compared with the backlog
+  Week 2 : Status changed from green to amber, with a recovery plan : Sponsor approves the phased go-live
+  Week 3 : Arjun and Meera agree the criteria first : Decision recorded in an ADR with both names
+  Week 4 : Handover note, 2 pm US cut-off and build checks before merge
+  Three weeks later : Broken builds fall to about one a week
+  Go-live : Core reports on the original date : The rest three weeks later
+```
+
 ### Lessons
 
 1. **Listen first, act second.** The real problems were different from the visible ones.
@@ -146,6 +159,24 @@ Knowing the IT director's scepticism, the architect went to **compliance and the
 The pilot saved about 35% of time on standard summaries but struggled on complex multi-condition cases. The architect presented exactly that, with a recommendation: **roll out for standard cases now; improve complex cases in phase two**.
 
 **Outcome:** the client funded the rollout and a phase two.
+
+The same six months from the IT director's side. The trust scores, from 1 (sceptical) to 5 (convinced), are illustrative:
+
+```mermaid
+journey
+  title The IT director's trust, month by month
+  section Month 1
+    Opens the first meeting doubting AI vendors: 1: IT director
+    Gets on-time weekly updates with risks first: 3: IT director
+    Sees small promises kept early: 3: IT director
+  section Month 3
+    Asked what an AI tool would need to prove: 4: IT director
+  section Month 4
+    Reads a proposal built around their own rules: 4: IT director
+  section Month 6
+    Hears honest, mixed pilot results: 4: IT director
+    Client funds the rollout and a phase two: 5: IT director
+```
 
 ### Lessons
 

@@ -113,6 +113,26 @@ DropPage
 
 **Step 5: add inverse data flow.** Data flows down through props; changes flow up through callbacks such as `onRemove(commentId)`.
 
+Steps 4 and 5 on the comments panel: each piece of state sits where it's needed, data flows down and changes flow up.
+
+```mermaid
+flowchart TB
+  dp["DropPage<br/>state · collapsed"]
+  vp["VideoPlayer<br/>grows when the panel collapses"]
+  lc["LiveComments<br/>state · comments"]
+  hdr["CommentsHeader<br/>count derived from comments"]
+  list["CommentList"]
+  row["CommentRow"]
+  rc["ReplyComposer<br/>state · that row's draft"]
+  dp -->|"collapsed"| vp
+  dp -->|"shows or hides"| lc
+  lc -->|"comments.length"| hdr
+  lc -->|"comments"| list
+  list -->|"one comment"| row
+  row -->|"renders"| rc
+  row -.->|"onRemove commentId"| lc
+```
+
 > **Watch out!** The most common state bug is **too much** state. Every extra copy of the truth (a stored count, a prop copied into state) is a place where two values can disagree ([Chapter 3](#react-state)).
 
 ### 3. JSX is just JavaScript: what it compiles to
@@ -473,6 +493,37 @@ Every modern framework is declarative. They differ in **how they find out what c
 | **Vue 3** | Render functions of components whose reactive data changed | Yes, with compiler hints | Reactive proxies; a no-VDOM "Vapor" mode is in development (check the Vue docs) |
 | **Svelte 5** | Only the DOM updates the compiler generated for that value | No | A compiler plus **runes** (`$state`, `$derived`), which are signals underneath |
 | **Solid** | Only the effect or DOM binding that read the signal; components run **once** | No | Fine-grained **signals** |
+
+What each one does when a single value changes:
+
+```mermaid
+flowchart LR
+  ch["A value changes"]
+  subgraph rerun["Re-run and compare"]
+    r1["React<br/>the component and its children re-run"]
+    v1["Vue 3<br/>render functions that read it re-run"]
+    diff["Compare the new output<br/>with the last render"]
+  end
+  subgraph bindings["Check bindings"]
+    a1["Angular<br/>change detection checks template bindings"]
+  end
+  subgraph fine["Update only what read it"]
+    s1["Svelte 5<br/>a compiler-generated DOM update"]
+    so1["Solid<br/>the effect or binding that read the signal"]
+  end
+  dom["DOM updated"]
+  ch --> r1
+  ch --> v1
+  ch --> a1
+  ch --> s1
+  ch --> so1
+  r1 --> diff
+  v1 --> diff
+  diff --> dom
+  a1 --> dom
+  s1 --> dom
+  so1 --> dom
+```
 
 React's model is the simplest to reason about ("my function runs again") and does the most redundant work by default, which is why memoisation and the React Compiler exist. Fine-grained frameworks do less work, but you must think about what's reactive. The [Angular track](#ng-story) tells Angular's side.
 
@@ -873,6 +924,24 @@ export function LiveComments({ dropId, viewer }: LiveCommentsProps) {
 ```
 
 The count can never disagree with the list. A remount re-subscribes and the snapshot *replaces* the list. The reducer absorbs out-of-order events. And a moderator's removal unmounts exactly one fiber; every other row keeps its own heart and draft.
+
+One round trip through the finished panel:
+
+```mermaid
+sequenceDiagram
+  participant F as subscribeToComments
+  participant API as Comment events API
+  participant LC as LiveComments
+  participant RD as commentsReducer
+  F->>API: GET comment-events after the cursor
+  API-->>F: a page of events and a new cursor
+  F->>LC: onEvent for each event
+  LC->>RD: dispatch inside startTransition
+  RD-->>LC: new state, duplicates and late arrivals ignored
+  LC->>LC: render the rows, keyed by comment.id
+  Note over F,API: only now does setTimeout schedule the next poll, so polls never overlap
+  F->>API: GET comment-events after the new cursor
+```
 
 **`src/features/drop-page/DropPage.tsx`** (a key used on purpose to reset state)
 

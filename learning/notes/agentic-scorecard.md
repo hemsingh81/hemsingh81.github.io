@@ -71,6 +71,20 @@ flowchart TB
 
 A good scorecard works in two passes. **First, hard gates**: pass/fail rules where any failure eliminates an option, however good its score. **Then, weighted criteria**: a 1–5 score per criterion, multiplied by weights that encode **your** situation.
 
+Here's the whole method in one picture:
+
+```mermaid
+flowchart LR
+  opts["Every candidate option"] --> g{"Pass 1<br/>any hard gate failed?"}
+  g -->|"yes"| out["Eliminated<br/>with a written reason"]
+  g -->|"no"| sc["Pass 2<br/>score 1 to 5 per criterion"]
+  sc --> w["Multiply by your weights<br/>add up, divide by 5"]
+  w --> tie{"Top two within<br/>about 5 points?"}
+  tie -->|"no"| adr["Decide and<br/>record an ADR"]
+  tie -->|"yes"| tb["Break the tie on<br/>reversibility and time to value"]
+  tb --> adr
+```
+
 ### Pass 1: hard gates
 
 | Gate | SwiftLaunch | ApexBank |
@@ -205,6 +219,23 @@ Only **P** survives. Madhav scored all four anyway, because the board wanted to 
 | Lock-in risk | 5 | 4 | 3 | 3 | 2 |
 | **Weighted total** | **100** | **90.0** | **67.6** | **55.8** | **50.8** |
 
+Average each option's control scores (security, residency, identity, network and governance) and its developer scores (developer experience and ecosystem), map them from the 1–5 scale onto 0–1, and the four options land like this:
+
+```mermaid
+quadrantChart
+  title ApexBank options, averaged from the scorecard
+  x-axis Weaker developer fit --> Stronger developer fit
+  y-axis Weaker control --> Stronger control
+  quadrant-1 Governed and pleasant
+  quadrant-2 Governed but painful
+  quadrant-3 Avoid
+  quadrant-4 Pleasant but fails the bank
+  P Foundry and APIM: [0.75, 0.95]
+  Q Direct and APIM: [0.88, 0.45]
+  R Copilot agent: [0.75, 0.30]
+  S Managed Agents: [0.63, 0.25]
+```
+
 **The rationale, as Madhav presented it to Girish:**
 
 - **P passes every gate and leads every governance criterion.** Prompts stay in Azure, Entra signs in people and pipelines, APIM gives token limits and chargeback, Azure Monitor holds the audit trail, and spend counts toward the MACC.
@@ -233,12 +264,30 @@ A bake-off is a fair, time-boxed trial of each option on **your** code, with **y
 
 | Phase | SwiftLaunch (about 2 weeks) | ApexBank (6 weeks) |
 |---|---|---|
-| **Frame** | Day 1: gates, weights and 20 golden tasks from the last three months of PRs | Week 1: gates signed by Shalini and Rekha; weights agreed by the architecture board; 60 golden tasks; a baseline of DORA metrics and review time |
+| **Frame** | Day 1: gates, weights and 20 golden tasks from the last three months of PRs | Week 1: gates signed by Shalini and Rekha; weights agreed by the architecture board; 30 golden tasks; a baseline of DORA metrics and review time |
 | **Set up** | Day 2: identical `CLAUDE.md`, settings and MCP servers for every option; budget caps on | Week 2: pinned Foundry deployments; APIM with token limits; MCP servers on Container Apps; managed settings on pilot laptops; logs to Azure Monitor |
 | **Golden tasks** | Days 3–5: every task three times per option, headless | Weeks 3–4: every task three times per option, on network-restricted runners |
-| **Real-work pilot** | Week 2: two engineers per option on real tickets | Weeks 3–5: 20 developers in two teams (Payments and Cards), rotating options weekly |
+| **Real-work pilot** | Week 2: two engineers per option on real tickets | Weeks 3–5: the 40 pilot engineers (Payments and Platform) on option P, logging friction |
 | **Analyse** | Day 9: scores, cost per PR, a five-question survey | Week 5: scorecards, cost model, security test results, prompt-injection trap results |
 | **Decide** | Day 10: a one-page ADR | Week 6: ADR, model-risk sign-off, change-advisory board |
+
+ApexBank's six weeks as a schedule, showing where the golden tasks and the real-work pilot overlap:
+
+```mermaid
+gantt
+  title ApexBank bake-off, six weeks
+  dateFormat YYYY-MM-DD
+  axisFormat Week %W
+  section Frame and set up
+  Gates signed and 30 golden tasks :a1, 2026-01-05, 7d
+  Pinned Foundry and APIM set up :a2, after a1, 7d
+  section Run
+  Golden tasks three runs each :a3, after a2, 14d
+  Real-work pilot with 40 engineers :a4, after a2, 21d
+  section Decide
+  Scorecards and cost model :a5, after a3, 7d
+  ADR and sign-offs :a6, after a5, 7d
+```
 
 > **Small team tip:** SwiftLaunch kept the bake-off honest with one rule: **identical configuration everywhere.** If one option gets a better `CLAUDE.md`, you're evaluating Nupur's writing, not the stack.
 
@@ -377,7 +426,15 @@ Why so much input? Every turn of an agent loop re-sends the growing conversation
 
 In month 2, SwiftLaunch's measured AI spend was **$640** and the team merged **130 PRs**: $640 ÷ 130 = **$4.92 per merged PR**, not the $3.81 the bottom-up sum suggests. The difference is work that never shipped: abandoned sessions, a failed first attempt, exploratory questions. If about one session in four is abandoned, a quick estimate is $3.81 ÷ 0.75 = $5.08, close to what they measured.
 
-Now the fully loaded view. Say a PR takes 25 minutes of review at an illustrative loaded rate of $90 an hour: 25 × $90 ÷ 60 = **$37.50** of review per PR. Tokens are about **12%** of the review cost alone.
+Now the fully loaded view. Say a PR takes 25 minutes of review at an illustrative loaded rate of $90 an hour: 25 × $90 ÷ 60 = **$37.50** of review per PR. Tokens are about **13%** of the review cost alone.
+
+Side by side, the two costs of one merged PR look like this:
+
+```mermaid
+pie title One merged PR at SwiftLaunch, illustrative rate
+  "Tokens, measured per merged PR" : 4.92
+  "Human review, 25 minutes at 90 dollars an hour" : 37.50
+```
 
 > **Aha!** For most teams, **human time dwarfs token cost**. Cutting tokens by 30% saves SwiftLaunch about $1.50 per PR. Cutting review time by 30% (smaller PRs, better specs, a good AI first-pass review) saves over $11. Optimise reviewability and rework first, tokens second.
 
@@ -569,6 +626,18 @@ The modes, in order of increasing autonomy: `plan` (read and propose only), `def
 
 Settings precedence: **managed > command line > `.claude/settings.local.json` > `.claude/settings.json` > `~/.claude/settings.json`.**
 
+The same order as a stack, highest first, with the locks only the top layer holds:
+
+```mermaid
+flowchart TB
+  m["Managed settings<br/>MDM or managed-settings.json"] -->|"beats"| cli["Command-line flags"]
+  cli -->|"beats"| loc[".claude/settings.local.json<br/>personal, gitignored"]
+  loc -->|"beats"| prj[".claude/settings.json<br/>shared, committed"]
+  prj -->|"beats"| usr["~/.claude/settings.json<br/>user"]
+  lock["Locks: managed rules, hooks<br/>and MCP servers only"]
+  m -.->|"can switch on"| lock
+```
+
 ### Settings keys
 
 | Key | What it does |
@@ -632,6 +701,33 @@ claude mcp login <name>              # OAuth; headless runs can't complete OAuth
 - **Auth for HTTP:** OAuth 2.1 with Protected Resource Metadata (RFC 9728), PKCE S256 and the RFC 8707 `resource` parameter. Tokens only in the Authorization header; servers validate the audience and never pass tokens through.
 - **In Claude Code:** tool search (deferred tool loading) is on by default.
 - **Useful servers:** GitHub remote at `https://api.githubcopilot.com/mcp/`; Azure DevOps remote at `https://mcp.dev.azure.com/{organization}` (Entra-backed organisation; Claude Code needs a custom Entra app registration) or local `npx @azure-devops/mcp`; Azure MCP Server (tools disabled by default; Entra and RBAC). Check GA status for the Azure ones.
+
+The protocol's moving parts on one map:
+
+```mermaid
+mindmap
+  root((MCP spec 2025-11-25))
+    Servers offer
+      Tools
+      Resources
+      Prompts
+    Clients offer
+      Sampling
+      Roots
+      Elicitation
+    Transports
+      stdio
+      Streamable HTTP
+      HTTP+SSE deprecated
+    Auth for HTTP
+      OAuth 2.1
+      Protected Resource Metadata
+      PKCE S256
+      The resource parameter
+    In Claude Code
+      Scopes local, project, user
+      Tool search on by default
+```
 
 ### Hooks
 

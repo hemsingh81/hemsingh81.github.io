@@ -39,11 +39,25 @@ At the retro, Meghna drew two pictures on the whiteboard. On the left, a queue: 
 
 "And clickstream?" asked Naina.
 
-"Clickstream is 40,000 events a second at lunchtime and 400,000 on Black Friday. A queue charges you per operation and tracks every message individually. A log is a file you append to. It's built for exactly this."
+"Clickstream is about 8,000 events a second on a normal Tuesday and about 100,000 on Black Friday. A queue charges you per operation and tracks every message individually. A log is a file you append to. It's built for exactly this."
 
 Naina looked at the two pictures for a long moment. "Fine. We add a log. But I want to understand what we're buying — and what's going to page Chetan at 3 AM because of it."
 
 Three weeks later, the first thing that paged at 3 AM was the new projector. Its batches of recommendation updates took longer than five minutes under load. The log kept saying *you're dead* and taking its partitions away mid-work, then giving them back, then taking them away again. Throughput drew a perfect sawtooth all night. That one has a name — **the rebalance loop** — and you will meet it properly below.
+
+Here's the whole incident, and what followed, at a glance:
+
+```mermaid
+timeline
+  title The recommendations incident
+  Monday : A refactor swaps two arguments in the scoring function : Every order from now on poisons the scores
+  Thursday morning : A 4K monitor is paired with a garden hose on the EU homepage : Tarun finds the bug in nine minutes, a one-line fix
+  Thursday, the war room : Rebuild from what? Complete means delete : 31 million ProductViewed events are gone
+  The next two days : Two engineers rebuild an approximate model from SQL order history
+  That week : Recommendations conversion sits 18 percent below normal
+  The retro : Meghna draws a queue and a log : Naina agrees to add a log
+  Three weeks later : The new projector pages at 3 AM in a rebalance loop
+```
 
 This chapter is about what Naina asked for: what you are actually buying.
 
@@ -185,6 +199,26 @@ min.insync.replicas=2    # and "every" must mean at least 2
 
 With replication factor 3 and `min.insync.replicas=2`, you survive losing one broker. Lose a second, and the broker **rejects writes** with `NOT_ENOUGH_REPLICAS` instead of quietly accepting data it can't protect. **Loud failure beats silent loss.**
 
+The same shrunken ISR under both settings:
+
+```mermaid
+sequenceDiagram
+  participant P as Producer with acks all
+  participant L as Leader replica
+  participant F as Two followers
+  Note over L,F: Both followers fall behind and drop out of the ISR
+  alt min.insync.replicas = 1
+    P->>L: send OrderPlaced
+    L-->>P: ack, because the ISR is now just the leader
+    Note over L: the leader's broker dies before any follower copies the record
+    Note over P,F: An acknowledged record is lost, and nobody notices
+  else min.insync.replicas = 2
+    P->>L: send OrderPlaced
+    L-->>P: NOT_ENOUGH_REPLICAS, write rejected
+    Note over P: Loud failure. The outbox relay retries later.
+  end
+```
+
 > **Production war story:** At a company much like QuickCart (call it incident **K3**), a broker failed and about **4,000 acknowledged orders** vanished downstream. Producers had logged success for every one. `acks=all` was set; `min.insync.replicas` had been left at **1**. The ISR had silently shrunk to one replica — and that replica died. Nobody's monitoring caught it. A **finance reconciliation, three days later**, did. It was recoverable only because an outbox table ([Chapter 3](#messaging-outbox)) still held every event. Their fix: `min.insync.replicas=2` everywhere, plus a CI check that **fails the build** if any topic has `acks=all` with `min.insync.replicas=1`.
 
 One more broker setting belongs in this contract: `unclean.leader.election.enable=false`. If it's `true`, an **out-of-sync** replica may become leader when no in-sync one is left — and it will silently discard every record it hadn't copied. Keep it off. Turn it on only as a signed-off, written-down, data-losing decision during an incident.
@@ -286,6 +320,27 @@ Since reading doesn't delete anything, **something else** has to. That's the top
 
 A **compacted** topic is magic for bootstrapping: a brand-new service reads it from offset 0 and arrives at **current state** without querying anyone's database. Writing a key with a **null value** (a *tombstone*) deletes that key.
 
+Here's what compaction does to a small keyed state topic (the keys and values are placeholders):
+
+```mermaid
+flowchart TB
+  subgraph BEFORE["Before compaction"]
+    B0["offset 0<br/>SKU-42 = v1"]
+    B1["offset 1<br/>SKU-43 = v1"]
+    B2["offset 2<br/>SKU-42 = v2"]
+    B3["offset 3<br/>SKU-44 = v1"]
+    B4["offset 4<br/>SKU-44 = null, a tombstone"]
+    B0 --> B1 --> B2 --> B3 --> B4
+  end
+  subgraph AFTER["After compaction, offsets unchanged"]
+    A1["offset 1<br/>SKU-43 = v1"]
+    A2["offset 2<br/>SKU-42 = v2"]
+    A1 --> A2
+  end
+  B4 -->|"the cleaner keeps the newest value per key<br/>and drops deleted keys"| A1
+  A2 --> NEW["A new service reads from offset 0<br/>and arrives at current state"]
+```
+
 > **Watch out!** Never compact an **event stream**. You'll keep only the latest event per order and throw away the history — which is exactly what an event stream exists to keep.
 
 **Tiered storage** moves old log segments from broker disks to cheap object storage (S3, Azure Blob) while keeping them readable. It turns "we can afford 7 days" into "we can afford a year" — and it's the long-term cure for full disks.
@@ -315,6 +370,25 @@ Two production rules make replay safe:
 
 You can **increase** a topic's partition count. You can **never decrease** it. And increasing it has a nasty side-effect: the key-to-partition mapping is `hash(key) % partitions`, so **changing the denominator moves keys**. Events for the same order that were in partition 7 may now land in partition 93 — and two consumers can process them concurrently, out of order.
 
+Here's what changing the denominator does to one order:
+
+```mermaid
+flowchart TB
+  K["Events for order QC-20417<br/>key QC-20417"]
+  subgraph OLD["Before: 60 partitions"]
+    P7["Partition 7<br/>Placed and Paid still in flight"]
+  end
+  subgraph NEW["After expanding to 120 partitions"]
+    P93["Partition 93<br/>Shipped lands here"]
+  end
+  K -->|"hash of key mod 60"| P7
+  K -->|"hash of key mod 120"| P93
+  P7 --> CA["Consumer A"]
+  P93 --> CB["Consumer B"]
+  CA --> X["Processed at the same time<br/>shipped before paid"]
+  CB --> X
+```
+
 > **Production war story:** Incident **K10**. Two days after a team scaled a topic from 60 to 120 partitions, support started seeing orders marked "shipped" before "paid". No alert existed for out-of-order processing; **customers** found it. The lesson: size partitions for peak parallelism **up front**, drain in-flight keys before expanding, and add a **sequence number per key** that the consumer asserts is increasing — the check that would have caught it in minutes.
 
 The sizing rule that works:
@@ -323,7 +397,7 @@ The sizing rule that works:
 partitions = ceil(peak_msgs_per_sec / msgs_per_sec_one_consumer_can_handle) × 2
 ```
 
-The ×2 is headroom. For QuickCart's clickstream — 400,000 events/sec at Black Friday peak, one consumer handling ~8,000/sec — that's 50 consumers, so 100+ partitions. Round to a number with useful factors (**120**) so consumer counts divide evenly.
+The ×2 is headroom. For QuickCart's clickstream — about 100,000 events/sec at Black Friday peak, one consumer handling ~2,000/sec — that's 50 consumers, so 100+ partitions. Round to a number with useful factors (**120**) so consumer counts divide evenly.
 
 And watch for **skew**: if one key dominates (a giant B2B customer, a `null` key that always hashes to the same place, a constant like `"EU"`), one partition does all the work while the rest idle. Adding consumers changes nothing. Fix it by keying on the *real* ordering unit (usually the order, not the customer) or by sub-sharding the hot key.
 
@@ -397,6 +471,23 @@ Event Hubs tiers, in shape (never quote limits from memory — check the quotas 
 Don't pick HDInsight for new Kafka work; the managed options above are where the investment is.
 
 > **Aha!** The cost line nobody puts in the spreadsheet is **engineering time**. A serious self-hosted cluster needs roughly half to one full-time engineer — upgrades, rebalancing, certificate rotations, 3 AM pages. The crossover where self-hosting beats managed is usually around that one engineer's cost. Do the arithmetic honestly, on-call included.
+
+The four options on two axes. These placements are judgement calls from the table above, not measurements:
+
+```mermaid
+quadrantChart
+  title Running Kafka on Azure
+  x-axis Low ops burden --> High ops burden
+  y-axis Kafka protocol only --> Full Kafka ecosystem
+  quadrant-1 Full Kafka you run
+  quadrant-2 Full Kafka managed for you
+  quadrant-3 Kafka protocol on PaaS
+  quadrant-4 Little reason to choose
+  Event Hubs: [0.1, 0.25]
+  Confluent Cloud: [0.18, 0.9]
+  Strimzi on AKS: [0.62, 0.85]
+  Self managed VMs: [0.84, 0.78]
+```
 
 ### Kafka vs Event Hubs vs Service Bus — when to choose which
 
@@ -973,6 +1064,24 @@ group.initial.rebalance.delay.ms: 3000  # let a rolling deploy settle
 
 Also: three KRaft controllers, brokers spread across availability zones (rack awareness), a **PodDisruptionBudget**, and a JVM heap of only ~20–25% of container memory — Kafka wants the **page cache**, not a giant heap. A 6 GB heap in a 32 GB container is right; 24 GB will thrash.
 
+Put together, the self-hosted layout looks like this:
+
+```mermaid
+flowchart TB
+  GIT["Git<br/>Kafka and KafkaTopic custom resources<br/>orders.v1 and orders.v1.dlq"]
+  OP["Strimzi operator<br/>running on AKS"]
+  subgraph CL["Kafka cluster quickcart-kafka"]
+    CTRL["Three KRaft controllers<br/>a majority survives losing one"]
+    B1["Broker, zone 1<br/>small heap, big page cache"]
+    B2["Broker, zone 2<br/>small heap, big page cache"]
+    B3["Broker, zone 3<br/>small heap, big page cache"]
+  end
+  PDB["PodDisruptionBudget<br/>limits brokers taken down at once"]
+  GIT -->|"never created by hand"| OP
+  OP -->|"creates and reconciles"| CL
+  PDB -.-> CL
+```
+
 ### 9. Monitoring lag the way that actually helps
 
 Lag is the one number that tells you whether you're keeping up. But **read it as a trend, not a level**: lag of 50,000 that's falling is fine; lag of 5,000 that's climbing is an incident.
@@ -1067,6 +1176,18 @@ Start the `recs` consumer again (without `--from-beginning`) and watch every mes
 > **Production war story — K2, disk full, broker down.** Retention was set to 30 days when the cluster was quiet. Traffic tripled over eight months; nobody watched the disk graph. One broker filled its volume and crash-looped; under-replicated partitions climbed. Detection came **after** the failure — from the pod crash alert. Recovery: temporarily cut retention on the biggest topic, let the cleaner run, then expand the volume. **Never delete `.log` files by hand** — the broker holds open handles and segment metadata, and you'll corrupt the partition. Prevention: alert on "days until full", not on "disk at 90%".
 
 > **Production war story — K7, liveness probes killing healthy consumers.** Consumer pods restarted every few minutes. The liveness endpoint ran on the same thread pool as message processing; under load the probe timed out, Kubernetes killed a perfectly healthy pod, the group rebalanced, the survivors got more work and slowed down, their probes timed out too… A death spiral built entirely out of good intentions. Fix: probe on a dedicated thread, have liveness check **broker connectivity**, not processing health — and never let readiness and liveness measure the same thing.
+
+The spiral, drawn as the loop it was:
+
+```mermaid
+flowchart TB
+  L["Heavy load"] --> P["Liveness probe shares the processing<br/>thread pool and times out"]
+  P --> K["Kubernetes kills<br/>a healthy pod"]
+  K --> R["The group rebalances"]
+  R --> S["Survivors get more partitions<br/>and slow down"]
+  S -->|"their probes time out too"| P
+  FIX["Probe on a dedicated thread<br/>liveness checks broker connectivity"] -.->|"breaks the loop"| P
+```
 
 > **Production war story — K8, cross-region replication silently stopped.** A scheduled DR drill discovered the standby region was **11 days** behind. MirrorMaker 2's connector had failed after a certificate rotation and sat in `FAILED` state; nobody monitored the connector, only the clusters. Lesson that generalises far beyond Kafka: **monitor the outcome** — "is data arriving in the other region?" — because a component can be `RUNNING` and doing nothing. (With Confluent, Cluster Linking is the managed alternative to MirrorMaker 2; with Event Hubs, look at its geo-replication options — and test failover either way.)
 

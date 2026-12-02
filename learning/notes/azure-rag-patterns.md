@@ -128,6 +128,24 @@ def fusion_retrieve(question: str, user_groups: list[str]) -> list[dict]:
     return rrf_merge([retrieve(q, user_groups, k=10) for q in multi_query(question)])
 ```
 
+Here's RAG-Fusion with the default of four extra phrasings. The five searches run in parallel:
+
+```mermaid
+flowchart LR
+  q["Question"] --> mq["Small model writes<br/>4 other phrasings"]
+  q --> s0["Search<br/>the original"]
+  mq --> s1["Search<br/>phrasing 1"]
+  mq --> s2["Search<br/>phrasing 2"]
+  mq --> s3["Search<br/>phrasing 3"]
+  mq --> s4["Search<br/>phrasing 4"]
+  s0 --> rrf["Reciprocal Rank Fusion<br/>rank points added up"]
+  s1 --> rrf
+  s2 --> rrf
+  s3 --> rrf
+  s4 --> rrf
+  rrf --> top["Top 5 chunks"]
+```
+
 | | |
 |---|---|
 | **Wins when** | Recall is your problem: the right chunk exists but is phrased very differently from questions |
@@ -238,6 +256,21 @@ def self_query(question: str, user_groups: list[str]) -> list[dict]:
 
 > **Watch out!** This is the one place where the model *does* influence filters, so draw a hard line. The model may choose **narrowing** filters from an **enum you control** (product, document type, date range). It may **never** touch the **security** part of the filter (`access_groups`, customer id). That part is built from the session, always, and is ANDed on top. If the model's filter returns nothing, retry without it rather than answering "not found".
 
+Here's where that hard line sits. The model only touches the narrowing branch; the security branch comes from the session and is always ANDed on:
+
+```mermaid
+flowchart TB
+  q["Question"] --> ext["Small model extracts filters<br/>from an enum you control"]
+  ext --> nar["Narrowing filter<br/>product, document type, date range"]
+  sess["Signed-in session"] --> sec["Security filter<br/>access groups, always"]
+  nar --> andf["Your code ANDs them"]
+  sec --> andf
+  andf --> srch["Search"]
+  srch --> any{"Any results?"}
+  any -->|"yes"| ans["Answer from them"]
+  any -->|"no"| retry["Search again with the<br/>security filter only"]
+```
+
 ---
 
 ## Part 2: Build a smarter shelf (indexing patterns)
@@ -316,6 +349,17 @@ def contextualise(doc_text: str, chunk_text: str) -> str:
 **The idea:** build **two levels**: a small index of **document summaries**, and the normal chunk index. First find the right *documents* using summaries, then search *chunks* only inside those documents.
 
 > **Aha!** It's how you use a library: first the catalogue ("which books are about warranties?"), then the index at the back of the right book.
+
+The two searches, in order:
+
+```mermaid
+flowchart LR
+  q["Question"] --> s1["Search 1<br/>the document summaries"]
+  s1 --> docs["The right documents<br/>by doc_id"]
+  docs --> s2["Search 2<br/>chunks, filtered to those doc_ids"]
+  q --> s2
+  s2 --> res["Chunks only from<br/>the right documents"]
+```
 
 | | |
 |---|---|
@@ -714,6 +758,25 @@ Price lists and spec sheets live in PDFs as **tables**. Extract them with **Docu
 
 Most real copilots need both. *"My order A-55821 is rattling. Is it still under warranty?"* needs the **delivery date** (database, exact lookup) **and** the **warranty rule** (documents, RAG). Give the agent two tools, a scoped `lookup_order` and `search_knowledge`, and let it combine them (Part 5). The order lookup is exact, the policy is retrieved and cited, and the arithmetic ("delivered 28 days ago, within the 30-day window") is done **in code** or verified by it.
 
+Here's that question in time order, with each fact coming from the right place:
+
+```mermaid
+sequenceDiagram
+  participant C as Customer
+  participant A as Agent
+  participant O as lookup_order
+  participant K as search_knowledge
+  participant Code as Your code
+  C->>A: My order A-55821 is rattling. Is it still under warranty?
+  A->>O: A-55821, scoped to this customer by the session
+  O-->>A: the delivery date, exact
+  A->>K: warranty rule for a rattling fan
+  K-->>A: policy chunk with a source id
+  A->>Code: delivery date and the 30-day window
+  Code-->>A: delivered 28 days ago, within the window
+  A-->>C: answer, with the policy cited
+```
+
 ---
 
 ## Part 9: RAG beyond text, multimodal RAG
@@ -771,6 +834,17 @@ Two different ideas often get mixed up:
 
 > **Aha!** Permissions are a **wall**: a chunk outside it must never be retrieved, no matter how relevant. Personalisation is a **tilt**: it nudges the ranking but never overrides the wall. Build the wall in the filter, the tilt in the ranking, and never let the model touch the wall.
 
+The wall and the tilt, in the order they run:
+
+```mermaid
+flowchart LR
+  all["Every chunk in the index"] --> wall["The wall: a filter<br/>access groups from the session"]
+  wall --> allowed["Chunks this user may see"]
+  allowed --> tilt["The tilt: ranking boosts<br/>products owned, country, language"]
+  tilt --> res["Results, best first"]
+  wall -.->|"never crossed, however relevant"| out["Everything else"]
+```
+
 ---
 
 ## Part 12: Fresh data, web grounding and live APIs
@@ -806,6 +880,23 @@ Sometimes you should. Do the arithmetic first:
 | Citations and access control | Harder: everything is in, so per-user filtering means per-user prompts | Natural: filter, then cite |
 
 **Rule of thumb:** a small, stable, non-sensitive corpus (a 15-page policy everyone may see) plus low traffic: long context is fine and simpler. A large, changing, permissioned corpus or high traffic: RAG. And measure both on your eval set; don't guess.
+
+Here's that rule of thumb on two axes. The placements are judgement calls, and traffic matters too, so measure both:
+
+```mermaid
+quadrantChart
+  title Long context or RAG
+  x-axis Small corpus --> Large corpus
+  y-axis Stable and open to everyone --> Changing or permissioned
+  quadrant-1 RAG
+  quadrant-2 RAG, filter first
+  quadrant-3 Long context or CAG
+  quadrant-4 Usually RAG, measure both
+  A fixed FAQ: [0.12, 0.1]
+  A short public policy: [0.2, 0.2]
+  A long public manual: [0.75, 0.3]
+  AirPure support knowledge: [0.72, 0.82]
+```
 
 ### Cache-augmented generation (CAG)
 
@@ -875,6 +966,23 @@ flowchart TB
 
 Start with the Chapter 3 baseline. Then read your eval failures and your "not found" logs, find the symptom, and add the matching pattern. One change at a time, measured before and after.
 
+Before the table, a quick triage to find which drawer to open:
+
+```mermaid
+flowchart TB
+  fail["A failed eval question"] --> kind{"Where does the answer live?"}
+  kind -->|"in a database"| db["Fixed tools,<br/>then text-to-SQL"]
+  kind -->|"spread across everything"| th["Clustering and summaries,<br/>then GraphRAG"]
+  kind -->|"in images or diagrams"| img["Caption images<br/>at ingestion"]
+  kind -->|"in a document"| top50{"Is a right chunk<br/>in the top 50?"}
+  top50 -->|"no"| q{"Messy, compound<br/>or a follow-up?"}
+  q -->|"yes"| fq["Fix the question<br/>rewrite, decompose, condense"]
+  q -->|"no"| fs["Fix the shelf and the search<br/>hybrid, headers, parent-child"]
+  top50 -->|"yes"| top5{"In the top 5?"}
+  top5 -->|"no"| fr["Fix the ranking<br/>semantic ranker, threshold"]
+  top5 -->|"yes"| fa["Fix the answer step<br/>citation check, groundedness"]
+```
+
 | Symptom you observe | Likely cause | Try this first | Then this |
 |---|---|---|---|
 | Misses exact codes, order numbers, part numbers | Vector-only search | Hybrid search | Keep codes verbatim in rewrites |
@@ -930,6 +1038,18 @@ Pattern-specific slices to add to your eval set:
 ## The AirPure journey: from naive to GraphRAG
 
 Here's how the AirPure Support Copilot actually climbed the ladder, one measured step at a time. (A worked story: the team's decisions, not benchmark numbers.)
+
+The whole climb at a glance, then the story stage by stage:
+
+```mermaid
+timeline
+  title The AirPure climb, one measured step at a time
+  Stage 1 : Naive vector RAG : great demo, codes failed
+  Stage 2 : Hybrid, semantic ranker and checks : honest not found
+  Stage 3 : Condense step for follow-ups : contextual headers in airpure-kb-v3
+  Stage 4 : Foundry IQ knowledge base : agent tool, capped at three rounds
+  Stage 5 : Monthly GraphRAG batch : themes report reviewed by a person
+```
 
 **Stage 1 · Naive (the first afternoon).** Vector search over the manual. The demo looked great. The eval set showed the problem: questions with error codes ("E07") and order numbers failed, and three of the unanswerable questions got invented answers.
 

@@ -283,7 +283,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261202b";
+  const V = "20261202c";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -619,8 +619,10 @@ const TRACKS = [
   window.addEventListener("resize", () => { if (!viewer.hidden) fit(); });
 
   let loadId = 0;
-  const showTopic = async (x) => {
+  const showTopic = async (x, section) => {
     const id = ++loadId;
+    // Deep links (#slug/h-section) scroll to that heading once the note has rendered
+    const jump = () => { const el = section && document.getElementById(section); if (el && id === loadId) el.scrollIntoView(); };
     document.title = `${x.title} | Learning Lab`;
     const head = `
       <p class="crumb">${icon(x.track.icon)}${esc(x.track.title)}</p>
@@ -664,6 +666,7 @@ const TRACKS = [
     const prose = detail.querySelector(".prose");
     prose.innerHTML = window.marked ? marked.parse(src, { gfm: true }) : `<pre>${esc(src)}</pre>`;
     prose.querySelectorAll("h2, h3").forEach((h) => { h.id = "h-" + (kebab(h.textContent) || "section"); });
+    jump();
     prose.querySelectorAll("a[href^='http']").forEach((a) => { a.target = "_blank"; a.rel = "noopener"; });
     if (window.hljs) prose.querySelectorAll("pre code:not(.language-mermaid)").forEach((c) => hljs.highlightElement(c));
     prose.querySelectorAll("img").forEach((img) => {
@@ -699,13 +702,14 @@ const TRACKS = [
         await mermaid.run({ nodes: diagrams });
       };
       await draw();
+      jump();
       new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     } catch (e) { /* diagram source stays visible as text */ }
   };
 
   /* ---------- Routing: /learning/#<slug> ---------- */
   const route = () => {
-    const slug = decodeURIComponent(location.hash.slice(1));
+    const [slug, section] = decodeURIComponent(location.hash.slice(1)).split("/");
     // In-note heading links (#h-...) just scroll within the open note
     const target = slug.startsWith("h-") && document.getElementById(slug);
     if (target) { target.scrollIntoView(); return; }
@@ -719,9 +723,9 @@ const TRACKS = [
       tree.querySelector(`[data-track="${x.track.id}"]`).open = true;
       const sub = tree.querySelector(`a[data-slug="${slug}"]`).closest(".sub-grp");
       if (sub) sub.open = true;
-      showTopic(x);
-    } else overview();
-    detail.scrollTop = 0;
+      detail.scrollTop = 0;
+      showTopic(x, section && section.startsWith("h-") ? section : null);
+    } else { overview(); detail.scrollTop = 0; }
     setSide(false);
   };
   window.addEventListener("hashchange", route);

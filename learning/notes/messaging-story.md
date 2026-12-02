@@ -29,6 +29,27 @@ At 12:14, checkout stops working completely.
 
 Nobody's card has been declined. No stock has run out. The site is down because **a confirmation email is slow**, an email the customer would have been perfectly happy to receive ten minutes later.
 
+Here's what one tap of **Buy** looked like that lunchtime:
+
+```mermaid
+sequenceDiagram
+  participant C as Customer
+  participant A as Checkout app
+  participant P as PayGate
+  participant I as Inventory service
+  participant E as Email provider
+  C->>A: tap Buy
+  A->>P: charge the card
+  P-->>A: OK
+  A->>I: reserve stock
+  I-->>A: OK
+  A->>E: send the confirmation email
+  Note over E: from 12:09, about thirty seconds instead of three hundred milliseconds
+  E-->>A: OK, eventually
+  A-->>C: order confirmed, only now
+  Note over C,E: Every request waits on the slowest answer. At 12:14 checkout stops.
+```
+
 Naina looks at you. "Okay. This is your job now, isn't it?"
 
 "It is," you say. "And the first thing I'm going to do is make sure an email can never take down checkout again."
@@ -184,6 +205,23 @@ And at a glance (the numbers are indicative, from load tests on typical setups; 
 | **Operations burden** | High if self-hosted; low on Event Hubs | Lowest: fully managed | Medium |
 | **Best for** | Streams, CDC, analytics, event sourcing | Business workflows on Azure | Task queues, routing, low-latency work |
 
+Here are two rows of that table, throughput and operations burden, plotted against each other. The placements are judgement calls, not benchmarks:
+
+```mermaid
+quadrantChart
+  title Throughput against operations burden
+  x-axis Lower throughput --> Higher throughput
+  y-axis Light operations --> Heavy operations
+  quadrant-1 Raw speed you run yourself
+  quadrant-2 Slow and heavy
+  quadrant-3 Managed and moderate
+  quadrant-4 Managed scale
+  Kafka self hosted: [0.84, 0.85]
+  Event Hubs: [0.8, 0.15]
+  Service Bus: [0.3, 0.08]
+  RabbitMQ: [0.6, 0.5]
+```
+
 Four truths hold for all three, and they're the spine of this whole section:
 
 1. **At-least-once is the real contract.** Exactly-once only exists inside Kafka, Kafka-to-Kafka. What you build is *effectively once*: at-least-once delivery plus an idempotency key. Duplicates are normal operation, not a fault ([Chapter 2](#messaging-delivery)).
@@ -200,8 +238,40 @@ When someone asks "which broker should we use?", resist the feature table. Ask t
 1. **Do several teams need the same message, at different times, with the ability to re-read history?** Yes → question 2. No → question 4.
 2. **Is your sustained peak above roughly 50,000 messages a second?** Yes → **Kafka** (or Event Hubs). No, but replay still matters → question 3.
 3. **Are you all-in on Azure and want zero brokers to operate?** Yes → **Service Bus**, plus **Event Hubs** if you need replay. No → **Kafka**.
-4. **Do you need per-message scheduling, per-message TTL, priority, or routing rules that change without a redeploy?** Yes → question 3. No → question 5.
+4. **Do you need per-message scheduling, per-message TTL, priority, or routing rules that change without a redeploy?** Yes → **Service Bus** on Azure (scheduling, TTL, sessions), **RabbitMQ** off Azure. No → question 5.
 5. **Is a small operations team a hard constraint?** Yes, on Azure → **Service Bus**. Yes, not on Azure → **RabbitMQ**. No → **RabbitMQ**.
+
+The same questions as a decision tree:
+
+```mermaid
+flowchart TB
+  Z{"Question zero<br/>do you need a broker at all?"}
+  NB["Synchronous call, polled table<br/>or scheduled batch job"]
+  Q1{"1 · Several teams, same message,<br/>different times, with history?"}
+  Q2{"2 · Sustained peak above<br/>about 50,000 a second?"}
+  Q3{"3 · All-in on Azure and want<br/>zero brokers to operate?"}
+  Q4{"4 · Per-message scheduling, TTL,<br/>priority or routing without redeploys?"}
+  Q5{"5 · Small operations team<br/>a hard constraint?"}
+  KEH["Kafka or Event Hubs"]
+  SBR["Service Bus<br/>plus Event Hubs if you need replay"]
+  KAF["Kafka"]
+  SBO["Service Bus"]
+  RMQ["RabbitMQ"]
+  Z -->|"no"| NB
+  Z -->|"yes"| Q1
+  Q1 -->|"yes"| Q2
+  Q1 -->|"no"| Q4
+  Q2 -->|"yes"| KEH
+  Q2 -->|"no, but replay still matters"| Q3
+  Q3 -->|"yes"| SBR
+  Q3 -->|"no"| KAF
+  Q4 -->|"yes, on Azure"| SBO
+  Q4 -->|"yes, not on Azure"| RMQ
+  Q4 -->|"no"| Q5
+  Q5 -->|"yes, on Azure"| SBO
+  Q5 -->|"yes, not on Azure"| RMQ
+  Q5 -->|"no"| RMQ
+```
 
 **The tie-breaker**, when two options both fit: pick the one your team can debug at 3 a.m. Operational familiarity beats a 15% benchmark advantage every time.
 

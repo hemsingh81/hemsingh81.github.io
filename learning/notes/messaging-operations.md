@@ -16,7 +16,7 @@ Building a messaging system is half the job. **Running it at 3 AM** is the other
 QuickCart now runs a deliberate hybrid ([Chapter 7](#messaging-choosing)):
 
 - **Azure Service Bus Premium** for commands and business events: payments, shipping, notifications, and since [Chapter 10](#messaging-schemas) most of NorthStar's warehouse traffic.
-- **Self-managed Kafka on AKS**, run by Meghna's team, for the high-volume streams: clickstream, inventory changes, the recommendations feed.
+- **Self-managed Kafka on AKS**, run by Meghna's team, for the high-volume streams: clickstream, inventory changes, the recommendations feed. [Chapter 7](#messaging-choosing) moved new streams to Event Hubs, but migrating these is scheduled for after Black Friday.
 - **One remaining RabbitMQ cluster** at NorthStar, carrying customs messages until their migration finishes in January.
 
 Normal Tuesday: about 8,000 events a second. Tonight's forecast: **100,000**.
@@ -47,6 +47,19 @@ They're saved by [Chapter 3](#messaging-outbox). Every one of those commands was
 > **Chetan:** "One. The payments lag, and only because you were staring at the right graph."
 > **You:** "The DLQ was found by a customer. The disk by Meghna's habit of checking. The failover loss by a reconciliation job."
 > **Naina:** "We got lucky four times. I want us to never need luck."
+
+Here's the night at a glance:
+
+```mermaid
+timeline
+  title Black Friday year 4, the war room
+  23.58 : Messaging units pre-scaled, 2x partition headroom, consumers on KEDA
+  00.41 : Inventory lag 2.1 million but falling : Payments only 6,000 but time to drain climbing
+  02.13 : A customer finds 12,000 messages in a DLQ nobody alerted on
+  03.02 : Broker 4 disk at 88 percent after a forgotten retention change
+  04.52 : Geo-DR failover of the payments namespace
+  05.30 : 2,950 commands lost with the old primary, recovered from the outbox
+```
 
 This chapter is how QuickCart stopped needing luck.
 
@@ -105,6 +118,22 @@ Backpressure is the system telling producers it can't keep up, so they slow down
 - **Kafka** rarely pushes back. The broker accepts and stores; **lag just grows**. Producers only feel it when their own local buffer fills (`Local: Queue full` or a blocking produce). The danger is quiet: disks fill up.
 - **Service Bus** pushes back **per namespace or entity**: sends are throttled (`ServiceBusy`) when you exceed the tier's capacity, and rejected when an entity reaches its maximum size.
 - **RabbitMQ** pushes back **brutally**: when a node crosses its **memory or disk watermark**, it **blocks every publisher in the cluster**. One deep queue can stop checkout. The fix is to bound every queue (`x-max-length` + `x-overflow: reject-publish`) so one workload's growth is that workload's problem.
+
+The three behaviours side by side, with the RabbitMQ fix as the dashed path:
+
+```mermaid
+flowchart LR
+  subgraph KAFKA["Kafka"]
+    k1["Producers keep sending"] --> k2["Broker accepts and stores"] --> k3["Lag grows quietly<br/>until disks fill"]
+  end
+  subgraph SBUS["Service Bus"]
+    s1["Sends above the<br/>tier's capacity"] --> s2["ServiceBusy<br/>throttling"] --> s3["Rejected when an entity<br/>reaches its maximum size"]
+  end
+  subgraph RMQ["RabbitMQ"]
+    r1["One queue grows deep"] --> r2["Node crosses its memory<br/>or disk watermark"] --> r3["Every publisher in<br/>the cluster is blocked"]
+    r1 -.->|"bounded with x-max-length"| r4["Only that queue's<br/>publisher is rejected"]
+  end
+```
 
 ### Capacity planning on a napkin
 
@@ -173,6 +202,26 @@ Then the bigger design choice:
 | QuickCart uses it for | (Before tonight) payments | (After tonight) everything critical: independent namespaces and clusters per region, each user's orders owned by their home region, outbox for recovery |
 
 > **Aha!** **With asynchronous replication, the RPO is never zero.** Say it out loud in design reviews. Zero RPO across regions needs synchronous replication and the latency that comes with it, which is usually unacceptable. What saves you is an **outbox** in the source of truth and **idempotent consumers** downstream.
+
+The 04:52 failover shows both halves of that sentence:
+
+```mermaid
+sequenceDiagram
+  participant PR as Producers
+  participant OB as Outbox table
+  participant P1 as Old primary
+  participant P2 as Secondary
+  participant CO as Payment consumers
+  PR->>OB: Every command written to the outbox first
+  OB->>P1: Commands published through the alias
+  Note over P1: Primary region networking degrades
+  Note over P1,P2: Geo-DR failover moves the alias to the secondary
+  OB->>P2: New sends recover in about a minute
+  Note over P1: 2,950 accepted commands stranded, Geo-DR copied no messages
+  OB->>P2: Pallavi re-publishes the unprocessed rows
+  P2->>CO: Delivered, including a few already processed
+  Note over CO: Idempotency skips those, every order charged once
+```
 
 ### Blameless postmortems
 
@@ -873,6 +922,23 @@ Orders now pile up safely in the outbox and drain when the broker returns. **Thi
 
 **T+24h · blameless review** (template below).
 
+The whole runbook as one flow:
+
+```mermaid
+flowchart TB
+  dec["T+0 · confirm and declare<br/>commander, comms lead, two engineers"] --> pm["T+2 · PUBLISH_MODE outbox-only<br/>orders pile up safely in the outbox"]
+  pm --> a["T+7 · option A<br/>restore the brokers, 10 to 30 min"]
+  pm -.->|"prepared in parallel"| b["Option B<br/>send the region's traffic to the other region"]
+  a --> back{"Brokers back?"}
+  back -->|"yes"| rec["T+30 · PUBLISH_MODE normal<br/>watch the outbox drain"]
+  back -->|"no, other region has capacity"| b
+  back -.->|"last resort, A clearly failed"| c["Option C · unclean leader election<br/>named business sign-off, data loss"]
+  b --> rec
+  c --> recon["Reconcile from the outbox"]
+  recon --> rec
+  rec --> ramp["Verify no duplicate charges<br/>then traffic back 10, 50, 100 percent"]
+```
+
 ### 9. Failover drills
 
 An untested failover isn't a DR plan. It's a hope. QuickCart now runs one **every quarter**, in business hours, with the people who'd be on call:
@@ -885,6 +951,23 @@ An untested failover isn't a DR plan. It's a hope. QuickCart now runs one **ever
 6. Write down what surprised you. There is always something.
 
 Replication health is monitored **as an outcome**: "is data arriving in the other region within N seconds?", measured by a synthetic heartbeat message published every minute and timed at the far side. A MirrorMaker connector can be `RUNNING` and copying nothing for eleven days (incident K8). A heartbeat can't lie.
+
+Here's the heartbeat check in time order:
+
+```mermaid
+sequenceDiagram
+  participant HB as Heartbeat publisher
+  participant RA as Primary region
+  participant RB as Other region
+  participant CK as Heartbeat checker
+  loop Every minute
+    HB->>RA: Synthetic heartbeat with its send time
+    RA->>RB: Replicated
+    RB->>CK: Heartbeat arrives
+    CK->>CK: Alert if the newest one is older than N seconds
+  end
+  Note over RA,RB: A connector can report RUNNING and copy nothing
+```
 
 ### 10. Security operations, briefly
 
@@ -902,6 +985,16 @@ Messaging bills surprise people in two ways, both of which QuickCart met in year
 - **Step functions:** Premium messaging units and Event Hubs capacity units double cost when you scale up. Scale **back down** after peaks (QuickCart puts the scale-down in the same change ticket as the Black Friday scale-up).
 - **Storage and egress:** Kafka retention compounds, and cross-region replication traffic is billed and routinely forgotten.
 - **Guardrails:** Azure budgets with alerts per resource group, cost tags per team, and row 4 of the wall dashboard.
+
+Here's where incident A4's thirteen operations per event come from:
+
+```mermaid
+flowchart LR
+  ev["One event published"] -->|"1 send"| topic["Service Bus Standard topic<br/>six subscriptions"]
+  topic -->|"6 deliveries"| subs["Six consumers<br/>one per subscription"]
+  subs -->|"6 completions"| done["13 billed operations<br/>for one event"]
+  done --> scale["8,000 events a second<br/>about 104,000 operations a second"]
+```
 
 ### Production guardrails
 
@@ -993,7 +1086,7 @@ The same thirty incident shapes keep turning up wherever these brokers run. Quic
 | **Using a broker as something it isn't** | R7, A4, K1: a queue as an archive, a command broker as a firehose, a log as a slow job queue |
 | **Monitoring the component, not the outcome** | K8, R6: a running connector copying nothing, a healthy pod consuming nothing |
 
-**Eight of the thirty** (K3, K10, A4, A5, A7, A10, R5, R8) were found by a customer, by finance or by a drill, not by monitoring. In every case the alert that would have caught them was **cheap**.
+**Eight of the thirty** (K3, K8, K10, A4, A5, A7, A8, A10) were found by a customer, by finance or by a drill, not by monitoring. In every case the alert that would have caught them was **cheap**.
 
 ### The five alerts to add today
 

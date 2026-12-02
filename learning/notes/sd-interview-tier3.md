@@ -145,6 +145,26 @@ Here's the table you'd bring to the product meeting:
 
 Notice that only **two rows** need strong consistency, and both are small, well-bounded datasets.
 
+The same table on two axes (judgement placements): strong consistency is affordable where the harm is real and the volume is small.
+
+```mermaid
+quadrantChart
+  title Harm if stale vs request volume
+  x-axis Little harm if stale --> Real harm if stale
+  y-axis Low request volume --> High request volume
+  quadrant-1 Session or causal
+  quadrant-2 Eventual is right
+  quadrant-3 Low stakes
+  quadrant-4 Strong is affordable
+  Home feed: [0.18, 0.85]
+  Like count: [0.3, 0.72]
+  Own new post: [0.58, 0.8]
+  Comments thread: [0.78, 0.7]
+  Direct messages: [0.64, 0.6]
+  Drop stock: [0.72, 0.3]
+  Payments: [0.85, 0.15]
+```
+
 **Defending it.** Translate each choice into a sentence the product manager can repeat to their boss:
 
 - *"If we make likes strongly consistent worldwide, every like waits for three continents to agree. That's slower taps for 100 million people, to make a number nobody reads to the digit exactly right."*
@@ -297,6 +317,21 @@ Game days. Chaos Studio can inject zone and dependency faults, and you can block
 **Full answer:**
 
 Two hundred services means you can't "look at everything". You need a **funnel** that narrows the search fast.
+
+Here's the funnel the four steps below walk through:
+
+```mermaid
+flowchart TB
+  s["Feed p99 doubled"] --> sc{"p50 flat,<br/>only p99 up?"}
+  sc -->|"yes"| tail["Tail causes<br/>pauses, contention, a slow minority"]
+  sc -->|"no"| broad["Whole distribution slower<br/>look for a shared cause"]
+  tail --> split["Split by region, zone,<br/>endpoint, version, segment"]
+  broad --> split
+  split --> chg{"Does a change line up<br/>with the window?"}
+  chg -->|"yes"| cohort["Compare cohorts<br/>roll back the change"]
+  chg -->|"no"| trace["Slowest 1% of traces<br/>time on the critical path"]
+  trace --> sus["Check the usual suspects<br/>pools, GC, cache hit ratio,<br/>retries, fan-out"]
+```
 
 **Step 1: confirm and scope.** Is it p99 only, or p50 too? A p50 that's flat while p99 doubles points at **tail** causes (pauses, contention, a slow minority of calls). Split the metric by region, zone, endpoint, app version and customer segment. "Only Android in India" is a very different bug from "everything in every region".
 

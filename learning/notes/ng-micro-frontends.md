@@ -50,6 +50,17 @@ You draw three boxes on the whiteboard:
 
 "Only the third box *might* need micro-frontends," you say. "We fix the first two this month, measure, then decide the third with numbers."
 
+Here's the whiteboard as a plan, with each problem matched to its cheapest fix:
+
+```mermaid
+flowchart LR
+  p1["Builds are slow<br/>28-minute pipelines"] --> f1["Nx affected<br/>and computation caching"]
+  p2["Anyone can import anything<br/>412 ownerless shared files"] --> f2["Library types, scope tags<br/>and the boundary rule"]
+  p3["Everybody waits for everybody<br/>Checkout daily, Catalog weekly"] --> q3{"Still coupled after<br/>the first two fixes?"}
+  q3 -->|"yes, for one domain"| f3["Promote that domain<br/>to a micro-frontend"]
+  q3 -->|"no"| f4["Stay a modular monolith"]
+```
+
 > **Aha!** "Micro-frontends" is often the answer to a question nobody asked precisely. Write each problem down separately. Most have a far cheaper fix than turning your frontend into a distributed system.
 
 ## How it works in plain English
@@ -445,6 +456,25 @@ Better, in order:
 | **Routing** | Shell mounts remote routes | Shell mounts remote routes | Host owns the URL | Manual sync | Separate pages |
 | **Best for** | Angular shell, Angular remotes | webpack or Rspack estates | Non-Angular hosts | Untrusted UI | Whole-path splits |
 | **Main risk** | Shared-version skew | Same, plus bundler config | Bundle size, string attributes | UX and a11y | Full page loads |
+
+The same options on two axes, with plain build-time libraries added for comparison. The placements are judgement calls:
+
+```mermaid
+quadrantChart
+  title Isolation against how seamless the result feels
+  x-axis Low isolation --> High isolation
+  y-axis Seams the shopper notices --> Feels like one app
+  quadrant-1 Hard to get
+  quadrant-2 Same framework composition
+  quadrant-3 Worst of both
+  quadrant-4 Strong walls and visible joins
+  Libraries compiled in: [0.05, 0.95]
+  Native Federation: [0.15, 0.85]
+  Module Federation via Nx: [0.22, 0.78]
+  Angular Elements: [0.45, 0.6]
+  Iframes: [0.9, 0.25]
+  Edge composition: [0.82, 0.12]
+```
 
 > **Legacy vs modern:** Before the esbuild builder became the default in Angular 17, Angular micro-frontends meant webpack Module Federation and remotes exposing NgModules. Today a remote exposes a plain `Routes` array of standalone components, and Native Federation keeps you on the default builder. The **costs** are about distribution, not tooling, so they haven't changed.
 
@@ -951,6 +981,25 @@ export class RemoteUnavailable {
 ```
 
 The shell's header badge calls `listenToQuickCartEvent('qc:cart-changed', (detail) => this.count.set(detail.itemCount))` in its constructor, and the listener is removed automatically when the badge is destroyed.
+
+Put together, here's what a shopper sees when a remote is down, the path the 3 a.m. war story below made the team build:
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as Shell router
+  participant R as Checkout remoteEntry.json
+  participant O as Checkout on-call
+  B->>S: clicks Checkout
+  S->>R: loadRemoteRoutes checkout
+  R-->>S: 403
+  S->>S: catch the error and log it with the remote's name
+  S->>B: dispatch the remote-failed event on window
+  S-->>B: fallback route, Checkout is temporarily unavailable
+  Note over S: the router keeps this fallback for the session
+  B->>B: Try again does a full page reload
+  Note over R,O: a synthetic check fetches every remote's metadata each minute and pages the owning team
+```
 
 ### 10. The Checkout remote
 

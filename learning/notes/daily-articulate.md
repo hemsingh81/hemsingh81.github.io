@@ -60,6 +60,22 @@ People remember stories far better than lists of facts. A simple structure:
 **Example (presenting an AI assistant):**
 > "Meet Kavya, a support engineer. Every morning she gets the same five questions she answered last month. The answers are buried in old emails, so each one takes her 30 minutes to dig up. [*struggle*] We built an assistant that searches all of those emails and runbooks for her and answers with links to the sources. [*turning point*] Now Kavya answers in two minutes and spends her time on the problems that need her experience. [*new world*]"
 
+The same story as Kavya's journey. The scores, from 1 (painful) to 5 (great), are illustrative:
+
+```mermaid
+journey
+  title Kavya's mornings, before and after the assistant
+  section The struggle
+    Gets the same five questions as last month: 2: Kavya
+    Digs through old emails for 30 minutes per answer: 1: Kavya
+  section The turning point
+    Assistant searches the emails and runbooks: 4: Kavya
+    Answers arrive with links to the sources: 4: Kavya
+  section The new world
+    Answers in two minutes: 5: Kavya
+    Time goes to problems that need her experience: 5: Kavya
+```
+
 ### Voice and body
 
 - **Slow down.** Nervous speakers rush. Aim for a calm, conversational pace.
@@ -145,6 +161,29 @@ Light humour **eases tension, builds rapport and makes you memorable**. But in a
 - **Cultures differ.** For example, British humour is often dry and understated, and many American clients are comfortable with friendly, upbeat banter. In formal or new relationships, stay warmer than funny.
 - **Never joke when the other person is upset** about a real problem.
 - **Short is better.** One line, then move on.
+
+Put together, these rules make a quick check before any light moment:
+
+```mermaid
+flowchart TB
+  idea["A light line comes to mind"]
+  q1{"Is anyone upset<br/>about a real problem?"}
+  q2{"About a small thing<br/>of your own, or a<br/>shared situation?"}
+  q3{"Is the relationship<br/>new or formal?"}
+  q4{"Did the client<br/>joke first?"}
+  out["Leave it out<br/>stay serious and focused"]
+  warm["Stay warmer than funny"]
+  say(["Say one short line,<br/>then move on"])
+  idea --> q1
+  q1 -->|"yes"| out
+  q1 -->|"no"| q2
+  q2 -->|"no, it targets a person or the client"| out
+  q2 -->|"yes"| q3
+  q3 -->|"no, trust is established"| say
+  q3 -->|"yes"| q4
+  q4 -->|"yes, match it lightly"| say
+  q4 -->|"no"| warm
+```
 
 ### Scenarios
 

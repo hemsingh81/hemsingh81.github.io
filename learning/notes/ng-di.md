@@ -98,6 +98,19 @@ Think about a **lamp**. It doesn't contain a power station. It has a **plug** of
 
 Or think of a restaurant kitchen. The chef shouts "stock!" and the pass hands over stock. The chef doesn't raise cows. If the restaurant changes supplier, the chef's recipe doesn't change. In tests, you swap the supplier for a fake; in the EU, you swap the config. The code that **uses** the dependency stays exactly the same.
 
+Here's the plug, the socket and the wiring as Angular sees them:
+
+```mermaid
+flowchart LR
+  badge["CartBadge<br/>inject CartService"] -->|"asks with a token"| inj["Injector<br/>the socket"]
+  page["CartPage<br/>inject CartService"] -->|"asks with the same token"| inj
+  inj -->|"on the first request"| prov["Provider<br/>the recipe: a class, a value,<br/>a factory or an alias"]
+  prov -->|"makes it once"| inst["One CartService instance<br/>cached in the injector"]
+  inst -.->|"handed to every asker"| badge
+  inst -.->|"handed to every asker"| page
+  swap["Tests and region config"] -.->|"swap the recipe,<br/>not the code"| prov
+```
+
 In Angular you ask with one function:
 
 ```ts
@@ -347,6 +360,18 @@ The return type, `EnvironmentProviders`, is a safety feature. It can go in `app.
 - anything you run with `runInInjectionContext(injector, fn)`.
 
 It is **closed** in lifecycle hooks like `ngOnInit`, in event handlers, in `setTimeout` callbacks and after an `await`. Calling `inject()` there throws `NG0203`.
+
+The same rule as a lifecycle:
+
+```mermaid
+stateDiagram-v2
+  state "Open, inject works" as Open
+  state "Closed, inject throws NG0203" as Closed
+  [*] --> Open: Angular creates a class, a factory, a guard or an initialiser
+  Open --> Closed: the code returns, or reaches its first await
+  Closed --> Open: runInInjectionContext with a kept Injector
+  Closed --> [*]
+```
 
 ```ts
 export const productResolver: ResolveFn<Product> = async (route) => {
@@ -678,6 +703,32 @@ export function createAppConfig(runtime: RuntimeConfig): ApplicationConfig {
 ```
 
 Loading config **before** bootstrap means every token has its final value from the first `inject()`, with no "config not loaded yet" states. The server-rendered storefront gets its runtime config from environment variables instead; [Chapter 16](#ng-azure-deploy) shows both sides.
+
+Here's the whole browser start-up in order, including the flags initialiser from section 4:
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant M as main.ts
+  participant H as Host
+  participant A as Angular
+  participant F as FlagStore
+  participant API as Flags endpoint
+  B->>M: runs the bundle, the same build in every region
+  M->>H: fetch /runtime-config.json with no-store
+  H-->>M: region eu, flagsUrl, analyticsDebug
+  M->>A: bootstrapApplication with createAppConfig
+  A->>A: root injector gets REGION_CONFIG for eu and DEFAULT_CURRENCY_CODE EUR
+  A->>F: the app initialiser calls load with flagsUrl
+  F->>API: GET the flags
+  alt answers within 1.5 s
+    API-->>F: remote flags, merged over the defaults
+  else slow or failing
+    F->>F: timeout or error, every flag stays off
+  end
+  F-->>A: the initialiser settles
+  A-->>B: first render
+```
 
 ### 3. The CartService fix
 
@@ -1168,6 +1219,50 @@ export class CheckoutPage {
 ```
 
 Three scopes, each chosen on purpose: `CartService` in **root** (one cart for everyone), `PaymentProvider` on the **route** (one per feature, lazy), `CheckoutFlow` on the **component** (one per visit).
+
+Here are the contracts behind those scopes, and who injects what:
+
+```mermaid
+classDiagram
+  direction LR
+  class CheckoutFlow {
+    +status Signal
+    +pay(idempotencyKey) Promise
+  }
+  class PaymentProvider {
+    +charge(request)*
+  }
+  class PayGatePaymentProvider {
+    +charge(request) Promise
+  }
+  class FakePaymentProvider {
+    +requests
+    +nextResult
+    +charge(request) Promise
+  }
+  class CartService {
+    +lines Signal
+    +count Signal
+  }
+  class Analytics {
+    +track(name, properties)
+  }
+  class AnalyticsSink {
+    +id string
+    +essential boolean
+    +send(event)
+  }
+  class BeaconSink
+  class ConsoleSink
+  PayGatePaymentProvider --|> PaymentProvider : extends
+  FakePaymentProvider --|> PaymentProvider : extends
+  CheckoutFlow --> PaymentProvider : injects, provided on the route
+  CheckoutFlow --> CartService : injects, root
+  CheckoutFlow --> Analytics : injects, root
+  Analytics --> AnalyticsSink : injects ANALYTICS_SINKS, a multi list
+  BeaconSink ..|> AnalyticsSink : implements
+  ConsoleSink ..|> AnalyticsSink : implements
+```
 
 ### 7. Tests that override providers
 

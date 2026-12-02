@@ -53,6 +53,18 @@ return Math.Round(fee * proration, 2);
 
 In .NET, `Math.Round` on a `decimal` defaults to `MidpointRounding.ToEven`, also called banker's rounding. A fee of 6.125 now rounded to 6.12 instead of 6.13. The COBOL batch, which uses the `ROUNDED` phrase, still rounded halves away from zero. Every account whose fee landed exactly on a half-cent drifted by a cent.
 
+Here's the setup that caught it, and where the two calculations parted ways:
+
+```mermaid
+flowchart LR
+  acct["Account data<br/>and fee schedules"] --> cobol["COBOL EOD batch<br/>ROUNDED: halves away from zero<br/>6.125 becomes 6.13"]
+  acct --> net["ApexCore on .NET Framework 4.8<br/>Math.Round default: to even<br/>6.125 becomes 6.12"]
+  cobol -->|"fees for the ledger"| rec{"Nightly reconciliation<br/>difference zero?"}
+  net -->|"fees shown online"| rec
+  rec -->|"yes"| ok["A normal night"]
+  rec -->|"no"| alert["1,912 accounts<br/>each off by one cent"]
+```
+
 No customer was affected, because UAT reconciliation caught it. But at the weekly steering meeting Girish asks the obvious question: *"If an agent can't be trusted with a rounding call, why are we paying for it?"* Rekha adds a sharper one: *"And how would we have known if that reconciliation job didn't exist?"*
 
 Hemant's answer becomes the plan for this chapter:
@@ -285,6 +297,25 @@ flowchart LR
 
 ApexBank's mainframe never talks to an agent. The mainframe team already exports COBOL source, copybooks and JCL into a read-only mirror repo in Azure Repos, so that's what Claude reads. Compiles, test jobs and production changes stay on the mainframe, with the team's existing tools and change process. This chapter makes no claims about mainframe tooling, and neither should your agents.
 
+Here's where the line between explaining and changing sits:
+
+```mermaid
+flowchart LR
+  subgraph mf["Mainframe, changed only by the mainframe team"]
+    src["COBOL source,<br/>copybooks and JCL"]
+    jobs["Compiles, test jobs<br/>and production changes"]
+  end
+  mirror["Read-only mirror repo<br/>in Azure Repos"]
+  agent["Claude Code<br/>reads, never runs anything there"]
+  out["Explanations, copybook tables,<br/>job-stream maps, impact analysis,<br/>synthetic record specs"]
+  team["Mainframe team<br/>reviews and decides"]
+  src -->|"exported"| mirror
+  mirror --> agent
+  agent --> out
+  out --> team
+  team -->|"their own tools and change process"| jobs
+```
+
 A quick vocabulary check, because these words will appear in every session:
 
 - **COBOL program:** the business logic, organised into named paragraphs that call each other with `PERFORM`.
@@ -415,6 +446,25 @@ Here's how one question went:
 
 That answer became a glossary entry, a line in the fees rule file, and a test called `X9_products_pay_half_fee`. It will now outlive everyone in the room.
 
+The same loop, step by step, using the X9 question:
+
+```mermaid
+sequenceDiagram
+  participant E as Engineer
+  participant A as Agent
+  participant K as Mainframe specialist
+  participant R as Repo
+  E->>A: Read the fees module and draft questions
+  A-->>E: Cited questions, including FeeCalculator.cs line 88
+  E->>K: Batched questions in a 45-minute session
+  K-->>E: X9 accounts get half fees for life, by contract
+  E->>A: Record the answer
+  A->>R: Knowledge note in docs/knowledge
+  A->>R: Glossary entry and a line in the fees rule
+  A->>R: Proposed test X9_products_pay_half_fee
+  K->>R: Reviewed-by on the note
+```
+
 **What made it work:**
 
 - **Protect the experts' time.** The agent prepares everything. Sessions last 45 minutes, questions are batched and cited, and answers are recorded.
@@ -434,6 +484,22 @@ Pranav took the bank's approach and shrank it to fit a six-person startup. It to
 4. **Verify.** Tara ran the old and new containers side by side against a copy of the waitlist table for a day and compared the outbound message logs.
 
 Pranav's summary to you: *"Same work, three reviewable PRs instead of one nobody could review, and we found the timezone thing before customers did."*
+
+The two attempts side by side:
+
+```mermaid
+flowchart TB
+  subgraph first["First attempt, 20 minutes"]
+    x1["One prompt<br/>upgrade, TypeScript and SMS"] --> x2["37 files in one PR<br/>nobody knows what the same means"]
+  end
+  subgraph loop["The loop, two days"]
+    m["Map in plan mode<br/>11 quirks and the TZ surprise"] --> t["Snapshot tests<br/>40 waitlist scenarios"]
+    t --> p1["PR 1: Node upgrade<br/>snapshots unchanged"]
+    p1 --> p2["PR 2: TypeScript<br/>snapshots unchanged"]
+    p2 --> p3["PR 3: SMS<br/>new snapshots for the new behaviour"]
+    p3 --> v["Old and new side by side<br/>for a day, message logs compared"]
+  end
+```
 
 ## Small team vs enterprise: the trade-offs
 

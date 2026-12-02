@@ -322,6 +322,20 @@ Keyword scores and vector scores are on totally different scales, so you can't j
 
 After hybrid search, the **semantic ranker** takes the top results (up to 50) and re-reads them with a Microsoft language model that understands the question, then re-orders them. Each result gets a **reranker score** from 0 to 4. That score is very useful as a **threshold**: below a cut-off, treat the chunk as "not relevant enough".
 
+Here's the whole hybrid + semantic path that the Python below runs:
+
+```mermaid
+flowchart LR
+  q["Question plus a filter<br/>built from the session"] --> kw["Keyword BM25<br/>ranked list"]
+  q --> vec["Vector search<br/>ranked list"]
+  kw --> rrf["Reciprocal Rank Fusion<br/>points by rank, added up"]
+  vec --> rrf
+  rrf --> sem["Semantic ranker<br/>re-reads the top 50"]
+  sem --> thr{"Reranker score at least<br/>the threshold?"}
+  thr -->|"yes"| keep["Top k chunks<br/>go to the model"]
+  thr -->|"no"| dropc["Dropped as<br/>not relevant enough"]
+```
+
 ### The hybrid query in Python
 
 ```python
@@ -506,6 +520,32 @@ Your system should treat "not found" as a **first-class, correct answer**:
 - If the model says `NOT_IN_SOURCES`, show a friendly message and offer a human.
 - **Count** these answers: the most common "not found" questions are a free to-do list for the documentation team.
 
+Here's one question from start to finish, with the two places where "not found" is the right exit:
+
+```mermaid
+sequenceDiagram
+  participant U as Customer
+  participant API as Copilot API
+  participant S as Azure AI Search
+  participant M as Chat model
+  U->>API: question, with a signed-in token
+  API->>API: groups from the token, never from the model
+  API->>S: hybrid + semantic query, filtered by those groups
+  S-->>API: chunks above the reranker threshold
+  alt no chunk passes the threshold
+    API-->>U: not found, offer a human, model never called
+  else chunks found
+    API->>M: numbered sources + question, strict schema
+    M-->>API: answer and citations with quotes
+    API->>API: check every source id and quote
+    alt check passes
+      API-->>U: answer with its sources
+    else check fails
+      API-->>U: not found, hand off to a human
+    end
+  end
+```
+
 ## Step 11: Foundry IQ and agentic retrieval
 
 Classic RAG does **one** search for **one** question. But real questions are often compound:
@@ -513,6 +553,25 @@ Classic RAG does **one** search for **one** question. But real questions are oft
 > "My AirPure 300 is rattling and I bought it 40 days ago. Can I still get a replacement, and how do I send it back?"
 
 That's really three questions: the warranty, the replacement window and the returns process. **Agentic retrieval** handles this. A model **plans** several focused sub-queries, Azure AI Search runs them **in parallel** (hybrid and semantic ranking included), and the results are merged into one set of grounding data, with references.
+
+Here's that compound question going through agentic retrieval:
+
+```mermaid
+flowchart TB
+  q["Compound question<br/>rattling, bought 40 days ago,<br/>replacement and how to send it back"] --> plan["A model plans<br/>focused sub-queries"]
+  subgraph par["Azure AI Search runs them in parallel, hybrid and semantic"]
+    s1["Warranty"]
+    s2["Replacement window"]
+    s3["Returns process"]
+  end
+  plan --> s1
+  plan --> s2
+  plan --> s3
+  s1 --> merge["Merged grounding data<br/>with references"]
+  s2 --> merge
+  s3 --> merge
+  merge --> ans["Grounded answer<br/>citations still checked in code"]
+```
 
 On Azure, this is offered as **Foundry IQ**: you define **knowledge sources** (an existing search index, Blob Storage, OneLake, the web and others) and group them into a **knowledge base**. Agents in Foundry Agent Service ([Chapter 4](#azure-agents)) can then use the knowledge base as a tool, and other apps can call it through its API (including through MCP).
 

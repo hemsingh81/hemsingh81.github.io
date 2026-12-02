@@ -73,6 +73,29 @@ Flip the order and you get the mirror image:
 |---|---|---|---|
 | E | Published | **Rolled back** | **Ghost event.** Downstream acts on an order that does not exist |
 
+Both of the crisis's silent failures, side by side:
+
+```mermaid
+sequenceDiagram
+    participant API as Checkout API
+    participant DB as Orders database
+    participant SB as Service Bus
+    participant D as Payments and warehouse
+    alt Save, then publish. Case D
+        API->>DB: commit the order
+        DB-->>API: committed
+        Note over API: rolling restart kills the process here
+        Note over SB,D: no OrderPlaced. Never paid, never shipped, no log line.
+    else Publish, then save. Case E
+        API->>SB: publish OrderPlaced for QC-21993
+        SB->>D: deliver
+        D->>D: capture 89 EUR and ship a kettle
+        API->>DB: insert the order
+        DB-->>API: deadlock, rolled back
+        Note over DB,D: a ghost shipment for an order that does not exist
+    end
+```
+
 ### Why the obvious fixes do not work
 
 | "Fix" | Why it fails |
@@ -154,6 +177,31 @@ You absorb it in up to three layers:
 1. **Stable message ID.** The relay uses the outbox row's ID as the `MessageId`. Both copies carry the same ID.
 2. **Broker duplicate detection** (Service Bus) drops the second copy if it arrives within the detection window. A free, extra net.
 3. **The idempotent consumer** (the inbox) catches anything that gets through: resends after the window, replays, rebalances.
+
+Here's the crash, and the nets that catch the second copy:
+
+```mermaid
+sequenceDiagram
+    participant R as Outbox relay
+    participant DB as Outbox table
+    participant SB as Service Bus topic
+    participant C as Consumer with inbox
+    R->>DB: read the unsent row for QC-20417
+    R->>SB: publish, MessageId taken from the row
+    SB-->>R: stored
+    SB->>C: deliver the first copy
+    C->>C: inbox records the MessageId, does the work
+    Note over R: relay crashes before marking the row sent
+    R->>DB: restart, the row is still unsent
+    R->>SB: publish again, same MessageId
+    alt inside the duplicate detection window
+        SB->>SB: duplicate detection drops the copy
+    else after the window
+        SB->>C: deliver the second copy
+        C->>C: MessageId already in the inbox, skip
+    end
+    Note over R,C: OrderPlaced takes effect once
+```
 
 > **Watch out!** Never generate the message ID inside the relay (for example `Guid.NewGuid()` at publish time). Then every resend is a "new" message, duplicate detection cannot help, and your consumers must rely on business keys alone.
 
@@ -285,6 +333,22 @@ CREATE TABLE dbo.Outbox
 
 CREATE INDEX IX_Outbox_Unsent ON dbo.Outbox (Sequence)
     INCLUDE (AggregateId) WHERE ProcessedAt IS NULL;
+```
+
+Each row then moves through a short lifecycle, driven by the relay (step 3) and the cleanup job (step 10):
+
+```mermaid
+stateDiagram-v2
+  state "Being published" as Publishing
+  [*] --> Unsent: inserted with the order, in one transaction
+  Unsent --> Publishing: the relay leader reads it, in Sequence order
+  Publishing --> Sent: the broker confirms, ProcessedAt set
+  Publishing --> Unsent: send fails or the relay crashes, Attempts plus 1
+  Sent --> [*]: deleted in small batches after 7 days
+  note right of Unsent
+    Alert when the oldest unsent row is over
+    60 seconds old, or Attempts goes above 10
+  end note
 ```
 
 ### 2. Write the order and the message in one SaveChanges
@@ -588,6 +652,25 @@ For the Analytics pipeline in Chapter 5, Meghna wants every order event on an Ev
 3. Configure Debezium's **outbox event router** so each outbox row becomes one record: topic from the message type or a routing field, key from `AggregateId`, value from `Payload`.
 4. Debezium tracks its position in the log; there is no `ProcessedAt` to update.
 5. Clean old outbox rows on a schedule (CDC has already captured them).
+
+The moving parts of Meghna's pipeline:
+
+```mermaid
+flowchart TB
+  API["Checkout API<br/>order and outbox row, one transaction"]
+  SQL[("Azure SQL<br/>Outbox table, CDC enabled")]
+  CT["CDC change tables<br/>filled from the transaction log"]
+  DBZ["Debezium SQL Server connector<br/>in Kafka Connect workers you host"]
+  EH["Event Hubs<br/>Kafka endpoint"]
+  AN["Analytics pipeline<br/>events in commit order"]
+  CLEAN["Scheduled cleanup<br/>deletes old outbox rows"]
+  API --> SQL
+  SQL -->|"commit order"| CT
+  CT --> DBZ
+  DBZ -->|"outbox event router<br/>topic from Destination, key AggregateId"| EH
+  EH --> AN
+  CLEAN -.-> SQL
+```
 
 ```sql
 EXEC sys.sp_cdc_enable_db;

@@ -24,7 +24,9 @@ wave 1  GET /me
 wave 2  GET /creators/42                     needs creatorId from /me
 wave 3  GET /creators/42/summary   × 6       six cards, six useEffects
         GET /creators/42/audience, GET /creators/42/drops
+        GET /creators/42/comments, GET /creators/42/orders, GET /creators/42/payouts
 wave 4  GET /drops/{id}/stats      × 8       one per Drop row, after the list arrives
+        GET /settings                        the revenue card mounts below the Drops list
 wave 5  GET /creators/42/revenue             waits for /settings to learn the default range
 ```
 
@@ -289,7 +291,7 @@ The fastest request is one that finished before the user asked.
 ```mermaid
 flowchart LR
   subgraph Before["Before: 5 waves, 23 requests"]
-    B1["me"] --> B2["creator"] --> B3["summary x6, audience, drops"] --> B4["stats per Drop x8"] --> B5["revenue"]
+    B1["me"] --> B2["creator"] --> B3["summary x6, audience, drops,<br/>comments, orders, payouts"] --> B4["stats per Drop x8, settings"] --> B5["revenue"]
   end
   subgraph After["After: 2 waves, 9 requests"]
     A1["me, with creatorId"] --> A2["summary, audience, drops with stats,<br/>revenue and 4 more, in parallel"]
@@ -323,6 +325,27 @@ export default async function CreatorPage({ params }: { params: Promise<{ handle
 
 The rules: a **new client per request** on the server and **one** for the browser tab's life; `staleTime` above 0, or the browser refetches what the server just fetched. (Page files use **default** exports because Next.js requires it.)
 
+The whole hand-off, from the server's cache to the browser's:
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as CreatorPage Server Component
+  participant SQ as Per-request QueryClient
+  participant API as PulseStream API
+  participant CQ as The tab's QueryClient
+  B->>S: request a creator profile
+  S->>SQ: new QueryClient for this request only
+  S->>SQ: prefetchQuery for the profile
+  SQ->>API: fetch the profile
+  API-->>SQ: profile data
+  S->>S: dehydrate the cache into JSON
+  S-->>B: HTML plus the HydrationBoundary state
+  B->>CQ: HydrationBoundary puts the data in the tab's cache
+  B->>CQ: CreatorProfile calls useQuery with the same key
+  CQ-->>B: data already there, fresh within staleTime, so no refetch
+```
+
 **Where RSC fits.** Display-only data (a bio, a product description) can be fetched in a Server Component and cached with `"use cache"`, no client cache needed. Query earns its place for **interactive** data: infinite lists, polling, optimistic mutations, refetch on focus.
 
 ### 17. Correlation IDs, auth and typed errors in one fetch wrapper
@@ -333,6 +356,25 @@ Every request leaves the browser through **one** function, which:
 - adds the **access token**. Where tokens should live is [Chapter 15](#react-security)'s question; the wrapper only asks the auth module.
 - turns every failure into one typed **`ApiError`**: network, timeout, aborted, HTTP (with the server's RFC 9457 **problem details**) or parse (the response didn't match the Zod schema).
 - registers `ApiError` as TanStack Query's default error type, so `error.correlationId` is typed everywhere.
+
+Every request's path through the wrapper, and what the `QueryClient` in the production code does with each kind of error:
+
+```mermaid
+flowchart TB
+  reqcall["api.get, post, put, patch or delete"] --> hdr["Add traceparent, X-Correlation-ID<br/>and the access token"]
+  hdr --> res{"What did fetch do?"}
+  res -->|"threw"| net["ApiError<br/>aborted, timeout or network"]
+  res -->|"401, refresh the token and retry once"| hdr
+  res -->|"another non-2xx status"| http["ApiError · http<br/>with problem details"]
+  res -->|"2xx"| parse{"Matches the Zod schema?"}
+  parse -->|"yes"| ok["Typed data"]
+  parse -->|"no"| perr["ApiError · parse"]
+  net --> retry{"Retryable?"}
+  http --> retry
+  retry -->|"network, timeout, 408, 429 or 5xx"| again["Query retries up to 3 times<br/>Retry-After or backoff with jitter"]
+  retry -->|"aborted or another 4xx"| fail["Fails fast<br/>the UI shows the reference"]
+  perr --> fail
+```
 
 > **Watch out!** Custom headers on cross-origin calls trigger a CORS **preflight**. The API must list `traceparent`, `x-correlation-id` and `authorization` in `Access-Control-Allow-Headers`. If you add the Application Insights browser SDK with distributed tracing, it may add `traceparent` itself; check its current docs so you don't send two.
 

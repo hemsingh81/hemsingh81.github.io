@@ -130,6 +130,25 @@ const debounced = useDebounce(text, 300);
 
 When Kunal signs out, the `useLocalStorage` calls are skipped, and every hook after them shifts up. `useDebounce`'s `useState` is handed the cell that used to belong to `useLocalStorage`. The wrong data goes to the wrong hook. React detects the mismatch and throws errors like "Rendered fewer hooks than expected" or warns that it "detected a change in the order of Hooks".
 
+Here's the shift, cell by cell:
+
+```mermaid
+flowchart LR
+  subgraph signedIn["Render while signed in"]
+    a1["Cell 1<br/>useState for text"]
+    a2["Next cells<br/>hooks inside useLocalStorage"]
+    a3["Last cells<br/>hooks inside useDebounce"]
+  end
+  subgraph signedOut["Render after sign-out"]
+    b1["Cell 1<br/>useState for text"]
+    b2["Next cells<br/>hooks inside useDebounce"]
+    b3["Last cells<br/>never reached"]
+  end
+  a1 -->|"same hook, same cell"| b1
+  a2 -->|"useDebounce is handed the recent-searches cells"| b2
+  a3 -.->|"left over, so React throws or warns"| b3
+```
+
 Think of a **coat check with numbered tickets but no names**. You get coat number 2 because you were second in line. If someone ahead of you skips the queue one evening, everyone behind them walks home with the wrong coat.
 
 **Why didn't React just use names or keys?** The React team explained the choice when hooks launched (Dan Abramov's "Why Do React Hooks Rely on Call Order?"): keys collide. If two custom hooks each use a state called `"value"`, or one component calls `useDebounce` twice, names need namespacing, and every hook calling another hook makes it worse. Call order makes composition free: any hook can call any other hook any number of times, with no naming scheme at all.
@@ -276,6 +295,25 @@ Three design decisions fix the three bugs in the crisis table:
 The `onChange` callback runs through an Effect Event, so it always sees the latest `hasNextPage` and `isFetchingNextPage` without recreating the observer.
 
 > **Aha!** When you call `observe()`, the observer reports the element's current state once, straight away. So remounting the sentinel (by giving it `key={pages.length}`) re-checks "is the bottom still visible?" after each page loads. That fixes the classic infinite-scroll stall where a short page leaves the sentinel on screen and no new event ever fires.
+
+Here's the remount trick on a short page:
+
+```mermaid
+sequenceDiagram
+  participant F as For You feed
+  participant S as FeedSentinel
+  participant IO as IntersectionObserver
+  participant Q as useInfiniteQuery
+  F->>S: render after the last video, keyed by the page count
+  S->>IO: observe, with rootMargin 800px
+  IO-->>S: within 800px of the viewport
+  S->>Q: fetchNextPage
+  Q-->>F: a short page arrives
+  F->>S: the key changes, so the sentinel remounts
+  S->>IO: observe the new element
+  IO-->>S: reports at once, still visible
+  S->>Q: fetchNextPage again, so no stall
+```
 
 ### 8. `useMediaQuery`
 
@@ -468,6 +506,29 @@ No. Formatting a number calls no hooks, so it's a plain function: `formatViewerC
 
 > **Rule:** If it needs no hooks, write a plain function. If it needs state, effects or a subscription and appears in two places (or is complex enough to deserve a name), write a custom hook with primitive inputs, an options object for extras, stable outputs, and a `renderHook` test. If components must share the same value, put the value in Context or a store and expose it through a hook. If it fetches server data, use TanStack Query.
 
+The rule as a decision flow:
+
+```mermaid
+flowchart TB
+  q1{"Does it call any hooks?"}
+  q2{"Does it fetch server data?"}
+  q3{"Must components share<br/>the same value?"}
+  q4{"In two places, or complex<br/>enough to deserve a name?"}
+  plain["A plain function"]
+  query["TanStack Query<br/>maybe in a tiny feature hook"]
+  shared["Context or a store<br/>exposed through a hook"]
+  hook["A custom hook<br/>primitive inputs, stable outputs<br/>and a renderHook test"]
+  inline["Keep it inline for now"]
+  q1 -->|"no"| plain
+  q1 -->|"yes"| q2
+  q2 -->|"yes"| query
+  q2 -->|"no"| q3
+  q3 -->|"yes"| shared
+  q3 -->|"no"| q4
+  q4 -->|"yes"| hook
+  q4 -->|"no"| inline
+```
+
 ## The production code
 
 TypeScript in strict mode, for PulseStream Web's Vite + React 19.3 SPA. Generic hooks live in `src/hooks/`, feature hooks next to their feature. Components are named-export function components with typed props and parameter defaults (no `React.FC`; [Chapter 2](#react-components) explains why). The React Compiler isn't on yet (that's [Chapter 11](#react-performance)), so the hooks memoise their returned functions by hand.
@@ -649,6 +710,18 @@ export function BioEditor({ creatorId, initialBio }: BioEditorProps) {
     </label>
   );
 }
+```
+
+The bio editor's save status as a small state machine:
+
+```mermaid
+stateDiagram-v2
+  [*] --> Saved
+  Saved --> Pending: the creator types
+  Pending --> Pending: more typing restarts the 800 ms timer
+  Pending --> Saved: the save succeeds, 800 ms after typing stops or on blur
+  Pending --> Error: the save fails
+  Error --> Pending: keep typing to retry
 ```
 
 ### `useLocalStorage`

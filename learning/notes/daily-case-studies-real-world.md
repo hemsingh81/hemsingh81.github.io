@@ -106,6 +106,26 @@ In about **45 minutes**, Knight lost **more than $460 million** (according to th
 
 The SEC's findings described weaknesses in Knight's controls and procedures, including **no adequate written procedures for deployments** and no strong process to check that the release had been applied correctly everywhere.
 
+How one missed server became the loss, and where a release check would have sat:
+
+```mermaid
+flowchart TB
+  dep["New trading software deployed<br/>meant for eight servers"]
+  seven["Seven servers<br/>on the new code"]
+  one["One server missed<br/>old, unused code reactivated"]
+  check{"Written procedure and a<br/>check on every server?"}
+  caught["Missed server found<br/>before trading opens"]
+  open["Trading opens"]
+  orders["Huge numbers of<br/>unintended orders"]
+  loss(["About 45 minutes<br/>more than $460 million lost"])
+  dep --> seven
+  dep --> one
+  one --> check
+  check -.->|"what a check would have done"| caught
+  check -->|"none in place"| open
+  open --> orders --> loss
+```
+
 ### The communication lesson
 
 A missing **checklist**, unclear **ownership** and no **second-person check** turned a routine release into a disaster. Process is a form of team communication.

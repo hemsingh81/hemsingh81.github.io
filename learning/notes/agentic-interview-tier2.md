@@ -115,7 +115,7 @@ At ApexBank, Madhav Srinivasan's platform team publishes these flags as a pipeli
 
 **Interviewer / CTO follow-up:** *Pranav asks: "How much will running this on every PR cost us?"*
 
-**Answer:** Measure it, then extrapolate. Run the job on 20 recent PRs, read the per-run cost from the JSON output, and multiply by monthly PR count. If a review averages around $1 at list price (Sonnet 5.5 at $2 input and $10 output per million tokens, list price, Dec 2026 — check current pricing; Foundry bills in Claude Consumption Units) and SwiftLaunch merges about 200 PRs a month, that's roughly $200 a month, capped per run by `--max-budget-usd`.
+**Answer:** Measure it, then extrapolate. Run the job on 20 recent PRs, read the per-run cost from the JSON output, and multiply by monthly PR count. If a review averages around $1 at list price (Sonnet 5.5 at $2 input and $10 output per million tokens, list price, Dec 2026 — check current pricing; Foundry bills in Claude Consumption Units) and SwiftLaunch merges about 80 PRs a month, that's roughly $80 a month, capped per run by `--max-budget-usd`.
 
 ---
 
@@ -194,6 +194,21 @@ There's also the managed **Claude Code Review** product for GitHub on Team and E
 
 **Answer:** With a sensible setup, nothing dangerous: the job's token has no permission to merge to a protected branch, and branch protection requires a human approval anyway. What *should* happen is that the agent replies that merging isn't something it does. Make sure that's true through permissions and branch protection, not because the prompt asks nicely.
 
+That exchange, and the two controls that make it safe:
+
+```mermaid
+sequenceDiagram
+  participant Dev as Developer
+  participant GH as GitHub
+  participant Act as Claude Code Action
+  participant BP as Branch protection
+  Dev->>GH: Comments @claude merge this when green
+  GH->>Act: Trigger phrase found, commenter's access checked
+  Act->>Act: Runs with a token capped by the permissions block
+  Act-->>GH: Replies that merging isn't something it does
+  Note over GH,BP: A merge to main still needs a human approval
+```
+
 ---
 
 ### Q21. ApexBank uses Azure Pipelines. How do you run Claude there?
@@ -261,6 +276,25 @@ How each requirement is met:
 | Stable behaviour | Pinned Claude Code version, pinned model deployments, prompt in a versioned file |
 | Results in the PR | `post_review.py` calls the Azure DevOps REST API (pull request threads) with the job's access token |
 | Cost control | `--max-budget-usd` per run; APIM `llm-token-limit` per team if traffic goes through the gateway |
+
+The job's path, from the package feed to the PR thread:
+
+```mermaid
+flowchart LR
+  subgraph spoke["Spoke network, no direct internet egress"]
+    agent["Self-hosted build agent<br/>claude -p with strict limits"]
+    pe["Private Endpoint"]
+  end
+  feed["Internal package feed<br/>pinned Claude Code version"]
+  entra["Entra ID<br/>workload identity federation"]
+  foundry["Microsoft Foundry<br/>pinned Sonnet deployment"]
+  ado["Azure DevOps<br/>PR threads through the REST API"]
+  feed -->|"npm install"| agent
+  agent -->|"sign in, no stored secret"| entra
+  agent -->|"model calls"| pe
+  pe --> foundry
+  agent -->|"post_review.py"| ado
+```
 
 The alternative auth path is `ANTHROPIC_FOUNDRY_API_KEY` pulled from Key Vault by a variable group, which is simpler but means a long-lived secret. ApexBank prefers workload identity: there's nothing to rotate or leak.
 
@@ -456,6 +490,20 @@ No snapshot tests unless asked. Never change existing assertions.
 
 At ApexBank, the payments team requires a mutation score threshold on changed files, not a coverage threshold, and the agent's tests are reviewed like any other code. See [Chapter 6](#agentic-testing-review).
 
+The same habits as one pipeline for a single change:
+
+```mermaid
+flowchart TB
+  spec["Acceptance criteria<br/>or a bug report"] --> tw["test-writer subagent<br/>one test per criterion, before reading the code"]
+  tw --> ff{"Bug fix: fails on the parent<br/>commit, passes on the fix?"}
+  ff -->|"no"| redo["Not a test of the bug<br/>rewrite it"]
+  redo --> tw
+  ff -->|"yes"| mut{"Mutants survive<br/>on the changed files?"}
+  mut -->|"yes"| add["Add the missing assertions"]
+  add --> mut
+  mut -->|"no"| rev["Human review<br/>like any other code"]
+```
+
 **What great candidates add:**
 - An agent that writes both the code and its tests can share one misunderstanding across both; separate the two (a different session, or tests first from the spec).
 - Mutation testing is slow, so run it on changed files in PRs and on the full suite nightly.
@@ -497,6 +545,28 @@ At ApexBank, the payments team requires a mutation score threshold on changed fi
 | 3. Quarantine | Move it to a non-blocking job with an owner and a due date | A human decides |
 | 4. Diagnose | An agent reads the test, the code and the failure logs, and classifies the cause | Agent, read-only |
 | 5. Fix | A normal PR with a root-cause fix, reviewed by a human | Agent drafts, human approves |
+
+The same process as the life of one failing test:
+
+```mermaid
+stateDiagram-v2
+  state "Failed in CI" as Failed
+  state "Real failure" as Real
+  state "Suspected flaky" as Suspected
+  state "Confirmed flaky" as Confirmed
+  state "Quarantined with an owner and a due date" as Quarantined
+  state "Diagnosed by a read-only agent" as Diagnosed
+  state "Fixed in a reviewed PR" as Fixed
+  [*] --> Failed
+  Failed --> Real: fails again on one rerun
+  Failed --> Suspected: passes on the rerun
+  Suspected --> Confirmed: history on main shows it flapping
+  Confirmed --> Quarantined: a human moves it to a non-blocking job
+  Quarantined --> Diagnosed: agent names the cause
+  Diagnosed --> Fixed: root-cause fix, no new sleeps or retries
+  Fixed --> [*]: back in the blocking suite
+  Real --> [*]: the author fixes the code
+```
 
 Agents are genuinely good at step 4. Given ten failure logs and the test source, Claude can usually name the category: shared state between tests, order dependence, real time or time zones, unawaited promises, network calls to a real service, or resource contention. At ApexBank, a Java integration suite in the payments area had 14 tests marked flaky. A read-only agent diagnosed 11 of them in an afternoon, mostly shared database fixtures and time-zone assumptions (the same family of bug as the midnight-UTC counter in [Chapter 3](#agentic-requirements)).
 
@@ -711,6 +781,25 @@ This is the shape of SwiftLaunch's plan in [Chapter 8](#agentic-small-team), on 
 - Every engineer can explain the permission and hook setup.
 - At least one skill and one hook the team actually uses.
 
+The 30 days on a calendar:
+
+```mermaid
+gantt
+  title SwiftLaunch's first 30 days
+  dateFormat YYYY-MM-DD
+  axisFormat Day %d
+  section Foundations
+  Exit criteria agreed :milestone, m1, 2026-01-01, 0d
+  Baseline, CLAUDE.md, settings, budget alerts :f1, 2026-01-01, 7d
+  section Habits
+  Skills, hooks, code-review, pairing :h1, after f1, 7d
+  section Pipeline
+  CI review with caps, read-only MCP, worktrees :p1, after h1, 7d
+  section Evidence
+  Compare with baseline, small eval set, retro :e1, after p1, 9d
+  Keep, change or drop :milestone, m2, 2026-01-30, 0d
+```
+
 **What deliberately isn't in the first 30 days:** self-healing CI, multi-agent flows, autonomous PRs on payments code, and anything at L3 or above on the autonomy ladder ([Tier 1 Q4](#agentic-interview-tier1)). Those come after the evidence.
 
 **What ApexBank learned from watching** ([Chapter 8](#agentic-small-team)): the sequence transfers (baseline, foundations, habits, pipeline, evidence), but the timescale and the controls don't. ApexBank needed managed settings, a gateway, model-risk sign-off and a data-processing review before week 1 could even start, so its "30 days" became a quarter for the first wave.
@@ -813,7 +902,7 @@ ApexBank's gateway policy, one APIM subscription per team, in front of the Found
 
 `llm-token-limit` supports the Anthropic Messages API on APIM v2 tiers. Two things to know about the organisation layer: Azure budgets **alert**, they don't stop spending by themselves (you can wire an action to an alert, but it's your automation), and Claude Code's `--max-budget-usd` and `claude_code.cost.usage` are estimates, so reconcile against the bill.
 
-Worked example for SwiftLaunch (list price, Dec 2026 — check current pricing; Foundry bills in Claude Consumption Units): six engineers on Team plan seats, plus CI. If the review job averages about $1 per PR on Sonnet 5.5 and the team merges about 200 PRs a month, CI review is about $200, leaving the rest of the $1,500 for seats and any usage-based spend. A single uncapped job looping overnight could burn a meaningful share of that, which is why the per-run cap came first. See [Chapter 2](#agentic-stack) and [tokens and cost on Azure](#azure-tokens-cost).
+Worked example for SwiftLaunch (list price, Dec 2026 — check current pricing; Foundry bills in Claude Consumption Units): six engineers on Team plan seats, plus CI. If the review job averages about $1 per PR on Sonnet 5.5 and the team merges about 80 PRs a month, CI review is about $80, leaving the rest of the $1,500 for seats and any usage-based spend. A single uncapped job looping overnight could burn a meaningful share of that, which is why the per-run cap came first. See [Chapter 2](#agentic-stack) and [tokens and cost on Azure](#azure-tokens-cost).
 
 **What great candidates add:**
 - Caps need an **override path** (who can raise a limit, for how long) or teams route around them.
@@ -938,6 +1027,28 @@ for the product owner. Do not decide the answers. End with the top five risks.
 ```
 
 `disable-model-invocation: true` means it runs only when someone types the slash command, which is deliberate: this is a ritual at the start of a feature, not something the agent should trigger on its own.
+
+Here's where each of the candle brand's losses sits in the skill's categories, next to the kinds of questions the other branches raise:
+
+```mermaid
+mindmap
+  root((edge-case-hunt))
+    Abuse and fraud
+      Self-referrals with the same card, 138
+    Money flows
+      Rewards on orders later refunded, 31
+      Stacked on the launch code, 54
+      Gift cards turned credit into cash, 17
+    Limits and time
+      Rolling or calendar windows
+      Which date starts the 60 days
+    Concurrency
+      Race between redeem and refund
+    Privacy and compliance
+      Personal data stored or shared
+    Failure modes
+      Provider times out halfway
+```
 
 At ApexBank, the same pattern runs at the Feature level in Azure Boards. The agent reads the Feature and its attachments through the Azure DevOps MCP server (Q34), produces the edge-case list and open questions, and posts them as a comment for the business analyst and Compliance. For the transaction-limit rule, it asked the question that had been missed through four hand-offs: "Which date starts the 60 days: application, approval or first funding?" Humans answered it; the agent didn't.
 
@@ -1328,17 +1439,17 @@ Check Azure SRE Agent's current status, regions and pricing before deciding. Ape
 
 **Full answer:**
 
-**ApexBank's version** ([Chapter 10](#agentic-change-roi)): a few months into the rollout, PR volume on Alok Mathur's teams was up 300%. Alok, the staff engineer and lead reviewer, was reviewing more than 30 PRs a week, many of them large and agent-written, and told Madhav he was done. The queue had grown because arrivals outpaced reviews, which is basic queueing: when work arrives faster than it can be served, the wait doesn't creep up, it grows without limit.
+**ApexBank's version** ([Chapter 10](#agentic-change-roi)): a few months into the rollout, PR volume on Alok Mathur's teams was up 300%. Alok, the staff engineer and lead reviewer, was getting about 140 review requests a week, up from 35, many of them large and agent-written, and told Madhav he was done. The queue had grown because arrivals outpaced reviews, which is basic queueing: when work arrives faster than it can be served, the wait doesn't creep up, it grows without limit.
 
 **The fixes:**
 
 | Fix | What it means |
 |---|---|
-| **WIP limits** | Each developer has at most two open PRs; a third waits |
+| **WIP limits** | Each author has at most three PRs waiting for review; the pipeline warns at a fourth |
 | **Small PRs** | A diff budget (around 400 changed lines) in `CLAUDE.md` and enforced in CI |
 | **Author responsibility** | The author runs `/code-review`, fixes findings, and writes "what, why, how tested" in their own words |
 | **Agent pre-review** | Bugs and convention issues fixed before a human looks (Q22) |
-| **Risk routing** | Low-risk paths (docs, tests only, config with tests) get one reviewer; Tier A code keeps two |
+| **Risk routing** | Tier 0 (docs, tests that don't delete assertions, config with tests) merges on automated checks with a weekly sample audit; low-risk code gets one reviewer; money-handling code keeps two |
 | **Spread the load** | Review rotation and CODEOWNERS, so it isn't always Alok |
 | **Measure it** | Review time per PR, queue age, PRs reviewed per person, and a monthly well-being check |
 
@@ -1425,6 +1536,21 @@ Also compare the Azure-native route: Microsoft Foundry Agent Service and the Mic
 **Interviewer / CTO follow-up:** *When would ApexBank seriously consider Managed Agents?*
 
 **Answer:** For a workload that doesn't need to stay on Foundry (no regulated data, say a developer-documentation assistant over public material) and where Rekha and Shalini have reviewed the terms. The self-hosted sandbox option changes the data picture and would be the version to evaluate first. Until then, the Agent SDK on Container Apps meets every constraint the bank has.
+
+The choice as a decision tree:
+
+```mermaid
+flowchart TB
+  q1{"For developers at their desk<br/>or in CI?"}
+  q1 -->|"yes"| cc["Claude Code<br/>interactive or claude -p"]
+  q1 -->|"no, an app or a service"| q2{"Needs a loop, files, shell,<br/>permissions or hooks?"}
+  q2 -->|"no, one call"| api["Raw Messages API"]
+  q2 -->|"yes"| q3{"Must data stay in Azure,<br/>with every call through the gateway?"}
+  q3 -->|"yes"| sdk["Claude Agent SDK<br/>you host it"]
+  q3 -->|"no, and the terms fit"| q4{"Want no hosting at all?"}
+  q4 -->|"yes"| ma["Claude Managed Agents<br/>beta"]
+  q4 -->|"no"| sdk
+```
 
 **Interviewer / CTO follow-up:** *Pranav asks: "Can't we just build the internal tool on the raw Messages API?"*
 

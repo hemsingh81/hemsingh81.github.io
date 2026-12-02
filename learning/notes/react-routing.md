@@ -326,6 +326,29 @@ Route-level splitting is the cheapest big win in a dashboard: most users never o
 | TanStack Router | `defaultPreload: "intent"`, or `preload="intent"` per link |
 | Next.js App Router | `<Link>` prefetches automatically in production |
 
+Here's what the hover buys, in time order, using PulseBoard's data-mode version:
+
+```mermaid
+sequenceDiagram
+  participant U as Creator
+  participant L as Videos NavLink
+  participant C as CDN
+  participant A as API
+  participant R as Router
+  U->>L: pointer enters or focus lands
+  par code
+    L->>C: lazy import of the videos chunk
+    C-->>L: chunk kept by the module system
+  and data
+    L->>A: prefetchQuery for video stats
+    A-->>L: stats land in the Query cache
+  end
+  Note over U,L: the 100 to 300 ms before the click is often enough
+  U->>R: click
+  R->>R: loader finds the stats cached and the chunk loaded
+  R-->>U: Videos renders without a wait
+```
+
 Preload on intent, not "just in case": on a budget phone, eager preloading steals bandwidth from what's on screen.
 
 ### 11. Scroll restoration
@@ -335,6 +358,20 @@ In an SPA the browser can't know when your content has rendered, so the router r
 ### 12. 404s, redirects and old URLs
 
 A catch-all route (`path: "*"`) handles unknown paths. Unknown *things* (`/videos/v_nope`) match a real route, so the loader throws a 404 and that route's boundary says "video not found" *inside* the layout. Renamed routes get redirect routes that keep the search string. An SPA can't send a real 404 *status* (the server already returned `index.html` with a 200). Fine behind a sign-in, not for SEO-critical pages: another reason PulseStream Web moves to server rendering in [Chapter 12](#react-server-components).
+
+The three cases as one decision:
+
+```mermaid
+flowchart TB
+  u["A URL arrives"] --> m{"Does it match<br/>a route?"}
+  m -->|"no"| cat["Catch-all route, path *<br/>We couldn't find that page"]
+  m -->|"a renamed beta path"| red["Redirect route<br/>keeps the search string"]
+  red --> same["Same view under the new path<br/>filters intact"]
+  m -->|"yes"| ld["The route's loader runs"]
+  ld -->|"the thing exists"| ok["Render inside the layout"]
+  ld -->|"the API says 404"| nf["Loader throws a 404"]
+  nf --> b["That route's ErrorBoundary<br/>video not found, layout stays up"]
+```
 
 ### 13. Accessibility: when the page changes without a page load
 
@@ -843,6 +880,21 @@ export function CreatorLayout() {
     </div>
   );
 }
+```
+
+Here's the route tree that `router.tsx` builds, with what each level owns:
+
+```mermaid
+flowchart TB
+  root["RootLayout<br/>ErrorBoundary and HydrateFallback"]
+  root --> login["login<br/>lazy component"]
+  root --> creator["CreatorLayout<br/>creatorLoader checks the session"]
+  root --> nf["path *<br/>catch-all 404"]
+  creator --> idx["index<br/>redirects to videos"]
+  creator --> vid["videos<br/>eager loader, lazy component, boundary"]
+  vid --> panel[":videoId<br/>eager loader, lazy panel, boundary"]
+  creator --> pay["payouts<br/>requireRole in the loader"]
+  creator --> old["analytics/*<br/>redirect that keeps the search"]
 ```
 
 **`src/router.tsx`** and **`src/main.tsx`**

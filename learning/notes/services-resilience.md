@@ -26,6 +26,25 @@ Here's what happens inside, in 3.2 seconds:
 
 And two charges of 1,240 on her banking app.
 
+The same 3.2 seconds as a sequence:
+
+```mermaid
+sequenceDiagram
+  participant ORD as Ordering
+  participant PAY as Payments
+  participant PF as PayFlow
+  ORD->>PAY: Authorise 1,240 for ORD-7781
+  PAY->>PF: Charge request
+  PF->>PF: Charge Ananya's card
+  PF--xPAY: Success, but the response is lost
+  Note over PAY: Times out after 3 seconds
+  PAY->>PF: Retry, a brand-new request
+  PF->>PF: Charge Ananya's card again
+  PF-->>PAY: Success
+  PAY-->>ORD: Authorised
+  Note over ORD,PF: One order, two charges of 1,240
+```
+
 > **Ananya (to support, 21:04):** "You charged me twice. Again. Last month you wouldn't let me order, now you're taking double. I'm done."
 
 On Friday morning, finance finds **1,812 duplicate charges** from Thursday evening's PayFlow slowdown. Refunds take 5–7 days to land. The social media team spends the weekend apologising.
@@ -100,6 +119,27 @@ Three subtle rules people miss:
 - **Same key, different payload = error.** If a client sends key `3f8a…` with 1,240 and later with 1,500, reject it (`422`). Store a hash of the request body and compare.
 - **The race condition.** Two attempts arrive at the *same millisecond* on two instances. Only the database's **unique constraint** settles this reliably. An "if exists then insert" check in code has a gap between the check and the insert.
 - **Generate the key at the edge of the intent, not inside the retry loop.** A key generated per attempt is useless.
+
+Put the steps and the subtle rules together, and the server's decision looks like this:
+
+```mermaid
+flowchart TB
+  req["Request arrives<br/>with an Idempotency-Key"]
+  ins{"Insert the key<br/>under a unique constraint"}
+  work["First attempt<br/>do the work, store the response"]
+  hash{"Same request hash<br/>as the stored one?"}
+  st{"Stored record status?"}
+  replay["Return the stored response<br/>no work redone"]
+  busy["409 Conflict<br/>try again shortly"]
+  bad["422<br/>key reused with a different payload"]
+  req --> ins
+  ins -->|"insert succeeds"| work
+  ins -->|"key already exists"| hash
+  hash -->|"no"| bad
+  hash -->|"yes"| st
+  st -->|"completed"| replay
+  st -->|"in progress"| busy
+```
 
 > **Watch out!** The idempotency key must flow **all the way down**. SwiftBite's Payments service can be perfectly idempotent and Ananya can still be double-charged if Payments doesn't pass an idempotency key to **PayFlow**. Most payment providers accept one; use it, and derive it deterministically (for example, `ORD-7781:auth:1`).
 
@@ -476,6 +516,25 @@ public async Task<AuthResult> AuthorizeAsync(string orderId, Money amount, int a
 
 The **standard resilience handler** wires a sensible pipeline around an `HttpClient`, outermost to innermost: **rate limiter → total request timeout → retry → circuit breaker → attempt timeout**. Its defaults are reasonable (a total timeout around 30 s, a few retries with exponential backoff and jitter, a circuit breaker that trips on a failure ratio, a per-attempt timeout around 10 s); check the docs for the exact current values, and tune them for each dependency.
 
+Picture those layers as boxes inside boxes, with your call going in through the outermost one:
+
+```mermaid
+flowchart TB
+  app["Your code calls the HttpClient"]
+  subgraph RL["Rate limiter"]
+    subgraph TT["Total request timeout"]
+      subgraph RT["Retry with backoff and jitter"]
+        subgraph CB["Circuit breaker"]
+          subgraph AT["Attempt timeout"]
+            dep["One attempt<br/>to the dependency"]
+          end
+        end
+      end
+    end
+  end
+  app --> RL
+```
+
 ```csharp
 // Payments -> Customer Accounts: a safe, idempotent GET. Standard pipeline, tuned.
 builder.Services.AddHttpClient<AccountsClient>(c => c.BaseAddress = new("https://accounts.internal"))
@@ -760,6 +819,32 @@ Replay Thursday evening with the new design:
 8. Meanwhile, Ananya's phone lost signal in the lift and the app retried the checkout call. Ordering saw `3f8a…` again and returned the **stored response**. **No second order.**
 9. The `OrderPlaced` event is delivered twice to Notifications because of a consumer restart. The **inbox** drops the duplicate. **One "order confirmed" message.**
 10. At 20:00, the **reconciliation job** confirms PayFlow and the ledger agree.
+
+The replay as a sequence, with every duplicate caught:
+
+```mermaid
+sequenceDiagram
+  participant App as Ananya's app
+  participant ORD as Ordering
+  participant SAGA as Checkout saga
+  participant PAY as Payments
+  participant PF as PayFlow
+  participant NOT as Notifications
+  App->>ORD: Checkout, key 3f8a…
+  ORD->>ORD: Claim key, outbox
+  ORD-->>App: 202 Accepted
+  ORD->>SAGA: Saga starts
+  SAGA->>PAY: AuthorizePayment
+  PAY->>PF: Key ORD-7781:auth:1
+  PF--xPAY: Response lost
+  PAY->>PF: Polly retry, same key
+  PF-->>PAY: Original authorisation
+  App->>ORD: App retry, same key
+  ORD-->>App: Stored response
+  SAGA->>SAGA: Confirm, assign, capture
+  Note over PF,NOT: OrderPlaced reaches Notifications twice
+  NOT->>NOT: Inbox drops one
+```
 
 Ananya sees one order, one charge, one notification. She'll never know how many things went wrong.
 

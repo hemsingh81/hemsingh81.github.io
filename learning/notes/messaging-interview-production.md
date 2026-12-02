@@ -86,6 +86,24 @@ using (var ts = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
 
 > **Aha!** Neither transaction includes the SQL row you wrote, or the charge PayGate made, in the middle. That's the boundary. Everything outside the broker still needs idempotency.
 
+Here's that boundary drawn on the Kafka loop:
+
+```mermaid
+sequenceDiagram
+  participant IN as Input topic
+  participant SV as Your service
+  participant KT as Kafka transaction
+  participant EX as SQL or PayGate
+  IN->>SV: Consume a record
+  SV->>KT: BeginTransaction
+  SV->>KT: Produce the output record
+  SV->>EX: Write a SQL row or call PayGate
+  SV->>KT: SendOffsetsToTransaction
+  SV->>KT: CommitTransaction
+  Note over KT: Output and offsets visible together, or not at all
+  Note over EX: Not in the transaction, so it needs idempotency
+```
+
 **What great candidates add:**
 - "Exactly-once **processing**" (the effect happens once) is the goal; "exactly-once **delivery**" isn't achievable across a network.
 - If you use the Event Hubs Kafka endpoint, they'd check whether transactions are supported on their tier before designing around them.
@@ -292,6 +310,28 @@ enable.idempotence=true
 
 > **Production war story:** QuickCart's analytics cluster had `acks=all` everywhere and still lost data (the repo's incident K3). Two followers had fallen out of sync, so the ISR was just the leader, and with the default `min.insync.replicas=1`, "all" meant "one". Then the leader's disk failed. The fix was `min.insync.replicas=2`, which makes Kafka **refuse** writes when only one copy exists. A loud failure beats a silent loss.
 
+Here's how "all" came to mean "one":
+
+```mermaid
+sequenceDiagram
+  participant PR as Producer with acks all
+  participant LD as Leader
+  participant F1 as Follower 1
+  participant F2 as Follower 2
+  PR->>LD: Write an order record
+  alt Both followers in sync
+    LD->>F1: Replicate
+    LD->>F2: Replicate
+    LD-->>PR: Ack once every in-sync replica has it
+  else Followers fell out of sync, ISR is the leader alone
+    alt min.insync.replicas is 1
+      LD-->>PR: Ack with one copy, lost if this disk fails
+    else min.insync.replicas is 2
+      LD-->>PR: Not enough replicas, write refused loudly
+    end
+  end
+```
+
 On Azure, if you run Kafka yourself on AKS, spread brokers across availability zones with **rack awareness** (set `broker.rack` from the node's zone label), so the three replicas land in three zones. With Event Hubs or Confluent Cloud, replication is managed for you; your producer still has to handle send failures and retry idempotently.
 
 **What great candidates add:**
@@ -464,6 +504,22 @@ A rule of thumb for RabbitMQ: messages per second you handle × round-trip time 
 **Follow-up:** "Service Bus prefetch 100, a 2-second handler, a 60-second lock. What happens?"
 **Answer:** With one handler, the last messages wait around 200 seconds in your buffer. Their locks expire at 60 seconds, so the broker hands them to other workers while they're still sitting in yours. You get duplicate processing, then lock-lost errors when you try to complete them. Prefetch must stay well under (lock duration ÷ handler time) × concurrency, and 0 is usually right.
 
+The same answer in time order:
+
+```mermaid
+sequenceDiagram
+  participant SB as Service Bus
+  participant BUF as Prefetch buffer
+  participant H as Handler at 2 s each
+  participant W2 as Another worker
+  SB->>BUF: 100 messages, and all 100 lock clocks start now
+  BUF->>H: Messages 1 to 30 finish inside the 60 s lock
+  Note over BUF: Messages 31 to 100 still waiting when their locks expire
+  SB->>W2: Redelivers the expired messages
+  H->>SB: Complete message 31, two seconds too late
+  SB-->>H: MessageLockLost, the other worker has it
+```
+
 **Follow-up:** "RabbitMQ `consumer_utilisation` is 0.3. What does it tell you?"
 **Answer:** Consumers spend most of their time waiting for messages to arrive, so round trips dominate. Raise prefetch until utilisation climbs. If it's near 1.0 instead, consumers are saturated, and you add more of them.
 
@@ -555,6 +611,22 @@ Compare: Kafka gets per-key order with parallelism capped only by partitions; Ra
 
 **Follow-up:** "Forty pods, a growing backlog, idle CPU, sessions on. Diagnose it."
 **Answer:** Only a handful of sessions have messages, say eight busy orders, so at most eight handlers can work no matter how many pods there are (the repo's incident A3). Long idle timeouts make it worse by holding quiet sessions. Options: a finer session key, a separate queue without sessions for messages that don't need ordering, and shorter idle timeouts.
+
+Drawn out, with eight busy orders:
+
+```mermaid
+flowchart LR
+  subgraph SESS["8 sessions with messages"]
+    s1["Session QC-20417<br/>its events in order"]
+    s8["7 more busy orders"]
+  end
+  subgraph PODS["40 pods"]
+    busy["8 pods<br/>one session each"]
+    idle["32 pods<br/>no session to take"]
+  end
+  s1 -->|"one receiver at a time"| busy
+  s8 -->|"one receiver at a time"| busy
+```
 
 **Follow-up:** "Can you turn on sessions for an existing queue?"
 **Answer:** No; it's fixed at creation. Create a new session-enabled queue, point producers at it, drain the old one, and cut consumers over.
@@ -789,6 +861,24 @@ while (replayed < limit)
 
 On Service Bus Standard, count **operations**, not messages: one message through a topic with three subscriptions, completed by each, is 1 send + 3 deliveries + 3 completions = **7 operations**.
 
+The difference in one picture:
+
+```mermaid
+flowchart LR
+  subgraph LOG["Kafka or Event Hubs"]
+    kp["Producer"] --> kl[("One copy in the log")]
+    kl --> kg1["Group A<br/>its own offset"]
+    kl --> kg2["Group B<br/>its own offset"]
+    kl --> kg3["Group C<br/>its own offset"]
+  end
+  subgraph COPY["Service Bus topic or RabbitMQ"]
+    sp["Producer"] --> st{"Topic or exchange"}
+    st --> c1["Copy for A"]
+    st --> c2["Copy for B"]
+    st --> c3["Copy for C"]
+  end
+```
+
 **What great candidates add:**
 - Broker-side filtering saves consumer bandwidth; consumer-side filtering on Kafka means every group reads everything.
 - Event Grid is yet another fan-out model: push delivery to many handlers.
@@ -849,7 +939,7 @@ Kafka on Azure has three shapes:
 
 **Full answer:**
 
-In year 4 a QuickCart producer renamed `shippingAddress` to `deliveryAddress` at 2 AM, and 14 consumers broke ([Chapter 10](#messaging-schemas)).
+In year 4 a QuickCart producer renamed `totalAmount` to `orderTotal` at 2 AM, and 14 consumers broke ([Chapter 10](#messaging-schemas)).
 
 | Change | Safe? |
 |---|---|
@@ -1046,6 +1136,24 @@ Dapr is built into Azure Container Apps, and there's a Dapr extension for AKS. [
 **Full answer:**
 
 How it works: KEDA polls the trigger (every 30 seconds by default), activates the deployment from zero when there's work, and feeds a metric to the Horizontal Pod Autoscaler, which handles scaling from one to many. After the work stops, it waits for the cooldown period (300 seconds by default) before scaling back to zero.
+
+The same lifecycle as states:
+
+```mermaid
+stateDiagram-v2
+  state "Zero replicas" as Zero
+  state "One replica" as One
+  state "Many replicas" as Many
+  [*] --> Zero
+  Zero --> One: a poll finds work, KEDA activates
+  One --> Many: HPA scales on backlog per replica
+  Many --> One: backlog drains
+  One --> Zero: no work for the cooldown period
+  note right of Many
+    Capped at maxReplicaCount, and useful
+    only up to partitions or active sessions
+  end note
+```
 
 | Trigger | Scales on | Built-in limit |
 |---|---|---|

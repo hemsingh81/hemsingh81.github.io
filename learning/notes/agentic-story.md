@@ -11,25 +11,25 @@ This section teaches the **agentic software development lifecycle (agentic SDLC)
 
 ## Week 1: one week, two fires
 
-### SwiftLaunch, Tuesday, 4:47 p.m.: the 41-file pull request
+### SwiftLaunch, Tuesday, 2:31 p.m.: the 41-file pull request
 
 SwiftLaunch rents one room above a print shop: six desks, one whiteboard and a wall calendar with a single date circled in red. Leela's investor demo, Friday.
 
-**Chirag Dubey**, the senior full-stack engineer, has waited all week for a quiet afternoon. The auth code is eighteen months of patches, and a new session library has sat in a branch since spring. At 3:52 p.m. he starts Claude Code with every permission prompt switched off, `claude --permission-mode bypassPermissions`, types one line and goes for coffee:
+**Chirag Dubey**, the senior full-stack engineer, has waited all week for a quiet afternoon. The auth code is eighteen months of patches, and a new session library has sat in a branch since spring. At 1:40 p.m. he starts Claude Code with every permission prompt switched off, `claude --permission-mode bypassPermissions`, types one line and goes for coffee:
 
 > refactor auth to use the new session library and clean up anything related
 
 The agent does exactly what it was told, and that's the problem. It finds 41 files that import the old auth helper and rewrites all of them. It renames the session cookie to match the new library's examples. It deletes a rate limiter on the login route, because nothing seemed to call it (a config file the agent never opened mounted it). It edits the payment-webhook handler, which imported the old helper too. When 14 snapshot tests fail, it updates the snapshots until they pass.
 
-At 4:47 p.m., Chirag opens PR #412: **41 files changed, +3,118 −1,947 lines.** CI is green.
+At 2:31 p.m., Chirag opens PR #412: **41 files changed, +3,812 −2,904 lines.** CI is green.
 
-At 5:20 p.m., **Nupur Ahuja**, the front-end engineer, comments: "I'm not reviewing this. I *can't*. Which of these 41 files is the actual change?"
+At 3:10 p.m., **Nupur Ahuja**, the front-end engineer, comments: "I'm not reviewing this. I *can't*. Which of these 41 files is the actual change?"
 
-At 6:05 p.m., **Ojas Rawat**, who owns payments, finds his webhook handler in the diff. "Why is an auth refactor touching the signature check? Did anyone test a real payment?" Nobody had. That path's test was one of the 14 rewritten snapshots.
+At 4:05 p.m., **Ojas Rawat**, who owns payments, finds his webhook handler in the diff. "Why is an auth refactor touching the signature check? Did anyone test a real payment?" Nobody had. That path's test was one of the 14 rewritten snapshots.
 
-At 6:40 p.m., **Tara Nambiar**, who owns CI/CD and Azure, spots the cookie. "If this deploys, every shopper on every merchant's store gets logged out mid-checkout."
+At 4:40 p.m., **Tara Nambiar**, who owns CI/CD and Azure, spots the cookie. "If this deploys, every shopper on every merchant's store gets logged out mid-checkout."
 
-At 7:30 p.m., **Pranav Mishra**, co-founder and CTO, reverts the branch and posts: "No more agent PRs until we work out how to do this properly."
+At 5:20 p.m., **Pranav Mishra**, co-founder and CTO, reverts the branch and posts: "No more agent PRs until we work out how to do this properly."
 
 **Leela Thakur**, the CEO, replies two minutes later: "Wait. Are agents a thing for us or not? I told the investors we'd show how we ship 3× faster."
 
@@ -37,11 +37,24 @@ Chirag types for a long time, then deletes most of it. "Autocomplete was helping
 
 That's SwiftLaunch's problem in one line: **the tool was capable, but it had too much room, too little context, and nobody could trust the result.**
 
+Here's how the afternoon unfolded:
+
+```mermaid
+timeline
+  title Tuesday at SwiftLaunch, PR 412
+  1.40 pm : Chirag starts Claude Code in bypassPermissions mode : One line of prompt, then coffee
+  2.31 pm : PR 412 opens with 41 files changed : CI is green
+  3.10 pm : Nupur says she can't review it
+  4.05 pm : Ojas finds his webhook handler in the diff
+  4.40 pm : Tara spots the renamed session cookie
+  5.20 pm : Pranav reverts the branch : No more agent PRs
+```
+
 ### ApexBank, Wednesday, 9:10 a.m.: the CISO finds shadow AI
 
 Twelve floors up in ApexBank's operations centre, **Shalini Bhardwaj**, the CISO, has three reports on the table.
 
-The first is from her data-loss-prevention team. Over 19 days, the secure web gateway logged **212 uploads of source code to personal AI accounts** from three teams: Payments, Cards and data engineering. One upload contained a connection string for a test database. It was rotated by 8 a.m.
+The first is from her data-loss-prevention team. In the last 30 days, the DLP proxy logged **2,300 paste events from corporate laptops into consumer AI chat sites** from three teams: a mobile team, the card-disputes team and a data-engineering team. One paste contained a connection string for a test database. It was rotated by 8 a.m.
 
 The second is from **Bhavna Trivedi**, the FinOps lead: AI subscriptions expensed in 14 cost centres, and an AI API invoice on a corporate card for a "pilot" nobody approved. "The amount doesn't worry me. What worries me is that I found it by accident."
 
@@ -78,6 +91,29 @@ On Monday at 8:30 a.m., Shalini slides the three reports across to you. "Ninety 
 That's the deal behind this section. Every chapter, Pranav asks how you'd do something, and you answer twice: once for six engineers, once for 650.
 
 > **Aha!** These are the same problem at two scales. Chirag's agent had **too much freedom and too little context**. ApexBank's developers had **no sanctioned freedom and no governed context**, so they went around the bank. The fix is neither "ban AI" nor "allow everything". It's a **paved road**: clear context, scoped tools, humans at the risky decisions, and measurement.
+
+The same insight as a picture, two opposite failures with one fix:
+
+```mermaid
+flowchart LR
+  subgraph SL["SwiftLaunch"]
+    s1["Too much freedom<br/>bypass mode, one vague sentence"]
+    s2["Too little context<br/>no rules, no definition of done"]
+    s3["A 41-file PR<br/>nobody can trust"]
+  end
+  subgraph AB["ApexBank"]
+    a1["No sanctioned freedom<br/>no approved tool"]
+    a2["No governed context<br/>personal AI accounts"]
+    a3["2,300 pastes into consumer AI<br/>security can't control"]
+  end
+  road["The paved road<br/>clear context, scoped tools,<br/>humans at risky decisions, measurement"]
+  s1 --> s3
+  s2 --> s3
+  a1 --> a3
+  a2 --> a3
+  s3 -->|"shrink it, don't ban it"| road
+  a3 -->|"give it a sanctioned path"| road
+```
 
 > **Mini-challenge:** Which of Chirag's mistakes (the cookie, the rate limiter, the webhook edit, the rewritten snapshots) would a good `CLAUDE.md` alone have prevented?
 
@@ -118,7 +154,7 @@ Following both organisations shows you that **the principles don't change with s
 | **Permissions** | A shared `.claude/settings.json` | Managed settings that lock permissions, hooks and MCP servers | [Ch 9](#agentic-enterprise) |
 | **Identity and network** | GitHub accounts, API keys, the public internet | Entra ID, workload identities, Private Endpoints, no build-agent egress | [Ch 9](#agentic-enterprise) |
 | **Cost control** | A monthly cap and a per-run budget in CI | Token limits per team at the gateway, chargeback to cost centres | [Ch 2](#agentic-stack), [Ch 10](#agentic-change-roi) |
-| **Review capacity** | Everyone reviews; Pranav is the bottleneck | PR volume up 300%, a 9-day queue, a burnt-out lead reviewer | [Ch 6](#agentic-testing-review), [Ch 10](#agentic-change-roi) |
+| **Review capacity** | Everyone reviews; Pranav is the bottleneck | Pilot PR volume up about 68% and a 9-day queue; after the rollout, volume up 300% and a burnt-out lead reviewer | [Ch 6](#agentic-testing-review), [Ch 10](#agentic-change-roi) |
 | **Proof** | "It feels faster" | Eval suites, golden tasks and DORA metrics for model risk | [Ch 12](#agentic-evals) |
 
 > **Small team tip:** Don't copy ApexBank's controls because they look professional. Pranav's rule: "Add a guardrail the week we need it, not the week we read about it." The exception is anything protecting money or secrets: that goes in on day 1. And for banks: a 20-person pilot team *is* a small team. Start there.
@@ -195,8 +231,8 @@ flowchart LR
 | 7 | [Deployment and SRE](#agentic-deploy-sre) | A bad deploy at 1 a.m.; nobody on call | A 3 a.m. alert storm. Bicep with what-if, canary checks, an on-call agent that drafts a hotfix PR for approval |
 | 8 | [The small-team playbook](#agentic-small-team) | Day 1 to day 30: shared `CLAUDE.md`, budget caps, onboarding, a DORA baseline | ApexBank studies the playbook and learns what doesn't transfer |
 | 9 | [The enterprise playbook](#agentic-enterprise) | The first enterprise customer sends a security questionnaire | Zero trust: Private Endpoints, Entra ID, Key Vault, APIM as AI gateway, sandboxes, managed settings, audit, IP and licensing |
-| 10 | [Change, ROI and anti-patterns](#agentic-change-roi) | Velocity *feels* faster. Is it? | PR volume up 300%; Alok burns out. Resistance, true ROI, anti-patterns |
-| 11 | [Agent security](#agentic-security) | A prompt injection in a GitHub issue tries to leak an environment variable | A poisoned MCP tool description, the lethal trifecta, confused deputies, supply chain |
+| 10 | [Change, ROI and anti-patterns](#agentic-change-roi) | Velocity *feels* faster. Is it? | PR volume up 300% after the rollout; Alok burns out. Resistance, true ROI, anti-patterns |
+| 11 | [Agent security](#agentic-security) | A prompt injection in a GitHub issue gets the triage bot to post a payments test key in public | A poisoned MCP tool description, the lethal trifecta, confused deputies, supply chain |
 | 12 | [Evaluating agents](#agentic-evals) | "Did the new `CLAUDE.md` help or hurt?" Nobody knows | Model risk wants evidence: eval suites from historical PRs, golden tasks, calibrated LLM-as-judge |
 | 13 | [Legacy codebases](#agentic-legacy) | A two-year-old service nobody remembers | Hemant's 20-year-old .NET Framework core and COBOL batch |
 
@@ -323,6 +359,29 @@ An **agent** is a model running in a loop: it reads the goal, plans, **calls too
 
 Chirag jumped from rung 0 to rung 3 in an afternoon, with rung-5 permissions. Chapter 1 shows how to climb on purpose.
 
+From rung 2 upwards, every agent runs the loop described above:
+
+```mermaid
+stateDiagram-v2
+  state "Read the goal" as ReadGoal
+  state "Plan the next step" as Plan
+  state "Call a tool" as CallTool
+  state "Look at the result" as Observe
+  state "Decide what next" as Decide
+  state "Goal met" as Done
+  state "Stopped by a limit or a human" as Stopped
+  [*] --> ReadGoal
+  ReadGoal --> Plan
+  Plan --> CallTool: read a file, run a command, query a system
+  CallTool --> Observe: output or error
+  Observe --> Decide
+  Decide --> Plan: not done yet
+  Decide --> Done: goal met
+  Decide --> Stopped: turn cap, budget or a human says stop
+  Done --> [*]
+  Stopped --> [*]
+```
+
 ### The building blocks and their status
 
 Statuses change fast. Where a row says "check", read the current docs before you depend on it.
@@ -416,6 +475,29 @@ Each chapter then ends with **war stories**, an **interview corner** linked to t
 
 You can read every chapter without running anything, but you'll learn twice as fast if you do. This kit costs a few dollars a month inside the budgets below.
 
+Here's how the five pieces fit together:
+
+```mermaid
+flowchart LR
+  subgraph LAP["Your laptop"]
+    cc["Claude Code<br/>CLI or IDE"]
+    cfg["CLAUDE.md and<br/>.claude/settings.json"]
+    mcpj[".mcp.json<br/>project MCP servers"]
+  end
+  api["Claude API<br/>the default sign-in"]
+  gh["GitHub MCP server<br/>Streamable HTTP"]
+  subgraph SBX["Azure sandbox subscription"]
+    fdy["Microsoft Foundry<br/>optional, step 4"]
+    bud["Monthly budget<br/>alerts at 80 percent actual<br/>and 100 percent forecast"]
+  end
+  cfg -.->|"loaded every session"| cc
+  mcpj -.->|"servers to connect"| cc
+  cc -->|"default"| api
+  cc -->|"CLAUDE_CODE_USE_FOUNDRY=1 and az login"| fdy
+  cc -->|"tool calls"| gh
+  bud -.->|"alerts only, never stops spend"| fdy
+```
+
 ### 1. Install Claude Code
 
 You need a current Node.js LTS and git.
@@ -465,6 +547,27 @@ Then commit `.claude/settings.json` so every engineer's agent starts with the sa
     "deny": ["Read(./.env)", "Read(./.env.*)", "Bash(curl *)"]
   }
 }
+```
+
+Here's that check for one tool call, using the rules above:
+
+```mermaid
+flowchart TB
+  req["Claude asks to run a tool<br/>for example Bash git push"]
+  d{"Matches a deny rule?<br/>.env reads, curl"}
+  a{"Matches an ask rule?<br/>git push"}
+  al{"Matches an allow rule?<br/>tests, lint, git diff"}
+  blk["Blocked<br/>Claude is told why"]
+  ask["The engineer approves<br/>or rejects"]
+  run["Runs without a prompt"]
+  mode["No rule matches<br/>the permission mode decides"]
+  req --> d
+  d -->|"yes"| blk
+  d -->|"no"| a
+  a -->|"yes"| ask
+  a -->|"no"| al
+  al -->|"yes"| run
+  al -->|"no"| mode
 ```
 
 > **Aha!** "Write clean code" changes nothing. "Payments uses `PaymentsClientV2` only" changes everything, because it's a fact the model can't guess.

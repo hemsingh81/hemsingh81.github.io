@@ -11,7 +11,7 @@ A URL shortener looks like a weekend project: take a long URL, give back a short
 
 ## The story
 
-It's year 3. PulseStream has just crossed **100 million daily active users**. Every video, every Drop, every creator profile has a **Share** button, and until now that button produced URLs like:
+It's year 5. PulseStream has just reached **100 million daily active users**. Every video, every Drop, every creator profile has a **Share** button, and until now that button produced URLs like:
 
 ```text
 https://www.pulsestream.app/v/7f3c9e2a-41b8-4d0e-9a61-2b7c1e5d8f04?ref=share&src=android&cr=anushka.rathore&utm_campaign=drop-autumn
@@ -164,7 +164,7 @@ peak (5×)                         ≈ 290,000 checks/s, across all regions
 
 Every one of those checks is a read-modify-write on shared state. That's why the limiter needs as much care as the shortener.
 
-> **Aha!** Look at the two shapes side by side. pls.to is **10,000× more reads than writes**, with a tiny hot working set: a caching problem. The rate limiter is **one write per read**, at 290,000 per second, with a 2 ms budget: a shared-state problem. Same platform, opposite physics.
+> **Aha!** Look at the two shapes side by side. pls.to is **100× more reads than writes**, with a tiny hot working set: a caching problem. The rate limiter is **one write per read**, at 290,000 per second, with a 2 ms budget: a shared-state problem. Same platform, opposite physics.
 
 ## Step 3 · API design
 
@@ -301,6 +301,48 @@ TTL:   2 × the time to refill a full bucket    ← idle keys disappear on their
   "version": 14
 }
 ```
+
+Here's how the pieces of the data model relate, at a glance:
+
+```mermaid
+erDiagram
+  OWNER ||--o{ LINK : "creates"
+  LINK ||--|| LINK_BY_OWNER : "copied by the change feed"
+  LINK ||--o{ DAILY_STATS : "clicks roll up into"
+  RULE ||--o{ BUCKET : "one bucket per subject"
+  LINK {
+    string code PK "also the partition key"
+    string longUrl
+    string ownerId
+    string kind "random or alias"
+    string status "active, disabled or quarantined"
+    int ttl "-1 means never expires"
+  }
+  LINK_BY_OWNER {
+    string ownerId "partition key"
+    string code
+  }
+  DAILY_STATS {
+    string id PK "code, day and country"
+    string code "partition key"
+    int clicks
+    string uniquesHll
+  }
+  RULE {
+    string ruleId PK
+    string algorithm
+    string mode "enforce or shadow"
+    string failMode "open or closed"
+    int version
+  }
+  BUCKET {
+    string key PK "rule plus subject, in Redis"
+    float tokens
+    int ts
+  }
+```
+
+Links, the owner index and stats live in Cosmos DB; rules live in App Configuration; buckets live in Redis and vanish when idle.
 
 ## Step 5 · High-level design
 
@@ -482,6 +524,22 @@ The interesting answer is the hybrid PulseStream uses:
 - A link printed on a poster that later points to a scam page is the classic short-link abuse.
 - Immutable links let every cache layer trust what it holds: the only state change is "active → disabled", and the purge handles it.
 
+So a link's whole life fits in a handful of states, and none of them changes where it points:
+
+```mermaid
+stateDiagram-v2
+  state "Expired, tombstone kept" as Expired
+  [*] --> Active: conditional create succeeds
+  Active --> Quarantined: bad scan verdict or three reports
+  Quarantined --> Active: review clears it
+  Quarantined --> Disabled: review confirms abuse
+  Active --> Disabled: owner or Trust and Safety disables
+  Active --> Expired: per-item TTL runs out
+  Expired --> [*]: tombstone removed after 90 days
+  note right of Quarantined: shows an interstitial warning page
+  note right of Disabled: answers 410 Gone and the edge is purged
+```
+
 ### Deep dive 4: the read path and hot links
 
 The redirect service is a stack of caches, each catching what the one above misses:
@@ -492,6 +550,36 @@ The redirect service is a stack of caches, each catching what the one above miss
 | In-process LRU | The top few thousand links per instance | Microseconds | 30-second TTL; disables wait at most 30 s |
 | Azure Managed Redis | The hot 20% (about 10 GB) per region | About 1 ms | Written on create; deleted on disable |
 | Cosmos DB point read | Everything (9 TB) | A few ms, about 1 RU | Source of truth |
+
+Here's one cold click falling through every layer:
+
+```mermaid
+sequenceDiagram
+  participant V as Viewer
+  participant FD as Front Door edge
+  participant RS as Redirect service
+  participant RC as Azure Managed Redis
+  participant DB as Cosmos DB
+  participant EH as Event Hubs
+  V->>FD: GET pls.to/aZ81kQw
+  alt edge has a fresh copy
+    FD-->>V: 302 from the POP in a few ms
+  else edge miss
+    FD->>RS: forward to the nearest healthy region
+    Note over RS: in-process LRU first, then join any in-flight lookup for this code
+    RS->>RC: read the cached link
+    alt Redis hit
+      RC-->>RS: long URL
+    else Redis miss
+      RS->>DB: point read by code, about 1 RU
+      DB-->>RS: link document
+      RS->>RC: write through for 6 hours
+    end
+    RS-->>FD: 302 with max-age=60
+    FD-->>V: 302, now cached at this POP
+    RS-)EH: click event, fire and forget
+  end
+```
 
 **Request coalescing** stops a cold hot link from stampeding Redis or Cosmos DB: if 500 requests for the same uncached code arrive in the same instant on one instance, only **one** goes to the store; the rest wait for its result. ([Chapter 6](#sd-caching) covers stampedes in depth.)
 
@@ -621,6 +709,28 @@ Which algorithm? [Chapter 8](#sd-resilience) compares token bucket, leaky bucket
 
 The trap: "read the counter, decide, write the counter" from application code is **three round trips and a race**. Two API instances read 1 token left, both allow, the user gets 2. The fix is to run the whole decision **inside Redis** as a Lua script, which Redis executes atomically.
 
+Here's the race, and how the script closes it:
+
+```mermaid
+sequenceDiagram
+  participant A as API instance A
+  participant B as API instance B
+  participant R as Redis
+  Note over A,R: Read, decide, write from app code, with 1 token left
+  A->>R: read bucket
+  B->>R: read bucket
+  R-->>A: 1 token
+  R-->>B: 1 token
+  A->>R: write 0 tokens and allow
+  B->>R: write 0 tokens and allow
+  Note over A,R: Two requests got through on one token
+  A->>R: run the token bucket script
+  R-->>A: allowed, 0 tokens left
+  B->>R: run the token bucket script
+  R-->>B: denied, plus the wait until the next token
+  Note over A,R: Redis runs each script whole, so the second call sees the first
+```
+
 The token bucket algorithm, in plain English:
 
 1. Read the bucket: how many tokens it had, and when we last looked.
@@ -725,6 +835,21 @@ PulseStream's choice: **regional Redis, regional budgets**. Users are routed to 
 | Security-sensitive (login attempts, OTP sends, password resets, link creation by new accounts) | **Closed** | Letting attackers brute-force passwords during a Redis outage is worse |
 
 "Open with a local fallback" means each instance switches to an **in-memory limiter** with a conservative per-instance limit (the global limit divided by the number of instances, times a safety factor). It's inaccurate, but it still stops an individual instance from being flooded. A **circuit breaker** around Redis (5 ms timeout, open after a burst of failures) stops every request from waiting on a dead store.
+
+The whole decision for one check, as a flowchart:
+
+```mermaid
+flowchart TB
+  req["Request matches a rule"] --> brk{"Circuit breaker<br/>on the store open?"}
+  brk -->|"no"| lua["Run the Lua script<br/>5 ms timeout"]
+  lua -->|"answer"| dec["Allow or 429<br/>from the shared bucket"]
+  lua -->|"timeout or error"| mode{"Rule fail mode?"}
+  brk -->|"yes"| mode
+  mode -->|"closed: login, OTP,<br/>new-account links"| deny["Deny the request"]
+  mode -->|"open: feed, likes,<br/>comments"| local["In-memory token bucket<br/>limit divided by instances"]
+  deny --> met["Count it as<br/>limiter degraded"]
+  local --> met
+```
 
 ```csharp
 private LimitDecision FallbackDecision(RateRule rule, string subject)
@@ -938,6 +1063,23 @@ resource links 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@20
 
 **1. "Two users shorten the same URL at the same instant. What happens?"**
 With random codes, they simply get two different codes: no conflict at all. If you'd chosen hash-based codes with dedup, both would compute the same code, one conditional create would win, and the other would catch the `409`, read the existing record, see the URL matches, and return the same code. Either way, conditional create (or a unique constraint) is what makes it safe, not luck.
+
+The hash-and-dedup version of that race, step by step:
+
+```mermaid
+sequenceDiagram
+  participant P as Request 1
+  participant Q as Request 2
+  participant DB as Cosmos DB links
+  Note over P,Q: Same URL, so both hash to the same code
+  P->>DB: create only if absent
+  Q->>DB: create only if absent
+  DB-->>P: 201 Created
+  DB-->>Q: 409 Conflict
+  Q->>DB: point read by that code
+  DB-->>Q: existing record, same long URL
+  Note over Q: URL matches, so return the same code
+```
 
 **2. "Your Redis link cache is lost in a failover. What's the blast radius?"**
 Only latency and cost. Redis is a cache; Cosmos DB is the source of truth. The edge still holds hot links for up to a minute, request coalescing prevents a stampede per instance, and Cosmos DB autoscale absorbs the burst. To shorten the cold period, a warm-up job loads the top links (from yesterday's stats) into the new Redis.
