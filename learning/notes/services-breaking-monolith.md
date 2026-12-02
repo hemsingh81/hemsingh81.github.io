@@ -370,11 +370,11 @@ internal sealed class CheckoutHandler(IDiscountCalculator discounts, ILogger<Che
 
 ### Step 2: enforce the boundaries with architecture tests
 
-Rules that live in a wiki get broken by Friday. Rules that live in the build stay. **NetArchTest** (or the similar **ArchUnitNET**) lets you write tests about your architecture:
+Rules that live in a wiki get broken by Friday. Rules that live in the build stay. **NetArchTest** (or the similar **ArchUnitNET**) lets you write tests about your architecture. The most important rule here, which projects may reference which, is simple enough to check with plain reflection:
 
 ```csharp
 // tests/SwiftBite.ArchitectureTests/ModuleBoundaryTests.cs  (shape only)
-using NetArchTest.Rules;
+using System.Reflection;
 
 public class ModuleBoundaryTests
 {
@@ -385,14 +385,16 @@ public class ModuleBoundaryTests
     [MemberData(nameof(ModulePairs))]
     public void Modules_only_depend_on_other_modules_contracts(string module, string other)
     {
-        var result = Types.InAssembly(typeof(SwiftBite.Ordering.AssemblyMarker).Assembly) // repeat per module assembly
-            .That().ResideInNamespace($"SwiftBite.{module}")
-            .ShouldNot().HaveDependencyOn($"SwiftBite.{other}.")      // the implementation namespace
-            .GetResult();
+        // Check project references by exact assembly name. A namespace-prefix rule such as
+        // HaveDependencyOn("SwiftBite.Promotions.") would also match SwiftBite.Promotions.Contracts,
+        // which is exactly the dependency we allow.
+        var referenced = Assembly.Load($"SwiftBite.{module}")
+            .GetReferencedAssemblies()
+            .Select(a => a.Name)
+            .ToHashSet();
 
-        Assert.True(result.IsSuccessful,
-            $"{module} must only use SwiftBite.{other}.Contracts. Offenders: " +
-            string.Join(", ", result.FailingTypeNames ?? []));
+        Assert.False(referenced.Contains($"SwiftBite.{other}"),
+            $"{module} references the {other} implementation. Use SwiftBite.{other}.Contracts instead.");
     }
 
     public static IEnumerable<object[]> ModulePairs() =>

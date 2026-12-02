@@ -175,6 +175,32 @@ const TRACKS = [
     ],
   },
   {
+    id: "patterns",
+    icon: "landmark",
+    title: "Design Patterns",
+    blurb: "Architectural and distributed design patterns with strict boundaries, told as NexusCommerce grows from one process to many regions on Azure.",
+    topics: [
+      { group: "Start here", title: "The NexusCommerce story and cross-link map", desc: "The premise, the cast, the crisis map and every link into your other tracks.", status: "done", md: "dp-story" },
+      { group: "Start here", title: "Pattern boundaries cheat sheet", desc: "Every pattern on one page: when to use it, when not to, and where it breaks.", status: "done", md: "dp-cheatsheet" },
+      { group: "1 · Structuring the inside", title: "Ch 1 · Layered vs hexagonal vs clean", desc: "Keeping databases and SDKs out of business rules, and when simple CRUD wins.", status: "done", md: "dp-layered-hexagonal-clean" },
+      { group: "1 · Structuring the inside", title: "Ch 2 · Modular monolith and DDD", desc: "Bounded contexts, aggregates, domain events, repositories and strict module boundaries.", status: "done", md: "dp-modular-monolith-ddd" },
+      { group: "2 · Distributed data and transactions", title: "Ch 3 · Saga: choreography vs orchestration", desc: "Compensations, pivot transactions, semantic locks and Durable Functions.", status: "done", md: "dp-saga" },
+      { group: "2 · Distributed data and transactions", title: "Ch 4 · CQRS and event sourcing", desc: "Read and write models, materialized views, event stores, snapshots and when not to.", status: "done", md: "dp-cqrs-event-sourcing" },
+      { group: "2 · Distributed data and transactions", title: "Ch 5 · Sharding, index table and static content", desc: "Partition boundaries, lookup tables for other queries, and Blob plus Front Door.", status: "done", md: "dp-sharding-index-static" },
+      { group: "3 · Integration and the edge", title: "Ch 6 · Strangler fig, branch by abstraction and ACL", desc: "Retiring legacy without a big-bang rewrite, behind a translation layer.", status: "done", md: "dp-strangler-acl" },
+      { group: "3 · Integration and the edge", title: "Ch 7 · API gateway, BFF, aggregation and offloading", desc: "Fixing chatty clients and offloading auth, TLS and rate limits to API Management.", status: "done", md: "dp-gateway-bff" },
+      { group: "3 · Integration and the edge", title: "Ch 8 · Sidecar, ambassador and consolidation", desc: "Cross-cutting concerns with Dapr on Container Apps, and packing compute wisely.", status: "done", md: "dp-sidecar-ambassador" },
+      { group: "4 · Resilience and cloud-native", title: "Ch 9 · Circuit breaker, bulkhead, timeout and retry", desc: "Stopping cascading failures with Polly and .NET resilience pipelines.", status: "done", md: "dp-resilience" },
+      { group: "4 · Resilience and cloud-native", title: "Ch 10 · Claim check, async request-reply and valet key", desc: "Large payloads, long-running jobs and direct uploads with SAS tokens.", status: "done", md: "dp-claim-check-async" },
+      { group: "4 · Resilience and cloud-native", title: "Ch 11 · Geode, deployment stamps and active-active", desc: "Scale units, noisy neighbours and multi-region with Front Door and Cosmos DB.", status: "done", md: "dp-geode-stamps" },
+      { group: "4 · Resilience and cloud-native", title: "Ch 12 · Gatekeeper, federated identity and health", desc: "Edge protection, partner sign-in, health endpoints, external config and quarantine.", status: "done", md: "dp-ops-security" },
+      { group: "5 · Synthesis and interviews", title: "Ch 13 · The pattern selection matrix", desc: "Problem to pattern to cost to boundary to Azure service, plus the anti-pattern guide.", status: "done", md: "dp-selection-matrix" },
+      { group: "5 · Synthesis and interviews", title: "Interview · Junior and mid-level", desc: "Foundation questions with model answers and follow-ups.", status: "done", md: "dp-interview-junior" },
+      { group: "5 · Synthesis and interviews", title: "Interview · Senior", desc: "Boundary and trade-off questions with follow-ups.", status: "done", md: "dp-interview-senior" },
+      { group: "5 · Synthesis and interviews", title: "Interview · Principal and architect", desc: "Composition, failure and architecture-review questions with follow-ups.", status: "done", md: "dp-interview-principal" },
+    ],
+  },
+  {
     id: "angular",
     icon: "shield",
     title: "Angular",
@@ -283,7 +309,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261202c";
+  const V = "20261202d";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
