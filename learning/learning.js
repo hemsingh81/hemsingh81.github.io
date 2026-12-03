@@ -170,6 +170,28 @@ const TRACKS = [
     ],
   },
   {
+    id: "sre",
+    icon: "activity",
+    title: "Observability and SRE",
+    blurb: "OpenTelemetry, SLOs and burn-rate alerting, Azure Monitor and KQL, calm incident command, postmortems and chaos engineering.",
+    topics: [
+      { group: "Start here", title: "The PulsePay story and cross-link map", desc: "The premise, cast, crisis map and links to sibling tracks.", status: "done", md: "sre-story" },
+      { group: "Start here", title: "SRE and KQL cheat sheet", desc: "Signals, cardinality, sampling, SLO and burn-rate maths, 30+ KQL snippets and incident roles.", status: "done", md: "sre-cheatsheet" },
+      { group: "1 · Observability foundations", title: "Ch 1 · Logs, metrics, traces and profiles", desc: "Monitoring vs observability, when each signal shines, and the cardinality trap.", status: "done", md: "sre-pillars" },
+      { group: "1 · Observability foundations", title: "Ch 2 · OpenTelemetry end to end", desc: "API, SDK, context propagation, the Collector and head vs tail sampling.", status: "done", md: "sre-otel" },
+      { group: "1 · Observability foundations", title: "Ch 3 · Tracing across async boundaries", desc: "Context through HTTP, gRPC, Service Bus, Kafka, workers and databases.", status: "done", md: "sre-async-tracing" },
+      { group: "2 · SLOs and alerting", title: "Ch 4 · SLIs, SLOs, SLAs and error budgets", desc: "Percentiles not averages, the cost of nines and budget-driven releases.", status: "done", md: "sre-slos" },
+      { group: "2 · SLOs and alerting", title: "Ch 5 · Multi-window burn-rate alerting", desc: "Symptom alerts, burn-rate maths and a runbook on every page.", status: "done", md: "sre-burn-rate" },
+      { group: "3 · Azure Monitor and KQL", title: "Ch 6 · Azure Monitor architecture and cost", desc: "Workspaces, DCRs, table plans and cutting ingestion cost safely.", status: "done", md: "sre-azure-monitor" },
+      { group: "3 · Azure Monitor and KQL", title: "Ch 7 · KQL for production forensics", desc: "From where and summarize to make-series and anomaly detection, plus dashboards.", status: "done", md: "sre-kql" },
+      { group: "4 · Incidents and resilience", title: "Ch 8 · Incident command and on-call", desc: "Severities, ICS roles, war-room etiquette, status updates and toil.", status: "done", md: "sre-incident-command" },
+      { group: "4 · Incidents and resilience", title: "Ch 9 · Postmortems and chaos engineering", desc: "Blameless reviews, a filled-in template, GameDays and Chaos Studio.", status: "done", md: "sre-postmortems-chaos" },
+      { group: "5 · Interview bank", title: "Interview · Tier 1, signals, OpenTelemetry, SLOs and KQL", desc: "Core questions with follow-ups.", status: "done", md: "sre-interview-tier1" },
+      { group: "5 · Interview bank", title: "Interview · Tier 2, sampling, burn rates, cost and incidents", desc: "Production questions with follow-ups.", status: "done", md: "sre-interview-tier2" },
+      { group: "5 · Interview bank", title: "Interview · Tier 3, multi-region, chaos and live forensics", desc: "Principal and architect scenarios with follow-ups.", status: "done", md: "sre-interview-tier3" },
+    ],
+  },
+  {
     id: "finance",
     icon: "banknote",
     title: "Finance Domain",
@@ -492,7 +514,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261203e";
+  const V = "20261203f";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
