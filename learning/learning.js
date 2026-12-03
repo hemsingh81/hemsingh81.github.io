@@ -425,6 +425,29 @@ const TRACKS = [
     ],
   },
   {
+    id: "llmops",
+    icon: "gauge",
+    title: "LLMOps and AI Evaluation",
+    blurb: "Evaluate, ship, monitor, secure and govern LLM apps and agents in production on Azure.",
+    topics: [
+      { group: "Start here", title: "The FinPulse AI story and cross-link map", desc: "The premise, cast, crisis map, lifecycle and links to sibling tracks.", status: "done", md: "llmops-story" },
+      { group: "Start here", title: "LLMOps and AI evaluation cheat sheet", desc: "Every metric and formula, gates, judge biases, OTel attributes, guardrails and governance mapping.", status: "done", md: "llmops-cheatsheet" },
+      { group: "1 · Foundations", title: "Ch 1 · Why DevOps and MLOps break for LLMs", desc: "Non-determinism, semantic correctness and the LLMOps lifecycle.", status: "done", md: "llmops-why" },
+      { group: "1 · Foundations", title: "Ch 2 · Golden datasets and synthetic data", desc: "Curating golden, edge-case and adversarial sets, and avoiding contamination.", status: "done", md: "llmops-golden-datasets" },
+      { group: "2 · Evaluation in depth", title: "Ch 3 · Evaluating RAG", desc: "Retriever vs generator failures, Recall@K, MRR, NDCG and the RAG triad.", status: "done", md: "llmops-rag-eval" },
+      { group: "2 · Evaluation in depth", title: "Ch 4 · LLM-as-a-judge and calibration", desc: "Rubrics, pairwise comparison, judge biases and Cohen's kappa.", status: "done", md: "llmops-llm-judge" },
+      { group: "2 · Evaluation in depth", title: "Ch 5 · Evaluating agents", desc: "Tool selection, argument accuracy, trajectories, loops and sandbox replay.", status: "done", md: "llmops-agent-eval" },
+      { group: "3 · Delivery and observability", title: "Ch 6 · CI/CD eval gates and safe rollouts", desc: "Prompt and model registries, gates, shadow mode, A/B and canaries.", status: "done", md: "llmops-cicd-gates" },
+      { group: "3 · Delivery and observability", title: "Ch 7 · Telemetry, tracing and drift", desc: "OpenTelemetry GenAI, TTFT, TPOT, online evaluation, feedback and drift.", status: "done", md: "llmops-telemetry" },
+      { group: "4 · Safety, cost and governance", title: "Ch 8 · Guardrails and red teaming", desc: "Prompt Shields, injection defence, jailbreaks and automated red teaming.", status: "done", md: "llmops-guardrails" },
+      { group: "4 · Safety, cost and governance", title: "Ch 9 · AI FinOps and semantic caching", desc: "Token budgets, routing, caching and APIM token limits per tenant.", status: "done", md: "llmops-finops" },
+      { group: "4 · Safety, cost and governance", title: "Ch 10 · AI governance and compliance", desc: "NIST AI RMF, ISO 42001, the EU AI Act, risk tiers, PII and audit trails.", status: "done", md: "llmops-governance" },
+      { group: "5 · Interview bank", title: "Interview · Tier 1, metrics, RAG triad and versioning", desc: "Core questions with follow-ups.", status: "done", md: "llmops-interview-tier1" },
+      { group: "5 · Interview bank", title: "Interview · Tier 2, judges, gates, tracing and caching", desc: "Production questions with follow-ups.", status: "done", md: "llmops-interview-tier2" },
+      { group: "5 · Interview bank", title: "Interview · Tier 3, agents, red teaming, FinOps and compliance", desc: "Principal and architect scenarios with follow-ups.", status: "done", md: "llmops-interview-tier3" },
+    ],
+  },
+  {
     id: "data",
     icon: "flow",
     title: "Data engineering & orchestration",
@@ -459,7 +482,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261203c";
+  const V = "20261203d";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
