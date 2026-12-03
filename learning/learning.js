@@ -450,12 +450,22 @@ const TRACKS = [
   {
     id: "data",
     icon: "flow",
-    title: "Data engineering & orchestration",
-    blurb: "Pipelines that land on time, every time.",
+    title: "Data Engineering and Data Platforms",
+    blurb: "From fragile nightly scripts to idempotent ELT, CDC, the lakehouse, warehouses and vector pipelines on Azure.",
     topics: [
-      { title: "Airflow DAG design", desc: "Dependency-aware sequencing, retries, sensors and alerting.", status: "progress" },
-      { title: "Snowflake performance", desc: "Clustering, warehouses and query profiling.", status: "progress" },
-      { title: "ADF vs Airflow vs Tidal", desc: "When to use which orchestrator.", status: "planned" },
+      { group: "Start here", title: "The OmniRetail Data story and cross-link map", desc: "The premise, cast, crisis map and links to sibling tracks.", status: "done", md: "de-story" },
+      { group: "Start here", title: "Data orchestration and platform cheat sheet", desc: "Choosers, Spark killers, Delta commands, CDC, contracts, FinOps and the new product names.", status: "done", md: "de-cheatsheet" },
+      { group: "1 · Foundations", title: "Ch 1 · ETL vs ELT and the medallion architecture", desc: "Batch vs streaming, bronze, silver and gold, SCD2 and idempotent pipelines.", status: "done", md: "de-elt-medallion" },
+      { group: "1 · Foundations", title: "Ch 2 · Ingesting from operational databases", desc: "Watermarks, CDC, Change Tracking, logical replication and integration runtimes.", status: "done", md: "de-oltp-ingestion" },
+      { group: "2 · Orchestration", title: "Ch 3 · Azure Data Factory and choosing an orchestrator", desc: "Metadata-driven pipelines, triggers, Fabric Data Factory, Airflow 3 and Databricks Jobs.", status: "done", md: "de-adf-orchestration" },
+      { group: "3 · Lakehouse", title: "Ch 4 · Spark internals on Azure Databricks", desc: "Driver and executors, shuffle, Catalyst, skew, spill, OOM and small files.", status: "done", md: "de-spark-internals" },
+      { group: "3 · Lakehouse", title: "Ch 5 · Delta Lake, Unity Catalog and streaming", desc: "ACID logs, liquid clustering, time travel, Lakeflow pipelines and governance.", status: "done", md: "de-delta-streaming" },
+      { group: "4 · Warehousing", title: "Ch 6 · Snowflake, Databricks SQL and Fabric", desc: "Warehouse architectures, pruning, tuning, cost and the platform decision.", status: "done", md: "de-warehouse-showdown" },
+      { group: "5 · AI data pipelines", title: "Ch 7 · Production vector data pipelines", desc: "Incremental change detection, embedding at scale, 429s, upserts and deletes.", status: "done", md: "de-vector-pipelines" },
+      { group: "6 · Quality, governance and cost", title: "Ch 8 · Data contracts, quality, governance and FinOps", desc: "ODCS contracts, expectations, lineage and cutting compute cost.", status: "done", md: "de-quality-governance" },
+      { group: "7 · Interview bank", title: "Interview · Tier 1, ELT, medallion, ADF and SCD", desc: "Core questions with follow-ups.", status: "done", md: "de-interview-tier1" },
+      { group: "7 · Interview bank", title: "Interview · Tier 2, ADF at scale, Spark skew and warehouses", desc: "Production questions with follow-ups.", status: "done", md: "de-interview-tier2" },
+      { group: "7 · Interview bank", title: "Interview · Tier 3, CDC, platforms, vector sync and FinOps", desc: "Principal and architect scenarios with follow-ups.", status: "done", md: "de-interview-tier3" },
     ],
   },
   {
@@ -482,7 +492,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261203d";
+  const V = "20261203e";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
