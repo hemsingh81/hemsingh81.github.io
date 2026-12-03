@@ -1,0 +1,1952 @@
+---
+title: Chapter 2 · Core networking, load balancing and hybrid connectivity
+track: Azure Services Field Guide
+date: 2026-12-02
+summary: Thirteen Azure networking services, from VNets and NAT Gateway to Front Door and ExpressRoute, each with when to use it, a production checklist, a reference architecture and the config to build it.
+---
+
+## In short
+
+Networking is the part of Azure you can't change cheaply later. A wrong address range, a missing egress path or a load balancer at the wrong layer will cost you a weekend to unpick once real traffic depends on it. This chapter is the catalogue entry for the thirteen networking services HorizonCloud uses, each written to the same six-point blueprint.
+
+- **The private network:** Virtual Network and subnets, NSGs and ASGs, NAT Gateway and Azure Bastion. Since **31 March 2026** new subnets are **private by default**, so every subnet that needs the internet needs an explicit way out.
+- **Load balancing:** Load Balancer (layer 4, regional), Application Gateway (layer 7, regional, with WAF), Azure Front Door (layer 7, global edge, with WAF) and Traffic Manager (DNS, global).
+- **Control and privacy:** Azure Firewall, Private Link and private endpoints, Azure DNS and DNS Private Resolver.
+- **Hybrid:** VPN Gateway and ExpressRoute.
+
+The chapter ends with two decision matrices, one for load balancing and one for hybrid connectivity, and a production checklist you can paste into a design review.
+
+> **Aha!** Nearly every networking question in Azure is one of three questions in disguise. Where does traffic come **in**? Where does it go **out**? And what **name** does it resolve? Keep those three in your head and the thirteen services sort themselves.
+
+## The business problem
+
+It's month 2 at HorizonCloud. Horizon Shop has a launch date, Horizon Learn has its first paying customers in Germany and the Netherlands, and Horizon Insights is still a slide deck.
+
+**Mangesh Ingle** built the first network the way anyone would without a standard. He opened the portal and created a VNet for each product. Each one took the portal default address space, `10.0.0.0/16`. The Shop VMs got public IPs so the team could SSH in from home. Everything worked, which is exactly why nobody questioned it.
+
+Then three things happened in one week.
+
+1. **Tuesday.** Mangesh recreated a subnet for the Shop's payment workers. The new subnet was created after **31 March 2026**, so it was private by default. The workers could no longer reach the payment partner at all. The old subnet next to it still could, using the retired-for-new-networks default outbound access.
+2. **Wednesday.** **Rasika Patwardhan** tried to peer the Shop VNet with the Learn VNet so that Learn could call the Shop's catalogue API. Peering failed: both used `10.0.0.0/16`.
+3. **Thursday.** **Sanika Barve** ran an external scan. Port 22 was open to the internet on four VMs, and the Learn admin portal was reachable by anyone who guessed its URL.
+
+**Kaustubh Dhavale**, the CTO, asked you for one thing: "Give us a network we won't have to rebuild in a year, and tell us which load balancer to use for what."
+
+Your design has a hub in each region, a spoke per product, and one rule above all others: **nothing gets a public IP unless it's an edge service whose job is to have one.**
+
+```mermaid
+flowchart LR
+  subgraph EDGE["Global edge"]
+    AFD["Azure Front Door"]
+    TM["Traffic Manager"]
+  end
+  subgraph HUB["Hub VNet UK South"]
+    FW["Azure Firewall"]
+    BAS["Azure Bastion"]
+    VPNG["VPN Gateway"]
+    ERG["ExpressRoute gateway"]
+    RES["DNS Private Resolver"]
+  end
+  subgraph SHOP["Shop spoke"]
+    AGW["Application Gateway"]
+    LB["Load Balancer"]
+    PE["Private Endpoint"]
+  end
+  NAT["NAT Gateway"]
+  MK["Milton Keynes fulfilment centre"]
+  AFD --> AGW
+  AGW --> LB
+  LB --> PE
+  SHOP -->|"peering"| HUB
+  FW --> NAT
+  MK -->|"ExpressRoute primary, VPN backup"| HUB
+```
+
+The diagram is the end state for UK South. West Europe mirrors it. The **Milton Keynes fulfilment centre** is HorizonCloud's one on-premises site. It runs the warehouse management system that Horizon Shop sends orders to.
+
+The address plan Rasika signs off on is short enough to memorise:
+
+| Range | Use |
+|---|---|
+| `10.40.0.0/22` | Hub, UK South (`vnet-horizon-hub-prod-uks`) |
+| `10.41.0.0/20` | Shop spoke, UK South |
+| `10.42.0.0/20` | Learn spoke, UK South |
+| `10.43.0.0/20` | Insights spoke, UK South |
+| `10.50.0.0/22` to `10.53.0.0/20` | The same four, West Europe (`-prod-weu`) |
+| `172.16.0.0/16` | Milton Keynes, never reused in Azure |
+
+> 🔗 **Deep dive:** this chapter is the service catalogue. The topology behind it, hub-and-spoke versus Virtual WAN, routing and the migration waves, is taught in the Azure Architecture track's [Hub-and-spoke, Virtual WAN and hybrid](#az-hub-spoke) chapter. The fast-reference version is the [AZ-305 cheat sheet's networking section](#az-cheatsheet/h-networking-topology-segmentation-and-egress).
+
+---
+
+## The private network
+
+### Virtual Network and subnets
+
+#### What it is and the problem it solves
+
+A **Virtual Network (VNet)** is your own private address space inside an Azure region. Resources you put in it, such as VMs, AKS nodes, private endpoints and integrated App Service plans, get private IP addresses from it and can talk to each other without touching the internet.
+
+Think of a VNet as an office building you lease. The landlord (Azure) owns the walls and the wiring. You decide the room numbers (address ranges), how the floors are divided (subnets), and which doors are locked (NSGs and routes). A **subnet** is one floor. Some floors are reserved for special tenants: Azure Firewall must live on a floor called `AzureFirewallSubnet`, Bastion on `AzureBastionSubnet`, and so on.
+
+The VNet isn't a physical wire. It's a policy that Azure's software-defined network enforces on every host. That's why there's no "bandwidth of a VNet" to buy, and why you can't sniff another tenant's traffic.
+
+**What changed on 31 March 2026.** For years, a VM with no public IP could still reach the internet through **default outbound access**, a shared Microsoft-owned IP that you couldn't control, allow-list or log. That convenience was retired for new networks on **31 March 2026**. New VNets now create **private subnets** by default: the subnet property `defaultOutboundAccess` is `false`. A VM in a private subnet has no internet path until you give it an explicit one. Existing VMs and VNets keep working, which is why Mangesh's old subnet still reached the payment partner and his new one didn't.
+
+> **Watch out!** "Private subnet" doesn't mean "isolated". Traffic inside the VNet, across peerings and to private endpoints still flows. Only the implicit internet egress is gone. The explicit options are NAT Gateway, Load Balancer outbound rules, an instance-level public IP, or a UDR to a firewall or NVA.
+
+#### When to use it and when not
+
+Use a VNet whenever a workload needs private reachability: VMs, AKS, private endpoints for PaaS, App Service or Functions with VNet integration, Container Apps environments, API Management in internal mode, or anything that must talk to the Milton Keynes site.
+
+Decision triggers:
+
+- **A new product or environment** gets its own spoke VNet, not a new subnet in someone else's spoke. Spokes are the unit of ownership and blast radius.
+- **A new tier inside a product** (web, app, data, private endpoints) gets its own subnet, so you can apply different NSGs and routes.
+- **A platform service that demands a dedicated subnet** gets one: Application Gateway, Azure Firewall, Bastion, VPN and ExpressRoute gateways (`GatewaySubnet`), DNS Private Resolver endpoints, and delegated services such as SQL Managed Instance or PostgreSQL flexible server.
+
+When not to:
+
+- **Don't create a VNet just to look private.** A Function app that only reads a public SaaS API and writes to a storage account through its private endpoint needs VNet integration, not its own VNet.
+- **Don't use one giant flat VNet for every product.** You lose ownership boundaries, and one NSG mistake exposes everything.
+- **Don't peer everything to everything.** Peering is non-transitive on purpose. Spoke-to-spoke traffic should go through the hub firewall, where you can see and control it.
+
+| Compared with | Choose the VNet when | Choose the other when |
+|---|---|---|
+| **Virtual WAN** | You want full control of the hub, few regions, and your own firewall and DNS design | You have many regions or branches and want Microsoft to run the hub routing |
+| **Service endpoints** | You need a private IP for the PaaS service, reachable from on-premises | You only need to restrict a PaaS service to traffic from one subnet, and on-premises doesn't need it |
+
+#### Production configuration checklist
+
+| Area | Dev/test | Production |
+|---|---|---|
+| Address space | A `/22` or `/23` spoke from the same IPAM plan, never the portal default | A `/20` spoke per product per region, allocated from a central plan or Azure Virtual Network Manager IPAM; no overlap with on-premises or other clouds |
+| Subnet sizing | Small, but leave room | Size for peak plus growth. Azure reserves **5 addresses in every subnet**. AKS with a flat CNI and Application Gateway autoscale both eat addresses fast |
+| Outbound | Private subnets plus NAT Gateway or the hub firewall | Private subnets everywhere (`defaultOutboundAccess: false`), egress through the hub firewall and its NAT Gateway |
+| Segmentation | One NSG per subnet | One NSG per subnet, ASGs for roles, deny-by-default inbound, VNet flow logs on |
+| Routing | System routes | UDR on every spoke subnet sending `0.0.0.0/0` to the firewall; BGP route propagation off where the firewall must see on-premises traffic |
+| Peering | Spoke to hub only | Spoke to hub only, with "use remote gateways" on the spoke so it can reach Milton Keynes through the hub |
+| DDoS | Infrastructure protection (always on, free) | Consider **DDoS Network Protection** on VNets with public endpoints; check current pricing, as it's billed per protected plan |
+| Governance | Tags | Azure Policy denying public IPs on NICs, requiring NSGs on subnets and denying `defaultOutboundAccess: true` |
+| Identity and RBAC | Team owns its spoke | Platform team owns VNets, peerings and route tables. Product teams get a custom role that can **join** subnets (`Microsoft.Network/virtualNetworks/subnets/join/action`) but not edit them |
+| HA | Nothing to configure | A VNet spans every zone in its region. Zone resilience comes from the resources you place in it, so spread them across zones |
+| Cost traps | Idle gateways in dev hubs | **Inter-region peering** and egress are billed. Data between **availability zones has been free since May 2024**, so zone redundancy no longer carries a transfer penalty |
+
+#### Reference architecture
+
+```mermaid
+flowchart TB
+  subgraph HUB["vnet-horizon-hub-prod-uks 10.40.0.0/22"]
+    FWS["AzureFirewallSubnet /26"]
+    BS["AzureBastionSubnet /26"]
+    GWS["GatewaySubnet /27"]
+    INB["Resolver inbound /28"]
+  end
+  subgraph SPOKE["Shop spoke 10.41.0.0/20"]
+    AGS["Application Gateway subnet /24"]
+    APP["App subnet /23, private"]
+    AKS["AKS nodes /22, private"]
+    PES["Private endpoints /24"]
+  end
+  VNM["Virtual Network Manager IPAM"]
+  SPOKE -->|"peering, use remote gateways"| HUB
+  VNM -.->|"allocates ranges"| SPOKE
+  VNM -.->|"allocates ranges"| HUB
+```
+
+#### Configure it
+
+```bash
+# A spoke VNet with a private app subnet. Shape only — check the current CLI for flag names.
+az network vnet create \
+  --resource-group rg-horizon-shop-prod-uks \
+  --name vnet-horizon-shop-prod-uks \
+  --address-prefixes 10.41.0.0/20
+
+az network vnet subnet create \
+  --resource-group rg-horizon-shop-prod-uks \
+  --vnet-name vnet-horizon-shop-prod-uks \
+  --name snet-app \
+  --address-prefixes 10.41.2.0/23 \
+  --default-outbound false \
+  --network-security-group nsg-horizon-shop-app-prod-uks \
+  --route-table rt-horizon-shop-prod-uks
+```
+
+```bicep
+// Shape only — check the current API version for Microsoft.Network.
+resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
+  name: 'vnet-horizon-shop-prod-uks'
+  location: 'uksouth'
+  properties: {
+    addressSpace: { addressPrefixes: [ '10.41.0.0/20' ] }
+    subnets: [
+      {
+        name: 'snet-app'
+        properties: {
+          addressPrefix: '10.41.2.0/23'
+          defaultOutboundAccess: false        // private subnet, explicit egress only
+          networkSecurityGroup: { id: nsgApp.id }
+          routeTable: { id: rtSpoke.id }      // 0.0.0.0/0 to the hub firewall
+        }
+      }
+      {
+        name: 'snet-pe'
+        properties: {
+          addressPrefix: '10.41.8.0/24'
+          defaultOutboundAccess: false
+          privateEndpointNetworkPolicies: 'Enabled'  // let NSGs and UDRs apply to PEs
+        }
+      }
+    ]
+  }
+}
+```
+
+#### Field notes
+
+**War story.** Mangesh's overlapping `10.0.0.0/16` VNets were empty enough to delete and recreate in week 3. Had they waited until month 6, re-addressing would have meant rebuilding AKS clusters and every private endpoint. The address plan is the only networking decision that gets more expensive every day you delay it.
+
+> **Interview tip:** *"A VM in a subnet created last week can't reach the internet, but an identical VM in an older subnet can. Why?"* New subnets have been private by default since 31 March 2026; give the new one an explicit egress path such as NAT Gateway.
+
+> 🔗 **Deep dive:** CIDR planning and IPAM are taught in [Hub-and-spoke: CIDR planning and IPAM](#az-hub-spoke/h-cidr-planning-and-ipam-the-decision-you-can-t-undo). For how AKS spends subnet addresses, read the Kubernetes track's [IP planning inside the hub and spoke](#k8s-networking/h-ip-planning-inside-the-hub-and-spoke).
+
+### NSGs and ASGs
+
+#### What it is and the problem it solves
+
+A **network security group (NSG)** is a list of allow and deny rules applied to a subnet or a network interface. Each rule matches source, destination, port and protocol. Rules are evaluated in priority order, from 100 (first) to 4096 (last), and the first match wins. Below your rules sit default rules that allow traffic inside the VNet, allow the Azure load balancer's health probes and deny everything else inbound from the internet.
+
+An NSG is **stateful**. If you allow an inbound request on 443, the reply goes back out without needing an outbound rule.
+
+An **application security group (ASG)** is a label you stick on NICs, such as `asg-shop-web` or `asg-shop-api`. NSG rules can then say "allow `asg-shop-web` to reach `asg-shop-api` on 8443" instead of listing IP addresses. When the API scales from three VMs to ten, nobody edits a rule.
+
+The analogy: an NSG is the security guard on each floor with a printed list. An ASG is the coloured lanyard. The list says "blue lanyards may enter the server room", and the guard doesn't need to know anybody's name.
+
+#### When to use it and when not
+
+Use an NSG on **every subnet** that allows one, as a baseline. Use ASGs whenever a rule is about a **role** rather than a fixed address.
+
+Decision triggers:
+
+- You need **east-west segmentation inside a spoke**: web may call API, API may call data, nothing else.
+- You need to **block management ports** (22, 3389) from everywhere except Azure Bastion's subnet.
+- You need a **cheap, distributed, line-rate filter** with no throughput limit of its own.
+
+When not to:
+
+- **Don't use NSGs for FQDN filtering or TLS inspection.** NSGs see IPs and ports only. "Allow `api.paymentpartner.example`" is an Azure Firewall application rule.
+- **Don't rely on NSGs alone for spoke-to-spoke or internet egress control.** You get no central log of decisions or threat intelligence. That's the firewall's job.
+- **Don't put NSGs on `GatewaySubnet`.** Microsoft doesn't support it and it can break the gateway. `AzureFirewallSubnet` doesn't accept an NSG either.
+
+| Compared with | NSG and ASG | Azure Firewall |
+|---|---|---|
+| Layer | 3 and 4 | 3 to 7 |
+| Where it runs | Every host, distributed | A central, scaled service in the hub |
+| Names | Service tags and ASGs | FQDNs, FQDN tags, web categories |
+| Cost | No charge for the NSG itself | Hourly plus per GB processed |
+| Best for | Segmentation inside and between subnets | Egress control, spoke-to-spoke inspection, threat intel |
+
+#### Production configuration checklist
+
+| Area | Recommendation |
+|---|---|
+| Tier and HA | No SKU, no instances, no extra charge. Rules are enforced on every host, so there's nothing to scale or make zone-redundant |
+| Scope | One NSG per subnet, associated at subnet level. Avoid NIC-level NSGs unless you have a specific reason; two layers of rules double the debugging |
+| Inbound baseline | Explicit deny for 22 and 3389 from `Internet` at a low priority number; allow them only from the `AzureBastionSubnet` range |
+| Rule style | Use **service tags** (`AzureLoadBalancer`, `AzureFrontDoor.Backend`, `Storage.UKSouth`) and **ASGs**. Avoid raw IP lists |
+| Priority plan | Reserve bands: 100–999 platform rules, 1000–2999 workload rules, 4000–4096 explicit denies. Leave gaps of 10 |
+| Private endpoints | Set `privateEndpointNetworkPolicies` on the PE subnet so NSGs apply to private endpoints (the default is `Disabled`) |
+| Logging | **VNet flow logs** to a storage account plus Traffic Analytics in Log Analytics. Microsoft is retiring NSG flow logs in favour of VNet flow logs; check the current docs for dates |
+| Governance | Azure Policy: require an NSG on every subnet; deny inbound `*` from `Internet` on management ports |
+| Cost traps | NSGs are free. Flow logs and Traffic Analytics are not; set retention deliberately |
+
+#### Reference architecture
+
+```mermaid
+flowchart LR
+  AGW["Application Gateway"]
+  subgraph WEB["snet-web, NSG"]
+    W1["VM in asg-shop-web"]
+  end
+  subgraph API["snet-api, NSG"]
+    A1["VM in asg-shop-api"]
+  end
+  subgraph PEN["snet-pe, NSG"]
+    PE["Private Endpoint"]
+  end
+  SQL["Azure SQL Database"]
+  BAS["Azure Bastion"]
+  AGW -->|"443 allowed from AGW subnet"| W1
+  W1 -->|"8443 asg-shop-web to asg-shop-api"| A1
+  A1 -->|"1433 asg-shop-api to PE subnet"| PE
+  PE --> SQL
+  BAS -.->|"22 from AzureBastionSubnet only"| A1
+```
+
+#### Configure it
+
+```bash
+az network asg create -g rg-horizon-shop-prod-uks -n asg-shop-web
+az network asg create -g rg-horizon-shop-prod-uks -n asg-shop-api
+
+az network nsg rule create -g rg-horizon-shop-prod-uks \
+  --nsg-name nsg-horizon-shop-api-prod-uks -n allow-web-to-api \
+  --priority 1000 --direction Inbound --access Allow --protocol Tcp \
+  --source-asgs asg-shop-web --destination-asgs asg-shop-api \
+  --destination-port-ranges 8443
+
+az network nsg rule create -g rg-horizon-shop-prod-uks \
+  --nsg-name nsg-horizon-shop-api-prod-uks -n deny-mgmt-from-internet \
+  --priority 4000 --direction Inbound --access Deny --protocol '*' \
+  --source-address-prefixes Internet --destination-port-ranges 22 3389
+```
+
+```bicep
+// Shape only — check the current API version.
+resource nsgApi 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
+  name: 'nsg-horizon-shop-api-prod-uks'
+  location: 'uksouth'
+  properties: {
+    securityRules: [
+      {
+        name: 'allow-web-to-api'
+        properties: {
+          priority: 1000
+          direction: 'Inbound'
+          access: 'Allow'
+          protocol: 'Tcp'
+          sourceApplicationSecurityGroups: [ { id: asgWeb.id } ]
+          destinationApplicationSecurityGroups: [ { id: asgApi.id } ]
+          sourcePortRange: '*'
+          destinationPortRange: '8443'
+        }
+      }
+      {
+        name: 'allow-ssh-from-bastion'
+        properties: {
+          priority: 1010
+          direction: 'Inbound'
+          access: 'Allow'
+          protocol: 'Tcp'
+          sourceAddressPrefix: '10.40.1.0/26'   // AzureBastionSubnet in the hub
+          destinationAddressPrefix: '*'
+          sourcePortRange: '*'
+          destinationPortRange: '22'
+        }
+      }
+    ]
+  }
+}
+```
+
+#### Field notes
+
+**War story.** Sanika's scan found port 22 open on four VMs. The NSGs had a rule allowing 22 from "the office IP", and someone had widened it to `*` during a remote-working week "for an hour". Nothing expired it. The fix was structural: Bastion for all access, a Policy that denies management ports from `Internet`, and an ASG rule that only the Bastion subnet can satisfy.
+
+> **Interview tip:** *"An NSG allows 443 inbound. Do you need an outbound rule for the response?"* No. NSGs are stateful, so return traffic for an allowed flow is permitted automatically.
+
+> 🔗 **Deep dive:** rule evaluation and spoke segmentation are covered in [Hub-and-spoke: NSGs and ASGs](#az-hub-spoke/h-nsgs-and-asgs-segmentation-inside-the-spoke). The Zero Trust framing, with a segmentation matrix, is in [Zero Trust: NSGs, ASGs and segmentation](#sec-zero-trust/h-nsgs-asgs-and-segmentation).
+
+### NAT Gateway
+
+#### What it is and the problem it solves
+
+**NAT Gateway** gives every VM, scale set instance, AKS node or VNet-integrated app in a subnet a shared, predictable way out to the internet. It translates private source addresses to one or more public IPs you own. That process is called **source network address translation (SNAT)**.
+
+The analogy: an office switchboard. Hundreds of desk phones share a handful of outside lines. Each call out borrows a line and a slot on it. If every slot is busy, the next call gets a busy tone, even though the phones themselves are fine. In networking the "slots" are **SNAT ports**.
+
+NAT Gateway solves three problems at once:
+
+1. **Private subnets need a way out.** Since 31 March 2026, new subnets have none by default.
+2. **Partners want to allow-list your IPs.** NAT Gateway gives you a fixed public IP or a public IP prefix that you control.
+3. **SNAT port exhaustion.** It allocates ports dynamically across the whole subnet from a large pool, instead of a small fixed slice per instance.
+
+It's **outbound only**. Nothing on the internet can start a connection to a VM through NAT Gateway.
+
+**SKUs.** **Standard** is zonal: you pin it to one zone, or leave it with no zone. **StandardV2** went **GA in January 2026**. It's **zone-redundant**, costs the same as Standard, and requires **StandardV2 public IPs**. There's **no in-place upgrade** from Standard; you create a new one and swap. StandardV2 **isn't supported on delegated subnets** for SQL Managed Instance, Azure Container Instances or PostgreSQL flexible server.
+
+#### When to use it and when not
+
+Use NAT Gateway on **every private subnet that needs internet egress** and doesn't send its egress through a firewall. In a hub-and-spoke design, also attach one to `AzureFirewallSubnet`, so the firewall SNATs through NAT Gateway's larger port pool and fixed IPs.
+
+Decision triggers:
+
+- Intermittent outbound connection failures or timeouts under load with low CPU. That's the classic SNAT exhaustion signature.
+- A third party needs **a short, stable list of your egress IPs**.
+- App Service, Functions or Container Apps with VNet integration must call out from **a known IP**.
+
+When not to:
+
+- **Inbound traffic.** Use Load Balancer, Application Gateway or Front Door.
+- **You need to inspect or filter egress.** NAT Gateway filters nothing. Put Azure Firewall in the path and attach NAT Gateway to the firewall subnet.
+- **Traffic to Azure PaaS.** Use private endpoints instead, so the traffic never needs SNAT at all.
+
+| Egress option | SNAT ports | Choose it when |
+|---|---|---|
+| **NAT Gateway** | Dynamic pool, shared by the subnet | Default choice for private subnets |
+| Load Balancer outbound rules | Pre-allocated per backend instance | The workload already sits behind a Standard Load Balancer and the numbers are small and predictable |
+| Instance-level public IP | All ports for that one VM | Rare, deliberate cases. It also exposes the VM |
+| Azure Firewall through a UDR | The firewall's public IPs, or its NAT Gateway | Egress must be inspected and logged |
+
+#### SNAT port exhaustion: the maths
+
+This is the maths you'll be asked to do on a whiteboard, so learn the shape.
+
+**Rule 1: what a port is for.** Each outbound connection is identified by its 5-tuple: protocol, source IP, source port, destination IP and destination port. After SNAT, the source IP is your public IP. So **every concurrent connection from one public IP to the same destination IP and port needs its own source port.**
+
+**Rule 2: how many ports there are.** Each public IP gives NAT Gateway **64,512 SNAT ports** (ports 1024 to 65535). NAT Gateway accepts **up to 16 public IPs**, or a prefix, so the ceiling is 16 × 64,512 = **1,032,192 ports**. Check the current limits page before you design to the edge.
+
+**Rule 3: ports aren't freed instantly.** A port stays in use while the connection is open, and for a short reuse timer after it closes. If your app opens a new connection per request and never reuses them, the ports pile up.
+
+**Rule 4 (Little's law).** The number of ports in use is roughly the **rate of new connections** multiplied by **how long each one holds its port**.
+
+> ports in use ≈ new connections per second × seconds each port is held
+
+**HorizonCloud's numbers (illustrative).** Horizon Shop's storefront, which runs checkout, scales to **6 App Service instances** at the lunchtime peak. At peak each makes **3,000 calls a minute** to the payment partner, which sits behind **one IP on port 443**. The code creates a new `HttpClient` per call, so every call is a new connection. Assume each port is held for about **120 seconds** between first use and reuse (the connection's life plus the reuse timer; an illustrative figure, not a platform constant).
+
+| Step | Calculation | Result |
+|---|---|---|
+| New connections per instance | 3,000 ÷ 60 | 50 per second |
+| Ports held per instance | 50 × 120 | 6,000 |
+| Ports held across the plan | 6,000 × 6 | 36,000 |
+| What App Service gives each instance without NAT Gateway | a small pre-allocated slice, documented as **128 ports**; check the current docs | **exhausted at under 3% of demand** |
+| With NAT Gateway and 1 public IP | 64,512 shared ÷ 36,000 | about 1.8× headroom |
+| With NAT Gateway and 2 public IPs | 129,024 ÷ 36,000 | about 3.6× headroom |
+| With connection pooling (say 50 kept-alive connections per instance) | 50 × 6 | **300 ports**, whatever the request rate |
+
+The sizing formula Rasika puts in the standard:
+
+> public IPs needed = ceiling( peak new connections per second × hold seconds × safety factor ÷ 64,512 )
+
+With 300 new connections a second across the plan, 120 seconds of hold and a safety factor of 2, that's 72,000 ÷ 64,512, rounded up to **2 public IPs**.
+
+> **Aha!** The table's last row is the real fix. NAT Gateway buys headroom; **connection reuse** removes the problem. Do both. A team that only adds public IPs will hit the limit again at the next traffic peak.
+
+#### Production configuration checklist
+
+| Area | Recommendation |
+|---|---|
+| SKU | **StandardV2** for new production subnets (zone-redundant), with StandardV2 public IPs. Standard only where StandardV2 isn't supported, such as some delegated subnets; there, deploy one zonal NAT Gateway per zone with zonal resources |
+| Public IPs | At least **2 public IPs** or a small **public IP prefix** in production, so you have headroom and a stable range for partner allow-lists |
+| Placement | On every private workload subnet that needs the internet, or on `AzureFirewallSubnet` when egress goes through the firewall |
+| App Service and Functions | Regional VNet integration with **outbound internet traffic routed through the VNet** (the "route all" setting), plus NAT Gateway on the integration subnet. Without route all, internet calls bypass the subnet and its NAT Gateway |
+| Idle timeout | Default 4 minutes, configurable up to 120. Raise it only if long-lived idle connections are being dropped; higher values hold ports longer |
+| Monitoring | Alert on SNAT connection count, dropped packets and the datapath availability metric (names shape only — check the current metrics list) |
+| Identity and security | Nothing to authenticate; control who can change the NAT Gateway and its IPs with RBAC (Network Contributor on the hub resource group only) |
+| Cost traps | Charged **per hour and per GB processed**. Traffic to Azure PaaS that could use a private endpoint is paying the per-GB charge for nothing. **Jeevan Pawaskar** tracks NAT and firewall processing charges as their own line in the FinOps review |
+
+#### Reference architecture
+
+```mermaid
+flowchart LR
+  subgraph SPOKE["Shop spoke"]
+    APP["App Service checkout, VNet integrated"]
+    INT["Integration subnet, route all on"]
+  end
+  NAT["NAT Gateway StandardV2"]
+  PIP["Public IP prefix, 2 addresses"]
+  PAY["Payment partner API on 443"]
+  APP --> INT
+  INT --> NAT
+  NAT --- PIP
+  NAT -->|"SNAT from a fixed, allow-listed range"| PAY
+```
+
+When egress is inspected, the same NAT Gateway moves to the hub: spoke UDR to Azure Firewall, and NAT Gateway on `AzureFirewallSubnet`.
+
+#### Configure it
+
+```bash
+# Shape only — StandardV2 SKU names and flags: check the current CLI docs.
+az network public-ip prefix create -g rg-horizon-hub-prod-uks \
+  -n ippre-horizon-egress-prod-uks --length 31 --sku StandardV2
+
+az network nat gateway create -g rg-horizon-hub-prod-uks \
+  -n ng-horizon-egress-prod-uks --sku StandardV2 \
+  --public-ip-prefixes ippre-horizon-egress-prod-uks \
+  --idle-timeout 4
+
+# The gateway sits in the hub resource group, so pass its full ID, not its name
+az network vnet subnet update -g rg-horizon-shop-prod-uks \
+  --vnet-name vnet-horizon-shop-prod-uks -n snet-integration \
+  --nat-gateway "$(az network nat gateway show -g rg-horizon-hub-prod-uks -n ng-horizon-egress-prod-uks --query id -o tsv)"
+
+# App Service: send all outbound traffic through the integration subnet.
+az webapp config set -g rg-horizon-shop-prod-uks -n app-horizon-storefront-prod-uks \
+  --vnet-route-all-enabled true
+```
+
+```bicep
+// Shape only — check the current API version and the StandardV2 SKU name.
+resource natGw 'Microsoft.Network/natGateways@2024-05-01' = {
+  name: 'ng-horizon-egress-prod-uks'
+  location: 'uksouth'
+  sku: { name: 'StandardV2' }
+  properties: {
+    idleTimeoutInMinutes: 4
+    publicIpPrefixes: [ { id: egressPrefix.id } ]
+  }
+}
+```
+
+#### Field notes
+
+**War story.** This is the storefront incident from [Chapter 1](#azs-compute), seen from the network. In month 3, two weeks after the storefront moved to App Service, checkout started failing at lunchtime with intermittent `SocketException` errors while CPU sat at 15%. The app was VNet-integrated, but **route all** was off and the integration subnet had no NAT Gateway, so internet-bound calls still left through App Service's own small SNAT allocation. The maths above is the post-incident review. The fix: NAT Gateway on the integration subnet with 2 public IPs from the prefix, route all on, and a single `IHttpClientFactory` client in place of the per-call `HttpClient`, which cut the ports in use to about 300.
+
+> **Interview tip:** *"Your App Service makes thousands of outbound HTTPS calls a minute and fails intermittently with low CPU. What limit did you hit?"* SNAT port exhaustion: add a NAT Gateway on the VNet integration subnet with route all on, size its public IPs with the ports formula, and fix connection reuse in the code.
+
+> 🔗 **Deep dive:** egress patterns and the firewall-plus-NAT design are in [Hub-and-spoke: egress, NAT Gateway and SNAT](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access) and the interview treatment in [AZ-305 Tier 2, Q33](#az-interview-tier2/h-q33-how-does-outbound-internet-access-work-in-azure-what-is-snat-port-exhaustion-and-why-use-nat-gateway). The code side is the System Design track's [HttpClient pooling that respects DNS](#sd-networking/h-code-httpclient-connection-pooling-that-respects-dns).
+
+### Azure Bastion
+
+#### What it is and the problem it solves
+
+**Azure Bastion** is a managed jump host. Administrators open an RDP or SSH session to a VM through the Azure portal or their native client, over TLS on port 443. Bastion then connects to the VM on its **private** IP. The VM needs no public IP, and no NSG needs to open 22 or 3389 to the internet.
+
+The analogy: a staffed reception desk. Visitors don't get a key to the side door. They sign in at reception, show their badge (their Microsoft Entra identity and RBAC role), and someone walks them to the room. Every visit is on the reception log.
+
+It solves Sanika's Friday problem directly: four VMs with SSH open to the world.
+
+**SKUs** (per the current comparison page):
+
+| SKU | What you get | Use it for |
+|---|---|---|
+| **Developer** | Free, one VM connection at a time, **no VNet peering** support | A single dev VM in the same VNet |
+| **Basic** | A dedicated deployment with **2 fixed instances** | A small estate with a few admins |
+| **Standard** | **Scalable instance count**, plus features such as native client and IP-based connection (check the current comparison page for the exact list) | A hub serving peered spokes |
+| **Premium** | Standard plus **session recording** and **private-only deployment** | Regulated access, where sessions must be recorded or Bastion must have no public IP |
+
+You can **upgrade** a SKU but **not downgrade** it, so don't start at Premium "to be safe".
+
+#### When to use it and when not
+
+Use Bastion whenever a human needs an interactive session on a VM: break-glass access, legacy Windows servers, debugging a VM scale set instance.
+
+Decision triggers:
+
+- Any NSG rule that allows 22 or 3389 from `Internet` or a home IP.
+- An audit requirement to **record** admin sessions (Premium).
+- Admins who need the native `ssh` or `mstsc` client rather than a browser tab (Standard or above).
+
+When not to:
+
+- **AKS nodes.** Use `kubectl` against a private cluster through a self-hosted runner or a jump VM, or `az aks command invoke`. Don't SSH into nodes as a habit.
+- **PaaS services.** There's no VM to log in to. Use private endpoints and data-plane RBAC.
+- **Routine changes.** If engineers use Bastion daily to change config, the real fix is infrastructure as code and a pipeline.
+
+| Compared with | Bastion | A jump VM with a public IP | Just-in-time VM access |
+|---|---|---|---|
+| Public IP on the VM | None | On the jump box | Yes, opened on request |
+| Patching | Microsoft | You | You |
+| Audit | Entra sign-in plus optional recording | Whatever you build | Defender for Cloud log |
+
+#### Production configuration checklist
+
+| Area | Dev/test | Production |
+|---|---|---|
+| SKU | Developer for a single VM | **Standard** in each regional hub; **Premium** if sessions must be recorded or Bastion must be private-only |
+| Placement | Same VNet as the VM | `AzureBastionSubnet` in the **hub**, at least `/26`, reaching spokes through peering |
+| NSGs | Default | NSG on `AzureBastionSubnet` with the rules Microsoft documents; on spoke subnets, allow 22 and 3389 **only** from the Bastion subnet range |
+| Identity | Contributor for the dev | Reader on the Bastion resource and the VM, plus **Virtual Machine Administrator Login** or **User Login** for Entra sign-in to the VM. Make the admin role eligible in **PIM**, not standing |
+| Scaling and HA | Fixed | Set the instance count for peak concurrent sessions; deploy across zones where the region supports it (check current zone support for Bastion) |
+| Logging | Off | Diagnostic settings to Log Analytics for session logs; with Premium, session recordings to a storage account with immutability |
+| Cost traps | A Standard Bastion left running in every dev VNet | Charged per hour per instance. One shared hub Bastion per region replaces one per spoke |
+
+#### Reference architecture
+
+```mermaid
+flowchart LR
+  ADM["Admin with Entra ID and PIM"]
+  subgraph HUB["Hub VNet"]
+    BAS["Azure Bastion Standard"]
+  end
+  subgraph SPOKE["Shop spoke"]
+    VM["Virtual Machine, no public IP"]
+  end
+  ENTRA["Microsoft Entra ID"]
+  LAW["Log Analytics"]
+  ADM -->|"443, portal or native client"| BAS
+  ADM -.->|"sign-in and role check"| ENTRA
+  BAS -->|"22 or 3389 over peering, private IP"| VM
+  BAS -.->|"session logs"| LAW
+```
+
+#### Configure it
+
+```bash
+# Shape only — check the current CLI flags for SKU features.
+az network public-ip create -g rg-horizon-hub-prod-uks -n pip-horizon-bastion-prod-uks \
+  --sku Standard --zone 1 2 3
+
+az network bastion create -g rg-horizon-hub-prod-uks -n bas-horizon-hub-prod-uks \
+  --vnet-name vnet-horizon-hub-prod-uks --public-ip-address pip-horizon-bastion-prod-uks \
+  --sku Standard --scale-units 2 --enable-tunneling true
+
+# An admin connects with the native client after PIM activation.
+az network bastion ssh -g rg-horizon-hub-prod-uks -n bas-horizon-hub-prod-uks \
+  --target-resource-id <vm-resource-id> --auth-type AAD
+```
+
+```bicep
+// Shape only — check the current API version and property names.
+resource bastion 'Microsoft.Network/bastionHosts@2024-05-01' = {
+  name: 'bas-horizon-hub-prod-uks'
+  location: 'uksouth'
+  sku: { name: 'Standard' }
+  properties: {
+    scaleUnits: 2
+    enableTunneling: true          // native client support
+    ipConfigurations: [
+      {
+        name: 'ipconf'
+        properties: {
+          subnet: { id: '${hubVnet.id}/subnets/AzureBastionSubnet' }
+          publicIPAddress: { id: bastionPip.id }
+        }
+      }
+    ]
+  }
+}
+```
+
+#### Field notes
+
+**War story.** A Developer-SKU Bastion was created in the hub "to try it". Admins could reach hub VMs but not a single spoke VM, and lost an afternoon checking NSGs. Developer doesn't support VNet peering. The fix was a Standard Bastion, and a note in the standard that SKUs only go up.
+
+> **Interview tip:** *"Can one Bastion serve VMs in many spokes?"* Yes, from Basic upwards, when the spokes are peered to the hub that hosts it. Developer can't, because it doesn't support peering.
+
+> 🔗 **Deep dive:** where Bastion sits in the hub is covered in [Hub-and-spoke: Bastion](#az-hub-spoke/h-bastion-nobody-needs-a-public-ip-to-log-in). Standing access versus just-in-time access is in [Zero Trust: just-in-time access and PIM](#sec-zero-trust/h-just-in-time-access-and-pim).
+
+---
+
+## Load balancing and the edge
+
+Azure has four load-balancing services, and they're easiest to remember on two axes: **where** they run (one region, or globally) and **what** they understand (packets at layer 4, or HTTP at layer 7).
+
+```mermaid
+quadrantChart
+  title Azure load balancers by scope and layer
+  x-axis Regional --> Global
+  y-axis Layer 4 packets --> Layer 7 HTTP
+  quadrant-1 Global HTTP edge
+  quadrant-2 Regional HTTP proxy
+  quadrant-3 Regional packet balancer
+  quadrant-4 Global DNS or anycast L4
+  Application Gateway: [0.2, 0.8]
+  Azure Front Door: [0.85, 0.85]
+  Load Balancer: [0.2, 0.2]
+  Traffic Manager: [0.8, 0.3]
+  Cross-region Load Balancer: [0.7, 0.12]
+```
+
+Traffic Manager sits low on the layer axis because it never touches a packet of your traffic. It only answers DNS queries.
+
+### Load Balancer
+
+#### What it is and the problem it solves
+
+**Azure Load Balancer** spreads TCP and UDP flows across a pool of backend VMs or instances in one region. It works at layer 4: it sees IP addresses and ports, not URLs or cookies. It doesn't terminate TLS. It passes packets through at very high throughput and low latency, choosing a backend with a hash of the flow's 5-tuple.
+
+The analogy: a motorway toll plaza with many booths. Cars are routed to an open booth by lane. Nobody opens the boot to see what's inside.
+
+It comes as a **public** load balancer (a public frontend IP) or an **internal** load balancer (a private frontend IP in your VNet). Only the **Standard** SKU is left: the **Basic Load Balancer** and **Basic public IPs** were **retired on 30 September 2025**.
+
+Features worth knowing:
+
+- **Zone-redundant frontends.** One frontend IP served from all zones.
+- **HA ports** on an internal load balancer: one rule balances every port and protocol. This is how you put a pair of network virtual appliances behind one next-hop IP.
+- **Outbound rules.** Explicit SNAT for the backend pool. NAT Gateway is usually better.
+- **Health probes** over TCP, HTTP or HTTPS.
+- **Gateway Load Balancer** chains third-party appliances transparently into a public LB's path (check the current docs for supported partners).
+- **Cross-region (global) Load Balancer** puts one anycast layer 4 frontend in front of regional public load balancers (check the current docs for regions and limits).
+
+#### When to use it and when not
+
+Use Load Balancer for **non-HTTP traffic**, or HTTP traffic where you don't need layer 7 features.
+
+Decision triggers:
+
+- TCP or UDP protocols: SQL Server Always On listeners, MQTT brokers, game servers, SFTP, custom binary protocols.
+- **AKS `Service` objects of type `LoadBalancer`**. AKS creates and manages a Standard Load Balancer for you.
+- A pair of NVAs that needs one next-hop IP (internal LB with HA ports).
+- Behind Application Gateway or Front Door when you still need layer 4 spread across a VM scale set.
+
+When not to:
+
+- **You need path-based routing, TLS termination, cookies, header rewrites or a WAF.** That's Application Gateway or Front Door.
+- **You need global failover for HTTP.** That's Front Door.
+- **Outbound only.** Use NAT Gateway.
+
+| Compared with | Load Balancer | Application Gateway |
+|---|---|---|
+| Layer | 4 | 7 |
+| TLS | Passes through | Terminates and can re-encrypt |
+| WAF | No | Yes, WAF_v2 |
+| Latency and throughput | Lowest | Higher, scales with instances |
+| Subnet | No dedicated subnet | Dedicated subnet |
+
+#### Production configuration checklist
+
+| Area | Dev/test | Production |
+|---|---|---|
+| SKU | Standard (the only SKU left) | Standard, with **zone-redundant** frontends; Standard public IPs |
+| Exposure | Internal by default | Internal unless the protocol truly must face the internet; public frontends only for non-HTTP protocols. HTTP goes through Front Door or Application Gateway |
+| NSGs | Required | Standard LB is **secure by default**: backends receive nothing until an NSG allows it. Allow the `AzureLoadBalancer` tag for probes |
+| Probes | TCP | HTTP or HTTPS probes on a real health endpoint that checks dependencies lightly; probe interval and threshold tuned to your failover target |
+| Outbound | NAT Gateway on the backend subnet | NAT Gateway. Use outbound rules only if you must, and size ports per instance explicitly |
+| Identity | n/a | RBAC: Network Contributor on the LB resource group for the platform team; the AKS cluster identity needs rights on the node resource group's LB |
+| HA | Zonal is fine | Zone-redundant frontend, backends spread across 3 zones, cross-region LB or Front Door for multi-region |
+| Logging | Metrics | Health probe status, data path availability and SNAT metrics into Azure Monitor alerts |
+| Cost traps | Forgotten public LBs with rules but no backends | Charged per rule-hour and per GB processed; consolidate rules where you can |
+
+#### Reference architecture
+
+```mermaid
+flowchart LR
+  subgraph SPOKE["Insights spoke"]
+    ILB["Load Balancer, internal, zone-redundant"]
+    subgraph POOL["Backend pool across zones 1, 2, 3"]
+      M1["MQTT broker VM zone 1"]
+      M2["MQTT broker VM zone 2"]
+      M3["MQTT broker VM zone 3"]
+    end
+  end
+  DEV["Ingest services in other spokes"]
+  NAT["NAT Gateway"]
+  DEV -->|"TCP 8883 over peering"| ILB
+  ILB --> M1
+  ILB --> M2
+  ILB --> M3
+  POOL -.->|"outbound updates"| NAT
+```
+
+#### Configure it
+
+```bash
+az network lb create -g rg-horizon-insights-prod-uks -n lbi-horizon-mqtt-prod-uks \
+  --sku Standard --vnet-name vnet-horizon-insights-prod-uks --subnet snet-brokers \
+  --frontend-ip-name fe-mqtt --private-ip-address 10.43.4.10 --backend-pool-name be-mqtt
+
+az network lb probe create -g rg-horizon-insights-prod-uks --lb-name lbi-horizon-mqtt-prod-uks \
+  -n hp-mqtt --protocol Tcp --port 8883 --interval 5
+
+az network lb rule create -g rg-horizon-insights-prod-uks --lb-name lbi-horizon-mqtt-prod-uks \
+  -n rule-mqtt --protocol Tcp --frontend-port 8883 --backend-port 8883 \
+  --frontend-ip-name fe-mqtt --backend-pool-name be-mqtt --probe-name hp-mqtt \
+  --idle-timeout 15 --enable-tcp-reset true
+```
+
+```bicep
+// Shape only — check the current API version.
+resource ilb 'Microsoft.Network/loadBalancers@2024-05-01' = {
+  name: 'lbi-horizon-mqtt-prod-uks'
+  location: 'uksouth'
+  sku: { name: 'Standard' }
+  properties: {
+    frontendIPConfigurations: [
+      {
+        name: 'fe-mqtt'
+        zones: [ '1', '2', '3' ]           // zone-redundant private frontend
+        properties: {
+          subnet: { id: brokerSubnet.id }
+          privateIPAddress: '10.43.4.10'
+          privateIPAllocationMethod: 'Static'
+        }
+      }
+    ]
+    backendAddressPools: [ { name: 'be-mqtt' } ]
+    probes: [ { name: 'hp-mqtt', properties: { protocol: 'Tcp', port: 8883, intervalInSeconds: 5 } } ]
+    // loadBalancingRules omitted for brevity: frontend 8883 to backend 8883, TCP reset on
+  }
+}
+```
+
+#### Field notes
+
+**War story.** A new VM was added to the MQTT pool and received no traffic. The LB rule and probe were fine. The NSG on the broker subnet didn't allow the `AzureLoadBalancer` service tag, so the probe failed and the LB marked the VM unhealthy. Standard LB's "closed by default" stance is a feature, but it surprises people who learned on Basic.
+
+> **Interview tip:** *"Why can't you use Azure Load Balancer to route `/api` and `/images` to different pools?"* It works at layer 4 and never reads the URL; path routing needs Application Gateway or Front Door.
+
+> 🔗 **Deep dive:** how the SDN delivers line-rate balancing, and the probe behaviour of all four balancers, are in [Load Balancer Standard: the SDN at line rate](#az-load-balancing/h-load-balancer-standard-the-sdn-at-line-rate) and [Health probes: four different doctors](#az-load-balancing/h-health-probes-four-different-doctors). AKS's use of it is in the Kubernetes track's [The internal load balancer](#k8s-networking/h-the-internal-load-balancer).
+
+### Application Gateway, with WAF
+
+#### What it is and the problem it solves
+
+**Application Gateway** is a regional layer 7 reverse proxy for HTTP and HTTPS. It terminates TLS, reads the request, and routes it by host name, path, header or query string to a backend pool. It can rewrite headers and URLs, keep session affinity with a cookie, check client certificates (mutual TLS), and re-encrypt to the backend. With the **WAF_v2** SKU it adds a **web application firewall** that inspects requests against managed and custom rules.
+
+The analogy: the post room in a large building. It opens every envelope, reads the department name, checks for anything dangerous, and sends it to the right floor. Load Balancer, by contrast, is the lift: fast, but it doesn't read the post.
+
+Only **v2** is left. **Application Gateway v1 was retired on 28 April 2026.** Remaining v1 gateways have no SLA or support and are subject to being stopped and deleted.
+
+**WAF in one paragraph.** A WAF policy holds **managed rule sets** and **custom rules**. The current managed set is **Default Rule Set (DRS) 2.2**, **GA on Application Gateway since February 2026**. It's based on OWASP CRS 3.3.4 plus Microsoft Threat Intelligence rules, at paranoia level 1 by default. DRS uses **anomaly scoring**: each matching rule adds to a score, and the request is blocked only when the score crosses a threshold. A policy runs in **Detection** mode (log only) or **Prevention** mode (block). Microsoft now supports the current rule set and the two before it (N, N-1 and N-2).
+
+#### When to use it and when not
+
+Use Application Gateway as the **regional HTTP entry point** to a VNet: in front of VM scale sets, App Service with private endpoints, internal APIs, or AKS.
+
+Decision triggers:
+
+- A **single-region** web app that needs TLS termination, path routing and a WAF.
+- An **internal** web app reached only from the VNet or Milton Keynes. Front Door can't serve a private-only audience.
+- Behind Front Door when you need **in-VNet** routing to many private backends, or a second WAF layer for a regulator.
+- Mutual TLS with partners at the regional edge.
+
+When not to:
+
+- **Global users or multi-region active-active.** Front Door does global routing, caching and edge WAF in one service.
+- **AKS-only routing.** Consider **Application Gateway for Containers (AGC)**, which is driven by Gateway API objects in the cluster. Its WAF went GA in November 2025 but supports **DRS 2.1 only**.
+- **Non-HTTP protocols.** Use Load Balancer.
+- **Chaining Front Door and Application Gateway with two full WAFs** "for defence in depth" without a reason. You pay twice, tune twice, and debug false positives twice.
+
+| Compared with | Application Gateway | Azure Front Door |
+|---|---|---|
+| Scope | One region, in your VNet | Global edge, Microsoft's network |
+| Private-only apps | Yes, private frontend | No, always internet-facing |
+| Caching | No | Yes |
+| WAF | WAF_v2 with DRS 2.2 | Premium with DRS 2.2; Standard has custom rules only (check the current tier comparison) |
+| Backend reach | Anything routable from its subnet | Public origins, or private origins through Private Link (Premium) |
+
+#### Production configuration checklist
+
+| Area | Dev/test | Production |
+|---|---|---|
+| SKU | Standard_v2 with autoscale minimum 0 or 1 | **WAF_v2**, autoscale with a **minimum instance count** sized for normal load so you don't wait for scale-out at peak |
+| Subnet | Dedicated, `/26` or more | **Dedicated `/24`**. Autoscale and maintenance need spare addresses, and you can't easily resize a subnet in use |
+| Frontends | Public | Public frontend locked to Front Door, or **private frontend only** for internal apps. Check the current docs for the status of private-only deployment (no public IP) |
+| TLS | Self-signed | Certificates from **Key Vault** through a **user-assigned managed identity**; TLS policy set to a modern predefined policy with TLS 1.2 minimum; end-to-end TLS to backends |
+| WAF | Detection mode | **Prevention** mode with **DRS 2.2** and the bot manager rule set; per-site or per-listener policies; exclusions scoped to one rule and one field, never "disable the rule group" |
+| HA | One zone | **Zone-redundant** across 3 zones; backends also zone-spread |
+| Logging | Metrics | Access and firewall logs to Log Analytics; alert on unhealthy backend count and on WAF block spikes |
+| Cost traps | A WAF_v2 gateway per dev app | Charged per hour plus capacity units. Share one gateway across several sites with multi-site listeners, and don't run two WAFs where one will do |
+
+#### Reference architecture
+
+```mermaid
+flowchart LR
+  USR["Staff and Milton Keynes users"]
+  subgraph SPOKE["Learn spoke"]
+    AGW["Application Gateway WAF_v2, private frontend"]
+    subgraph POOLS["Backend pools"]
+      ADMIN["App Service admin portal via Private Endpoint"]
+      API["Azure Kubernetes Service internal ingress"]
+    end
+  end
+  KV["Key Vault"]
+  LAW["Log Analytics"]
+  USR -->|"HTTPS over ExpressRoute or VPN"| AGW
+  AGW -->|"path /admin"| ADMIN
+  AGW -->|"path /api"| API
+  AGW -.->|"TLS certificate via managed identity"| KV
+  AGW -.->|"WAF and access logs"| LAW
+```
+
+This is the fix for Sanika's second finding: the Learn admin portal now has a private frontend only, reachable from the corporate network and nowhere else.
+
+#### Configure it
+
+```bash
+# WAF policy first, then the gateway. Shape only — check the current CLI for DRS 2.2 flags.
+az network application-gateway waf-policy create -g rg-horizon-learn-prod-uks \
+  -n wafp-horizon-learn-prod-uks --type Microsoft_DefaultRuleSet --version 2.2
+
+az network application-gateway waf-policy policy-setting update -g rg-horizon-learn-prod-uks \
+  --policy-name wafp-horizon-learn-prod-uks --mode Prevention --state Enabled \
+  --request-body-check true
+
+az network application-gateway create -g rg-horizon-learn-prod-uks -n agw-horizon-learn-prod-uks \
+  --sku WAF_v2 --min-capacity 2 --max-capacity 10 --zones 1 2 3 \
+  --vnet-name vnet-horizon-learn-prod-uks --subnet snet-agw \
+  --private-ip-address 10.42.0.10 --waf-policy wafp-horizon-learn-prod-uks \
+  --priority 100
+```
+
+```bicep
+// Shape only — the full gateway resource is long. These are the properties that matter.
+resource agw 'Microsoft.Network/applicationGateways@2024-05-01' = {
+  name: 'agw-horizon-learn-prod-uks'
+  location: 'uksouth'
+  zones: [ '1', '2', '3' ]
+  identity: { type: 'UserAssigned', userAssignedIdentities: { '${agwIdentity.id}': {} } }
+  properties: {
+    sku: { name: 'WAF_v2', tier: 'WAF_v2' }
+    autoscaleConfiguration: { minCapacity: 2, maxCapacity: 10 }
+    firewallPolicy: { id: wafPolicy.id }
+    sslPolicy: { policyType: 'Predefined', policyName: 'AppGwSslPolicy20220101' }  // TLS 1.2+; check the current list
+    sslCertificates: [ { name: 'learn-admin', properties: { keyVaultSecretId: kvCertSecretUri } } ]
+    // gatewayIPConfigurations, frontendIPConfigurations (private), listeners,
+    // backendAddressPools, backendHttpSettingsCollection, urlPathMaps and routing rules go here.
+  }
+}
+```
+
+#### Field notes
+
+**War story.** The first WAF rollout went straight to Prevention mode. Horizon Learn's video upload form started failing for course authors, because course descriptions with code samples tripped SQL injection rules. The team's first instinct was to disable the rule group. Instead they ran a week in Detection, found the two rules and the one field (`description`) involved, and added an exclusion scoped to exactly that. The WAF stayed on for everything else.
+
+> **Interview tip:** *"Why would you choose Application Gateway over Front Door for an app?"* When the app is single-region or must be private-only, because Application Gateway can have a private frontend inside your VNet and Front Door can't.
+
+> 🔗 **Deep dive:** v2 internals and WAF tuning are in [Application Gateway v2: the regional reverse proxy](#az-load-balancing/h-application-gateway-v2-the-regional-reverse-proxy) and [WAF rule sets: DRS 2.2 and the anomaly score](#az-load-balancing/h-waf-rule-sets-drs-2-2-and-the-anomaly-score). For AKS ingress with AGC and Gateway API, read [On AKS: Application Gateway for Containers](#k8s-ingress-gateway/h-on-aks-application-gateway-for-containers).
+
+### Azure Front Door, with WAF
+
+#### What it is and the problem it solves
+
+**Azure Front Door** is Microsoft's global layer 7 edge. Your domain resolves to an **anycast** address, so a user in Munich connects to a Front Door point of presence near Munich. Front Door terminates TLS there, applies the WAF, serves from cache if it can, and otherwise carries the request over Microsoft's backbone to the healthiest, closest **origin**. Origins can be in any region, or outside Azure.
+
+The analogy: an airline with check-in desks in every city. You check in close to home, security happens there, and from then on you're on the airline's own network to your destination, rather than finding your own way across the public internet.
+
+It solves Horizon Learn's problem: German and Dutch learners were connecting across the internet to UK South, and every TLS handshake paid the full round trip.
+
+**Tiers:**
+
+- **Standard:** global load balancing, caching, a rules engine, managed certificates and custom WAF rules.
+- **Premium:** Standard plus **managed WAF rule sets** (DRS 2.2 GA on Front Door since **17 March 2026**), **bot protection**, and **Private Link origins**, so Front Door can reach a private App Service, Application Gateway, storage account or internal load balancer without any public origin endpoint.
+
+**Classic is ending.** **Front Door (classic) retires on 31 March 2027**, and **Azure CDN Standard from Microsoft (classic)** retires on **30 September 2027**. Since **15 August 2025** neither accepts new profiles or domains. Microsoft provides a migration path to Standard or Premium. For WAF, the final support year for **Front Door DRS 1.x** ends on **26 February 2027**, so move policies to DRS 2.x.
+
+#### When to use it and when not
+
+Use Front Door as the **public front door for every internet-facing HTTP workload**, single-region or multi-region.
+
+Decision triggers:
+
+- Users in more than one country, or a need for **active-active or active-passive across regions**.
+- Static content or video segments that benefit from **caching** at the edge.
+- An internet-facing app that needs a WAF and DDoS absorption **before** traffic reaches your region.
+- You want the origin to have **no public endpoint at all** (Premium with Private Link).
+
+When not to:
+
+- **Internal-only apps.** Front Door is always public. Use Application Gateway with a private frontend.
+- **Non-HTTP protocols.** Use Load Balancer, or cross-region Load Balancer for global layer 4.
+- **A tiny internal tool** where a regional App Service with access restrictions is enough.
+
+| Compared with | Front Door | Traffic Manager |
+|---|---|---|
+| How it routes | Proxies every request | Answers DNS; clients connect straight to the endpoint |
+| Failover speed | Seconds, per request | Bounded by DNS TTL and client caching |
+| WAF and caching | Yes | No |
+| Protocols | HTTP and HTTPS | Anything, because it's only DNS |
+
+#### Production configuration checklist
+
+| Area | Dev/test | Production |
+|---|---|---|
+| Tier | Standard | **Premium** when you need managed WAF rules, bot protection or Private Link origins. That's almost always the case for a commerce site |
+| Origin lockdown | Service tag on the origin | **Private Link origins** where supported. Otherwise allow only the `AzureFrontDoor.Backend` service tag **and** check the `X-Azure-FDID` header equals your profile's ID, because the service tag alone admits every Front Door customer |
+| TLS | Managed certificate | Managed certificates, or your own from **Key Vault** through managed identity; HTTPS-only with redirect; minimum TLS 1.2 |
+| WAF | Detection | Premium policy in **Prevention** with **DRS 2.2** and the bot manager set; rate-limit custom rules on login and checkout; geo-filter only if the business really is geo-restricted |
+| Routing | One origin | Origin groups per region with health probes; priority for active-passive, weights for active-active; session affinity off unless the app truly needs it |
+| Caching | Off | On for static routes with query-string behaviour set deliberately; never on authenticated API routes |
+| Logging | Metrics | Access, health probe and WAF logs to Log Analytics; alert on origin health and WAF blocks |
+| Cost traps | Premium for a dev site | Charged base fee per profile plus requests and data transfer out. Health probes from many edge sites add origin load and egress; keep probe intervals sensible and use HEAD |
+
+#### Reference architecture
+
+```mermaid
+flowchart LR
+  USR["Learners in UK, DE and NL"]
+  AFD["Azure Front Door Premium with WAF DRS 2.2"]
+  subgraph UKS["UK South"]
+    APPU["App Service Horizon Learn"]
+    STU["Storage Account video segments"]
+  end
+  subgraph WEU["West Europe"]
+    APPW["App Service Horizon Learn"]
+  end
+  USR -->|"anycast HTTPS"| AFD
+  AFD -->|"Private Link origin, priority 1"| APPU
+  AFD -->|"Private Link origin, priority 1"| APPW
+  AFD -->|"cached route /video"| STU
+```
+
+Both regions are active. Front Door sends each learner to the lowest-latency healthy origin, and the App Services accept traffic only through their Private Link connections from Front Door.
+
+#### Configure it
+
+```bash
+# Shape only — check the current CLI for Private Link origin flags.
+az afd profile create -g rg-horizon-edge-prod -n afd-horizon-prod --sku Premium_AzureFrontDoor
+
+az afd endpoint create -g rg-horizon-edge-prod --profile-name afd-horizon-prod \
+  --endpoint-name learn --enabled-state Enabled
+
+az afd origin-group create -g rg-horizon-edge-prod --profile-name afd-horizon-prod \
+  --origin-group-name og-learn --probe-request-type HEAD --probe-protocol Https \
+  --probe-path /healthz --probe-interval-in-seconds 60 \
+  --sample-size 4 --successful-samples-required 3 --additional-latency-in-milliseconds 50
+
+az afd origin create -g rg-horizon-edge-prod --profile-name afd-horizon-prod \
+  --origin-group-name og-learn --origin-name learn-uks \
+  --host-name app-horizon-learn-prod-uks.azurewebsites.net --priority 1 --weight 500 \
+  --enable-private-link true --private-link-location uksouth \
+  --private-link-resource <app-service-resource-id> --private-link-sub-resource-type sites \
+  --private-link-request-message "Front Door Learn UKS"
+```
+
+```bicep
+// Shape only — check the current API version for Microsoft.Cdn and FrontDoorWebApplicationFirewallPolicies.
+resource waf 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-02-01' = {
+  name: 'wafhorizonlearnprod'
+  location: 'Global'
+  sku: { name: 'Premium_AzureFrontDoor' }
+  properties: {
+    policySettings: { enabledState: 'Enabled', mode: 'Prevention' }
+    managedRules: {
+      managedRuleSets: [
+        { ruleSetType: 'Microsoft_DefaultRuleSet', ruleSetVersion: '2.2', ruleSetAction: 'Block' }
+        { ruleSetType: 'Microsoft_BotManagerRuleSet', ruleSetVersion: '1.1' }   // check the current version
+      ]
+    }
+  }
+}
+```
+
+#### Field notes
+
+**War story.** In the first week of Front Door, someone hit the App Service's `azurewebsites.net` address directly and bypassed the WAF. The origin's access restriction allowed the `AzureFrontDoor.Backend` service tag, which covers every Front Door profile in the world, not only HorizonCloud's. The quick fix was an `X-Azure-FDID` header check. The proper fix was Premium with Private Link origins and public network access disabled on the App Service.
+
+> **Interview tip:** *"Front Door or Traffic Manager for a global HTTPS app?"* Front Door: it fails over per request in seconds and adds a WAF and caching, while Traffic Manager is bound by DNS TTL and client caching.
+
+> 🔗 **Deep dive:** anycast, split TCP and tiers are in [Azure Front Door: the anycast edge](#az-load-balancing/h-azure-front-door-the-anycast-edge). Whether to chain Front Door and Application Gateway is argued in [Chaining: when Front Door to Application Gateway is right](#az-load-balancing/h-chaining-when-front-door-to-application-gateway-is-right-and-when-it-s-waste). The security view is in [Zero Trust: the edge](#sec-zero-trust/h-the-edge-front-door-waf-drs-2-2-and-ddos-protection).
+
+### Traffic Manager
+
+#### What it is and the problem it solves
+
+**Traffic Manager** is a global load balancer that works **only through DNS**. When a client looks up `sftp.horizoncloud.example`, Traffic Manager answers with the address of one endpoint, chosen by a routing method and by which endpoints its health checks say are up. The client then connects **straight to that endpoint**. Traffic Manager never sees the traffic itself.
+
+The analogy: directory enquiries. You ask for the nearest open branch, the operator gives you a number, and you dial it yourself. If that branch closes after you've written the number down, you'll keep dialling it until you ask again. That "until you ask again" is the DNS **TTL**, plus whatever extra caching the client's resolver adds.
+
+Routing methods:
+
+| Method | What it does | Use it for |
+|---|---|---|
+| **Priority** | Always the first healthy endpoint in order | Active-passive failover |
+| **Weighted** | Splits answers by weight | Gradual migration, blue-green |
+| **Performance** | The endpoint with lowest latency from the user's resolver | Multi-region active-active |
+| **Geographic** | Endpoint by the user's location | Data residency, regional content |
+| **Multivalue** | Several healthy IPv4 or IPv6 addresses in one answer | Clients that retry across addresses |
+| **Subnet** | Endpoint by the resolver's source IP range | Specific partners or offices |
+
+Profiles can be **nested**, so a geographic profile can point at a performance profile per region.
+
+#### When to use it and when not
+
+Traffic Manager's niche today is **global routing for traffic that Front Door can't carry**, or for endpoints Microsoft doesn't proxy.
+
+Decision triggers:
+
+- **Non-HTTP protocols** that need regional failover: SFTP, MQTT, SMTP relays, game servers.
+- **Hybrid failover** between an Azure endpoint and an on-premises or other-cloud endpoint, where you don't want a proxy in the path.
+- You need DNS-level control and the clients behave well with short TTLs.
+
+When not to:
+
+- **HTTP and HTTPS apps.** Use Front Door. Traffic Manager can't offer a WAF, caching, TLS offload or per-request failover.
+- **Fast failover is a hard requirement.** Clients and resolvers that ignore TTLs can keep sending traffic to a dead region for minutes.
+- **Private-only endpoints.** Traffic Manager's health probes come from the internet, so they can't check an endpoint that has no public reachability. For private multi-region failover, use your own DNS records with a runbook, or an internal design per region.
+
+| Compared with | Traffic Manager | Cross-region Load Balancer |
+|---|---|---|
+| Mechanism | DNS answer | Anycast layer 4 frontend |
+| Failover | TTL-bound | Fast, no DNS change |
+| Endpoints | Any public endpoint, Azure or not | Regional Standard public load balancers in Azure |
+| Client IP | Preserved, because there's no proxy | Preserved |
+
+#### Production configuration checklist
+
+| Area | Dev/test | Production |
+|---|---|---|
+| Tier | No tiers; pay per DNS query and health check | Same; fast-interval health checks and Real User Measurements cost extra, so use them deliberately |
+| Routing | Priority | Priority for active-passive, Performance for active-active; nested profiles when you combine geography with failover |
+| Health checks | HTTP on `/` | HTTPS or TCP on a real health endpoint; tolerated failures and interval tuned for your failover target |
+| TTL | Default | Short TTL (for example 30 to 60 seconds) on failover profiles, with the extra query cost understood |
+| Endpoints | Azure endpoints | Azure endpoints for Azure public IPs; **external** endpoints for Milton Keynes or another cloud |
+| Identity | Contributor | RBAC: **Traffic Manager Contributor** only for the platform team; changing an endpoint is a production change |
+| DNS | Use the `trafficmanager.net` name | CNAME your vanity name to the profile in Azure DNS |
+| Cost traps | Forgotten profiles with external probes | Low cost overall; the trap is the false sense of fast failover, not the bill |
+
+#### Reference architecture
+
+```mermaid
+flowchart LR
+  SUP["Supplier SFTP clients"]
+  DNS["Azure DNS, CNAME sftp to profile"]
+  TM["Traffic Manager, priority routing"]
+  subgraph UKS["UK South, priority 1"]
+    LBU["Load Balancer, public"]
+    SFU["SFTP VMs"]
+  end
+  subgraph WEU["West Europe, priority 2"]
+    LBW["Load Balancer, public"]
+    SFW["SFTP VMs"]
+  end
+  SUP -->|"1. resolve name"| DNS
+  DNS --> TM
+  TM -.->|"health probe TCP 22"| LBU
+  TM -.->|"health probe TCP 22"| LBW
+  SUP -->|"2. connect directly"| LBU
+  LBU --> SFU
+  LBW --> SFW
+```
+
+#### Configure it
+
+```bash
+az network traffic-manager profile create -g rg-horizon-edge-prod -n tm-horizon-sftp-prod \
+  --routing-method Priority --unique-dns-name horizon-sftp-prod --ttl 30 \
+  --protocol TCP --port 22 --interval 10 --timeout 5 --max-failures 3
+
+az network traffic-manager endpoint create -g rg-horizon-edge-prod \
+  --profile-name tm-horizon-sftp-prod -n uks --type azureEndpoints \
+  --target-resource-id <uks-public-ip-resource-id> --priority 1
+
+az network traffic-manager endpoint create -g rg-horizon-edge-prod \
+  --profile-name tm-horizon-sftp-prod -n weu --type azureEndpoints \
+  --target-resource-id <weu-public-ip-resource-id> --priority 2
+```
+
+```bicep
+// Shape only — check the current API version.
+resource tm 'Microsoft.Network/trafficmanagerprofiles@2022-04-01' = {
+  name: 'tm-horizon-sftp-prod'
+  location: 'global'
+  properties: {
+    trafficRoutingMethod: 'Priority'
+    dnsConfig: { relativeName: 'horizon-sftp-prod', ttl: 30 }
+    monitorConfig: { protocol: 'TCP', port: 22, intervalInSeconds: 10, timeoutInSeconds: 5, toleratedNumberOfFailures: 3 }
+    endpoints: [
+      { name: 'uks', type: 'Microsoft.Network/trafficManagerProfiles/azureEndpoints', properties: { targetResourceId: pipUks.id, priority: 1 } }
+      { name: 'weu', type: 'Microsoft.Network/trafficManagerProfiles/azureEndpoints', properties: { targetResourceId: pipWeu.id, priority: 2 } }
+    ]
+  }
+}
+```
+
+#### Field notes
+
+**War story.** Mangesh's first instinct for Horizon Learn's slow European pages was Traffic Manager with Performance routing in front of two App Services. It helped latency a little, but every regional outage drill showed some learners stuck on the dead region for several minutes, and there was still no WAF. Front Door replaced it for HTTP. Traffic Manager stayed for the supplier SFTP feed, where it's the right tool.
+
+> **Interview tip:** *"Why might users still reach a failed region after Traffic Manager has failed over?"* Because it's DNS: resolvers and clients cache the old answer until the TTL expires, and some hold it longer.
+
+> 🔗 **Deep dive:** the "phone book" model and its traps are in [Traffic Manager: the phone book](#az-load-balancing/h-traffic-manager-the-phone-book). The Rotterdam story of using it in front of an L7 app is in [The quick fix, step 1](#az-load-balancing/h-the-quick-fix-step-1-traffic-manager-in-front-of-an-l7-app).
+
+---
+
+## Control, privacy and name resolution
+
+### Azure Firewall
+
+#### What it is and the problem it solves
+
+**Azure Firewall** is a managed, stateful network firewall that you deploy in the hub. Spoke subnets send their traffic to it with a user-defined route, and it decides what may pass. It filters at layers 3 to 7: IP and port **network rules**, FQDN-based **application rules** for HTTP, HTTPS and SQL, and **DNAT rules** for inbound translation. It adds threat-intelligence filtering, central logs of every allow and deny, and, in Premium, TLS inspection and IDPS.
+
+The analogy: the customs hall at an airport. Floor guards (NSGs) check badges at each door. Customs sits at the one place every international passenger must pass, checks the destination against a list, and keeps a record of everyone who went through.
+
+Rules are grouped in a **Firewall Policy**, which can inherit from a parent policy. The platform team owns the parent with organisation-wide rules; product teams get child policies.
+
+**SKUs** (from the current comparison page):
+
+| SKU | Throughput and scale | Key features | Use it for |
+|---|---|---|---|
+| **Basic** | About **250 Mbps**, fixed 2 instances | Threat intelligence in **alert mode only** | Small sites and dev hubs |
+| **Standard** | Autoscale up to **30 Gbps** | L3 to L7 rules, FQDN filtering, web categories, threat intel deny, DNS proxy | Most production hubs |
+| **Premium** | Up to **100 Gbps** | Standard plus **TLS inspection**, **signature-based IDPS** (over 67,000 signatures) and URL filtering | Regulated workloads, card data, anything where you must see inside TLS |
+
+Premium's throughput with IDPS and TLS inspection turned on is lower than the headline figure; check the current performance page rather than quoting a number.
+
+#### When to use it and when not
+
+Use Azure Firewall as the **central egress and east-west control point** in a hub-and-spoke network.
+
+Decision triggers:
+
+- Egress must be restricted to **named destinations** (`api.paymentpartner.example`, package repositories) and logged.
+- Spoke-to-spoke traffic must be inspected and allowed explicitly.
+- Traffic to and from Milton Keynes must pass a control point.
+- Compliance needs IDPS or TLS inspection (Premium).
+
+When not to:
+
+- **Inbound HTTP.** Use Front Door or Application Gateway with a WAF. Azure Firewall isn't a WAF. DNAT through the firewall to a web server is the wrong tool.
+- **Segmentation inside one subnet or one spoke.** NSGs and ASGs do that for free at line rate.
+- **A vendor NVA is mandated**, or you need features Azure Firewall doesn't have. Then run the NVA pair behind an internal Load Balancer with HA ports.
+
+| Compared with | Azure Firewall | Third-party NVA |
+|---|---|---|
+| Operations | Managed, autoscaling, zone-redundant | You patch, scale and make it HA |
+| Policy | Firewall Policy, Azure Policy, IaC native | Vendor console, often separate |
+| Features | Strong for most needs | Deeper vendor-specific features |
+| Cost model | Per deployment-hour plus per GB | Licence plus VMs plus your time |
+
+#### Production configuration checklist
+
+| Area | Dev/test | Production |
+|---|---|---|
+| SKU | Basic, or Standard deallocated out of hours | **Standard** by default; **Premium** for the card-data path or where IDPS and TLS inspection are required |
+| Subnet | `AzureFirewallSubnet` `/26` | `AzureFirewallSubnet` `/26`, plus `AzureFirewallManagementSubnet` `/26` if you need **forced tunnelling** to on-premises |
+| Zones | One | **Zone-redundant** across 3 zones |
+| Egress IPs and SNAT | Firewall public IP | **NAT Gateway on `AzureFirewallSubnet`** for a large port pool and a fixed prefix partners can allow-list |
+| Routing | UDR `0.0.0.0/0` to the firewall | UDR on every spoke subnet; spoke-to-spoke prefixes to the firewall; route propagation off where on-premises routes would bypass it |
+| Policy | One policy | Parent policy (platform) and child policies (per product), with rule collection groups in priority bands; threat intelligence in **Deny**; DNS proxy on if network rules use FQDNs |
+| Identity and security | Contributor | Firewall Policy changes through a pipeline only; Premium TLS inspection uses an intermediate CA certificate from **Key Vault** through managed identity |
+| Logging | Metrics | **Resource-specific (structured) logs** to Log Analytics; workbook for top denies; alert on SNAT port utilisation and throughput |
+| Cost traps | A Standard firewall running in every dev hub | Charged per deployment-hour and per GB processed. Traffic to Azure PaaS should use private endpoints, not hairpin through the firewall to a public endpoint |
+
+#### Reference architecture
+
+```mermaid
+flowchart LR
+  subgraph SPOKES["Spokes"]
+    SHOP["Shop app subnet"]
+    LEARN["Learn app subnet"]
+  end
+  subgraph HUB["Hub VNet"]
+    FW["Azure Firewall Standard, zone-redundant"]
+    POL["Firewall Policy, parent and child"]
+  end
+  NAT["NAT Gateway on AzureFirewallSubnet"]
+  NET["Allowed FQDNs on the internet"]
+  MK["Milton Keynes via ExpressRoute"]
+  LAW["Log Analytics"]
+  SHOP -->|"UDR 0.0.0.0/0"| FW
+  LEARN -->|"UDR 0.0.0.0/0"| FW
+  FW --> NAT
+  NAT --> NET
+  FW <-->|"inspected"| MK
+  POL -.-> FW
+  FW -.->|"structured logs"| LAW
+```
+
+#### Configure it
+
+```bash
+# Shape only — check the current CLI for rule-collection flags.
+az network firewall policy create -g rg-horizon-hub-prod-uks -n afwp-horizon-parent-prod \
+  --sku Standard --threat-intel-mode Deny --enable-dns-proxy true
+
+az network firewall policy rule-collection-group create -g rg-horizon-hub-prod-uks \
+  --policy-name afwp-horizon-parent-prod -n rcg-shop --priority 300
+
+az network firewall policy rule-collection-group collection add-filter-collection \
+  -g rg-horizon-hub-prod-uks --policy-name afwp-horizon-parent-prod --rcg-name rcg-shop \
+  --name allow-payment-partner --collection-priority 310 --action Allow \
+  --rule-type ApplicationRule --rule-name payment-partner \
+  --source-addresses 10.41.0.0/20 --protocols Https=443 \
+  --target-fqdns api.paymentpartner.example
+
+az network firewall create -g rg-horizon-hub-prod-uks -n afw-horizon-hub-prod-uks \
+  --sku AZFW_VNet --tier Standard --zones 1 2 3 \
+  --firewall-policy afwp-horizon-parent-prod
+```
+
+```bicep
+// Shape only — check the current API version.
+resource fw 'Microsoft.Network/azureFirewalls@2024-05-01' = {
+  name: 'afw-horizon-hub-prod-uks'
+  location: 'uksouth'
+  zones: [ '1', '2', '3' ]
+  properties: {
+    sku: { name: 'AZFW_VNet', tier: 'Standard' }
+    firewallPolicy: { id: fwPolicy.id }
+    ipConfigurations: [
+      {
+        name: 'ipconf'
+        properties: {
+          subnet: { id: '${hubVnet.id}/subnets/AzureFirewallSubnet' }
+          publicIPAddress: { id: fwPip.id }
+        }
+      }
+    ]
+  }
+}
+```
+
+#### Field notes
+
+**War story.** When the hub firewall went live, Horizon Shop's container builds started failing: the AKS nodes couldn't pull base images. The firewall was doing its job; nobody had listed the registry FQDNs. The team added an application rule collection for the documented AKS egress FQDNs and the container registries they used, and from then on every new dependency came with a firewall rule in the same pull request.
+
+> **Interview tip:** *"Azure Firewall or NSG for blocking a spoke from reaching `example.com`?"* Azure Firewall, because NSGs filter only IPs and ports and can't match an FQDN.
+
+> 🔗 **Deep dive:** the firewall's place in the hub is in [Azure Firewall: the hub's traffic cop](#az-hub-spoke/h-azure-firewall-the-hub-s-traffic-cop), forced tunnelling is in [Forced tunnelling](#az-hub-spoke/h-forced-tunnelling-when-the-internet-must-go-through-leeds), and the security framing is in [Zero Trust: Azure Firewall and egress control](#sec-zero-trust/h-azure-firewall-and-egress-control).
+
+### Private Link and private endpoints
+
+#### What it is and the problem it solves
+
+Azure PaaS services, such as Azure SQL Database, Storage, Key Vault and App Service, have public endpoints by default. **Private Link** lets you reach them on a **private IP inside your VNet** instead. The piece you deploy is a **private endpoint**: a network interface in your subnet, with a private IP, mapped to **one specific resource** and one **sub-resource** (for example `sqlServer`, `blob` or `vault`). You can then **disable public network access** on the service.
+
+The analogy: instead of visiting the bank's high-street branch (public endpoint), the bank installs a private teller window inside your office building. Only people already inside your building can use it, and it only serves your account, not anyone else's.
+
+Two related parts:
+
+- **Private endpoint:** a consumer reaching a service privately. This is 95% of usage.
+- **Private Link service:** you **publish** your own service, sitting behind a Standard internal Load Balancer, so that customers or other tenants can create private endpoints to it. Horizon Insights may use this later to offer a private API to enterprise customers.
+
+**Why DNS is the hard part.** Clients still call `sql-horizon-shop-prod-uks.database.windows.net`. Azure DNS returns a CNAME to `...privatelink.database.windows.net`. Inside your network, a **private DNS zone** for `privatelink.database.windows.net` must answer that with the private IP. If the zone isn't linked, or the client uses a resolver that can't see it, the client gets the public IP, and with public access disabled the connection fails. That's covered with DNS in the next section.
+
+**Network policies.** By default, NSGs and UDRs don't apply to private endpoints. The subnet property `privateEndpointNetworkPolicies` takes `Disabled` (the default), `NetworkSecurityGroupEnabled`, `RouteTableEnabled` or `Enabled`. A private endpoint also injects a `/32` route. To send its traffic through the firewall, your UDR must be **at least as broad as the VNet prefix**; a `0.0.0.0/0` route does **not** override the `/32`.
+
+#### When to use it and when not
+
+Use private endpoints for **every production PaaS data service** that holds customer or company data.
+
+Decision triggers:
+
+- A data service must not be reachable from the internet at all.
+- On-premises clients at Milton Keynes must reach the service over ExpressRoute.
+- A regulator or customer asks for "no public endpoints".
+- Data exfiltration matters: a private endpoint is mapped to **your** resource, so it can't be used to copy data to someone else's storage account.
+
+When not to:
+
+- **Services with no Private Link support.** Check the service's own page.
+- **Low-risk dev resources** where the DNS and IP overhead isn't worth it yet. Use service endpoints or IP firewall rules instead.
+- **When you only need to restrict a PaaS service to one subnet** and nothing on-premises calls it. **Service endpoints** are simpler and free, though the service keeps its public IP.
+
+| Compared with | Private endpoint | Service endpoint |
+|---|---|---|
+| Client sees | A private IP in your VNet | The service's public IP over an optimised route |
+| On-premises access | Yes, over VPN or ExpressRoute | No |
+| Exfiltration protection | Mapped to one resource | Allows the whole service unless you add service endpoint policies |
+| DNS work | Private zones required | None |
+| Cost | Per endpoint-hour and per GB | Free |
+
+#### Production configuration checklist
+
+| Area | Dev/test | Production |
+|---|---|---|
+| Tier | n/a; billed per endpoint | One private endpoint per resource and sub-resource, in a **dedicated PE subnet** per spoke |
+| Public access | Allowed from the office IP | **Disabled** on the service, after you've proven private resolution and connectivity, not before |
+| DNS | Zone linked to the dev VNet | **Central private DNS zones** in the connectivity subscription, linked to the hub; spokes resolve through **DNS Private Resolver**; Azure Policy (`deployIfNotExists`) creates the **zone group** for every new PE |
+| Network policies | Default | `privateEndpointNetworkPolicies` set to `Enabled` so NSGs apply; UDRs as broad as the VNet prefix if traffic must pass the firewall |
+| Identity | Data-plane keys | Network privacy is not authentication: use **managed identity** and data-plane RBAC as well, and disable local or key auth where the service allows |
+| HA | n/a | The PE is as available as the VNet; for multi-region, create PEs in each region's spoke to each region's resource |
+| Approval | Automatic | Automatic in the same tenant; **manual approval** for cross-tenant connections, such as a Private Link service you publish |
+| Cost traps | A PE per developer | Billed per hour **and** per GB processed in both directions. Ten PEs per resource across environments add up; review unused ones monthly |
+
+#### Reference architecture
+
+```mermaid
+flowchart LR
+  subgraph SPOKE["Shop spoke"]
+    APP["App Service checkout, VNet integrated"]
+    PE1["Private Endpoint sqlServer"]
+    PE2["Private Endpoint vault"]
+  end
+  SQL["Azure SQL Database, public access disabled"]
+  KV["Key Vault, public access disabled"]
+  ZONE["Private DNS zones privatelink.database and vaultcore"]
+  RES["DNS Private Resolver in the hub"]
+  APP -->|"resolves via"| RES
+  RES --> ZONE
+  APP -->|"private IP 10.41.8.x"| PE1
+  APP --> PE2
+  PE1 --> SQL
+  PE2 --> KV
+```
+
+#### Configure it
+
+```bash
+# Shape only — check the current CLI flags.
+az network private-endpoint create -g rg-horizon-shop-prod-uks -n pe-sql-horizon-shop-prod-uks \
+  --vnet-name vnet-horizon-shop-prod-uks --subnet snet-pe \
+  --private-connection-resource-id <sql-server-resource-id> \
+  --group-id sqlServer --connection-name sql-shop
+
+az network private-endpoint dns-zone-group create -g rg-horizon-shop-prod-uks \
+  --endpoint-name pe-sql-horizon-shop-prod-uks -n default \
+  --private-dns-zone <central-privatelink.database.windows.net-zone-id> --zone-name sql
+
+# Only after resolution and connectivity are proven from every client network:
+az sql server update -g rg-horizon-shop-prod-uks -n sql-horizon-shop-prod-uks \
+  --enable-public-network false
+```
+
+```bicep
+// Shape only — check the current API version.
+resource pe 'Microsoft.Network/privateEndpoints@2024-05-01' = {
+  name: 'pe-sql-horizon-shop-prod-uks'
+  location: 'uksouth'
+  properties: {
+    subnet: { id: peSubnet.id }
+    privateLinkServiceConnections: [
+      { name: 'sql-shop', properties: { privateLinkServiceId: sqlServer.id, groupIds: [ 'sqlServer' ] } }
+    ]
+  }
+}
+
+resource zoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
+  parent: pe
+  name: 'default'
+  properties: {
+    privateDnsZoneConfigs: [ { name: 'sql', properties: { privateDnsZoneId: sqlPrivateZoneId } } ]
+  }
+}
+```
+
+#### Field notes
+
+**War story.** Mangesh did the right thing in the wrong order. He disabled public access on the Shop's SQL server first, then created the private endpoint. The checkout's VNet-integrated App Service was fine, because its spoke was linked to the zone. The reporting VM in Milton Keynes wasn't. Its DNS server still returned the public IP, and month-end reports failed until the conditional forwarder to the resolver's inbound endpoint was added.
+
+> **Interview tip:** *"You created a private endpoint and disabled public access, and a client now times out. What do you check first?"* DNS: run `nslookup` from that client and confirm the name resolves to the private IP, not the public one.
+
+> 🔗 **Deep dive:** the anatomy, the CNAME chain and the order of operations are in [Anatomy of a private endpoint](#az-private-endpoints-dns/h-anatomy-of-a-private-endpoint), [The privatelink CNAME chain](#az-private-endpoints-dns/h-the-privatelink-cname-chain) and [Disabling public network access, the right way round](#az-private-endpoints-dns/h-disabling-public-network-access-the-right-way-round).
+
+### Azure DNS and DNS Private Resolver
+
+#### What it is and the problem it solves
+
+Azure has three DNS building blocks, and people mix them up:
+
+1. **Azure DNS public zones.** Authoritative hosting for your public domains, such as `horizoncloud.example`. Records are managed through ARM, RBAC and IaC. **Alias records** point at Azure resources (a public IP, a Traffic Manager profile or a Front Door endpoint) and follow them if their IP changes.
+2. **Azure Private DNS zones.** Zones visible only to VNets you **link** them to. Used for `privatelink.*` zones and for internal names such as `internal.horizoncloud.example`. Optional **auto-registration** creates records for VMs in a linked VNet.
+3. **Azure DNS Private Resolver.** A managed DNS service inside your VNet that joins the two worlds. Its **inbound endpoint** gives on-premises DNS servers a private IP to forward Azure names to. Its **outbound endpoint**, with **forwarding rulesets**, sends Azure queries for on-premises names (such as `corp.horizoncloud.local`) to Milton Keynes's DNS servers.
+
+Every VNet uses Azure's built-in resolver at **168.63.129.16** by default. It can see private zones linked to that VNet. It can't be reached from on-premises, and it doesn't know about on-premises zones. Before Private Resolver, teams ran a pair of DNS forwarder VMs in the hub to bridge the gap. Private Resolver replaces those VMs.
+
+The analogy: Azure DNS public zones are the public phone book. Private zones are the internal staff directory, available only in buildings you've linked. Private Resolver is the receptionist who can look up both directories and also call the Milton Keynes switchboard.
+
+**Limits that shape the design** (from the current overview page):
+
+| Limit | Value |
+|---|---|
+| Inbound and outbound endpoints per resolver | 5 each |
+| Forwarding rulesets per outbound endpoint | 2 |
+| Rules per ruleset | 1,000 |
+| VNet links per ruleset | 500 |
+| Target DNS servers per rule | 6 |
+| Resolvers per subscription | 15 |
+| Throughput per endpoint | about 10,000 queries per second |
+| Endpoint subnet size | `/28` to `/24`, **dedicated** to the resolver |
+
+#### When to use it and when not
+
+Use **public zones** for every domain HorizonCloud owns. Use **private zones** for every `privatelink.*` zone and internal name. Use **Private Resolver** as soon as you have **hybrid DNS**: on-premises resolving Azure private names, or Azure resolving on-premises names.
+
+Decision triggers for Private Resolver:
+
+- Milton Keynes must resolve private endpoint names to private IPs.
+- AKS pods or App Service must resolve on-premises hostnames.
+- You're about to build "two small DNS VMs in the hub". Don't.
+
+When not to:
+
+- **A cloud-only estate with no on-premises DNS** can link private zones to the hub and spokes and use 168.63.129.16 directly.
+- **Don't run a resolver per spoke.** One per regional hub, with rulesets linked to spokes, is the pattern.
+- **Don't link a `privatelink.*` zone to a VNet that must reach another tenant's resource of the same type through its public endpoint.** Names with no record in your zone will fail to resolve. Check the current docs for the private-zone fallback-to-internet option before relying on it.
+
+| Compared with | DNS Private Resolver | DNS forwarder VMs in the hub |
+|---|---|---|
+| Operations | Managed, no patching | You patch, scale and make it HA |
+| Availability | Built into the service (check the current zone support) | Two VMs, an LB and your monitoring |
+| Conditional forwarding | Rulesets linked to VNets | Server config per VM |
+| Cost | Per endpoint-hour plus rulesets | VM cost plus your time |
+
+#### Production configuration checklist
+
+| Area | Dev/test | Production |
+|---|---|---|
+| Public zones | Delegated subdomain such as `dev.horizoncloud.example` | Apex zone in the connectivity subscription, **resource lock** on the zone, alias records for Front Door, DNSSEC if your registrar supports it (check the current Azure DNS support) |
+| Private zones | Created per spoke | **Created once, centrally**, linked to the hub (and to spokes where they don't use the hub resolver); Azure Policy fills zone groups |
+| Resolver | Optional | One per regional hub; inbound and outbound endpoints in **dedicated `/28`** subnets; the hub and spokes use the resolver's inbound IP as their DNS server, or keep 168.63.129.16 and link rulesets |
+| On-premises | n/a | Conditional forwarders at Milton Keynes for `privatelink.*` zones and `internal.horizoncloud.example`, pointing at **both regions'** inbound endpoint IPs |
+| Rulesets | n/a | Rule for `corp.horizoncloud.local` to the on-premises DNS servers; ruleset linked to every spoke |
+| Identity | Contributor | **Private DNS Zone Contributor** only for the platform team and the policy's managed identity; product teams never edit central zones |
+| HA | One region | Resolver in each region; on-premises forwarders list both regions |
+| Cost traps | Per-spoke resolvers | Billed per endpoint-hour, per ruleset and per query volume; consolidate in the hub |
+
+#### Reference architecture
+
+```mermaid
+flowchart LR
+  subgraph ONP["Milton Keynes"]
+    ODNS["On-premises DNS servers"]
+  end
+  subgraph HUB["Hub VNet"]
+    IN["DNS Private Resolver inbound 10.40.3.4"]
+    OUT["DNS Private Resolver outbound"]
+    RS["Forwarding ruleset corp.horizoncloud.local"]
+  end
+  ZONES["Private DNS zones privatelink and internal"]
+  SPOKE["Spoke workloads"]
+  AZR["Azure resolver 168.63.129.16"]
+  ODNS -->|"conditional forward privatelink"| IN
+  IN --> AZR
+  AZR --> ZONES
+  SPOKE -->|"query corp name"| OUT
+  OUT --> RS
+  RS -->|"forward over ExpressRoute"| ODNS
+```
+
+#### Configure it
+
+```bash
+# Shape only — check the current CLI extension (dns-resolver) for flag names.
+az dns-resolver create -g rg-horizon-hub-prod-uks -n dnspr-horizon-hub-prod-uks \
+  --id <hub-vnet-resource-id> --location uksouth
+
+az dns-resolver inbound-endpoint create -g rg-horizon-hub-prod-uks \
+  --dns-resolver-name dnspr-horizon-hub-prod-uks -n in-hub --location uksouth \
+  --ip-configurations '[{"private-ip-address":"10.40.3.4","private-ip-allocation-method":"Static","id":"<snet-dnsin-id>"}]'
+
+az dns-resolver forwarding-rule create -g rg-horizon-hub-prod-uks \
+  --ruleset-name dnsfrs-horizon-prod-uks -n corp \
+  --domain-name "corp.horizoncloud.local." \
+  --target-dns-servers '[{"ip-address":"172.16.10.10","port":53},{"ip-address":"172.16.10.11","port":53}]'
+```
+
+```bicep
+// Shape only — check the current API version for Microsoft.Network/dnsResolvers.
+resource resolver 'Microsoft.Network/dnsResolvers@2022-07-01' = {
+  name: 'dnspr-horizon-hub-prod-uks'
+  location: 'uksouth'
+  properties: { virtualNetwork: { id: hubVnet.id } }
+}
+
+resource inbound 'Microsoft.Network/dnsResolvers/inboundEndpoints@2022-07-01' = {
+  parent: resolver
+  name: 'in-hub'
+  location: 'uksouth'
+  properties: {
+    ipConfigurations: [ { subnet: { id: dnsInSubnet.id }, privateIpAddress: '10.40.3.4', privateIpAllocationMethod: 'Static' } ]
+  }
+}
+
+resource sqlZone 'Microsoft.Network/privateDnsZones@2020-06-01' = {
+  name: 'privatelink.database.windows.net'
+  location: 'global'
+}
+```
+
+#### Field notes
+
+**War story.** Horizon Learn's West Europe spoke got its own copy of `privatelink.blob.core.windows.net` "to keep things tidy". Now two zones with the same name existed, and which one a client saw depended on which VNet it sat in. A storage account with a private endpoint in UK South resolved publicly from West Europe and failed. The fix was one central zone per `privatelink.*` name, linked to both hubs, and a Policy that denies creating `privatelink.*` zones anywhere else.
+
+> **Interview tip:** *"Why can't on-premises DNS servers forward straight to 168.63.129.16?"* That address is only reachable from inside an Azure VNet, so on-premises forwards to the Private Resolver's inbound endpoint instead.
+
+> 🔗 **Deep dive:** resolver design and hybrid DNS are taught in [Azure DNS Private Resolver: inbound, outbound and forwarding rulesets](#az-private-endpoints-dns/h-azure-dns-private-resolver-inbound-outbound-and-forwarding-rulesets) and [Centralised zones, and Azure Policy to fill them](#az-private-endpoints-dns/h-centralised-zones-and-azure-policy-to-fill-them). The interview version is [AZ-305 Tier 2, Q21](#az-interview-tier2/h-q21-what-does-azure-dns-private-resolver-do-and-how-do-you-design-hybrid-dns-with-on-premises).
+
+---
+
+## Hybrid connectivity
+
+Milton Keynes runs the warehouse management system. Every Horizon Shop order ends up there, and stock levels flow back. In month 2 that link was a set of public HTTPS calls with an IP allow-list. By month 4, with order volume growing and Sanika asking why order data crossed the internet at all, HorizonCloud needed a private path. There are two services for that, and the right answer turned out to be both.
+
+### VPN Gateway
+
+#### What it is and the problem it solves
+
+**VPN Gateway** builds encrypted IPsec tunnels over the internet between an Azure VNet and somewhere else. It does three jobs:
+
+- **Site-to-site (S2S):** a tunnel between the hub and an on-premises VPN device, such as the firewall at Milton Keynes.
+- **Point-to-site (P2S):** individual laptops connect to the VNet, using OpenVPN with **Microsoft Entra ID** authentication, IKEv2 or certificates.
+- **VNet-to-VNet:** tunnels between VNets, though peering is usually the better answer inside Azure.
+
+The analogy: an armoured van on the public motorway. The road is shared with everyone, but nobody can see or change what's in the van. You get privacy, not a private road, so speed and jitter depend on the internet between the two ends.
+
+It lives in a dedicated subnet called `GatewaySubnet` in the hub. **Route-based** gateways with **BGP** are the norm. Policy-based VPNs exist for old devices but are limited. Gateways come in generation and size SKUs (the `VpnGw` family), and the **AZ** variants are zone-redundant. Microsoft has been steering customers to the AZ SKUs; check the current SKU page for which non-AZ SKUs are still offered and for throughput and tunnel counts. Creating or resizing a gateway can take the best part of an hour, so plan it into change windows.
+
+#### When to use it and when not
+
+Use VPN Gateway for **small to medium hybrid links**, for **backup to ExpressRoute**, and for **remote user access** when you need network-level access rather than app-level access.
+
+Decision triggers:
+
+- A site needs private connectivity **this week**. A VPN needs only an internet connection and a compatible device.
+- Bandwidth needs are modest, and internet-grade latency and jitter are acceptable.
+- You need an **encrypted backup path** for an ExpressRoute circuit.
+- Support engineers need to reach private-only tools, such as the Learn admin portal, from home, with Conditional Access on the sign-in.
+
+When not to:
+
+- **Predictable latency, high bandwidth or a contractual SLA on the path.** That's ExpressRoute.
+- **Many branches and many regions.** Look at **Virtual WAN**, where Microsoft runs the hub and its VPN gateways at scale.
+- **App access for users.** If people only need one web app, publish it privately behind Application Gateway and use a VPN only for the network path, or consider an identity-aware access service instead of giving whole-network access.
+
+| Compared with | VPN Gateway | ExpressRoute |
+|---|---|---|
+| Path | The public internet, encrypted | A private circuit through a connectivity provider |
+| Set-up time | Hours | Weeks, because a provider has to deliver it |
+| Encryption | IPsec, always | Not encrypted by default; add MACsec on Direct, or IPsec over the circuit |
+| Latency and jitter | Variable | Predictable |
+| Typical role | Small sites, backup, remote users | Primary path for a data centre or main office |
+
+#### Production configuration checklist
+
+| Area | Dev/test | Production |
+|---|---|---|
+| SKU | The smallest route-based AZ SKU | A **zone-redundant AZ SKU** sized for peak throughput and tunnel count; check the current SKU table |
+| Mode | Active-standby | **Active-active** with two public IPs, two tunnels to **two on-premises devices**, and **BGP** so routes fail over without anyone editing a route table |
+| Subnet | `GatewaySubnet` `/27` | `GatewaySubnet` `/27` or larger, **no NSG**, and no UDR that sends gateway traffic somewhere odd |
+| Crypto | Defaults | A custom IPsec/IKE policy matching your security standard, agreed with the on-premises device owner |
+| P2S | Certificates | OpenVPN with **Entra ID** authentication, Conditional Access requiring a compliant device and MFA, and an address pool that doesn't overlap anything |
+| Identity | Contributor | Network Contributor on the hub only; shared keys stored in **Key Vault**, rotated on a schedule |
+| Monitoring | Portal | Tunnel ingress and egress, BGP peer status and tunnel-down alerts into Azure Monitor; a Connection Monitor test from a spoke VM to Milton Keynes |
+| Cost traps | A large SKU in dev | Billed per gateway-hour by SKU, plus egress. Gateways can't be stopped, so don't leave test gateways running |
+
+#### Reference architecture
+
+```mermaid
+flowchart LR
+  subgraph ONP["Milton Keynes"]
+    FW1["On-premises VPN device A"]
+    FW2["On-premises VPN device B"]
+  end
+  subgraph HUB["Hub VNet UK South"]
+    VPN["VPN Gateway, AZ SKU, active-active"]
+  end
+  USERS["Support engineers on laptops"]
+  ENTRA["Microsoft Entra ID"]
+  SPOKES["Peered spokes"]
+  FW1 <-->|"IPsec tunnel 1, BGP"| VPN
+  FW2 <-->|"IPsec tunnel 2, BGP"| VPN
+  USERS -->|"P2S OpenVPN"| VPN
+  USERS -.->|"sign-in, MFA, compliant device"| ENTRA
+  VPN --> SPOKES
+```
+
+#### Configure it
+
+```bash
+# Shape only — check the current SKU names and flags.
+az network vnet-gateway create -g rg-horizon-hub-prod-uks -n vpng-horizon-hub-prod-uks \
+  --vnet vnet-horizon-hub-prod-uks --gateway-type Vpn --vpn-type RouteBased \
+  --sku VpnGw2AZ --generation Generation2 \
+  --public-ip-addresses pip-horizon-vpn1-prod-uks pip-horizon-vpn2-prod-uks \
+  --asn 65515 --no-wait
+
+az network local-gateway create -g rg-horizon-hub-prod-uks -n lgw-horizon-mk-a \
+  --gateway-ip-address <mk-device-a-public-ip> --asn 65010 --bgp-peering-address 172.16.0.1
+
+az network vpn-connection create -g rg-horizon-hub-prod-uks -n cn-horizon-mk-a \
+  --vnet-gateway1 vpng-horizon-hub-prod-uks --local-gateway2 lgw-horizon-mk-a \
+  --enable-bgp --shared-key "$(az keyvault secret show --vault-name kv-horizon-hub-prod-uks -n vpn-mk-a --query value -o tsv)"
+```
+
+```bicep
+// Shape only — check the current API version and SKU names.
+resource vpnGw 'Microsoft.Network/virtualNetworkGateways@2024-05-01' = {
+  name: 'vpng-horizon-hub-prod-uks'
+  location: 'uksouth'
+  properties: {
+    gatewayType: 'Vpn'
+    vpnType: 'RouteBased'
+    vpnGatewayGeneration: 'Generation2'
+    sku: { name: 'VpnGw2AZ', tier: 'VpnGw2AZ' }
+    activeActive: true
+    enableBgp: true
+    bgpSettings: { asn: 65515 }
+    ipConfigurations: [
+      { name: 'ipconf1', properties: { subnet: { id: gatewaySubnet.id }, publicIPAddress: { id: vpnPip1.id } } }
+      { name: 'ipconf2', properties: { subnet: { id: gatewaySubnet.id }, publicIPAddress: { id: vpnPip2.id } } }
+    ]
+  }
+}
+```
+
+#### Field notes
+
+**War story.** The first site-to-site tunnel to Milton Keynes dropped every night at about 02:00. Azure looked healthy. The on-premises device's IKE lifetime didn't match the Azure side, and the rekey failed when the nightly stock sync was saturating the link. A custom IPsec/IKE policy agreed with the warehouse's network contractor, plus active-active with BGP, ended the nightly calls.
+
+> **Interview tip:** *"Why use BGP on a site-to-site VPN rather than static routes?"* So routes are learned and withdrawn automatically, which makes active-active and VPN-as-ExpressRoute-backup fail over without manual changes.
+
+> 🔗 **Deep dive:** the trade-offs are taught in [Hub-and-spoke: Site-to-Site VPN vs ExpressRoute](#az-hub-spoke/h-hybrid-connectivity-site-to-site-vpn-vs-expressroute), and a VPN dropping during a backup window is the opening story of [the hub-and-spoke chapter](#az-hub-spoke/h-tuesday-02-10-the-vpn-that-dropped-during-the-backup-window).
+
+### ExpressRoute
+
+#### What it is and the problem it solves
+
+**ExpressRoute** is a private connection between your network and Microsoft's, delivered by a **connectivity provider** at a **peering location** (a Microsoft edge site, for example in London). Traffic doesn't cross the public internet. You get predictable latency, bandwidth from tens of megabits up to 100 Gbps on **ExpressRoute Direct**, and an SLA on the circuit.
+
+The analogy: a private railway siding from your warehouse straight into the national rail network's freight depot. It costs more and takes weeks to build, but your trains never wait behind commuter traffic.
+
+The parts:
+
+- **Circuit:** the logical connection, with two physical links (primary and secondary) for redundancy. You choose a **bandwidth**, a **SKU** (Local, Standard or Premium, which differ in which regions you can reach and in route limits; check the current docs) and a **billing model** (metered or unlimited data).
+- **Peerings:** **private peering** reaches your VNets. **Microsoft peering** reaches Microsoft public services such as Microsoft 365, where that's approved for your organisation.
+- **ExpressRoute gateway:** a virtual network gateway of type ExpressRoute in the hub's `GatewaySubnet`, which connects the circuit to the VNet. Use the zone-redundant SKUs.
+
+Features worth knowing (from the current docs):
+
+- **FastPath** sends traffic from on-premises straight to VMs, bypassing the gateway in the data path. It's **GA in all public regions**. FastPath to **private endpoints and Private Link** is **limited GA, and only on ExpressRoute Direct**.
+- **ExpressRoute Metro** went **GA in October 2024**. A Metro circuit uses **two edge sites in one metro area**, so one site failing doesn't take the circuit down. Locations have been expanding; check where it's offered. Whether FastPath works on Metro circuits isn't confirmed, so check the current docs.
+- **Global Reach** (GA) links two of your ExpressRoute circuits through Microsoft's backbone, so two on-premises sites can talk through Microsoft's network.
+- **Encryption** isn't on by default. ExpressRoute Direct supports **MACsec** on the physical ports; otherwise, run IPsec over private peering.
+
+#### When to use it and when not
+
+Use ExpressRoute when the hybrid link is **business-critical**: a primary data centre, large data movement, latency-sensitive integration, or a regulator who wants a private path.
+
+Decision triggers:
+
+- Sustained bandwidth beyond what a VPN gives you comfortably.
+- Predictable latency for chatty protocols, such as the warehouse system's database replication.
+- A requirement that data doesn't cross the public internet.
+- Migration of large volumes of data or VMs from on-premises.
+
+When not to:
+
+- **Small branches.** VPN or Virtual WAN is cheaper and faster to deliver.
+- **"Because it's private, it's secure."** Private isn't encrypted. Add MACsec or IPsec if the threat model needs encryption in transit, and keep TLS at the application layer anyway.
+- **A single circuit as your only path.** One circuit at one peering location is one failure domain. Plan a second circuit or a VPN backup.
+
+| Resilience pattern | What it protects against | Use it when |
+|---|---|---|
+| One circuit, VPN backup | Circuit or provider failure, at internet-grade quality | Most mid-sized sites, including Milton Keynes in year 1 |
+| **Metro** circuit | Loss of one edge site in the metro | You want site diversity without a second peering location (check availability) |
+| Two circuits at **two peering locations** | Loss of a whole peering location or provider | Tier-1 dependencies; Microsoft's "maximum resiliency" pattern |
+| Circuits into **both regions' hubs** | Loss of an Azure region | Multi-region active-active with on-premises dependencies |
+
+#### Production configuration checklist
+
+| Area | Dev/test | Production |
+|---|---|---|
+| Circuit | Usually none; dev uses VPN | Bandwidth sized from measured peak plus growth; **Standard** SKU for regions in the same geopolitical area; **Premium** only if you need cross-geography reach or higher route limits; metered vs unlimited chosen from real egress volumes |
+| Redundancy | n/a | **Both** BGP sessions (primary and secondary) configured and up; VPN backup or a second circuit; BFD on where your edge supports it |
+| Gateway | n/a | **Zone-redundant** ExpressRoute gateway SKU in `GatewaySubnet` (`/27` or larger), sized for throughput and flows; FastPath where VM traffic volume justifies it |
+| Routing | n/a | Advertise **summarised** on-premises prefixes; keep under the circuit's route limit; spoke UDRs and route propagation set so on-premises traffic passes the hub firewall where policy requires |
+| Encryption | n/a | MACsec on ExpressRoute Direct, or IPsec over private peering, if your threat model needs it; TLS at the application layer regardless |
+| Identity | n/a | Circuit and gateway in the connectivity subscription; **Network Contributor** for the platform team only; the circuit **authorisation key** treated as a secret in Key Vault |
+| Monitoring | n/a | BGP availability, ARP availability and bits in and out per link; **Connection Monitor** tests from spokes to Milton Keynes; alerts on a link going down, not only the whole circuit |
+| Cost traps | n/a | Circuit charge plus gateway-hour plus, on metered plans, outbound data. A Premium add-on bought "just in case" is a monthly cost with no benefit |
+
+#### Reference architecture
+
+```mermaid
+flowchart LR
+  subgraph ONP["Milton Keynes"]
+    EDGE["Customer edge routers A and B"]
+    VPNDEV["VPN devices"]
+  end
+  PROV["Connectivity provider, London peering location"]
+  subgraph HUB["Hub VNet UK South"]
+    ERGW["ExpressRoute gateway, zone-redundant"]
+    VPN["VPN Gateway, active-active"]
+    FW["Azure Firewall"]
+  end
+  SPOKES["Shop, Learn and Insights spokes"]
+  EDGE -->|"primary and secondary links, BGP"| PROV
+  PROV -->|"private peering"| ERGW
+  VPNDEV -.->|"IPsec backup over internet"| VPN
+  ERGW --> FW
+  VPN --> FW
+  FW --> SPOKES
+```
+
+When both paths advertise the same prefixes, Azure prefers ExpressRoute routes over VPN routes. Check the current route-selection docs for the exact rules, and test failover by actually disabling the circuit's peering in a maintenance window.
+
+#### Configure it
+
+```bash
+# Shape only — the provider name, location and SKUs must match a real offering.
+az network express-route create -g rg-horizon-hub-prod-uks -n erc-horizon-mk-prod-uks \
+  --bandwidth 1000 --provider "<provider name>" --peering-location "London" \
+  --sku-tier Standard --sku-family MeteredData
+
+# After the provider provisions the circuit, configure private peering.
+az network express-route peering create -g rg-horizon-hub-prod-uks \
+  --circuit-name erc-horizon-mk-prod-uks --peering-type AzurePrivatePeering \
+  --peer-asn 65010 --vlan-id 100 \
+  --primary-peer-subnet 192.168.255.0/30 --secondary-peer-subnet 192.168.255.4/30
+
+az network vnet-gateway create -g rg-horizon-hub-prod-uks -n ergw-horizon-hub-prod-uks \
+  --vnet vnet-horizon-hub-prod-uks --gateway-type ExpressRoute --sku ErGw1AZ \
+  --public-ip-addresses pip-horizon-ergw-prod-uks --no-wait
+```
+
+```bicep
+// Shape only — check the current API version and gateway SKU names.
+resource erConn 'Microsoft.Network/connections@2024-05-01' = {
+  name: 'cn-horizon-er-mk-prod-uks'
+  location: 'uksouth'
+  properties: {
+    connectionType: 'ExpressRoute'
+    virtualNetworkGateway1: { id: erGateway.id, properties: {} }
+    peer: { id: erCircuit.id }
+    authorizationKey: erAuthKey            // from Key Vault, passed as a secure parameter
+    expressRouteGatewayBypass: false       // true turns on FastPath where supported
+    routingWeight: 10
+  }
+}
+```
+
+#### Field notes
+
+**War story.** For its first three months, Milton Keynes ran on one ExpressRoute circuit with only the primary BGP session configured. Nobody noticed, because the primary link never failed. Then the provider did planned maintenance on it. Traffic should have moved to the secondary link and didn't, because the secondary had no BGP session. The VPN backup carried the orders, slowly. The lesson went into the standard: alert on each link's BGP state, not only the circuit.
+
+> **Interview tip:** *"Is ExpressRoute traffic encrypted?"* Not by default: it's private, not encrypted. Use MACsec on ExpressRoute Direct or IPsec over private peering when encryption in transit is required.
+
+> 🔗 **Deep dive:** failover behaviour is taught in [VPN as ExpressRoute backup: how the failover really works](#az-hub-spoke/h-vpn-as-expressroute-backup-how-the-failover-really-works), the Virtual WAN alternative in [Virtual WAN: when the hub becomes Microsoft's job](#az-hub-spoke/h-virtual-wan-when-the-hub-becomes-microsoft-s-job), and the interview treatment in [AZ-305 Tier 2, Q36](#az-interview-tier2/h-q36-vpn-gateway-vs-expressroute-how-do-you-choose-and-how-do-you-make-hybrid-connectivity-resilient).
+
+---
+
+## Decision matrix for this chapter
+
+Two matrices close the chapter. The first answers "which load balancer?", the second "which hybrid link?". The more detailed exam-style versions live in the [AZ-305 cheat sheet's load-balancing section](#az-cheatsheet/h-load-balancing) and [hybrid section](#az-cheatsheet/h-hybrid-connectivity).
+
+### Load-balancing decision matrix
+
+Start with two questions: **is it HTTP?** and **is it global?**
+
+```mermaid
+flowchart TD
+  Q1{"Is the traffic HTTP or HTTPS?"}
+  Q2{"Internet-facing and multi-region or global users?"}
+  Q3{"Must it be private-only?"}
+  Q4{"Global failover needed?"}
+  Q5{"Can clients tolerate DNS TTL failover?"}
+  AFD["Azure Front Door Premium"]
+  AGW["Application Gateway WAF_v2"]
+  AFDAGW["Front Door, plus Application Gateway only if in-VNet routing is needed"]
+  LB["Load Balancer"]
+  TM["Traffic Manager over regional load balancers"]
+  CRLB["Cross-region Load Balancer"]
+  Q1 -->|"yes"| Q2
+  Q1 -->|"no"| Q4
+  Q2 -->|"yes"| AFDAGW
+  Q2 -->|"no, one region"| Q3
+  Q3 -->|"yes"| AGW
+  Q3 -->|"no"| AFD
+  Q4 -->|"no"| LB
+  Q4 -->|"yes"| Q5
+  Q5 -->|"yes"| TM
+  Q5 -->|"no"| CRLB
+```
+
+A single-region public web app still goes to Front Door in HorizonCloud's standard, because the edge WAF, caching and future second region come for free. Application Gateway is the answer when the app must stay private or needs regional routing inside the VNet.
+
+| Scenario | Best choice | Runner-up | Why |
+|---|---|---|---|
+| Public commerce site, UK and EU users | **Front Door Premium** with WAF and Private Link origins | Front Door plus Application Gateway | Global anycast, edge WAF, caching and private origins in one service |
+| Internal admin portal reached from Milton Keynes | **Application Gateway WAF_v2**, private frontend | App Service with private endpoint only | Front Door can't be private; Application Gateway can |
+| AKS north-south HTTP in one region | **Application Gateway for Containers** or app routing Gateway API, behind Front Door | Application Gateway WAF_v2 | Gateway API objects drive routing from the cluster; AGC WAF is DRS 2.1 only |
+| Single-region API with path routing and mTLS | **Application Gateway WAF_v2** | Front Door Premium | Regional TLS termination and client certificate checks in the VNet |
+| Video segments to many countries | **Front Door** with caching | A CDN profile on Front Door | Edge caching cuts origin load and egress |
+| MQTT or other TCP in one region | **Load Balancer**, internal or public | None | Layer 4, no proxy, highest throughput |
+| NVA pair as a next hop | **Internal Load Balancer with HA ports** | Gateway Load Balancer | One frontend IP for all ports and protocols |
+| SFTP in two regions with failover | **Traffic Manager**, priority, over public load balancers | Cross-region Load Balancer | Non-HTTP and DNS failover is acceptable |
+| Global TCP or UDP needing fast failover | **Cross-region Load Balancer** | Traffic Manager | Anycast frontend, no DNS TTL wait (check regional availability) |
+| Blue-green cut-over between two HTTP stacks | **Front Door** origin weights | Traffic Manager weighted | Per-request control and instant rollback |
+| Hybrid failover from Azure to an on-premises HTTP endpoint | **Front Door** with an external origin | Traffic Manager external endpoint | Front Door can use any public origin; Traffic Manager if the protocol isn't HTTP |
+
+### Hybrid-connectivity decision matrix
+
+```mermaid
+flowchart TD
+  H1{"Business-critical link to a data centre or main office?"}
+  H2{"Need encryption on the private path?"}
+  H3{"Many branches or regions?"}
+  H4{"Individual users, not sites?"}
+  ER["ExpressRoute plus VPN backup"]
+  ERSEC["ExpressRoute with MACsec on Direct, or IPsec over private peering"]
+  VWAN["Virtual WAN with VPN and ExpressRoute"]
+  P2S["VPN Gateway point-to-site with Entra ID"]
+  S2S["VPN Gateway site-to-site, active-active, BGP"]
+  H1 -->|"yes"| H2
+  H1 -->|"no"| H3
+  H2 -->|"no"| ER
+  H2 -->|"yes"| ERSEC
+  H3 -->|"yes"| VWAN
+  H3 -->|"no"| H4
+  H4 -->|"yes"| P2S
+  H4 -->|"no"| S2S
+```
+
+| Requirement | Best choice | Runner-up | Why |
+|---|---|---|---|
+| A new site needs private access this week | **S2S VPN**, active-active with BGP | ExpressRoute later | VPN needs only internet and a compatible device |
+| Primary link to the Milton Keynes data centre | **ExpressRoute** private peering | S2S VPN | Predictable latency and bandwidth, no internet path |
+| Encryption required on the private link | **ExpressRoute Direct with MACsec**, or IPsec over ExpressRoute | S2S VPN | ExpressRoute alone isn't encrypted |
+| Survive a provider or circuit failure | **ExpressRoute plus VPN backup** | Second circuit at another peering location | Cheapest diversity; the second circuit is the tier-1 answer |
+| Survive the loss of a whole peering location | **Two circuits at two peering locations** | Metro circuit | Microsoft's maximum-resiliency pattern |
+| Site diversity in one metro without a second location | **ExpressRoute Metro** | Two standard circuits | Two edge sites in one metro (check availability) |
+| Two on-premises sites talk through Microsoft | **Global Reach** | VPN between sites | Uses the circuits you already have |
+| Remote engineers reach private tools | **P2S VPN with Entra ID** and Conditional Access | Publish the tool privately behind an identity-aware proxy | Identity-checked network access, no shared keys |
+| 30 branches and 3 regions | **Virtual WAN** | Customer-managed hubs | Microsoft runs hub routing and gateways at scale |
+| Highest-throughput VM traffic over ExpressRoute | **ExpressRoute with FastPath** | Larger gateway SKU | Bypasses the gateway in the data path; FastPath to private endpoints only on Direct |
+
+### Production checklist
+
+This is the one-page version Rasika attaches to every design review.
+
+| Service | Must be true in production |
+|---|---|
+| Virtual Network | Range from the central IPAM plan, no overlaps; private subnets (`defaultOutboundAccess: false`); NSG and route table on every subnet; spoke peered to the hub only |
+| NSG and ASG | Subnet-level NSGs; ASGs for roles; no 22 or 3389 from `Internet`; VNet flow logs on |
+| NAT Gateway | StandardV2 where supported; 2 or more public IPs or a prefix sized with the ports formula; route all on for App Service integration; SNAT alerts |
+| Azure Bastion | Standard or Premium in each hub; Entra sign-in; PIM for admin roles; no public IPs on VMs |
+| Load Balancer | Standard, zone-redundant frontend; HTTP or HTTPS health probes; NSG allows `AzureLoadBalancer`; internal by default |
+| Application Gateway | WAF_v2, dedicated `/24`, zone-redundant, minimum instances set; Key Vault certificates via managed identity; DRS 2.2 in Prevention |
+| Azure Front Door | Premium for commerce; DRS 2.2 in Prevention with bot protection; Private Link origins or service tag plus `X-Azure-FDID`; no classic profiles |
+| Traffic Manager | Only for non-HTTP or hybrid DNS failover; short TTL; real health endpoints |
+| Azure Firewall | Standard or Premium, zone-redundant; parent and child policies in IaC; threat intel Deny; NAT Gateway on its subnet; structured logs |
+| Private endpoints | One per resource and sub-resource; central zones and policy-created zone groups; public access disabled after testing; network policies on |
+| Azure DNS and Private Resolver | Central public and private zones with locks; resolver per regional hub; on-premises forwarders to both regions |
+| VPN Gateway | Zone-redundant AZ SKU, active-active, BGP; custom IPsec policy; P2S with Entra ID; tunnel alerts |
+| ExpressRoute | Both BGP sessions up; VPN or second-circuit backup; zone-redundant gateway; encryption decision recorded; per-link alerts |
+
+> **Mini-challenge:** Horizon Insights will offer enterprise customers a private API: customers want to reach it from their own Azure tenants without any public endpoint and without peering their VNets to HorizonCloud's. Which service from this chapter do you use, and what must sit in front of the API?
+
+<details><summary>Answer</summary>
+
+A **Private Link service**. Put the API behind a Standard **internal Load Balancer**, publish a Private Link service on that load balancer, and let each customer create a **private endpoint** in their own VNet to it, which you approve manually. No peering, no overlapping-address problem, and no public endpoint.
+
+</details>
+
+> **Try this yourself:** In a sandbox subscription, create a VNet with a private subnet and a VM without a public IP. Confirm `curl https://example.com` fails. Add a NAT Gateway to the subnet and try again. Then run `az network nat gateway show` and look at the public IPs it uses. You've just reproduced Mangesh's Monday and its fix.
+
+## Key takeaways
+
+- **New subnets are private by default since 31 March 2026.** Every subnet that needs the internet needs an explicit path: NAT Gateway, a firewall, or, rarely, a public IP.
+- **Address planning is the one decision that gets more expensive every day.** Use a central IPAM plan, never the portal default, and never overlap with on-premises.
+- **NSGs segment; Azure Firewall controls egress and east-west.** NSGs are free and distributed but blind to names; the firewall sees FQDNs and logs centrally.
+- **SNAT exhaustion is maths.** Ports in use ≈ new connections per second × hold time. Each public IP gives 64,512 ports. Fix connection reuse first, then size NAT Gateway's IPs.
+- **Pick load balancers on two axes: HTTP or not, global or regional.** Front Door for public HTTP, Application Gateway for regional or private HTTP, Load Balancer for layer 4, Traffic Manager for DNS-level failover of non-HTTP traffic.
+- **Retirements to remember:** Basic Load Balancer and Basic public IPs (30 September 2025), Application Gateway v1 (28 April 2026), Front Door classic (31 March 2027) and CDN Standard from Microsoft classic (30 September 2027).
+- **WAF:** DRS 2.2 is GA on Application Gateway and Front Door. Tune in Detection, then run in Prevention with narrow exclusions.
+- **Private endpoints are a DNS problem first.** Central `privatelink.*` zones, Private Resolver in each hub, and public access disabled only after resolution works everywhere.
+- **Hybrid:** VPN for speed of delivery, backup and users; ExpressRoute for the primary path. Private isn't encrypted, and one circuit with one BGP session isn't redundant.
+
+> **Interview tip:** If an interviewer asks you to "design the network", answer the three questions from the top of this chapter in order: where traffic comes in, where it goes out, and how names resolve. Then name the services for each.
+
+Next, [Chapter 3](#azs-storage) covers storage accounts and managed disks, including how their private endpoints use everything in this chapter. The compute services that sit inside these subnets are in [Chapter 1](#azs-compute), and the full lookup table is in [Which Azure service should I pick?](#azs-chooser).
+
+## Sources
+
+- Default outbound access retirement: https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/default-outbound-access
+- Virtual Network overview: https://learn.microsoft.com/azure/virtual-network/virtual-networks-overview
+- Network security groups: https://learn.microsoft.com/azure/virtual-network/network-security-groups-overview
+- Application security groups: https://learn.microsoft.com/azure/virtual-network/application-security-groups
+- VNet flow logs: https://learn.microsoft.com/azure/network-watcher/vnet-flow-logs-overview
+- NAT Gateway overview: https://learn.microsoft.com/azure/nat-gateway/nat-overview
+- NAT Gateway SKUs, including StandardV2: https://learn.microsoft.com/azure/nat-gateway/nat-sku
+- SNAT for outbound connections: https://learn.microsoft.com/azure/load-balancer/load-balancer-outbound-connections
+- App Service intermittent outbound connection errors: https://learn.microsoft.com/azure/app-service/troubleshoot-intermittent-outbound-connection-errors
+- Azure Bastion SKU comparison: https://learn.microsoft.com/azure/bastion/bastion-sku-comparison
+- Load Balancer overview: https://learn.microsoft.com/azure/load-balancer/load-balancer-overview
+- Basic Load Balancer retirement: https://learn.microsoft.com/en-us/azure/load-balancer/load-balancer-basic-upgrade-guidance
+- Basic public IP retirement: https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/public-ip-basic-upgrade-guidance
+- Application Gateway overview: https://learn.microsoft.com/azure/application-gateway/overview
+- Application Gateway v1 retirement: https://learn.microsoft.com/azure/application-gateway/v1-retirement
+- WAF rule set support policy and DRS 2.2: https://learn.microsoft.com/en-us/azure/web-application-firewall/ruleset-support-policy
+- Application Gateway for Containers WAF: https://learn.microsoft.com/azure/application-gateway/for-containers/web-application-firewall
+- Azure Front Door overview: https://learn.microsoft.com/azure/frontdoor/front-door-overview
+- Front Door (classic) retirement: https://learn.microsoft.com/en-us/azure/frontdoor/classic-retirement-faq
+- CDN Standard from Microsoft (classic) retirement: https://learn.microsoft.com/azure/cdn/classic-cdn-retirement-faq
+- Traffic Manager routing methods: https://learn.microsoft.com/azure/traffic-manager/traffic-manager-routing-methods
+- Azure Firewall SKU choice: https://learn.microsoft.com/azure/firewall/choose-firewall-sku
+- Azure Firewall performance: https://learn.microsoft.com/azure/firewall/firewall-performance
+- Private Link overview: https://learn.microsoft.com/azure/private-link/private-link-overview
+- Private endpoint network policies: https://learn.microsoft.com/en-us/azure/private-link/disable-private-endpoint-network-policy
+- Private endpoint DNS configuration: https://learn.microsoft.com/azure/private-link/private-endpoint-dns
+- Azure DNS Private Resolver overview: https://learn.microsoft.com/en-us/azure/dns/dns-private-resolver-overview
+- VPN Gateway overview: https://learn.microsoft.com/azure/vpn-gateway/vpn-gateway-about-vpngateways
+- ExpressRoute overview: https://learn.microsoft.com/azure/expressroute/expressroute-introduction
+- ExpressRoute FastPath: https://learn.microsoft.com/en-us/azure/expressroute/about-fastpath
+- ExpressRoute Metro GA: https://techcommunity.microsoft.com/blog/azurenetworkingblog/expressroute-metro-is-now-generally-available/4260217
+- Inter-availability-zone data transfer pricing: https://azure.microsoft.com/updates/update-on-interavailability-zone-data-transfer-pricing

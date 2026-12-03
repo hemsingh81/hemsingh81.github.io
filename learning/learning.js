@@ -101,6 +101,27 @@ const TRACKS = [
     ],
   },
   {
+    id: "azservices",
+    icon: "grid",
+    title: "Azure Services Field Guide",
+    blurb: "Every major Azure service: what it solves, when to pick it, and the production configuration people get wrong.",
+    topics: [
+      { group: "Start here", title: "The HorizonCloud story and Azure service map", desc: "The premise, cast, master quick-lookup matrix and links to every deep-dive track.", status: "done", md: "azs-story" },
+      { group: "Start here", title: "Which Azure service should I pick?", desc: "45+ scenarios with the best service, the runner-up and why, plus decision flowcharts.", status: "done", md: "azs-chooser" },
+      { group: "1 · Compute and networking", title: "Ch 1 · Azure compute", desc: "VMs and scale sets, App Service, Functions, Container Apps, AKS, ACI and ACR.", status: "done", md: "azs-compute" },
+      { group: "1 · Compute and networking", title: "Ch 2 · Networking and connectivity", desc: "VNets, NSGs, NAT Gateway, Bastion, load balancers, Front Door, Firewall, Private Link, DNS, VPN and ExpressRoute.", status: "done", md: "azs-networking" },
+      { group: "2 · Storage and data", title: "Ch 3 · Storage accounts and disks", desc: "Blob, Files, Queue and Table storage, and managed disks.", status: "done", md: "azs-storage" },
+      { group: "2 · Storage and data", title: "Ch 4 · Databases and caching", desc: "Azure SQL, Managed Instance, PostgreSQL, MySQL, Cosmos DB and Azure Managed Redis.", status: "done", md: "azs-databases" },
+      { group: "3 · Integration and security", title: "Ch 5 · Messaging, events, APIs and workflows", desc: "Service Bus, Event Grid, Event Hubs, API Management, Logic Apps and Data Factory.", status: "done", md: "azs-integration" },
+      { group: "3 · Integration and security", title: "Ch 6 · Identity, secrets and governance", desc: "Entra ID and External ID, managed identities, Key Vault, Defender for Cloud, Policy and Purview.", status: "done", md: "azs-security" },
+      { group: "4 · Operations and AI", title: "Ch 7 · Observability and DevOps services", desc: "Azure Monitor, Application Insights, Grafana, Chaos Studio, App Configuration and CI/CD.", status: "done", md: "azs-observability-devops" },
+      { group: "4 · Operations and AI", title: "Ch 8 · AI and data analytics services", desc: "Microsoft Foundry, Azure OpenAI, AI Search, Content Safety, document AI, Fabric and Databricks.", status: "done", md: "azs-ai-data" },
+      { group: "5 · Interview bank", title: "Interview · Tier 1, core services and configuration", desc: "Core questions with follow-ups.", status: "done", md: "azs-interview-tier1" },
+      { group: "5 · Interview bank", title: "Interview · Tier 2, comparisons and trade-offs", desc: "Networking, storage and messaging questions with follow-ups.", status: "done", md: "azs-interview-tier2" },
+      { group: "5 · Interview bank", title: "Interview · Tier 3, multi-service production scenarios", desc: "Principal architect scenarios with follow-ups.", status: "done", md: "azs-interview-tier3" },
+    ],
+  },
+  {
     id: "security",
     icon: "lock",
     title: "Security and Identity",
@@ -514,7 +535,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261203f";
+  const V = "20261203g";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
