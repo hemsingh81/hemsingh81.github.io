@@ -521,6 +521,7 @@ const TRACKS = [
       { group: "Master index", title: "Index Part 2 · Modules 6–10 (Q251–Q500)", desc: "Messaging, GenAI and RAG, AI agents, .NET runtime internals and high-throughput .NET services.", status: "done", md: "sa-index-2" },
       { group: "Master index", title: "Index Part 3 · Modules 11–15 (Q501–Q750)", desc: "Caching, Azure SQL, PostgreSQL, Cosmos DB and NoSQL, and Snowflake and analytics.", status: "done", md: "sa-index-3" },
       { group: "Master index", title: "Index Part 4 · Modules 16–20 (Q751–Q1000)", desc: "Vector search, data engineering, identity protocols, zero-trust DevSecOps, and HA, observability and live debugging.", status: "done", md: "sa-index-4" },
+      { group: "Answers", title: "Module 1 answers · Compute and serverless", desc: "App Service, Functions, Durable Functions, VMs, Spot and Batch. Answered so far: Q1–Q15.", status: "progress", md: "sa-m01" },
     ],
   },
   {
@@ -556,7 +557,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261206h";
+  const V = "20261206i";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
