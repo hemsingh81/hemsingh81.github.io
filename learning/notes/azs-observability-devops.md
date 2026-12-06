@@ -41,12 +41,13 @@ This is the target you agree on:
 flowchart LR
   subgraph apps["Horizon workloads"]
     ACA["Azure Container Apps"]
-    AKS["Azure Kubernetes Service"]
+    APPS["App Service"]
+    VMSS["Virtual Machine Scale Sets<br/>transcode farm"]
   end
   subgraph telemetry["Telemetry plane"]
     AI["Application Insights"]
     LAW["Log Analytics"]
-    PROM["Azure Monitor workspace<br/>managed Prometheus"]
+    PROM["Azure Monitor workspace<br/>managed Prometheus, ready for AKS in year two"]
     GRAF["Azure Managed Grafana"]
     MON["Azure Monitor<br/>alerts and action groups"]
   end
@@ -57,17 +58,19 @@ flowchart LR
   end
   GH["GitHub Actions<br/>OIDC, environments"]
   ACA -->|"OpenTelemetry"| AI
-  AKS -->|"metrics"| PROM
-  AKS -->|"container logs via DCR"| LAW
+  APPS -->|"OpenTelemetry"| AI
+  VMSS -->|"logs via DCR"| LAW
   AI --> LAW
   LAW --> GRAF
   PROM --> GRAF
   LAW --> MON
   ACA -->|"settings and flags"| APPC
   APPC -->|"Key Vault reference"| KV
-  CHAOS -->|"controlled faults"| AKS
+  CHAOS -->|"controlled faults"| VMSS
   GH -->|"deploy"| ACA
 ```
+
+*HorizonCloud runs no AKS in year one (see [Chapter 1](#azs-compute)). The workloads are Container Apps, App Service and the transcoding scale set. Managed Prometheus is set up now as the standard for the first AKS cluster in year two, so that cluster reports on day one.*
 
 > **Watch out!** The words are confusing. A **Log Analytics workspace** stores logs and is queried in KQL. An **Azure Monitor workspace** stores Prometheus metrics and is queried in PromQL. They are different resources with different networking and different bills. Say which one you mean in every design review.
 
@@ -194,11 +197,12 @@ az monitor log-analytics workspace create \
   --location uksouth \
   --retention-time 30
 
-# Move verbose container logs to the Basic plan (one switch per table per week)
+# Move verbose Container Apps console logs to the Basic plan (one switch per table per week).
+# Check that the table supports Basic in your workspace; ContainerLogV2, the AKS equivalent, does.
 az monitor log-analytics workspace table update \
   --resource-group rg-horizon-monitor-prod-uks \
   --workspace-name log-horizon-prod-uks \
-  --name ContainerLogV2 \
+  --name ContainerAppConsoleLogs \
   --plan Basic
 
 # Create a DCR whose transformation drops health-check noise
@@ -224,10 +228,10 @@ resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   }
 }
 
-// Verbose container logs: cheap to keep, searched now and then
+// Verbose Container Apps console logs: cheap to keep, searched now and then
 resource containerLogs 'Microsoft.OperationalInsights/workspaces/tables@2023-09-01' = {
   parent: law
-  name: 'ContainerLogV2'
+  name: 'ContainerAppConsoleLogs'
   properties: {
     plan: 'Basic'
     totalRetentionInDays: 90
@@ -266,7 +270,7 @@ resource dcr 'Microsoft.Insights/dataCollectionRules@2023-03-11' = {
 
 #### Field notes
 
-**War story.** HorizonCloud's £7,400 month came from three tables. `ContainerLogV2` held verbose debug output from every container. `AzureDiagnostics` held "all categories" from every SQL database, including query-store detail nobody read. `AppServiceHTTPLogs` from an old staging app held every health-probe hit. Rasika's fix took one afternoon: a DCR on container logs that drops `Debug` and health checks, container logs moved to Basic, SQL diagnostic categories cut to errors, timeouts and blocks, and a Policy that applies those choices to every new resource. The illustrative bill fell to about £1,600. Nobody blamed Mangesh. The standard simply didn't exist when he made the choice, and now it does.
+**War story.** HorizonCloud's £7,400 month came from three tables. `ContainerAppConsoleLogs` held verbose debug output from every Container App. `AzureDiagnostics` held "all categories" from every SQL database, including query-store detail nobody read. `AppServiceHTTPLogs` from an old staging app held every health-probe hit. Rasika's fix took one afternoon: a DCR on container logs that drops `Debug` and health checks, container logs moved to Basic, SQL diagnostic categories cut to errors, timeouts and blocks, and a Policy that applies those choices to every new resource. The illustrative bill fell to about £1,600. Nobody blamed Mangesh. The standard simply didn't exist when he made the choice, and now it does.
 
 > **Interview check:** A team moves its noisiest table to the Auxiliary / Lake plan to save money, and a week later an outage goes unnoticed. What happened? **Answer:** Tables on Auxiliary / Lake don't support alerts, so the log alert on that table silently stopped firing; keep alerted tables on Analytics or move the alert to a metric.
 
@@ -458,7 +462,7 @@ configure_azure_monitor(credential=ManagedIdentityCredential())
 
 **Azure Managed Grafana** is Grafana, the open-source dashboard tool, run for you by Microsoft. You get a Grafana instance with **Microsoft Entra ID sign-in**, a **managed identity** that can read Azure Monitor, Log Analytics and Azure Monitor workspaces without stored credentials, and patching and upgrades handled for you. Since March 2026 you can pick **Grafana 12** for a new instance or upgrade an existing one.
 
-The analogy is a shared operations room with one wall of screens. Each team used to have its own laptop dashboards: the platform team in Azure Monitor workbooks, the Kubernetes team in a self-hosted Grafana on a VM, Horizon Insights in a notebook. During the Black Friday rehearsal they were literally comparing screenshots on a call. Managed Grafana is the shared wall, where every screen reads from the real data sources and everyone sees the same numbers.
+The analogy is a shared operations room with one wall of screens. Each team used to have its own laptop dashboards: the platform team in Azure Monitor workbooks, the Shop API team in a self-hosted Grafana on a VM, Horizon Insights in a notebook. During the Black Friday rehearsal they were literally comparing screenshots on a call. Managed Grafana is the shared wall, where every screen reads from the real data sources and everyone sees the same numbers.
 
 It solves two problems at once:
 
@@ -613,7 +617,7 @@ How it fits with what you have:
 
 | Option | When it wins |
 |---|---|
-| Managed Prometheus plus Managed Grafana | Default for AKS at HorizonCloud |
+| Managed Prometheus plus Managed Grafana | HorizonCloud's standard for AKS. There's no AKS in year one, so it's ready for the first cluster in year two |
 | Self-hosted Prometheus in the cluster | Air-gapped clusters, or a team that needs exotic exporters and short retention only |
 | Container insights logs in Log Analytics | Container stdout and Kubernetes events: these are *logs* and belong there |
 | Application Insights metrics | Application-level request metrics when you don't run Prometheus at all |
@@ -632,6 +636,8 @@ How it fits with what you have:
 | Cost traps | High-cardinality labels; scraping every pod every 10 seconds when 30 or 60 seconds would do; dashboards that run heavy PromQL over 30 days on every refresh; leaving Container insights *metrics* on in Log Analytics as well, so you pay twice. |
 
 #### Reference architecture
+
+HorizonCloud runs no AKS in year one, so this is the design Rasika approved for the first cluster, `aks-horizon-prod-uks`, in year two. The Arc-enabled box shows where an on-premises cluster would join; Milton Keynes has none today.
 
 ```mermaid
 flowchart LR
@@ -672,7 +678,7 @@ AMW_ID=$(az monitor account show -n amw-horizon-prod-uks \
 GRAFANA_ID=$(az grafana show -n amg-horizon-prod-uks \
   -g rg-horizon-monitor-prod-uks --query id -o tsv)
 
-# Turn on managed Prometheus for an existing AKS cluster and link Grafana
+# Year two: turn on managed Prometheus for the new AKS cluster and link Grafana
 az aks update \
   --name aks-horizon-prod-uks \
   --resource-group rg-horizon-shop-prod-uks \
@@ -755,7 +761,7 @@ Use Chaos Studio when:
 
 - you've designed for resilience (zones, retries, circuit breakers, failover) and need **evidence** that it works, for yourself or for an auditor;
 - you run regular **game days** and want them repeatable and in code;
-- you want to **validate alerts and runbooks**: does the right person get paged within five minutes when a zone loses its pods?
+- you want to **validate alerts and runbooks**: does the right person get paged within five minutes when a zone loses its instances?
 
 Don't use it when:
 
@@ -790,11 +796,11 @@ Chaos Studio vs the alternatives:
 flowchart LR
   ENG["SRE on game day<br/>hypothesis and abort rule"]
   subgraph chaos["Azure Chaos Studio"]
-    EXP["Experiment<br/>pod kill then latency"]
+    EXP["Experiment<br/>zone shutdown then failover"]
     MI["Managed identity<br/>least privilege"]
   end
-  subgraph target["Staging spoke"]
-    AKS["Azure Kubernetes Service<br/>Chaos Mesh"]
+  subgraph target["Staging"]
+    VMSS["Virtual Machine Scale Sets<br/>transcode farm"]
     COSMOS["Azure Cosmos DB"]
   end
   AI["Application Insights"]
@@ -802,9 +808,9 @@ flowchart LR
   ALERT["Azure Monitor<br/>alerts"]
   ENG -->|"start or cancel"| EXP
   EXP --> MI
-  MI -->|"PodChaos, NetworkChaos"| AKS
+  MI -->|"shut down zone 1"| VMSS
   MI -->|"failover fault"| COSMOS
-  AKS --> AI
+  VMSS --> AI
   AI --> GRAF
   AI --> ALERT
   ALERT -->|"page"| ENG
@@ -827,34 +833,35 @@ stateDiagram-v2
 
 #### Configure it
 
-Onboard an AKS cluster as a target, enable one capability, and give the experiment identity access. This is **shape only — check the current API version and capability names**:
+HorizonCloud's year-one targets are what it actually runs: the transcoding scale set, Cosmos DB and Key Vault. At the time of writing, Chaos Studio's fault library has **no Container Apps target**, so the Shop's Container Apps are tested on game day by restarting replicas from a script (see the war story). Check the current fault library before assuming that's still true.
+
+Onboard the staging scale set as a target, enable one capability, and give the experiment identity access. This is **shape only — check the current API version and capability names**:
 
 ```bash
-AKS_ID=$(az aks show -n aks-horizon-stg-uks -g rg-horizon-shop-stg-uks --query id -o tsv)
+VMSS_ID=$(az vmss show -n vmss-horizon-transcode-stg-uks -g rg-horizon-learn-stg-uks --query id -o tsv)
 
-# Onboard the cluster as a Chaos Mesh target, then enable the PodChaos capability
+# Onboard the scale set as a service-direct target, then enable the shutdown capability
 az rest --method put \
-  --url "https://management.azure.com${AKS_ID}/providers/Microsoft.Chaos/targets/Microsoft-AzureKubernetesServiceChaosMesh?api-version=2024-01-01" \
+  --url "https://management.azure.com${VMSS_ID}/providers/Microsoft.Chaos/targets/Microsoft-VirtualMachineScaleSet?api-version=2024-01-01" \
   --body '{"properties":{}}'
 
 az rest --method put \
-  --url "https://management.azure.com${AKS_ID}/providers/Microsoft.Chaos/targets/Microsoft-AzureKubernetesServiceChaosMesh/capabilities/PodChaos-2.1?api-version=2024-01-01" \
+  --url "https://management.azure.com${VMSS_ID}/providers/Microsoft.Chaos/targets/Microsoft-VirtualMachineScaleSet/capabilities/Shutdown-2.0?api-version=2024-01-01" \
   --body '{"properties":{}}'
 
-# The experiment's identity needs a role on the cluster. Chaos Mesh faults need
-# cluster-admin-level access, which is one more reason to start in staging.
+# The experiment's identity needs a role on the scale set, and nothing wider.
 # Check the current docs for the role each fault requires.
 az role assignment create \
   --assignee <chaos-identity-principal-id> \
-  --role "Azure Kubernetes Service Cluster Admin Role" \
-  --scope "$AKS_ID"
+  --role "Virtual Machine Contributor" \
+  --scope "$VMSS_ID"
 ```
 
 ```bicep
-// Classic experiment. Shape only — check the current API version.
+// Classic experiment. Shape only — check the current API version, fault URN and filter syntax.
 // Workspaces and scenarios (preview) use a different resource model.
-resource podKill 'Microsoft.Chaos/experiments@2024-01-01' = {
-  name: 'exp-horizon-shop-podkill-stg'
+resource zoneDown 'Microsoft.Chaos/experiments@2024-01-01' = {
+  name: 'exp-horizon-transcode-zonedown-stg'
   location: 'uksouth'
   identity: {
     type: 'UserAssigned'
@@ -864,32 +871,33 @@ resource podKill 'Microsoft.Chaos/experiments@2024-01-01' = {
     selectors: [
       {
         type: 'List'
-        id: 'aksTargets'
+        id: 'transcodeZone1'
         targets: [
           {
             type: 'ChaosTarget'
-            id: '${aks.id}/providers/Microsoft.Chaos/targets/Microsoft-AzureKubernetesServiceChaosMesh'
+            id: '${vmss.id}/providers/Microsoft.Chaos/targets/Microsoft-VirtualMachineScaleSet'
           }
         ]
+        filter: {
+          type: 'Simple'
+          parameters: { zones: [ '1' ] }
+        }
       }
     ]
     steps: [
       {
-        name: 'Kill one stock-api pod'
+        name: 'Shut down zone 1 of the transcode farm'
         branches: [
           {
-            name: 'pods'
+            name: 'zone-1'
             actions: [
               {
                 type: 'continuous'
-                name: 'urn:csci:microsoft:azureKubernetesServiceChaosMesh:podChaos/2.1'
+                name: 'urn:csci:microsoft:virtualMachineScaleSet:shutdown/2.0'
                 duration: 'PT10M'
-                selectorId: 'aksTargets'
+                selectorId: 'transcodeZone1'
                 parameters: [
-                  {
-                    key: 'jsonSpec'
-                    value: '{"action":"pod-kill","mode":"one","selector":{"namespaces":["shop"],"labelSelectors":{"app":"stock-api"}}}'
-                  }
+                  { key: 'abruptShutdown', value: 'false' }
                 ]
               }
             ]
@@ -901,9 +909,11 @@ resource podKill 'Microsoft.Chaos/experiments@2024-01-01' = {
 }
 ```
 
+The hypothesis for this one: losing a third of the farm slows the transcode queue but loses no jobs, because work is checkpointed and the scale set refills the other two zones. When the first cluster arrives in year two, the same pattern extends to AKS through the Chaos Mesh target, and `stock-api` replicas can then be killed from the experiment itself.
+
 #### Field notes
 
-**War story.** HorizonCloud's first game day killed one stock-api pod every minute for ten minutes in staging. The hypothesis was "no visible errors, because there are three replicas behind a readiness probe". The result was a 4% error rate for the whole ten minutes. The readiness probe checked only that the process was up, not that its database connection pool was warm, so new pods took traffic before they could serve it. The fix took one line in the probe. Finding it in staging on a Tuesday cost nothing; finding it on Black Friday would have cost real orders.
+**War story.** HorizonCloud's first game day restarted one stock-api replica every two minutes for ten minutes in staging, from a script, because Chaos Studio had no Container Apps fault to do it. The hypothesis was "no visible errors, because there are three replicas behind a readiness probe". The result was a 4% error rate for the whole ten minutes. The readiness probe checked only that the process was up, not that its database connection pool was warm, so new replicas took traffic before they could serve it. The fix took one line in the probe. Finding it in staging on a Tuesday cost nothing; finding it on Black Friday would have cost real orders.
 
 > **Interview check:** What limits the blast radius of a Chaos Studio experiment? **Answer:** Targets and capabilities must be onboarded explicitly, and the experiment's managed identity can only fault resources it has RBAC on; removing that role is the emergency brake.
 
@@ -1377,7 +1387,7 @@ timeline
 
 <details><summary>Answer</summary>
 
-Emit a player error **counter** as a Prometheus or OpenTelemetry metric and alert on the rate with a Prometheus rule group. Metrics can alert, they're cheap, and 18 months of retention covers 13. Send the raw error **log lines** to a Log Analytics table on the **Auxiliary / Lake** plan with long-term retention for the dispute process. The alert doesn't depend on that table, so the plan's lack of alerting doesn't matter. Use a DCR to drop debug-level player logs entirely. Document that the error-rate alert lives on the metric, so nobody later "fixes" the plan and breaks the alert.
+Emit a player error **counter** as an OpenTelemetry metric through Application Insights and alert on the rate with an Azure Monitor metric alert. Metrics can alert and they're cheap. (When managed Prometheus runs in year two, a Prometheus rule group does the same job, with 18 months of retention built in.) Send the raw error **log lines** to a Log Analytics table on the **Auxiliary / Lake** plan with long-term retention for the dispute process. The alert doesn't depend on that table, so the plan's lack of alerting doesn't matter. Use a DCR to drop debug-level player logs entirely. Document that the error-rate alert lives on the metric, so nobody later "fixes" the plan and breaks the alert.
 
 </details>
 

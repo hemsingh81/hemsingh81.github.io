@@ -13,6 +13,8 @@ These 18 questions (Q39 to Q56) are the ones a principal Azure architect, a clou
 
 Every answer uses **HorizonCloud**, the UK and EU company from this track. It runs three products: **Horizon Shop** (commerce), **Horizon Learn** (video learning) and **Horizon Insights** (analytics plus an AI assistant). Production lives in UK South (`-prod-uks`) and West Europe (`-prod-weu`). Every £ figure is illustrative.
 
+> **When these happen.** Most scenarios are set in HorizonCloud's second year. HorizonCloud ran **no AKS in year one** ([Chapter 1](#azs-compute)); its first cluster arrived in month 13 for a product that needed a Kubernetes operator ([Tier 2, Q38](#azs-interview-tier2/h-q38-azure-container-apps-or-aks-for-horizon-learn-s-growing-set-of-services)). So where an answer below includes AKS (Q40, Q50, Q52), it describes the year-two estate.
+
 The questions are grouped into five parts:
 
 - **Part A**, scale, the private network and identity (Q39 to Q42)
