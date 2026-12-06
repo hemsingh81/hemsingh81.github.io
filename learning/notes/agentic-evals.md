@@ -9,6 +9,8 @@ summary: SwiftLaunch can't tell whether a new CLAUDE.md helped and ApexBank's mo
 
 Once agents write real code, every change to `CLAUDE.md`, a skill, an MCP server or the model version is a change to your software factory. Most teams judge those changes by feel. This chapter replaces vibes with evidence. SwiftLaunch builds a 25-task eval suite from its own merged PRs and runs it in GitHub Actions whenever agent config changes. ApexBank builds the same machine at bank scale and turns its results into a model-risk evidence pack for Rekha. You'll learn what to measure, how to build golden tasks with hidden tests, how to use an LLM judge without fooling yourself, and how to read noisy results in plain words.
 
+> **Related tracks:** [LLMOps and AI Evaluation: Ch 5 · Evaluating autonomous agents and tool-use workflows](#llmops-agent-eval); [LLMOps and AI Evaluation: Ch 4 · LLM-as-a-judge, rubrics and human calibration](#llmops-llm-judge).
+
 ## The bottleneck
 
 ### SwiftLaunch: "Did the new CLAUDE.md make things better or worse?"

@@ -9,6 +9,8 @@ summary: How to take an Azure AI app from "works on my laptop" to safe, observab
 
 A demo has to work once. A production system has to work at 3 a.m. on a Monday, during a sale, when a customer pastes "ignore your rules" into a ticket, and when a model gets retired. This chapter turns the AirPure Support Copilot into something you can run with confidence: **a pipeline your code controls, guards before and after the model, tight security, real measurement, a controlled bill, and a safe way to ship changes.**
 
+> **Related tracks:** [LLMOps and AI Evaluation: Ch 8 · Runtime guardrails, red teaming and adversarial defence](#llmops-guardrails); [LLMOps and AI Evaluation: Ch 7 · Production telemetry, tracing and drift detection](#llmops-telemetry); [LLMOps and AI Evaluation: Ch 10 · Enterprise AI governance, compliance and auditability](#llmops-governance).
+
 ## The hook: the demo that went viral for the wrong reasons
 
 Picture launch day. The AirPure Support Copilot has been brilliant in every demo. Then, in the first hour:

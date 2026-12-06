@@ -9,6 +9,8 @@ summary: Why network partitions are unavoidable, what CAP and PACELC really say,
 
 Once your data lives in more than one place, **the copies can disagree**. A network partition will eventually cut them apart, and while it lasts you must choose: **refuse some requests (consistency) or answer with possibly stale data (availability)**. Even when the network is healthy, you trade **latency for consistency** on every request. The architect's job isn't to pick one answer for the whole system. It's to pick the **right consistency per feature**: strong for stock and money, relaxed for likes and view counts.
 
+> **Related tracks:** [Databases in Depth: Ch 4 · Concurrency, isolation levels, locking and deadlocks](#db-concurrency); [Databases in Depth: Ch 8 · Advanced Cosmos DB modelling and consistency levels](#db-cosmos-modeling).
+
 ## The scaling crisis
 
 ### 10 million users, and a Drop that sold 340 pairs of sneakers PulseStream didn't have

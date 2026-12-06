@@ -9,6 +9,8 @@ summary: Design PulseStream's home feed and notification system for 100 million 
 
 The home feed and the notification system are two different machines that look like one feature. The **feed** answers "what should Kunal see when he opens the app?" in under 200 ms, a billion times a day. The **notification system** answers "should we interrupt Kunal right now, on which channel, and how?" millions of times a minute. Get the feed wrong and the app feels dead. Get notifications wrong and users mute you forever. This case study builds both at 100M DAU: a **hybrid fan-out feed** that survives Anushka's 40 million followers, and a **notification pipeline** with preferences, deduplication, digests, rate limits, quiet hours and per-channel delivery on Azure.
 
+> **Related tracks:** [Databases in Depth: Ch 8 · Advanced Cosmos DB modelling and consistency levels](#db-cosmos-modeling).
+
 ## The story
 
 It's year 5. PulseStream has just reached **100 million daily active users**. The home feed was built in month 6 by Sid Nair as a single SQL query:

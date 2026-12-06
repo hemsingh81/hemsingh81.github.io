@@ -12,6 +12,8 @@ Video is the heaviest thing PulseStream moves. Every short video becomes **about
 2. **A pipeline of small, retryable steps** turns each upload into an adaptive-bitrate package.
 3. **The CDN does nearly all the serving.**
 
+> **Related tracks:** [Azure Services Field Guide: Ch 3 · Storage accounts and managed disks](#azs-storage); [Azure Services Field Guide: Ch 1 · Choosing and configuring Azure compute](#azs-compute).
+
 Get those three right and PulseStream can carry 100 million viewers. Get them wrong, and either the egress bill or the "still processing…" spinner will sink it.
 
 ## The story

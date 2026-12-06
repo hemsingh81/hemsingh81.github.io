@@ -9,6 +9,8 @@ summary: When ShipWise slows to 30 seconds and drags checkout down with it, Nexu
 
 A slow dependency is more dangerous than a dead one. A dead one fails fast. A slow one quietly borrows your threads, connections and patience until you have none left. This chapter turns six small patterns (timeout, retry with backoff and jitter, circuit breaker, bulkhead, fallback and hedging) into one deliberately ordered pipeline around every remote call. It also shows, for each one, the exact point where it stops helping and starts hurting.
 
+> **Related tracks:** [Observability and SRE: Ch 5 · Multi-window, multi-burn-rate alerting](#sre-burn-rate); [Observability and SRE: Ch 9 · Blameless postmortems and chaos engineering](#sre-postmortems-chaos).
+
 ## The architectural crisis
 
 ### Year 3, a Monday in the spring trade season

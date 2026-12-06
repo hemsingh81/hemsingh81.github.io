@@ -9,6 +9,8 @@ summary: Agents that draft Bicep behind what-if and policy gates, explain canary
 
 Operations is where an agent's mistakes cost the most, and also where its strengths help the most. An agent can read a 400-line what-if diff, compare two revisions' error rates, or sift 340 alerts to find the one that started the storm, all faster than a tired human at 3 a.m. It should never hold the keys to production.
 
+> **Related tracks:** [Observability and SRE: The PulsePay story and cross-link map](#sre-story); [Observability and SRE: Ch 8 · Calm incident command and on-call](#sre-incident-command).
+
 In this chapter SwiftLaunch and ApexBank split the work three ways: **agents read, explain and draft; deterministic code enforces the thresholds; humans, or automation they approved in daylight, change production.**
 
 ## The bottleneck

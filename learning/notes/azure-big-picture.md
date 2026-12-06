@@ -9,6 +9,8 @@ summary: Why building AI on Microsoft Azure is a developer superpower right now,
 
 You already know how to build a backend service. This playbook shows you how to give that service a **brain**: one that reads, writes, searches your company's knowledge, looks at photos, listens to calls and takes careful actions. All of it runs on Microsoft Azure, with the security, identity and governance your company already trusts. We build **one real product** together, chapter by chapter, from a single prompt to a production system.
 
+> **Related tracks:** [RAG and LLM Applications: The DocuMind AI story and cross-link map](#rag-story); [LLMOps and AI Evaluation: The FinPulse AI story and cross-link map](#llmops-story); [Azure Services Field Guide: Ch 8 · AI and data analytics services](#azs-ai-data).
+
 ## The hook: a Monday morning in 2026
 
 Picture this. It's Monday, 9:02 a.m. The support inbox of a small online store has 1,400 unread tickets from the weekend. A customer called Priya has written, for the second time, that her new air purifier rattles like a box of spanners. A support agent called Sameer opens her ticket, reads it, scrolls to find the order number, checks the warranty policy in a 40-page PDF, opens the order system, works out whether a replacement is allowed, and types a polite reply. **Eleven minutes.** Then the next ticket. And the next.

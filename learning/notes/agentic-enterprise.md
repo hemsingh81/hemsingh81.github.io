@@ -9,6 +9,8 @@ summary: SwiftLaunch's first enterprise customer sends a security questionnaire 
 
 Pilots are easy. Platforms are hard. This chapter turns "a few people using Claude Code" into something a bank's CISO, auditor and FinOps lead can sign. You'll put every model call behind **Entra ID, a private network and an AI gateway**, lock every install with **managed settings**, run agent code in **sandboxes**, send every trace to **Azure Monitor and Sentinel**, and wrap it all in a **paved road** so the safe way is also the easy way. SwiftLaunch gets the five-day version of the same ideas.
 
+> **Related tracks:** [LLMOps and AI Evaluation: Ch 10 · Enterprise AI governance, compliance and auditability](#llmops-governance).
+
 ## The bottleneck
 
 ### SwiftLaunch

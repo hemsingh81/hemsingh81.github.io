@@ -9,6 +9,8 @@ summary: Replace LedgerPro-backed invoicing without another big-bang rewrite, by
 
 Three patterns for living with, and slowly leaving, a system you can't switch off.
 
+> **Related tracks:** [Databases in Depth: Ch 10 · Zero-downtime cross-engine and cloud migrations](#db-cloud-migrations); [Databases in Depth: Ch 9 · Zero-downtime schema changes with expand and contract](#db-schema-migrations).
+
 - **Strangler Fig** replaces a legacy system **at the routing level**: a facade sends each request to the old or the new system, and the new one takes over piece by piece.
 - **Branch by Abstraction** does the same thing **inside the code**: callers depend on an interface, both implementations sit behind it, and toggles decide which one runs.
 - **Anti-Corruption Layer (ACL)** is the **border post** between your model and the legacy model. It translates "7Z" and three-letter customer codes into your own language, so the legacy model can't leak in.

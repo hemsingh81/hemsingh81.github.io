@@ -9,6 +9,8 @@ summary: Build SwiftBite's MVP as a clean ASP.NET Core monolith on App Service a
 
 SwiftBite starts as **one ASP.NET Core application** on **Azure App Service**, with **one Azure SQL database** and **Blob Storage** for menu photos. That's not a compromise; it's the smartest possible start. In this chapter you'll build it well, survive its first big outage (a report query that freezes the whole site), learn how far a monolith can scale on Azure, and get a **tipping-point scorecard** that tells you, with evidence instead of fashion, when the monolith has become a **big ball of mud**.
 
+> **Related tracks:** [Azure Services Field Guide: Ch 1 · Choosing and configuring Azure compute](#azs-compute).
+
 ## The crisis
 
 **Month 5. Friday. 7:31 p.m.**

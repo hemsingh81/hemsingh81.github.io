@@ -9,6 +9,8 @@ summary: How SwiftBite went from nine front doors to one, using the API Gateway 
 
 Once you have many services, **clients shouldn't have to know about them**. An **API gateway** gives every client one front door that handles routing, authentication, rate limits, caching and versioning, so services can stay focused on business logic. A **Backend for Frontend (BFF)** gives each kind of client (mobile, web, partners) an API shaped for it. On Azure, **Front Door** guards the global edge, **API Management** runs the API layer, and the hosting platform takes care of **service discovery** inside the walls.
 
+> **Related tracks:** [Azure Services Field Guide: Ch 5 · Messaging, events, APIs and workflows](#azs-integration); [Azure Services Field Guide: Ch 2 · Core networking, load balancing and hybrid connectivity](#azs-networking); [Kubernetes and AKS: Ch 5 · Ingress, Gateway API and TLS](#k8s-ingress-gateway).
+
 ## The crisis
 
 **SwiftBite now has 5 million users. On paper, the microservices migration is a success. Then four bad things happen in the same fortnight.**

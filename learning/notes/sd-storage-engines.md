@@ -9,6 +9,8 @@ summary: Why one database can't be a bank ledger, a hit counter and a firehose a
 
 Every database is a set of trade-offs frozen into software. **Relational** databases are brilliant at correctness and flexible queries; **document**, **key-value**, **wide-column**, **graph**, **time-series**, **search** and **vector** stores each give up something to be brilliant at one shape of data. Under the hood, the big choice is **B-tree** (read-friendly, updates in place) versus **LSM-tree** (write-friendly, appends and compacts later). This chapter teaches you to pick the right shape for each job, and to *see* what your choice costs on disk.
 
+> **Related tracks:** [Databases in Depth: Ch 1 · How databases store data on disk and in memory](#db-storage-internals); [Databases in Depth: Ch 5 · PostgreSQL architecture, MVCC and vacuuming](#db-postgres-mvcc).
+
 ## The scaling crisis
 
 **Year 2, spring. 1.8 million users.**

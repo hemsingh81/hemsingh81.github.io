@@ -9,6 +9,8 @@ summary: When NexusCommerce's checkout half-failed across Orders, Credit, Paymen
 
 A **saga** replaces one big database transaction with a chain of small local ones, each paired with a **compensation** that undoes it in business terms. You can run that chain by **choreography** (services react to each other's events) or by **orchestration** (one coordinator tells each service what to do). This chapter is about the decisions the basic tutorials skip: where the **pivot** goes, how to survive the missing **isolation**, when choreography turns into spaghetti, and when a saga is the wrong tool altogether.
 
+> **Related tracks:** [Finance Domain: Ch 1 · How money actually moves: payment rails, clearing and settlement](#fin-payments); [Finance Domain: Ch 9 · Pre-trade risk, post-trade settlement and market protections](#fin-risk-settlement).
+
 ## The architectural crisis
 
 ### Monday 08:47, year 1: the spring restock

@@ -9,6 +9,8 @@ summary: The premise, the cast, the growth timeline and the map of every chapter
 
 This section teaches service-based architecture on Microsoft Azure: monoliths, modular monoliths, microservices and everything that makes them work in production. It does it through **one story**. You join **SwiftBite**, a food-delivery startup, on launch day as its founding architect, and you stay until it serves **10 million users**. Every chapter starts with a real production crisis, then explains the idea in plain English, compares the monolith and microservices answers, and ends with the exact Azure solution.
 
+> **Related tracks:** [Kubernetes and AKS: The CloudCart story and cross-link map](#k8s-story); [Observability and SRE: The PulsePay story and cross-link map](#sre-story); [Azure Services Field Guide: The HorizonCloud story and Azure service map](#azs-story).
+
 ## Launch day
 
 It's 6:42 p.m. on a Thursday in Lakeview, and the office smells of cold pizza and fresh paint.

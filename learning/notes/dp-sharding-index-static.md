@@ -9,6 +9,8 @@ summary: Split NexusCommerce's order data along a deliberate shard key, answer s
 
 This chapter is about **where the bytes live, and which questions they can answer cheaply**.
 
+> **Related tracks:** [Databases in Depth: Ch 7 · Thinking in NoSQL: Cosmos DB partitioning and RU economics](#db-cosmos-partitioning); [Databases in Depth: Ch 6 · PostgreSQL index types, partitioning and connection pooling](#db-postgres-scale).
+
 - **Sharding** splits one big dataset across many partitions so writes and storage can scale out. Every shard key makes some questions cheap and every other question expensive.
 - **Index Table** pays for those other questions in advance: a second, differently keyed copy of just enough data, kept up to date from the change feed.
 - **Static Content Hosting** stops your app servers acting as a very expensive file server. Images and PDFs go straight from storage, through a CDN edge, to the browser.

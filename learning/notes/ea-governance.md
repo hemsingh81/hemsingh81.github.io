@@ -9,6 +9,8 @@ summary: A SOC 2 audit, a PCI scope surprise and a public storage account full o
 
 **Governance** is how an organisation makes sure the things that must be true (data isn't public, card numbers aren't logged, old runtimes get upgraded) **stay** true while 22 teams ship every day. Most companies do it with **checklists and review meetings**. Checklists are slow for teams and weak for auditors, because they prove what someone **said** at one moment, not what was true all year.
 
+> **Related tracks:** [Azure Infrastructure: Ch 2 · Governance as code: Azure Policy, RBAC and deployment stacks](#az-governance-policy); [LLMOps and AI Evaluation: Ch 10 · Enterprise AI governance, compliance and auditability](#llmops-governance).
+
 **Governance as code** turns the rules into automated **guardrails**:
 
 - **Azure Landing Zones** give every workload a pre-built, compliant home inside a **management-group hierarchy**.

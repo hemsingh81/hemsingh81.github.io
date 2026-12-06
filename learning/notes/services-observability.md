@@ -9,6 +9,8 @@ summary: When one checkout touches twelve services, you need one ID that ties ev
 
 In a monolith, one failed request leaves one stack trace in one log file. In microservices, it leaves a dozen half-stories scattered across a dozen log streams. **Observability** is how you put the story back together: every request gets a **trace ID** at the front door, every service passes it along, and every log line, metric and span carries it. On Azure, that means **OpenTelemetry** in your code, **Application Insights** for traces and maps, **Log Analytics** for KQL queries, and **Azure Monitor** for alerts.
 
+> **Related tracks:** [Observability and SRE: Ch 2 · OpenTelemetry end to end: SDKs, the Collector and sampling](#sre-otel); [Observability and SRE: Ch 3 · Tracing across async boundaries](#sre-async-tracing); [Observability and SRE: Ch 7 · KQL for production forensics](#sre-kql).
+
 ## The crisis
 
 **Saturday, 20:47. SwiftBite has 2 million users.**

@@ -9,6 +9,8 @@ summary: Latency numbers, powers of two, availability nines, Little's Law and a 
 
 System design decisions are arguments about **numbers**: how many requests, how much data, how long each step takes, how much downtime is acceptable. You don't need exact numbers. You need the **right order of magnitude**, fast, on a whiteboard. This page gives you the reference numbers to memorise, a repeatable estimation method, and four fully worked PulseStream estimates you can copy in any interview or design review.
 
+> **Related tracks:** [Databases in Depth: Database internals and latency cheat sheet](#db-cheatsheet); [Observability and SRE: SRE and KQL cheat sheet](#sre-cheatsheet).
+
 ## The hook: Ira's napkin
 
 It's two days after the launch-week meltdown (see [the PulseStream story](#sd-story)). Anushka has agreed to go live again on Saturday. Ishaan has already told 40,000 sneaker collectors.

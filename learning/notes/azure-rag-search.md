@@ -9,6 +9,8 @@ summary: Stop your AI from making things up by connecting it to real business kn
 
 A language model is brilliant, but it has never read **your** manuals, policies or past tickets, so it guesses. **Retrieval-augmented generation (RAG)** fixes that: before the model answers, your code **finds** the right passages in your own documents and hands them over. On Azure, the engine that does the finding is **Azure AI Search**. In this chapter, the AirPure Support Copilot learns to answer "Does my warranty cover this?", with a source for every sentence and an honest "I can't find that" when the answer isn't there.
 
+> **Related tracks:** [RAG and LLM Applications: The DocuMind AI story and cross-link map](#rag-story); [RAG and LLM Applications: Ch 7 · Hybrid search, query transformation and reranking](#rag-hybrid-rerank).
+
 ## The hook: the confident liar
 
 Ask our v0.1 Copilot from [Chapter 2](#azure-workbench) this simple question:

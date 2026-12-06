@@ -12,6 +12,8 @@ Three kinds of data outgrow the "everything through the API and into SQL" design
 - **Text people search**: a SQL `LIKE '%…%'` scans everything and understands nothing. Search needs an **inverted index** with analyzers and relevance scoring (BM25), kept in sync from your database.
 - **Events you analyse**: billions of clicks a day. They flow through **Event Hubs** into **stream processing** for live dashboards, and into a **data lake** for batch processing, away from production databases.
 
+> **Related tracks:** [Data Engineering: The OmniRetail Data story and cross-link map](#de-story); [Data Engineering: Ch 7 · Production vector data pipelines](#de-vector-pipelines); [RAG and LLM Applications: Ch 4 · Data ingestion and layout-aware parsing](#rag-ingestion).
+
 On Azure: Blob Storage with user delegation SAS and block uploads, Event Grid, Azure AI Search, Event Hubs with Capture, Azure Stream Analytics, Azure Databricks, Data Factory and Microsoft Fabric.
 
 ## The scaling crisis

@@ -9,6 +9,8 @@ summary: Everything about embeddings on Azure, from the models you can pick and 
 
 An **embedding** turns text (or an image) into a list of numbers that captures its **meaning**. Similar meanings get similar numbers. In [Chapter 1](#azure-how-ai-thinks) you met the idea, and in [Chapter 3](#azure-rag-search) you used it to power search. This page goes deep: **which embedding model to choose, how many dimensions to keep, how to compare vectors, how to call the API at scale, what to embed, how to shrink the storage bill, how to switch models safely**, and the surprising number of jobs embeddings do that have nothing to do with chatbots.
 
+> **Related tracks:** [RAG and LLM Applications: Ch 6 · Embeddings and vector index internals](#rag-embeddings-indexes).
+
 ## The hook: the 40,000 tickets nobody has read
 
 AirPure's support lead, Nandini, has a problem. There are **40,000 old support tickets** in the system. Somewhere in there are the answers to questions she asks every week:

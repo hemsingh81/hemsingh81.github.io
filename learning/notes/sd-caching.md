@@ -9,6 +9,8 @@ summary: How caches make PulseStream fast, and how they nearly took it down — 
 
 A cache keeps a copy of expensive-to-get data somewhere fast, so most requests never reach the database. It's the cheapest performance win in system design, and one of the most dangerous: when a busy cache **misses all at once**, the database behind it gets the full force of traffic it was never sized for. This chapter covers where to cache, the five caching patterns, how to expire and invalidate, the four classic cache failures (**stampede, penetration, avalanche, hot keys**) and how to survive each one on Azure.
 
+> **Related tracks:** [Azure Services Field Guide: Ch 4 · Relational, NoSQL and caching databases](#azs-databases); [RAG and LLM Applications: Ch 11 · Multimodal RAG, latency engineering and production resilience](#rag-multimodal-latency).
+
 ## The scaling crisis
 
 **Year 2, autumn. 6.5 million users.**

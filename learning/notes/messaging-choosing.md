@@ -9,6 +9,8 @@ summary: QuickCart's board asks why the company runs three message brokers, nine
 
 There's no best broker, only the right broker **for a shape of traffic**. Kafka and Event Hubs are **logs**: many readers, replay, huge throughput. Service Bus is a managed **queue** for business commands: locks, retries, sessions, scheduling and dead-lettering, all built in. RabbitMQ is a **router** and task queue: the best routing and the lowest latency, but you run it yourself.
 
+> **Related tracks:** [Azure Services Field Guide: Which Azure service should I pick? The master lookup](#azs-chooser); [Azure Services Field Guide: Ch 5 · Messaging, events, APIs and workflows](#azs-integration).
+
 Most systems at scale have **two shapes of traffic** (a firehose and a stream of commands), so the honest answer is often **two brokers, chosen deliberately, with the boundary written down**. This chapter shows how to reach that answer, and how to defend it to a CFO.
 
 ---

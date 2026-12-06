@@ -9,6 +9,8 @@ summary: A GitHub issue that talks to a triage bot and a poisoned MCP tool descr
 
 A coding agent is a program that reads untrusted text and then acts with your credentials. That sentence is the whole threat model in miniature. In this chapter, a prompt injection hidden in a GitHub issue gets SwiftLaunch's triage bot to post a payments key in public, and ApexBank's red team shows that one poisoned MCP tool description can turn a developer's agent into a data courier. You'll learn why prompt injection can't be "prompted away", how to break the **lethal trifecta**, and how to build defence in depth with managed settings, permission rules, hooks, the sandbox, least-privilege Azure identities and an MCP supply chain you actually control.
 
+> **Related tracks:** [LLMOps and AI Evaluation: Ch 8 · Runtime guardrails, red teaming and adversarial defence](#llmops-guardrails).
+
 ## The bottleneck
 
 ### SwiftLaunch: the issue that asked for the keys

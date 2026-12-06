@@ -9,6 +9,8 @@ summary: Every pattern in the track on one line with its hard boundary, the ten 
 
 This is the page to keep open in a design review. It's the track's `cheatsheet/pattern-boundaries.md`: every pattern taught in the NexusCommerce story, plus the rest of Microsoft's Cloud Design Patterns catalogue, one line each. Then come the pairs people confuse, seven decision trees, a complexity budget, the anti-patterns and the ten questions to ask before adding anything.
 
+> **Related tracks:** [Azure Services Field Guide: Which Azure service should I pick? The master lookup](#azs-chooser).
+
 It's terse on purpose. Every row links to the chapter that teaches the pattern, or to the deep dive elsewhere on this site that already covers it.
 
 > **Aha!** If you remember one column from the big tables, make it **Hard boundary**. That's the point where the pattern stops paying for itself, or stops working at all. Most architecture mistakes aren't using the wrong pattern. They're using the right pattern past its boundary.

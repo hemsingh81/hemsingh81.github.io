@@ -9,6 +9,8 @@ summary: How SwiftBite went from one tangled codebase to a modular monolith and 
 
 You don't "rewrite into microservices". You **find the seams** in your business first (Domain-Driven Design), **tidy the monolith along those seams** (a modular monolith), and only then **peel off one service at a time** while the old system keeps running (the Strangler Fig). Microservices buy you team independence and targeted scaling. You pay for them in network failures, data headaches, operations and cognitive load. Pay only when the bill is worth it.
 
+> **Related tracks:** [Databases in Depth: Ch 9 · Zero-downtime schema changes with expand and contract](#db-schema-migrations); [Data Engineering: Ch 2 · Connecting operational databases safely: watermarks, CDC and integration runtimes](#de-oltp-ingestion).
+
 ## The crisis
 
 It's the end of **year 1**. SwiftBite has **500,000 users**, three cities, and **40 engineers** split into six teams. Maya's monolith, `SwiftBite.Web`, the one that saved the company in [Chapter 1](#services-monolith), has become the thing everybody complains about at lunch.

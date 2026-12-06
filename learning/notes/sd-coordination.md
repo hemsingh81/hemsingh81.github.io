@@ -14,6 +14,8 @@ When one database and one server did everything, "give me the next ID", "only on
 - **consensus** (Raft and Paxos) in plain English
 - **clocks** you can't trust, and what to use instead (Lamport and vector clocks).
 
+> **Related tracks:** [Finance Domain: Ch 8 · Order types, limit order books and matching engine internals](#fin-matching-engine); [Databases in Depth: Ch 4 · Concurrency, isolation levels, locking and deadlocks](#db-concurrency).
+
 On Azure the building blocks are Blob leases, `sp_getapplock`, Cosmos DB ETags, Azure Managed Redis, Durable Functions and Service Bus sessions.
 
 ## The scaling crisis

@@ -9,6 +9,8 @@ summary: The premise, the cast, the crises and the map of a story-driven masterc
 
 This section teaches messaging systems: queues, topics, event streams, delivery guarantees, the outbox, poison messages, sagas and the operations that keep it all alive. It does it through **one story**. You join **QuickCart**, an online retailer, as its messaging architect. It's a tiny shop that calls everything over HTTP, and you stay until it handles **100,000 events a second on Black Friday**. Every chapter opens with a real production crisis, explains the idea in plain English, shows how **Azure Service Bus**, **Apache Kafka** (and **Azure Event Hubs**) and **RabbitMQ** each handle it, and ends with working C# and Azure configuration.
 
+> **Related tracks:** [Observability and SRE: The PulsePay story and cross-link map](#sre-story); [Azure Services Field Guide: Ch 5 · Messaging, events, APIs and workflows](#azs-integration).
+
 ## Launch week
 
 It's 11:52 on a Wednesday morning, and QuickCart's entire engineering department is three people around one desk.

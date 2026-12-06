@@ -9,6 +9,8 @@ summary: Why splitting code without splitting data gives you a distributed monol
 
 A service that shares its database with other services isn't independent; it's just a monolith with extra network hops. Each service must **own its data** and expose it only through **its API or its events**. On Azure that means picking the right store per service (Azure SQL, Cosmos DB, Azure Managed Redis, Blob, PostgreSQL), answering cross-service questions with **read models** built from events, caching wisely, and accepting **eventual consistency** where the business can live with it.
 
+> **Related tracks:** [Databases in Depth: The ShopScale story and cross-link map](#db-story); [Databases in Depth: Ch 4 · Concurrency, isolation levels, locking and deadlocks](#db-concurrency); [Databases in Depth: Ch 7 · Thinking in NoSQL: Cosmos DB partitioning and RU economics](#db-cosmos-partitioning).
+
 ## The crisis
 
 It's **year 2**. SwiftBite has crossed **1 million users**. Notifications and Delivery Tracking are running as separate services ([Chapter 2](#services-breaking-monolith)), and the team is extracting Catalog and Promotions. The dashboards look healthy. Everyone feels very modern.

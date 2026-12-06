@@ -9,6 +9,8 @@ summary: How NexusCommerce stopped nine services in three languages from reinven
 
 Three patterns about **where code runs**, not what it does. A **Sidecar** puts cross-cutting capabilities (retries, mTLS, pub/sub, secrets) in a helper process that lives and dies with each service, so every language gets the same behaviour. An **Ambassador** is a sidecar with one job: speak to one awkward remote system on the service's behalf. **Compute Resource Consolidation** packs many small workloads into fewer hosts, processes or jobs, and sometimes merges services back together. Each saves real effort, and each has a hard limit: sidecars cost resources on every replica, ambassadors multiply connections, and consolidation widens the blast radius.
 
+> **Related tracks:** [Kubernetes and AKS: Ch 3 · Pods, deployments and pod lifecycle mastery](#k8s-pod-lifecycle); [Observability and SRE: Ch 2 · OpenTelemetry end to end: SDKs, the Collector and sampling](#sre-otel).
+
 ## The architectural crisis
 
 **Year 2, a few weeks after the edge programme in [Chapter 7](#dp-gateway-bff).** North-south traffic, from clients into the platform, is finally clean: one edge, one certificate, one token check. Charu Bedi, SRE and platform lead, is proud of it for exactly nine days.

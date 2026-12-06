@@ -9,6 +9,8 @@ summary: How a slow email provider took QuickCart's checkout down, why synchrono
 
 When one service *calls* another and waits, it borrows that service's bad day. A slow dependency holds your threads, connections and memory hostage until everything stops. Messaging fixes this by changing the conversation from "do this and tell me when you're done" to "here's what happened; get to it when you can". This chapter shows the cascade, the three shapes a broker can take (**queue**, **topic** and **event stream**), when you **shouldn't** use a broker at all, and the C# and Bicep that moved QuickCart's confirmation emails off the checkout path for good.
 
+> **Related tracks:** [Azure Services Field Guide: Ch 5 · Messaging, events, APIs and workflows](#azs-integration).
+
 ## The production crisis
 
 ### Lunchtime, year one

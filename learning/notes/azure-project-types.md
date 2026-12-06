@@ -9,6 +9,8 @@ summary: A field guide to every common kind of AI project (chat, RAG, search, ex
 
 "We want to do something with AI" isn't a project. "We want to turn scanned invoices into JSON for the finance system" **is**. This page is a catalogue of the 17 project types you'll meet again and again. For each one you get an analogy, a real scenario, the Azure reference architecture, the options you must choose between, the traps, how to measure success, and which pages of this playbook to read next. Find your project type first. Everything else gets easier.
 
+> **Related tracks:** [RAG and LLM Applications: The DocuMind AI story and cross-link map](#rag-story); [Azure Services Field Guide: Ch 8 · AI and data analytics services](#azs-ai-data).
+
 ## The hook: the project that was the wrong shape
 
 A team gets a brief: "Build an AI chatbot for our sales team so they can ask about customer accounts." Six weeks later they have a lovely chat window. Salespeople type "Which of my accounts are at risk this quarter?" and get a confident paragraph of… vibes. The bot doesn't know the numbers. It can't add up revenue. It guesses.

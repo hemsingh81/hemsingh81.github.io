@@ -9,6 +9,8 @@ summary: On cricket-final night SwiftBite's traffic jumps fifteenfold and then a
 
 Microservices don't scale on their own. They give you **pieces you can scale separately**, and then you still have to do the maths, cache the right things, protect your databases, plan for a whole region going dark, and keep the bill under control. In this final chapter SwiftBite reaches 10 million users and survives its biggest night: 15 times normal traffic, then a regional outage. You'll leave with napkin capacity maths, a caching strategy, a two-region Azure design, SLOs with error budgets, load and chaos testing in CI, a degradation plan and **cost per order** as the number the whole company watches.
 
+> **Related tracks:** [Observability and SRE: Ch 4 · SLIs, SLOs, SLAs and error budgets](#sre-slos); [Azure Infrastructure: Ch 8 · Cloud economics and cost optimisation architecture](#az-cost); [Kubernetes and AKS: Ch 9 · Autoscaling pods, nodes and events](#k8s-autoscaling).
+
 ## The crisis
 
 ### 18:30: "It's just a cricket match"

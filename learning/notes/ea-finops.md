@@ -9,6 +9,8 @@ summary: When NexaCorp's Azure bill hit £400K a month and grew three times fast
 
 **FinOps** is not "the cloud police". It is the habit of making cloud spend **visible, owned and tied to business value**, so engineers, finance and product can make trade-offs together and quickly. The FinOps Foundation describes it as a loop with three phases: **Inform** (see the spend and who owns it), **Optimize** (make it cheaper for the same value) and **Operate** (make good behaviour routine).
 
+> **Related tracks:** [Azure Infrastructure: Ch 8 · Cloud economics and cost optimisation architecture](#az-cost); [Data Engineering: Ch 8 · Data contracts, data quality, governance and data FinOps](#de-quality-governance); [LLMOps and AI Evaluation: Ch 9 · AI FinOps, latency engineering and semantic caching](#llmops-finops).
+
 The single most important move in this chapter is **unit economics**. "£400K a month" means nothing to anyone. "5.2p per payment, up from 3.9p six months ago" starts a real conversation. You will learn how to:
 
 - get there with a tagging standard;

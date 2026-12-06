@@ -9,6 +9,8 @@ summary: How a request really travels from a phone to your server (DNS, anycast,
 
 Before you scale anything, learn the road your requests travel. Every click goes through a DNS lookup, a TCP handshake, a TLS handshake and an HTTP request, and **each step costs round trips**. On a phone in São Paulo talking to a server in Pune, each round trip is around a quarter of a second. Most "our app is slow" problems at small scale are really **distance and round-trip** problems, and the fix is the edge: DNS done right, a CDN, and a global front door. This chapter follows PulseStream from 100 to 1,000 users and makes the network visible.
 
+> **Related tracks:** [Azure Infrastructure: Ch 3 · Hub-and-spoke, VNet peering, Virtual WAN and hybrid connectivity](#az-hub-spoke); [Azure Infrastructure: Ch 4 · Private endpoints, Private Link and the split-horizon DNS trap](#az-private-endpoints-dns); [Azure Services Field Guide: Ch 2 · Core networking, load balancing and hybrid connectivity](#azs-networking).
+
 ## The scaling crisis
 
 **Launch week. 100 users.**

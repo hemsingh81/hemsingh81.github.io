@@ -9,6 +9,8 @@ summary: Everything that happens on the wire when your code talks to a model on 
 
 Every AI feature you will ever build boils down to one thing: **an HTTP request goes out, a response comes back**. This page opens that envelope. You'll see every way to call a model on Azure, every field you can put in the request, every field that comes back, and what to do with each one, from `finish_reason` to `cached_tokens`. Master this page and nothing in an AI SDK will ever feel like magic again.
 
+> **Related tracks:** [RAG and LLM Applications: Ch 3 · Production prompt and context engineering](#rag-context-engineering); [RAG and LLM Applications: Ch 9 · Tool calling, MCP and structured workflows](#rag-tool-calling).
+
 ## The hook: the letter and the reply
 
 Imagine you're writing a letter to a brilliant but very literal pen pal who lives inside a data centre.

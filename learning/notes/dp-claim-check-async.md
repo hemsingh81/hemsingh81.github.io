@@ -9,6 +9,8 @@ summary: When a 200 MB supplier catalogue breaks Service Bus, a 4-minute price l
 
 Big things and slow things don't belong inside messages or HTTP requests. **Claim check** puts the big payload in Blob Storage and sends a small ticket that points to it. **Asynchronous request-reply** accepts a slow job, hands back a status address, and answers later. **Valet key** gives a client a narrow, short-lived key to Storage, so the bytes never pass through your servers. Three patterns, one idea: keep the fast lanes small, and move the heavy and slow work to places built for it.
 
+> **Related tracks:** [Azure Services Field Guide: Ch 3 · Storage accounts and managed disks](#azs-storage); [Azure Services Field Guide: Ch 5 · Messaging, events, APIs and workflows](#azs-integration).
+
 ## The architectural crisis
 
 ### Year 3, supplier onboarding week

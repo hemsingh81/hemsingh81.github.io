@@ -9,6 +9,8 @@ summary: How NexusCommerce turned an 11-call mobile screen, nine home-made JWT c
 
 The edge of a distributed system is where four separate patterns meet, and most teams blur them into one box labelled "API gateway". **Gateway Routing** gives clients one address and hides where services live. **Gateway Aggregation** turns many client round trips into one. **Gateway Offloading** does shared, boring work once: TLS, token checks, rate limits. **Backends for Frontends** give each client experience its own thin, client-owned backend. Each pattern has a boundary, and the most expensive mistake on this page is letting the gateway grow business logic until it becomes a god service.
 
+> **Related tracks:** [Azure Services Field Guide: Ch 5 · Messaging, events, APIs and workflows](#azs-integration); [LLMOps and AI Evaluation: Ch 9 · AI FinOps, latency engineering and semantic caching](#llmops-finops).
+
 ## The architectural crisis
 
 **Year 2. NexusCommerce has done the hard part.** Orders, Credit and Payments run as a saga ([Chapter 3](#dp-saga)). Supplier analytics read from their own read models ([Chapter 4](#dp-cqrs-event-sourcing)). Product images come straight from Blob Storage ([Chapter 5](#dp-sharding-index-static)), and invoicing talks to LedgerPro only through an anti-corruption layer ([Chapter 6](#dp-strangler-acl)). Nine services, each with a clear owner.

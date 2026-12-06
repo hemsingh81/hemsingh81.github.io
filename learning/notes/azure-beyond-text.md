@@ -9,6 +9,8 @@ summary: How to give your AI eyes, ears and specialist skills on Azure, with mul
 
 Real customers don't only type. They send **photos** of broken products, **call** the helpline, and attach **scanned invoices**. In this chapter, the AirPure Support Copilot learns to see, hear and read documents. You'll also learn when a general model isn't enough and you need a **custom model** from Azure Machine Learning or fine-tuning. Most importantly, you'll learn which Azure service fits which job, because picking the wrong one is the most common (and most expensive) mistake here.
 
+> **Related tracks:** [RAG and LLM Applications: Ch 4 · Data ingestion and layout-aware parsing](#rag-ingestion); [RAG and LLM Applications: Ch 11 · Multimodal RAG, latency engineering and production resilience](#rag-multimodal-latency).
+
 ## The hook: the ticket with no words
 
 Monday morning. A new ticket lands in the AirPure queue. It contains:

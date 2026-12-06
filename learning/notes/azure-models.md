@@ -9,6 +9,8 @@ summary: How to pick the right model from the Microsoft Foundry catalogue, every
 
 The Foundry catalogue has a huge number of models, and new ones arrive every month. You don't pick the "best" model. You pick the **smallest, cheapest model that passes your answer key**, deployed the way your **data, traffic and budget** need. This page covers the whole decision: model families, a scoring method, every deployment option, model routers, versions and retirements, and **every way to customise** a model, from prompts to fine-tuning and distillation.
 
+> **Related tracks:** [RAG and LLM Applications: Ch 2 · RAG vs long context vs fine-tuning: the architect's decision framework](#rag-vs-long-context); [LLMOps and AI Evaluation: Ch 6 · Continuous evaluation in CI/CD, versioning and safe rollouts](#llmops-cicd-gates).
+
 ## The hook: the leaderboard trap
 
 The AirPure team reads a headline: "New model tops every benchmark!" They switch the whole copilot to it on Friday afternoon.

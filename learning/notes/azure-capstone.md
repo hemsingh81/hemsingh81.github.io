@@ -9,6 +9,8 @@ summary: The capstone that ties the whole playbook together — build the AirPur
 
 You've learned the moves one at a time. Now you fight the final boss: **build the complete AirPure Support Copilot, end to end, on Azure.** It comes in five levels, each with clear acceptance criteria, the tricky "boss mechanics" that catch people out, and stretch goals if you want more. After that you'll find a scorecard, a 30-day plan, and a one-page cheat sheet to keep open while you work.
 
+> **Related tracks:** [LLMOps and AI Evaluation: The FinPulse AI story and cross-link map](#llmops-story); [RAG and LLM Applications: The DocuMind AI story and cross-link map](#rag-story).
+
 ## The hook: why a capstone beats ten more tutorials
 
 Reading about RAG is like watching swimming videos. You understand everything right up to the moment you jump into the water. Then the questions arrive: *Why does my search return the wrong manual? Why does the agent loop forever? Why did the content filter block a perfectly normal angry customer?*

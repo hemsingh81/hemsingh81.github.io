@@ -9,6 +9,8 @@ summary: QuickCart inherits a RabbitMQ estate and learns why RabbitMQ is the bes
 
 RabbitMQ is a **post office with a sorting room**. Publishers drop letters at an **exchange**, and the exchange's rules (**bindings**) decide which mailboxes (**queues**) get a copy. That split between *routing* and *storage* is RabbitMQ's superpower: new consumers can subscribe to a filtered slice of traffic without the publisher changing a line. It's also the fastest of the three brokers.
 
+> **Related tracks:** [Kubernetes and AKS: Ch 7 · StatefulSets and persistent storage on Azure](#k8s-stateful-storage).
+
 It has three traps that every team falls into once:
 - **Unlimited prefetch.**
 - **Unbounded queues that block every publisher in the cluster.**

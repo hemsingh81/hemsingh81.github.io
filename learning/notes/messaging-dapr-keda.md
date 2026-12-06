@@ -9,6 +9,8 @@ summary: How QuickCart stopped scaling forty consumers by spreadsheet, using Dap
 
 **Dapr** is a sidecar that gives every service one publish/subscribe API, with the real broker chosen in a YAML file. It hands you dead-letter topics, retries, circuit breakers, an outbox and tracing on every broker, and it takes away the features that make each broker special. **KEDA** scales consumers on **queue depth and lag**, not CPU, all the way down to zero and back up to hundreds of replicas. Together they turn "forty services, three brokers, one spreadsheet" into a platform. But the real ceilings are still the broker's partitions and sessions and your **database's connection limit**, and no autoscaler can lift those.
 
+> **Related tracks:** [Kubernetes and AKS: Ch 9 · Autoscaling pods, nodes and events](#k8s-autoscaling); [Kubernetes and AKS: Ch 11 · When AKS beats Azure Container Apps, and when it doesn't](#k8s-aks-vs-aca).
+
 ## The production crisis
 
 ### Year 4: forty consumers, three brokers, one spreadsheet

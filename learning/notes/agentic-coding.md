@@ -9,6 +9,8 @@ summary: How SwiftLaunch stops parallel agents from trampling each other, and ho
 
 An agent that writes code is only as good as its **loop** (explore, plan, implement, verify) and its **doors** (the tools and data it can reach). This chapter tightens the loop with plan mode, checkpoints and small diffs; builds the doors with the **Model Context Protocol (MCP)**; and then scales out to several agents at once. SwiftLaunch learns to run parallel agents in git worktrees without collisions. ApexBank hosts read-only MCP servers for Azure SQL, Cosmos DB, Azure Boards and Azure Monitor logs on Container Apps behind Azure API Management, and wires a Planner → Coder → Reviewer flow with a human gate before any pull request.
 
+> **Related tracks:** [RAG and LLM Applications: Ch 9 · Tool calling, MCP and structured workflows](#rag-tool-calling).
+
 ## The bottleneck
 
 ### SwiftLaunch

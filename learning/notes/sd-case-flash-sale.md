@@ -9,6 +9,8 @@ summary: Designing PulseStream Drops, where 5 million people worldwide press Buy
 
 A flash sale is the most violent traffic shape in commerce: **millions of people, one product, one second**. The design problem isn't "process 10,000 orders"; that's easy. It's **absorbing a 5-million-person thundering herd, selling exactly 10,000 items, never 10,001, and doing it fairly**. The answer is a set of ideas that each remove load before it reaches the hard part: a static page at the edge, a virtual waiting room with a lottery, a cheap in-memory gate, and a tiny, authoritative inventory that **cannot** oversell by construction.
 
+> **Related tracks:** [Databases in Depth: Ch 4 · Concurrency, isolation levels, locking and deadlocks](#db-concurrency); [Kubernetes and AKS: Ch 9 · Autoscaling pods, nodes and events](#k8s-autoscaling).
+
 ## The story
 
 It's year 5, and PulseStream Drops have become the company's biggest revenue line. Ishaan Kapoor, the CEO, has just signed the deal of the year: a limited sneaker collaboration with Anushka Rathore. **10,000 pairs. One Drop. 18:00 India time on a Saturday.** Anushka announces it to her 40 million followers.

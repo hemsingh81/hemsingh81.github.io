@@ -9,6 +9,8 @@ summary: Networks fail, retries duplicate and distributed transactions don't exi
 
 Every network call can **fail, time out or succeed without you knowing it succeeded**. Retrying makes failures go away but creates **duplicates**. The cure is to make operations **idempotent** (safe to repeat), to retry **carefully** (backoff, jitter, circuit breakers), to park poison messages in **dead-letter queues**, and to replace the monolith's single database transaction with **sagas**, **compensations** and the **transactional outbox**. On Azure: Service Bus, Durable Functions, Azure SQL or Cosmos DB, and Polly in .NET.
 
+> **Related tracks:** [Observability and SRE: Ch 4 · SLIs, SLOs, SLAs and error budgets](#sre-slos); [Finance Domain: Ch 2 · Double-entry accounting and immutable ledger architecture](#fin-ledger).
+
 ## The crisis
 
 **Thursday, 19:12. SwiftBite has 3 million users.**

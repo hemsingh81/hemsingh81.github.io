@@ -9,6 +9,8 @@ summary: Supplier dashboards locking checkout tables, an auditor asking for the 
 
 **CQRS** gives reads and writes different models, from two sets of classes over one database all the way to separate stores. A **materialized view** is a read model you precompute so a query becomes a lookup. **Event sourcing** stores every change as an immutable event and derives state from them, which buys you a perfect audit trail and costs you schema evolution, rebuild time and a steep learning curve. This chapter is about drawing the lines: CQRS without event sourcing is usually enough, a view beats a join at 9 a.m., and event sourcing pays for itself only where history *is* the business.
 
+> **Related tracks:** [Finance Domain: Ch 2 · Double-entry accounting and immutable ledger architecture](#fin-ledger); [Databases in Depth: Ch 8 · Advanced Cosmos DB modelling and consistency levels](#db-cosmos-modeling).
+
 ## The architectural crisis
 
 ### 09:02, month 15: the supplier rush

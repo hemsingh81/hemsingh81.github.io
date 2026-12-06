@@ -9,6 +9,8 @@ summary: Why a failed push notification stopped SwiftBite taking orders, and how
 
 When services call each other synchronously, they are only as available as the **weakest link in the chain**, and they all wait for the slowest one. Messaging breaks that chain: a service records what happened as an **event**, drops it on a broker, and moves on. On Azure, **Service Bus** carries business messages you can't lose, **Event Grid** pushes "something happened" notifications, and **Event Hubs** swallows high-speed streams like rider GPS pings. The skill is knowing which conversation needs an answer **now** and which can happen **later**.
 
+> **Related tracks:** [Azure Services Field Guide: Ch 5 · Messaging, events, APIs and workflows](#azs-integration); [Observability and SRE: Ch 3 · Tracing across async boundaries](#sre-async-tracing).
+
 ## The crisis
 
 **Sunday, 12:40. SwiftBite has 4 million users, and it's the lunch rush.**

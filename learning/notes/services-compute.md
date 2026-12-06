@@ -9,6 +9,8 @@ summary: A deep comparison of Azure App Service, Azure Functions, Azure Containe
 
 By now SwiftBite has a dozen services, and they live in a messy zoo of hosting choices. In this chapter you'll learn what **App Service**, **Azure Functions**, **Azure Container Apps** and **AKS** really are under the hood, what each one costs you in money *and* in people, and how to pick the right home for each service. Spoiler: the answer is almost never "Kubernetes for everything", and almost never "one service for everything" either.
 
+> **Related tracks:** [Kubernetes and AKS: Ch 11 · When AKS beats Azure Container Apps, and when it doesn't](#k8s-aks-vs-aca); [Azure Services Field Guide: Ch 1 · Choosing and configuring Azure compute](#azs-compute).
+
 ## The crisis
 
 **Month 30. 6 million users. The monthly review.**

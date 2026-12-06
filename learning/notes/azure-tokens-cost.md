@@ -9,6 +9,8 @@ summary: How AI is really billed on Azure, covering every kind of token, every d
 
 On Azure, AI is billed mostly in **tokens**, and tokens hide in places you'd never guess: retrieved chunks, tool definitions, chat history, images, hidden "thinking" and retries. This page shows you how to **see** every token, **price** any feature with a simple formula (no made-up numbers), pick the right **deployment type**, and pull the **levers** that make the bill small and predictable.
 
+> **Related tracks:** [LLMOps and AI Evaluation: Ch 9 · AI FinOps, latency engineering and semantic caching](#llmops-finops); [RAG and LLM Applications: Ch 11 · Multimodal RAG, latency engineering and production resilience](#rag-multimodal-latency).
+
 ## The hook: the invoice that tripled
 
 Picture the AirPure team's first month in production. The pilot cost almost nothing. Then the invoice arrives, and it's three times the estimate. Nobody changed the model. Nobody added users. What happened?

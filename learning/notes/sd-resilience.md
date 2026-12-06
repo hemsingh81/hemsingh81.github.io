@@ -9,6 +9,8 @@ summary: The five rate-limiting algorithms with code and Redis Lua scripts for d
 
 Every system has a maximum speed. **Rate limiting** decides, at the front door, who gets to use that capacity and how fast. **Fault tolerance** decides what happens inside when a dependency gets slow or fails, so that one sick component doesn't drag everything else down with it. Get these wrong and a busy day turns into an outage you caused yourself: retries multiply load, slow calls pile up, and a problem in payments takes out the home feed.
 
+> **Related tracks:** [Observability and SRE: Ch 5 · Multi-window, multi-burn-rate alerting](#sre-burn-rate); [Observability and SRE: Ch 9 · Blameless postmortems and chaos engineering](#sre-postmortems-chaos).
+
 ## The scaling crisis
 
 ### 20 million users, a headphone Drop, and the outage PulseStream inflicted on itself

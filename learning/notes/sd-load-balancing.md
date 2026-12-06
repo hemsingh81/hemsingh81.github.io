@@ -9,6 +9,8 @@ summary: Why one server is a single point of failure, how L4 and L7 load balance
 
 The moment you have two servers, something has to decide **which one gets each request**. That something is a load balancer. It also notices when a server is sick and stops sending it work. Load balancers come in two flavours: **L4** sees only addresses and ports and is fast and simple; **L7** reads the HTTP request and can route by path, header or cookie. The algorithm matters more than people think, especially for **long-lived connections** like WebSockets. This chapter takes PulseStream from 1,000 to 10,000 users and from one server to many.
 
+> **Related tracks:** [Azure Infrastructure: Ch 5 · Global and regional load balancing](#az-load-balancing); [Azure Services Field Guide: Ch 2 · Core networking, load balancing and hybrid connectivity](#azs-networking); [Kubernetes and AKS: Ch 5 · Ingress, Gateway API and TLS](#k8s-ingress-gateway).
+
 ## The scaling crisis
 
 **Month 6. 4,000 users.**

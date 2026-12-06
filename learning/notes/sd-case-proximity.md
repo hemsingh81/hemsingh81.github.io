@@ -12,6 +12,8 @@ summary: Design "PulseStream Local", a nearby search for pop-up shops, creator e
 - keep that index fresh when some of the "things" are **moving**
 - cache results per area so festival crowds don't melt the index.
 
+> **Related tracks:** [Databases in Depth: Ch 6 · PostgreSQL index types, partitioning and connection pooling](#db-postgres-scale).
+
 Geohashes, quadtrees and hexagon cells are the three classic tools. Azure gives you ready-made geo indexes in Cosmos DB, Azure SQL, Azure AI Search and Redis. This page shows when to use which.
 
 ## The story

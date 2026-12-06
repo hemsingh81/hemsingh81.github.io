@@ -9,6 +9,8 @@ summary: Month 7 at NexaCorp, seventeen AI pilots are running on customer data w
 
 Every company wants AI. Very few know **whose data the AI is eating**.
 
+> **Related tracks:** [Data Engineering: Ch 8 · Data contracts, data quality, governance and data FinOps](#de-quality-governance); [LLMOps and AI Evaluation: Ch 10 · Enterprise AI governance, compliance and auditability](#llmops-governance).
+
 In month 7, NexaCorp finds seventeen AI pilots running on customer data. Nobody approved them, and nobody can say who owns the data they use. Meanwhile the EU AI Act is coming into force in stages. This chapter shows you how to govern data and AI **without becoming the department of no**. It covers:
 
 - **Data ownership comes first.** You can't govern AI on data that nobody owns. Every important dataset gets a named business owner, a steward and a classification.

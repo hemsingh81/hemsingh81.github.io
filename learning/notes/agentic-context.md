@@ -9,6 +9,8 @@ summary: Why agents forget, copy deprecated patterns and invent their own, and h
 
 Every agent session is the agent's **first day at your company**. It doesn't remember yesterday, it copies whatever pattern it sees most often, and when nothing tells it an internal library exists, it writes its own. **Context engineering** is the discipline of deciding what the agent sees, when, and at what cost. In this chapter, SwiftLaunch turns a 280-line `CLAUDE.md` that lies into a 74-line one that tells the truth. ApexBank builds a layered hierarchy for 1,400 repos: managed, project and path-scoped rules, plus skills, subagents and hooks. It also grounds agents on internal standards through Foundry IQ and a permission-aware MCP server.
 
+> **Related tracks:** [RAG and LLM Applications: Ch 3 · Production prompt and context engineering](#rag-context-engineering).
+
 ## The bottleneck
 
 ### SwiftLaunch

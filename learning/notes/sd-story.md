@@ -9,6 +9,8 @@ summary: The premise, the cast, the growth from 100 users on one server to 100 m
 
 This section teaches **system design** the way you actually learn it at work: one painful problem at a time. You'll follow **PulseStream**, a social-commerce app, from **100 users on a single virtual machine** to **100 million daily active users** across the world. Every chapter opens with the crisis that forced a new idea. Then it explains the idea in plain English, weighs the trade-offs, and builds it on **Microsoft Azure** with real configuration and C# code.
 
+> **Related tracks:** [Azure Services Field Guide: The HorizonCloud story and Azure service map](#azs-story); [Databases in Depth: The ShopScale story and cross-link map](#db-story); [Observability and SRE: The PulsePay story and cross-link map](#sre-story).
+
 ## Launch week: one server, three people and a lot of hope
 
 It's 11:40 p.m. on a Thursday in a small rented office in Pune. Three laptops, one whiteboard, and a pizza box that has been empty for two hours.

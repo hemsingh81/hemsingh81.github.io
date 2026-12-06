@@ -9,6 +9,8 @@ summary: How NexusCommerce stops one giant tenant slowing everyone, survives los
 
 When one shared deployment can't grow, isolate or survive any further, you stop making it bigger and start making **copies**. A **deployment stamp** is a complete copy of your stack that serves a known set of tenants. A **geode** is a copy that can serve *anyone*, anywhere, because the data it needs is replicated everywhere. **Multi-region active-active** means every region takes live traffic, which forces you to decide, data type by data type, who is allowed to write and what happens when two places write at once. This chapter teaches all three, where each one stops working, and how NexusCommerce composes them: **stamps for tenant data, geodes for shared read data, and crossed stamp pairs for survival**.
 
+> **Related tracks:** [Azure Infrastructure: Ch 7 · Availability zones, BCDR and composite SLAs](#az-bcdr); [Observability and SRE: Ch 9 · Blameless postmortems and chaos engineering](#sre-postmortems-chaos).
+
 ## The architectural crisis
 
 **Year 4.** NexusCommerce is a success, and success has found its limits.

@@ -9,6 +9,8 @@ summary: How PulseStream survives losing a whole Azure region at 100 million dai
 
 Availability zones protect you from a building catching fire. **Regions** protect you from a whole city's worth of data centres going dark. This chapter explains how to run PulseStream in more than one region. It covers how fast you must recover (**RTO**), how much data you can afford to lose (**RPO**), and how to send users to a healthy region. It also covers the hardest part: what happens to data written in two places at once. The answer is rarely "make everything active-active". It's **choosing the right strategy feature by feature**, and then rehearsing the failover until it's boring.
 
+> **Related tracks:** [Azure Infrastructure: Ch 7 · Availability zones, BCDR and composite SLAs](#az-bcdr); [Observability and SRE: Ch 9 · Blameless postmortems and chaos engineering](#sre-postmortems-chaos).
+
 ## The scaling crisis
 
 **Year 4. 80 million daily active users, climbing fast towards 100 million.**

@@ -9,6 +9,8 @@ summary: How SwiftBite stopped fearing Friday deploys, covering recreate, rollin
 
 Shipping code should be **boring**. In this chapter, a Friday deploy breaks payments for 40 minutes and the rollback takes 30 of them. You'll learn every major deployment strategy (recreate, rolling, blue-green, canary, feature flags, dark launches), how to change a database without downtime, and how to wire it all into **infrastructure as code** and **CI/CD** on Azure, so that rolling back takes seconds, not half an hour.
 
+> **Related tracks:** [Kubernetes and AKS: Ch 3 · Pods, deployments and pod lifecycle mastery](#k8s-pod-lifecycle); [Kubernetes and AKS: Ch 10 · GitOps continuous delivery with Flux and Argo CD](#k8s-gitops); [LLMOps and AI Evaluation: Ch 6 · Continuous evaluation in CI/CD, versioning and safe rollouts](#llmops-cicd-gates).
+
 ## The crisis
 
 **Month 34. 7 million users. Friday, 18:40.**

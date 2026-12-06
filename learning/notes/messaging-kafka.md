@@ -9,6 +9,8 @@ summary: Why an append-only log changes everything — partitions, consumer grou
 
 A queue is a to-do list: you take a job, you finish it, it is gone. **Kafka is a logbook**: every event is written down once, in order, and kept — and every reader keeps its own bookmark. That one change buys you **replay**, **near-free fan-out** and **enormous throughput**, and costs you per-message features like TTL, priority, scheduling and a built-in dead-letter queue. On Azure you get the log three ways: **Event Hubs** (Kafka protocol on PaaS), **Confluent Cloud** (full Kafka, managed), or **Strimzi on AKS** (full Kafka, yours to run). This chapter teaches the log properly, then shows you how to choose — and how not to get paged by it.
 
+> **Related tracks:** [Data Engineering: Ch 5 · Delta Lake, Unity Catalog and streaming pipelines](#de-delta-streaming); [Data Engineering: Ch 2 · Connecting operational databases safely: watermarks, CDC and integration runtimes](#de-oltp-ingestion).
+
 ## The production crisis
 
 **Year 3. A Thursday in October. 10:42.**

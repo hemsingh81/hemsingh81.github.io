@@ -9,6 +9,8 @@ summary: How PulseStream's single database survived 100K to 5 million users usin
 
 When one database can't keep up, you have two tools. **Replication** makes **copies** of the same data, to survive failures and spread out reads. **Partitioning (sharding)** **splits** the data so each machine holds only part of it, which spreads out writes and storage. Replication brings **lag** ("I posted but can't see my post"); sharding brings **hotspots** (one celebrity melting one shard). This chapter shows how both work, how to fix their side effects, and how to build them on Azure.
 
+> **Related tracks:** [Databases in Depth: Ch 7 · Thinking in NoSQL: Cosmos DB partitioning and RU economics](#db-cosmos-partitioning); [Databases in Depth: Ch 6 · PostgreSQL index types, partitioning and connection pooling](#db-postgres-scale).
+
 ## The scaling crisis
 
 **Month 12. 180,000 users.** The web tier is stateless and scales beautifully ([Chapter 3](#sd-scaling)). There's just one problem: every instance talks to **one Azure SQL database**.

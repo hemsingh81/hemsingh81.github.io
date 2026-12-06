@@ -9,6 +9,8 @@ summary: How to stop one bad message from eating a CPU, wedging a partition or h
 
 Every messaging system eventually receives a message it can never process. If you **retry it forever**, it eats a CPU or blocks everything behind it. If you **drop it**, you lose an order. The answer is a pipeline: **classify** the failure, **retry transient ones with a delay**, **park permanent ones in a dead-letter queue**, and give a human a safe way to **replay**. When one business action spans several services and fails halfway, you need a **saga**: a plan for undoing the steps that already happened.
 
+> **Related tracks:** [Observability and SRE: Ch 8 · Calm incident command and on-call](#sre-incident-command); [Observability and SRE: Ch 5 · Multi-window, multi-burn-rate alerting](#sre-burn-rate).
+
 ## The production crisis
 
 ### 18:42, Black Friday, year 3: the warehouse consumer that would not die

@@ -9,6 +9,8 @@ summary: A deep dive into Azure Service Bus told through QuickCart's move to Pre
 
 Azure Service Bus is a **job board with leases**, not a log. A message is a piece of work: the broker hands it to one worker, **locks** it for a short time, and deletes it only when that worker says "done". Almost every Service Bus outage is somebody forgetting that the lock is a lease that runs out.
 
+> **Related tracks:** [Azure Services Field Guide: Ch 5 · Messaging, events, APIs and workflows](#azs-integration); [Observability and SRE: Ch 3 · Tracing across async boundaries](#sre-async-tracing).
+
 This chapter covers every feature you'll use in production: queues, topics, filters, PeekLock, lock renewal, prefetch, the four ways to settle a message, sessions, scheduling, TTL, duplicate detection, auto-forwarding, transactions, large messages, throttling, geo-recovery, security, monitoring and cost. You'll see how Kafka and RabbitMQ handle the same problem, and get the C# and Bicep to do it properly.
 
 ---

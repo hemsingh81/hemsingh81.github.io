@@ -9,6 +9,8 @@ summary: Set up a clean, secure Azure AI workbench, from subscription and Micros
 
 Before you build anything clever, you need a good workshop. In this chapter you set up **Microsoft Foundry** (formerly Azure AI Foundry, and before that Azure AI Studio), deploy a model, call it from Python and C# **with no API keys at all**, and lay out a project that stays tidy as it grows. By the end, your **AirPure Support Copilot** can read Priya's ticket and fill its first form.
 
+> **Related tracks:** [Azure Services Field Guide: Ch 8 · AI and data analytics services](#azs-ai-data).
+
 ## The hook: the 3 a.m. phone call you will never get
 
 Picture two developers.

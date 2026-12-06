@@ -9,6 +9,8 @@ summary: A field renamed at 2 AM breaks 14 consumers, so QuickCart learns to tre
 
 A message is a **contract with strangers**. You don't know who reads it, when they deploy, or whether they'll replay it two years from now. So you **only add optional fields, never rename or repurpose**, put the **version in a header**, read messages **tolerantly**, and let a **schema registry** reject bad changes at publish time instead of at 3 AM. Then you **test the parts nobody can see** (duplicates, ordering, poison messages, a dead consumer mid-message). When you finally move between brokers, **never migrate messages; migrate producers and consumers**: bridge, shadow, cut over by message type, keep the old system as your rollback.
 
+> **Related tracks:** [Data Engineering: Ch 8 · Data contracts, data quality, governance and data FinOps](#de-quality-governance).
+
 ## The production crisis
 
 **Year 4. Tuesday, 02:04. QuickCart is processing about 300,000 orders a day.**

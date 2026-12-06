@@ -9,6 +9,8 @@ summary: The complete catalogue of RAG designs, from naive RAG to query rewritin
 
 [Chapter 3](#azure-rag-search) built one solid RAG system: structure-aware chunks, hybrid search, the semantic ranker and citations checked in code. That baseline answers most questions well. **This page is the catalogue of everything else**: roughly thirty RAG patterns, grouped by *where* in the pipeline they plug in. For each one you get the idea in one picture, when it wins, what it costs you in time and money, how to build it on Azure, and how to prove it helped. The golden rule never changes: **add a pattern only when a measured symptom asks for it.**
 
+> **Related tracks:** [RAG and LLM Applications: Ch 8 · Agentic RAG, corrective RAG, Self-RAG and GraphRAG](#rag-agentic-graphrag); [RAG and LLM Applications: Ch 5 · Chunking strategies and metadata enrichment](#rag-chunking).
+
 ## The hook: the bot that passed the demo and failed on Tuesday
 
 The AirPure Support Copilot from Chapter 3 aced its demo. "How often do I change the filter?" Perfect answer, perfect citation. The team celebrated.

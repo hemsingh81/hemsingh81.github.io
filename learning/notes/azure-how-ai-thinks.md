@@ -9,6 +9,8 @@ summary: Zero-jargon foundations: what a large language model really does, token
 
 A large language model is a **next-word prediction machine** trained on a huge amount of text. That one idea explains almost everything: why it's fluent, why it's sometimes confidently wrong, why you pay per token, and why you must give it your facts instead of hoping it knows them. By the end of this chapter, you'll understand tokens, prompts, structured output and embeddings well enough to make good design decisions on Azure, and to explain them to your boss.
 
+> **Related tracks:** [RAG and LLM Applications: Ch 1 · How LLMs actually work: what every application engineer must know](#rag-llm-internals).
+
 ## The hook: the world's most well-read parrot (that can also reason)
 
 Here's a question that sounds silly but isn't: **does the model "know" that Paris is the capital of France?**

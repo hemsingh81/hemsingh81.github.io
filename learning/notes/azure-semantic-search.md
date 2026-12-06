@@ -9,6 +9,8 @@ summary: Every way to search on Azure, from keyword and vector to hybrid, rerank
 
 **Semantic search** means finding things by **meaning**, not just by matching words. On Azure you can do it in several services, and inside each one you have many knobs: keyword or vector, which algorithm, how to filter, whether to rerank. This page covers **every search option** with a clear rule for when to use it, then compares **every vector store on Azure** so you can pick the right home for your vectors. [Chapter 3](#azure-rag-search) showed one good setup for RAG. This page shows the whole toolbox.
 
+> **Related tracks:** [RAG and LLM Applications: Ch 7 · Hybrid search, query transformation and reranking](#rag-hybrid-rerank); [RAG and LLM Applications: Ch 6 · Embeddings and vector index internals](#rag-embeddings-indexes).
+
 ## The hook: the search box that made customers angrier
 
 AirPure launches a new help centre with a shiny search box. Within a week, three complaints arrive:

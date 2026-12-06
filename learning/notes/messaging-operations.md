@@ -9,6 +9,8 @@ summary: QuickCart's Black Friday war room meets climbing lag, a dead-letter que
 
 Building a messaging system is half the job. **Running it at 3 AM** is the other half. The tools are simple: **alert on the trend, not the level** (time-to-drain, not queue depth); **monitor the outcome, not the component** (is data arriving, not is the pod up); **DLQ depth above zero is never normal**; and **every page links to a runbook**. Know what your disaster recovery **actually replicates** before you need it, model cost in **operations, not messages**, and learn from the thirty incident patterns that keep repeating across Service Bus, Kafka and RabbitMQ.
 
+> **Related tracks:** [Observability and SRE: Ch 7 · KQL for production forensics](#sre-kql); [Observability and SRE: Ch 8 · Calm incident command and on-call](#sre-incident-command).
+
 ## The production crisis
 
 **Black Friday, year 4. The war room is a meeting room with three screens, a whiteboard and far too much coffee.**

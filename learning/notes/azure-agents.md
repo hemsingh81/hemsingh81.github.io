@@ -9,6 +9,8 @@ summary: How to make AI take real actions safely on Azure, with tools, the auton
 
 Up to now, our AirPure Support Copilot can **read** and **answer**. In this chapter it learns to **do things**: look up an order, check the return window, and open a replacement request. That's what makes it an agent. But there's a catch: the moment AI can act, it can also act **wrongly**. So you'll learn two things together: how to build agents on Azure (Microsoft Agent Framework, Semantic Kernel, Foundry Agent Service, Copilot Studio), and how to keep them on a short, safe leash.
 
+> **Related tracks:** [RAG and LLM Applications: Ch 9 · Tool calling, MCP and structured workflows](#rag-tool-calling); [LLMOps and AI Evaluation: Ch 5 · Evaluating autonomous agents and tool-use workflows](#llmops-agent-eval).
+
 ## The hook: from a clever parrot to a useful colleague
 
 Picture two support assistants.

@@ -9,6 +9,8 @@ summary: The full option space for an agentic SDLC on Claude and Azure (Claude C
 
 "Claude on Azure" isn't one product. It's a stack of five decisions: **where developers work**, **where custom agents run**, **where the model runs**, **whether a gateway sits in front**, and **which SDLC hub ties it together**. This chapter maps every option, gives you an eight-criterion scorecard (latency, context handling, tool-use reliability, security and zero data retention, data residency, cost per PR, enterprise compliance and developer experience), and shows SwiftLaunch deciding in one week and ApexBank running a six-week bake-off. It ends with working setups for both, and a small harness that turns "which is better?" into numbers.
 
+> **Related tracks:** [Azure Services Field Guide: Ch 8 · AI and data analytics services](#azs-ai-data).
+
 ## The bottleneck
 
 ### SwiftLaunch

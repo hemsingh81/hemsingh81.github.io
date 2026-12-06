@@ -9,6 +9,8 @@ summary: Year 4's architecture review board turns twelve chapters of patterns in
 
 Knowing forty patterns is the easy part. The architect's real job is choosing the two or three a problem actually needs, combining them so they don't fight, and spotting the ones that crept in uninvited. This chapter gives you:
 
+> **Related tracks:** [Azure Services Field Guide: Which Azure service should I pick? The master lookup](#azs-chooser).
+
 - one side-by-side **selection matrix** for every pattern in the track and the rest of Microsoft's catalogue: problem → pattern → complexity cost → consistency model → hard boundary → Azure service;
 - five **worked compositions** from NexusCommerce;
 - the **pattern pairs** that amplify or fight each other;

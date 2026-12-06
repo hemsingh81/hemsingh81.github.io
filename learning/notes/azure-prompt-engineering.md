@@ -9,6 +9,8 @@ summary: Every major prompting technique with a before-and-after AirPure example
 
 A prompt is **code written in English**. Like code, it has patterns that work, anti-patterns that bite, and it needs version control, tests and reviews. This page walks through **every major prompting technique** (each with a weak and a strong AirPure example), then shows you how to **optimise** prompts the professional way: measure, change one thing, measure again. You'll finish with a copy-and-paste template library and a review checklist.
 
+> **Related tracks:** [RAG and LLM Applications: Ch 3 · Production prompt and context engineering](#rag-context-engineering); [LLMOps and AI Evaluation: Ch 6 · Continuous evaluation in CI/CD, versioning and safe rollouts](#llmops-cicd-gates).
+
 New to prompts? Read the basics in [Chapter 1](#azure-how-ai-thinks) first (message roles, prompt parts, caching). This page goes much deeper.
 
 ## The hook: two prompts, same model, very different bills

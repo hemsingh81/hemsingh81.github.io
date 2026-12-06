@@ -9,6 +9,8 @@ summary: Thirty databases, five front-end frameworks and a roadmap nobody believ
 
 A technology strategy is **not** a list of technologies, a vision statement or a roadmap of features. It is a small set of **choices** about where NexaCorp will concentrate its limited engineering effort, and therefore what it will *stop* doing.
 
+> **Related tracks:** [Azure Services Field Guide: Which Azure service should I pick? The master lookup](#azs-chooser).
+
 - **Rumelt's kernel.** Every real strategy has three parts:
   - a **diagnosis** of the challenge;
   - a **guiding policy** for dealing with it;

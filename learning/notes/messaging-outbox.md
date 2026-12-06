@@ -9,6 +9,8 @@ summary: Why "save to the database, then publish" silently loses or invents even
 
 Almost every service writes these two lines on day one: save the order, then publish `OrderPlaced`. They touch **two different systems**, and no transaction spans both, so sometimes the first succeeds and the second does not. The order exists and nobody downstream ever hears about it. Or, if you flip the lines, downstream hears about an order that does not exist. This chapter shows why retries, try/catch and two-phase commit cannot close that gap, and how the **transactional outbox** closes it structurally: write the message into the database in the **same** transaction as the business row, and let a separate relay (or change data capture) deliver it. You will build it with EF Core and Service Bus, then with Cosmos DB's change feed, then with Debezium and Event Hubs.
 
+> **Related tracks:** [Data Engineering: Ch 2 · Connecting operational databases safely: watermarks, CDC and integration runtimes](#de-oltp-ingestion); [Finance Domain: Ch 2 · Double-entry accounting and immutable ledger architecture](#fin-ledger).
+
 ## The production crisis
 
 **Year 2. The Spring Sale Saturday.** QuickCart's marketing team has emailed 3 million customers. Traffic is 6 times a normal Saturday. Tarun's checkout code, unchanged since Chapter 1's async redesign, looks perfectly reasonable:

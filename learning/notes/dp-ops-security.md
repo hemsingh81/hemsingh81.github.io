@@ -9,6 +9,8 @@ summary: How NexusCommerce passes a large retailer's security audit in six weeks
 
 Some patterns don't change what your system *does*. They change whether it can be **trusted** and **operated**. This chapter covers six of them from Microsoft's cloud design patterns catalogue, all forced on NexusCommerce by one security audit: a **Gatekeeper** so nothing untrusted touches a trusted service directly; **Federated Identity** so buyers' staff sign in with their own company accounts; **Health Endpoint Monitoring** so load balancers and routers know what's really working; an **External Configuration Store** so settings and secrets live in one governed place; **Throttling** so one client can't starve the rest; and **Quarantine** so no uploaded file is used before it's been checked. Each one is simple to describe and easy to get subtly wrong, so the boundaries matter as much as the mechanics.
 
+> **Related tracks:** [Observability and SRE: Ch 4 · SLIs, SLOs, SLAs and error budgets](#sre-slos); [Azure Services Field Guide: Ch 6 · Identity, secrets, security posture and governance](#azs-security).
+
 > **Note on the timeline:** this chapter steps back to **year 3**, before the stamps of [Chapter 11](#dp-geode-stamps). Everything built here becomes one of the "shared global services" that Chapter 11 has to protect.
 
 ## The architectural crisis

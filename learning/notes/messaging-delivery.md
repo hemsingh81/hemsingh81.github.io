@@ -9,6 +9,8 @@ summary: The three ideas every messaging system rests on, at-least-once delivery
 
 Every broker you will ever use makes the same deal with you: **"I will not lose your message, but I might give it to you twice, and I might give it to you out of order."** This chapter is about living with that deal. You will learn the one decision underneath all delivery guarantees (ack before or after the work), why "exactly-once" is a trap question, how a partition key or a session buys you ordering and what it costs, and how idempotency and correlation IDs turn a scary at-least-once world into one where repeats are harmless and every message can be traced.
 
+> **Related tracks:** [Finance Domain: Ch 2 · Double-entry accounting and immutable ledger architecture](#fin-ledger); [Data Engineering: Ch 1 · ETL vs ELT, batch vs streaming and the medallion architecture](#de-elt-medallion).
+
 These are the three pillars. Everything in chapters 3 to 11 stands on them.
 
 ## The production crisis

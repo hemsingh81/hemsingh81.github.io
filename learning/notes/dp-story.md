@@ -9,6 +9,8 @@ summary: The premise, cast, crisis map and architecture evolution behind a story
 
 This track teaches **architectural design patterns**: classic application and domain patterns, cloud-native Azure patterns and distributed-systems patterns. It does it through one story. You're the principal architect of **NexusCommerce**, a B2B wholesale platform, and you grow it from one ASP.NET Core app with a SQL database into a multi-region platform built from deployment stamps.
 
+> **Related tracks:** [Azure Services Field Guide: The HorizonCloud story and Azure service map](#azs-story).
+
 Every pattern gets the same five steps, and every pattern gets a **boundary**: when to use it, when not to, and exactly where it breaks. Topics this site already teaches in depth (the outbox, idempotency, retries, caching, sharding and more) aren't taught again here. This page maps exactly where each one lives, so you can jump to the deep dive and come back.
 
 ## Month 2: the rule that took three weeks

@@ -9,6 +9,8 @@ summary: Why adding servers isn't enough on its own, where hidden state lives, w
 
 Adding servers only helps if **any server can handle any request**. That's what **stateless** means. Logged-in sessions, uploaded files, background jobs, rate-limit counters and WebSocket connections all have to live somewhere **shared**, not inside one server's memory. Once they do, scaling out is a matter of tuning a few numbers: **scale out fast, scale in slowly, and never let one instance be special.**
 
+> **Related tracks:** [Kubernetes and AKS: Ch 9 · Autoscaling pods, nodes and events](#k8s-autoscaling); [Azure Services Field Guide: Ch 1 · Choosing and configuring Azure compute](#azs-compute).
+
 ## The scaling crisis
 
 **Month 11. 41,000 users.** PulseStream runs on **four app servers** behind the Application Gateway you set up in [Chapter 2](#sd-load-balancing). Autoscale is switched on, with a maximum of 12. Everyone feels quietly proud.
