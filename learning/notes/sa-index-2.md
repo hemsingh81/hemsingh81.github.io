@@ -9,7 +9,7 @@ summary: Questions 251 to 500 of 1,000 real production scenarios, covering messa
 
 This is the master index for Modules 6–10 of the 1,000-question Solution Architect encyclopedia. As in [Part 1](#sa-index-1), every entry is a real production scenario with numbers: an outage, a bottleneck, a security hole or a hard trade-off. None is a textbook definition.
 
-This part lists the **titles only** for Q251–Q500. Full answers will follow in batches of 15, each with (1) the root cause, (2) the production architectural fix, (3) the key trade-offs, and a bar-raiser follow-up question with a quick answer.
+This part lists the **titles only** for Q251–Q500. Full answers will follow in batches of 20, each with (1) the root cause, (2) the production architectural fix, (3) the key trade-offs, and a bar-raiser follow-up question with a quick answer.
 
 All companies, workloads and numbers are invented for illustration. Azure, model and .NET details are as of December 2026, so check the current docs before you rely on one. The AI modules lean on recent changes:
 
@@ -409,4 +409,4 @@ This module tests whether you can keep a .NET 10 API fast and correct under real
 
 - **Index Part 3** lists Modules 11–15 (Q501–Q750): caching and distributed state, Azure SQL, PostgreSQL, Cosmos DB and NoSQL, and Snowflake and analytics.
 - **Index Part 4** lists Modules 16–20 (Q751–Q1000).
-- **Full answers** follow in batches of 15, starting with Q1–Q15.
+- **Full answers** follow in batches of 20 (the first three batches had 15 each).

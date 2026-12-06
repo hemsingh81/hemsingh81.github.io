@@ -11,7 +11,7 @@ This is the last part of the master index for the 1,000-question Solution Archit
 
 This part covers Modules 16–20 (Q751–Q1000). Each title is a real production situation with numbers: an outage, a bottleneck, a security hole or a hard trade-off. None is a definition.
 
-Full answers will follow in batches of 15. Each answer gives the root cause, the production architectural fix and the key trade-offs, then a bar-raiser follow-up question with a quick answer.
+Full answers will follow in batches of 20. Each answer gives the root cause, the production architectural fix and the key trade-offs, then a bar-raiser follow-up question with a quick answer.
 
 All companies, workloads and numbers are invented for illustration. Product details are as of December 2026; check the current docs before you rely on one. Several scenarios turn on recent changes:
 
@@ -420,4 +420,4 @@ All 1,000 titles are now indexed:
 | [Part 3](#sa-index-3) | 11–15: caching, Azure SQL, PostgreSQL, Cosmos DB, Snowflake | Q501–Q750 |
 | Part 4 (this page) | 16–20: vector search, data engineering, identity, DevSecOps, HA and debugging | Q751–Q1000 |
 
-**Next:** the full answers, in batches of 15, starting with Q1–Q15.
+**Next:** the full answers, in batches of 20 (the first three batches had 15 each).

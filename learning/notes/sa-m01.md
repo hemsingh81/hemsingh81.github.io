@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 1 scenarios on App Service, Az
 
 This page holds the full answers to Module 1 of the [Solution Architect Interview Encyclopedia](#sa-index-1). The questions cover App Service plans, scaling and slots; Azure Functions hosting; Durable Functions; VMs and scale sets; and Spot and Batch.
 
-**Answers so far: Q1–Q45.** Q46–Q50 follow in the next batch. You can see all the remaining titles in [Index Part 1](#sa-index-1/h-module-1-azure-compute-serverless-architecture-q1-q50).
+**All 50 answers are here: Q1–Q50.** The titles are also listed in [Index Part 1](#sa-index-1/h-module-1-azure-compute-serverless-architecture-q1-q50), and the next module continues in [Module 2 answers](#sa-m02).
 
 Product behaviour, settings and limits were checked against Microsoft Learn in December 2026, and the pages relied on are listed under Sources. Anything that could not be confirmed is marked "check the current docs" or "shape only". All companies and numbers in the scenarios are invented.
 
@@ -3361,7 +3361,380 @@ Deallocate is defensible only with a deliberate restart pipeline and quota budge
 
 > 🔗 **Go deeper:** [The levers: commitments, licences, Spot and scale-to-zero](#az-cost/h-the-levers-commitments-licences-spot-and-scale-to-zero) · [Budgets, forecasts and anomaly alerts](#ea-finops/h-budgets-forecasts-and-anomaly-alerts)
 
-> **Coming next:** Q46–Q50 finish this section and Module 1.
+### Q46. Batch pool cold start eats the first hour
+
+> **Scenario.** An insurer's catastrophe-modelling run on Azure Batch has 50,000 tasks a night. The pool autoscales from zero only once jobs appear, and start tasks install 6 GB of dependencies, so the first hour is lost. How do you redesign pool images, autoscale formulas and task packaging?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Three delays stack, and the autoscale formula adds to them instead of hiding them.
+
+- **The formula reacts late by design.** Batch evaluates the formula every 15 minutes by default (the minimum is 5). Samples are recorded every 30 seconds but take about a minute to reach the formula. The common guard, `GetSamplePercent(TimeInterval_Minute * 15) < 70`, falls back to a starting value while history is thin. So the first one or two evaluations after 22:00 ask for almost nothing: up to 30 minutes of near-zero capacity.
+- **Every node then builds itself.** Each new node downloads and installs 6 GB. At 100 nodes that is 600 GB pulled from one storage account at the same moment, so every start task runs slowly. With `waitForSuccess` on, no task starts until the install finishes.
+- **Packaging adds overhead.** If each of the 50,000 tasks lists its own resource files, storage and the scheduler see 50,000 small download bursts as well.
+
+Illustrative arithmetic: 50,000 tasks × 6 slot-minutes = 5,000 slot-hours. Over a 22:00–06:00 window that needs 625 slots, or 79 nodes of 8 slots. Lose the first hour and you need 714 slots (90 nodes): about 14% more pool, every night, just to stand still.
+
+How to prove it:
+
+- Read the `PoolAutoScaleEvent` history to see each evaluation's target.
+- Plot node states over time: how long nodes sit in `creating`, `starting` and `waitingForStartTask`.
+- Compare start-task `startTime` and `endTime` per node. If install time grows with node count, storage is the bottleneck.
+
+**2. Production architectural fix**
+
+1. **Pre-warm with a time-based floor.** Set the evaluation interval to 5 minutes, and add a floor that starts before the data lands. The formula uses `max` of the latest sample and the average, as Microsoft's task-based example does, so a fresh queue is seen at once.
+
+```
+// shape only — check the current docs; times are UTC, adjust for BST
+$h = time().hour;
+$prewarm = $h >= 21 && $h < 23;
+$pct = $ActiveTasks.GetSamplePercent(TimeInterval_Minute * 10);
+$queued = $pct < 70 ? max(0, $ActiveTasks.GetSample(1)) :
+          max($ActiveTasks.GetSample(1), avg($ActiveTasks.GetSample(TimeInterval_Minute * 10)));
+$running = max(0, $RunningTasks.GetSample(1));
+slots = 8; floorNodes = 20; maxNodes = 120;
+need = min(maxNodes, ceil(($queued + $running) / slots));
+$TargetDedicatedNodes = max($prewarm ? floorNodes : 0, need);
+$NodeDeallocationOption = taskcompletion;
+```
+
+2. **Bake the 6 GB into an Azure Compute Gallery image.** Microsoft's guidance is that pre-installing on the OS disk is more efficient and less error-prone than a start task. Batch only accepts generalised gallery images. Keep at least one replica per 300 nodes, and build the image from a VM with ReadWrite OS disk caching, which Microsoft recommends for faster pool provisioning. The start task shrinks to configuration and a health check, still with `waitForSuccess` on. Rebuild the image monthly through the image pipeline (see [Q40](#sa-m01/h-q40-trusted-launch-golden-image-pipeline-rebuild)).
+3. **If the model ships as containers,** prefetch images with `containerImageNames` from an Azure Container Registry in the same region, pulled with the pool's user-assigned identity (`AcrPull`). Prefetch still pulls on every new node, so bake the large base layers into the gallery image as well (shape only — check the current docs).
+4. **Repackage the tasks by how often things change.**
+   - Static libraries and reference data go in the image.
+   - Model code that changes weekly goes in an application package. Packages are cached between tasks, with up to 10 per pool.
+   - Per-task inputs use one resource file with `storageContainerUrl` and `blobPrefix`, not long file lists, which can make Batch reject a task as too large.
+   - Per-job data goes in a job preparation task, which runs once per node.
+   - Set `taskSlotsPerNode` to match cores.
+5. **Guardrail.** Track an objective of "90% of target slots busy within 10 minutes of submission". Alert from autoscale events and node-state counts, and fail the image build if the start task exceeds 2 minutes.
+
+**3. Key trade-offs**
+
+- **Pre-warm floor.** 20 idle nodes for up to an hour is a known, small cost compared with 90 nodes running an hour late. If the data feed is unreliable, trigger the floor from the "data landed" event instead of the clock.
+- **Gallery images** add an image pipeline to own, but remove a whole class of start-task failures.
+- **A 5-minute interval** means more resize churn. Keep `taskcompletion` so scale-in never kills running work.
+- **Application packages** suit slow-changing binaries. Per-task inputs stay as resource files.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not keep the pool at full size all night with a fixed target?
+>
+> **Quick answer:** The run has a long tail: the last few thousand tasks finish over an hour or more while most nodes sit idle. A fixed size pays for that idle tail every night. Pre-warm the start, scale on queue depth in the middle, and let `taskcompletion` drain the tail.
+
+> 🔗 **Go deeper:** [Q43](#sa-m01/h-q43-spot-eviction-wave-sinks-a-monte-carlo-deadline) · [The levers: commitments, licences, Spot and scale-to-zero](#az-cost/h-the-levers-commitments-licences-spot-and-scale-to-zero)
+
+### Q47. Rebuilding a Batch pool with no public IPs
+
+> **Scenario.** A bank's risk-engine Batch pool gives every node a public IP, and its start task carries a storage SAS token valid for a year in plain text. How do you rebuild it with no public IPs, managed identities and explicit egress from a private-by-default subnet?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+These are two separate exposures, plus a design built for an older platform.
+
+- **Public IPs are the Batch default.** By default, every node in a VM configuration pool gets a public IP for inbound and outbound access. Classic node communication also needed inbound ports 29876 and 29877 from `BatchNodeManagement.<region>`. Classic mode was retired on 31 March 2026, so this pool is on borrowed time anyway.
+- **The SAS is a bearer secret in plain sight.** A start task's command line and resource file URLs are pool properties. Anyone who can read the pool through the Batch API, portal or ARM can see them, and they often leak into stdout and logs.
+  - A year-long SAS can't be revoked on its own. You can only revoke it by deleting its stored access policy, if it has one, or by rotating the account key that signed it.
+- **The new subnet is private by default.** Since default outbound access retired (2026-03-31), new VNets default to private subnets. A pool with no public IPs gets no internet egress by default either. Without a planned path to the Batch node management endpoint, nodes go `unusable`.
+
+How to prove it:
+
+- Run `az batch pool show` and check `networkConfiguration`, `startTask.commandLine` and `currentNodeCommunicationMode`.
+- Find who has used the SAS:
+
+```kusto
+StorageBlobLogs
+| where TimeGenerated > ago(90d) and AuthenticationType == "SAS"
+| summarize calls = count() by CallerIpAddress, AccountName
+| order by calls desc
+```
+
+Any caller outside the pool's addresses means the token has escaped.
+
+**2. Production architectural fix**
+
+1. **Contain it today.** Revoke the SAS: delete its stored access policy, or rotate the signing key. Check `StorageBlobLogs` for use since it was issued. Once every consumer uses Entra ID, set `allowSharedKeyAccess` to false, which also kills key-signed SAS.
+2. **Give the pool an identity.** Create a user-assigned managed identity and grant it:
+   - `Storage Blob Data Reader` on the input container;
+   - `Storage Blob Data Contributor` on the output container (output files support identity);
+   - `Key Vault Secrets User` on the vault;
+   - `AcrPull` on the registry.
+
+   Resource files then use `identityReference`, and tasks fetch other tokens from IMDS. Pools with managed identities can only be created through the management plane with Entra authentication. Identities can't be changed in place on active nodes.
+3. **Build a new pool on a private subnet.**
+   - Create the subnet with `defaultOutboundAccess=false`.
+   - Set `publicIPAddressConfiguration.provision` to `NoPublicIPAddresses` and `targetNodeCommunicationMode` to `Simplified`.
+   - Set the Batch account's `publicNetworkAccess` to Disabled. Add private endpoints for the `batchAccount` sub-resource (job submission) and `nodeManagement` (the nodes), with the `privatelink.batch.azure.com` zone linked.
+   - Add private endpoints for Blob, Key Vault and Container Registry.
+   - No-public-IP pools don't support the task authentication token: another reason for managed identity.
+4. **Make egress explicit.** If nodes need package mirrors or OS updates, route `0.0.0.0/0` through a UDR to Azure Firewall with an FQDN allow-list. A NAT Gateway gives egress but no filtering, which a bank's auditors will question.
+5. **Cut over.** Run both pools for one night and compare risk outputs. Then drain the old pool with `taskcompletion` and delete it. Debug access is through Bastion with IP-based connection, never public SSH.
+
+```bicep
+// shape only — check the current Microsoft.Batch API version and property names
+resource pool 'Microsoft.Batch/batchAccounts/pools@2024-07-01' = {
+  parent: batch
+  name: 'risk-npip'
+  identity: { type: 'UserAssigned', userAssignedIdentities: { '${uami.id}': {} } }
+  properties: {
+    vmSize: 'Standard_D16as_v5'
+    targetNodeCommunicationMode: 'Simplified'
+    networkConfiguration: {
+      subnetId: poolSubnet.id
+      publicIPAddressConfiguration: { provision: 'NoPublicIPAddresses' }
+    }
+    startTask: {
+      commandLine: '/bin/bash -c ./bootstrap.sh'
+      resourceFiles: [ { storageContainerUrl: toolsUrl, identityReference: { resourceId: uami.id } } ]
+      waitForSuccess: true
+    }
+  }
+}
+```
+
+6. **Guardrail.** Add custom Azure Policy that denies Batch pools without `NoPublicIPAddresses` and storage accounts with shared key enabled (shape only — check the aliases). Add secret scanning on pipeline and pool definitions.
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+|---|---|---|
+| `nodeManagement` private endpoint | No inbound rules, no internet dependency | Private endpoint and DNS to own |
+| Azure Firewall egress | Auditable allow-list | Firewall cost, and a rule for every new dependency |
+| NAT Gateway egress | Cheap and simple | No filtering |
+| Managed identity | No secret to leak or rotate | Pool must be rebuilt, and RBAC propagation adds minutes |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Wouldn't a SAS minted per job, valid for two hours, have been good enough?
+>
+> **Quick answer:** Far better than a year, but still a bearer token in task properties and logs, usable from anywhere until it expires. Managed identity removes the secret, and RBAC scopes access to the container. Keep short-lived user delegation SAS only for tools that can't take an identity.
+
+> 🔗 **Go deeper:** [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access) · [Disabling public network access, the right way round](#az-private-endpoints-dns/h-disabling-public-network-access-the-right-way-round) · [What a managed identity really is](#sec-managed-identity/h-what-a-managed-identity-really-is)
+
+### Q48. Phantom crashes on Batch Spot nodes
+
+> **Scenario.** An engineering simulation job on Azure Batch Spot nodes shows 30% of tasks failing with exit codes that look like application crashes, yet manual reruns always succeed. What is really happening, and how do you configure retries, task checkpointing and a dedicated-node floor?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Preemption itself isn't failing the tasks. When a Spot node is preempted, Batch marks it `Preempted`, effectively deletes the VM along with its local data, and automatically requeues the running task to another node. The failures are second-order effects of that churn:
+
+- **Torn checkpoints.** The interrupted attempt was overwriting `ckpt.bin` in shared storage. The requeued attempt resumes from a half-written file, and the solver segfaults. A manual rerun starts from a clean output path, so it "always succeeds".
+- **Half-built nodes.** Replacement nodes keep their IDs but are reinitialised, going through `creating` and `starting` again. If the start task has `waitForSuccess` set to false, or the solver installs lazily on first use, tasks land before dependencies are ready (exit 127, missing libraries).
+- **No retries.** `maxTaskRetryCount` defaults to 0, so one environmental failure is final.
+
+Learn says the interrupted task is requeued, but not which counter that increments. `retryCount` counts non-zero-exit retries, `requeueCount` counts user-requested requeues, and `systemTaskVersion` counts internal retries. Run a test preemption and check all three.
+
+```mermaid
+sequenceDiagram
+  participant S as Batch scheduler
+  participant A as Spot node A
+  participant B as Replacement node B
+  participant F as Blob checkpoint store
+  S->>A: run task 4127, attempt 1
+  A->>F: overwrite ckpt.bin, half written
+  Note over A: capacity eviction
+  S->>S: mark node Preempted, requeue task 4127
+  S->>B: run task 4127 while solver still installing
+  B->>F: read ckpt.bin
+  F-->>B: torn file
+  B-->>S: exit 139, looks like a crash
+  Note over S: retry count 0, so the failure is final
+```
+
+How to prove it:
+
+- Split the failure rate by node type, using `isDedicated` or `AZ_BATCH_NODE_IS_DEDICATED`. Near 0% on dedicated nodes and 30% on Spot points at churn, not code.
+- For each failed task, compare its `startTime` with the node's start-task end time.
+- Compare the checkpoint blob's last-modified time with the previous attempt's end. A checkpoint written seconds before a preemption is the smoking gun.
+
+**2. Production architectural fix**
+
+1. **Stop the bleeding.** Set the job's `maxTaskRetryCount` to 3 and a `maxWallClockTime` per task to catch hangs. Make the application return a distinct exit code for bad input, and use `exitConditions` to block dependent tasks on that code instead of carrying on.
+2. **Never schedule onto a half-built node.** Set `waitForSuccess` to true. The start task verifies the solver's checksum and exits non-zero on mismatch, and a node whose start task fails is assigned no tasks. Better still, bake the solver into the image ([Q46](#sa-m01/h-q46-batch-pool-cold-start-eats-the-first-hour)).
+3. **Make checkpoints atomic and outputs idempotent.**
+   - Write each checkpoint as a new blob, `ckpt/<task>/<step>.bin`, with a checksum. Then update a small `latest` pointer blob with `If-Match` on its ETag.
+   - On resume, validate the checksum and fall back one step if it fails.
+   - Upload final results with `outputFiles` on task success to a deterministic path, so a duplicate attempt overwrites identical bytes.
+4. **Add a dedicated floor that grows near the deadline.**
+
+```
+// shape only — check the current docs; 4 slots per node, UTC
+$h = time().hour;
+$late = $h >= 3 && $h < 6;
+$pct = $PendingTasks.GetSamplePercent(TimeInterval_Minute * 10);
+$work = $pct < 70 ? max(0, $PendingTasks.GetSample(1)) : avg($PendingTasks.GetSample(TimeInterval_Minute * 10));
+need = min(300, ceil($work / 4));
+floorDed = ceil(need * 0.25);
+lost = max(0, $PreemptedNodeCount.GetSample(1));
+$TargetDedicatedNodes = $late ? min(need, floorDed + lost) : floorDed;
+$TargetLowPriorityNodes = max(0, need - $TargetDedicatedNodes);
+$NodeDeallocationOption = taskcompletion;
+```
+
+5. **Use job priority.** Give deadline jobs priority 500 and exploratory sweeps −500 (the range is −1000 to 1000). Priority orders scheduling within a pool, but it never preempts running tasks. Tasks longer than about an hour without checkpoints go to a dedicated pool.
+6. **Guardrail.** Alert on the Preempted Node Count metric alongside the failure rate by node type. Report cost per *completed* job, including duplicate compute, as Microsoft's Spot guidance recommends.
+
+**3. Key trade-offs**
+
+- **Retries** hide transient failures, but they also hide real bugs. Cap them, and watch the retry rate.
+- **Atomic checkpoints** cost storage transactions and a little code. They remove the whole torn-file class of bug.
+- **A 25% dedicated floor** costs full price on a quarter of the pool. It buys guaranteed progress and a deadline that holds.
+- Batch Spot nodes can't set a maximum price and are evicted only for capacity. Ephemeral OS disks aren't supported, because the service-managed eviction policy is Stop-Deallocate.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not set `maxTaskRetryCount` to −1 and stop worrying?
+>
+> **Quick answer:** Unlimited retries turn a deterministic bug or a bad input file into an endless Spot bill and a job that never finishes. Cap retries at 2–3, separate "bad input" exit codes from environmental ones, and alert when the retry rate crosses a threshold.
+
+> 🔗 **Go deeper:** [Q43](#sa-m01/h-q43-spot-eviction-wave-sinks-a-monte-carlo-deadline) · [Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets) · [Idempotency: the lift button](#services-resilience/h-idempotency-the-lift-button)
+
+### Q49. Choosing a scheduler for 64-node MPI
+
+> **Scenario.** A manufacturer runs nightly tightly coupled MPI simulations across 64 nodes on a hand-built scale set with a homegrown scheduler that only one engineer understands. Azure Batch, Azure CycleCloud with Slurm, or keep the scale set? Which do you pick, and what decides it?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The scale set isn't the problem. The single person is. A tightly coupled MPI job also makes every one of the 64 nodes a single point of failure. The real decision is who owns scheduling, InfiniBand placement, images and failure handling once that engineer is on holiday.
+
+The hard constraints are:
+
+- **InfiniBand placement.** RDMA works only between VMs in the same scale set or availability set. A scale set must be limited to a single placement group (`singlePlacementGroup=true`), which defaults to 100 VMs and can be raised to 300 on request.
+- **Address space.** The RDMA network reserves `172.16.0.0/16`. The VNet must not overlap it.
+- **Spot doesn't fit.** Microsoft's Batch guidance says long-running multi-node MPI jobs aren't suited to Spot. One preempted VM reruns the whole job.
+
+How to assess it:
+
+- Sit with the engineer and list what the homegrown scheduler actually does: queues, dependencies, licence-token checks, node health checks, retries, placement.
+- Measure the job failure rate, idle node-hours, and the time from node boot to MPI-ready.
+- That inventory is the requirements list for the replacement.
+
+**2. Production architectural fix**
+
+| Criterion | Keep the scale set | Azure Batch (multi-instance tasks) | Azure CycleCloud Workspace for Slurm |
+|---|---|---|---|
+| Scheduler skills | Known by one person | Batch API: new to the team | Slurm: industry standard, hireable |
+| Scale ceiling for MPI | 100, raisable to 300 per placement group | Inter-node pools are capped at 100 nodes (Batch service mode) or 80 (user subscription mode). 64 fits, with little headroom | CycleCloud creates and scales the node arrays (check placement-group sizing) |
+| Failure model | Custom code | If any subtask fails, the whole task fails and is retried up to the limit | Slurm requeue, plus your application's restart files |
+| Images and drivers | Hand-built | Gallery image or HPC Marketplace images | Preconfigured with PMIx, Pyxis and enroot |
+| Who operates it | Your code | Microsoft runs scheduling; you own pools | You own CycleCloud, Slurm, upgrades and security: it is *not* PaaS |
+| Migration effort | None | Rewrite submission into multi-instance tasks | Port scripts to `sbatch` |
+
+**My pick is CycleCloud Workspace for Slurm.** Engineering MPI users think in job scripts and partitions. Slurm skills fix the bus factor: you can hire for them. Batch's cap on inter-node pools leaves little room to grow from 64 to 96 nodes, and Batch earns its keep on independent, high-throughput tasks rather than one 64-rank job. Workspace for Slurm is a Marketplace solution template that deploys CycleCloud, Slurm, networking and storage into your own subscription. Microsoft's own decision table steers teams that want Slurm without operating scheduler plumbing from scratch towards it.
+
+Steps:
+
+1. **Stabilise now.** Pair a second engineer with the owner for two weeks. Write the runbook, and capture the current node image into Azure Compute Gallery.
+2. **Deploy into the existing hub and spoke as a brownfield deployment.** Use no public IPs and Bastion access. Put an HPC partition on an HB-series size, and pre-approve quota.
+3. **Choose storage.** Use Azure Managed Lustre for scratch and Azure NetApp Files for home directories, and benchmark both before you commit.
+4. **Benchmark and run in parallel.** Run the same case at 64 nodes and compare wall-clock time and scaling efficiency. Run both systems in parallel for two weeks, then retire the homegrown scheduler.
+
+```bash
+#!/bin/bash
+# shape only — partition name and MPI module depend on your deployment and image
+#SBATCH --job-name=nightly-cfd
+#SBATCH --partition=hpc
+#SBATCH --nodes=64
+#SBATCH --exclusive
+#SBATCH --time=06:00:00
+#SBATCH --requeue
+module load mpi/hpcx
+srun --mpi=pmix ./solver -i case.inp -restart latest
+```
+
+5. **Guardrail.** Keep the cluster definition in IaC and Slurm accounting turned on. Consider an on-demand capacity reservation for the HB-series nodes if the nightly run is business-critical. It guarantees allocation but bills whether used.
+
+**3. Key trade-offs**
+
+- **Workspace for Slurm** gives you skills you can hire for and scheduler features, but you still patch and upgrade CycleCloud and Slurm.
+- **Batch** removes scheduler operations. Choose it when jobs are mostly independent tasks, MPI runs stay well under 80–100 nodes, and the team is comfortable with APIs.
+- **Keeping the scale set** is the cheapest option this quarter and the most expensive the day the engineer resigns. Accept it only as an interim, with documentation.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Could the nightly run use Spot to halve the cost?
+>
+> **Quick answer:** Not for a 64-rank coupled job. If each node has an illustrative 1% chance of eviction per hour, the chance that all 64 survive an hour is 0.99^64 ≈ 53%. That is a coin toss each hour, and every loss reruns the whole job. Put Spot on the independent pre- and post-processing, and commit to the MPI floor instead.
+
+> 🔗 **Go deeper:** [Virtual Machines and Virtual Machine Scale Sets](#azs-compute/h-virtual-machines-and-virtual-machine-scale-sets) · [Q46](#sa-m01/h-q46-batch-pool-cold-start-eats-the-first-hour)
+
+### Q50. Commitment strategy for a £1.2M compute bill
+
+> **Scenario.** A SaaS analytics vendor spends £1.2M a year on compute: 40% steady API servers, 35% nightly batch and 25% bursty traffic. Build the commitment strategy across reservations, savings plan, Spot and autoscale floors, and explain what happens to it when half the fleet moves to v7 families next year.
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Each instrument fits one usage *shape*, and the bill hides those shapes behind a yearly total. Commitments are measured hourly:
+
+- **Reservations** lock a family and region for the deepest discount. Instance size flexibility only works within one instance size flexibility group.
+- **A savings plan for compute** is a fixed hourly spend across families and regions. Unused commitment in any hour expires, and the plan can't be cancelled or refunded.
+- **Reservations apply first**, then the savings plan, and neither covers licences.
+
+So the commitment must sit below the trough of the *hourly* curve. A nightly batch floor that runs 8 hours would waste 16 hours of any 24-hour commitment.
+
+How to prove the shapes: export 60 days of hourly amortised cost, group it by workload tag and VM family, and take the 5th-percentile hour per group. Cross-check with Advisor's recommendations.
+
+```mermaid
+flowchart TB
+  U["Hourly compute usage<br/>£1.2M a year at pay-as-you-go"] --> R["Layer 1: reservations<br/>steady floor on families that stay<br/>£228k"]
+  R --> SP["Layer 2: savings plan for compute<br/>families moving to v7 plus burst floor<br/>£348k"]
+  SP --> SPOT["Layer 3: Spot<br/>interruptible nightly batch<br/>£294k"]
+  SPOT --> P["Layer 4: pay-as-you-go<br/>batch dedicated floor, peaks, headroom<br/>£330k"]
+```
+
+**2. Production architectural fix**
+
+1. **Right-size first.** Discounts reduce rates, not waste. That is Microsoft's own recommended order.
+2. **Allocate the bill.** These are pay-as-you-go-equivalent amounts, with illustrative floors.
+
+| Workload | Annual | Shape | Instrument | Amount |
+|---|---|---|---|---|
+| Steady API | £480k | 95% is a 24/7 floor = £456k | Reservations on the half that stays on its family | £228k |
+| | | | Savings plan for the half moving to v7 | £228k |
+| | | | Pay-as-you-go headroom | £24k |
+| Nightly batch | £420k | 8 hours a night | Spot nodes, 70% | £294k |
+| | | | Dedicated floor, pay-as-you-go | £126k |
+| Bursty | £300k | Autoscale floor is 40% | Savings plan | £120k |
+| | | | Peaks, pay-as-you-go | £180k |
+
+   Totals: reservations £228k, savings plan £348k, Spot £294k and pay-as-you-go £330k, which sums to £1,200k. About 48% is committed.
+3. **Show the savings without guessing discounts.** Annual saving = 228r + 348s + 294p, where r, s and p are the discounts on the pricing pages for your SKUs and region. Each percentage point is worth £2.3k on reservations, £3.5k on the savings plan and £2.9k on Spot. The savings plan's hourly commitment is £348k × (1 − s) ÷ 8,760 ≈ £39.73 × (1 − s) an hour.
+4. **Set autoscale floors from the data.** Use the measured 5th-percentile, not hope. A floor set too high turns committed spend into paid idle.
+5. **Plan for v7, which is where the timing matters.**
+   - **Reservations don't follow the move.** A v5 reservation won't cover v7 VMs, because they sit in different flexibility groups (check the ratios via the API).
+   - **Exchange rules change on 1 February 2027.** Reservations bought *after* that date for services that savings plans cover, including VMs, can't be exchanged. Reservations bought before it keep one final exchange.
+   - **So the order matters.** Buy reservations only for the half that stays. Cover the moving half with the savings plan, which follows the move to Dasv7 or Dsv7 automatically. Reserve v7 only after 30 days of stable v7 usage.
+   - **If a reservation strands,** you can trade it in for a savings plan (trade-in policy is unchanged), or refund it within the USD 50,000 per rolling 12-month cap.
+   - **Older series are already out.** One-year RIs for older series (Dv2, Fsv2 and others) and all RIs for Dv3, Dsv3, Ev3 and Esv3 could no longer be bought or renewed from 1 July 2026. Any of those still running belong under the savings plan, or should be migrated.
+6. **Guardrail.** Alert when reservation or savings plan utilisation drops below 95%, and re-run the 5th-percentile analysis before every renewal.
+
+**3. Key trade-offs**
+
+- **Reservations** give the deepest discount but lock family and region. They're wrong for anything that is migrating.
+- **A savings plan** survives the v7 move but discounts less. It can't be cancelled, and Learn notes that current savings plan pricing applies even to existing plans. For MCA customers the rates are in USD, so a sterling budget carries currency risk.
+- **Spot** gives the biggest discount, but needs checkpointing and a dedicated floor ([Q48](#sa-m01/h-q48-phantom-crashes-on-batch-spot-nodes)).
+- **48% committed** leaves some money on the table, but over-committing turns every right-sizing win into paid idle. Ratchet up quarterly.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The CFO wants 80% committed for a bigger headline discount. What do you say?
+>
+> **Quick answer:** Only the 24/7 floor can be committed safely. Above it, every uncovered hour of a savings plan is money spent for nothing, and the v7 move makes reservations on moving families a stranding risk. Show the hourly curve with the 5th-percentile line: commit to that line now, and ratchet up each quarter as the post-migration usage settles.
+
+> 🔗 **Go deeper:** [Commitment-based discounts: Reservations and savings plans](#ea-finops/h-commitment-based-discounts-reservations-and-savings-plans) · [Q39. Reservations vs savings plans vs Azure Hybrid Benefit](#az-interview-tier2/h-q39-reservations-vs-savings-plans-vs-azure-hybrid-benefit-how-do-you-choose) · [Q44](#sa-m01/h-q44-moving-a-400-agent-ci-farm-to-spot)
+
+> **Module 1 is complete.** The answers continue in [Module 2 answers · Kubernetes (AKS) & Container Orchestration](#sa-m02).
 
 ## Sources
 
@@ -3505,3 +3878,27 @@ Deallocate is defensible only with a deliberate restart pipeline and quota budge
 - [Autoscale settings template reference](https://learn.microsoft.com/en-us/azure/templates/microsoft.insights/autoscalesettings)
 - [Application Gateway metrics](https://learn.microsoft.com/en-us/azure/application-gateway/application-gateway-metrics)
 - [Application Gateway monitoring reference](https://learn.microsoft.com/en-us/azure/application-gateway/monitor-application-gateway-reference)
+- [Batch: automatically scale compute nodes](https://learn.microsoft.com/en-us/azure/batch/batch-automatic-scaling)
+- [Batch: simplified compute node communication](https://learn.microsoft.com/en-us/azure/batch/simplified-compute-node-communication)
+- [Batch: pool without public IP addresses](https://learn.microsoft.com/en-us/azure/batch/simplified-node-communication-pool-no-public-ip)
+- [Batch: job and task error checking](https://learn.microsoft.com/en-us/azure/batch/batch-job-task-error-checking)
+- [Batch: task fail event](https://learn.microsoft.com/en-us/azure/batch/batch-task-fail-event)
+- [Batch: managed identities on pools](https://learn.microsoft.com/en-us/azure/batch/managed-identity-pools)
+- [Batch: container workloads](https://learn.microsoft.com/en-us/azure/batch/batch-docker-container-workloads)
+- [Batch: pools from Azure Compute Gallery images](https://learn.microsoft.com/en-us/azure/batch/batch-sig-images)
+- [Batch: resource files](https://learn.microsoft.com/en-us/azure/batch/resource-files)
+- [Batch: MPI multi-instance tasks](https://learn.microsoft.com/en-us/azure/batch/batch-mpi)
+- [Batch: quotas and limits](https://learn.microsoft.com/en-us/azure/batch/batch-quota-limit)
+- [Batch: RDMA and GPU sizes](https://learn.microsoft.com/en-us/azure/batch/batch-pool-compute-intensive-sizes)
+- [Batch: jobs and tasks](https://learn.microsoft.com/azure/batch/jobs-and-tasks)
+- [Batch .NET: StartTask.WaitForSuccess](https://learn.microsoft.com/en-us/dotnet/api/microsoft.azure.batch.starttask.waitforsuccess)
+- [Set up InfiniBand on HPC VMs](https://learn.microsoft.com/en-us/azure/virtual-machines/setup-infiniband)
+- [Azure CycleCloud Workspace for Slurm overview](https://learn.microsoft.com/en-us/azure/cyclecloud/overview-ccws)
+- [CycleCloud Workspace for Slurm GA announcement](https://techcommunity.microsoft.com/blog/azurehighperformancecomputing/announcing-the-general-availability-of-azure-cyclecloud/4252607)
+- [Reservations: exchange and refund](https://learn.microsoft.com/en-us/azure/cost-management-billing/reservations/exchange-and-refund-azure-reservations)
+- [Reserved VM instance size flexibility](https://learn.microsoft.com/en-us/azure/virtual-machines/reserved-vm-instance-size-flexibility)
+- [Azure savings plan for compute overview](https://learn.microsoft.com/en-us/azure/cost-management-billing/savings-plan/savings-plan-overview)
+- [Savings plan or reservation?](https://learn.microsoft.com/en-us/azure/cost-management-billing/savings-plan/decide-between-savings-plan-reservation)
+- [Prepay for reserved VM instances](https://learn.microsoft.com/en-us/azure/virtual-machines/prepay-reserved-vm-instances)
+- [Legacy VM reservations after 1 July 2026](https://learn.microsoft.com/en-us/azure/cost-management-billing/reservations/manage-legacy-vm-reservations-after-july-1-2026)
+- [v6 and v7 size migration overview](https://learn.microsoft.com/azure/virtual-machines/migration/sizes/sizes-v6-v7-migration-overview)
