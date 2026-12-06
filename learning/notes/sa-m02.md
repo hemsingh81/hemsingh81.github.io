@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 2 scenarios on AKS node pools,
 
 This page holds the full answers to Module 2 of the [Solution Architect Interview Encyclopedia](#sa-index-1). The questions cover AKS node pools, upgrades and disruption budgets; autoscaling with KEDA and Node Auto Provisioning; pod networking; ingress, Gateway API and service mesh; and Azure Container Apps.
 
-**Answers so far: Q51–Q65.** Q66–Q85 follow in the next batch. You can see all the remaining titles in [Index Part 1](#sa-index-1/h-module-2-kubernetes-aks-container-orchestration-q51-q100). Module 1 (compute and serverless) is answered in full in [Module 1 answers](#sa-m01).
+**Answers so far: Q51–Q85.** Q86–Q100 follow in the next batch. You can see all the remaining titles in [Index Part 1](#sa-index-1/h-module-2-kubernetes-aks-container-orchestration-q51-q100). Module 1 (compute and serverless) is answered in full in [Module 1 answers](#sa-m01).
 
 Product behaviour, settings and limits were checked against Microsoft Learn, kubernetes.io and the KEDA docs in December 2026, and the pages relied on are listed under Sources. Anything that could not be confirmed is marked "check the current docs" or "shape only". All companies and numbers in the scenarios are invented.
 
@@ -1291,7 +1291,1474 @@ spec:
 
 > 🔗 **Go deeper:** [KEDA on AKS, with workload identity](#messaging-dapr-keda/h-9-keda-on-aks-with-workload-identity) · [KEDA's identity, federated to the operator](#k8s-autoscaling/h-2-keda-s-identity-federated-to-the-operator) · [Fleet Manager: placement and a staged upgrade](#k8s-gitops/h-7-fleet-manager-placement-and-a-staged-upgrade)
 
-> **Coming next:** Q66–Q75 finish this section, then pod networking, ingress and Container Apps.
+### Q66. HPA and KEDA fight over one Deployment
+
+> **Scenario.** An events platform has an HPA on CPU and a KEDA ScaledObject on Kafka consumer lag targeting the same Deployment, and replicas flap between 8 and 60 every two minutes. What is the root cause, and how do you design one coherent scaling policy with sensible stabilisation windows?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A replica count can have only one owner. A ScaledObject doesn't scale pods itself; KEDA creates its own HPA (`keda-hpa-<name>`) and feeds it the lag metric. So the Deployment has two HPAs, each answering a different question:
+
+- **The CPU HPA** sees consumers that mostly wait on I/O, so utilisation is low and it asks for about 8.
+- **KEDA's HPA** divides total lag by `lagThreshold`, whose default is only 10, so any lag of 600 or more asks for 60. If the topic has 60 partitions, that is also the Kafka scaler's default ceiling: it won't exceed the partition count unless `allowIdleConsumers` is set.
+
+Each resize then feeds the loop. Every pod that joins or leaves triggers a consumer-group rebalance, consumption pauses, lag jumps, and KEDA's side asks for 60 again.
+
+Two guards should have stopped this, so find out why they didn't:
+
+- KEDA's admission webhook rejects a ScaledObject whose target is already autoscaled by another HPA. But the webhook validates only KEDA resources, so an HPA applied *after* the ScaledObject (by a Helm chart, say) gets through, as does anything deployed while the webhook was disabled.
+- Since Kubernetes 1.26, the HPA controller disables every HPA that selects the same pods, with the reason `AmbiguousSelector`. If you see that condition, both HPAs are frozen, and the flapping comes from a third writer of `spec.replicas`, such as a GitOps sync of a hard-coded replica count.
+
+How to prove it:
+
+- `kubectl get hpa -n events` shows two HPAs with the same `scaleTargetRef`.
+- `kubectl describe hpa` shows alternating `SuccessfulRescale` events (CPU to 8, external metric to 60), or `ScalingActive False` with `AmbiguousSelector`.
+
+```mermaid
+flowchart LR
+  C["CPU HPA<br/>wants 8"] --> D["Deployment<br/>spec.replicas"]
+  K["KEDA HPA on lag<br/>wants 60"] --> D
+  D --> R["Pods join or leave<br/>group rebalances"]
+  R --> L["Consumption pauses<br/>lag jumps"]
+  L --> K
+```
+
+**2. Production architectural fix**
+
+1. **Pick one owner now.** Delete the plain HPA. Alternatively, let KEDA adopt it: set `horizontalPodAutoscalerConfig.name` to the existing HPA's name and add the `scaledobject.keda.sh/transfer-hpa-ownership: "true"` annotation. Remove any `replicas:` field from the GitOps manifest.
+2. **Put both signals in one ScaledObject.** One HPA computes a desired count per metric and takes the largest, so CPU and lag stop competing and start agreeing. The CPU trigger needs resource requests on the pods.
+3. **Size the lag target from throughput.** If one consumer handles 2,000 events a second (illustrative) and you accept 30 s of lag, set `lagThreshold` to 60,000, not 10.
+4. **Shape the behaviour.** Scale up fast, with no window. Scale down slowly: a 10-minute window plus a percentage policy. That stops one quiet poll from triggering a rebalance.
+5. **Make rebalances cheap.** Use the cooperative-sticky assignor and static membership (a unique `group.instance.id` per pod), so a resize moves a few partitions instead of stopping the whole group.
+6. **Guardrails.** A Gatekeeper constraint with synced data rejects an HPA whose target already has a ScaledObject. Charts render either an HPA or a ScaledObject, never both. Alert on `AmbiguousSelector` events and on more than six rescales an hour.
+
+```yaml
+spec:
+  scaleTargetRef: { name: event-consumer }
+  minReplicaCount: 6
+  maxReplicaCount: 60          # = partition count
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:   { stabilizationWindowSeconds: 0 }
+        scaleDown:
+          stabilizationWindowSeconds: 600
+          policies: [{ type: Percent, value: 20, periodSeconds: 120 }]
+  triggers:
+  - type: cpu
+    metricType: Utilization
+    metadata: { value: "70" }
+  - type: kafka
+    metadata: { bootstrapServers: kafka:9092, consumerGroup: events, topic: events, lagThreshold: "60000" }
+```
+
+If "largest wins" is wrong for you, KEDA's `scalingModifiers` combine triggers into one formula.
+
+**3. Key trade-offs**
+
+- **A long scale-down window:** stable, with fewer rebalances, but you pay for up to 10 minutes of extra pods after each burst.
+- **Max of CPU and lag:** safe, but CPU can hold replicas up when lag is zero. If CPU is only a symptom of lag, drop the CPU trigger.
+- **Static membership:** fewer rebalances, but a crashed pod's partitions wait for `session.timeout.ms` before moving.
+- **When to choose differently:** for a latency-critical request/response API, keep a plain HPA on CPU or RPS, and keep KEDA for the queue consumers.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** HPA tolerance is stable in Kubernetes 1.37. Would a wider tolerance have fixed this?
+>
+> **Quick answer:** It would have damped small oscillations: the default is 10%, and per-direction `tolerance` lets you widen it. It can't reconcile two owners that want 8 and 60, though. Fix the ownership first, then tune tolerance, and check that your KEDA version passes the field through to its HPA.
+
+> 🔗 **Go deeper:** [Q31. HPA vs KEDA vs VPA](#k8s-interview-tier2/h-q31-hpa-vs-keda-vs-vpa-what-does-each-scale-and-when-do-they-fight) · [KEDA versus the HPA](#k8s-autoscaling/h-keda-versus-the-hpa) · [Rebalancing: when the team changes](#messaging-kafka/h-rebalancing-when-the-team-changes)
+
+### Q67. Event Hubs consumers capped by 32 partitions
+
+> **Scenario.** A telecom's KEDA scaler on Event Hubs lag adds consumer pods up to 120, yet throughput stays flat at what 32 consumers deliver and lag keeps climbing. What hidden limit is the autoscaler ignoring, and how do you redesign both the scaling rule and the stream?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Partitions set the ceiling on consumer parallelism. Within one consumer group, `EventProcessorClient` uses exclusive (epoch) ownership: one owner per partition. Kafka-protocol consumers work the same way. The hub has 32 partitions, which is the maximum per event hub on Basic and Standard. So 32 pods work and 88 sit idle, holding connections and joining every load-balancing cycle.
+
+And on Standard, you can't change the partition count after the hub is created.
+
+There's a second clue. KEDA's own Event Hubs scaler caps the lag it reports at partition count × `unprocessedEventThreshold`. That is in the scaler's source code, not on its docs page. Its demand therefore tops out at 32 pods. Reaching 120 means something else drove the scale-out: a CPU trigger in the same ScaledObject, or a custom lag metric from Prometheus or Azure Monitor that knows nothing about partitions.
+
+The arithmetic (illustrative):
+
+- Each consumer processes 1,500 events a second, one at a time.
+- 32 × 1,500 = 48,000 events a second, the ceiling.
+- Arrivals are 60,000 events a second, so lag grows by 12,000 every second, whatever KEDA does.
+
+Also rule out the namespace. On Standard, each throughput unit gives 2 MB/s or 4,096 events a second of egress. Throttled requests or flat outgoing bytes mean you are short of TUs, not consumers.
+
+How to prove it:
+
+- Read the ownership blobs in the checkpoint container: at most 32 distinct owner IDs, however many pods run.
+- Look for idle pods in the processor logs.
+- Check per-partition lag: is it even (consumers are too slow) or skewed (a hot key)?
+- Compare `OutgoingMessages` with `ThrottledRequests` and the TU count.
+
+**2. Production architectural fix**
+
+1. **Stop the waste.** Set `maxReplicaCount: 32`, remove the trigger that knows nothing about partitions, and use the native scaler with `checkpointStrategy: blobMetadata`. That is the right value for the current .NET, Java, Python and JavaScript SDKs; with the wrong one, KEDA misreads lag.
+2. **Make each partition faster.** This is usually the cheapest win.
+   - Raise `PrefetchCount` and `CacheEventCount`.
+   - Process in batches (`EventProcessor<TPartition>` delivers batches; shape only — check the current docs).
+   - Make downstream calls asynchronous and bulk.
+   - Checkpoint every N events, not every event.
+   - If order matters only per key, fan out inside a partition by key hash, and checkpoint at the lowest completed offset.
+3. **Add partitions, which means changing tier.** Size them as the larger of ingress ÷ ~1 MB/s and egress ÷ ~2 MB/s per partition (Learn's Standard starting point), then load-test.
+   - Premium allows up to 100 partitions per hub (200 per PU across the namespace).
+   - Dedicated allows 1,024 per hub.
+   - Both can add partitions later, but never remove them.
+4. **Migrate without reordering.** Create the new hub, switch producers, let consumers drain the old hub to zero, then start on the new one. Adding partitions to a live hub changes the key-to-partition hash, so do it only if per-key order doesn't matter.
+5. **Guardrails.** Admission policy checks that `maxReplicaCount` ≤ partition count. Alert on rising lag while replicas sit at the maximum.
+
+```yaml
+triggers:
+- type: azure-eventhub
+  metadata:
+    eventHubNamespace: eh-telemetry
+    eventHubName: cdr
+    consumerGroup: rating
+    storageAccountName: stckpt
+    blobContainer: rating-checkpoints
+    checkpointStrategy: blobMetadata
+    unprocessedEventThreshold: "20000"   # from measured per-pod rate
+  authenticationRef: { name: eh-workload-identity }
+```
+
+**3. Key trade-offs**
+
+| Option | Gain | Cost or risk |
+|---|---|---|
+| Faster consumers | No migration | Engineering work; per-key fan-out needs careful checkpointing |
+| Premium with more partitions | Higher ceiling, and room to add more later | Higher fixed cost; a one-off migration |
+| Dedicated | Highest ceiling | Only worth it at very large, steady volume |
+| More TUs | Fixes throttling | Useless if partitions are the limit |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not create 32 extra consumer groups and split the work that way?
+>
+> **Quick answer:** Every consumer group sees *every* event, so each event would be processed twice, not shared. Consumer groups give independent views for different applications, not parallelism for one. Standard also caps you at 20 consumer groups per hub.
+
+> 🔗 **Go deeper:** [The real ceilings: partitions, sessions, brokers and databases](#messaging-dapr-keda/h-the-real-ceilings-partitions-sessions-brokers-and-databases) · [Partition count: the number you can't take back](#messaging-kafka/h-partition-count-the-number-you-can-t-take-back) · [EventProcessorClient with Blob checkpoints](#messaging-kafka/h-4-the-event-hubs-native-way-eventprocessorclient-with-blob-checkpoints)
+
+### Q68. Empty Prometheus query scales processors to zero
+
+> **Scenario.** A manufacturing IoT team scales line-telemetry processors with a KEDA Prometheus scaler. During a shift change, Managed Prometheus ingestion lagged, the query returned empty, and KEDA scaled the processors to zero while 2 million readings queued. How do you make scaling fail safe?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+KEDA treated "no data" as "no work". The Prometheus scaler's `ignoreNullValues` defaults to `true`. With that setting, an empty result set comes back as the value 0, not as an error. That one default caused a chain of events:
+
+1. Value 0 is at or below `activationThreshold`, so the ScaledObject goes inactive.
+2. `minReplicaCount` defaults to 0. After `cooldownPeriod` (default 300 s), KEDA scales the target to zero.
+3. A `fallback` block, if they had one, never fired. Fallback counts *errors*, and an empty result isn't one.
+4. Once at zero, the HPA is inactive, and nothing scales the target back up until the metric returns.
+
+The deeper design flaw: the processors scaled on a *derived* metric (telemetry about the backlog, scraped and ingested with its own delay), not on the backlog itself. When the monitoring pipeline stalled, the scaling pipeline stalled with it.
+
+How to prove it:
+
+- Run the same PromQL query in Grafana for the incident window and see the gap.
+- Check KEDA events for `KEDAScaleTargetDeactivated` at the time of the gap.
+- In the `keda-operator` logs, look for the scaler returning 0 with no errors.
+- Check the broker's backlog for the same minutes.
+
+```mermaid
+flowchart TD
+  Q["Prometheus query"] --> E{"Result empty?"}
+  E -->|"ignoreNullValues true"| Z["Value 0<br/>trigger inactive"]
+  Z --> S["After cooldown<br/>scale to zero"]
+  E -->|"ignoreNullValues false"| F["Scaler error<br/>failure count rises"]
+  F --> B["After failureThreshold<br/>fallback replicas"]
+  B --> H["Floor of minReplicaCount<br/>still holds"]
+```
+
+**2. Production architectural fix**
+
+1. **Scale on the source.** Assume the readings queue in Event Hubs. Make the native Event Hubs scaler the primary trigger, so the broker's own count drives scale. Keep Prometheus as a secondary signal, or remove it.
+2. **Make "no data" an error.** Set `ignoreNullValues: "false"`, so an empty result fails the trigger. Make the query tolerate ingestion delay, for example `max(last_over_time(line_backlog[5m]))`, so a late sample still returns its last value.
+3. **Add fallback, and make it reachable.** Set `failureThreshold: 3` and `replicas` sized for normal shift load. Fallback acts through the HPA, so keep `minReplicaCount` at 1 or more for critical processors; at zero there is no active HPA to raise. A floor of 2, one per zone, also stops one bad poll from emptying the line.
+4. **Slow the way down.** Use a long `cooldownPeriod` and a scale-down window of 15 minutes or so. Losing work costs more than 15 minutes of spare pods.
+5. **Guardrails.**
+   - Alert when `keda_scaler_detail_errors_total` rises.
+   - Alert when replicas fall while the broker backlog is above X.
+   - Alert on Managed Prometheus data freshness.
+   - Add a chaos test that blocks the query endpoint and asserts that replicas never fall below fallback.
+
+```yaml
+spec:
+  minReplicaCount: 2
+  cooldownPeriod: 900
+  fallback: { failureThreshold: 3, replicas: 12 }
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior: { scaleDown: { stabilizationWindowSeconds: 900 } }
+  triggers:
+  - type: azure-eventhub
+    metadata: { eventHubNamespace: eh-plant, eventHubName: line-telemetry, consumerGroup: processors,
+                storageAccountName: stckpt, blobContainer: processors, checkpointStrategy: blobMetadata,
+                unprocessedEventThreshold: "5000" }
+    authenticationRef: { name: telemetry-wi }
+  - type: prometheus
+    metadata: { serverAddress: "https://amw-plant.<region>.prometheus.monitor.azure.com",
+                query: "max(last_over_time(line_backlog[5m]))", threshold: "5000", ignoreNullValues: "false" }
+    authenticationRef: { name: amw-wi }
+```
+
+**3. Key trade-offs**
+
+- **A floor of 2:** small idle cost every hour, but zero is never an accident.
+- **Fallback replicas:** a static guess. Too low under-serves at peak; too high over-spends during a long outage. Size it to normal shift load and review it each quarter.
+- **`last_over_time`:** can scale on a five-minute-old value. That is fine for a backlog, but wrong for a fast-changing rate.
+- **Scaling on the broker:** the most direct signal, but it needs broker read permissions and a checkpoint store the scaler can read.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** If KEDA scales on Event Hubs, why keep Prometheus at all?
+>
+> **Quick answer:** Only when the broker count doesn't capture the real cost of the work, for example when slow downstream writes make each reading expensive. Then scale on the larger of the two, and never let the derived metric be the only trigger.
+
+> 🔗 **Go deeper:** [Consumer lag: four shapes, four different fixes](#messaging-operations/h-consumer-lag-four-shapes-four-different-fixes) · [Scaling down safely](#k8s-autoscaling/h-scaling-down-safely) · [Q65. Dead KEDA scalers after pod identity removal](#sa-m02/h-q65-dead-keda-scalers-after-pod-identity-removal)
+
+### Q69. Java start-up CPU and 22% cluster utilisation
+
+> **Scenario.** A healthcare-like appointment scheduling service's Java pods need 3 CPU for 90 s at start-up and 0.4 CPU afterwards, so requests are set high and the cluster runs at 22% utilisation. How do you use in-place pod resize, start-up probes and VPA to cut cost without slowing rollouts?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The scheduler reserves capacity by *requests*. Requests sized for a 90-second peak are paid for every second of the pod's life. Take 40 pods (illustrative):
+
+- Reserved: 40 × 3 = 120 vCPU.
+- Used at steady state: 40 × 0.4 = 16 vCPU, which is 13% of what these pods reserve.
+- The other 104 vCPU is paid for and idle, which is how the whole cluster ends up at 22%.
+
+Where the burst comes from: the JVM does class loading, JIT compilation and framework start-up all at once. If the 3 CPU is also a *limit*, then cutting the request alone would get start-up throttled by CFS, so start-up would slow down and rollouts would drag.
+
+There are two traps:
+
+- **VPA.** AKS documents that VPA doesn't support JVM-based workloads, because it can't see real heap usage. Let it touch CPU only, never memory.
+- **Learning the wrong number.** A VPA that learns from start-up spikes will recommend something near 3 CPU again.
+
+How to prove it:
+
+- Container Insights or Prometheus: `container_cpu_usage_seconds_total` per pod, compared with requests, from start to steady state.
+- `container_cpu_cfs_throttled_periods_total` during start-up.
+- Time-to-Ready per pod in the last rollout.
+
+**2. Production architectural fix**
+
+1. **Cheapest first: make the pod Burstable and borrow idle CPU.** Request 0.5 CPU, and remove the CPU limit (or set it to 3). Start-up then uses spare node CPU. Pin `-XX:ActiveProcessorCount` so the JVM doesn't size thread pools for every core on the node. Keep the memory request equal to the memory limit. The risk is a rollout where many pods start on the same node, so cap `maxSurge`.
+2. **Where start-up must be guaranteed: boost, then shrink in place.** In-place pod resize is GA in Kubernetes 1.35. Use `resizePolicy` with CPU set to `NotRequired`, so lowering CPU doesn't restart the container. Kube Startup CPU Boost is an open-source controller (v0.21.x, alpha API, not an officially supported Google product) that does exactly this: it raises CPU at admission and restores it after `Ready`. Two rules to remember:
+   - A resize can't change the pod's QoS class.
+   - The scheduler still reserves the boosted value while the pod starts, so the surge needs headroom.
+3. **Start-up probe instead of a long liveness delay.** Use `failureThreshold: 30`, `periodSeconds: 5` (150 s of grace). Readiness gates traffic until warm-up is done.
+4. **VPA for steady state, CPU only.** Set `controlledResources: ["cpu"]` and `minAllowed: 0.4`. Use `updateMode: InPlaceOrRecreate`, which is available on AKS 1.34+ and GA from VPA 1.6. Run it in `Off` mode for a week first and compare. Don't combine it with an HPA on CPU; scale replicas on RPS instead.
+5. **Shrink the burst itself.** Use CDS or AppCDS archives, or the JDK AOT cache (JDK 24+, JEP 483), and a smaller dependency graph. CRaC exists in some OpenJDK distributions (check your vendor).
+6. **Guardrails.** Policy requires a start-up probe on JVM images. Alert when requested ÷ used CPU stays above 2 for a week.
+
+```yaml
+containers:
+- name: scheduler-api
+  resources:
+    requests: { cpu: "500m", memory: 1Gi }
+    limits:   { memory: 1Gi }          # no CPU limit: start-up borrows idle CPU
+  resizePolicy:
+  - { resourceName: cpu,    restartPolicy: NotRequired }
+  - { resourceName: memory, restartPolicy: RestartContainer }
+  env: [{ name: JAVA_TOOL_OPTIONS, value: "-XX:ActiveProcessorCount=3 -XX:SharedArchiveFile=/app/app.jsa" }]
+  startupProbe:
+    httpGet: { path: /actuator/health/liveness, port: 8080 }
+    periodSeconds: 5
+    failureThreshold: 30
+```
+
+**After** (illustrative): 40 × 0.5 = 20 vCPU reserved instead of 120. That frees about six 16-vCPU nodes, and utilisation measured against requests rises to about 80%.
+
+**3. Key trade-offs**
+
+| Option | Gain | Cost or risk |
+|---|---|---|
+| Burstable, no CPU limit | Simplest; biggest saving | Start-up speed depends on neighbours; noisy-neighbour risk |
+| Boost then resize | Guaranteed start-up CPU | An extra controller; surge needs headroom for 90 s |
+| VPA, CPU only | Tracks drift over time | Must exclude start-up; can't run beside an HPA on CPU |
+| JVM start-up work | Lowers the peak itself | Build pipeline changes, and archives per image |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not keep 3 CPU and just run fewer, bigger pods?
+>
+> **Quick answer:** Fewer pods still each reserve their 90-second peak, so the waste ratio barely moves, and each pod loss now takes a bigger share of capacity. The fix is to stop paying the peak at steady state, not to rearrange it.
+
+> 🔗 **Go deeper:** [In-place pod resize: changing a pod without killing it](#k8s-autoscaling/h-in-place-pod-resize-changing-a-pod-without-killing-it) · [VPA: right-sizing the requests](#k8s-autoscaling/h-vpa-right-sizing-the-requests) · [QoS classes: who gets evicted first](#k8s-pod-lifecycle/h-qos-classes-who-gets-evicted-first)
+
+### Q70. NAP picks big general-purpose SKUs for transcode
+
+> **Scenario.** A media company replaced the cluster autoscaler with Node Auto Provisioning, and its compute bill rose 30% because NAP keeps choosing large general-purpose SKUs for small, spiky transcode pods. How do you shape NodePool constraints and consolidation to get the savings you expected?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+NAP (Karpenter on AKS) does what it is told, and it was told very little.
+
+- **It picks only from what's allowed.** The default NodePool allows only the D family, on-demand. Compute-heavy transcode never gets offered the F (compute-optimised) family, or Spot.
+- **It packs bursts onto big nodes.** Karpenter batches pending pods and simulates a tight bin-pack, using requests only. A spike of 40 pods at 2 vCPU each (illustrative) lands on one or two large VMs.
+- **Big nodes outlive the burst.** When the spike ends, a handful of long transcodes keep each big node alive. Consolidation can't move them if the pods carry `karpenter.sh/do-not-disrupt`, if a PDB blocks eviction, or if the policy is `WhenEmpty`. Six pods × 2 vCPU on 128 vCPU is 9% use.
+- **It can walk off your discounts.** If reservations were bought for the old fixed pool SKU, NAP's new sizes run at pay-as-you-go rates while the reservation goes unused. That can account for much of a 30% rise on its own.
+
+How to prove it:
+
+- `kubectl get nodeclaims -o wide` shows instance type, age and node pool.
+- Compare requested with allocatable vCPU per node over a day.
+- Check the Karpenter events: why was each node not consolidated?
+- In Cost Management, group by meter and VM size, and check the reservation utilisation report.
+- The AKS cost analysis add-on (Standard or Premium tier, built on OpenCost) shows *idle charges* per cluster.
+
+**2. Production architectural fix**
+
+1. **A dedicated transcode NodePool.** Allow the F and D families. Cap node size with `karpenter.azure.com/sku-cpu` `Lt 17` (16 vCPU or less), so a burst spreads across nodes that can each empty quickly. Allow `spot` plus `on-demand` if jobs checkpoint and retry; NAP prefers Spot when both are allowed. Taint the pool, so only transcode pods land there.
+2. **Consolidate aggressively here.** Use `WhenEmptyOrUnderutilized` with a short `consolidateAfter`. Learn's NAP page says `consolidateAfter` works only with `WhenEmpty`, while upstream Karpenter v1 allows both, so check the current docs. Add a disruption budget (`nodes: "20%"`). Reserve `do-not-disrupt` for jobs longer than a few minutes; let short ones be moved.
+3. **Spend the commitments first.** Add a higher-`weight` NodePool pinned to the reserved SKU, with `limits.cpu` equal to the reserved vCPU. NAP fills it first, then overflows to the flexible pool.
+4. **Cap and size.** Set `limits.cpu` on each pool as a blast-radius and budget cap. Right-size transcode requests from measured usage, because Karpenter sizes nodes from requests alone.
+5. **Prove the saving.** Take a two-week baseline of cost per transcoded hour (Cost Management, tagged by pool), make the change, then compare. Also track reservation utilisation and idle charges.
+
+```yaml
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata: { name: transcode }
+spec:
+  weight: 10
+  limits: { cpu: "800" }
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 2m          # shape only — check the current docs
+    budgets: [{ nodes: "20%" }]
+  template:
+    spec:
+      taints: [{ key: workload, value: transcode, effect: NoSchedule }]
+      requirements:
+      - { key: karpenter.azure.com/sku-family, operator: In, values: [F, D] }
+      - { key: karpenter.azure.com/sku-cpu,    operator: Lt, values: ["17"] }
+      - { key: karpenter.sh/capacity-type,     operator: In, values: [spot, on-demand] }
+      nodeClassRef: { group: karpenter.azure.com, kind: AKSNodeClass, name: default }
+```
+
+**3. Key trade-offs**
+
+- **Smaller nodes:** consolidate faster and lose less on Spot eviction, but carry more per-node overhead (DaemonSets and reserved resources) and add more node churn.
+- **Aggressive consolidation:** lower idle cost, but more pod moves. Fine for retryable transcodes; wrong for the stateful parts of the pipeline.
+- **Spot:** the deepest discount, but only for work that checkpoints. Keep a weighted on-demand fallback.
+- **Reservation-first pool:** protects commitments, but pins you to a SKU. A compute savings plan is more flexible when sizes keep changing.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just pin NAP to a single SKU, like the old pool?
+>
+> **Quick answer:** Then you have rebuilt the cluster autoscaler with extra steps, and one SKU running out of capacity in a zone stalls scale-out. Constrain families and sizes, keep several options, and let consolidation pick the cheapest one that fits.
+
+> 🔗 **Go deeper:** [Nodes: the cluster autoscaler versus Node Auto Provisioning](#k8s-autoscaling/h-nodes-the-cluster-autoscaler-versus-node-auto-provisioning) · [5. NAP NodePool and headroom](#k8s-autoscaling/h-5-nap-nodepool-and-headroom) · [Commitment-based discounts: Reservations and savings plans](#ea-finops/h-commitment-based-discounts-reservations-and-savings-plans)
+
+### Q71. Consolidation 502s during peak search
+
+> **Scenario.** After enabling NAP consolidation, a travel booking platform sees a burst of 502s every 20 minutes during peak search as nodes are emptied and replaced. What is the root cause, and how do you tune consolidation policy, node disruption budgets and pod-level protections?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Consolidation works as designed; the pods weren't designed to move. Three things line up:
+
+- **NAP consolidates eagerly by default.** The `default` NodePool that AKS creates sets `consolidateAfter: 0s` and a budget of `nodes: "30%"`, and it sets no `consolidationPolicy`, so Karpenter's default, `WhenEmptyOrUnderutilized`, applies. A node is a candidate the moment it could be packed elsewhere or swapped for a cheaper SKU.
+- **Peak traffic feeds it.** Every HPA scale-in during the search peak leaves half-empty nodes. Karpenter cordons them, evicts the pods and deletes or replaces the nodes, up to 30% of the pool at once. The 20-minute rhythm is the HPA scale-in cycle plus consolidation, not a timer you set.
+- **The pods drop traffic on eviction.** A pod gets SIGTERM while the gateway still routes to its IP for a few seconds. With no pre-stop delay the app exits and the gateway returns 502. If the gateway's own pods sit on a consolidated node, every connection through them resets.
+
+How to prove it:
+
+- Overlay 502s per minute from the gateway logs on Karpenter's decisions: `kubectl get events -A --field-selector source=karpenter`, the `AKSControlPlane` category `karpenter-events`, and the `karpenter_voluntary_disruption_decisions_total` metric. Bursts should start seconds after an `Underutilized` disruption.
+- Run `kubectl get pdb -A`. Missing PDBs, or PDBs with large `ALLOWED DISRUPTIONS`, confirm nothing slows the drain.
+
+```mermaid
+sequenceDiagram
+  participant H as HPA
+  participant K as Karpenter
+  participant P as Search pod
+  participant G as Gateway
+  H->>H: Scale in after a peak burst
+  K->>K: Node underutilised, wait 0 s
+  K->>P: Cordon, drain, evict
+  P->>P: SIGTERM, app exits at once
+  G->>P: Still routing to the old pod IP
+  P-->>G: Connection refused
+  G-->>G: 502 to the customer
+```
+
+**2. Production architectural fix**
+
+1. **Stop the bleeding with a time-boxed budget.** Add a budget that blocks only the `Underutilized` reason during peak hours. Leave `Empty` and `Drifted` allowed: an empty node carries no traffic, and drift must keep node images moving. Budget schedules are UTC only.
+2. **Slow consolidation down.** Raise `consolidateAfter` to about 15 minutes. The timer resets whenever a pod lands on or leaves the node, so churning nodes are left alone. (Karpenter v1 applies it to both policies; one Learn comment says `WhenEmpty` only, so check with `kubectl explain`.) Lengthen the HPA scale-down stabilisation window too, so less churn reaches the node layer.
+3. **Make every eviction graceful.**
+   - Give each API a PDB with `maxUnavailable: 10%`. Karpenter doesn't evict pods whose PDB blocks it.
+   - Add a pre-stop hook that sleeps 10–15 s, so endpoints drop the pod before it stops listening. The native `sleep` action is stable from Kubernetes 1.34, according to the KEP tracker.
+   - Set `terminationGracePeriodSeconds` longer than the sleep plus the drain time.
+   - Have the app fail readiness on SIGTERM and finish in-flight requests.
+4. **Protect the front door.** Run gateway pods on the system pool, or on their own NodePool with `consolidationPolicy: WhenEmpty`. For short-lived protection, use `karpenter.sh/do-not-disrupt: "30m"`, which shields a pod for 30 minutes after it starts.
+5. **Avoid one trap.** Don't set a short NodePool `terminationGracePeriod` to "speed things up". Once it elapses, Karpenter deletes pods even if PDBs or `do-not-disrupt` would block them.
+6. **Guardrails.** Alert on any `Underutilized` decision inside the peak window. In each load test, delete a NAP node mid-run and assert zero 5xx.
+
+```yaml
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata: { name: default }
+spec:
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 15m
+    budgets:
+    - nodes: "10%"                     # normal pace
+    - nodes: "0"                       # no repacking in peak search
+      reasons: ["Underutilized"]
+      schedule: "0 7 * * *"            # 07:00 UTC
+      duration: 14h
+---
+# Pod template fragment for search-api (illustrative timings)
+lifecycle: { preStop: { sleep: { seconds: 15 } } }
+terminationGracePeriodSeconds: 45
+```
+
+**3. Key trade-offs**
+
+- **Peak-hour freeze:** you pay for half-empty nodes for 14 hours; usually cheap next to lost bookings, but measure it.
+- **Longer `consolidateAfter`:** fewer moves, slower savings after real scale-down.
+- **Pre-stop sleep:** every rollout and drain takes about 15 s longer per pod.
+- **`do-not-disrupt` everywhere:** this stops 502s, but it also stops consolidation and drift, so costs and stale images creep back. Use the duration form or budgets instead.
+- **When to choose differently:** if pods already drain cleanly, keep consolidation on all day with `nodes: "1"`.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just set `consolidationPolicy: WhenEmpty` on the whole pool?
+>
+> **Quick answer:** That removes the 502s and most of the savings: NAP never repacks fragmented nodes or swaps in cheaper SKUs again. A reason-scoped, scheduled budget repacks in quiet hours and protects the hours that make money.
+
+> 🔗 **Go deeper:** [The termination sequence: the race behind the 15-second errors](#k8s-pod-lifecycle/h-the-termination-sequence-the-race-behind-the-15-second-errors) · [Scaling down safely](#k8s-autoscaling/h-scaling-down-safely) · [Q61. Crash-looping pods stall a node image upgrade](#sa-m02/h-q61-crash-looping-pods-stall-a-node-image-upgrade)
+
+### Q72. Spot batch and on-demand API in NAP
+
+> **Scenario.** A risk-analytics team wants NAP to use Spot capacity for overnight Monte Carlo runs and on-demand nodes for its pricing API. Last week Spot evictions took out the API because both landed on the same nodes. How do you design NodePools, taints and capacity fallback?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Nothing told NAP that the API must not run on Spot. The likely chain:
+
+- **One NodePool allowed both capacity types.** Someone added `spot` to the `karpenter.sh/capacity-type` requirement (the AKS `default` pool ships with `on-demand` only) to cut the batch bill. When both are allowed, NAP prioritises Spot, so every pod scheduled through that pool, the API included, got Spot nodes.
+- **No taint kept the API away.** With a cluster-autoscaler Spot pool, AKS adds the `kubernetes.azure.com/scalesetpriority=spot:NoSchedule` taint for you. A NodePool only carries the taints you write into it, so check `kubectl describe node` rather than assuming one.
+- **Consolidation mixed them further.** Karpenter packs pods onto the fewest, cheapest nodes, so API pods ended up beside Monte Carlo workers.
+- **Evictions are correlated.** When Azure reclaims Spot capacity for a SKU in a zone, several nodes go together, with only seconds of notice. PDBs don't govern this kind of involuntary loss, so several API replicas died at once.
+
+How to prove it:
+
+- Run `kubectl get nodes -L karpenter.sh/capacity-type,karpenter.sh/nodepool,topology.kubernetes.io/zone`.
+- Map the API pods to nodes with `kubectl get pods -o wide`.
+- Match the deleted NodeClaims in the Karpenter events against the Spot eviction entries in the Activity Log.
+
+**2. Production architectural fix**
+
+1. **Immediate.** Give the pricing API a required node affinity of `karpenter.sh/capacity-type In [on-demand]`, then restart the rollout. The scheduler moves it off Spot, and NAP provisions on-demand nodes for it.
+2. **Make the NodePools mutually exclusive.** Learn advises NodePools whose requirements don't overlap.
+   - `general`: on-demand only, untainted. This is where anything without a preference lands.
+   - `spot-batch`: tainted `workload=batch:NoSchedule` and labelled `workload: batch`. Only the Monte Carlo Jobs tolerate the taint and select the label.
+3. **Choose the fallback deliberately.**
+   - If the batch must finish by morning, let `spot-batch` allow both `spot` and `on-demand`. Karpenter tries Spot first and falls back to on-demand, "generally within milliseconds", when Spot isn't available, and caches the failed offering for 3 minutes. Cap the cost with `limits.cpu`.
+   - If cost matters more than the deadline, allow Spot only and let the run wait.
+   - Either way, allow wide SKU flexibility (several families and generations, all three zones). More Spot pools means fewer simultaneous evictions.
+4. **Make batch eviction-tolerant.**
+   - Write each Monte Carlo chunk as an Indexed Job that checkpoints its results.
+   - Add a `podFailurePolicy` that ignores failures with the `DisruptionTarget` condition (stable since Kubernetes 1.31), so Spot evictions don't burn `backoffLimit`.
+   - Annotate running workers with `karpenter.sh/do-not-disrupt: "true"`, so consolidation never kills a half-finished chunk. Spot eviction still can.
+5. **Guardrails.**
+   - Add a `ValidatingAdmissionPolicy` that rejects pods tolerating `workload=batch` outside the batch namespace, and pricing pods without the on-demand affinity.
+   - Alert on any pricing pod on a node labelled `karpenter.sh/capacity-type=spot`.
+
+```yaml
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata: { name: spot-batch }
+spec:
+  limits: { cpu: "2000" }                 # illustrative cost ceiling
+  disruption: { consolidationPolicy: WhenEmpty, consolidateAfter: 5m }
+  template:
+    metadata: { labels: { workload: batch } }
+    spec:
+      nodeClassRef: { group: karpenter.azure.com, kind: AKSNodeClass, name: default }
+      taints: [{ key: workload, value: batch, effect: NoSchedule }]
+      requirements:
+      - { key: karpenter.sh/capacity-type, operator: In, values: [spot, on-demand] }
+      - { key: karpenter.azure.com/sku-family, operator: In, values: [D, E, F] }
+      - { key: topology.kubernetes.io/zone, operator: In, values: [uksouth-1, uksouth-2, uksouth-3] }
+```
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost or risk |
+|---|---|---|
+| Spot with on-demand fallback | The run finishes on time | Some nights cost on-demand prices; `limits.cpu` caps the total |
+| Spot only | Lowest cost | The run may finish late or not at all |
+| `WhenEmpty` on the batch pool | Never repacks running chunks | Half-used Spot nodes linger until their pods finish |
+| A wide SKU list | Fewer correlated evictions | Uneven per-node performance; benchmark the model on each family |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Finance asks why the API can't use Spot too, if it has enough replicas.
+>
+> **Quick answer:** It can, but only above a floor. Run enough on-demand replicas to carry peak load alone, then add a second Deployment on Spot for extra headroom. A correlated eviction then costs spare capacity, not the service level.
+
+> 🔗 **Go deeper:** [Spot node pools](#k8s-autoscaling/h-spot-node-pools) · [Taints, tolerations and node affinity](#k8s-control-plane/h-taints-tolerations-and-node-affinity) · [5. NAP NodePool and headroom](#k8s-autoscaling/h-5-nap-nodepool-and-headroom)
+
+### Q73. Windows and IPv6 where NAP falls short
+
+> **Scenario.** A retailer's platform team needs Windows node pools and IPv6 dual-stack in a new region and learns NAP supports neither. Do you run NAP beside cluster-autoscaler pools, stay on the cluster autoscaler, or split clusters, and what does each cost to operate?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Correct the premise first: as of December 2026 the problem is "not GA", not "impossible", and part of it isn't NAP's fault at all.
+
+- **NAP and Windows.** The NAP overview still lists Windows node pools as unsupported, while the `AKSNodeClass` page documents `Windows2022` and `Windows2025` image families in **preview**, neither of them working with the Cilium data plane.
+- **NAP and dual-stack.** IPv4/IPv6 dual-stack with NAP is in **preview**; single-stack IPv6 isn't supported.
+- **The hidden blocker is Windows plus IPv6, with or without NAP.** Azure CNI Overlay dual-stack went GA for **Linux only**. Windows node pools in a dual-stack Overlay cluster need the `AzureOverlayDualStackPreview` registration. So "stay on the cluster autoscaler" doesn't make Windows IPv6 GA either.
+- **Networking coupling.** Cilium, which Learn recommends for NAP, is Linux-only, so a cluster hosting Windows can't use NAP's recommended networking.
+- **Coexistence is a bridge.** The cluster autoscaler and NAP share a cluster only behind the `AllowClusterAutoscalerAndNAP` registration, with `cas-block` and `nap-block` taints. Learn warns that running both indefinitely "can cause unpredictable scaling behavior" and frames it as a migration path.
+
+The first question to settle is where IPv6 is really needed:
+
+- at the edge, for shoppers' devices;
+- or inside the cluster, because pods must call IPv6-only services.
+
+Then size the two populations: Windows and Linux vCPU at peak.
+
+**2. Production architectural fix**
+
+The three options, by the shape of the bill:
+
+| Option | What it costs to run |
+|---|---|
+| **A. NAP beside autoscaled pools** | Preview flag, two scalers, migration taints on every workload, no Cilium, and Windows dual-stack still preview. Highest operational risk. |
+| **B. One cluster on the cluster autoscaler** | Linux dual-stack is GA, but the Windows pools still need the Overlay dual-stack preview. Worse bin-packing: one VM size per pool, so more pools and VPA right-sizing. |
+| **C. Split clusters** | Two control planes (two Standard tier charges), duplicated add-ons, ingress and observability, two upgrade trains. Fleet Manager update runs cut the upgrade work. |
+
+**My pick is C, shaped by where IPv6 lives.**
+
+1. **Windows cluster: IPv4, cluster autoscaler, Overlay without Cilium.** Every part of this is GA. Run it with the Q58 patch cadence.
+2. **Edge IPv6.** Publish both clusters through Azure Front Door. Microsoft's networking guidance describes its global endpoints as dual-stack, in front of IPv4 origins (check the Front Door docs for your SKU). Shoppers get IPv6 without a single IPv6 pod.
+3. **Linux cluster, if IPv6 is edge-only:** IPv4, NAP, Overlay plus Cilium. You get NAP's bin-packing where most of the compute is.
+4. **Linux cluster, if pods need IPv6:** dual-stack on the cluster autoscaler (GA) until NAP dual-stack reaches GA. Then migrate with the coexistence taints, a CRD change rather than an app change.
+5. **Keep workloads portable.** Pods select nodes by capability, never by pool name. Review when both previews reach GA.
+
+Choose B only if the Windows estate is tiny, IPv6 is edge-only, and one platform team can't afford a second cluster.
+
+```bash
+# Windows cluster: GA path, IPv4, autoscaler, no Cilium
+az aks create -g rg-retail-weu -n aks-retail-win --tier standard \
+  --network-plugin azure --network-plugin-mode overlay \
+  --enable-cluster-autoscaler --min-count 3 --max-count 6
+az aks nodepool add -g rg-retail-weu --cluster-name aks-retail-win \
+  -n win25 --os-type Windows --os-sku Windows2025 --enable-fips-image \
+  --enable-cluster-autoscaler --min-count 2 --max-count 20 \
+  --node-taints os=windows:NoSchedule
+# Linux cluster when IPv6 is edge-only: NAP with Overlay and Cilium
+az aks create -g rg-retail-weu -n aks-retail-lnx --tier standard \
+  --node-provisioning-mode Auto --network-plugin azure \
+  --network-plugin-mode overlay --network-dataplane cilium
+```
+
+**3. Key trade-offs**
+
+- **A** saves one cluster but stacks previews on a feature flag. I would only use it as a short migration bridge.
+- **B** gives one upgrade train, but it still leans on a preview for Windows IPv6 and gives up NAP everywhere.
+- **C** doubles fixed platform overhead, but every production path is GA, and NAP's savings land on the Linux bulk. It pays off once the Linux fleet is more than a handful of nodes.
+- **Edge-only IPv6** can't serve internal IPv6-only consumers.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Could you keep Windows on a fixed-size pool inside the NAP cluster, with no autoscaler at all?
+>
+> **Quick answer:** Learn's migration path does leave existing pools at a fixed count with NAP enabled, so the coexistence flag isn't needed for that. But the NAP overview's "Windows node pools aren't supported" line doesn't clearly exclude manual Windows pools on a NAP cluster, and you would still lose Cilium. Get that confirmed by support first, and accept that someone owns Windows capacity by hand.
+
+> 🔗 **Go deeper:** [Q58. Windows pools, patch cadence and the exit plan](#sa-m02/h-q58-windows-pools-patch-cadence-and-the-exit-plan) · [Nodes: the cluster autoscaler versus Node Auto Provisioning](#k8s-autoscaling/h-nodes-the-cluster-autoscaler-versus-node-auto-provisioning) · [Q33. Cluster autoscaler vs Node Auto Provisioning](#k8s-interview-tier2/h-q33-cluster-autoscaler-vs-node-auto-provisioning-what-s-the-difference)
+
+### Q74. NAP nodes drifting into one zone
+
+> **Scenario.** An insurer's NAP-provisioned nodes drift into a single availability zone over a month, and a zonal incident takes out 70% of claims API capacity at once. Why did provisioning skew, and how do you enforce zone spread across both pod scheduling and node provisioning?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Karpenter optimises for price and fit, not for zones. Its docs say plainly that NodePools "do not attempt to balance or rebalance the availability zones for their nodes". Zone balance comes only from constraints on the pods. Over a month, several forces push in one direction:
+
+- **Cheapest or available offering wins.** A launch goes to whichever SKU-zone offering fits and is available. When one zone returns an allocation failure, Karpenter caches that offering as unavailable for 3 minutes and launches elsewhere.
+- **Consolidation never rebalances.** It deletes or replaces whichever nodes save the most money, wherever they are. Each pass is reasonable; the sum drifts.
+- **Weak or broken spread rules.** `whenUnsatisfiable: ScheduleAnyway` is only a preference. A `labelSelector` that doesn't match the pod's own labels creates "ghost pods" that never count toward the spread. And a spread is checked only when a pod is scheduled. Kubernetes documents that scale-down can leave pods unbalanced.
+
+The arithmetic of the outage: with 70% in one zone, losing it leaves 30%. With an even three-way spread, losing a zone leaves 67%. To keep 100% through a zone loss, each zone must carry half the peak, so you provision 150% (illustrative N+1-zone sizing).
+
+How to prove it:
+
+- Run `kubectl get nodes -L topology.kubernetes.io/zone,karpenter.sh/nodepool` and count the nodes per zone.
+- Count the claims API pods per zone:
+
+```kusto
+// Shape only — check column names in your Container insights schema
+KubePodInventory
+| where Namespace == "claims" and ControllerName startswith "claims-api"
+| summarize arg_max(TimeGenerated, Computer) by Name
+| join kind=inner (KubeNodeInventory
+    | summarize arg_max(TimeGenerated, Labels) by Computer
+    | extend Zone = tostring(parse_json(Labels)[0]["topology.kubernetes.io/zone"])) on Computer
+| summarize Pods = count() by Zone, bin(TimeGenerated, 1d)
+```
+
+**2. Production architectural fix**
+
+1. **Put a hard spread on the workload.** Use `topologySpreadConstraints` on `topology.kubernetes.io/zone` with `maxSkew: 1`, `whenUnsatisfiable: DoNotSchedule` and `minDomains: 3`. Use `matchLabelKeys: [pod-template-hash]`, so each rollout spreads its own ReplicaSet. Karpenter supports the zone key and provisions nodes in the zone the pending pod needs.
+2. **Let the NodePool offer every zone.** List all three zones in the `topology.kubernetes.io/zone` requirement, and keep the SKU list wide enough that every zone has capacity. Learn suggests `az vm list-skus --location <region> --zone` to confirm per-zone availability.
+3. **Rebalance what is already skewed.** A new constraint doesn't move running pods. Do a `kubectl rollout restart` under the PDB, or run the descheduler's topology-spread strategy on a schedule.
+4. **Size for the zone loss.** Set HPA minimum replicas from the 150% rule, not from the average. Use a PDB so consolidation can never take a zone's last replicas.
+5. **Guardrails.**
+   - Add an admission policy that rejects claims-tier Deployments without a `DoNotSchedule` zone spread.
+   - Raise a daily alert when any zone holds more than 40% (illustrative) of a tier's pods.
+   - Run a quarterly zone-down drill.
+
+```yaml
+topologySpreadConstraints:
+- maxSkew: 1
+  topologyKey: topology.kubernetes.io/zone
+  whenUnsatisfiable: DoNotSchedule
+  minDomains: 3
+  labelSelector: { matchLabels: { app: claims-api } }
+  matchLabelKeys: [pod-template-hash]
+- maxSkew: 2
+  topologyKey: kubernetes.io/hostname
+  whenUnsatisfiable: ScheduleAnyway
+  labelSelector: { matchLabels: { app: claims-api } }
+```
+
+**3. Key trade-offs**
+
+- **`DoNotSchedule`:** if one zone has no capacity for any allowed SKU, new replicas stay Pending instead of piling into healthy zones. That is the right failure for durability, but alert on it.
+- **150% sizing:** you pay for a third more compute than an evenly spread N, in exchange for surviving a zone loss without degradation.
+- **Hard spreads reduce consolidation savings,** because Karpenter can't pack across zones as tightly.
+- **When to choose differently:** for batch or regenerable workloads, keep `ScheduleAnyway` and take the cheaper packing.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not create three zonal NodePools with equal `limits` instead?
+>
+> **Quick answer:** NodePool limits cap totals; they don't force balance. Karpenter would still fill the cheapest zone up to its cap first, and you would manage three sets of disruption and drift settings. The spread belongs on the pods that need durability, and the NodePool should simply offer every zone.
+
+> 🔗 **Go deeper:** [5. Zone failure: shut down one zone of the AKS node pool](#sre-postmortems-chaos/h-5-zone-failure-shut-down-one-zone-of-the-aks-node-pool) · [Availability sets vs availability zones](#az-bcdr/h-availability-sets-vs-availability-zones) · [Q60. Enforcing sane PDBs across 50 teams](#sa-m02/h-q60-enforcing-sane-pdbs-across-50-teams)
+
+### Q75. Confidential-only nodes for regulated pods
+
+> **Scenario.** A bank's audit finds that NAP can create nodes from any VM family the subscription has quota for, including SKUs without confidential computing that regulated workloads must use. How do you make sure regulated pods only ever land on approved, compliant node types?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Two separate gaps, and one fact that changes the design.
+
+- **The fact.** Learn's CVM page states that Ubuntu and Azure Linux confidential VM node pools can't use NAP. `AKSNodeClass` has Trusted Launch and encryption-at-host settings but no confidential VM option. So NAP can never be the provider of compliant nodes. Regulated pods must land on AKS-managed CVM node pools, such as `Standard_DC4as_v5` (AMD SEV-SNP). AKS now also supports Intel TDX sizes, on Ubuntu 26.04 (preview), so check Learn's CVM sizes page for current names.
+- **Gap 1: nothing pins the pods.** A pod without node constraints is fair game for any NodePool. The AKS `default` pool allows only the D family, but a team-written NodePool without a `sku-family` requirement can choose anything the quota allows.
+- **Gap 2: nothing governs the NodePools.** `NodePool` and `AKSNodeClass` are ordinary CRDs. Anyone with write access can widen a SKU list or stamp a label such as `compliance: cvm` onto ordinary nodes, so NAP node labels are only as trustworthy as NodePool RBAC.
+
+How to prove it:
+
+- Join `kubectl get pods -n <regulated-ns> -o wide` to `kubectl get nodes -L node.kubernetes.io/instance-type,karpenter.sh/nodepool`. Any regulated pod on a NAP node is a finding.
+- Run `kubectl auth can-i create nodepools.karpenter.sh --as=<team-identity>` for each team group.
+
+```mermaid
+flowchart TD
+  A["Regulated pod submitted"] --> B{"Admission policy:<br/>CVM affinity and<br/>toleration present"}
+  B -->|"No"| R["Rejected at the API server"]
+  B -->|"Yes"| S{"Scheduler: node matches<br/>CVM pool and not NAP"}
+  S -->|"CVM pool has room"| C["CVM node pool<br/>DCasv5 or ECasv5"]
+  S -->|"No room"| P["Pod Pending, alert"]
+  N["NAP NodePools<br/>approved families only"] -.->|"No NodePool matches,<br/>NAP never provisions"| P
+  G["RBAC and GitOps own<br/>NodePool and AKSNodeClass"] --> N
+```
+
+**2. Production architectural fix**
+
+1. **Build the compliant pool outside NAP.** Use `az aks nodepool add` with an approved CVM size, the taint `compliance=confidential:NoSchedule` and the label `compliance=confidential`. Agent-pool labels and taints are set through ARM, under Azure RBAC and Azure Policy. On a NAP cluster, keep this pool fixed-size with planned headroom, because autoscaling it needs the `AllowClusterAutoscalerAndNAP` registration (Q73). A separate regulated cluster without NAP is often simpler to defend.
+2. **Pin regulated pods with rules a NodePool can't fake.**
+   - Require `kubernetes.azure.com/agentpool In [cvmpool]`.
+   - Require `karpenter.sh/nodepool DoesNotExist`, so no NAP node ever qualifies.
+   - Tolerate the compliance taint.
+   - Because no NodePool can satisfy these rules, NAP leaves the pod alone instead of inventing a node (shape only; prove this in a test cluster).
+3. **Enforce it at admission.** A `ValidatingAdmissionPolicy` (GA since 1.30, as used in Q60), bound to namespaces labelled `data-class=regulated`, rejects pods without that affinity and toleration. Add Azure Policy in Audit mode for estate-wide reporting.
+4. **Govern NAP itself.**
+   - Only the platform GitOps identity may write `nodepools.karpenter.sh` and `aksnodeclasses.karpenter.azure.com`. Remove the verbs from team roles.
+   - A second admission policy rejects any NodePool without a `karpenter.azure.com/sku-family` requirement from the approved list, or with the `compliance` label or taint.
+   - The `default` NodePool needn't be disabled; bring it under GitOps. If you switch `--node-provisioning-default-pools` to `None`, the existing pools aren't deleted, and you must replace `system-surge` capacity yourself.
+5. **Use quota as a backstop, not a control.** Request quota only for approved families; it fails loudly but doesn't decide placement.
+6. **Detect continuously.** Alert daily on any regulated pod whose node's instance type is outside the CVM allow-list.
+
+```yaml
+# Regulated pod template fragment (shape only — test before enforcing)
+tolerations:
+- { key: compliance, value: confidential, effect: NoSchedule }
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - { key: kubernetes.azure.com/agentpool, operator: In, values: [cvmpool] }
+        - { key: karpenter.sh/nodepool, operator: DoesNotExist }
+        - { key: node.kubernetes.io/instance-type, operator: In, values: [Standard_DC4as_v5, Standard_DC8as_v5] }
+```
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost or risk |
+|---|---|---|
+| Fixed-size CVM pool on a NAP cluster | Simple, auditable | Paid-for headroom; manual scaling |
+| Separate regulated cluster | Clean audit boundary, autoscaler allowed | A second control plane and upgrade train |
+| Admission policies | Wrong placement is impossible to submit | Policy drift; needs tests in CI |
+| Quota limits | Hard stop on unapproved families | Blunt: blocks legitimate growth too |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** All pods on a CVM node share one trust boundary. Is that enough for the regulator?
+>
+> **Quick answer:** CVMs protect against the host and the operator, not against other pods on the same node. Keep the pool tainted to regulated workloads, and add network policy and workload identity. If the regulator wants per-pod isolation, that is a separate design: Learn lists both pod sandboxing and confidential containers as unsupported on CVM node pools.
+
+> 🔗 **Go deeper:** [Azure Policy for AKS: the inspector for the whole estate](#k8s-security/h-azure-policy-for-aks-the-inspector-for-the-whole-estate) · [Authorisation: Kubernetes RBAC and Azure RBAC for Kubernetes](#k8s-security/h-authorisation-kubernetes-rbac-and-azure-rbac-for-kubernetes) · [Q60. Enforcing sane PDBs across 50 teams](#sa-m02/h-q60-enforcing-sane-pdbs-across-50-teams)
+
+## Pod networking: Azure CNI, Overlay and Cilium (Q76–Q83)
+
+### Q76. Flat CNI subnet exhausted at 900 pods
+
+> **Scenario.** A UK retail bank's cluster on flat Azure CNI exhausts its subnet at 900 pods during a Black Friday scale-out, and new pods hang in ContainerCreating. Do you grow the VNet, move to Azure CNI Overlay, or use dynamic pod IP allocation, and what breaks with each?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Flat (legacy node subnet) Azure CNI spends addresses on **nodes**, not pods. Every node reserves `maxPods` IPs up front, plus one for itself, whether or not the pods arrive. The default `maxPods` is 30, so each node costs 31 addresses.
+
+Take an illustrative /22 node subnet: 1,024 addresses minus Azure's 5 reserved = 1,019 usable.
+
+- 32 nodes × 31 = 992 addresses, leaving 27.
+- The 33rd node, or a single surge node for an upgrade, needs 31 more. It doesn't fit.
+- 32 nodes give 960 pod slots, but CPU requests pack about 28 pods per node, so the cluster tops out near 900 real pods. About 60 slots sit empty and the subnet is still "full". Learn's formula is `(nodes + surge) + ((nodes + surge) × maxPods)`.
+
+How to prove it:
+
+- `kubectl get events -A --field-selector reason=FailedCreatePodSandBox` for IP allocation errors; autoscaler events and the Activity Log for scale-out failures naming the subnet.
+
+**2. Production architectural fix**
+
+| Option | Fixes | Breaks or costs |
+|---|---|---|
+| Grow the VNet | Tonight's outage, within hours | Still 31 IPs per node; needs new non-overlapping space, peering sync, NSG and route updates. A live subnet can't be resized while it holds NICs. |
+| Dynamic IP allocation (pod subnet) | Pods take IPs in batches of 16 from a separate subnet | One CNI type per cluster, so a **new cluster**. Pods still burn VNet IPs, and dynamic-IP clusters can't move in place to Overlay later. |
+| Overlay | The subnet holds only nodes, and pods come from a private CIDR | One-way. Pods are no longer reachable from the VNet, and pod egress is SNATed to the node IP. |
+
+1. **Tonight: add a node pool on a new subnet.** Add VNet address space, a fresh /22 and `az aks nodepool add --vnet-subnet-id`. Don't change the networking model during a trading freeze.
+2. **After peak: rehearse Overlay in staging, then run it in place.**
+   - It needs Kubernetes 1.27 or later and **no network policy engine installed**. Uninstalling Calico or NPM opens a policy gap, so plan the window or use blue-green.
+   - Every pool is reimaged at once, in January rather than November.
+   - The pod CIDR must overlap nothing (VNet, peerings, on-premises, service CIDR). Each node takes a /24, so a /16 caps the cluster at 256 nodes; use a /14.
+3. **First, find everything that reached pods directly:** on-premises allow-lists, custom `azure-ip-masq-agent` ranges (Learn warns these break) and callers using pod IPs instead of Services. See Q77.
+4. **Guardrail.** Add a pipeline check that fails any pool change where `(max-count + surge) × (maxPods + 1)` exceeds 80% of usable subnet IPs, and alert on subnet IP usage.
+
+```bash
+# Tonight: more VNet space, a new subnet, a new pool (shape only — check the current docs)
+az network vnet update -g rg-net -n vnet-aks --add addressSpace.addressPrefixes 10.60.4.0/22
+az network vnet subnet create -g rg-net --vnet-name vnet-aks -n snet-aks-2 --address-prefixes 10.60.4.0/22
+az aks nodepool add -g rg-bank -n peak2 --cluster-name aks-retail \
+  --vnet-subnet-id "$SNET2_ID" --node-count 3 --enable-cluster-autoscaler --min-count 3 --max-count 30
+
+# Later, in a rehearsed window: flat CNI to Overlay (one-way; all pools reimaged)
+az aks update -g rg-bank -n aks-retail \
+  --network-plugin azure --network-plugin-mode overlay --pod-cidr 100.64.0.0/14
+```
+
+```mermaid
+flowchart LR
+  subgraph flat["Flat Azure CNI: node subnet /22"]
+    N1["Node IP plus<br/>30 reserved pod IPs"]
+    N2["32 nodes x 31<br/>= 992 of 1,019 IPs"]
+    N3["Node 33 or surge:<br/>subnet full"]
+  end
+  subgraph ovl["Azure CNI Overlay"]
+    O1["Node subnet:<br/>1 IP per node"]
+    O2["Private pod CIDR:<br/>a /24 per node"]
+    O3["Pod egress SNAT<br/>to node IP"]
+  end
+  N1 --> N2 --> N3
+  O1 --> O2 --> O3
+```
+
+**3. Key trade-offs**
+
+- **Growing the VNet** is cheapest today and costs again at the next peak: a mitigation, not a design.
+- **Overlay** frees the VNet: the same /22 holds about 1,000 nodes (minus surge). You lose direct pod reachability and per-pod source IPs outside the cluster.
+- **A pod subnet** keeps pods routable, with the pod IP as source even across VNets. Choose it only when on-premises must see real pod IPs, accepting the rebuild.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just raise `maxPods` to 110 on the existing pool so each node packs more pods?
+>
+> **Quick answer:** `maxPods` can't change on an existing pool, and on flat CNI a higher value reserves *more* IPs per node (111 instead of 31), so the subnet fills with fewer nodes. Density only helps once pod IPs stop coming from the VNet, which is what Overlay does.
+
+> 🔗 **Go deeper:** [Where 256 addresses went](#k8s-networking/h-where-256-addresses-went) · [Choosing: the CNI chooser](#k8s-networking/h-choosing-the-cni-chooser) · [Q63. KEDA asks for 600 pods that stay Pending](#sa-m02/h-q63-keda-asks-for-600-pods-that-stay-pending)
+
+### Q77. Kubenet to Overlay with on-premises allow-lists
+
+> **Scenario.** A SaaS provider must move 12 kubenet clusters to Azure CNI Overlay before kubenet retires in 2028, and two of them depend on on-premises firewalls that allow-list pod IP ranges. What is your migration path, and how do you handle pod IPs that are no longer routable from the network?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The hard part is a hidden dependency in two clusters. By default, kubenet already SNATs pod traffic to the node's IP. So if on-premises firewalls see *pod* IPs, someone configured that deliberately, usually with two things together:
+
+- a custom `azure-ip-masq-agent` config that exempts on-premises ranges from SNAT;
+- the pod CIDR routed back through the kubenet route table and advertised over ExpressRoute or VPN.
+
+Microsoft's Overlay migration page warns that such custom ranges break, because "Pod IPs from the overlay space are unreachable by anything outside the cluster nodes". After the move, traffic leaving the pod CIDR is SNATed to the node IP, which isn't on the on-premises allow-list.
+
+Facts that shape the plan:
+
+- kubenet retires on **2028-03-31**, about 16 months away; aim to finish by the end of 2027.
+- The in-place move is supported, **one-way**, and reimages every pool at once.
+- It detaches the kubenet route table, which needs a **user-assigned** managed identity.
+- Kubenet can't go straight to Cilium; the dataplane is a separate, later operation.
+
+Prove the dependency first: `kubectl get cm -n kube-system | grep ip-masq` for a custom config, on-premises firewall logs with pod-CIDR sources, and ExpressRoute routes advertising the pod CIDR.
+
+**2. Production architectural fix**
+
+1. **Inventory all 12** with Resource Graph: version, identity type, route table, policy engine, ip-masq-agent config. Swap system-assigned identities first.
+2. **Network policy first.** Learn's update page requires *no* policy engine during the move, so a Calico cluster faces an enforcement gap. For clusters whose policies matter, prefer blue-green, or a short window with compensating NSG rules. Then move the dataplane to Cilium and port the policies (see Q78).
+3. **Waves for the 10 plain clusters.** Do one non-production cluster, then 3, then 6, with a week's soak between waves. Use PDBs and surge as for any reimage (Q61).
+4. **For the 2 on-premises clusters, give the firewall a stable identity *before* the move.**
+   - **Preferred:** a Static Egress Gateway with **private** IPs (Kubernetes 1.34 or later). It uses a gateway node pool (`--mode gateway`, `VirtualMachines` VM set type) and a `StaticGatewayConfiguration` with `provisionPublicIps: false` in each namespace. Annotated pods leave from a small, fixed set of private IPs. Route the gateway subnet to on-premises through the hub firewall or ExpressRoute.
+   - **Simpler:** a dedicated node pool in its own subnet, allow-listed as a whole. Coarser, but no new moving parts.
+   - Run **dual allow-lists**: add the new IPs on-premises, migrate, prove the traffic, and only then remove the pod ranges.
+5. **Inbound from on-premises.** Anything that called pods directly must move to an internal `LoadBalancer` Service or an ingress. Overlay pods can't be reached from outside the cluster.
+6. **Clean up the routing.** Withdraw the old pod-CIDR advertisement, and pick an Overlay pod CIDR that overlaps nothing on-premises. Learn warns that an overlapping on-premises host becomes unreachable.
+
+```bash
+# Per cluster: user-assigned identity first, then the one-way move
+az aks update -g $RG -n $AKS --assign-identity $UAMI_ID
+az aks update -g $RG -n $AKS --network-plugin azure --network-plugin-mode overlay --pod-cidr 100.72.0.0/14
+
+# The two on-premises clusters: fixed private egress IPs per namespace
+az aks update -g $RG -n $AKS --enable-static-egress-gateway
+az aks nodepool add -g $RG --cluster-name $AKS -n egw --mode gateway \
+  --vm-set-type VirtualMachines --node-count 2 --gateway-prefix-size 30 --vnet-subnet-id $EGW_SNET
+# then a StaticGatewayConfiguration { gatewayNodepoolName: egw, provisionPublicIps: false }
+# and annotate pods: kubernetes.azure.com/static-gateway-configuration: <name>
+```
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost or risk |
+|---|---|---|
+| Static Egress Gateway (private) | Per-namespace, stable source IPs on-premises can allow-list | Gateway pool doesn't autoscale; Kubernetes network policies don't apply to traffic it carries; not supported with pod subnet; IPv4 only |
+| Dedicated pool and subnet | Simple and supported | Allow-list is per pool, not per workload |
+| Hub firewall IP only | No AKS change | Every cluster looks identical on-premises, so identity moves to mTLS or tokens |
+| Blue-green rebuild | No policy gap, easy rollback | Double capacity, plus DNS and data cut-over |
+
+Choose a pod subnet only if on-premises must *initiate* connections to pod IPs; that means a rebuild, since kubenet migrates only to Overlay.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Can you run this with Fleet Manager update runs across all 12?
+>
+> **Quick answer:** Fleet update runs orchestrate Kubernetes and node image upgrades; as far as the current docs show, they don't drive network-plugin changes, so drive the IPAM change from your own pipeline in waves. Use Fleet afterwards to keep the 12 clusters' versions in step, which makes the later Cilium dataplane move consistent.
+
+> 🔗 **Go deeper:** [Q19. kubenet retires on 2028-03-31](#k8s-interview-tier2/h-q19-kubenet-retires-on-2028-03-31-how-do-you-migrate-a-kubenet-cluster-and-why-does-it-matter) · [2. Migrating the old cluster in place](#k8s-networking/h-2-migrating-the-old-cluster-in-place) · [Egress: how traffic leaves the cluster](#k8s-networking/h-egress-how-traffic-leaves-the-cluster)
+
+### Q78. Calico policies silently ignored after Cilium switch
+
+> **Scenario.** A healthcare-like scheduling platform switched to Azure CNI Powered by Cilium, and its old Calico GlobalNetworkPolicies were silently ignored, leaving a PII service open to every namespace for three weeks. How did this get through, and how do you migrate and continuously verify policy?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Three facts lined up:
+
+1. **Switching the dataplane to Cilium uninstalls Calico.** Learn says the existing engine "is uninstalled and replaced by Cilium", and that this "may impact network policy behavior".
+2. **Uninstalling Calico leaves its objects in place.** The CRDs and CRs (`*.projectcalico.org`) stay in the API, but they're "no longer enforced". So `kubectl get globalnetworkpolicies` still lists them, and GitOps still reports *Synced*. Every signal the team watched said "present". None said "enforced".
+3. **Cilium on AKS enforces Kubernetes `NetworkPolicy`, L3/L4 `CiliumNetworkPolicy` and `CiliumClusterwideNetworkPolicy` (CCNP).** It doesn't read Calico kinds. AKS-managed Calico officially supported only `networking.k8s.io` policies anyway, so the GlobalNetworkPolicies were already outside the support boundary.
+
+The design flaw behind it: the PII namespace had **no namespaced default-deny of its own**. All of its isolation lived in one cluster-wide, engine-specific object. When that object stopped working, nothing failed closed.
+
+How to prove it:
+
+- `az aks show --query networkProfile` shows `networkPolicy: cilium`.
+- `kubectl get networkpolicy,cnp,ccnp -n pii` shows nothing that applies.
+- A probe pod in another namespace connects to the PII service.
+- Container network logs, if ACNS was on, show *forwarded* flows from foreign namespaces. If no logs were kept, that gap goes in the incident report too.
+
+**2. Production architectural fix**
+
+1. **Contain now.** Apply a namespaced default-deny plus explicit allows to the PII namespace. Prove it from a probe pod.
+2. **Treat it as a data incident.** Pull the application access logs for the three weeks, look for any caller from outside the expected namespaces, and bring in the data-protection lead.
+3. **Translate every Calico object, not just the global ones.**
+   - GlobalNetworkPolicy becomes CCNP, which AKS supports without ACNS.
+   - Calico namespaced policies become `NetworkPolicy` or `CiliumNetworkPolicy`.
+   - GlobalNetworkSets become CIDR rules.
+   - Calico's `order` and explicit `Deny` actions have no one-to-one mapping. Redesign as default-deny plus allow-lists, which needs no ordering. Cilium has deny rules upstream, but check AKS support before you rely on them.
+   - Watch two AKS gotchas: `ipBlock` can't select pod or node IPs, and `hostNetwork` pods get no policy.
+4. **Migrate in the right order.** The two engines can't run side by side. Merge the translated policies to Git first, switch staging, and run a **connectivity test matrix**: for each sensitive service, list who must connect and who must not. Then repeat on production. Cilium enforces only after *every* node has been reimaged.
+5. **Delete the Calico CRDs** once Calico is gone. After that, an old manifest *fails to apply* instead of silently doing nothing.
+6. **Guardrails.**
+   - Use admission control to reject Calico kinds on Cilium clusters.
+   - Require a default-deny in every namespace labelled `data-class=pii`, enforced in CI and at admission (the same pattern as Q60).
+   - Run a **canary prober**: a pod in a neutral namespace tries the PII service every 5 minutes and alerts on *success*.
+   - Use ACNS metrics and logs to alert on unexpected forwarded flows.
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: default-deny, namespace: pii }
+spec: { podSelector: {}, policyTypes: [Ingress, Egress] }
+---
+apiVersion: admissionregistration.k8s.io/v1   # shape only — check the current docs
+kind: ValidatingAdmissionPolicy
+metadata: { name: no-calico-kinds }
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+    - apiGroups: ["crd.projectcalico.org", "projectcalico.org"]
+      apiVersions: ["*"]
+      operations: ["CREATE", "UPDATE"]
+      resources: ["*"]
+  validations:
+  - expression: "false"
+    message: "Calico policy kinds are not enforced on Cilium clusters; use NetworkPolicy, CNP or CCNP."
+# plus a ValidatingAdmissionPolicyBinding (shape only)
+```
+
+**3. Key trade-offs**
+
+- **Namespaced default-deny everywhere:** survives any engine change, but every team must declare its flows, including DNS. Expect a few days of broken calls during roll-out (Q28 in the tier-2 bank).
+- **CCNP for platform-wide rules:** one place to change, but it's engine-specific again. Keep it for baselines, and never make it the *only* protection for sensitive data.
+- **The canary prober:** cheap, and it tests behaviour rather than configuration. But it covers only the paths you thought of.
+- **ACNS logs:** strong evidence for auditors, but it's a paid add-on, and log ingestion costs scale with volume, so filter at source.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Could you have caught this in the change review itself?
+>
+> **Quick answer:** Yes. Make "list every policy object by API group" a pre-flight step for any dataplane change, and block the change if any kind exists that the target engine doesn't enforce. Then gate the cut-over on the connectivity test matrix passing in staging, not on the `az aks update` succeeding.
+
+> 🔗 **Go deeper:** [Q28. Network policies: rolling out default-deny](#k8s-interview-tier2/h-q28-network-policies-what-s-the-default-and-how-do-you-roll-out-default-deny-without-an-outage) · [6. Network policies: default-deny, DNS, the real flows and IMDS](#k8s-security/h-6-network-policies-default-deny-dns-the-real-flows-and-imds) · [Q60. Enforcing sane PDBs across 50 teams](#sa-m02/h-q60-enforcing-sane-pdbs-across-50-teams)
+
+### Q79. FQDN egress control for payment pods
+
+> **Scenario.** A fintech must restrict egress from payment pods to three partner FQDNs, and the security team rejects IP-based rules because partner IPs rotate weekly. Do you use ACNS FQDN filtering on Cilium, a central firewall, or a mesh egress gateway, and why?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Allowing egress "by name" is easy. The hard question is: **who is asking?** Each option sees a different identity:
+
+- **ACNS FQDN filtering** runs on the node and knows the *pod* (its Cilium identity from labels). The ACNS Security Agent proxies the pod's DNS lookups, then tells the Cilium agent which IPs those names resolved to. Rotating partner IPs are learned automatically.
+- **Azure Firewall application rules** match the HTTPS **SNI** through a transparent proxy, so they don't depend on IPs either, and they can tell apart two FQDNs on the same IP. But under Overlay, pod traffic leaving the cluster is SNATed to the **node IP**. The firewall therefore sees "node 10.40.16.7", not "payment pod". Any pod on that node gets the same treatment.
+- **A mesh egress gateway** sees mesh identity. But it controls only traffic that *chooses* to go through it. Without a network policy blocking direct egress, a pod can simply bypass it.
+
+So no single layer gives you both per-pod identity and a central control the security team owns.
+
+**2. Production architectural fix**
+
+Use two independent layers, plus default-deny underneath.
+
+1. **Default-deny egress** for the `payments` namespace, allowing only DNS.
+2. **Inner layer: ACNS FQDN policy** (Cilium dataplane, Kubernetes 1.29 or later, ACNS enabled).
+   - Write a `CiliumNetworkPolicy` with a DNS rule plus `toFQDNs` for exactly the three names on 443. Use `matchName`, not wildcards.
+   - Note the documented limits. FQDN-filtered pods may degrade above about 1,000 requests per second, so load-test the payment path. Kubernetes Service names aren't supported. Alpine images need extra DNS patterns because of how musl handles search domains.
+   - The policy shape is already in the networking chapter; link to it, don't re-invent it.
+3. **Outer layer: Azure Firewall in the hub** (UDR outbound type).
+   - Pin payment pods to a **dedicated node pool on its own subnet**, using a taint and node affinity. Overlay allows a subnet per pool.
+   - Write an application rule: source = that subnet, target = the three FQDNs, `Https:443`. Everything else from that subnet is denied.
+   - The security team owns this rule, and its logs are central.
+   - Use Firewall Premium TLS inspection only if you must see inside the TLS session (for example, to counter domain fronting). It adds certificate handling and cost.
+4. **Skip the mesh egress gateway** unless you already run Istio: it adds sidecars and latency, and is only as strong as the policy forcing traffic through it.
+5. **Guardrails.**
+   - Policy tests in CI: from a payment pod, `curl` a fourth domain must fail and the partners must succeed.
+   - Alert on firewall denies from the payment subnet.
+   - Use admission policy so only approved images and service accounts can carry `app.kubernetes.io/part-of: payments` labels. Otherwise a label can buy egress.
+
+```bash
+# Outer layer: hub firewall rule keyed to the payment pool's subnet (shape only — check the current docs)
+az network firewall policy rule-collection-group collection add-filter-collection \
+  -g rg-hub --policy-name fwp-hub --rcg-name rcg-aks -n payments-partners \
+  --collection-priority 200 --action Allow --rule-type ApplicationRule \
+  --rule-name partners --source-addresses 10.40.24.0/24 --protocols Https=443 \
+  --target-fqdns api.partner-a.example api.partner-b.example api.partner-c.example
+```
+
+```mermaid
+flowchart LR
+  P["Payment pod<br/>dedicated pool and subnet"] --> C{"ACNS FQDN policy<br/>pod identity"}
+  C -->|"Not one of 3 names"| D["Dropped on node"]
+  C -->|"Allowed name, 443"| F["Azure Firewall<br/>SNI app rule"]
+  F -->|"Source subnet and<br/>FQDN match"| X["Partner APIs"]
+  F -->|"Anything else"| L["Denied and logged<br/>centrally"]
+```
+
+**3. Key trade-offs**
+
+| Option | Identity | Strengths | Weaknesses |
+|---|---|---|---|
+| ACNS FQDN | Per pod | Least privilege, no IP upkeep | Paid; Cilium only; enforced on the node; about 1,000 RPS caveat |
+| Azure Firewall | Per subnet (node IP under Overlay) | Central, owned by security, rich logs | Can't see pods without a dedicated pool or fixed egress IPs |
+| Mesh egress gateway | Mesh identity | L7 telemetry | Bypassable alone; sidecar cost |
+
+If the payment pods must share nodes with other workloads, swap the dedicated subnet for a Static Egress Gateway. But remember that Kubernetes network policies don't apply to traffic routed through it, so the ACNS layer can't protect that path.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** What happens to payments if the ACNS security agent or Cilium agent restarts mid-transaction?
+>
+> **Quick answer:** Learn states that DNS resolution continues and policies remain enforced if the Cilium agent goes down. Existing connections keep their datapath state, but test agent restarts under load in staging and set client retries with idempotency keys. Payment calls should survive a brief blip whatever the filter.
+
+> 🔗 **Go deeper:** [7. Egress by name with ACNS (Cilium only)](#k8s-networking/h-7-egress-by-name-with-acns-cilium-only) · [Azure Firewall and egress control](#sec-zero-trust/h-azure-firewall-and-egress-control) · [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access)
+
+### Q80. kube-proxy iptables cost at 8,000 Services
+
+> **Scenario.** A telecom's latency-sensitive signalling pods gain 2 ms of p99 per hop as the cluster grows past 8,000 Services, and node CPU in kernel networking keeps rising. How do you prove kube-proxy's iptables rules are the cause, and what does moving to Cilium's eBPF dataplane change and risk?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+In iptables mode, kube-proxy creates "a few iptables rules for every Service, and a few iptables rules for each endpoint IP address". At 8,000 Services that's tens of thousands of rules. Two costs grow with the count:
+
+- **The first-packet path.** A new connection to a ClusterIP walks the `KUBE-SERVICES` chain until it hits its Service; conntrack short-cuts the rest of the flow. The cost lands on **new** connections, which short-lived signalling transactions create, so it shows in p99 rather than the mean.
+- **The sync path.** Every Service or EndpointSlice change rewrites rules. Since Kubernetes 1.28, iptables mode updates only what changed, but at this scale churn still burns softirq and system CPU on every node.
+
+How to prove it (each test isolates one link):
+
+1. **A/B the hop.** From a signalling pod, call the same backend by **pod IP** and by **ClusterIP**. If the 2 ms disappears on the pod IP, it's service translation, not the app or the network.
+2. **Count the rules.** On a node (`kubectl debug node/...`, then `chroot /host`), run `iptables-save | wc -l` and count the `KUBE-SVC` chains. Plot both against the Service count over time.
+3. **Profile the kernel.** `perf top` showing `ipt_do_table` and `nf_*` near the top, and `mpstat` showing `%soft` climbing.
+4. **Check conntrack.** `conntrack -S` (`insert_failed`, `drop`), and `nf_conntrack_count` against the max.
+5. **Check sync time.** kube-proxy's `sync_proxy_rules_duration_seconds` metric. The docs flag an average well above 1 s as a problem.
+
+**2. Production architectural fix**
+
+1. **Relieve it now.**
+   - Delete dead Services: 8,000 usually hides abandoned ones.
+   - Pool and keep alive connections between signalling hops, so fewer connections pay the first-packet cost.
+   - Check that nobody pinned an old, large `minSyncPeriod`. Since 1.28 the default of 1 s is recommended.
+2. **Choose the dataplane, honestly.**
+   - **IPVS:** no. It's deprecated since Kubernetes 1.35, disabled by default from 1.40, and removed in 1.43.
+   - **nftables kube-proxy:** stable upstream since 1.33, and recommended upstream as the replacement for IPVS. Its packet-path gain, though, "only becomes noticeable in clusters with tens of thousands of services". On AKS, setting `mode: NFTABLES` is still a **preview** (`KubeProxyConfigurationPreview`), so it's not a production answer today.
+   - **Cilium dataplane (recommended):** `az aks update --network-dataplane cilium` removes kube-proxy entirely. Services live in eBPF hash maps, so the lookup doesn't grow with the Service count. For pod-originated traffic, socket-level load balancing picks the backend at `connect()`, so there's no per-packet DNAT at all.
+3. **Run it as a project.** Replay production signalling load on a canary cluster with 8,000 Services, port network policies first (Q78), then switch staging and production in a window.
+4. **Guardrails.** Alert on Service count per cluster, set an SLO on per-hop p99, and update the runbook: `kubectl -n kube-system exec ds/cilium -- cilium-dbg service list` replaces `iptables-save`.
+
+```bash
+# Prove: pod IP vs ClusterIP from the same client pod (illustrative)
+for ip in 10.244.3.17 10.0.142.9; do   # backend pod IP, then its ClusterIP
+  kubectl exec -n sig deploy/sip-proxy -- curl -so /dev/null -w "$ip %{time_connect}\n" http://$ip:8080/healthz
+done
+# Count rules on a node
+kubectl debug node/aks-sig-12345678-vmss000004 -it --image=mcr.microsoft.com/azurelinux/base/core:3.0 -- \
+  chroot /host sh -c 'iptables-save | wc -l; iptables-save -t nat | grep -c "^:KUBE-SVC"'
+# Move (one-way; all pools reimaged; Linux only; disable NAP first if enabled)
+az aks update -g rg-tel -n aks-sig --network-dataplane cilium
+```
+
+**3. Key trade-offs**
+
+| Change | Gain | Risk |
+|---|---|---|
+| Cilium dataplane | No kube-proxy, flat lookup cost, and eBPF policy | One-way; all pools reimaged at once; no Windows pools; NAP off during the update; Calico or NPM replaced, so policy semantics change |
+| AKS-managed Cilium | Microsoft supports it | Only label exclusion can be changed in `cilium-config`, so you can't retune limits such as the BPF LB map size (65,536 entries upstream); check the AKS defaults at your scale |
+| Stay on iptables | Nothing changes | Cost keeps rising with every Service |
+
+Also check the 65,535 Cilium identity cap against label churn, and, if signalling uses **SCTP**, confirm AKS Cilium supports it (unconfirmed here; check the current docs).
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** After the move, how do you show the CFO and the network team that the 2 ms is really gone?
+>
+> **Quick answer:** Rerun the same pod-IP versus ClusterIP A/B test. The gap should fall to noise, and node `%soft` should drop at the same Service count. Keep the canary replay as a regression test, so the next 2,000 Services are measured before they ship, not after.
+
+> 🔗 **Go deeper:** [Q20. kube-proxy modes: iptables, IPVS, nftables and eBPF](#k8s-interview-tier2/h-q20-what-does-kube-proxy-actually-do-and-how-do-iptables-ipvs-nftables-and-ebpf-modes-differ) · [kube-proxy: turning a virtual IP into a real one](#k8s-networking/h-kube-proxy-turning-a-virtual-ip-into-a-real-one)
+
+### Q81. DNS stalls from conntrack races and ndots
+
+> **Scenario.** A media streaming company's pods fail about 5% of DNS lookups under load, with 5 s stalls on calls to external APIs, while CoreDNS CPU looks healthy. Walk me through the likely root causes and the cluster-level design fix, not just a bigger CoreDNS.
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A 5 s stall is a fingerprint, not a capacity signal. The Linux resolver waits 5 seconds by default before retrying an unanswered query. So packets are being **dropped**, not served slowly, which is why CoreDNS CPU looks fine. Three suspects usually act together:
+
+1. **The conntrack race.** glibc sends the A and AAAA queries in parallel from one UDP socket. Both hit kube-proxy's DNAT to the `kube-dns` ClusterIP at once, the second loses the race to insert its conntrack entry, and the kernel drops it. NodeLocal DNSCache exists largely to avoid this.
+2. **ndots:5 amplification.** `api.partner.example.com` has three dots, fewer than five, so the resolver first tries `<ns>.svc.cluster.local`, `svc.cluster.local`, `cluster.local` and the VNet suffix, each for A and AAAA. One lookup becomes up to 10 queries, 8 of them NXDOMAIN, and each one is another chance to hit the race.
+3. **The per-VM limit upstream.** CoreDNS forwards external names to 168.63.129.16, which allows 1,000 queries per second **per VM** and drops the excess. Two CoreDNS replicas on two nodes give the cluster about 2,000 QPS of upstream budget, and the fan-out spends it.
+
+```mermaid
+sequenceDiagram
+    participant P as Pod with glibc
+    participant K as Node conntrack
+    participant C as CoreDNS
+    participant A as Azure DNS 168.63.129.16
+    P->>K: A and AAAA on one socket, first search suffix
+    K-->>P: AAAA dropped, insert_failed plus 1
+    P->>C: three more suffixes, all NXDOMAIN
+    C->>A: forward the real name, VM over 1000 QPS
+    A-->>C: dropped, no answer
+    Note over P: resolver waits 5 s, then retries
+```
+
+How to prove it:
+
+- Inspektor Gadget's `trace_dns` with a latency filter shows which names are slow and which queries to 168.63.129.16 never get an answer.
+- `conntrack -S` on a node (through `kubectl debug node/...`): `insert_failed` climbing with the stalls confirms the race.
+- CoreDNS metrics: compare `coredns_forward_requests_total` with `coredns_forward_responses_total`, and check the NXDOMAIN share of `coredns_dns_responses_total`. Then divide each CoreDNS node's forwarded QPS by 1,000.
+
+**2. Production architectural fix**
+
+1. **Cut the fan-out today.** On the streaming pods, set `ndots: 2` in `dnsConfig` and write external endpoints as FQDNs with a trailing dot. Add `single-request-reopen` for glibc images; musl (Alpine) ignores it.
+2. **Turn on LocalDNS for each node pool.** This is AKS's node-local DNS proxy: a systemd service on every node, listening on 169.254.10.10 and .11.
+   - Pods reach it without creating conntrack entries, it talks to CoreDNS over TCP, and it caches (with `serveStale`), so repeat lookups never leave the node.
+   - On 1.31–1.36, enable it with `--localdns-config` and mode `Required`. From 1.37, AKS Standard defaults eligible pools to `Preferred`, which turns it on only when compatibility checks pass.
+   - Prerequisites: 4+ vCPU nodes, Azure Linux or Ubuntu 22.04+, and TCP and UDP 53 open to any custom DNS. Cilium policies must allow the LocalDNS IPs.
+   - Enabling it reimages the pool, so check your PDBs first ([Q60](#sa-m02/h-q60-enforcing-sane-pdbs-across-50-teams)).
+3. **Spread the upstream load.** Point the `kubeDNSOverrides` root zone at `VnetDNS`. Each node then spends its own 1,000 QPS budget, instead of funnelling every query through two CoreDNS nodes.
+4. **Size CoreDNS for what's left.** Tune the `coredns-autoscaler` ladder so replicas follow node and core counts, and keep the tainted system pool from [Q52](#sa-m02/h-q52-tenant-storm-starves-coredns-on-one-pool). Don't run upstream NodeLocal DNSCache alongside LocalDNS.
+5. **Guardrails.** Scrape LocalDNS metrics on port 9253, alert on DNS p99 and SERVFAIL rate, and set `ndots` defaults on new Deployments through admission policy.
+
+```json
+{ "mode": "Required",
+  "kubeDNSOverrides": {
+    ".": { "protocol": "PreferUDP", "forwardDestination": "VnetDNS",
+           "cacheDurationInSeconds": 300, "serveStale": "Immediate",
+           "serveStaleDurationInSeconds": 3600 },
+    "cluster.local": { "protocol": "ForceTCP",
+                       "forwardDestination": "ClusterCoreDNS" } } }
+```
+
+Shape only — check the current docs: Learn's template lists every field for both override blocks.
+
+**3. Key trade-offs**
+
+- **Stale answers.** `serveStale` can hand out a dead IP while a partner fails over. Use short caches for names that move.
+- **Node churn.** Every LocalDNS profile change reimages the pool, or drift-replaces NAP nodes.
+- **TCP to custom DNS.** LocalDNS holds long-lived TCP connections upstream. A DNS server with a low TCP connection cap can reject them and break the whole cluster.
+- **Bypassing CoreDNS.** Sending the root zone straight to `VnetDNS` skips `coredns-custom` forward rules. Keep `ClusterCoreDNS` for zones that need them.
+- **ndots:2.** In-cluster short names still resolve, sometimes at the cost of one extra query.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Half the services are Alpine-based and ignore `single-request-reopen`. What now?
+>
+> **Quick answer:** LocalDNS removes the race at the node, whatever libc the pod uses, so it is the real fix. Until it is rolled out, cut packets with trailing-dot FQDNs and a lower `ndots`, and move hot services to glibc-based images such as chiseled Ubuntu.
+
+> 🔗 **Go deeper:** [ndots:5: the setting that multiplies your queries](#k8s-networking/h-ndots-5-the-setting-that-multiplies-your-queries) · [A Deployment with DNS tuned](#k8s-networking/h-5-a-deployment-with-dns-tuned) · [Q21. Why is DNS slow in Kubernetes?](#k8s-interview-tier2/h-q21-why-is-dns-slow-in-kubernetes-explain-coredns-and-ndots-5)
+
+### Q82. Private subnets break a new cluster's egress
+
+> **Scenario.** A retailer builds a new AKS cluster in a freshly created VNet for a new region, and nodes cannot pull images or reach required endpoints, while an identical older cluster works. What changed in Azure networking defaults, and how do you choose the cluster's outbound type?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The cluster template is identical, but the network isn't. Default outbound access was retired on 31 March 2026. With API versions released after that date, subnets in **new** VNets are private by default (`defaultOutboundAccess = false`), and the portal already defaulted to private subnets. Existing VNets were left alone, so the old region still hands every VM an implicit, Microsoft-owned outbound IP. Anything that leaned on that IP worked by accident.
+
+AKS's own outbound types are explicit egress. Learn says BYO-VNet clusters in supported configurations need no action, so a cluster on `loadBalancer` or a NAT gateway isn't affected. When nodes fail anyway, look for an egress path that was never really configured:
+
+- **`userDefinedRouting` with `0.0.0.0/0` to next hop `Internet`.** Teams use this to avoid a public load balancer IP. In the old VNet, that "Internet" hop quietly rode default outbound access. In a private subnet it goes nowhere.
+- **Firewall bypass routes.** The default route goes to the firewall, plus service-tag routes with next hop `Internet` that skip inspection. Learn lists exactly this pattern as one that breaks in private subnets.
+
+Nodes then can't reach `mcr.microsoft.com`, `*.data.mcr.microsoft.com`, `packages.aks.azure.com`, `login.microsoftonline.com` or `management.azure.com`, so image pulls and add-ons stall.
+
+How to prove it:
+
+- `az network vnet subnet show ... --query defaultOutboundAccess` returns `false` on the new subnet and `null` on the old one.
+- `az aks show --query networkProfile.outboundType` shows the outbound type.
+- The effective routes on a node's NIC show where `0.0.0.0/0` really goes.
+- From a node debug pod, `curl -v https://mcr.microsoft.com/v2/` resolves but times out: routing, not DNS.
+
+**2. Production architectural fix**
+
+1. **Choose an explicit egress on purpose:**
+   - **Inspection or allow-listing required:** use `userDefinedRouting` to a regional Azure Firewall. Allow the AKS required FQDNs (the `AzureKubernetesService` FQDN tag plus the documented network rules), and remove every next-hop-`Internet` route. Send "bypass" traffic through the firewall or through Private Endpoints instead.
+   - **No inspection:** use `userAssignedNATGateway` on the BYO subnet. StandardV2 is zone-redundant by default, and partners get stable egress IPs.
+   - **Small or simple clusters:** use `loadBalancer`, the AKS default. AKS creates the public IP and outbound rules. Watch SNAT ports as node counts grow.
+   - **Regulated, no internet at all:** use `none` or `block` with a network-isolated cluster that pulls through a private ACR cache.
+2. **Change it in place.** `outboundType` can be updated after creation. On a BYO VNet, moving from `userDefinedRouting` to `userAssignedNATGateway` is a supported path. It disrupts connections and changes the egress IP, so update the API server's authorised IP ranges and partner allow-lists in the same change.
+3. **Don't "fix" it by making the subnet non-private again.** It's allowed, but it brings back an IP you don't own that can change without notice, and the VMs must be deallocated for the setting to take effect.
+4. **Guardrails.** The IaC module declares `outboundType` explicitly, pipeline lint rejects `nextHopType: Internet` on AKS route tables, a post-create smoke test pulls from MCR, and Advisor's "Add explicit outbound method" recommendation is watched.
+
+```bash
+# BYO VNet, no inspection: explicit NAT gateway (shape only — check the current docs)
+az network nat gateway create -g rg-net-uks -n ng-aks-uks --sku StandardV2 \
+  --public-ip-addresses pip-ng-aks-uks
+az network vnet subnet update -g rg-net-uks --vnet-name vnet-uks -n snet-aks \
+  --nat-gateway ng-aks-uks
+az aks update -g rg-aks-uks -n aks-uks --outbound-type userAssignedNATGateway
+# Prove nothing still relies on an implicit hop
+az network route-table route list -g rg-net-uks --route-table-name rt-aks \
+  --query "[?nextHopType=='Internet']"
+```
+
+**3. Key trade-offs**
+
+| Outbound type | Gain | Cost or risk |
+|---|---|---|
+| `loadBalancer` | Zero setup | Public IP on the LB, SNAT port planning |
+| NAT gateway | Stable IPs, scales SNAT, no inspection hop | Hourly and data charges; no FQDN control |
+| `userDefinedRouting` to firewall | FQDN allow-list, central logs | Firewall cost, latency, and an outage if a rule is missing |
+| `none` / `block` | No internet path at all | Private ACR, Private Endpoints and per-feature planning |
+
+Choose the firewall path when policy demands inspection. Otherwise a NAT gateway is the simplest explicit default.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The security team wants the firewall, but image pulls through it are slow and costly. Can MCR bypass it?
+>
+> **Quick answer:** Not with a next-hop-`Internet` route in a private subnet. That is exactly what broke. Use a network-isolated cluster or an ACR cache with a Private Endpoint, so pulls stay private and never touch the firewall. Or allow the MCR FQDNs on the firewall and accept the cost.
+
+> 🔗 **Go deeper:** [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access) · [Egress: how traffic leaves the cluster](#k8s-networking/h-egress-how-traffic-leaves-the-cluster) · [Q33. Outbound access and SNAT](#az-interview-tier2/h-q33-how-does-outbound-internet-access-work-in-azure-what-is-snat-port-exhaustion-and-why-use-nat-gateway)
+
+### Q83. Forty plant clusters in fixed /24 VNets
+
+> **Scenario.** A manufacturer must run 40 small AKS clusters, one per plant, and each plant's VNet is a /24 that the central network team will not enlarge or renumber. How do you design pod, service and node addressing so plants can still talk to the central cluster, and which CNI do you pick?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A /24 holds 256 addresses, and Azure reserves 5 in every subnet. Flat Azure CNI or a pod subnet would put every pod, and every surge pod during upgrades, into those 251 addresses, so one busy plant would run dry. The constraint is really **"only routable things may use routable addresses"**. Nodes, internal load balancer frontends and Private Endpoints must be unique and routable. Pods and Services need not be.
+
+That points to **Azure CNI Overlay**. Nodes take one VNet IP each. Pods get IPs from a private CIDR, with a /24 of it per node, and traffic leaving the cluster is SNATed to the node's IP. Learn states that the same pod CIDR can be used on multiple clusters, and that external endpoints can't reach a pod directly. Those two facts make 40 identical plants possible.
+
+Two traps remain:
+
+- **The pod CIDR must not overlap any directly connected network.** If a plant's SD-WAN already routes, say, 100.64.0.0/10, pods calling it are pulled back into the overlay and never reach it.
+- **Application Gateway for Containers needs its own delegated /24.** It can't live inside a plant at all.
+
+How to prove the budget: `az network vnet subnet list` for each plant VNet, and the effective routes from the hub for every range you plan to reuse.
+
+**2. Production architectural fix**
+
+1. **Pick the CNI.** Use Azure CNI Overlay powered by Cilium. You get the eBPF dataplane and network policy without Azure NPM, which ends on Linux in September 2028. You also stay clear of kubenet, which retires on 31 March 2028.
+2. **Split each /24.** The numbers are illustrative.
+   - **Node subnet /25:** 128 − 5 = 123 usable. Peak need is 3 system nodes, plus 15 user nodes, plus surge at 33% (about 5 for user nodes and 1 for the system pool), so about 24. That leaves room for NAP or a GPU pool later.
+   - **Internal LB subnet /26:** 64 − 5 = 59 usable, for internal LB and Gateway frontends that the central cluster calls. Put them there with `service.beta.kubernetes.io/azure-load-balancer-internal-subnet`.
+   - **/27 for Private Endpoints** (27 usable), and **/27 spare.**
+3. **Reuse the cluster-local ranges in all 40 plants.**
+   - Pod CIDR `100.64.0.0/16` (RFC 6598 shared space, which Learn supports). That gives 256 node /24s per cluster.
+   - Service CIDR `172.20.0.0/16`, with DNS service IP `172.20.0.10`.
+   - Register both with the network team as "never routed", and check them against every SD-WAN and partner range first.
+4. **Flows.**
+   - **Plant to central:** pod traffic is SNATed to the plant node IP and routed over the hub to the central cluster's internal Gateway. The central firewall allow-lists each plant's /25.
+   - **Central to plant:** to the plant's internal LB IPs in the /26, never to pod IPs.
+   - **Egress:** `userDefinedRouting` to the hub firewall, or a NAT gateway (no subnet IPs used).
+5. **Allow pod CIDR traffic in subnet NSGs.** Overlay pod-to-pod traffic isn't encapsulated, so NSG deny rules can hit it.
+6. **Guardrails.** Keep one Bicep module with these ranges baked in, use Fleet Manager update runs across the 40 clusters, and alert when node-subnet use passes 70%.
+
+```mermaid
+flowchart LR
+    subgraph plant["Plant VNet 10.40.7.0/24"]
+        N["Node subnet /25<br/>123 usable"]
+        I["ILB subnet /26<br/>internal Gateway IPs"]
+        P["Overlay pods 100.64.0.0/16<br/>not routed, reused"]
+    end
+    H["Azure Firewall<br/>hub"]
+    subgraph central["Central VNet"]
+        G["Internal Gateway<br/>central cluster"]
+    end
+    P -->|"SNAT to node IP"| N
+    N --> H --> G
+    G -->|"calls plant services"| H
+    H --> I
+```
+
+**3. Key trade-offs**
+
+- **No direct pod reachability.** Central tools that scrape pod IPs must go through an internal LB or Gateway, or push metrics outward.
+- **A shared pod CIDR is a promise.** The day someone routes 100.64/16, all 40 plants break in the same way. Document it as reserved.
+- **A /24 caps growth.** With up to 250 pods per node, pod density isn't the limit. Node count, surge and LB IPs are.
+- **Ingress choice.** AGC is out inside a plant. Use app routing's Gateway API with internal LBs.
+- **When to choose differently.** If OT systems must allow-list pod IPs, you need routable pod ranges and a bigger network. Overlay can't fake that.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** A plant's PLC network uses 100.64.10.0/24 and is reachable over the plant VPN. What breaks, and what do you do?
+>
+> **Quick answer:** Pods calling a PLC in that range are routed into the overlay and never reach it. Give that plant a different pod CIDR that the network team reserves. Better, check the shared pod CIDR against every plant's OT ranges before rollout.
+
+> 🔗 **Go deeper:** [IP planning inside the hub and spoke](#k8s-networking/h-ip-planning-inside-the-hub-and-spoke) · [Choosing: the CNI chooser](#k8s-networking/h-choosing-the-cni-chooser) · [Q50. AKS spokes out of IP addresses](#az-interview-tier3/h-q50-aethercorp-s-aks-spokes-have-run-out-of-ip-addresses-and-the-ranges-overlap-with-leeds-recover-without-a-rebuild-weekend)
+
+## Ingress, Gateway API and service mesh (Q84–Q92)
+
+### Q84. Moving 300 Ingresses off retired managed NGINX
+
+> **Scenario.** A global e-commerce marketplace still runs the app routing add-on's managed NGINX, which stopped getting patches after 30 November 2026, and an unpatched CVE now blocks its next release. How do you migrate 300 Ingress objects to Gateway API without a big-bang cutover?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The release gate will never clear by waiting. Upstream Ingress-NGINX stopped shipping fixes in March 2026, and Microsoft's patches for the add-on's NGINX ended on 30 November 2026. There are really two problems with different clocks:
+
+- **Exposure now.** How reachable is the CVE? Is it triggered by a crafted request from the internet, or does it need in-cluster access, as the 2025 admission-webhook CVEs did?
+- **The migration.** 300 Ingresses aren't 300 identical objects. Most are plain host, path and TLS. A minority carry annotations whose behaviour doesn't map one to one (Q85). Some upstream system, such as a Front Door origin, a Traffic Manager endpoint or a partner allow-list, may pin the NGINX IP.
+
+The big-bang risk comes from one shared fact: the new data plane gets **new load balancer IPs**. AKS deletes managed public IPs with their Service, so there is no in-place IP swap. Every hostname moves by DNS or by origin change.
+
+How to size it:
+
+- `kubectl get nginxingresscontrollers` lists every class.
+- `kubectl get ingress -A -o json` piped through `jq` gives a count per annotation key.
+- The CVE advisory tells you the attack vector.
+
+**2. Production architectural fix**
+
+1. **Contain the CVE this week.**
+   - If it is request-borne, add a WAF custom rule at Front Door or Application Gateway.
+   - If it is in-cluster, use a NetworkPolicy so only the API server reaches the controller's admission port (check that the add-on doesn't reconcile it away).
+   - Use an admission policy that rejects risky annotations, such as snippets.
+   - Get a time-boxed risk exception for the release, with this plan as the exit.
+2. **Pick the target.**
+   - The default is **app routing Gateway API on Istio** (`approuting-istio`, GA in AKS release v20260428).
+   - Choose **Application Gateway for Containers** where you need WAF at the gateway (Q86).
+   - Choose **Gateway API on the Istio add-on** only for routes that need rate limits or body-size limits, through `EnvoyFilter`, which is outside Azure support.
+3. **Run both side by side.** Run `az aks update --enable-gateway-api`, then `--enable-app-routing-istio`. NGINX keeps serving while the new proxies come up on their own IPs.
+4. **Translate in tiers.**
+   - Run `ingress2gateway --providers=ingress-nginx --ingress-nginx-ingress-class=webapprouting.kubernetes.azure.com` once per class. Without the class flag it reads only class `nginx`.
+   - Tier A (host, path, TLS, redirects) is bulk-converted and reviewed.
+   - Tier B (rewrites, affinity, rate limits, snippets) is hand-mapped and owned by the app team.
+   - Use a few **shared Gateways** per domain or zone with `allowedRoutes`, not one Gateway per Ingress. 300 Gateways would mean 300 load balancers (Q87).
+5. **Cut over in waves by hostname.**
+   - Lower TTLs to 60 s and wait out the old TTL.
+   - Probe each route with `curl --resolve host:443:$GW_IP`.
+   - Flip DNS in waves of 10, then 50, then the rest.
+   - Where Front Door fronts the site, add the Gateway as a weighted origin and shift traffic 5%, then 25%, then 100%.
+   - Leave the Ingress objects in place, so rollback is a DNS flip.
+6. **Decommission.** Run `az aks approuting update --nginx None`, then delete the `NginxIngressController` resources. The scanner finding goes with them.
+7. **Guardrails.** An admission policy denies new Ingresses on the old class, and every HTTPRoute ships with a contract test (Q85).
+
+**3. Key trade-offs**
+
+| Target | Gain | Gap or cost |
+|---|---|---|
+| App routing Gateway API | Managed, GA, HPA and PDB built in | No rate limits, body limits, Lua or `EnvoyFilter`; no egress management |
+| Application Gateway for Containers | WAF (DRS 2.1), outside the cluster | Delegated /24 subnet, per-unit cost, its own CRDs |
+| Istio add-on Gateway API | `EnvoyFilter` escape hatch | Canary upgrades are yours; filters are unsupported |
+| Self-managed controller | Any feature | You own patching again; no AKS support |
+
+Waves cost weeks of dual running and two sets of load balancers. That is cheap compared with a 300-route flag day.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not install upstream ingress-nginx yourself to buy six months?
+>
+> **Quick answer:** Upstream is retired and has had no CVE fixes since March 2026. You would swap a supported-but-ended component for an unsupported, unpatched one, and still have to migrate. The only real time-buyers are compensating controls in front of the existing controller.
+
+> 🔗 **Go deeper:** [On AKS: app routing with Gateway API on Istio](#k8s-ingress-gateway/h-on-aks-app-routing-with-gateway-api-on-istio) · [Runbook: migrating an Ingress to an HTTPRoute](#k8s-ingress-gateway/h-9-runbook-migrating-an-ingress-to-an-httproute) · [Ingress and Gateway chooser](#k8s-cheatsheet/h-ingress-and-gateway-chooser)
+
+### Q85. Annotations with no Gateway API equivalent
+
+> **Scenario.** During a move from Ingress-NGINX to Gateway API, a SaaS company finds its rewrite annotations, sticky sessions and per-route rate limits have no direct equivalents, and 15% of routes behave differently in testing. How do you map, test and cut over those routes safely?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Ingress-NGINX annotations are NGINX configuration fragments. Gateway API standardises only the portable part. The 15% of routes that differ are usually not translation bugs. They expose behaviour the old controller had that **nobody wrote down**:
+
+- **Regex leaks across the host.** If `use-regex` or `rewrite-target` appears on *any* Ingress for a host, Ingress-NGINX treats **all** paths on that host as case-insensitive regular expressions. It orders them by descending length and takes the first match. Gateway API's `PathPrefix` is case-sensitive and matches whole path elements, so `/api` no longer matches `/API` or `/apiv2`. And `rewrite-target: /$2` with capture groups has no equivalent: the `URLRewrite` filter, an Extended feature, offers only `ReplacePrefixMatch` and `ReplaceFullPath`.
+- **Sticky sessions.** Gateway API's `sessionPersistence` is still Experimental, and AKS's managed Gateway API CRDs install the Standard channel only. `approuting-istio` also doesn't support Istio's `DestinationRule`. So there is no supported cookie affinity on that path.
+- **Rate limits.** `limit-rps` counts requests per client IP *per controller replica*, so three replicas silently tripled the limit. App routing Gateway API supports no local or global rate limiting.
+
+How to prove which mechanism each failing route hits:
+
+- Diff the requests the backend actually *receives* on each path. Echo-server logs show the rewritten path, the case and any `Set-Cookie`.
+- Group the failing routes by annotation key.
+
+**2. Production architectural fix**
+
+1. **Classify every route:**
+   - **portable:** host, path and header matches, redirects, prefix rewrites, weights;
+   - **implementation policy:** affinity, WAF, timeouts;
+   - **moves elsewhere:** rate limits;
+   - **retire:** snippets, Lua.
+2. **Map each mechanism:**
+   - **Rewrites:** turn the regex into explicit `PathPrefix` rules plus `ReplacePrefixMatch`. Add the case variants clients really send, found from logs. If the backend can accept the original path, delete the rewrite.
+   - **Affinity:** the durable fix is to move session state to Redis, so any replica can serve any request. Where that can't happen yet, put those hosts on Application Gateway for Containers and use a `RoutePolicy` with `sessionAffinity`, or on the Istio add-on with a `DestinationRule` consistent hash.
+   - **Rate limits:** move them to the edge. Use Front Door WAF rate-limit rules for per-IP abuse, and APIM `rate-limit-by-key` for per-tenant quotas. Re-derive each number from the old *effective* rate: `limit-rps` × replicas, plus the burst multiplier (default 5).
+3. **Generate, then review.** ingress2gateway v1.0 converts common NGINX annotations and flags the rest as warnings. Every warning becomes a ticket with an owner.
+4. **Test by contract, not by eye.**
+   - Build a request matrix for each host from 7 days of access logs, plus synthetic edges: trailing slash, upper case, encoded characters, query strings and long paths.
+   - Replay it against both IPs with `--resolve`, and compare status, the path the upstream received, headers and cookies.
+   - The gate is zero diffs, or diffs the app owner accepts and signs off.
+5. **Cut over by risk.**
+   - Portable routes go first, in DNS waves.
+   - Changed routes go one host at a time behind Front Door weighted origins at 5%, watching 4xx and 5xx rates and session-loss metrics, with rollback by weight.
+6. **Guardrails.** CI rejects new Ingress objects and any implementation-specific policy that has no owner annotation, and the contract suite runs on every Gateway upgrade.
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: orders, namespace: shop }
+spec:
+  parentRefs: [{ name: public-gw, namespace: gateways }]
+  hostnames: ["shop.example.com"]
+  rules:
+  - matches: [{ path: { type: PathPrefix, value: /api/orders } }]
+    filters:
+    - type: URLRewrite
+      urlRewrite: { path: { type: ReplacePrefixMatch, replacePrefixMatch: /orders } }
+    backendRefs: [{ name: orders-api, port: 8080 }]
+```
+
+**3. Key trade-offs**
+
+- **Explicit routes are verbose.** Replacing one regex with five prefixes is more YAML, but behaviour becomes predictable and testable.
+- **Splitting implementations** (app routing for most, AGC or Istio add-on for sticky hosts) means two control planes to run. Keep the split small and time-boxed.
+- **Edge rate limiting** isn't global either. Front Door WAF keeps separate counts at each edge location, and APIM counts per gateway, so size thresholds from per-location traffic.
+- **Externalising session state** costs a Redis tier and app changes. It also removes the reason sticky sessions existed.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** A route passes every contract test, then breaks for one customer after cutover. Why?
+>
+> **Quick answer:** The customer sends something the matrix lacked, often mixed-case paths or a double slash that the old case-insensitive regex matched. Add their requests to the matrix from the access logs, then fix the route or ask them to change their client. Keep the old data plane until a full business cycle has passed.
+
+> 🔗 **Go deeper:** [Runbook: migrating an Ingress to an HTTPRoute](#k8s-ingress-gateway/h-9-runbook-migrating-an-ingress-to-an-httproute) · [Gateway API: one object per role](#k8s-ingress-gateway/h-gateway-api-one-object-per-role) · [Canary weights in HTTPRoute](#k8s-ingress-gateway/h-canary-weights-in-httproute)
+
+> **Coming next:** Q86–Q92 finish this section, then Azure Container Apps (Q93–Q100).
 
 ## Sources
 
@@ -1356,3 +2823,85 @@ spec:
 - [KEDA Prometheus metrics](https://keda.sh/docs/2.20/integrations/prometheus/)
 - [KEDA events reference](https://keda.sh/docs/2.20/reference/events/)
 - [KEDA changelog](https://github.com/kedacore/keda/blob/main/CHANGELOG.md)
+- [KEDA admission webhooks](https://keda.sh/docs/2.20/concepts/admission-webhooks/)
+- [KEDA scaling deployments](https://keda.sh/docs/2.20/concepts/scaling-deployments/)
+- [KEDA CPU scaler](https://keda.sh/docs/2.20/scalers/cpu/)
+- [KEDA Apache Kafka scaler](https://keda.sh/docs/2.20/scalers/apache-kafka/)
+- [KEDA Azure Event Hubs scaler](https://keda.sh/docs/2.20/scalers/azure-event-hub/)
+- [KEDA Prometheus scaler](https://keda.sh/docs/2.20/scalers/prometheus/)
+- [KEDA source: Event Hubs scaler partition cap](https://github.com/kedacore/keda/blob/main/pkg/scalers/azure_eventhub_scaler.go)
+- [KEDA source: Prometheus scaler empty-result handling](https://github.com/kedacore/keda/blob/main/pkg/scalers/prometheus_scaler.go)
+- [KEDA source: scale executor and fallback at zero](https://github.com/kedacore/keda/blob/main/pkg/scaling/executor/scale_scaledobjects.go)
+- [Kubernetes 1.26 changelog: HPA AmbiguousSelector](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.26.md)
+- [Kubernetes: resize container resources in place](https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/)
+- [Kubernetes v1.35: in-place pod resize GA](https://kubernetes.io/blog/2025/12/19/kubernetes-v1-35-in-place-pod-resize-ga)
+- [Event Hubs features and terminology](https://learn.microsoft.com/azure/event-hubs/event-hubs-features)
+- [Event Hubs quotas and limits](https://learn.microsoft.com/azure/event-hubs/event-hubs-quotas)
+- [Event Hubs: dynamically add partitions](https://learn.microsoft.com/azure/event-hubs/dynamically-add-partitions)
+- [EventProcessorClientOptions (.NET)](https://learn.microsoft.com/dotnet/api/azure.messaging.eventhubs.eventprocessorclientoptions)
+- [AKS Vertical Pod Autoscaler](https://learn.microsoft.com/azure/aks/vertical-pod-autoscaler)
+- [VPA features: InPlaceOrRecreate](https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/features.md)
+- [Kube Startup CPU Boost](https://github.com/google/kube-startup-cpu-boost)
+- [AKS NAP node pools](https://learn.microsoft.com/azure/aks/node-auto-provisioning-node-pools)
+- [AKS NAP disruption policies](https://learn.microsoft.com/azure/aks/node-auto-provisioning-disruption)
+- [Karpenter disruption](https://karpenter.sh/docs/concepts/disruption/)
+- [Karpenter scheduling](https://karpenter.sh/docs/concepts/scheduling/)
+- [AKS cost analysis add-on](https://learn.microsoft.com/azure/aks/cost-analysis)
+- [Configure AKSNodeClass resources for NAP](https://learn.microsoft.com/en-us/azure/aks/node-auto-provisioning-aksnodeclass)
+- [Networking configurations for NAP](https://learn.microsoft.com/en-us/azure/aks/node-auto-provisioning-networking)
+- [Enable or disable NAP, and NAP monitoring](https://learn.microsoft.com/en-us/azure/aks/use-node-auto-provisioning)
+- [Migrate from cluster autoscaler to NAP](https://learn.microsoft.com/en-us/azure/aks/migrate-from-autoscaler-to-node-auto-provisioning)
+- [Use Confidential VMs in AKS](https://learn.microsoft.com/en-us/azure/aks/use-cvm)
+- [Azure CNI Powered by Cilium](https://learn.microsoft.com/en-us/azure/aks/azure-cni-powered-by-cilium)
+- [Configure dual-stack networking in AKS](https://learn.microsoft.com/en-us/azure/aks/configure-dual-stack)
+- [Azure CNI Overlay (dual-stack with Windows preview)](https://learn.microsoft.com/azure/aks/azure-cni-overlay)
+- [GA: Azure CNI Overlay dual-stack in AKS (Linux only)](https://azure.microsoft.com/updates/generally-available-azure-cni-overlay-dual-stack-support-in-aks-linux-only/)
+- [Add an Azure Spot node pool to AKS](https://learn.microsoft.com/azure/aks/spot-node-pool)
+- [Delivering web applications over IPv6 (Azure Networking blog)](https://techcommunity.microsoft.com/blog/azurenetworkingblog/delivering-web-applications-over-ipv6/4469638)
+- [Karpenter NodePools](https://karpenter.sh/docs/concepts/nodepools/)
+- [Pod topology spread constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/)
+- [KEP-3960 Pod lifecycle sleep action](https://www.kubernetes.dev/resources/keps/3960/)
+- [Update Azure CNI IPAM mode and data plane](https://learn.microsoft.com/en-us/azure/aks/update-azure-cni)
+- [IP address planning in AKS](https://learn.microsoft.com/en-us/azure/aks/concepts-network-ip-address-planning)
+- [Azure CNI Pod Subnet: dynamic IP allocation](https://learn.microsoft.com/en-us/azure/aks/configure-azure-cni-dynamic-ip-allocation)
+- [Azure CNI Overlay overview](https://learn.microsoft.com/en-us/azure/aks/concepts-network-azure-cni-overlay)
+- [Configure kubenet networking](https://learn.microsoft.com/en-us/azure/aks/configure-kubenet)
+- [Add, change, or delete a subnet](https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-manage-subnet)
+- [Configure Static Egress Gateway in AKS](https://learn.microsoft.com/en-us/azure/aks/configure-static-egress-gateway)
+- [Network policies in AKS](https://learn.microsoft.com/en-us/azure/aks/use-network-policies)
+- [Advanced Container Networking Services overview](https://learn.microsoft.com/en-us/azure/aks/advanced-container-networking-services-overview)
+- [ACNS FQDN filtering](https://learn.microsoft.com/en-us/azure/aks/container-network-security-fqdn-filtering-concepts)
+- [Azure Firewall FQDN filtering in network rules](https://learn.microsoft.com/en-us/azure/firewall/fqdn-filtering-network-rules)
+- [Istio add-on egress gateway for AKS](https://learn.microsoft.com/en-us/azure/aks/istio-deploy-egress)
+- [Configure kube-proxy on AKS (preview)](https://learn.microsoft.com/en-us/azure/aks/configure-kube-proxy)
+- [Kubernetes: Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/)
+- [Kubernetes blog: NFTables mode for kube-proxy](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/)
+- [Kubernetes blog: Scheduling the removal of the kube-proxy IPVS backend](https://kubernetes.io/blog/2026/11/16/ipvs-removal/)
+- [Cilium: Kubernetes without kube-proxy](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)
+- [AKS: Configure LocalDNS](https://learn.microsoft.com/en-us/azure/aks/localdns-custom)
+- [AKS: DNS concepts and LocalDNS](https://learn.microsoft.com/en-us/azure/aks/dns-concepts)
+- [AKS: Autoscale CoreDNS](https://learn.microsoft.com/azure/aks/coredns-autoscale)
+- [AKS: Troubleshoot DNS failures in real time (Inspektor Gadget)](https://learn.microsoft.com/en-us/troubleshoot/azure/azure-kubernetes/connectivity/dns/troubleshoot-dns-failures-across-an-aks-cluster-in-real-time)
+- [Azure subscription and service limits: Azure-provided DNS resolver VM limits](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/azure-subscription-service-limits)
+- [Azure VNet name resolution and DNS client retries](https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-name-resolution-for-vms-and-role-instances)
+- [Kubernetes: NodeLocal DNSCache](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/)
+- [AKS: Outbound types](https://learn.microsoft.com/en-us/azure/aks/egress-outboundtype)
+- [Azure: Default outbound access and private subnets](https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/default-outbound-access)
+- [AKS: Outbound network and FQDN rules](https://learn.microsoft.com/en-us/azure/aks/outbound-rules-control-egress)
+- [AKS: Internal load balancer and subnet annotation](https://learn.microsoft.com/en-us/azure/aks/internal-lb)
+- [Application Gateway for Containers: container networking and /24 subnet](https://learn.microsoft.com/en-us/azure/application-gateway/for-containers/container-networking)
+- [AKS: App routing with Gateway API (limitations)](https://learn.microsoft.com/en-us/azure/aks/app-routing-gateway-api)
+- [AKS: Migrate app routing NGINX to Gateway API](https://learn.microsoft.com/en-us/azure/aks/app-routing-nginx-to-gateway-api-migration)
+- [AKS: Managed Gateway API CRDs (standard channel only)](https://learn.microsoft.com/en-us/azure/aks/managed-gateway-api)
+- [Tech Community: App routing's next chapter, Gateway API with Istio](https://techcommunity.microsoft.com/blog/appsonazureblog/aks-app-routings-next-chapter-gateway-api-with-istio/4512729)
+- [ingress2gateway (kubernetes-sigs)](https://github.com/kubernetes-sigs/ingress2gateway)
+- [Kubernetes blog: Ingress-NGINX retirement](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/)
+- [Kubernetes blog: Ingress-NGINX CVE-2025-1974](https://kubernetes.io/blog/2025/03/24/ingress-nginx-cve-2025-1974/)
+- [Ingress-NGINX annotations (rate limits per replica, affinity)](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/annotations/)
+- [Ingress-NGINX path matching (use-regex applies to the whole host)](https://kubernetes.github.io/ingress-nginx/user-guide/ingress-path-matching/)
+- [Gateway API GEP-1619: Session Persistence](https://gateway-api.sigs.k8s.io/geps/gep-1619/)
+- [Gateway API: HTTP redirects and rewrites](https://gateway-api.sigs.k8s.io/guides/http-redirect-rewrite/)
+- [Application Gateway for Containers: session affinity](https://learn.microsoft.com/en-us/azure/application-gateway/for-containers/session-affinity)
+- [Application Gateway for Containers: WAF](https://learn.microsoft.com/azure/application-gateway/for-containers/web-application-firewall)
+- [Front Door WAF rate limiting](https://learn.microsoft.com/en-us/azure/web-application-firewall/afds/waf-front-door-rate-limit)
+- [APIM rate-limit-by-key policy](https://learn.microsoft.com/en-us/azure/api-management/rate-limit-by-key-policy)
