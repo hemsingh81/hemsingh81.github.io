@@ -512,6 +512,18 @@ const TRACKS = [
     ],
   },
   {
+    id: "sa1000",
+    icon: "book",
+    title: "Solution Architect Interview Encyclopedia",
+    blurb: "1,000 real production scenarios across 20 modules, from compute and AKS to GenAI, databases, identity and live debugging, each with an architectural answer and a bar-raiser follow-up.",
+    topics: [
+      { group: "Master index", title: "Index Part 1 · Modules 1–5 (Q1–Q250)", desc: "Compute and serverless, AKS, networking, edge and API gateways, and distributed system patterns.", status: "done", md: "sa-index-1" },
+      { group: "Master index", title: "Index Part 2 · Modules 6–10 (Q251–Q500)", desc: "Messaging, GenAI and RAG, AI agents, .NET runtime internals and high-throughput .NET services.", status: "planned" },
+      { group: "Master index", title: "Index Part 3 · Modules 11–15 (Q501–Q750)", desc: "Caching, Azure SQL, PostgreSQL, Cosmos DB and NoSQL, and Snowflake and analytics.", status: "planned" },
+      { group: "Master index", title: "Index Part 4 · Modules 16–20 (Q751–Q1000)", desc: "Vector search, data engineering, identity protocols, zero-trust DevSecOps, and HA, observability and live debugging.", status: "planned" },
+    ],
+  },
+  {
     id: "arch",
     icon: "arch",
     title: "Architecture patterns",
@@ -535,7 +547,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261206c";
+  const V = "20261206d";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
