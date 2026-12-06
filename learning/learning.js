@@ -520,7 +520,7 @@ const TRACKS = [
       { group: "Master index", title: "Index Part 1 · Modules 1–5 (Q1–Q250)", desc: "Compute and serverless, AKS, networking, edge and API gateways, and distributed system patterns.", status: "done", md: "sa-index-1" },
       { group: "Master index", title: "Index Part 2 · Modules 6–10 (Q251–Q500)", desc: "Messaging, GenAI and RAG, AI agents, .NET runtime internals and high-throughput .NET services.", status: "done", md: "sa-index-2" },
       { group: "Master index", title: "Index Part 3 · Modules 11–15 (Q501–Q750)", desc: "Caching, Azure SQL, PostgreSQL, Cosmos DB and NoSQL, and Snowflake and analytics.", status: "done", md: "sa-index-3" },
-      { group: "Master index", title: "Index Part 4 · Modules 16–20 (Q751–Q1000)", desc: "Vector search, data engineering, identity protocols, zero-trust DevSecOps, and HA, observability and live debugging.", status: "planned" },
+      { group: "Master index", title: "Index Part 4 · Modules 16–20 (Q751–Q1000)", desc: "Vector search, data engineering, identity protocols, zero-trust DevSecOps, and HA, observability and live debugging.", status: "done", md: "sa-index-4" },
     ],
   },
   {
@@ -556,7 +556,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261206g";
+  const V = "20261206h";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
