@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 1 scenarios on App Service, Az
 
 This page holds the full answers to Module 1 of the [Solution Architect Interview Encyclopedia](#sa-index-1). The questions cover App Service plans, scaling and slots; Azure Functions hosting; Durable Functions; VMs and scale sets; and Spot and Batch.
 
-**Answers so far: Q1–Q30.** Q31–Q50 follow in the next batches. You can see all the remaining titles in [Index Part 1](#sa-index-1/h-module-1-azure-compute-serverless-architecture-q1-q50).
+**Answers so far: Q1–Q45.** Q46–Q50 follow in the next batch. You can see all the remaining titles in [Index Part 1](#sa-index-1/h-module-1-azure-compute-serverless-architecture-q1-q50).
 
 Product behaviour, settings and limits were checked against Microsoft Learn in December 2026, and the pages relied on are listed under Sources. Anything that could not be confirmed is marked "check the current docs" or "shape only". All companies and numbers in the scenarios are invented.
 
@@ -2007,7 +2007,7 @@ To prove it:
 
 **2. Production architectural fix**
 
-1. **Don't hot-patch the running code.** Adding `ContinueAsNew` to the existing orchestrator changes its replay path. That is the non-deterministic deployment trap covered in Q24 ([Module 1](#sa-m01)). Ship a new orchestrator name instead, `PartnerMonitorV2`.
+1. **Don't hot-patch the running code.** Adding `ContinueAsNew` to the existing orchestrator changes its replay path. That is the non-deterministic deployment trap covered in [Q24](#sa-m01/h-q24-rescuing-a-non-deterministic-orchestration-deploy). Ship a new orchestrator name instead, `PartnerMonitorV2`.
 2. **Recover the state once.** If the cursor lives only in local variables, read the last `TaskCompleted` result with the status API, using `showHistory=true&showHistoryOutput=true`. This is expensive on this instance, so run it once, off-peak. If the custom status already carries the cursor, read that instead.
 3. **Cut over with no double polling.** Terminate the old instance, then start V2 with a fixed singleton instance ID such as `partner-monitor`, passing the recovered state as input. Then purge the old instance: purge accepts only Completed, Failed or Terminated instances. One missed 30-second poll is the price.
 4. **The durable pattern.** Each generation polls once, waits, and calls `ContinueAsNew` with a small state record. The instance ID stays the same, a new execution ID is created and the history resets.
@@ -2083,7 +2083,7 @@ To prove the extent:
 1. **Contain within hours:**
    - Move the app to an identity-based connection; the extension supports this from v2.7.0. Grant the managed identity Storage Blob, Queue and Table Data Contributor.
    - Set `allowSharedKeyAccess=false`, remove human data-plane roles, add private endpoints, and send `StorageRead` and `StorageWrite` logs to Log Analytics.
-2. **Stop new exposure.** The starter passes only an opaque `appointmentId`. Activities fetch patient details from the system of record using the managed identity, and return non-identifying results such as a slot ID or a status. Apply the same rule to external events, custom status and exception messages. Ship this as a new orchestrator name, not an in-place edit; see Q24 in [Module 1](#sa-m01).
+2. **Stop new exposure.** The starter passes only an opaque `appointmentId`. Activities fetch patient details from the system of record using the managed identity, and return non-identifying results such as a slot ID or a status. Apply the same rule to external events, custom status and exception messages. Ship this as a new orchestrator name, not an in-place edit; see [Q24](#sa-m01/h-q24-rescuing-a-non-deterministic-orchestration-deploy).
 3. **Purge the backlog.** Purge works only on Completed, Failed or Terminated instances, and bulk purge is I/O-heavy on Azure Storage. So walk it one creation-day at a time, from go-live:
 
 ```csharp
@@ -2280,7 +2280,1088 @@ public class SeatBlock : TaskEntity<SeatBlockState>
 
 > 🔗 **Go deeper:** [Hot-key fixes](#sd-replication-sharding/h-hot-key-fixes) · [Deep dive 3: the inventory gate and the slot claim](#sd-case-flash-sale/h-deep-dive-3-the-inventory-gate-and-the-slot-claim)
 
-> **Coming next:** Q31 finishes this section. Then come Virtual Machines and VM Scale Sets (Q32–Q42) and Spot, Azure Batch and compute cost (Q43–Q50).
+### Q31. Two slots sharing one task hub
+
+> **Scenario.** Staging and production slots of a Durable Functions app share one storage account and task hub name. Production orchestrations now stall at random or complete with staging code. What happened, and how do you isolate task hubs across slots and environments?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A task hub is just a name prefix in storage: queues, the `Instances` and `History` tables and lease blobs. Two slots with the same `hubName` and connection are, to the runtime, two apps on one hub. Microsoft says apps sharing a task hub compete for messages, with undefined behaviour including stuck orchestrations, and that each staging slot needs a unique hub name.
+
+The symptoms come from the **app lease**. Since extension 2.3.0, `useAppLease` defaults to `true`. The first app to start takes an app-level blob lease, and only that app processes the hub's queues. The others wait until the lease expires.
+
+- When **staging** holds the lease, it runs every production instance on staging code. Those instances complete with the wrong logic, or fail replay if the code differs (see [Q24](#sa-m01/h-q24-rescuing-a-non-deterministic-orchestration-deploy)).
+- Who holds the lease depends on restart order. Every deploy, restart or scale event can move it, and production stalls while the handover waits for expiry. That is why it looks random.
+
+How the names collided: either `hubName` is hard-coded in `host.json`, which ships identically to both slots, or it comes from an app setting nobody marked as a slot setting, so a swap carried it across.
+
+To prove it:
+
+- Resolve the hub name in both slots: `host.json` plus `az functionapp config appsettings list --slot staging`.
+- List the storage account. One set of `<hub>Instances`, `<hub>History` and `<hub>-control-0N` objects means one hub.
+- In Application Insights, group orchestrator executions for production instance IDs by `cloud_RoleInstance`. Staging hosts appearing there is the smoking gun.
+
+```mermaid
+flowchart LR
+  subgraph acct["Storage Account"]
+    H["Task hub ordershub<br/>queues, History, Instances"]
+    L["App lease blob<br/>one holder at a time"]
+  end
+  P["Production slot<br/>release 41"] -->|"starts orders"| H
+  S["Staging slot<br/>release 42"] -->|"wins the lease"| L
+  H -->|"all work items"| S
+```
+
+**2. Production architectural fix**
+
+1. **Contain.** Stop the staging slot so production can take the lease when it expires. Freeze staging deploys.
+2. **Rename staging, never production.** A new hub name creates a new, empty hub, and the old data is not deleted. Renaming production would strand its in-flight instances.
+3. **Triage the overlap window.** Reconcile instances that staging hosts completed against business state; handle failed ones with the Q24 playbook.
+4. **Make the hub name configuration, and pin it to the slot.** Use `"hubName": "%TaskHubName%"`. Names must be alphanumeric, start with a letter and be 3–45 characters, so `ordersprod`, not `orders-prod`. Give each slot its own storage account through a dedicated connection, so the slots share neither a name nor a namespace.
+
+```jsonc
+// host.json: identical in every slot
+{ "version": "2.0",
+  "extensions": { "durableTask": {
+    "hubName": "%TaskHubName%",
+    "storageProvider": { "connectionName": "DurableStorage" } } } }
+```
+
+```bicep
+// shape only — identity-based connection setting names: check the current docs
+resource sticky 'Microsoft.Web/sites/config@2024-11-01' = {
+  parent: ordersFunc
+  name: 'slotConfigNames'
+  properties: { appSettingNames: [ 'TaskHubName'
+    'DurableStorage__queueServiceUri', 'DurableStorage__tableServiceUri'
+    'DurableStorage__blobServiceUri' ] }
+}
+```
+
+5. **Pick one swap model deliberately:**
+   - **Hub stays with the slot** (the sticky settings above). Production always drains the production hub. After a swap, new code replays old instances, so orchestration versioning is mandatory.
+   - **Hub travels with the code.** This is Microsoft's status-check pattern: the Durable connection is *not* a slot setting, and each slot uses its own storage account. Old instances keep draining on old code in the staging slot, but you must drain that hub before the next deploy overwrites it. Microsoft positions it for orchestrations under 24 hours with idle windows.
+6. **Isolate environments as security boundaries.** Dev, test and production get separate storage accounts, or separate Durable Task Scheduler task hubs. Task hubs in one backend are not a security boundary ([Q28](#sa-m01/h-q28-patient-data-in-task-hub-history)). On Durable Task Scheduler, scope **Durable Task Worker** to one task hub per slot identity. Slot identities don't swap, so a mis-wired staging slot fails closed.
+7. **Guardrails.** Fail CI if `hubName` isn't a `%setting%`, or if `slotConfigNames` misses the hub settings. Add a staging smoke test that asserts its resolved hub differs from production's. Keep `useAppLease` on: it limited the damage to one slot at a time.
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+|---|---|---|
+| Hub stays with the slot | Simple mental model, no drain windows | Every breaking change needs versioning |
+| Hub travels with the code | Old instances finish on old code | Drain gate before each deploy; not for 24/7 flows |
+| Storage account per slot | No shared namespace or keys | Extra accounts, role assignments and monitoring |
+| Durable Task Scheduler per environment | RBAC per task hub, dashboard | Separate resource and bill |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not rely on the default task hub name, which comes from the app name?
+>
+> **Quick answer:** Microsoft's own guidance still says to give each staging slot a unique, explicitly configured name, so the default is not a slot-isolation guarantee. Explicit, slot-sticky names are also auditable in a pipeline check. And any blue-green move to a new app silently gets a new, empty hub, which strands the old app's in-flight instances.
+
+> 🔗 **Go deeper:** [Q4. Slot swap that pointed production at staging](#sa-m01/h-q4-slot-swap-that-pointed-production-at-staging) · [Q20. Keyless AzureWebJobsStorage across 60 apps](#sa-m01/h-q20-keyless-azurewebjobsstorage-across-60-apps)
+
+## Virtual Machines and VM Scale Sets (Q32–Q42)
+
+### Q32. Private subnet strands a new scale set
+
+> **Scenario.** A manufacturer deploys a new VM Scale Set into a VNet created in May 2026 from last year's unchanged template. Instances boot, but extensions cannot download agents and OS activation fails. What is the root cause, and which explicit outbound option do you choose for this fleet?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+**Default outbound access** was an implicit, Microsoft-owned public IP that VMs used when nobody configured egress. For the networking API version released after 31 March 2026, subnets in **new** VNets default to `defaultOutboundAccess=false`, which makes them private. The portal already behaved that way. Existing VNets are unchanged.
+
+The catch in "unchanged template": deployments that use an older API version keep the old, implicit behaviour. So check which of two paths removed the egress:
+
+- **The subnet really is private.** The VNet was created through a path that uses the new API: the portal, a CLI or PowerShell call, or a shared module whose API version was bumped.
+- **The scale set uses Flexible orchestration.** Flexible instances never get default outbound access, whatever the subnet says. Since November 2023, CLI and PowerShell create Flexible scale sets when no mode is given.
+
+Either way, the instances have no route to public endpoints:
+
+- Windows activation calls `azkms.core.windows.net:1688` and fails with 0xC004F074 ("No Key Management Service (KMS) could be contacted").
+- Extensions that fetch agents or packages from vendor or distribution endpoints time out.
+- VMs in a private subnet can still reach Azure Storage in the same region. That makes the failure look partial and confusing.
+
+To prove it:
+
+- `az network vnet subnet show --query defaultOutboundAccess` returns `false`.
+- `az vmss show --query orchestrationMode` shows the mode.
+- On an instance, `Test-NetConnection azkms.core.windows.net -Port 1688` fails. A Network Watcher connectivity check to a package mirror fails too.
+
+**2. Production architectural fix**
+
+1. **Don't "fix" it by re-enabling default outbound.** Setting the subnet back to non-private is allowed. But the IP can change without notice and differs between scale set instances, and Flexible instances wouldn't get it anyway.
+2. **Choose the egress option. My default for this fleet is NAT Gateway StandardV2 on the scale set subnet:**
+   - It is subnet-level, so every new instance inherits it with no per-VM configuration.
+   - It provides outbound immediately, with no route table.
+   - It is zone-redundant.
+   - It gives you customer-owned static IPs that suppliers and licence servers can allowlist.
+
+| Option | Choose it when |
+|---|---|
+| NAT Gateway StandardV2 | The default for VM fleets |
+| Hub firewall through a UDR to 0.0.0.0/0 | Policy requires FQDN filtering or inspection, typical for plant-network integration. The UDR overrides NAT, so put NAT on the firewall subnet instead |
+| Load balancer outbound rules | A public Standard load balancer already fronts the fleet. You then own the SNAT port allocation per instance |
+| Instance-level public IPs | Almost never: they expose inbound attack surface on every instance |
+
+Learn documents the precedence as: UDR to an appliance or gateway, then NAT gateway, then instance public IP, then load balancer outbound rules.
+
+3. **Re-run the failed steps.** Reapply the extensions (`az vmss update-instances`, or reimage). Activation retries on its own.
+4. **Shrink what needs the internet.** Bake agents into an Azure Compute Gallery image, so boot downloads nothing. That also speeds up scale-out. Mirror packages privately, and use private endpoints for Azure services.
+5. **Fix the template, not just the subnet.** Declare `defaultOutboundAccess: false` and the NAT association explicitly, and pin API versions on purpose:
+
+```bicep
+// shape only — check the current docs for StandardV2 API versions
+resource pip 'Microsoft.Network/publicIPAddresses@2025-07-01' = {
+  name: 'pip-vmss-egress'
+  location: location
+  sku: { name: 'StandardV2' }
+  properties: { publicIPAllocationMethod: 'Static' }
+}
+resource nat 'Microsoft.Network/natGateways@2025-07-01' = {
+  name: 'nat-vmss'
+  location: location
+  sku: { name: 'StandardV2' }
+  properties: { publicIpAddresses: [ { id: pip.id } ] }
+}
+// subnet properties: defaultOutboundAccess: false, natGateway: { id: nat.id }
+```
+
+6. **Guardrail.** Add a CI rule such as PSRule's `Azure.VNET.PrivateSubnet`, plus an Azure Policy that audits subnets with VMs but no NAT gateway or firewall route. Check the current built-in policy list before you write a custom one.
+
+SNAT design and port maths belong to [Module 3](#sa-index-1/h-outbound-connectivity-nat-gateway-and-snat-exhaustion).
+
+**3. Key trade-offs**
+
+- **StandardV2 needs StandardV2 public IPs.** It has no in-place upgrade from Standard, and it isn't offered in a few regions (for example Canada East and West India). There, use a zonal Standard NAT gateway.
+- **New egress IPs** mean every supplier allowlist must be updated before go-live.
+- **A hub firewall** adds per-GB processing and a hop of latency, but it gives you FQDN rules and logs.
+- **Baked images** need an image pipeline, which is worth it for fast, internet-independent scale-out.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The template pins an old API version, so the subnet isn't private. Why do Flexible instances still have no egress?
+>
+> **Quick answer:** Flexible orchestration is secure by default: its instances never get a default outbound IP, so they need an explicit method regardless of the subnet flag. Uniform instances in the same subnet would have worked, which is why the template "worked last year".
+
+> 🔗 **Go deeper:** [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access) · [Virtual Machine Scale Sets (Flexible orchestration)](#sd-scaling/h-virtual-machine-scale-sets-flexible-orchestration)
+
+### Q33. Inventory 300 VMs on default outbound
+
+> **Scenario.** A retail chain's 300 legacy VMs in older VNets still depend on default outbound access, and an auditor wants proof of which ones can reach the internet and explicit egress before any new subnet is added. How do you inventory them and cut over without breaking patching?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Default outbound access is a **behaviour, not a resource**, so there is nothing to list in the portal. The 2026 change made only *new* VNets private by default. Existing VNets keep handing out default outbound IPs, even to new VMs, until someone makes the subnet private.
+
+"Can reach the internet" has three separate layers of evidence, and the auditor needs all three:
+
+1. **Configuration:** the VM has no explicit method (NAT gateway, firewall route, public IP or load balancer outbound) and sits in a non-private subnet.
+2. **Effective path:** the NIC's effective route for 0.0.0.0/0 is `Internet`, and the effective NSG still allows outbound.
+3. **Observed traffic:** the VM actually opened flows to public IPs.
+
+There is a trap in layer 1. A NIC can carry a default outbound IP (`defaultOutboundConnectivityEnabled=true`) while its traffic really leaves through a NAT gateway or firewall. Learn says that IP isn't used unless the explicit method is removed. So the flag alone over-reports.
+
+Patching is the hidden dependency: Windows Update, KMS activation and Linux distribution mirrors all ride on default outbound today. Learn also warns that, once a subnet is private, UDRs with next hop `Internet` break. Old hub-and-spoke designs often use exactly such routes to bypass the firewall for KMS or service tags.
+
+**2. Production architectural fix**
+
+1. **Build the inventory in one evening:**
+   - Azure Advisor, under Operational Excellence, has two recommendations: "Add explicit outbound method to disable default outbound", one for VMs and one for scale sets. Each lists the affected NICs.
+   - Cross-check with Azure Resource Graph. A Microsoft community query infers default outbound from the absence of NAT, firewall route, public IP and load balancer outbound, and it flags Basic load balancers too. Add the NIC flag:
+
+```kusto
+// shape only — check the current property path in Resource Graph
+resources
+| where type =~ 'microsoft.network/networkinterfaces'
+| where tobool(properties.defaultOutboundConnectivityEnabled) == true
+| extend vmId = tostring(properties.virtualMachine.id),
+         subnetId = tostring(properties.ipConfigurations[0].properties.subnet.id)
+| summarize vms = count() by subnetId
+| order by vms desc
+```
+
+2. **Collect evidence of real traffic.** Turn on VNet flow logs with traffic analytics for two to four weeks. NSG flow logs can no longer be created and retire on 30 September 2027. The output tells you, per VM, which public destinations it actually uses: patch endpoints, KMS, suppliers. Give the auditor a matrix of VM × flag × explicit method × observed public flows.
+3. **Find source-IP dependencies.** Any supplier that allowlists today's egress needs the new NAT IPs *before* the cutover. Default outbound IPs can change without notice, so a hidden allowlist is already a risk.
+4. **Cut over by subnet, because NAT is per subnet.** Pilot about 10% (30 VMs) in one subnet. The order is what keeps patching alive:
+   - Attach NAT Gateway StandardV2, or a UDR to the hub firewall with rules for Windows Update, `azkms.core.windows.net:1688` and your Linux mirrors. NAT takes over all new connections at once, with no route change.
+   - Validate: an on-demand Azure Update Manager assessment, `slmgr /ato`, and `apt-get update` or `dnf check-update`. Replace any `Internet` next-hop UDRs.
+   - Then set `defaultOutboundAccess=false`. Running VMs are untouched.
+   - Clear each VM's flag at its next maintenance window. Only a stop and deallocate removes the default IP, so schedule it with patching.
+   - Do these steps in the wrong order, for example private and deallocate before NAT, and the next patch run fails.
+5. **Gate every new subnet.** Templates declare `defaultOutboundAccess: false` plus an egress association. A CI rule (`Azure.VNET.PrivateSubnet`) and an Azure Policy audit back that up. A weekly Resource Graph export feeds the auditor's dashboard until it reads zero.
+
+Design-level SNAT and firewall-versus-NAT economics live in [Module 3](#sa-index-1/h-outbound-connectivity-nat-gateway-and-snat-exhaustion).
+
+**3. Key trade-offs**
+
+| Choice | Cost | When to choose differently |
+|---|---|---|
+| Flow logs for 2–4 weeks | Per-GB collection plus traffic analytics | Use 1 week for subnets with no partner traffic |
+| NAT per subnet | One NAT gateway and IPs per VNet | Central inspection mandated: use the hub firewall |
+| Deallocate in patch windows | A reboot per VM | Never for a 24/7 single-instance VM; plan a failover first |
+| Firewall rules for patch endpoints | Rule upkeep as endpoints change | Use service tags or FQDN tags where they exist |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Advisor still flags a VM whose subnet already has a NAT gateway. Is the auditor right that it uses default outbound?
+>
+> **Quick answer:** Not necessarily. Learn says a default outbound IP can stay assigned in a non-private subnet even with NAT or a firewall route, but it isn't used for egress while that explicit method exists. Show flow logs leaving through the NAT IP. Then make the subnet private and deallocate the VM to clear the flag for good.
+
+> 🔗 **Go deeper:** [Q33. How does outbound internet access work in Azure, what is SNAT port exhaustion, and why use NAT Gateway?](#az-interview-tier2/h-q33-how-does-outbound-internet-access-work-in-azure-what-is-snat-port-exhaustion-and-why-use-nat-gateway) · [Azure Firewall and egress control](#sec-zero-trust/h-azure-firewall-and-egress-control)
+
+### Q34. Health signal that lets a bad image roll
+
+> **Scenario.** A payments gateway's VM Scale Set rolls out a new image with rolling upgrades. Load balancer probes pass, but 30% of transactions fail because instances report healthy before the app finishes warming up. How do you fix the health signal and upgrade policy so a bad image stops itself?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A rolling upgrade has exactly one brake: **per-instance health**. If that signal says "healthy" when the process merely listens on its port, every batch passes. The load balancer then routes payments to instances that haven't loaded keys, opened HSM or tokeniser sessions, warmed connection pools or JIT-compiled hot paths. The probe checked liveness while the business needed readiness.
+
+The default policy makes it worse. A batch size of 20%, unhealthy thresholds of 20% and a 2-second pause between batches mean nothing bakes.
+
+Illustrative arithmetic: with 20 instances in batches of 4, the second batch is upgraded while the first is still cold. Six cold instances out of 20 behind an evenly spreading load balancer is 6 / 20 = 30% of new transactions.
+
+A *bad* image fails in the same way and never trips `maxUnhealthyUpgradedInstancePercent`, because it is "healthy" too.
+
+To prove it:
+
+- `az vmss rolling-upgrade get-latest` shows every instance succeeded.
+- Chart the failure rate per `cloud_RoleInstance` against minutes since instance start. Failures cluster in the first minutes.
+- The load balancer's health-probe status per backend IP was "up" during those minutes.
+
+**2. Production architectural fix**
+
+1. **Stop and roll back.** Run `az vmss rolling-upgrade cancel`, point the model back at the last good Azure Compute Gallery image version (pin versions, never `latest`), and start a new rolling upgrade.
+2. **Build a real readiness endpoint, `/health/ready`:**
+   - While warming up, return 503.
+   - When warm, after a synthetic transaction succeeds, return 200 with `{"ApplicationHealthState": "Healthy"}`.
+   - Return `Unhealthy` only for instance-local faults.
+3. **Use the Application Health extension with Rich Health States** (type handler version 2.0). Flexible scale sets require the extension for rolling upgrades. Uniform sets can use it instead of the probe. A scale set takes one health source, so drop the load balancer probe as the *scale set's* source.
+
+   Rich states add **Initializing**. It ends only after `numberOfProbes` consecutive identical Healthy or Unhealthy results, or when `gracePeriod` (maximum 14,400 s) expires, which yields Unknown. A rolling upgrade waits while an instance is Initializing, and treats Unknown as Unhealthy. So the 503s keep the instance Initializing, and a never-warming bad image ends Unknown and counts against the upgrade.
+4. **Point the load balancer's HTTP probe at the same path**, so routing and upgrade gating agree.
+5. **Tighten the rolling policy:**
+   - Batches of 10%, which is 2 of 20.
+   - `maxUnhealthyUpgradedInstancePercent` of 5%: 20 × 5% = 1, so two bad instances in the first batch cancel the upgrade.
+   - A 5-minute pause to catch slow failures.
+   - `prioritizeUnhealthyInstances` and `maxSurge`, so new instances must be healthy before old ones go.
+   - On Uniform, `rollbackFailedInstancesOnPolicyBreach`.
+6. **Enable automatic instance repairs** with a grace period longer than warm-up (10–90 minutes). Repairs touch at most 5% of the instances at once, or one at a time below 20 instances.
+
+```bash
+cat > health.json <<'EOF'
+{ "protocol": "https", "requestPath": "/health/ready",
+  "intervalInSeconds": 5, "numberOfProbes": 3, "gracePeriod": 600 }
+EOF
+az vmss extension set -g rg-pay --vmss-name vmss-gw --name ApplicationHealthLinux \
+  --publisher Microsoft.ManagedServices --version 2.0 --settings health.json
+az vmss update -g rg-pay -n vmss-gw --set upgradePolicy.mode=Rolling \
+  --max-batch-instance-percent 10 --max-unhealthy-instance-percent 20 \
+  --max-unhealthy-upgraded-instance-percent 5 --pause-time-between-batches PT5M \
+  --prioritize-unhealthy-instances true --max-surge true
+az vmss update -g rg-pay -n vmss-gw --enable-automatic-repairs true \
+  --automatic-repairs-grace-period 30
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> Initializing: extension starts, app returns 503
+  Initializing --> Healthy: 3 consecutive Healthy bodies
+  Initializing --> Unhealthy: 3 consecutive Unhealthy bodies
+  Initializing --> Unknown: grace period expires
+  Healthy --> Unknown: non-2xx or timeout
+  Unknown --> Healthy: Healthy reported again
+  Unknown --> Unhealthy: Unhealthy reported
+```
+
+**3. Key trade-offs**
+
+- **Slower rollouts.** Ten batches × (about 3 minutes of warm-up + a 5-minute pause) ≈ 80 minutes for 20 instances.
+- **`maxSurge`** pays for extra instances during the rollout, and needs quota for them.
+- **A long `gracePeriod`** delays detecting a dead image. Set it to about twice the p99 warm-up, not the maximum.
+- **Repairs replace instances from the current model.** If the model holds the bad image, repairs recreate bad VMs until the platform sets repairs to `Suspended`. Alert on that state, and revert the model first.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Your readiness check calls the HSM, and the HSM has a 10-minute outage. What happens to the fleet?
+>
+> **Quick answer:** Every instance turns Unhealthy, the load balancer drains them all, and repairs start replacing healthy VMs, so you have amplified a dependency blip into a full outage. Keep the readiness and repair signal instance-local (warm, configured, able to serve). Report shared-dependency health to alerts and circuit breakers, not to the health extension.
+
+> 🔗 **Go deeper:** [Health probes: four different doctors](#az-load-balancing/h-health-probes-four-different-doctors) · [Code: readiness that doesn't take everyone down](#sd-load-balancing/h-code-readiness-that-doesn-t-take-everyone-down) · [Why a liveness probe that checks the database kills the whole cluster](#k8s-pod-lifecycle/h-why-a-liveness-probe-that-checks-the-database-kills-the-whole-cluster)
+
+### Q35. Autoscale blind to a request queue
+
+> **Scenario.** A news site's VM Scale Set autoscales on average CPU, but during a breaking-news spike requests queue for 12 s while CPU sits at 40%. Why did autoscale never fire, which signal should drive it, and how do you get that signal into the autoscale rules?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+CPU measures utilisation, but the site is failing on **saturation**. Requests waiting 12 s at 40% CPU are blocked, not computing. Typical causes:
+
+- thread-pool starvation from synchronous calls to the CMS or database;
+- an exhausted connection pool;
+- outbound connection limits;
+- the web server's own request-queue limits.
+
+None of these burns CPU, so a CPU rule stays silent while the queue grows. Under starvation, CPU can even *fall*.
+
+Three amplifiers sit on top:
+
+- **Averaging.** `Percentage CPU` is averaged across instances and over a `timeWindow` of at least 5 minutes. A hot subset disappears into the mean.
+- **The control loop.** The autoscale job runs every 30–60 seconds, and then new VMs still need boot, extensions and warm-up. Breaking news ramps in seconds.
+- **Predictive autoscale doesn't help.** It forecasts only `Percentage CPU` (Average), and only for cyclical patterns with at least 7 days of history. It scales out only.
+
+To prove it:
+
+- Read the autoscale run history: no rule was triggered.
+- Application Gateway timing metrics: `BackendFirstByteResponseTime` rises while `BackendConnectTime` stays flat. That puts the delay in the application, not the network.
+- Per instance, `requests | summarize p95=percentile(duration,95), n=count() by bin(timestamp,1m), cloud_RoleInstance` set against host CPU. Then a `dotnet-counters` thread-pool queue reading confirms starvation ([Module 9](#sa-index-2/h-thread-pool-starvation-sync-over-async-and-deadlocks)).
+
+**2. Production architectural fix**
+
+1. **Immediate relief.** Raise the profile minimum by hand. More importantly, cache article pages at the edge for 30–60 s: breaking news is a handful of URLs read millions of times ([Module 4](#sa-index-1/h-azure-front-door-global-routing-caching-and-private-link-origins)).
+2. **Fix the bottleneck CPU hides.** Make the CMS calls async and cap concurrency to the database. Otherwise new instances just add blocked threads and more database pressure.
+3. **Drive scale-out with a per-instance load or saturation signal.** Autoscale can use a metric from another resource. Options, best first:
+   - **Application Gateway `AvgRequestCountPerHealthyHost`.** It is already per host and has a `BackendSettingsPool` dimension that the rule can filter on.
+   - **An Application Insights metric**, such as in-flight requests per instance. Autoscale supports only the `Standard` and `Azure.ApplicationInsights` namespaces. Use `dividePerInstance` for Sum or Count metrics.
+   - **Guest counters**, such as the web server's queue length. Whether Azure Monitor Agent guest metrics are selectable for scale set autoscale needs checking in the current docs.
+4. **Calibrate from a load test.** Say one instance holds 1,200 requests per minute at p95 under 500 ms. Scale out at 900, about 75%. Keep CPU as a second scale-out rule: any triggered rule scales out to the highest capacity, while scale-in needs *all* rules. Flapping mechanics are as in [Q2](#sa-m01/h-q2-autoscale-flapping-during-a-ticket-on-sale).
+5. **Scale out in big steps.** Going from 10 to 34 instances (30,000 / 900) at +1 per 5-minute cooldown takes 24 × 5 = 120 minutes. At +50% it is 10 → 15 → 23 → 35, three actions in about 15 minutes.
+
+```json
+{ "metricTrigger": {
+    "metricName": "AvgRequestCountPerHealthyHost",
+    "metricResourceUri": "<application gateway resource ID>",
+    "dimensions": [ { "DimensionName": "BackendSettingsPool",
+                      "Operator": "Equals", "Values": [ "<pool and settings>" ] } ],
+    "timeGrain": "PT1M", "statistic": "Average",
+    "timeWindow": "PT5M", "timeAggregation": "Average",
+    "operator": "GreaterThan", "threshold": 900 },
+  "scaleAction": { "direction": "Increase", "type": "PercentChangeCount",
+                   "value": "50", "cooldown": "PT5M" } }
+```
+
+The fragment above is shape only: check the current docs for the dimension value format.
+
+6. **Cut provisioning time:**
+   - Standby pools keep pre-provisioned VMs, stopped (deallocated) or hibernated, which is what Microsoft suggests alongside autoscale. They need Flexible orchestration and a fault domain count of 1.
+   - Bake agents into the image.
+   - Use predictive autoscale in forecast-only mode for the daily commute peak, with a 5–60 minute pre-launch.
+7. **Guardrail.** Alert when p95 breaches the SLO while capacity is below maximum, because that means autoscale is blind again.
+
+**3. Key trade-offs**
+
+| Choice | Cost | When to choose differently |
+|---|---|---|
+| Edge caching of articles | Stale pages for up to the TTL | Live blogs: purge on publish, or use a shorter TTL |
+| Request-rate signal | Needs recalibration when the code changes | The app is genuinely CPU-bound: keep CPU primary |
+| +50% steps | Overshoot cost on false alarms | Smooth traffic: use smaller steps |
+| Standby pool | Disks and IPs billed while idle | Spikes always arrive with warning: use a scheduled profile |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Even with the right signal, VMs take minutes and the spike peaks in 90 seconds. What carries those 90 seconds?
+>
+> **Quick answer:** Headroom and the edge, not autoscale. A minimum sized for a "normal big story" and edge caching absorb the first wave. Load shedding keeps it from becoming a queue: return a lightweight page or 503 with `Retry-After` when in-flight requests pass a limit. Autoscale then catches up for the long tail.
+
+> 🔗 **Go deeper:** [Autoscaling modes](#sd-scaling/h-autoscaling-modes) · [CDNs and the edge: bringing the far end closer](#sd-networking/h-cdns-and-the-edge-bringing-the-far-end-closer)
+
+### Q36. Flexible or Uniform for new scale sets
+
+> **Scenario.** A SaaS platform team creating new scale sets in 2026 wants Uniform orchestration because its old Terraform modules use it. Flexible or Uniform? Which do you choose, and how does the choice affect zone spreading, mixing Spot with regular VMs and managing single instances?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The real decision is not "which mode do we like" but "which mode can we never change". The orchestration mode is set when the scale set is created and cannot be updated later, and there is no automated tool to turn a Uniform set into a Flexible one. Picking Uniform today because a module is old locks every new estate into the mode Microsoft no longer recommends. Microsoft Learn names Flexible as the recommended mode for new scale sets, and the Azure CLI and PowerShell now create Flexible by default.
+
+The hidden coupling is the instance type. Flexible instances are ordinary `Microsoft.Compute/virtualMachines` resources. Uniform instances are scale-set child VMs that the standard VM APIs, per-VM tags and RBAC, Azure Backup and Azure Site Recovery do not see. Most of the "Uniform is simpler" feeling comes from the old Terraform resource (`azurerm_linux_virtual_machine_scale_set` creates Uniform; Flexible needs `azurerm_orchestrated_virtual_machine_scale_set`, shape only — check the current provider docs), not from the platform.
+
+How to prove what you have today: run an Azure Resource Graph query on `Microsoft.Compute/virtualMachineScaleSets` and project `properties.orchestrationMode`, then list which sets need Backup, Spot or per-VM operations.
+
+**2. Production architectural fix**
+
+1. **Default to Flexible for every new general-purpose scale set.** Keep a short, written exception list for Uniform: Service Fabric node types, AKS-managed node pools (AKS owns those), and InfiniBand HPC that needs a single placement group.
+2. **Rewrite the module once, not per team.** The Learn migration checklist tells you what changes:
+   - Remove the load balancer NAT pool (use per-instance NAT rules) and the overprovisioning flag.
+   - Set `platformFaultDomainCount` (1 for max spreading) and `singlePlacementGroup = false`.
+   - Use a user-assigned managed identity (Flexible does not take system-assigned).
+   - Replace the load balancer health probe with the Application Health extension; Flexible needs it for rolling upgrades and automatic instance repairs.
+   - Give explicit outbound access (NAT Gateway on the subnet). Flexible instances created by autoscale get no default outbound access.
+3. **Zone spreading.** Both modes spread across 1, 2 or 3 zones. Flexible also lets you place one VM in a named zone and fault domain, and keeps fault-domain guarantees up to 1,000 instances. Use zones 1–3 with max spreading and best-effort zone balance for stateless tiers.
+4. **Spot with regular VMs.** Only Flexible can mix them. Spot Priority Mix keeps `baseRegularPriorityCount` regular VMs and splits the rest by `regularPriorityPercentageAboveBase`. Instance mix (up to five VM sizes in one set) is also Flexible-only. A Uniform set is all Spot or all regular.
+5. **Single instances.** In Flexible you start, stop, back up, tag, protect or attach and detach individual VMs with the normal VM APIs, and you can keep or delete a VM's NIC and disks.
+6. **Guardrail.** Add a policy (or a Terraform module test) that rejects `orchestrationMode = Uniform` unless the set carries an approved exception tag.
+
+```bash
+# Flexible, zone-spanning, 6 regular VMs then 50/50 regular/Spot above that
+az vmss create -g rg-saas-prod -n vmss-api-flex \
+  --orchestration-mode Flexible --zones 1 2 3 \
+  --platform-fault-domain-count 1 --single-placement-group false \
+  --image "$GALLERY_IMAGE_ID" --vm-sku Standard_D4as_v5 \
+  --instance-count 6 --priority Spot --eviction-policy Deallocate \
+  --regular-priority-count 6 --regular-priority-percentage 50
+```
+
+**3. Key trade-offs**
+
+| Topic | Flexible | Uniform |
+|---|---|---|
+| Spot plus regular, multiple sizes | Yes | No |
+| Backup, Site Recovery, per-VM RBAC and tags | Yes | No |
+| Image-based automatic OS upgrades | Preview | Generally available |
+| Default outbound access | None, so you must design egress | Yes |
+| Service Fabric, AKS node pools | No | Yes |
+
+- **Cost of the change:** one module rewrite and a learning curve for operators (Resource Graph instead of the scale-set VM APIs).
+- **Choose Uniform** only for the exception list above, or if a set depends on GA automatic OS image upgrades and cannot wait for the Flexible preview to reach GA.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The AKS team says its node pools are Uniform scale sets. Doesn't that contradict your rule?
+>
+> **Quick answer:** No. AKS creates and owns those Uniform sets, and you never author them in Terraform. The Flexible default applies to scale sets your teams build and operate themselves, where Backup, Spot mixing and per-VM control matter.
+
+> 🔗 **Go deeper:** [Virtual Machine Scale Sets (Flexible orchestration)](#sd-scaling/h-virtual-machine-scale-sets-flexible-orchestration) · [Virtual Machines and Virtual Machine Scale Sets](#azs-compute/h-virtual-machines-and-virtual-machine-scale-sets)
+
+### Q37. Zonal allocation failure blocks a scale-out
+
+> **Scenario.** A zone-redundant VM Scale Set for a travel booking engine fails to grow from 30 to 60 instances during a regional demand spike, with allocation failures in one zone while two zones have room. How do you get capacity now, and how do you design so it cannot happen again?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The scale set never asked for "60 VMs in the region". It asked for 10 more of one exact size in *each* zone: 30 is 10/10/10, and a balanced 60 is 20/20/20. One zone has run out of that size, so every request there fails with `ZonalAllocationFailed`, or with `OverconstrainedZonalAllocationRequest` if extra constraints such as Accelerated Networking, Ultra Disk, Premium SSD v2 or a proximity placement group narrow the pool. Quota is not capacity: quota is permission, capacity is hardware in that zone.
+
+Zone balance then decides how bad it gets. A scale set counts as balanced when every zone is within ±1 VM. With **strict** balancing (`zoneBalance = true`), any scale-out that would leave the set unbalanced is blocked, so the 20 VMs the other two zones could host are refused as well. With **best-effort** balancing, Learn allows a temporary imbalance when one zone is unavailable. Do not assume a capacity shortfall counts as "unavailable"; check what actually happened.
+
+How to prove it:
+
+- Filter the activity log for failed `Microsoft.Compute` writes on the scale set and read the error codes per zone.
+- Count instances per zone with Resource Graph (`properties.zones` or the VM's `zones` field).
+- Read `zoneBalance` and the SKU from the scale set model. For Uniform, also read `singlePlacementGroup`: a single placement group scopes allocation to one cluster.
+
+**2. Production architectural fix**
+
+*Capacity now (minutes):*
+
+1. **Add an overflow scale set in the two healthy zones.** Use the same image and the same load balancer backend pool, pin it to the two zones that have room, and scale it to 20. That gives 50 at once, and the main set can catch up later.
+2. **Try a sibling size in the starved zone.** The error often suggests alternative sizes. Pick one with the same storage interface, generation and security profile (for example, the AMD and Intel variants of the same v5 size) and add it through the overflow set.
+3. **Shed non-critical load.** Serve cached fare search at the edge and queue confirmation emails, so the 50 instances carry bookings.
+
+*So it cannot recur:*
+
+4. **Reserve the floor with On-demand Capacity Reservations.** Create a capacity reservation group with eligible zones 1–3 and one reservation of the size per zone. Reserve what you cannot lose, say 15 per zone (45 in all). It is billed at the pay-as-you-go rate whether used or not, but Reserved Instances and savings plans apply to it, and it carries a capacity SLA. VMs beyond the reserved quantity "overallocate" the group, which has no SLA.
+5. **Put burst on a second, instance-mix scale set.** Instance mix (Flexible only) takes up to five sizes with `allocationStrategy = capacityOptimized`. The sizes must share architecture, storage interface, local disk layout and security profile, and instance mix does not support capacity reservations. That is why the reserved core and the flexible burst live in two scale sets.
+6. **Keep zones honest after the spike.** Use best-effort balancing for this stateless tier and turn on Automatic Zone Balance. It moves one VM at a time, creating the new VM before it deletes the old one, so leave one VM of quota and autoscale headroom.
+7. **Guardrails.** Alert on failed scale actions in the activity log, pre-scale with a scheduled autoscale profile before known peaks, and review reservation size every quarter.
+
+```mermaid
+flowchart LR
+  lb["Load Balancer"] --> core["Core scale set<br/>15 per zone"]
+  lb --> burst["Burst scale set<br/>instance mix, 4 sizes"]
+  crg["Capacity reservation group<br/>zones 1, 2, 3"] --> core
+  burst --> z["Any zone with capacity<br/>capacityOptimized"]
+  core --> zz["Zones 1, 2, 3<br/>SLA-backed"]
+```
+
+**3. Key trade-offs**
+
+- **Reserving 45 while you run 30 off-peak** means paying for 15 idle units (15 × the VM rate), unless a reservation or savings plan absorbs them. Reserve the must-have floor, not the peak.
+- **Instance mix** buys allocation success at the price of mixed performance. Keep the sizes close in vCPU and memory: the load balancer spreads flows evenly, so the small ones saturate first.
+- **Strict zone balance** protects zone resilience, but it turns a single-zone shortage into a total scale-out failure. Use it only where an uneven spread is worse than missing capacity.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not make the set regional (non-zonal), so Azure can put VMs wherever there is room?
+>
+> **Quick answer:** It does widen the allocation pool, but you lose any guarantee of spread across zones: a zone outage could take most or all of the instances, and you drop to the non-zonal SLA. For a booking engine, reserve the zonal floor and let burst capacity be flexible instead.
+
+> 🔗 **Go deeper:** [Availability zones vs regions](#services-scale/h-availability-zones-vs-regions) · [Availability zones vs availability sets](#az-interview-tier2/h-q30-availability-zones-vs-availability-sets-what-does-each-protect-against)
+
+### Q38. Bake-off and rollout from v5 to v7
+
+> **Scenario.** A platform team wants to move 800 v5 D-series VMs to the v7 families, AMD Turin `Dasv7` or Intel Xeon 6 `Dsv7`, for an expected 20% lower cost per transaction. How do you run the bake-off, what can break in images and disks, and how do you roll it out?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Two things are hidden in this request. First, "20% cheaper" is a hypothesis about *cost per transaction at the SLO*, not about the hourly price or a benchmark. Second, v5 to v7 is not a resize. Learn's v6/v7 modernisation guide lists what changes underneath:
+
+- **Boot:** v6 and v7 are Generation 2 (UEFI). Trusted Launch is the default for Gen2 but is not required.
+- **Storage:** disks are presented over NVMe. The disk controller is fixed when the VM is created, so you cannot resize a SCSI size into a remote-NVMe size. On Windows you also cannot resize between a size with a temp disk and one without.
+- **Networking:** the MANA adapter needs a current driver (Linux kernel 5.15 or later).
+- **Local disk:** only on sizes with a `d` (such as `Ddsv7`), presented as NVMe. On Linux it is raw, not auto-formatted, and re-created on every deallocate.
+- **Encryption and hibernation:** Azure Disk Encryption is not available on v6 or v7, so you need encryption at host. No v6 or v7 sizes are listed for hibernation yet.
+- **Commercial:** quota, Reserved Instances and savings plan scoping are per family.
+
+How to prove readiness: use Resource Graph to list size, `securityProfile.securityType`, image reference and any Azure Disk Encryption extension for all 800 VMs. In the guest, grep `/etc/fstab` and scripts for `/dev/sd*` and `/dev/disk/azure/scsi1/lun*`, and check the kernel version.
+
+**2. Production architectural fix**
+
+1. **Classify the 800.** Use the guide's patterns: image-based pools (replace the whole pool), customer-managed VMs (redeploy one by one) and appliances (vendor certification is a gate). Most of the gain comes from the pools.
+2. **Fix the image once.** Build a Gen2 image that is NVMe- and MANA-ready with Azure VM Image Builder and publish it to Azure Compute Gallery. Mount disks by UUID or label, refresh the VM agent, and format and mount the `d`-size local disk at boot if you use it.
+3. **Run the bake-off.** Use three arms in the same region and zone: `D8s_v5` (control), `D8as_v7` and `D8s_v7`. Put at least 3 VMs in each arm, all from the same image. Replay production traffic (or use Azure Load Testing) up to the p99 SLO knee. Then:
+   - Compute cost per transaction = (VM, disk and licence cost per hour) ÷ (transactions per hour at the SLO).
+   - Illustrative example: if v7 sustains 1,300 tx/s against v5's 1,000 at 1.05× the price, the ratio is 1.05 ÷ 1.3 = 0.81, so 19% cheaper. That is just short of the target, so also test `D4` v7 sizes. Rightsizing is where much of the saving comes from.
+   - Check whether a vCPU is a full core or a thread on each size, because per-core licences change the result.
+4. **Secure supply and money before waves.** Request quota for the new family early. Hold On-demand Capacity Reservations in the zones each wave must land in. Exchange or re-scope reservations so the discount follows the workload.
+5. **Roll out in parallel, not in place.** Microsoft recommends this pattern: deploy new, move the workload, validate, retire old.
+   - For each app, create a new Flexible scale set behind the same load balancer. You cannot blend v5 and v7 in one instance-mix set, because SCSI and NVMe sizes cannot be mixed.
+   - Rings: non-production, then about 2% of production (16 VMs), then 10%, 50% and 100%.
+   - Gate each ring on error rate, p99, cost per transaction and boot diagnostics.
+   - Keep the v5 set scaled down but intact for a two-week rollback window.
+6. **Guardrail.** Add an allowed-SKUs policy so no new v5 sizes appear, and a pipeline test that boots every image version on a v7 size.
+
+**3. Key trade-offs**
+
+- **Parallel deploy** needs double quota during each wave and a short spell of double cost, but rollback is just moving traffic back.
+- **AMD or Intel:** pick on measured cost per transaction, then on regional and zonal availability. `Dasv7` reached GA in January 2026 and `Dsv7` in May 2026, so check stock in your zones.
+- **Pets with OS-disk state** may justify Learn's in-place SCSI-to-NVMe conversion, but it carries more risk: take a backup and keep a bootable SCSI clone.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Both families beat 20%. What breaks the tie?
+>
+> **Quick answer:** Supply. Check zonal availability and capacity reservation support: the capacity reservation list shows `Dsv7` as preview, while AMD `Das` v4 and newer are listed as supported. Then check reservation coverage. A family you can reserve in all three zones beats a slightly cheaper one you cannot guarantee.
+
+> 🔗 **Go deeper:** [Block storage for virtual machines](#azs-storage/h-block-storage-for-virtual-machines) · [Azure Reservations or savings plans for compute?](#ea-interview-tier2/h-q23-azure-reservations-or-azure-savings-plans-for-compute-how-do-you-decide)
+
+### Q39. Fsv2 capacity restrictions on a render farm
+
+> **Scenario.** A media rendering farm built on `Fsv2` scale sets starts failing scale-outs in its home region in mid-2026, although its quota is ample and nothing else changed. What changed on the platform side, and how do you pick and validate a replacement family without a rendering-quality regression?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The F, Fs and Fsv2 series are in the End of Life stage. Capacity growth restrictions for them began in July 2026, and they are scheduled to retire on 15 November 2028. Under the restrictions:
+
+- Existing subscriptions can still deploy within quota they already have, *subject to capacity availability*.
+- Extra quota is not approved, and new subscriptions cannot deploy these series at all.
+- Azure is no longer expanding the underlying hardware.
+
+Learn says it plainly: quota is an approved limit, not a capacity guarantee.
+
+A render farm is the worst case for this. It scales in to near zero overnight and back to hundreds of VMs for a job. Every scale-in hands hardware back to a shrinking pool, and every scale-out is a fresh allocation that may now fail with `AllocationFailed`. Reserved Instances do not help, because they are a billing discount, not a capacity guarantee.
+
+How to prove it:
+
+- Read the error codes on failed scale-outs in the activity log.
+- Confirm that the portal no longer offers a quota increase for the family.
+- Check Service Health and Advisor for the retirement notices.
+
+**2. Production architectural fix**
+
+1. **Stop losing what you hold.** Raise the farm's minimum instance count to the normal working floor. Create On-demand Capacity Reservations for Fsv2 *within existing quota in the same subscription*. Shared reservations across subscriptions can fail, because the consuming subscription cannot get new quota.
+2. **Shortlist replacements by shape, not name.**
+   - Fsv2 is Intel with Hyper-Threading and about 2 GiB per vCPU, with a local temp disk.
+   - **`Falsv7`** (AMD Turin, up to 4.5 GHz, 2 GiB per vCPU) matches that memory ratio. `Faldsv7` adds local NVMe for scratch. `Fasv7` gives 4 GiB per vCPU.
+   - `Falsv6` (Genoa) is the fallback if v7 stock is thin.
+   - The F v7 series have no SMT, so each vCPU is a full core. An `F16s_v2` has 8 physical cores; an `F16als_v7` has 16. Expect to need far fewer vCPUs, and re-cost any per-core renderer licences.
+3. **Fix the image.** `Fasv7` supports Gen2 only and works only on NVMe-capable images. It does not support ephemeral OS disks, which many farms use. Its local disk is raw NVMe, so format and mount the scratch volume at boot with cloud-init, and update any path that assumed `/dev/sdb`.
+4. **Validate quality before throughput.** Build a golden-frame suite from 20–50 representative shots, rendered on Fsv2 with the same renderer version, fixed sampler seeds and deterministic mode where the renderer has one. Re-render them on each candidate and compare pixel by pixel against an agreed tolerance, using a perceptual metric such as SSIM or FLIP. Look hard at denoised and motion-blurred shots: different vector code paths and thread counts can change the floating-point results.
+5. **Then measure economics.** Frames per hour per pound, with peak RAM per frame, so a leaner memory ratio does not cause out-of-memory failures on heavy shots.
+6. **Roll out as new scale sets.** Re-queue failed buckets on the new set. Use Spot Priority Mix for frames that tolerate restart. If you add instance mix, list only sizes with the same storage interface and local disk layout: `Falsv7` with `Fasv7` works, but `Faldsv7` cannot join them. Add a policy that denies new F, Fs and Fsv2 deployments.
+
+**3. Key trade-offs**
+
+- **Holding a warm floor** costs idle hours, but it is the only certain Fsv2 capacity left. Shrink it as the new family takes load.
+- **Full-core v7 sizes** cost more per vCPU but usually less per frame. Per-core licences can reverse that, so model both.
+- **A tolerance-based quality gate** accepts tiny numeric differences. Where clients need bit-identical re-renders, such as long-running series, finish them on the old family under reservation.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Finance bought three-year Fsv2 Reserved Instances last year. Are we stuck?
+>
+> **Quick answer:** The RIs keep discounting matching usage for their term, but they never guaranteed capacity. For the affected v1–v3-era series, Learn says RI exchanges are available until 1 February 2027, after which each eligible active reservation keeps one final exchange. Move the commitment to the new family or to a compute savings plan before that date.
+
+> 🔗 **Go deeper:** [Capacity planning on Azure: methods, not magic numbers](#sd-numbers/h-capacity-planning-on-azure-methods-not-magic-numbers) · [Transcoding compute](#sd-case-video/h-transcoding-compute)
+
+### Q40. Trusted Launch golden image pipeline rebuild
+
+> **Scenario.** A bank's image pipeline still produces Gen1 golden images with an outdated agent and no Trusted Launch, and regulators now require secure boot and vTPM for every new VM. How do you rebuild the pipeline with Azure Compute Gallery and roll the fleet without breaking legacy workloads?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The pipeline is the source of the non-compliance. Gen1 VMs boot through BIOS and MBR, and Trusted Launch (Secure Boot plus a TPM 2.0 vTPM) exists only on Generation 2 UEFI VMs. Azure VM Image Builder always distributes an image of the same generation as its source, so a Gen1 source produces Gen1 VMs for ever.
+
+Two more traps:
+
+- Trusted Launch does not support managed images. Images must live in Azure Compute Gallery.
+- Image Builder accepts a `TrustedLaunchSupported` source only when the distribution target is also `TrustedLaunchSupported`. A `TrustedLaunch` image (one carrying VM guest state) is not supported as a build source.
+
+How to prove the gap:
+
+- Run a Resource Graph query on `properties.securityProfile.securityType` and the Gallery image definitions' `hyperVGeneration`.
+- Assign the built-in Trusted Launch policy initiative ("Virtual machine should have Trusted launch enabled", plus the check for capable OS and size).
+- Read the Defender for Cloud recommendations for Secure Boot, vTPM and the Guest Attestation extension.
+
+**2. Production architectural fix**
+
+1. **Stop new leaks first.** Deploy with Compute API 2025-11-01 or later, so new Gen2 VMs and scale sets default to Trusted Launch when the image and size support it. Add a deny policy for any VM or scale set whose `securityType` is not `TrustedLaunch` with Secure Boot and vTPM on (custom policy; shape only — check the current aliases).
+2. **Rebuild the image.** Start from a Gen2 Marketplace image. Customise with the current Azure VM Agent, signed security and backup agents, and the bank's hardening. Distribute to a Gallery image definition created as V2 and `TrustedLaunchSupported`, which can build either Gen2 or Trusted Launch VMs.
+3. **Gate every version.** Publish with `excludeFromLatest = true`. Boot a test VM with Secure Boot and vTPM on and the Guest Attestation extension installed (allow the `AzureAttestation` service tag outbound). Promote only when attestation is healthy and smoke tests pass.
+4. **Roll the stateless fleet.**
+   - Update the scale set's image reference and `securityProfile` (generally available for Uniform, preview for Flexible). Sets with data disks need a rolling upgrade with MaxSurge. Blue/green into a new scale set is the cleaner path.
+   - After that, automatic OS image upgrades pick up each new Gallery version as it replicates to the region.
+5. **Upgrade the Gen1 pets in place, where allowed.**
+   - Resize off unsupported families (Dv2, Dv3, A-family).
+   - Windows Server 2016 is not supported, so upgrade the OS first.
+   - On Windows, extend C: before you run `MBR2GPT /validate` and then `/convert`, because the system volume cannot be extended afterwards. Disable OS-volume BitLocker first.
+   - Move Azure Backup to the Enhanced policy, and disable Site Recovery during the change.
+   - Take a restore point first: the change to Trusted Launch cannot be rolled back to Gen1.
+   - The image reference stays Gen1 afterwards, so never reimage these VMs.
+6. **Handle legacy honestly.** Workloads with unsigned kernel drivers, or on sizes that do not support Trusted Launch, go on an exception register with compensating controls and an end date. The rule covers *new* VMs, so legacy workloads need a documented path, not a silent waiver.
+
+```bash
+az sig image-definition create -g rg-images -r galBank -i win2022-hardened \
+  --publisher Bank --offer Win2022 --sku hardened-tl \
+  --os-type Windows --os-state Generalized \
+  --hyper-v-generation V2 --features SecurityType=TrustedLaunchSupported
+```
+
+```mermaid
+flowchart LR
+  src["Gen2 Marketplace image"] --> aib["Azure VM Image Builder<br/>agent, hardening"]
+  aib --> acg["Azure Compute Gallery<br/>TrustedLaunchSupported, hidden"]
+  acg --> test["Test VM: Secure Boot,<br/>vTPM, attestation"]
+  test --> gate{"Attestation and<br/>smoke tests pass?"}
+  gate -->|"Yes"| promote["Promote version"]
+  gate -->|"No"| stop["Block and fix"]
+  promote --> fleet["Scale sets roll<br/>batch by batch"]
+```
+
+**3. Key trade-offs**
+
+- **Redeploying versus in-place upgrade:** redeploying from the new image is clean and repeatable. In-place upgrade keeps IPs and state but is one-way and fiddly (MBR2GPT, BitLocker, Backup policy).
+- **Secure Boot blocks unsigned drivers.** Older antivirus or backup filter drivers may stop loading, so test the full agent stack in the gate.
+- **Cost:** Trusted Launch adds no VM charge. The cost is the pipeline work and the waves.
+- **Choose differently** for appliances the vendor certifies only on Gen1: keep them on the exception register until the vendor ships a Gen2 image.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** A vendor's Linux kernel module is unsigned. Can we just turn Secure Boot off for those VMs?
+>
+> **Quick answer:** Technically yes, and vTPM stays on, but attestation then fails and you breach the regulator's rule. Ask the vendor for a signed module. Otherwise, sign it yourself and add your key to the image's Secure Boot UEFI database through Azure Compute Gallery's custom UEFI key support (check the current docs), and record a time-boxed exception while that is done.
+
+> 🔗 **Go deeper:** [Patching](#az-ops-hybrid/h-patching) · [Signing and verifying images](#sec-devsecops/h-signing-and-verifying-images)
+
+### Q41. Purging a contractor's SSH key from 200 VMs
+
+> **Scenario.** An offboarded contractor's SSH key is still present on 200 Linux VMs, and many VMs keep public IPs for admin convenience. How do you remove standing access at fleet scale and replace it with Entra ID sign-in, Bastion and just-in-time access?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+An SSH public key in `authorized_keys` is a standing credential that lives on the VM, not in the directory. Disabling the contractor's Entra account removed portal and RBAC access, but `sshd` still trusts whoever holds the private key. Public IPs with port 22 open mean that key works from anywhere on the internet.
+
+There are two second-order traps:
+
+- **The model re-plants the key.** If the key was injected at deployment, it is also in the VM or scale-set model (`osProfile.linuxConfiguration.ssh.publicKeys`), so new scale-set instances get it again.
+- **Shared accounts.** Keys get copied into `azureuser` or `root`.
+
+How to prove the extent:
+
+- **Exposure.** Query Resource Graph for NICs with a public IP, and look for NSG rules allowing 22 from `Internet`.
+- **Presence.** A read-only Run Command script fingerprints every `authorized_keys` file with `ssh-keygen -lf`.
+- **Use.** Search the auth logs for `Accepted publickey` with the key's SHA256 fingerprint after offboarding. A hit makes this a security incident.
+
+```kusto
+resources
+| where type =~ 'microsoft.network/networkinterfaces'
+| mv-expand ipc = properties.ipConfigurations
+| where isnotempty(ipc.properties.publicIPAddress.id)
+| project nic = name, vm = tostring(properties.virtualMachine.id)
+```
+
+**2. Production architectural fix**
+
+1. **Hour 0: cut the path, not the key.** Add a priority-100 NSG rule on each subnet that denies inbound 22 from `Internet`. A deny at that priority beats any lower-priority allow, so all 200 VMs are closed in minutes, whatever their key files hold.
+2. **Remove the key at fleet scale with Run Command.** It works through the VM agent, so it needs no open port. It runs one script at a time per VM, returns only the last 4,096 bytes of output, and times out after 90 minutes. Fan out in parallel and keep the output as audit evidence. Check `sshd -T | grep authorizedkeysfile` for non-default key paths.
+
+```bash
+# purge.sh (shape only — check the current docs). KEY = base64 blob of the contractor's public key
+KEY='AAAAC3NzaC1lZDI1NTE5AAAAIExampleOnly'
+for f in /root/.ssh/authorized_keys /home/*/.ssh/authorized_keys; do
+  [ -f "$f" ] || continue
+  grep -q "$KEY" "$f" && sed -i.bak "\|$KEY|d" "$f" && echo "REMOVED $(hostname) $f"
+  ssh-keygen -lf "$f" 2>/dev/null | sed "s|^|$(hostname) $f |"
+done
+
+az vm list -g rg-fleet --query "[?storageProfile.osDisk.osType=='Linux'].name" -o tsv |
+  xargs -P 20 -I{} az vm run-command invoke -g rg-fleet -n {} \
+    --command-id RunShellScript --scripts @purge.sh \
+    --query "value[0].message" -o tsv >> purge-results.txt
+```
+
+   For a named contractor account, VMAccess `remove_user` is cleaner. Don't use VMAccess to manage keys: `az vm user update` only *appends* keys, and user updates rewrite `sshd_config` to `PasswordAuthentication yes`.
+3. **Fix the models.** Rebuild the affected scale sets and templates without the key, using the image pipeline from [Q40](#sa-m01/h-q40-trusted-launch-golden-image-pipeline-rebuild). `osProfile` is largely immutable after creation: check the current docs before you plan an in-place change.
+4. **Entra ID sign-in.**
+   - Enable a system-assigned managed identity and install `AADSSHLoginForLinux`. The built-in policy "Configure Windows and Linux virtual machines to use Microsoft Entra ID for sign-in" (DeployIfNotExists) does this at scale.
+   - Assign Virtual Machine Administrator Login or Virtual Machine User Login to groups at resource-group scope. Owner and Contributor don't grant sign-in.
+   - Require MFA through Conditional Access on the "Azure Linux VM Sign-In" app.
+   - Users get short-lived OpenSSH certificates through `az ssh vm`, so disabling the account ends access. That is the property that was missing.
+   - The VM needs outbound 443 to `login.microsoftonline.com`, `pas.windows.net` and `packages.microsoft.com`, which means explicit egress on private subnets (Q32).
+5. **Bastion, then drop the public IPs.** Native-client SSH (`az network bastion ssh --auth-type "AAD"`) needs Standard or higher. Premium adds session recording and private-only deployment. Basic is fixed at 80 SSH sessions; Standard and Premium scale to 50 instances × 40 sessions. Allow 22 only from `AzureBastionSubnet` (/26 or larger), then dissociate the public IPs.
+6. **JIT for break-glass paths only.** It needs Defender for Servers Plan 2 and an NSG or Azure Firewall. The default maximum window is 3 hours. Keep one break-glass key in Key Vault, and alert on its use.
+7. **Guardrails.**
+   - Assign "Network interfaces should not have public IPs" (Deny), with named exemptions.
+   - Audit with "Management ports should be closed on your virtual machines".
+   - Pilot "Configure Linux Server to disable local users." before enforcing it.
+   - Rerun the fingerprint inventory weekly.
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost or risk |
+|---|---|---|
+| NSG deny first | Closes the exposure in minutes | Admins lose direct SSH until Bastion is live |
+| Run Command purge | No port needed, auditable | Slow at scale; 4 KB output cap |
+| Entra certificates | Access dies with the account; MFA | VM egress needed; extension needs at least 1 GB of memory |
+| Bastion Premium | Recording, no public IP | Hourly cost per hub; a /26 subnet |
+| JIT | Time-boxed direct path | Plan 2 licence; still a public path |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Entra ID or Bastion is unavailable during a P1 incident. How do engineers get in?
+>
+> **Quick answer:** Run Command still works through the control plane and the VM agent, with no open port. For deeper work, a break-glass local account whose key lives in Key Vault is used through Bastion's `ssh-key` auth type, behind an approval and an alert. Test both paths quarterly, or they will fail when you need them.
+
+> 🔗 **Go deeper:** [Bastion: nobody needs a public IP to log in](#az-hub-spoke/h-bastion-nobody-needs-a-public-ip-to-log-in) · [Just-in-time access and PIM](#sec-zero-trust/h-just-in-time-access-and-pim)
+
+### Q42. Zone-wide maintenance wipes the route cache
+
+> **Scenario.** A logistics firm's VM Scale Set holds an in-memory route cache, and a platform maintenance event restarts every instance in one zone at once, leaving the app rebuilding state for 25 minutes. How do you use maintenance configurations, Scheduled Events and instance protection so it never recurs?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The platform behaved as designed. Microsoft states that a single deployment that needs a reboot rolls out **one zone at a time**. A zone is the platform's fault and update unit, so losing a whole zone together is the expected shape, not bad luck. The real defect is that the state lived only in process memory.
+
+Two things then compounded:
+
+- **The capacity hit.** With an illustrative 30 instances, 10 per zone, the survivors carry 1.5× load.
+- **The stampede.** All ten restarted instances rebuilt their caches at once from the routing database. Each one rejoined the load balancer as soon as the port answered, served cache misses, and added to the stampede. That is why recovery took 25 minutes and not two.
+
+The scenario's three tools also deserve a correction:
+
+- **Maintenance configurations.** The host scope applies only to isolated VMs, isolated scale sets and dedicated hosts. A normal scale set can't defer host maintenance with it.
+- **Instance protection.** It blocks autoscale scale-in and scale-set actions such as upgrade, reimage and deallocate. It does **not** block platform maintenance.
+- **Scheduled Events.** This is the only one of the three that helps directly. It is enabled by the first request and disabled after 24 hours without one, so nobody was listening.
+
+To prove it, correlate per-instance cache hit ratio and p95 latency with the zone. Then check Resource Health and the Resource Graph VM availability data for the reboot window, and database CPU during the 25 minutes.
+
+**2. Production architectural fix**
+
+```mermaid
+sequenceDiagram
+  participant P as Azure platform
+  participant D as Event daemon
+  participant A as Route service
+  participant L as Load balancer
+  participant B as Blob snapshot
+  P->>D: Reboot, Scheduled, NotBefore in 15 min
+  D->>A: stop accepting work
+  A->>L: health endpoint returns 503
+  A->>B: write cache snapshot
+  P->>A: reboot at NotBefore
+  A->>B: load snapshot, then apply deltas
+  A->>L: health 200 once warm
+```
+
+1. **Listen.** Run a daemon on every instance that polls `http://169.254.169.254/metadata/scheduledevents?api-version=2020-07-01` once a second with the `Metadata:true` header.
+   - Minimum notice is 15 minutes for `Reboot` and `Freeze`, and 10 for `Redeploy`.
+   - Events for a placement group are broadcast to every VM regardless of zone, so act only when your name is in `Resources`.
+   - On an event, drain, fail the health endpoint and snapshot.
+   - Don't approve early. A `StartRequests` approval releases *every* listed resource, so let `NotBefore` arrive unless a leader confirms that all affected instances are ready.
+2. **Make the state restartable.**
+   - Snapshot the route cache to Blob storage every few minutes and on each event. Restart loads the snapshot and applies deltas from a change feed. Managed disks survive a reboot, but the temp disk is lost on `Redeploy`, so don't keep the snapshot there.
+   - Alternatively, put Azure Managed Redis behind a small in-process L1 cache, so a restart is warm in seconds.
+3. **Gate readiness.** Report healthy only when the cache is at least, say, 95% loaded (the warm-up gate from [Q34](#sa-m01/h-q34-health-signal-that-lets-a-bad-image-roll)). Add jittered, rate-limited rebuilds so ten instances can't stampede the database.
+4. **Take control of timing where the platform allows it.** For reboot-requiring maintenance there is a self-service window, typically 35 days for host maintenance. When `isCustomerInitiatedMaintenanceAllowed` is true, walk the instances one at a time at 03:00 yourself:
+
+```bash
+# shape only — check the current CLI reference
+az vmss list-instances -g rg-routes -n vmss-routes --expand instanceView \
+  --query "[].{id:instanceId, mw:instanceView.maintenanceRedeployStatus}"
+az vmss perform-maintenance -g rg-routes -n vmss-routes --instance-ids 7
+```
+
+5. **Use maintenance configurations where they actually apply.**
+   - The OS image scope controls *your own* automatic OS image upgrades. It needs a window of at least 5 hours, so they never coincide with peak.
+   - If the business truly needs to control host maintenance, the only routes are isolated sizes or Dedicated Hosts with host-scope configurations. Those need a 2-hour minimum window and a 35-day maximum deferral, at a much higher price.
+6. **Use instance protection for what it does.** Set `protectFromScaleIn` on the surviving warm instances during recovery, so autoscale doesn't delete them. Also enable Terminate notifications (5 to 15 minutes) so scale-in hands off cleanly.
+7. **Add N+1 zone headroom.** Size the set so that two zones can carry peak load: if 20 instances handle the peak, run 30, about 66% utilised at peak. Rehearse it: a user-initiated restart raises a real `Reboot` event, so restart one zone's instances during a game day.
+
+**3. Key trade-offs**
+
+- **Snapshot to blob** is cheap and keeps the cache local. Its deltas add complexity.
+- **Redis as L2** removes most cold-start pain, but adds a hop, a bill and a dependency.
+- **N+1 headroom** costs about 50% more capacity.
+- **Self-service maintenance** controls timing, but is toil unless scripted.
+- **Dedicated Hosts** are the only true control over host maintenance. Choose them only for workloads that can't tolerate a reboot.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The event is a 5-second `Freeze` for live migration, not a reboot. Do you still drain?
+>
+> **Quick answer:** No. Memory and the cache survive a freeze, so approve it immediately if `DurationInSeconds` is short. Drain only on `Reboot`, `Redeploy`, `Preempt` or `Terminate`. Do tune `TCP_USER_TIMEOUT` so stalled connections fail in seconds, not the 15 minutes that Linux defaults allow.
+
+> 🔗 **Go deeper:** [Stampede fixes](#sd-caching/h-stampede-fixes) · [Virtual Machine Scale Sets (Flexible orchestration)](#sd-scaling/h-virtual-machine-scale-sets-flexible-orchestration)
+
+## Spot capacity, Azure Batch and compute cost strategy (Q43–Q50)
+
+### Q43. Spot eviction wave sinks a Monte Carlo deadline
+
+> **Scenario.** A pharmaceutical analytics team's overnight Monte Carlo run on a Spot scale set loses 70% of its instances in one eviction wave at 03:00, and the whole job restarts from zero. How do you redesign checkpointing, eviction handling and the Spot-to-regular mix so the 07:00 deadline holds?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The design treated Spot as cheap regular capacity. Spot has no SLA, gives at most about 30 seconds' notice through a best-effort `Preempt` event, and evicts in correlated waves. Every instance was the same size in the same region, so they all shared one capacity pool.
+
+The fatal choice was making the *run*, not the *chunk*, the unit of work. Illustrative arithmetic:
+
+- The job needs 600 instance-hours. On 100 Spot instances it runs from 23:00 to 05:00, leaving 2 hours of buffer.
+- At 03:00, 400 instance-hours are done when 70 instances vanish.
+- Restarting from zero needs 600 instance-hours in 4 hours, which is 150 instances. The deadline is lost, though two-thirds of the work had already been paid for.
+
+How to prove it:
+
+- Compare the scale set's instance count over time with the job's progress counter. You'll see one cliff and progress reset to zero.
+- Check Spot eviction rates for that size and region in the Resource Graph `SpotResources` table.
+
+```mermaid
+flowchart LR
+  P["Planner<br/>3,600 chunks, fixed seeds"] --> Q["Service Bus<br/>chunk queue"]
+  Q --> S["Spot workers<br/>5 sizes, 3 zones"]
+  Q --> R["Regular workers<br/>deadline insurance"]
+  S --> B["Storage Account<br/>one blob per chunk"]
+  R --> B
+  B --> G["Deadline guard<br/>work left vs time left"]
+  G -->|"scale out"| R
+  B --> A["Reducer<br/>merge when all chunks land"]
+```
+
+**2. Production architectural fix**
+
+1. **Make the chunk the unit of work.** Split the run into 3,600 chunks of about 10 instance-minutes each. Each chunk gets a planner-assigned seed and a pinned, counter-based random number generator, so a rerun produces bit-identical results. That keeps reruns idempotent and keeps results reproducible for regulators.
+2. **Checkpoint by completion, not by snapshot.** Write each chunk's partial sums to `runId/chunk-NNNNNN` with `If-None-Match: *`, so a duplicate write is harmless. The worst-case loss is in-flight work: 70 × 10 minutes ≈ 12 instance-hours, not 400. For chunks longer than about 15 minutes, also persist the RNG counter and running sums every few minutes.
+
+```csharp
+// shape only — check the current Azure SDK docs
+await foreach (var msg in receiver.ReceiveMessagesAsync(stop))          // peek-lock
+{
+    if (preempt.IsSet) { await receiver.AbandonMessageAsync(msg); break; } // redeliver now
+    var c = msg.Body.ToObjectFromJson<Chunk>();                            // RunId, ChunkId, Seed, Paths
+    var blob = results.GetBlobClient($"{c.RunId}/chunk-{c.ChunkId:D6}.bin");
+    if (!await blob.ExistsAsync())
+    {
+        var partial = Simulate(c.Paths, new CounterRng(c.Seed));           // your pinned RNG
+        try { await blob.UploadAsync(partial, new BlobUploadOptions {
+                Conditions = new BlobRequestConditions { IfNoneMatch = ETag.All } }); }
+        catch (RequestFailedException e) when (e.Status == 409) { }      // a twin finished first
+    }
+    await receiver.CompleteMessageAsync(msg);
+}
+```
+
+3. **Handle eviction without relying on it.**
+   - A sidecar polls Scheduled Events every second. On `Preempt` it stops taking work and abandons the in-flight message, so the message is redelivered at once rather than after its lock expires.
+   - Because `Preempt` is best-effort, and an immediate eviction may give no signal, an external watcher also treats a disappeared instance as an abandoned lock.
+4. **Diversify the Spot capacity.** Use a Flexible scale set with instance mix: up to 5 sizes from the D, E and F families, with the `lowestPrice` or `capacityOptimized` strategy, across three zones. At 22:30, check the Spot placement score for the planned count (up to 8 regions and 5 sizes, scored High, Medium or Low). Use the Delete eviction policy so replacements can land in any size or zone.
+5. **Set a regular floor with Spot Priority Mix.** For example, set `baseRegularPriorityCount` to 20 and `regularPriorityPercentageAboveBase` to 0. Those 20 regular instances are never evicted.
+6. **Add a deadline guard.** Every 5 minutes, compute the required capacity: remaining chunks ÷ (time to 06:30). Replay the same wave on the new design: 20 regular plus 80 Spot, with 70% of the Spot instances (56) evicted.
+   - Remaining work is about 200 + 9 in-flight = 209 instance-hours.
+   - At 03:05 that needs 209 ÷ 3.4 hours ≈ 62 instances.
+   - 44 survive (20 regular + 24 Spot), so the guard scales a separate regular scale set by about 18.
+   - The regular quota for that burst must be pre-approved.
+
+**3. Key trade-offs**
+
+| Lever | Gain | Cost |
+|---|---|---|
+| 10-minute chunks | Loses at most 12 instance-hours to a wave | Queue and blob transactions, plus a reducer |
+| Regular floor of 20 | Guaranteed progress | About 20% of the fleet at full price |
+| Deadline guard | Holds the 07:00 deadline | Regular quota reserved but idle most nights |
+| Instance mix | Uncorrelated evictions | Doesn't support ephemeral OS disks (`diffDiskSettings`) |
+
+If the team doesn't want to own a queue and a guard, Azure Batch is the managed alternative (Q46). It requeues preempted tasks automatically and lets autoscale formulas read `$PreemptedNodeCount`. But Batch Spot nodes can't set a maximum price, and you still own checkpointing.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not checkpoint the whole simulation state when the `Preempt` notice arrives?
+>
+> **Quick answer:** The notice is best-effort, at most about 30 seconds, and sometimes absent. A multi-gigabyte state dump from 70 instances at once can't finish in that window. Design so the notice is an optimisation that saves seconds of rework, and continuous chunk completion is the real checkpoint.
+
+> 🔗 **Go deeper:** [Idempotency: the lift button](#services-resilience/h-idempotency-the-lift-button) · [The levers: commitments, licences, Spot and scale-to-zero](#az-cost/h-the-levers-commitments-licences-spot-and-scale-to-zero)
+
+### Q44. Moving a 400-agent CI farm to Spot
+
+> **Scenario.** A game studio's CI farm runs 400 build agents on regular VMs, and finance wants everything on Spot. Which workloads go to Spot, which eviction policy and maximum price do you set, and how do you stop release builds being evicted on ship day?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+"Everything on Spot" prices the VM but not the rerun. The cost of an eviction is the job's elapsed time multiplied by the chance of eviction during it. Spot eviction rates are published per hour, so long jobs suffer much more than short ones. Illustrative, at a 10% hourly rate:
+
+- A 20-minute PR build has about 1 − 0.9^(1/3) ≈ 3.5% risk.
+- A 4-hour full asset cook has about 1 − 0.9^4 ≈ 34% risk. Roughly one in three cooks reruns, and the release timeline slips.
+
+There is also a tooling constraint. Azure Pipelines scale-set agent pools document Uniform orchestration, disabled autoscale and no instance protection. Spot Priority Mix and instance mix both need Flexible orchestration. Spot in Managed DevOps Pools is still on the roadmap with no date, as of the page's December 2026 update. So one mixed pool isn't available off the shelf: the design needs **separate pools**.
+
+How to prove it: export 30 days of pipeline history and bucket jobs by duration, branch and type. Then pull the eviction rates for candidate sizes from Resource Graph `SpotResources`, and compute the expected reruns per bucket.
+
+**2. Production architectural fix**
+
+1. **Classify the jobs.**
+
+| Spot | Regular |
+|---|---|
+| PR validation and unit-test shards | Release-candidate and ship builds |
+| Shader and asset-cook *shards* under about 45 minutes | Code signing and platform submission packaging |
+| Static analysis and nightly performance runs | Monolithic links or cooks over 2 hours |
+| Integration-test matrices with retries | Agents holding large warm incremental caches |
+
+   An illustrative split is 300 agents on Spot and 100 regular. Splitting the long cook into shards moves even more work to Spot.
+2. **Set the eviction policy to Delete.** Agents are cattle. Deallocate keeps quota and disk charges for VMs you will never restart, and Azure Pipelines replaces lost agents anyway. Use ephemeral OS disks for fast reimage, which the agent guidance recommends where the size supports it.
+3. **Set the maximum price to `-1`.** That makes eviction capacity-only: you are never charged above the pay-as-you-go price, and you get no price evictions. A low cap adds evictions to save little. Use one only if finance needs a hard ceiling, then measure the rerun rate.
+4. **Shape the Spot pool for survival.**
+   - Run two or three Spot pools on different sizes, so one capacity squeeze doesn't empty them all.
+   - Check the Spot placement score before you scale them.
+   - On every agent, a Scheduled Events sidecar marks the agent offline on `Preempt` and uploads partial test results.
+   - Push build caches to remote storage, so a rerun starts warm.
+   - Add automatic job retry for infrastructure failures. Check how your Azure Pipelines version reports a lost agent, and retry only that failure class.
+5. **Protect ship day.**
+   - Release pipelines extend a required YAML template that pins them to the regular `ci-release` pool, and branch policy enforces the template.
+   - In ship week, raise the release pool's standby count. Consider an on-demand capacity reservation for its VM size, which guarantees allocation but bills whether used (check the current docs).
+   - Keep a documented switch that reroutes PR builds to regular capacity if Spot eviction spikes.
+6. **Make finance's number honest.** Report cost per *successful* build, including reruns, rather than VM price alone.
+
+```bash
+# shape only — Spot pool scale set for Azure Pipelines (Uniform, as the agent docs require)
+az vmss create -g rg-ci -n vmss-ci-spot-d16 --orchestration-mode Uniform \
+  --image <gallery-image-id> --vm-sku Standard_D16as_v5 --instance-count 0 \
+  --priority Spot --eviction-policy Delete --max-price -1 \
+  --ephemeral-os-disk true --os-disk-caching ReadOnly \
+  --disable-overprovision --upgrade-policy-mode manual \
+  --single-placement-group false --platform-fault-domain-count 1 --load-balancer ""
+```
+
+   Spot on Azure Pipelines scale-set pools isn't explicitly documented, so pilot one pool before the farm.
+
+**3. Key trade-offs**
+
+- **Savings.** Spot can be up to 90% cheaper, but the discount varies. Illustratively, 300 of 400 agents at a 70% discount cuts compute by about 52% before reruns.
+- **Reruns cost developer time.** A PR that waits 20 extra minutes is more expensive than the VM saving. Track queue time as a service-level objective.
+- **Separate pools mean more admin**: images, capacity and alerts per pool.
+- **Capacity reservations** remove ship-day risk, but bill whether you use them. Buy them for the ship window, not all year.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Wouldn't a savings plan or reserved instances beat Spot for the 100 regular agents?
+>
+> **Quick answer:** For the steady regular baseline, yes. Commit to the floor that runs 24/7, and leave the bursty remainder on pay-as-you-go or Spot. Spot and commitments are complementary: commit to what never stops, and use Spot for what can stop.
+
+> 🔗 **Go deeper:** [The levers: commitments, licences, Spot and scale-to-zero](#az-cost/h-the-levers-commitments-licences-spot-and-scale-to-zero) · [The architectural cost levers](#ea-finops/h-the-architectural-cost-levers)
+
+### Q45. Deallocated Spot instances exhausting quota
+
+> **Scenario.** A transcoding fleet on Spot with the Deallocate eviction policy starts failing scale-outs with quota errors, although only 20 instances are running and the quota should allow 200. What is consuming the quota, and how do you change the eviction design?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The quota is held by evicted instances that nobody can see as running. Under the Deallocate policy, an evicted Spot VM moves to stopped-deallocated. Microsoft's Spot documentation is explicit: deallocated VMs **count against your quota**, and you keep paying for their disks.
+
+Spot vCPU quota is a separate regional pool across all VM families, shared between standalone VMs and scale-set instances. Illustrative arithmetic, if the fleet uses 8-vCPU sizes against a 1,600 Spot vCPU quota (200 instances):
+
+- 20 running × 8 = 160 vCPUs;
+- 180 deallocated × 8 = 1,440 vCPUs;
+- that totals 1,600, so there is zero headroom.
+
+Two second-order effects made it silent:
+
+- **Deallocated instances still count toward capacity.** Autoscale's view of capacity no longer matched the running workers. Each scale-out added new VMs on top of the stopped ones, and every new VM hit the quota check.
+- **Nothing restarts them.** Try & restore is disabled on scale sets that use autoscale, so the evicted instances sat there for weeks, holding quota and billing 180 OS disks.
+
+Microsoft's scale-set guidance says to use autoscale on Spot only with the Delete policy, for exactly these two reasons.
+
+How to prove it:
+
+- Run `az vm list-usage -l <region> -o table` and find the Spot vCPU line (named `lowPriorityCores` in the API; check the current docs). It will be at the limit while the running count is 20.
+- Count instances by power state in Resource Graph:
+
+```kusto
+resources
+| where type =~ 'microsoft.compute/virtualmachines'
+| where properties.priority =~ 'Spot'
+| extend state = tostring(properties.extended.instanceView.powerState.code)
+| summarize vms = count() by state, vmss = tostring(properties.virtualMachineScaleSet.id)
+```
+
+That query covers Flexible scale sets, whose instances are ordinary VMs. Uniform instances live in a different Resource Graph table; check the current samples.
+
+**2. Production architectural fix**
+
+1. **Free the quota now.**
+   - First confirm that no evicted instance holds unsynced output on its data disk. Workers should upload each segment before they acknowledge it, but verify.
+   - Then delete the deallocated instances with `az vmss delete-instances --instance-ids …`. The quota returns at once and the disk charges stop.
+2. **Switch to the Delete eviction policy.** Eviction then removes the VM and its disks, and frees quota, so a replacement can land in any size or zone. If the existing scale set won't accept the change, build a new Flexible scale set and drain the old one.
+3. **Redesign the scale set for churn:**
+   - Use instance mix with 3 to 5 sizes and `lowestPrice`, across zones, so one size's capacity squeeze doesn't stall the fleet.
+   - Set the maximum price to `-1`, which gives capacity-only eviction.
+   - Choose between instance mix and ephemeral OS disks: instance mix doesn't support `diffDiskSettings`. For a stateless transcoder, size diversity usually matters more.
+   - Set `singlePlacementGroup` to false.
+4. **Scale on the work, not on CPU.** Drive autoscale from queue depth (Service Bus active messages, or Storage queue length) and keep a maximum instance count below the quota. With Delete, capacity equals running instances again, so the rules mean what they say.
+5. **Keep the evicted work small.**
+   - Split each title into segments of a few seconds each, aligned to group-of-pictures boundaries.
+   - A Scheduled Events sidecar abandons the in-flight message on `Preempt`, so the message is redelivered.
+   - Outputs are written idempotently by segment ID, so a duplicate encode is harmless.
+6. **Guardrails.**
+   - Alert at 80% of Spot vCPU quota usage.
+   - Alert when the deallocated Spot count is above zero, a cheap signal in Resource Graph.
+   - Check the Spot placement score before large backlog runs.
+   - If a regular floor is needed for SLA titles, add Spot Priority Mix with `baseRegularPriorityCount`, and size the *regular* quota for it separately.
+
+**3. Key trade-offs**
+
+| Policy | When it wins | What it costs |
+|---|---|---|
+| Delete | Stateless, interchangeable workers; autoscale; multiple sizes | Full provisioning time on every replacement |
+| Deallocate | One specific size, a long install, local state worth keeping | Holds quota and disk costs; needs an external restarter; stuck in its original zone |
+
+Deallocate is defensible only with a deliberate restart pipeline and quota budgeted for the whole stopped fleet. For a transcoding farm it is the wrong default.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Finance asks why the disk bill rose 40% while compute fell. What happened, and how do you stop it recurring?
+>
+> **Quick answer:** The 180 deallocated instances kept their managed OS disks, and those bill whether the VM runs or not. Delete-on-evict removes them. A weekly Resource Graph check for stopped-deallocated Spot VMs, plus a cost-anomaly alert on the disk meter, catches the pattern before quota does.
+
+> 🔗 **Go deeper:** [The levers: commitments, licences, Spot and scale-to-zero](#az-cost/h-the-levers-commitments-licences-spot-and-scale-to-zero) · [Budgets, forecasts and anomaly alerts](#ea-finops/h-budgets-forecasts-and-anomaly-alerts)
+
+> **Coming next:** Q46–Q50 finish this section and Module 1.
 
 ## Sources
 
@@ -2362,3 +3443,65 @@ public class SeatBlock : TaskEntity<SeatBlockState>
 - [Timer trigger for Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer)
 - [AZFD0010 diagnostic event](https://learn.microsoft.com/en-us/azure/azure-functions/errors-diagnostics/diagnostic-events/azfd0010)
 - [Azure Functions monitoring data reference](https://learn.microsoft.com/en-us/azure/azure-functions/monitor-functions-reference?tabs=flex-consumption-plan)
+- [VM Scale Set orchestration modes](https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/virtual-machine-scale-sets-orchestration-modes)
+- [Migrate to Flexible orchestration](https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/flexible-virtual-machine-scale-sets-migration-resources)
+- [VMSS create default orchestration mode changes to Flexible](https://azure.microsoft.com/updates/breaking-change-notice-vmss-create-default-orchestration-mode-changing-from-uniform-to-flexible-on-powershell-azure-cli/)
+- [Spot Priority Mix](https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/spot-priority-mix)
+- [Instance mix for scale sets](https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/instance-mix-overview)
+- [Scale set upgrade policy](https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/virtual-machine-scale-sets-upgrade-policy)
+- [Automatic OS image upgrades](https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/virtual-machine-scale-sets-automatic-upgrade)
+- [Scale sets and availability zones](https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/virtual-machine-scale-sets-use-availability-zones)
+- [Zone balancing for scale sets](https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/virtual-machine-scale-sets-zone-balancing)
+- [Automatic Zone Balance](https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/auto-zone-balance-overview)
+- [On-demand Capacity Reservations](https://learn.microsoft.com/en-us/azure/virtual-machines/capacity-reservation-overview)
+- [Troubleshoot allocation failures](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/windows/allocation-failure)
+- [v6 and v7 modernisation overview](https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/lifecycle/sizes-v6-v7-modernization-overview)
+- [v6 and v7 modernisation plan](https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/lifecycle/sizes-v6-v7-modernization-plan)
+- [VM size retirements and capacity restrictions](https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/lifecycle/retirements-and-capacity-restrictions)
+- [F family sizes](https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/compute-optimized/f-family)
+- [Fasv7 series](https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/compute-optimized/fasv7-series)
+- [Trusted Launch for Azure VMs](https://learn.microsoft.com/en-us/azure/virtual-machines/trusted-launch)
+- [Upgrade Gen1 VMs to Trusted Launch](https://learn.microsoft.com/en-us/azure/virtual-machines/trusted-launch-existing-vm-gen-1)
+- [Enable Trusted Launch on existing scale sets](https://learn.microsoft.com/en-us/azure/virtual-machines/trusted-launch-existing-vmss)
+- [Deploy Trusted Launch VMs](https://learn.microsoft.com/en-us/azure/virtual-machines/trusted-launch-portal)
+- [Azure VM Image Builder overview](https://learn.microsoft.com/en-us/azure/virtual-machines/image-builder-overview)
+- [Sign in to Linux VMs with Entra ID and OpenSSH](https://learn.microsoft.com/en-us/entra/identity/devices/howto-vm-sign-in-azure-ad-linux)
+- [Azure Bastion SKU comparison](https://learn.microsoft.com/en-us/azure/bastion/bastion-sku-comparison)
+- [Connect to a Linux VM with the Bastion native client](https://learn.microsoft.com/en-us/azure/bastion/connect-vm-native-client-linux)
+- [Just-in-time VM access in Defender for Cloud](https://learn.microsoft.com/en-us/azure/defender-for-cloud/just-in-time-access-usage)
+- [VMAccess extension for Linux](https://learn.microsoft.com/en-us/azure/virtual-machines/extensions/vmaccess-linux)
+- [Run Command for Linux VMs](https://learn.microsoft.com/en-us/azure/virtual-machines/linux/run-command)
+- [Built-in policies for Virtual Network](https://learn.microsoft.com/en-us/azure/virtual-network/policy-reference)
+- [Built-in policies for Virtual Machines](https://learn.microsoft.com/en-us/azure/virtual-machines/policy-reference)
+- [Scheduled Events for Linux VMs](https://learn.microsoft.com/en-us/azure/virtual-machines/linux/scheduled-events)
+- [Maintenance configurations](https://learn.microsoft.com/en-us/azure/virtual-machines/maintenance-configurations)
+- [Maintenance and updates for VMs](https://learn.microsoft.com/en-us/azure/virtual-machines/maintenance-and-updates)
+- [Maintenance notifications with the Azure CLI](https://learn.microsoft.com/en-us/azure/virtual-machines/maintenance-notifications-cli)
+- [Scale set Perform Maintenance REST API](https://learn.microsoft.com/rest/api/compute/virtual-machine-scale-sets/perform-maintenance)
+- [Scale set instance protection](https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/virtual-machine-scale-sets-instance-protection)
+- [Azure Spot Virtual Machines](https://learn.microsoft.com/en-us/azure/virtual-machines/spot-vms)
+- [Spot VMs in scale sets](https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/use-spot)
+- [Spot Placement Score](https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/spot-placement-score)
+- [Build workloads on Spot VMs (Architecture Center)](https://learn.microsoft.com/en-us/azure/architecture/guide/spot/spot-eviction)
+- [Spot vCPU quotas](https://learn.microsoft.com/en-us/azure/quotas/spot-quota)
+- [Azure Batch Spot VMs](https://learn.microsoft.com/en-us/azure/batch/batch-spot-vms)
+- [Azure Pipelines scale-set agents](https://learn.microsoft.com/en-us/azure/devops/pipelines/agents/scale-set-agents)
+- [Managed DevOps Pools features timeline](https://learn.microsoft.com/en-us/azure/devops/managed-devops-pools/features-timeline)
+- [Durable Task hubs](https://learn.microsoft.com/en-us/azure/durable-task/common/durable-task-hubs)
+- [Zero-downtime deployment for Durable Functions](https://learn.microsoft.com/en-us/azure/durable-task/durable-functions/durable-functions-zero-downtime-deployment)
+- [Durable Functions disaster recovery and geo-distribution](https://learn.microsoft.com/en-us/azure/durable-task/durable-functions/durable-functions-disaster-recovery-geo-distribution)
+- [Default outbound access in Azure](https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/default-outbound-access)
+- [Private subnets by default in Azure virtual networks](https://techcommunity.microsoft.com/t5/azure-networking-blog/private-subnets-by-default-in-azure-virtual-networks-what/ba-p/4513778)
+- [How to identify Azure resources using default outbound access](https://techcommunity.microsoft.com/blog/coreinfrastructureandsecurityblog/how-to-identify-azure-resources-using-default-outbound-internet-access/4400755)
+- [NAT Gateway overview](https://learn.microsoft.com/en-us/azure/nat-gateway/nat-overview)
+- [Troubleshoot Windows VM activation](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/windows/troubleshoot-activation-problems)
+- [NSG flow logs overview and retirement](https://learn.microsoft.com/en-us/azure/network-watcher/nsg-flow-logs-overview)
+- [Configure rolling upgrades for scale sets](https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/virtual-machine-scale-sets-configure-rolling-upgrades)
+- [Application Health extension](https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/virtual-machine-scale-sets-health-extension)
+- [Automatic instance repairs](https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/virtual-machine-scale-sets-automatic-instance-repairs)
+- [Standby pools for scale sets](https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/standby-pools-overview)
+- [Autoscale with a custom metric](https://learn.microsoft.com/en-us/azure/azure-monitor/autoscale/autoscale-custom-metric)
+- [Predictive autoscale](https://learn.microsoft.com/en-us/azure/azure-monitor/autoscale/autoscale-predictive)
+- [Autoscale settings template reference](https://learn.microsoft.com/en-us/azure/templates/microsoft.insights/autoscalesettings)
+- [Application Gateway metrics](https://learn.microsoft.com/en-us/azure/application-gateway/application-gateway-metrics)
+- [Application Gateway monitoring reference](https://learn.microsoft.com/en-us/azure/application-gateway/monitor-application-gateway-reference)
