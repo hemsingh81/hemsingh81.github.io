@@ -346,7 +346,7 @@ This module tests whether a candidate can place traffic at the right layer: glob
 This module tests whether you can keep data correct when one business action spans many services, networks fail halfway and clocks disagree. A bar-raiser listens for who owns each piece of state, what happens on the second attempt, and whether the candidate names the failure the pattern itself introduces, not just the one it solves.
 
 
-> 🔗 **Study first:** [Design Patterns: selection matrix](#dp-selection-matrix), [Pattern boundaries cheat sheet](#dp-cheatsheet), [Messaging: failures and sagas](#messaging-failures).
+> 🔗 **Study first:** [Design Patterns: selection matrix](#dp-selection-matrix), [Pattern boundaries cheat sheet](#dp-cheatsheet), [Architecture Patterns on Azure](#arch-story), [Messaging: failures and sagas](#messaging-failures).
 
 ### Sagas, compensation and distributed transactions
 

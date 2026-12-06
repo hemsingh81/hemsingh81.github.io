@@ -526,12 +526,21 @@ const TRACKS = [
   {
     id: "arch",
     icon: "arch",
-    title: "Architecture patterns",
-    blurb: "Designs that scale across teams and modules.",
+    title: "Architecture Patterns on Azure",
+    blurb: "A beginner-friendly tour of the core architecture patterns, from the layered monolith to microservices, events, serverless, CQRS and resilience, told as one ticketing start-up grows on Azure.",
     topics: [
-      { title: "Microservices on Azure", desc: "Decomposition, hosting topology and integration contracts.", status: "progress" },
-      { title: "Event-driven & serverless", desc: "Azure Functions, queues and idempotency.", status: "progress" },
-      { title: "AI integration reference architecture", desc: "A reusable pattern for bringing LLMs into enterprise apps.", status: "planned" },
+      { group: "Start here", title: "The MelaPass story and the pattern map", desc: "The premise, the cast, every pattern with an everyday analogy, and how each chapter works.", status: "done", md: "arch-story" },
+      { group: "1 · The baseline and the split", title: "Ch 1 · Monolithic and layered (N-tier)", desc: "One kitchen that does everything: presentation, business and data layers on App Service and Azure SQL.", status: "done", md: "arch-monolith-layered" },
+      { group: "1 · The baseline and the split", title: "Ch 2 · Microservices", desc: "A food court of independent stalls: service boundaries, data per service and Container Apps.", status: "done", md: "arch-microservices" },
+      { group: "2 · Events and serverless", title: "Ch 3 · Event-driven, pub/sub and event sourcing", desc: "Broadcasting what happened with Service Bus, Event Grid and Event Hubs, and a seat ledger kept as events.", status: "done", md: "arch-event-driven" },
+      { group: "2 · Events and serverless", title: "Ch 4 · Serverless", desc: "A taxi instead of owning a car: Azure Functions, Durable Functions, triggers and scale to zero.", status: "done", md: "arch-serverless" },
+      { group: "3 · Reads, writes and the front door", title: "Ch 5 · CQRS", desc: "The order counter and the menu board: separate read and write models with Cosmos DB and Redis.", status: "done", md: "arch-cqrs" },
+      { group: "3 · Reads, writes and the front door", title: "Ch 6 · API gateway and BFF", desc: "One reception desk and a personal shopper per client, with API Management and Front Door.", status: "done", md: "arch-gateway-bff" },
+      { group: "4 · Staying up", title: "Ch 7 · Cloud resilience patterns", desc: "Retry, timeout, circuit breaker, bulkhead, sidecar and ambassador with .NET and Dapr.", status: "done", md: "arch-resilience" },
+      { group: "5 · More cloud-native patterns", title: "Ch 8 · Saga, outbox, cache-aside and claim check", desc: "Multi-step bookings, reliable events, fast reads and large payloads.", status: "done", md: "arch-data-workflow-patterns" },
+      { group: "5 · More cloud-native patterns", title: "Ch 9 · Strangler fig, load levelling and stamps", desc: "Retiring the old app, a virtual waiting room for ticket drops, and a second region.", status: "done", md: "arch-change-scale-patterns" },
+      { group: "6 · Putting it together", title: "The decision matrix", desc: "Every pattern side by side on scalability, complexity, cost and the best Azure tools.", status: "done", md: "arch-decision-matrix" },
+      { group: "Coming next", title: "AI integration reference architecture", desc: "A reusable pattern for bringing LLMs into enterprise apps.", status: "planned" },
     ],
   },
   {
@@ -547,7 +556,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261206f";
+  const V = "20261206g";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
