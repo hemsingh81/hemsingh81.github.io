@@ -342,7 +342,7 @@ Application Insights vs its neighbours:
 ```mermaid
 flowchart LR
   USER["Shopper"] --> AFD["Azure Front Door"]
-  AFD --> SHOP["Azure Container Apps<br/>shop-api"]
+  AFD --> SHOP["Azure Container Apps<br/>basket-api"]
   SHOP -->|"HTTP, traceparent"| STOCK["Azure Container Apps<br/>stock-api"]
   SHOP -->|"message with trace context"| SB["Service Bus"]
   SB --> WORKER["Azure Container Apps<br/>order-worker"]
@@ -362,7 +362,7 @@ How a single checkout trace is stitched together:
 ```mermaid
 sequenceDiagram
   participant B as Browser
-  participant S as shop-api
+  participant S as basket-api
   participant K as stock-api
   participant Q as Service Bus
   participant W as order-worker
@@ -396,7 +396,7 @@ APPI_ID=$(az monitor app-insights component show \
   --resource-group rg-horizon-monitor-prod-uks --query id -o tsv)
 
 az role assignment create \
-  --assignee <shop-api-managed-identity-principal-id> \
+  --assignee <basket-api-managed-identity-principal-id> \
   --role "Monitoring Metrics Publisher" \
   --scope "$APPI_ID"
 ```
@@ -446,7 +446,7 @@ configure_azure_monitor(credential=ManagedIdentityCredential())
 
 #### Field notes
 
-**War story.** After the rehearsal, Mangesh instrumented shop-api, stock-api and order-worker in one afternoon. The application map still showed three disconnected islands. The cause was the message hop: order-worker created a brand-new trace for every Service Bus message because the team's own wrapper library dropped the `Diagnostic-Id` property when it re-serialised messages. Once the wrapper passed the property through, the map joined up, and the next load test pointed straight at the stock service's connection pool. The lesson: tracing breaks at the seams you built yourself, not at the ones Azure built.
+**War story.** After the rehearsal, Mangesh instrumented basket-api, stock-api and order-worker in one afternoon. The application map still showed three disconnected islands. The cause was the message hop: order-worker created a brand-new trace for every Service Bus message because the team's own wrapper library dropped the `Diagnostic-Id` property when it re-serialised messages. Once the wrapper passed the property through, the map joined up, and the next load test pointed straight at the stock service's connection pool. The lesson: tracing breaks at the seams you built yourself, not at the ones Azure built.
 
 > **Interview check:** A team on the classic .NET Application Insights SDK 2.x asks whether they must rewrite all their `TelemetryClient` calls. What do you tell them? **Answer:** No: upgrade to SDK 3.x, which is OpenTelemetry-based and keeps `TelemetryClient`, and don't add a distro alongside it.
 
@@ -1274,9 +1274,9 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - run: |
           az containerapp update \
-            --name ca-horizon-shop-api-prod-uks \
-            --resource-group rg-horizon-shop-prod-uks \
-            --image crhorizonproduks.azurecr.io/shop-api:${{ github.sha }}
+            --name basket-api \
+            --resource-group rg-horizon-platform-prod-uks \
+            --image crhorizonproduks.azurecr.io/shop/basket-api:${{ github.sha }}
 ```
 
 The Azure Pipelines equivalent uses a workload-identity-federation service connection and an environment with approvals. The issuer and subject that Azure DevOps presents are generated when you create the service connection; they look like `https://vstoken.dev.azure.com/<organisation-id>` and `sc://<organisation>/<project>/<service-connection>`. **Shape only — check the current docs**:
@@ -1298,9 +1298,9 @@ stages:
                     scriptType: bash
                     scriptLocation: inlineScript
                     inlineScript: |
-                      az containerapp update -n ca-horizon-shop-api-prod-uks \
-                        -g rg-horizon-shop-prod-uks \
-                        --image crhorizonproduks.azurecr.io/shop-api:$(Build.SourceVersion)
+                      az containerapp update -n basket-api \
+                        -g rg-horizon-platform-prod-uks \
+                        --image crhorizonproduks.azurecr.io/shop/basket-api:$(Build.SourceVersion)
 ```
 
 > **Watch out!** The federated credential's **subject must match exactly**. A job without `environment: production` presents a subject ending in `ref:refs/heads/main`, not `environment:production`, and Entra rejects it with a "no matching federated identity record" error. That is the system working: only jobs that passed the production gate can get production tokens.

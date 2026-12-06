@@ -54,15 +54,17 @@ flowchart LR
   end
   NAT["NAT Gateway"]
   MK["Milton Keynes fulfilment centre"]
+  MAN["Manchester office"]
   AFD --> AGW
   AGW --> LB
   LB --> PE
   SHOP -->|"peering"| HUB
   FW --> NAT
   MK -->|"ExpressRoute primary, VPN backup"| HUB
+  MAN -->|"site-to-site VPN"| HUB
 ```
 
-The diagram is the end state for UK South. West Europe mirrors it. The **Milton Keynes fulfilment centre** is HorizonCloud's one on-premises site. It runs the warehouse management system that Horizon Shop sends orders to.
+The diagram is the end state for UK South. West Europe mirrors it. The **Milton Keynes fulfilment centre** is HorizonCloud's one on-premises *site*: it runs the warehouse management system that Horizon Shop sends orders to. The **Manchester office** is a branch, not a datacentre. It has staff and one content file server, and it joins the hub with its own small site-to-site VPN (see Hybrid connectivity below).
 
 The address plan Rasika signs off on is short enough to memorise:
 
@@ -72,8 +74,19 @@ The address plan Rasika signs off on is short enough to memorise:
 | `10.41.0.0/20` | Shop spoke, UK South |
 | `10.42.0.0/20` | Learn spoke, UK South |
 | `10.43.0.0/20` | Insights spoke, UK South |
-| `10.50.0.0/22` to `10.53.0.0/20` | The same four, West Europe (`-prod-weu`) |
+| `10.44.0.0/22` | Horizon Pay spoke, UK South (added in the multi-service scenarios) |
+| `10.45.0.0/24` | `vnet-horizon-finance-prod-uks`, the finance reporting VM, peered to the hub |
+| `10.45.1.0/24` | `vnet-horizon-integration-prod-uks`, outbound integration for Logic Apps, peered to the hub |
+| `10.45.8.0/21` | `vnet-horizon-acq-prod-uks`, the acquired company's rehosted VMs, peered to the hub |
+| `10.50.0.0/22` | Hub, West Europe (`vnet-horizon-hub-prod-weu`) |
+| `10.51.0.0/20` | Shop spoke, West Europe |
+| `10.52.0.0/20` | Learn spoke, West Europe (`vnet-horizon-learn-prod-weu`) |
+| `10.53.0.0/20` | Insights spoke, West Europe |
+| `10.55.0.0/24` | `vnet-horizon-blog-prod-weu`, the blog's MySQL, peered to the West Europe hub |
 | `172.16.0.0/16` | Milton Keynes, never reused in Azure |
+| `172.24.0.0/22` | Manchester office, never reused in Azure |
+
+The pattern: UK South uses `10.40` to `10.45`, West Europe adds ten (`10.50` to `10.55`), and anything that isn't a product spoke is a small "satellite" `/24` from the `.45` and `.55` blocks. Every VNet on this list peers to its regional hub, so none of them may overlap another.
 
 > 🔗 **Deep dive:** this chapter is the service catalogue. The topology behind it, hub-and-spoke versus Virtual WAN, routing and the migration waves, is taught in the Azure Architecture track's [Hub-and-spoke, Virtual WAN and hybrid](#az-hub-spoke) chapter. The fast-reference version is the [AZ-305 cheat sheet's networking section](#az-cheatsheet/h-networking-topology-segmentation-and-egress).
 
@@ -1454,7 +1467,7 @@ When not to:
 | Public zones | Delegated subdomain such as `dev.horizoncloud.example` | Apex zone in the connectivity subscription, **resource lock** on the zone, alias records for Front Door, DNSSEC if your registrar supports it (check the current Azure DNS support) |
 | Private zones | Created per spoke | **Created once, centrally**, linked to the hub (and to spokes where they don't use the hub resolver); Azure Policy fills zone groups |
 | Resolver | Optional | One per regional hub; inbound and outbound endpoints in **dedicated `/28`** subnets; the hub and spokes use the resolver's inbound IP as their DNS server, or keep 168.63.129.16 and link rulesets |
-| On-premises | n/a | Conditional forwarders at Milton Keynes for `privatelink.*` zones and `internal.horizoncloud.example`, pointing at **both regions'** inbound endpoint IPs |
+| On-premises | n/a | Conditional forwarders at Milton Keynes and at the Manchester office for `privatelink.*` zones and `internal.horizoncloud.example`, pointing at **both regions'** inbound endpoint IPs |
 | Rulesets | n/a | Rule for `corp.horizoncloud.local` to the on-premises DNS servers; ruleset linked to every spoke |
 | Identity | Contributor | **Private DNS Zone Contributor** only for the platform team and the policy's managed identity; product teams never edit central zones |
 | HA | One region | Resolver in each region; on-premises forwarders list both regions |
@@ -1543,7 +1556,7 @@ Milton Keynes runs the warehouse management system. Every Horizon Shop order end
 
 **VPN Gateway** builds encrypted IPsec tunnels over the internet between an Azure VNet and somewhere else. It does three jobs:
 
-- **Site-to-site (S2S):** a tunnel between the hub and an on-premises VPN device, such as the firewall at Milton Keynes.
+- **Site-to-site (S2S):** a tunnel between the hub and an on-premises VPN device, such as the firewall at Milton Keynes or the branch router at the Manchester office.
 - **Point-to-site (P2S):** individual laptops connect to the VNet, using OpenVPN with **Microsoft Entra ID** authentication, IKEv2 or certificates.
 - **VNet-to-VNet:** tunnels between VNets, though peering is usually the better answer inside Azure.
 
@@ -1626,6 +1639,16 @@ az network local-gateway create -g rg-horizon-hub-prod-uks -n lgw-horizon-mk-a \
 az network vpn-connection create -g rg-horizon-hub-prod-uks -n cn-horizon-mk-a \
   --vnet-gateway1 vpng-horizon-hub-prod-uks --local-gateway2 lgw-horizon-mk-a \
   --enable-bgp --shared-key "$(az keyvault secret show --vault-name kv-horizon-hub-prod-uks -n vpn-mk-a --query value -o tsv)"
+```
+
+The Manchester office is a second site on the **same gateway**. It gets its own local gateway and connection, so the file server's sync traffic never crosses the public internet. Shape only — check the current flags.
+
+```bash
+az network local-gateway create -g rg-horizon-hub-prod-uks -n lgw-horizon-man \
+  --gateway-ip-address <manchester-router-public-ip> --local-address-prefixes 172.24.0.0/22
+az network vpn-connection create -g rg-horizon-hub-prod-uks -n cn-horizon-man \
+  --vnet-gateway1 vpng-horizon-hub-prod-uks --local-gateway2 lgw-horizon-man \
+  --shared-key "$(az keyvault secret show --vault-name kv-horizon-hub-prod-uks -n vpn-man --query value -o tsv)"
 ```
 
 ```bicep

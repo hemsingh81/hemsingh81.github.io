@@ -532,6 +532,7 @@ flowchart LR
 ```bash
 RG=rg-horizon-finance-prod-uks
 
+# The finance VNet is 10.45.0.0/24 in the address plan (Chapter 2); snet-sql is 10.45.0.0/26
 # VM from a SQL Server 2025 Marketplace image (image URN: shape only — list with az vm image list)
 # A Windows computer name allows at most 15 characters, so it gets a short one of its own
 az vm create -g $RG -n vm-horizon-finrpt01-prod-uks --zone 1 \
@@ -801,6 +802,7 @@ flowchart LR
 Shape only — check the current CLI for supported versions and tier names.
 
 ```bash
+# vnet-horizon-blog-prod-weu is 10.55.0.0/24 in the address plan (Chapter 2); snet-mysql is a delegated 10.55.0.0/27
 az mysql flexible-server create -g rg-horizon-blog-prod-weu -n mysql-horizon-blog-prod-weu \
   -l westeurope --tier GeneralPurpose --sku-name Standard_D2ds_v4 \
   --version 8.4 --high-availability ZoneRedundant \

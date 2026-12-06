@@ -1190,6 +1190,7 @@ flowchart LR
 
 ```bash
 # Shape only — check the current CLI flags
+# vnet-horizon-learn-prod-weu is 10.52.0.0/20 in the address plan (Chapter 2); snet-dbw-host and snet-dbw-container are carved from it
 az databricks workspace create \
   --name dbw-horizon-learn-prod-weu \
   --resource-group rg-horizon-data-prod-weu \

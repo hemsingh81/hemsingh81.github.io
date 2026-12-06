@@ -595,7 +595,7 @@ Do not use it when:
 
 #### Reference architecture
 
-HorizonCloud's content team share. Office users keep their `H:` drive on a File Sync server in Manchester. The full share lives in Azure, protected by Azure Backup. The transcoding VMs mount the same share privately to pick up scripts and slide decks for course packaging.
+HorizonCloud's content team share. Office users keep their `H:` drive on a File Sync server in Manchester. The office joins the hub through its own site-to-site VPN ([Chapter 2](#azs-networking)), so sync traffic stays on the private path and the storage account's public access stays disabled. The full share lives in Azure, protected by Azure Backup. The transcoding VMs mount the same share privately to pick up scripts and slide decks for course packaging.
 
 ```mermaid
 flowchart LR

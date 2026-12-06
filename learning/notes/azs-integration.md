@@ -1201,6 +1201,7 @@ az logicapp create \
   --storage-account sthorizonlogicprod
 
 az logicapp identity assign --resource-group $RG --name logic-horizon-integration-prod-uks
+# vnet-horizon-integration-prod-uks is 10.45.1.0/24 in the address plan (Chapter 2); snet-logic-outbound is a delegated 10.45.1.0/26
 az logicapp vnet-integration add --resource-group $RG --name logic-horizon-integration-prod-uks \
   --vnet vnet-horizon-integration-prod-uks --subnet snet-logic-outbound
 ```

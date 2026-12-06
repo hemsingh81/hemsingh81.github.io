@@ -971,12 +971,14 @@ flowchart TB
   subgraph ENV["Azure Container Apps environment, internal, zone redundant"]
     CAT["catalogue-api<br/>Dedicated profile, min 2"]
     BSK["basket-api<br/>Consumption, min 2"]
+    STK["stock-api<br/>Consumption, min 2"]
     ORD["order-worker<br/>no ingress, min 0"]
     RPT["nightly-report job<br/>scheduled"]
     INF["assistant-inference<br/>serverless T4 GPU, min 0"]
   end
   PE --> CAT
   PE --> BSK
+  BSK -->|"HTTP"| STK
   SB["Service Bus"] --> ORD
   BSK --> CDB["Azure Cosmos DB"]
   ACR["Azure Container Registry"] --> ENV
@@ -984,7 +986,9 @@ flowchart TB
   ENV --> LOG["Log Analytics"]
 ```
 
-*One environment, four kinds of capacity: Dedicated for the steady catalogue, Consumption for the spiky basket and worker, a scheduled job for the report, and a serverless GPU for inference.*
+*One environment, four kinds of capacity: Dedicated for the steady catalogue, Consumption for the spiky basket, stock service and worker, a scheduled job for the report, and a serverless GPU for inference.*
+
+**Naming rule for Container Apps.** A Container App takes its **service name** (`catalogue-api`, `basket-api`, `stock-api`, `order-worker`) and nothing more. Container App names are limited to 32 characters, and the environment (`cae-horizon-prod-uks`) and the resource group (`rg-horizon-platform-prod-uks`) already say "prod" and "UK South". The long `ca-horizon-<service>-prod-uks` pattern would break the limit for `ca-horizon-catalogue-api-prod-uks` (33 characters). Every later chapter uses these short names.
 
 How KEDA scales the order worker from zero:
 

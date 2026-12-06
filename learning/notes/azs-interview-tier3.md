@@ -137,8 +137,8 @@ sequenceDiagram
 **Key configuration** (shape only — check the current API version):
 
 ```bicep
-resource shopApi 'Microsoft.App/containerApps@2025-01-01' = {
-  name: 'ca-horizon-shop-api-prod-uks'
+resource basketApi 'Microsoft.App/containerApps@2025-01-01' = {
+  name: 'basket-api'   // the Container App takes its service name; the environment and resource group carry prod and region
   location: 'uksouth'
   properties: {
     workloadProfileName: 'shop-d8'
@@ -857,6 +857,7 @@ flowchart TB
 
 ```bash
 # Rehosted subnet needs explicit egress, since default outbound access is gone
+# vnet-horizon-acq-prod-uks is 10.45.8.0/21 in the address plan (Chapter 2), re-addressed when the acquired VMs were rehosted
 az network nat gateway create -g rg-horizon-acq-prod-uks -n ng-horizon-acq-prod-uks \
   --public-ip-addresses pip-horizon-acq-egress --sku StandardV2 --idle-timeout 10
 az network vnet subnet update -g rg-horizon-acq-prod-uks \
@@ -1727,7 +1728,7 @@ module paySub 'br/public:avm/ptn/lz/sub-vending:0.4.0' = {
     subscriptionManagementGroupId: 'mg-horizon-pay'
     virtualNetworkEnabled: true
     virtualNetworkLocation: 'uksouth'
-    virtualNetworkAddressSpace: [ '10.44.0.0/22' ]   // next free UK South block after the Shop, Learn and Insights spokes
+    virtualNetworkAddressSpace: [ '10.44.0.0/22' ]   // the Horizon Pay row in the Chapter 2 address plan
     hubNetworkResourceId: hubVnetId
     virtualNetworkUseRemoteGateways: false
   }

@@ -141,7 +141,7 @@ HorizonCloud's numbers, all illustrative:
 | Age when you join | Two months |
 | First full month's Azure bill | About £6,100, with £2,400 of it one idle GPU VM |
 | Regions | UK South is the primary region; West Europe holds EU customer data and is the disaster recovery region |
-| On-premises | One site: the Milton Keynes fulfilment centre, which runs the warehouse management system |
+| On-premises | One site: the Milton Keynes fulfilment centre, which runs the warehouse management system. The Manchester office is a branch with a small site-to-site VPN |
 | Horizon Learn by month 11 | About 6,000 hours of video, and a first enterprise pilot with a large UK insurer |
 | Horizon Insights by month 11 | Paying customers for the analytics product and its AI assistant |
 
@@ -718,6 +718,7 @@ A catalogue only works if you can find what's running. HorizonCloud's naming sta
 | Storage account | `sthorizon<product><env><region>`, no hyphens | `sthorizonshopproduks` |
 | Azure SQL logical server | `sql-horizon-<product>-<env>-<region>` | `sql-horizon-shop-prod-uks` |
 | API Management | `apim-horizon-<env>-<region>` | `apim-horizon-prod-uks` |
+| Container Apps | The service name only. Container App names are limited to 32 characters, and the environment and resource group carry prod and region | `basket-api` in `cae-horizon-prod-uks` |
 | Regions | `uks` for UK South, `weu` for West Europe | `rg-horizon-learn-prod-weu` |
 | Short form | `hzn` replaces `horizon` only where the full name breaks a length limit: Key Vault and Managed HSM (24 characters), storage accounts (24) | `kv-hzn-shared-prod-uks`, `kv-hzn-insights-prod-uks`, `mhsm-hzn-pay-prod-uks`, `sthznlearnlakeprodweu`; `kv-horizon-shop-prod-uks` fits at exactly 24 and keeps the full form |
 

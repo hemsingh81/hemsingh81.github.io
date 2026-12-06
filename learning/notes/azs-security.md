@@ -603,8 +603,8 @@ az role assignment create \
   --assignee-object-id "$PRINCIPAL_ID" --assignee-principal-type ServicePrincipal \
   --role "Key Vault Secrets User" --scope "$KV_ID"
 
-# 3. Attach it to the Container App
-az containerapp identity assign -g rg-horizon-shop-prod-uks -n ca-horizon-shop-api-prod \
+# 3. Attach it to the Container App (one identity shared by the Shop API apps, catalogue-api and basket-api)
+az containerapp identity assign -g rg-horizon-platform-prod-uks -n basket-api \
   --user-assigned "$IDENTITY_ID"
 
 # 4. Federated credential so GitHub Actions can deploy without a secret
