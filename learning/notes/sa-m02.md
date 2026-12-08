@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 2 scenarios on AKS node pools,
 
 This page holds the full answers to Module 2 of the [Solution Architect Interview Encyclopedia](#sa-index-1). The questions cover AKS node pools, upgrades and disruption budgets; autoscaling with KEDA and Node Auto Provisioning; pod networking; ingress, Gateway API and service mesh; and Azure Container Apps.
 
-**Answers so far: Q51–Q85.** Q86–Q100 follow in the next batch. You can see all the remaining titles in [Index Part 1](#sa-index-1/h-module-2-kubernetes-aks-container-orchestration-q51-q100). Module 1 (compute and serverless) is answered in full in [Module 1 answers](#sa-m01).
+**All 50 answers are here: Q51–Q100.** The titles are also listed in [Index Part 1](#sa-index-1/h-module-2-kubernetes-aks-container-orchestration-q51-q100), and the next module continues in [Module 3 answers](#sa-m03). Module 1 (compute and serverless) is answered in full in [Module 1 answers](#sa-m01).
 
 Product behaviour, settings and limits were checked against Microsoft Learn, kubernetes.io and the KEDA docs in December 2026, and the pages relied on are listed under Sources. Anything that could not be confirmed is marked "check the current docs" or "shape only". All companies and numbers in the scenarios are invented.
 
@@ -2758,7 +2758,1240 @@ spec:
 
 > 🔗 **Go deeper:** [Runbook: migrating an Ingress to an HTTPRoute](#k8s-ingress-gateway/h-9-runbook-migrating-an-ingress-to-an-httproute) · [Gateway API: one object per role](#k8s-ingress-gateway/h-gateway-api-one-object-per-role) · [Canary weights in HTTPRoute](#k8s-ingress-gateway/h-canary-weights-in-httproute)
 
-> **Coming next:** Q86–Q92 finish this section, then Azure Container Apps (Q93–Q100).
+### Q86. WAF and client certificates for bank APIs
+
+> **Scenario.** A bank must choose between app routing's Gateway API on Istio and Application Gateway for Containers with WAF for internet-facing APIs that need OWASP protection and client certificate validation. Which do you pick, and what protection gaps must you cover elsewhere?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+This is a requirements check, not a taste contest. Test both must-haves against each option:
+
+- **App routing Gateway API (`approuting-istio`)** has no WAF. It doesn't support `EnvoyFilter` or Istio CRDs, so you can't bolt one on. For client certificates, Istio's own Gateway API v1.5 conformance report (Istio 1.30) marks "Gateway Frontend Client Certificate Validation" as unsupported. Without Istio CRDs you also lose the classic `MUTUAL` gateway mode. So it fails **both** requirements on its own.
+- **Application Gateway for Containers (AGC)** meets both. Its WAF went GA in November 2025. Frontend mTLS uses a `FrontendTLSPolicy` that points at a CA bundle Secret. The data plane runs outside the cluster.
+
+The gaps hide in the fine print of AGC's WAF:
+
+- It runs **DRS 2.1 only**, while Application Gateway and Front Door already run DRS 2.2.
+- It has no HTTP DDoS ruleset and no custom block response.
+- It has no XFF variable in custom rules.
+- It has no Bot Manager 0.1, and no JavaScript or CAPTCHA challenge actions.
+
+And no WAF covers the OWASP *API* Top 10 risks, such as broken object-level authorisation.
+
+How to prove it:
+
+- Replay an OWASP test corpus and your own API traffic against both candidates in detection mode.
+- Run `kubectl get frontendtlspolicy -A -o yaml` to check the `Accepted` status.
+- Use `curl` without a client certificate. You should get a TLS "certificate required" alert.
+
+**2. Production architectural fix**
+
+1. **Pick AGC for the internet-facing API hosts.** Keep app routing for internal traffic. That split is also the default for the 300-route migration ([Q84](#sa-m02/h-q84-moving-300-ingresses-off-retired-managed-nginx)).
+2. **Attach WAF and mTLS per listener.** A `WebApplicationFirewallPolicy` can target a `Gateway`, a listener (`sectionNames`) or an `HTTPRoute`. That lets the payments routes carry a stricter policy than the public ones. Start in Detection mode, review the logs for two weeks, then switch to Prevention.
+3. **Choose Front Door Premium in front only for a specific reason:**
+   - you need a global edge;
+   - you need DRS 2.2 or the HTTP DDoS ruleset;
+   - you need OCSP revocation checks at the edge. Front Door mTLS is GA on Premium and checks OCSP by default.
+
+   If you do, Front Door terminates mTLS and forwards `X-Azure-ClientCertificate`. Lock the origin to Front Door, or attackers bypass mTLS. AGC's revocation support isn't shown in its how-to, so check the current docs before relying on it.
+4. **Cover the gaps elsewhere:**
+   - **API authorisation:** APIM `validate-jwt` plus object-level checks in code.
+   - **Per-client quotas:** APIM `rate-limit-by-key`, because AGC's WAF has no HTTP DDoS ruleset.
+   - **Schema validation:** in APIM.
+   - **Network DDoS:** Azure DDoS Protection where you own the public IPs.
+5. **Guardrails:**
+   - Alert on WAF block-rate anomalies and on CA bundle expiry.
+   - Use an admission policy that rejects `approuting-istio` Gateways with public IPs in the API namespaces.
+
+```yaml
+apiVersion: alb.networking.azure.io/v1
+kind: WebApplicationFirewallPolicy
+metadata: { name: payments-waf, namespace: edge }
+spec:
+  targetRef: { group: gateway.networking.k8s.io, kind: HTTPRoute, name: payments, namespace: edge }
+  webApplicationFirewall:
+    id: /subscriptions/.../applicationGatewayWebApplicationFirewallPolicies/payments-prevention
+---
+apiVersion: alb.networking.azure.io/v1
+kind: FrontendTLSPolicy
+metadata: { name: partner-mtls, namespace: edge }
+spec:
+  targetRef: { group: gateway.networking.k8s.io, kind: Gateway, name: api-gw, namespace: edge, sectionNames: [mtls] }
+  default:
+    verify:
+      caCertificateRef: { name: partner-ca-bundle, group: "", kind: Secret, namespace: edge }
+```
+
+**3. Key trade-offs**
+
+| Option | Gains | Costs |
+|---|---|---|
+| AGC with WAF | Both must-haves, outside the cluster, per-route policy | Delegated subnet, per-unit cost, DRS 2.1 only, its own CRDs |
+| Front Door Premium in front | Global edge, DRS 2.2, OCSP, mTLS at the edge | A second hop, origin lock-down, the backend sees only a header |
+| App routing alone | Cheapest and simplest | Fails both requirements |
+
+Choose Front Door only if the bank needs a global edge or richer rules. Otherwise AGC is one fewer hop to run.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** In week one the WAF blocks 2% of genuine payment requests. What do you do?
+>
+> **Quick answer:** Put that route back in Detection mode through its own `HTTPRoute`-scoped policy, not the whole Gateway. Find the exact rule ID and request field in the logs, then add a narrow exclusion for that field on that route. Never disable a rule group across the Gateway. Re-enable Prevention once a replay of the traffic shows no false positives.
+
+> 🔗 **Go deeper:** [On AKS: Application Gateway for Containers](#k8s-ingress-gateway/h-on-aks-application-gateway-for-containers) · [Front Door in front of AGC, or of any gateway](#k8s-ingress-gateway/h-front-door-in-front-of-agc-or-of-any-gateway) · [Q24. AGC or app routing Gateway API?](#k8s-interview-tier2/h-q24-when-would-you-choose-application-gateway-for-containers-over-app-routing-gateway-api-on-istio)
+
+### Q87. Forty team Gateways consolidated with ListenerSets
+
+> **Scenario.** A platform team gave each of 40 product teams its own Gateway, and the cluster now has 40 load balancers, 40 public IPs and certificate renewals failing weekly. How do you redesign ownership with shared Gateways, ListenerSets and ReferenceGrants without losing team autonomy?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+In Gateway API, the `Gateway` is the *infrastructure* object. Handing one to every team handed out infrastructure. On app routing, each Gateway gets three things:
+
+- its own Envoy `Deployment`, with an HPA whose minimum is 2;
+- a `PodDisruptionBudget`;
+- a `LoadBalancer` Service.
+
+AKS gives each such Service its own frontend IP on the cluster's Standard Load Balancer. So the "40 load balancers" are really 40 frontends, 40 public IPs and **at least 80 Envoy pods**, plus 40 separate certificate pipelines.
+
+The weekly renewal failures are the second-order effect. Forty pipelines means 40 sets of DNS records, identities and solver routes that drift. If the teams use Let's Encrypt, its limits apply across all accounts:
+
+- 50 new certificates per registered domain every 7 days;
+- 5 per exact set of names.
+
+Teams that reissue on every redeploy will hit them.
+
+How to prove it:
+
+- `kubectl get certificaterequests,orders,challenges -A` and their events show rate-limit or challenge errors.
+- `kubectl get svc -A --field-selector spec.type=LoadBalancer` shows the IP sprawl.
+
+**2. Production architectural fix**
+
+1. **Stop the renewal failures this week.** Pick one of these:
+   - Issue one wildcard certificate per team subdomain centrally through DNS-01.
+   - Let the app routing operator pull certificates from Key Vault. Set two listener TLS options: `kubernetes.azure.com/tls-cert-keyvault-uri` (an unversioned URI, so rotations flow through) and `kubernetes.azure.com/tls-cert-service-account`.
+2. **Create a few shared Gateways per trust zone,** such as public, partner and internal, in a platform-owned `gateways` namespace.
+   - Listeners use `allowedRoutes.namespaces.from: Selector` on a label that only onboarding can set.
+   - Each listener's `hostname` (for example `*.payments.example.com`) stops one team from claiming another team's host.
+3. **Delegate listeners with ListenerSets.** ListenerSet is Standard in Gateway API v1.5. The AKS managed CRDs install bundle v1.5.1 on 1.36 and v1.6.1 on 1.37. Istio's v1.5 conformance report passes ListenerSet, but confirm it on the Istio minor that app routing runs on your cluster.
+   - The Gateway opts in with `allowedListeners`. The default is `None`.
+   - Each team owns a `ListenerSet` in its own namespace, with its hostnames and its certificate Secret. A same-namespace Secret needs no ReferenceGrant.
+   - This also gets past the 64-listener ceiling on one Gateway.
+4. **Use ReferenceGrant narrowly.** You need one only for a *cross-namespace* reference, such as a route that targets a shared Service. Create it in the target namespace, name the exact object in `to.name`, and never use wildcards.
+5. **Migrate team by team.**
+   - Attach the routes to the shared Gateway.
+   - Test with `curl --resolve`.
+   - Flip DNS.
+   - Delete the old Gateway, which releases its IP. The wave mechanics are in [Q84](#sa-m02/h-q84-moving-300-ingresses-off-retired-managed-nginx).
+6. **Guardrails.**
+   - A `ValidatingAdmissionPolicy` denies `Gateway` objects outside `gateways`.
+   - Alert when any certificate has less than 21 days left.
+
+```mermaid
+flowchart LR
+    subgraph plat["Namespace gateways, platform-owned"]
+        GW["Gateway public<br/>allowedListeners: Selector"]
+    end
+    subgraph pay["Namespace payments"]
+        LS["ListenerSet<br/>*.payments.example.com"]
+        S1["TLS Secret<br/>same namespace"]
+        R1["HTTPRoute"]
+    end
+    subgraph shared["Namespace shared-svc"]
+        SV["Service geo-lookup"]
+        RG["ReferenceGrant<br/>from payments HTTPRoute"]
+    end
+    LS -->|"parentRef"| GW
+    LS --> S1
+    R1 -->|"parentRef kind ListenerSet"| LS
+    R1 -->|"backendRef, allowed by"| RG
+    RG --> SV
+```
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: { name: public, namespace: gateways }
+spec:
+  gatewayClassName: approuting-istio
+  allowedListeners:
+    namespaces: { from: Selector, selector: { matchLabels: { gw-public: "true" } } }
+  listeners: [{ name: http, port: 80, protocol: HTTP }]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: ListenerSet
+metadata: { name: payments, namespace: payments }
+spec:
+  parentRef: { name: public, namespace: gateways, kind: Gateway, group: gateway.networking.k8s.io }
+  listeners:
+  - name: https
+    hostname: "*.payments.example.com"
+    port: 443
+    protocol: HTTPS
+    tls: { mode: Terminate, certificateRefs: [{ kind: Secret, group: "", name: payments-wildcard }] }
+```
+
+**3. Key trade-offs**
+
+- **Footprint.** Three shared Gateways need about 6 Envoy pods at the HPA minimum, against 80. They need 3 IPs against 40.
+- **Blast radius.** One bad listener or a config push now touches many teams. Split by zone and criticality, raise the HPA minimum, and contract-test every change.
+- **Autonomy.** Teams still own their hostnames, certificates and routes. The platform owns ports, IPs and the data plane.
+- **Maturity.** ListenerSet support varies by implementation and version. Until it is proven, platform-owned listeners plus team routes give 80% of the benefit.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** One team needs a partner IP allow-list that nobody else wants. Does it get its own Gateway again?
+>
+> **Quick answer:** Yes, because `loadBalancerSourceRanges` applies to the whole Gateway Service. That is a real reason for a separate data plane. Give it a "partner" zone Gateway that other teams with the same need can share, not a one-off.
+
+> 🔗 **Go deeper:** [Gateway API: one object per role](#k8s-ingress-gateway/h-gateway-api-one-object-per-role) · [ReferenceGrant: a route in one namespace, a Service in another](#k8s-ingress-gateway/h-5-referencegrant-a-route-in-one-namespace-a-service-in-another) · [Key Vault certificates](#k8s-ingress-gateway/h-key-vault-certificates-when-the-certificate-must-live-in-azure)
+
+### Q88. WebSocket drops during ingress rollouts
+
+> **Scenario.** An airline's ingress controller pods restart during every rolling update, and long-lived WebSocket connections for 60,000 gate agents drop at the same moment. What is the root cause, and how do you design ingress rollouts, connection draining and client reconnection?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A WebSocket is a TCP connection pinned to one proxy pod for hours. Nothing can move it. Draining works for HTTP because a proxy can send `Connection: close` or GOAWAY and the next request goes elsewhere. An upgraded WebSocket has no such signal. When the proxy exits, every socket on it resets. Istio's `terminationDrainDuration` defaults to **5 s**. On Azure Standard Load Balancer, a failed probe stops only *new* flows, and existing flows continue, but they lead to a pod that is gone. So there is no load-balancer draining to rescue you.
+
+"Restarts during every rolling update" usually hides a feedback loop:
+
+1. The app rollout closes backend sockets.
+2. 60,000 clients reconnect at the same moment. That means a TLS handshake plus an upgrade each, in about one second.
+3. Gateway CPU and memory spike, liveness probes fail or pods are OOM-killed, and the controller restarts.
+4. That restart triggers a second wave.
+
+How to prove it:
+
+- `lastState.terminated.reason` on the gateway pods shows OOMKilled or Error, alongside events such as "Liveness probe failed".
+- Overlay `envoy_server_total_connections` per pod on the rollout timestamps.
+- Clients log close code 1006 (abnormal), never 1001 (going away).
+
+```mermaid
+sequenceDiagram
+    participant C as 60000 agents
+    participant G as Gateway pods
+    participant A as App pods
+    A->>G: rollout closes backend sockets
+    G-->>C: sockets reset, code 1006
+    C->>G: all reconnect within 1 s
+    Note over G: TLS CPU spike, liveness fails, restart
+    G-->>C: second wave of resets
+```
+
+**2. Production architectural fix**
+
+1. **Break the loop on the client first.** Reconnect with exponential backoff and **full jitter**, plus a server-sent "reconnect after N s" hint. With jitter, 60,000 clients reconnecting uniformly over 60 s means about 1,000 handshakes per second instead of 60,000 in one second (illustrative).
+2. **Give the gateway room.** The managed allow list permits:
+   - CPU and memory `resources`;
+   - an HPA minimum (never below 2);
+   - `topologySpreadConstraints`;
+   - `terminationGracePeriodSeconds`.
+
+   Size for reconnect bursts, not for steady state.
+3. **Drain slowly on purpose.**
+   - Set a long grace period, such as 600 s.
+   - Raise `terminationDrainDuration` through the pod annotation `proxy.istio.io/config`. Pod annotations are on the allow list (shape only — check that the managed gateway honours it).
+   - During the drain, the backend sends WebSocket close 1001 with a jittered retry hint, so clients leave gradually.
+4. **Make app rollouts gentle.**
+   - Use `maxUnavailable: 0` and a small `maxSurge`.
+   - On SIGTERM, the app closes its sockets in batches across the grace period.
+5. **Separate the ingress lifecycle.** App routing upgrades Istio in place with AKS releases, so put cluster upgrades in a planned maintenance window outside shift changes.
+6. **Durable fix: move sockets off the cluster.**
+   - Azure SignalR Service holds the client connections.
+   - Its graceful shutdown mode `MigrateClients` reroutes them when an app server stops. `WaitForClientsClose` lets your code decide.
+   - App-pod and gateway rollouts then stop touching agents.
+7. **Hygiene.**
+   - Turn on TCP reset on idle on the load-balancer rule.
+   - Send app-level pings inside the 4-minute default idle timeout. The configurable range is 4 to 100 minutes.
+   - Run a load test that kills a gateway pod under 60,000 simulated sockets before every platform change.
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: agents-gw-options, namespace: gateways }
+data:
+  deployment: |
+    spec:
+      template:
+        metadata:
+          annotations:
+            proxy.istio.io/config: '{"terminationDrainDuration":"540s"}'
+        spec:
+          terminationGracePeriodSeconds: 600
+  horizontalPodAutoscaler: |
+    spec:
+      minReplicas: 6
+```
+
+**3. Key trade-offs**
+
+- **Long grace periods** slow node drains and upgrades. A 600 s drain on 6 pods can add up to an hour to a serial node rotation. Budget for it in the maintenance window.
+- **Client jitter** delays some agents by up to a minute after a deploy. Tell operations, and show a "reconnecting" banner.
+- **SignalR Service** adds a managed dependency and unit cost. It also means you are no longer running a 60,000-socket tier yourself.
+- **More gateway replicas** cost money, but they shrink each pod's share of the herd: 60,000 ÷ 6 = 10,000 sockets per pod restart.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just set `externalTrafficPolicy: Local` and rely on the load balancer health probe?
+>
+> **Quick answer:** It stops new connections reaching a draining node faster, but established WebSocket flows still end when the pod dies. Only the application protocol, by closing with 1001 and a jittered hint, or an external connection broker can move a live socket.
+
+> 🔗 **Go deeper:** [The termination sequence: the race behind the 15-second errors](#k8s-pod-lifecycle/h-the-termination-sequence-the-race-behind-the-15-second-errors) · [Scaling WebSockets: the connection is state](#sd-scaling/h-scaling-websockets-the-connection-is-state) · [Retry with exponential backoff and jitter](#dp-resilience/h-pattern-retry-with-exponential-backoff-and-jitter)
+
+### Q89. Native sidecars for meshed Jobs and init containers
+
+> **Scenario.** After a retailer injected Istio sidecars, its batch Jobs never complete because the proxy keeps running after the main container exits, and init containers cannot reach the network. How do native sidecar containers fix both problems, and what do you check before switching?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Both failures come from one design. The classic `istio-proxy` is an ordinary container:
+
+- **Jobs never finish.** A pod reaches `Completed` only when *every* container exits. The main container finishes, the proxy doesn't, and the Job sits at `1/2 NotReady` until its deadline.
+- **Init containers get no network.** `istio-init` installs iptables rules that redirect outbound traffic to the proxy. But ordinary containers start only after *all* init containers finish. So a user init container's traffic is redirected to port 15001, where nothing is listening yet.
+
+Native sidecars fix both. A native sidecar is an init container with `restartPolicy: Always`, and the feature has been Stable since Kubernetes 1.33. The kubelet starts it and waits for its `started` status before running the next init container. Istio places the proxy before user init containers, so they now go through the mesh. A Job with a native sidecar completes when the main container exits. At pod termination, sidecars are stopped *after* the app.
+
+How to prove the cluster isn't using native mode yet:
+
+- `istio-proxy` appears under `.spec.containers`, not `.spec.initContainers`.
+- `ENABLE_NATIVE_SIDECARS` is missing from the `istiod` deployment in `aks-istio-system`.
+
+**2. Production architectural fix**
+
+1. **Unblock today.**
+   - Jobs that don't need the mesh get `sidecar.istio.io/inject: "false"`.
+   - Jobs that do can call the proxy's `quitquitquit` endpoint on exit, as a stopgap.
+   - Init containers can be excluded from redirection with `traffic.sidecar.istio.io/excludeOutboundIPRanges`.
+   - Delete all three once native mode is live.
+2. **Meet the prerequisites.** On the AKS Istio add-on, native mode is the default for `asm-1-29` and later on AKS 1.33+. For `asm-1-27` and `asm-1-28` it was on only for *new* installs, and upgrades didn't enable it. `asm-1-29` reaches end of life around December 2026, so canary-upgrade to `asm-1-30` or `asm-1-31`. Every node pool must run 1.33+ and be in the running state, or native mode isn't enabled.
+3. **Check before switching.**
+   - **Webhooks and controllers.** Istio flags the move of the proxy into init containers as a breaking change for other mutating webhooks. Test any agent injector or operator that looks for `istio-proxy` in `containers`.
+   - **Policies.** Gatekeeper or Azure Policy rules that inspect only `containers` stop seeing the proxy. Rules that inspect `initContainers` may now reject it.
+   - **Quotas and scheduling.** The sidecar's requests are now counted with the init phase as well as the app. Re-check `ResourceQuota` headroom.
+   - **Leftover workarounds.** Remove `quitquitquit` calls. A killed native sidecar is simply restarted. `holdApplicationUntilProxyStarts` becomes redundant.
+   - **Dashboards and alerts** keyed on container lists.
+4. **Roll out by namespace.**
+   - Restart workloads to re-inject. Existing pods keep the old shape.
+   - Test the matrix: a Job completes, a CronJob completes, an init container calls a meshed service, and shutdown order (the app stops before the proxy).
+   - Opt individual pods out with the Alpha annotation `sidecar.istio.io/nativeSidecar` from Istio's annotations reference. Istio's 1.27 change notes name it differently, so check your version.
+5. **Guardrail.** Alert on Jobs active longer than twice their usual run time. Keep schema migrations as Jobs, not init containers.
+
+```yaml
+# Abridged shape of what injection produces in native mode
+apiVersion: batch/v1
+kind: Job
+metadata: { name: settle-batch, namespace: orders }
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      initContainers:
+      - name: istio-init          # iptables redirect, runs and exits
+      - name: istio-proxy         # injected native sidecar
+        restartPolicy: Always
+      - name: fetch-config        # user init container, now has the mesh
+      containers:
+      - name: settle              # Job completes when this exits
+```
+
+**3. Key trade-offs**
+
+- **Native sidecars** fix the life cycle but keep the per-pod proxy cost (Q90).
+- **Excluding Jobs from the mesh** is simplest, but they lose mTLS identity. Under STRICT `PeerAuthentication` they can't call meshed services at all.
+- **Ambient mode** removes the problem entirely, but the AKS Istio add-on doesn't support it yet. That means self-managed Istio and no Azure support.
+- **The upgrade itself** is a canary revision change. Schedule it like any mesh upgrade, not as a flag flip.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** After the switch, a CronJob pod sits in `Init` for minutes. Why?
+>
+> **Quick answer:** The proxy's startup probe hasn't passed, often because istiod is unreachable or the pod's identity certificate isn't issued yet. Every later init container waits on it. Check `istio-proxy` logs and its xDS connection before blaming the Job.
+
+> 🔗 **Go deeper:** [Native sidecars: the helper that starts first and leaves last](#k8s-pod-lifecycle/h-native-sidecars-the-helper-that-starts-first-and-leaves-last) · [Migrations as a Job, not an init container](#k8s-pod-lifecycle/h-4-migrations-as-a-job-not-an-init-container)
+
+### Q90. Sidecar mesh tax on a nine-hop chain
+
+> **Scenario.** An insurer adopted a sidecar service mesh for mTLS, and p99 on a nine-hop claims call chain rose from 120 ms to 410 ms while proxies took 35% of cluster memory. Do you tune it, move to Istio ambient mode, switch to Linkerd, or drop the mesh?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Start with the arithmetic. Each synchronous hop crosses two sidecars, the caller's outbound proxy and the callee's inbound proxy:
+
+- 9 hops × 2 = **18 proxy traversals**;
+- 410 − 120 = 290 ms;
+- 290 ÷ 18 ≈ **16 ms per traversal at p99**.
+
+That isn't an intrinsic mTLS cost. It is a tail being amplified. With nine serial hops, 1 − 0.99⁹ ≈ 8.6% of requests meet at least one hop's p99. So the chain's p99 is really set by each hop's p99.9 stalls.
+
+The usual causes:
+
+- CFS throttling on tightly limited `istio-proxy` containers;
+- worker threads sized from a tiny CPU request;
+- connections that aren't reused, so mTLS handshakes repeat;
+- protocol sniffing on unnamed ports.
+
+The 35% memory has one usual cause: **every proxy holds the config for every service in the mesh**, and every change pushes it all again.
+
+How to prove it:
+
+- Compare `istio_request_duration_milliseconds` with reporter source against reporter destination and the app's own span.
+- Check `container_cpu_cfs_throttled_periods_total{container="istio-proxy"}`.
+- Measure the config size per proxy with `istioctl proxy-config all <pod> -o json | wc -c`.
+
+**2. Production architectural fix**
+
+1. **Tune first. It takes days and stays supported.**
+   - Scope discovery with `discoverySelectors`, which the AKS MeshConfig lists as Supported.
+   - Add a namespace `Sidecar` resource with explicit egress hosts.
+   - Give proxies CPU requests without tight limits, and set `concurrency` deliberately (Supported).
+   - Name ports or set `appProtocol`.
+   - Turn on connection pooling in `DestinationRule`.
+   - Trim verbose access logs.
+   - Re-measure the per-traversal p99 before deciding anything else.
+2. **Ambient mode** is GA upstream since Istio 1.24. Istio's own 1.24 benchmark at 1,000 rps shows:
+   - ztunnel at about 0.06 vCPU and 12 MB;
+   - a sidecar at about 0.20 vCPU and 60 MB.
+
+   But the AKS Istio add-on **doesn't support ambient** yet. Adopting it means self-managed Istio and losing Azure support. Any L7 policy or retry also brings a waypoint hop back.
+3. **Linkerd** has a lighter per-pod proxy, but it is still a sidecar on every hop and isn't an AKS add-on. Open source stable releases ended with 2.15. Stable builds now come from a vendor distribution with its own licence terms (check them for your organisation's size), or you run edge releases. That is a re-platforming cost for a smaller saving than step 1.
+4. **Drop the mesh, if mTLS was the only requirement.** ACNS Cilium mTLS uses SPIRE identities and a per-node ztunnel, enrolled by namespace. It is in **preview**. It currently supports no L4 or L7 policy alongside mTLS, and it can't coexist with Istio or WireGuard. ACNS WireGuard encrypts only traffic between nodes, has no workload identity and isn't FIPS-compliant, so auditors who want *authentication* won't accept it.
+5. **Pick:** tune now; move retries and timeouts into app resilience libraries; and plan a move to Cilium mTLS once it is GA. Meanwhile, attack the real tax: a nine-hop synchronous chain. Collapse hops, or go asynchronous.
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: istio-shared-configmap-asm-1-31, namespace: aks-istio-system }
+data:
+  mesh: |-
+    discoverySelectors:
+    - matchLabels: { istio-discovery: enabled }
+    defaultConfig:
+      concurrency: 2
+---
+apiVersion: networking.istio.io/v1
+kind: Sidecar
+metadata: { name: default, namespace: claims }
+spec:
+  egress:
+  - hosts: ["./*", "policy/*", "aks-istio-system/*"]
+```
+
+**3. Key trade-offs**
+
+| Path | Latency and memory | Risk and operations |
+|---|---|---|
+| Tune sidecars | Large config and memory cut; tail fixed if throttling was the cause | Supported; scoping must track new dependencies |
+| Ambient, self-managed | Lowest per-pod cost | No Azure support; you own upgrades |
+| Linkerd | Lighter proxy, same hop count | Re-platform; vendor terms for stable releases |
+| Cilium mTLS | No per-pod proxy | Preview; no policy with mTLS yet |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Security says a preview feature can't protect claims data. What now?
+>
+> **Quick answer:** Keep tuned Istio sidecars with STRICT mTLS. They are supported and auditable. Shrink the mesh to the namespaces that need workload identity, and set a revisit date tied to Cilium mTLS reaching GA.
+
+> 🔗 **Go deeper:** [Do you need a service mesh?](#services-gateways/h-do-you-need-a-service-mesh) · [The service mesh that wasn't needed](#sec-zero-trust/h-the-service-mesh-that-wasn-t-needed) · [Q48. Sidecar, shared library or service mesh?](#dp-interview-principal/h-q48-nine-services-in-c-node-and-python-need-retries-mtls-and-secrets-sidecar-shared-library-or-service-mesh)
+
+### Q91. Permissive mTLS to strict across 120 services
+
+> **Scenario.** An auditor finds that a payments namespace in a meshed cluster still accepts plaintext traffic because mTLS was left in permissive mode after the migration. How do you move 120 services to strict mTLS without an outage, and how do you prove the result to the auditor?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+PERMISSIVE is Istio's default: a mesh-wide policy with no mode set behaves as PERMISSIVE. Clients that have a sidecar already upgrade to mTLS automatically, so most payments traffic is probably encrypted today. The finding is about the *server* side. Anything without a sidecar can still connect in plaintext and unauthenticated, and `AuthorizationPolicy` rules based on principals can't identify it.
+
+The outage risk in switching to STRICT is the set of plaintext callers nobody has listed:
+
+- Jobs and CronJobs in namespaces that were never injected. On the AKS Istio add-on, the `istio-injection=enabled` label is ignored. Only `istio.io/rev=asm-X-Y` works, so pods silently miss injection.
+- An ingress controller that sits outside the mesh, or a metrics scraper.
+- Ports excluded from interception with `traffic.sidecar.istio.io/excludeInboundPorts`.
+
+Kubelet probes are not a problem, because Istio rewrites them to the sidecar agent by default.
+
+The second, hidden gap: STRICT is enforced by the **server's sidecar**. A payments pod that missed injection has no proxy, so it accepts plaintext even under a mesh-wide STRICT policy.
+
+How to prove the scope (Azure Monitor managed Prometheus works with the add-on):
+
+```promql
+sum by (source_workload_namespace, source_workload, destination_workload) (
+  rate(istio_requests_total{reporter="destination",
+       destination_workload_namespace="payments",
+       connection_security_policy!="mutual_tls"}[1h]))
+```
+
+Run the same query on `istio_tcp_connections_opened_total` for TCP traffic. Also list every pod in payments that has no `istio-proxy` container. Cover a full business cycle, including month-end batch runs.
+
+**2. Production architectural fix**
+
+1. **Inventory first.** Spend 2–4 weeks producing a list of plaintext flows (caller, callee, port), each with an owner.
+2. **Fix the callers, not the servers.**
+   - Label the missed namespaces with the revision and restart their workloads.
+   - Use native sidecars for Jobs (Q89).
+   - Move ingress onto a meshed gateway.
+   - For a caller that truly can't join the mesh, add a workload-level `portLevelMtls` exception on that one port, with an owner and an expiry date.
+3. **Enforce workload by workload.** Give each service a STRICT `PeerAuthentication` with a `selector` once its plaintext count has been zero for 7 days. Watch the callers' error rates. Rollback means deleting one object, with no restarts.
+4. **Widen the scope.** Once all 120 are done, apply a namespace `default` policy in payments, then a mesh-wide policy in the root namespace, `aks-istio-system` on the add-on.
+5. **Add authorisation.** STRICT proves *who* is calling. A deny-by-default `AuthorizationPolicy` with ALLOW rules on `cluster.local/ns/<ns>/sa/<sa>` principals decides *whether* they may.
+6. **Guardrails.**
+   - A `ValidatingAdmissionPolicy` rejects any `PeerAuthentication` in payments with PERMISSIVE or DISABLE unless it carries an approved exception label.
+   - Alert on the PromQL query above going above zero, and on any payments pod without a sidecar.
+
+```yaml
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata: { name: default, namespace: payments }
+spec:
+  mtls: { mode: STRICT }
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: { name: allow-checkout, namespace: payments }
+spec:
+  action: ALLOW
+  rules:
+  - from: [{ source: { principals: ["cluster.local/ns/checkout/sa/checkout-api"] } }]
+```
+
+**Evidence for the auditor:**
+
+- The policies as code, with their Git history.
+- Thirty days of the query above at zero.
+- A weekly pipeline test in which a non-meshed pod's request to a payments service is refused.
+- A report showing 100% injection coverage.
+- The admission policy that blocks a return to PERMISSIVE.
+
+The coverage report matters because the metric only sees traffic that passes through a sidecar.
+
+**3. Key trade-offs**
+
+- **Workload-by-workload rollout** takes weeks, but each step has a blast radius of one service and a one-object rollback.
+- **Port exceptions** are tempting permanent holes. Time-box them and report them to the auditor rather than hiding them.
+- **Sidecar cost** grows with injection coverage. If proxy memory is already a concern (Q90), ambient mode is the alternative, but the add-on doesn't support it yet.
+- **Mesh mTLS doesn't replace NetworkPolicy.** Keep both: a policy blocks a non-meshed pod even if someone adds a PERMISSIVE exception.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Does STRICT mean the payments service's calls to Azure SQL are now encrypted and authenticated by the mesh?
+>
+> **Quick answer:** No. Mesh mTLS covers pod-to-pod traffic inside the mesh. Egress to PaaS relies on the service's own TLS and identity, so enforce the minimum TLS version and Entra authentication on Azure SQL, and use a private endpoint. Show the auditor these as separate controls.
+
+> 🔗 **Go deeper:** [mTLS: when it beats managed identity](#sec-zero-trust/h-mtls-when-it-beats-managed-identity-and-when-it-s-overkill) · [Do you need a service mesh?](#services-gateways/h-do-you-need-a-service-mesh) · [Network policy: keycard doors](#k8s-security/h-network-policy-from-open-plan-office-to-keycard-doors)
+
+### Q92. Cross-region spill when three pods fail
+
+> **Scenario.** A SaaS provider runs Istio across two AKS clusters in different regions. When three pods fail in one region, the mesh shifts 30% of traffic cross-region, tripling latency and inter-region data charges. What is missing in locality and outlier detection settings, and how do you fix it?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The mesh did exactly what Envoy's priority arithmetic says it should.
+
+- Istio's default mesh configuration enables locality load balancing, and adding `outlierDetection` to a `DestinationRule` switches on locality failover.
+- Envoy groups endpoints into priorities: the local locality first, then the failover region.
+- Each priority receives traffic equal to its healthy percentage × the **overprovisioning factor of 1.4**, capped at 100%.
+- Outlier-ejected hosts are marked unhealthy.
+
+Say region A has 6 endpoints at the local priority and 3 are ejected. Then 50% × 1.4 = **70% stays local and 30% spills** to region B, which is the scenario's number exactly. Spill starts whenever fewer than 1/1.4 ≈ 71.4% of endpoints are healthy, so even 2 failures out of 6 send about 7% across regions.
+
+```mermaid
+flowchart LR
+  C["Caller sidecar<br/>region A"] -->|"70 percent"| P0["Priority 0: region A<br/>3 healthy, 3 ejected"]
+  C -->|"30 percent"| EW["East-west gateway"]
+  EW --> P1["Priority 1: region B<br/>6 healthy"]
+```
+
+What's missing:
+
+- **Headroom.** There is no capacity headroom in each region.
+- **Outlier settings.** They were probably copied from Istio's failover tutorial: `consecutive5xxErrors: 1` and `baseEjectionTime: 1m`. One error ejects a pod.
+- **Readiness.** The failing pods stayed Ready. A pod that fails readiness leaves the endpoint list and the region simply rebalances. A Ready pod that returns 5xx is ejected instead, and counts against locality health.
+- **Locality rules.** No per-service decision on what may cross regions at all.
+- **Support.** The AKS Istio add-on doesn't yet support multi-cluster, so this mesh is self-managed, and its support and upgrades are yours.
+
+How to prove it:
+
+- Run `istioctl proxy-config endpoint <pod> --cluster "outbound|8080||orders.app.svc.cluster.local"` during an incident. It shows each endpoint's health and outlier status.
+- Chart `istio_requests_total` by `source_cluster` and `destination_cluster` per minute against pod failures.
+
+**2. Production architectural fix**
+
+1. **Restore headroom now.** To tolerate *f* failures with no spill, each region needs N ≥ f ÷ (1 − 1/1.4) ≈ 3.5f. For f = 3 that's N ≥ 10.5, so **11 pods** per region. Raise the HPA minimum, and spread pods across zones with topology spread constraints and a PDB.
+2. **Make outlier detection deliberate.**
+   - Use `consecutiveGatewayErrors` (502, 503 and 504) rather than any 5xx.
+   - Set `interval: 10s` and `baseEjectionTime: 30s`.
+   - Cap `maxEjectionPercent`, so a shared-dependency failure that makes every pod return 5xx doesn't eject the whole region and send all traffic to a region that depends on the same thing.
+3. **Fix readiness** so a pod that can't serve leaves the pool. Then the HPA replaces it locally. Don't make readiness depend on shared downstreams, or the whole region goes unready at once.
+4. **Decide what may cross regions.** Services bound to regional data become `clusterLocal` through `MeshConfig.serviceSettings`. Stateless services keep an explicit `failover` rule.
+5. **Move region failover to the edge.** Front Door health probes handle a whole-region loss. The mesh handles pods and zones within a region. That also removes the need for a multi-cluster mesh, which reopens the managed add-on as an option.
+6. **Guardrails.** Alert when the cross-cluster request ratio goes above an agreed level (5% is an illustrative starting point). Run a monthly chaos test that kills 3 pods in each region.
+
+```yaml
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata: { name: orders, namespace: app }
+spec:
+  host: orders.app.svc.cluster.local
+  trafficPolicy:
+    loadBalancer:
+      localityLbSetting:
+        enabled: true
+        failover: [{ from: uksouth, to: ukwest }]
+    outlierDetection:
+      consecutiveGatewayErrors: 5
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 30
+```
+
+**3. Key trade-offs**
+
+| Lever | Gain | Cost |
+|---|---|---|
+| 11 pods instead of 6 | No spill at 3 failures | About 80% more baseline compute per region |
+| Capped ejection | Spill stays bounded | Failing pods keep some traffic, so rely on retries |
+| `clusterLocal` | No surprise cross-region calls | A regional outage needs edge failover |
+| Edge-only region failover | Simpler mesh, add-on possible | Coarser: the whole region moves, not single services |
+
+The overprovisioning factor isn't a `DestinationRule` field. Changing it means an `EnvoyFilter`, which I would avoid.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not set `minHealthPercent` so outlier detection stops before too many pods are ejected?
+>
+> **Quick answer:** Below that threshold Istio *disables* outlier detection, so failing pods get traffic again. That's a panic valve, not a spill limit. Use headroom and `maxEjectionPercent` to bound spill, and keep `minHealthPercent` for the case where most pods are bad at once.
+
+> 🔗 **Go deeper:** [Multi-region AKS: active-active or active-passive](#k8s-interview-tier3/h-q48-mahesh-asks-for-multi-region-aks-active-active-or-active-passive-and-how-do-you-decide) · [Gateways, meshes and BFFs](#sd-load-balancing/h-gateways-meshes-and-bffs) · [Traffic Manager vs Front Door](#sd-networking/h-traffic-manager-vs-front-door)
+
+## Azure Container Apps (Q93–Q100)
+
+### Q93. Store-opening cold starts on the Consumption plan
+
+> **Scenario.** A retail chain's checkout API on the Container Apps Consumption plan scales to zero overnight, and 8 s cold starts at store opening back up tills in 300 shops. Do you set minimum replicas, move to a Dedicated workload profile, or rethink the start-up path, and what does each cost?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Container Apps defaults to 0–10 replicas with an HTTP rule, so a quiet night scales the checkout API to zero. The first request then waits while the platform provisions a replica, pulls the image and starts the code.
+
+Store opening makes it worse, because 300 shops open at once:
+
+- The HTTP rule recalculates concurrency every 15 seconds.
+- Replicas are added in steps (1, then 4, 8, 16 and so on).
+- The default `concurrentRequests` is 10.
+
+So the first replica is cold, and the burst then queues behind several more scale-out steps. The 8 s is usually start-up work inside the app (image size, JIT, EF model building, Key Vault and connection-pool warm-up) more than the platform itself. This is the same argument as Q64, on a managed platform.
+
+How to prove it:
+
+- Plot the replica count metric against till timeouts from 07:45 to 08:30.
+- Log timestamps for container start, port open and first 200 response.
+- Separate pull time from start-up time by running the same image locally.
+
+**2. Production architectural fix**
+
+1. **Warm floor.** Set `minReplicas: 2` so one replica restart never means zero.
+   - **Cost:** a revision running at its minimum is eligible for **idle rates**. A replica counts as idle when it serves no HTTP requests, uses under 0.01 vCPU and receives under 1,000 bytes/s.
+   - **Arithmetic:** 2 replicas × 1 vCPU × 10 h × 3,600 s ≈ 72,000 vCPU-s a night, or about 2.2 million vCPU-s a month (memory GiB-s follow the same pattern). Price those at the idle vCPU-s and GiB-s rates on the Container Apps pricing page, less the free grant (180,000 vCPU-s and 360,000 GiB-s per subscription each month). Daytime cost doesn't change, because the API is busy anyway.
+2. **Pre-scale for the opening burst.** Add a KEDA `cron` custom rule, for example 07:30–09:00 at 12 replicas (illustrative: size it from peak RPS ÷ per-replica capacity). Container Apps acts on whichever rule asks for more.
+3. **Shrink the start-up path.**
+   - Use a chiseled .NET image and ReadyToRun.
+   - Use an ACR in the same region.
+   - Warm the connection pools and caches before the port opens.
+   - Add a readiness probe so traffic arrives only once warm.
+4. **Make the tills tolerant.** Use a short timeout plus a retry with jitter, and an offline basket queue, so one slow call never blocks a till.
+5. **Guardrail.** Alert if the replica count is 0 between 06:00 and 22:00, or if p99 at opening goes above the SLO.
+
+```bicep
+scale: {
+  minReplicas: 2
+  maxReplicas: 40
+  rules: [
+    { name: 'http', http: { metadata: { concurrentRequests: '50' } } }
+    { name: 'opening', custom: { type: 'cron', metadata: {
+        timezone: 'Europe/London', start: '30 7 * * *', end: '0 9 * * *', desiredReplicas: '12' } } }
+  ]
+}
+```
+
+**3. Key trade-offs**
+
+| Option | Cold start | Cost shape |
+|---|---|---|
+| Scale to zero (today) | 8 s at opening, plus burst queueing | No overnight compute |
+| `minReplicas` 2 + cron | None at opening | Idle-rate overnight plus a pre-scale window; small |
+| Dedicated profile | Replica start remains; no shared-capacity wait | Per-instance 24×7 plus the Dedicated plan management fee; worth it only if other apps share the instances |
+| Flexible profile (preview) | No scale to zero | Consumption-style billing plus the management fee; preview, so not for tills |
+| Start-up work only | 8 s reduced, not removed | Engineering time |
+
+I'd do floor + cron + start-up fixes. A Dedicated profile solves a different problem: noisy neighbours or larger replicas.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Finance asks why not just schedule a job at 07:25 to wake the app, as the Container Apps docs suggest.
+>
+> **Quick answer:** A wake-up call brings one replica up, but it can scale back to zero after the 300 s cooldown if the tills start late. It also doesn't pre-scale for the burst. The cron rule holds a known replica count for the whole window, and the floor covers late-night tills.
+
+> 🔗 **Go deeper:** [A request's journey, including scale from zero](#k8s-aks-vs-aca/h-a-request-s-journey-including-scale-from-zero) · [Container Apps: KEDA scale rules and a warm minimum](#sd-scaling/h-container-apps-keda-scale-rules-and-a-warm-minimum) · [Q64: scale-to-zero cold start versus idle cost](#sa-m02/h-q64-scale-to-zero-cold-start-versus-idle-cost)
+
+### Q94. GPU model-load cold start and a locked environment
+
+> **Scenario.** A document-processing SaaS runs OCR inference on Container Apps serverless GPUs; cost is fine, but the first request after idle takes 40 s while the model loads. The team then finds it cannot add a Dedicated GPU profile to the existing environment. What do you do?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+There are two separate facts here.
+
+**The 40 s.** Serverless GPUs scale to zero and bill per second, which is why cost is fine. But each cold replica must:
+
+- get a GPU replica;
+- pull a CUDA image that is often several GB;
+- download or read the model;
+- load the model into GPU memory and warm up CUDA.
+
+Downloading the model from the internet or from Blob Storage at start-up is usually the largest part.
+
+**The locked environment.** This is documented, not a bug. **GPU-enabled Dedicated profiles must be configured when the environment is created.** They are offered only in select regions (the profile table lists West US 3 and North Europe), and capacity is granted per case through a support ticket. So a Dedicated GPU means a **new environment**, and possibly a new region.
+
+How to prove it:
+
+- Instrument start-up stages: container start, image ready, model on disk, model in VRAM, first inference.
+- Check the environment's Quota page and the region table before anyone promises a Dedicated GPU.
+
+**2. Production architectural fix**
+
+1. **Cut the start-up path first (days, low cost).**
+   - Enable **artifact streaming** on a Premium ACR.
+   - Move the model out of the image and off the network onto a **storage mount** (Azure Files) in the same region, with mount options tuned for large reads.
+   - Slim the image to inference-only dependencies.
+   - Add a startup probe long enough for the load, so the platform doesn't kill a replica that is still loading.
+2. **Change the contract, not just the platform.** OCR on uploaded documents rarely needs a synchronous answer.
+   - Accept the upload, return 202 and queue the job.
+   - Let a queue-scaled GPU app or a Container Apps job (serverless GPU supports both apps and jobs) absorb the 40 s, then notify by webhook or polling.
+   - Only an interactive "scan now" path needs a warm GPU.
+3. **Warm only where needed.** Put `minReplicas: 1` on the interactive app, or use a cron rule for business hours. Idle rates **don't apply to serverless GPU**, so a warm replica is billed as active.
+   - **Arithmetic:** 1 replica × 86,400 s ≈ 2.6 million GPU-s a month, or about 1 million for a 9-hour weekday window (illustrative).
+   - Compare that with today's GPU-s from the bill before deciding. Prefer T4 over A100 if the OCR model fits.
+4. **Dedicated GPU only if the numbers say so.** If sustained utilisation makes a reserved NC A100 cheaper than per-second serverless:
+   - Raise the capacity ticket.
+   - Create a **new** workload-profiles environment with the GPU profile in a supported region. Check data residency first.
+   - Recreate secrets, Dapr components, managed identities and VNet integration with Bicep.
+   - Shift traffic with Front Door weighted origins.
+5. **Guardrail.** Alert on first-inference latency per replica start, and on GPU-s per document. Keep the environment definition, including any GPU profile, in IaC, so "add later" constraints are visible at design time.
+
+```bicep
+template: {
+  containers: [ {
+    name: 'ocr'
+    image: 'myacr.azurecr.io/ocr:1.8'   // Premium ACR with artifact streaming
+    volumeMounts: [ { volumeName: 'models', mountPath: '/models' } ]
+  } ]
+  volumes: [ { name: 'models', storageType: 'AzureFile', storageName: 'modelshare' } ]
+  scale: { minReplicas: 0, maxReplicas: 4 }
+}
+```
+
+*Shape only — check the current docs for the GPU workload profile and resource settings.*
+
+**3. Key trade-offs**
+
+- **Async redesign** removes the user-visible wait at almost no compute cost. It changes the API contract and the client UX.
+- **A warm serverless GPU** is simple but billed at the active rate around the clock. It's justified only for the interactive path.
+- **A new Dedicated environment** gives predictable latency, but means a migration, a support ticket for capacity, a region constraint and per-instance billing even when idle.
+- **AKS GPU node pools or Foundry managed compute** fit if you already run them. Don't add a platform just for one model.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Can't you bake the model into the image so it's local?
+>
+> **Quick answer:** Sometimes, for small models. A multi-GB model makes every pull slower and every model update a full image release. Artifact streaming helps, but a regional storage mount keeps the image small and lets you update the model independently. Measure both against the 40 s breakdown.
+
+> 🔗 **Go deeper:** [Workload profiles and plans](#k8s-aks-vs-aca/h-workload-profiles-and-plans) · [ACA hard boundaries and costs](#k8s-aks-vs-aca/h-hard-boundaries-and-costs)
+
+### Q95. Dapr orders lost on Container Apps scale-in
+
+> **Scenario.** A retailer's Dapr-enabled order processor on Container Apps loses about 0.3% of orders whenever it scales in, because replicas are stopped while still handling messages. What is the root cause, and how do you make scale-in and shutdown safe on Container Apps?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A message is lost only if something **acknowledges it without a durable result**. Service Bus peek-lock alone would redeliver an unfinished message. On scale-in, the sequence is:
+
+- Container Apps removes 100% of the surplus replicas in one step.
+- It sends SIGTERM, and SIGKILLs after 30 s by default.
+- The Dapr sidecar receives SIGTERM too. It closes pub/sub subscriptions and waits for in-flight requests for at most `graceful-shutdown-seconds`, which **defaults to 5**. Container Apps doesn't expose that annotation.
+
+Any handler step after the sidecar exits fails, such as saving state, publishing `OrderAccepted` or calling an output binding.
+
+There are three usual ways that becomes loss:
+
+1. **Early acknowledgement.** The handler pushes the order onto an in-memory `Channel<T>` and returns 200. Dapr completes the message, then SIGKILL wipes the queue.
+2. **Swallowed errors.** A failed Dapr call after shutdown is caught and logged, then the handler returns success.
+3. **Silent dead-lettering.** The Dapr component buffers up to `maxActiveMessages` (default 1,000) locked messages. Each kill expires their locks, so redeliveries climb until `maxDeliveryCount` dead-letters them, and nobody watches the DLQ.
+
+```mermaid
+sequenceDiagram
+  participant ACA as Container Apps
+  participant D as Dapr sidecar
+  participant A as Order app
+  ACA->>D: SIGTERM
+  ACA->>A: SIGTERM
+  D->>D: Close subscription, wait up to 5 s
+  A->>D: Publish OrderAccepted after 5 s
+  D-->>A: Connection refused
+  A->>A: Logs error, order marked handled
+  ACA->>A: SIGKILL at 30 s
+```
+
+How to prove it:
+
+- Reconcile order IDs accepted at the API against orders processed.
+- Bucket the missing ones by minute against replica stop events in the Container Apps system logs.
+- Check DLQ counts and delivery counts on the subscription.
+- Grep the app logs for Dapr call failures after `ApplicationStopping`.
+
+A 0.3% loss that lines up with scale-in minutes settles the cause.
+
+**2. Production architectural fix**
+
+1. **Acknowledge honestly.** Return SUCCESS only after the durable write. Return RETRY on any failure, and never swallow an error. Remove in-memory hand-off queues.
+2. **Make handlers idempotent** on the order ID, with an upsert or a processed-messages table, because redelivery becomes the normal path.
+3. **Fit work inside the windows.**
+   - Bound in-flight work with `maxConcurrentHandlers` and a smaller `maxActiveMessages`, so shutdown has little to drain.
+   - Keep each handler well under the 5 s sidecar window, or split long work into steps that each acknowledge separately.
+   - Set the template's `terminationGracePeriodSeconds` above your worst handler time. A Microsoft sample states a 600 s maximum; check the current docs.
+4. **Handle SIGTERM in .NET.** On `ApplicationStopping`, stop starting new work and finish or abandon in-flight work explicitly.
+5. **Publish through an outbox.** Use Dapr's outbox, so the order write and `OrderAccepted` commit together.
+6. **Reduce churn.** A sensible `minReplicas` floor stops the processor cycling to zero. Dapr isn't supported on Container Apps jobs, so moving to jobs means dropping Dapr.
+7. **Guardrails.**
+   - Alert on DLQ depth above 0, and on the reconciliation gap.
+   - Before every release, run a staging chaos test that scales from max to min under load and compares counts.
+
+**3. Key trade-offs**
+
+- **Idempotency and an outbox** cost a table, a few milliseconds per message and design effort. They are the only fix that also covers crashes, not just scale-in.
+- **Lower prefetch** lowers peak throughput per replica, so you may need more replicas.
+- **A long grace period** delays scale-in and revision swaps, and you pay for draining replicas.
+- **Dropping Dapr for the Service Bus SDK** would give you lock renewal and settlement control directly. Consider it if the sidecar's 5 s window keeps constraining the design.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Wouldn't Service Bus sessions or exactly-once delivery solve this?
+>
+> **Quick answer:** No. Sessions give ordering, and duplicate detection drops duplicate *sends*. Neither makes a consumer's side effects exactly-once. Delivery stays at-least-once, so the fix is honest acknowledgement plus idempotent handlers.
+
+> 🔗 **Go deeper:** [Graceful scale-in in .NET](#messaging-dapr-keda/h-11-graceful-scale-in-in-net) · [Dapr on Azure Container Apps](#messaging-dapr-keda/h-6-dapr-on-azure-container-apps) · [The Dapr outbox](#messaging-outbox/h-8-variant-c-the-dapr-outbox)
+
+### Q96. Canary revisions for exam submissions
+
+> **Scenario.** An education platform's Container Apps service uses single revision mode, so a bad release went to 100% of traffic at once and broke exam submissions for 18 minutes. How do you redesign revisions, traffic splitting, health checks and rollback so the next bad build reaches 5% of users at most?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Single revision mode did exactly what Learn says it does. A new revision takes traffic once its replicas are running and have passed their startup and readiness probes. If provisioning fails, traffic stays on the old revision. So the only gate was "the container starts and answers its probe", not "submissions work". The bug passed that gate, and single mode has one active revision, so there was nothing smaller than 100%.
+
+Three things were missing:
+
+- **Partial exposure.** Only multiple revision mode can split traffic.
+- **A functional check before users arrive.** Production traffic was the first caller.
+- **An automated judge.** The 18 minutes were humans noticing, deciding and redeploying.
+
+The default probes didn't help: with ingress on and none defined, the portal adds TCP probes that only prove a socket is open.
+
+How to prove it:
+
+- Split the `Requests` metric by Revision and Status Code Category. The 4xx or 5xx step should line up with the revision switch in the Activity Log.
+- If submissions failed with HTTP 200, the metric stays flat, so you also need a business signal.
+
+**2. Production architectural fix**
+
+```mermaid
+flowchart LR
+  ci["Pipeline: build, suffix = commit SHA"] --> green["New revision, label green, 0%"]
+  green --> smoke{"Synthetic submission<br/>on the green label URL"}
+  smoke -- "fail" --> off["Deactivate green"]
+  smoke -- "pass" --> c5["Weights: blue 95, green 5"]
+  c5 --> gate{"Green 5xx and<br/>submission success OK?"}
+  gate -- "no" --> back["Weights: blue 100, green 0"]
+  gate -- "yes" --> step["25, 50, then 100"]
+  alert["Azure Monitor alert"] --> back
+```
+
+1. **Switch to multiple mode, and pin the traffic.** Run `az containerapp revision set-mode --mode multiple`. Then route by label or revision name, never by `latestRevision: true`. With that flag, even multiple mode moves traffic to the newest revision as soon as it is ready. Use `--revision-suffix <sha>` so revision names are predictable.
+2. **Make the probes mean something.** Use an HTTP readiness probe that checks the submission store and the database. Size the startup probe to the real start time. Probes catch broken starts, not broken logic.
+3. **Smoke-test at 0%.** Deploy the new revision with the `green` label and no traffic. Run a synthetic exam submission against `https://<app>---green.<env-domain>`, and check that it is stored and graded. If it fails, deactivate green and stop.
+4. **Canary in steps.** Send 5% for a bake period (15 minutes is illustrative; make it longer during exam windows), then 25%, 50% and 100%. Gate each step on:
+   - green's 5xx rate against blue's, from `Requests` split by Revision;
+   - a custom `submission_succeeded` metric in Application Insights, tagged with `CONTAINER_APP_REVISION` (injected by the platform).
+5. **Automate the rollback.** Add a metric alert on `Requests` where Revision is green and the status code category is 5xx. Its action group calls a webhook that sets the weights back to blue. Changing traffic is an application-scope change, so no new revision is created. Keep blue active with its minimum replicas for a bake period after 100%, so a rollback doesn't land on a cold revision.
+6. **Guardrails.**
+   - Schema changes are expand-contract, because blue and green write to the same database.
+   - No releases during scheduled exams.
+   - The pipeline fails any template whose traffic block contains `latestRevision`.
+
+```bash
+az containerapp update -n exam-api -g rg-exam --image $IMG --revision-suffix $SHA
+az containerapp revision label add -n exam-api -g rg-exam \
+  --label green --revision exam-api--$SHA
+# smoke tests on the label URL, then:
+az containerapp ingress traffic set -n exam-api -g rg-exam --label-weight blue=95 green=5
+# rollback (also what the alert's webhook runs):
+az containerapp ingress traffic set -n exam-api -g rg-exam --label-weight blue=100 green=0
+```
+
+**3. Key trade-offs**
+
+- **Two revisions are billed** while the canary runs: small next to an 18-minute exam outage.
+- **Weights split requests, not users.** One student can hit both revisions in a single exam.
+- **Label URLs are reachable** by anyone on external ingress who guesses them. Use test-only accounts, or put authentication in front.
+- **Metric alerts lag** by the evaluation window: affordable at 5%, not at 100%.
+- **Deployment labels mode** (`--mode labels`) automates some of this but is in preview.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** "5% of users" matters for fairness. How do you keep each student on one version for a whole exam?
+>
+> **Quick answer:** Container Apps weights work per request, so they can't promise that. Ship the change to all replicas behind an Azure App Configuration feature flag with a targeting filter keyed on 5% of student IDs. Alternatively, have APIM route a stable hash of the student ID to the green label URL.
+
+> 🔗 **Go deeper:** [Canary release with automatic rollback](#services-interview-senior/h-q37-how-do-you-run-a-canary-release-with-automatic-rollback) · [Canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting) · [Feature flags](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code)
+
+### Q97. Plain-text database passwords and console access
+
+> **Scenario.** A clinic appointment-booking SaaS on Container Apps copies database passwords into plain environment variables from its pipeline, and a debug console session exposed one in a shared screen recording. How do you redesign secrets with Key Vault references and managed identity, and control console access?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The password lives in three places, and each needs a different fix:
+
+1. **The pipeline.** It sits in variables, logs and deployment history.
+2. **The resource.** Plain `env` values sit in `properties.template`. Anyone who can read the app can see them.
+3. **The process environment.** The console showed it here.
+
+Key Vault references fix 1 and 2, but **not 3**. An env var that uses `secretRef` is still a plain environment variable inside the container, so `printenv` in a console prints it.
+
+Console access is also more powerful than it looks:
+
+- `az containerapp exec` fetches a session token through the app's `getAuthToken` operation.
+- The Container Apps Contributor and Operator roles carry `Microsoft.App/containerApps/*/action`. That wildcard also matches `listSecrets`, which returns secret values in plain text.
+- The debug console runs as root and can read the app's file system through `/proc/1/cwd`.
+- Inside the container, `IDENTITY_ENDPOINT` hands out tokens for every managed identity available to it.
+
+So **console access is credential access**, whatever you do with secrets.
+
+How to prove it:
+
+- `az containerapp show --query "properties.template.containers[].env"` shows the plain values.
+- List role assignments down to the app.
+- Search the Activity Log for `getAuthToken` and `listSecrets` calls (confirm they are logged).
+
+**2. Production architectural fix**
+
+1. **Contain it today.**
+   - Rotate the leaked password, and end existing sessions.
+   - Check database audit logs for unexpected logins since the recording.
+   - Purge copies of the recording.
+   - Pass passwords as `@secure()` parameters, so ARM deployment history doesn't keep them.
+2. **Interim: Key Vault references.**
+   - Give the app a user-assigned identity with **Key Vault Secrets User** on the vault.
+   - Define the secret as `keyvaultref:` with a *versionless* URI. Learn says new versions are picked up within 30 minutes, and revisions that reference the secret in an env var restart automatically.
+   - Prefer a secret volume mount to an env var. A file doesn't appear in `env` output, though a console can still read it.
+   - Set that identity's `identitySettings` lifecycle to `None`. The platform uses it to resolve secrets, but app code can't request tokens with it.
+3. **Durable fix: go passwordless.** Use Microsoft Entra authentication to Azure SQL or Azure Database for PostgreSQL flexible server.
+   - Map a database user to the app's managed identity, with least-privilege roles.
+   - Disable password authentication where the engine allows it.
+   - The token lives in memory, expires on its own, and never appears in configuration.
+4. **Control the console.**
+   - Remove standing Contributor and Operator roles from engineers in production.
+   - Give engineers a custom read role with no `*/action` wildcard.
+   - Make Operator **PIM-eligible**, with approval and a short duration.
+   - Use chiseled images, so `exec` has no shell. The debug console still works, so PIM is the real control.
+   - Alert on `getAuthToken` and `listSecrets` in the Activity Log.
+5. **Guardrails.**
+   - Set the built-in policy *Managed Identity should be enabled for Container Apps* to `Deny`.
+   - Add a CI or custom-policy check that rejects env names that look like secrets (`*PASSWORD*`, `*KEY*`) unless they use `secretRef`. Shape only — check the current docs.
+   - Turn on secret scanning in the repository.
+
+```bash
+az containerapp identity assign -n booking-api -g rg-book --user-assigned $KV_READER_ID
+az role assignment create --assignee $KV_READER_PRINCIPAL_ID \
+  --role "Key Vault Secrets User" --scope $VAULT_ID
+az containerapp secret set -n booking-api -g rg-book --secrets \
+  "db-password=keyvaultref:https://kv-book.vault.azure.net/secrets/db-password,identityref:$KV_READER_ID"
+az containerapp update -n booking-api -g rg-book \
+  --set-env-vars "DB_PASSWORD=secretref:db-password"
+```
+
+**3. Key trade-offs**
+
+| Option | Removes the leak path | Cost |
+|---|---|---|
+| Key Vault reference | Pipeline and template | The value is still in the process, and rotation can take up to 30 minutes |
+| Secret volume | Also casual `env` dumps | App reads a file; a console can still read it |
+| Entra auth (managed identity) | No password to leak | Driver and connection-string changes; database user mapping |
+| PIM for console | Standing access | Slower break-glass, and approval latency during an incident |
+
+Key Vault references remain for secrets that can't go passwordless, such as third-party API keys.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** After you go passwordless, an engineer with console access can still mint a database token from inside the container. What did you actually gain?
+>
+> **Quick answer:** Nothing long-lived can leak any more. A token expires and is bound to that identity, while a password works from anywhere until someone rotates it. The remaining risk is access *through* the running app, which PIM, approval, alerts on `getAuthToken` and per-identity database auditing control.
+
+> 🔗 **Go deeper:** [The identity endpoint on Container Apps](#sec-managed-identity/h-app-service-functions-and-container-apps-the-identity-endpoint) · [Managed identity vs a password](#services-interview-junior/h-q18-managed-identity-vs-connection-string-with-a-password-why-prefer-managed-identity) · [Rotation without downtime](#sec-interview-tier3/h-q47-design-key-and-secret-rotation-across-vaultpay-so-that-nothing-goes-down-when-a-key-changes)
+
+### Q98. Nine-hour nightly job draining Service Bus
+
+> **Scenario.** A logistics company's nightly Container Apps job processes 2 million shipment events from Service Bus, but now runs for 9 hours and overlaps the morning peak because its parallelism and replica settings were never revisited. Do you tune the job, split the work, or move it to AKS?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Start with the arithmetic: 2,000,000 events ÷ 32,400 s (9 hours) ≈ **62 events per second** for the whole job.
+
+Learn's examples (and templates copied from them) set `parallelism` and `replicaCompletionCount` to 1. One replica then does all the work. If it receives, processes, writes and completes one message at a time, about 16 ms per event gives exactly this rate. The job isn't short of CPU. It is **latency-bound**, waiting on one database round trip after another. Volume grew, and the settings didn't.
+
+There are two hidden risks:
+
+- **Maintenance can kill it.** Learn warns that platform maintenance can interrupt long-running job replicas, and advises a retry limit of at least 1 and at-least-once processing.
+- **The timeout is close.** `replicaTimeout` has to exceed the run. If it was set at 10 hours "to be safe", the job is one bad night from being killed mid-run.
+
+How to prove it:
+
+- Replica CPU stays low, while Service Bus *Outgoing Messages* is flat at about 3,700 a minute.
+- Database waits per call are around 16 ms.
+
+**2. Production architectural fix**
+
+**Tune first, split second, and leave AKS out.** Nothing here needs the Kubernetes API.
+
+1. **Add concurrency inside each replica.**
+   - Use `ServiceBusProcessor` with `MaxConcurrentCalls` (say 16), and keep `PrefetchCount` modest. Prefetched messages' locks are already ticking.
+   - Batch the database writes, for example 100 upserts per round trip.
+   - Make every write idempotent, keyed by the event ID, because peek-lock redelivers after a crash.
+   - With sessions (per-shipment ordering), concurrency is capped by active sessions; tune `MaxConcurrentSessions`.
+2. **Add parallelism across replicas.** Set `parallelism` and `replicaCompletionCount` to the same N. Each replica is a competing consumer on the same queue. It drains until it has received nothing for a minute, then exits with code 0.
+3. **Size it with arithmetic, then let the database decide** (all figures illustrative).
+   - To finish in 3 hours you need 2,000,000 ÷ 10,800 ≈ **185 events per second**, three times today's rate.
+   - Four replicas at today's per-replica rate give about 250 per second, which finishes in about 2.2 hours, before any gain from in-replica concurrency.
+   - Raise N in steps and watch database CPU and log I/O. The database is the real ceiling.
+4. **Make long runs safe.**
+   - `replicaRetryLimit` of 1 or more.
+   - `replicaTimeout` at about twice the expected run.
+   - Alert if an execution is still running at 05:00, or if *Active Messages* is above a threshold at that time.
+5. **Split the work if the nightly batch is only habit.**
+   - An **event-driven job** with an `azure-servicebus` scale rule starts executions while the backlog exists. Each execution takes a fixed slice and exits. `maxExecutions` caps concurrency, which protects the database.
+   - If nothing requires a cut-off, a continuously running **worker app** with a KEDA Service Bus rule and `minReplicas` 0 processes events through the day, and the nightly peak disappears.
+
+```bash
+# Tune the scheduled job: 4 competing replicas, safe retries (shape only)
+az containerapp job update -n shipment-nightly -g rg-ship \
+  --parallelism 4 --replica-completion-count 4 \
+  --replica-timeout 21600 --replica-retry-limit 2 \
+  --set-env-vars MAX_CONCURRENT_CALLS=16 PREFETCH=32 DB_BATCH=100
+# Or event-driven: executions follow the backlog, capped for the database
+az containerapp job create -n shipment-events -g rg-ship --environment env-ship \
+  --trigger-type Event --replica-timeout 3600 --replica-retry-limit 1 \
+  --min-executions 0 --max-executions 8 --polling-interval 30 \
+  --scale-rule-name sb --scale-rule-type azure-servicebus \
+  --scale-rule-metadata "queueName=shipments" "namespace=sb-ship" "messageCount=5000" \
+  --mi-user-assigned $UAMI_ID --scale-rule-identity $UAMI_ID \
+  --image $IMG --cpu 1 --memory 2Gi
+```
+
+**3. Key trade-offs**
+
+| Option | Gain | Cost or risk |
+|---|---|---|
+| Tune the scheduled job | Smallest change, keeps the cut-off | Burst load on the database at night |
+| Event-driven job | Work follows the backlog, capped by `maxExecutions` | Ordering across executions; per-execution start-up cost |
+| Continuous worker | No nightly peak at all | Always-on monitoring; it changes the business process |
+| Move to AKS | KEDA `ScaledJob` and indexed Jobs | Same mechanics that ACA already wraps, plus a cluster to run |
+
+Learn itself describes event-driven ACA jobs as similar to KEDA scaling jobs. AKS would only buy you operational load.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** You raise parallelism to 16 and throughput goes *down*. Why?
+>
+> **Quick answer:** The bottleneck moved to the database or to Service Bus. Lock contention, log-write limits or throttling start returning errors, and retries consume capacity. Prefetch on 16 replicas can also expire locks and redeliver work. Back off to the knee of the curve and cap concurrency explicitly.
+
+> 🔗 **Go deeper:** [Prefetch: the hidden lock timer](#messaging-service-bus/h-prefetch-the-hidden-lock-timer) · [KEDA on Azure Container Apps](#messaging-dapr-keda/h-8-keda-on-azure-container-apps) · [Tracing scheduled jobs](#sre-async-tracing/h-6-scheduled-jobs-a-root-with-links-and-a-flush-before-exit)
+
+### Q99. Admin apps exposed by an ingress default
+
+> **Scenario.** A gaming company's Container Apps environment exposed three internal admin apps to the internet because an infrastructure template defaulted ingress to external, and it went unnoticed for two months. How do you fix the exposure and stop template defaults from deciding your attack surface?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Two settings decide whether an app is on the internet, and the template defaulted both to open:
+
+- **The environment's accessibility level.** An *external* environment has a public virtual IP. An *internal* one has only an internal load balancer and no public endpoint. You choose this at creation and can't change it afterwards.
+- **The app's ingress visibility.** `external: true` means "published at the environment's inbound IP". It doesn't literally mean "internet". On an external environment, though, it does.
+
+Learn is explicit that the app setting is relative to the *environment*, not the internet. A template author who read "external" as "reachable from our network" built a public admin surface.
+
+Two months unnoticed means no inventory, no policy and no exposure review in pipeline diffs. Treat it as a security incident.
+
+How to prove it:
+
+- Run the Resource Graph query below.
+- `curl` each FQDN from outside the corporate network.
+- Read the admin apps' own request logs for unfamiliar client IPs.
+
+**2. Production architectural fix**
+
+1. **Close it now.**
+   - Run `az containerapp ingress update --type internal` on each admin app. Use `ingress disable` if nothing calls it.
+   - If staff need access before step 3 lands, use the stop-gap instead: IP *allow* rules for the VPN egress ranges (allow and deny rules can't be mixed), plus Easy Auth with Microsoft Entra ID, with user assignment required so only the admin group can sign in.
+2. **Investigate.**
+   - Rotate every credential the admin apps hold.
+   - Review admin actions taken over the two months, such as player balances and bans.
+   - Decide with the security lead whether you must notify anyone.
+3. **Durable fix: give admin tools their own internal environment.**
+   - Create it with `--internal-only true` on a dedicated subnet. Because accessibility can't be changed later, this means a new environment and a redeploy.
+   - Set each app's ingress to *external*, which publishes it at the internal load balancer for VPN and ExpressRoute users. Keep Easy Auth on as a second layer.
+   - Leave internal ingress for app-to-app backends. Check that no environment-level HTTP route targets them, because a route can still expose an internal app.
+   - If an existing external environment hosts *only* private apps, there is a quicker alternative. Set `publicNetworkAccess` to `Disabled` and use private endpoints. That setting can be changed after creation.
+4. **Policy guardrails.**
+   - *Container Apps environment should disable public network access*: `Deny`. Assign it at the internal-tools subscription. It checks `vnetConfiguration.internal`.
+   - *Container Apps should disable external network access*: `Deny`. Assign it where apps must stay environment-only. Don't assign it to the internal environment, where external ingress is how the VNet reaches apps.
+   - *Authentication should be enabled on Container Apps*: `AuditIfNotExists`, for visibility.
+   - Run in `Audit` for a week first. Public game APIs get scoped exemptions with an owner and an expiry date.
+5. **Templates with no default for exposure.** Make the module's `exposure` parameter required, with `@allowed(['environment','vnet','internet'])`. Choosing `internet` requires an approval tag, and any change to `ingress.external` in a `what-if` diff needs a security reviewer.
+6. **Detection.** Schedule this query (a Logic App will do) and page on any row.
+
+```kusto
+// shape only — check the current property names
+resources
+| where type =~ 'microsoft.app/containerapps'
+| where tobool(properties.configuration.ingress.external) == true
+| extend envId = tolower(tostring(coalesce(properties.environmentId, properties.managedEnvironmentId)))
+| join kind=leftouter (
+    resources | where type =~ 'microsoft.app/managedenvironments'
+    | project envId = tolower(id),
+              internalVip = coalesce(tobool(properties.vnetConfiguration.internal), false),
+              pna = tostring(properties.publicNetworkAccess)) on envId
+| where internalVip == false and pna != 'Disabled'
+| project name, resourceGroup, fqdn = tostring(properties.configuration.ingress.fqdn), tags
+```
+
+**3. Key trade-offs**
+
+- **A second environment costs money:** another subnet (at least /27 for workload profiles) and possibly a private Application Gateway or VPN path. Admin traffic is small, so use the Consumption profile.
+- **`Deny` policies break pipelines.** That is the point, but start in `Audit` so the first casualty isn't a legitimate release.
+- **IP restrictions** are IPv4 CIDR lists, and they rot as VPN egress ranges change. Keep them as a stop-gap, not the design.
+- **Easy Auth alone** keeps attackers out of the app but not off the endpoint. Use network isolation and identity together.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The policy now blocks a legitimate public webhook receiver. How do you allow it without weakening the control?
+>
+> **Quick answer:** Give that one app a resource-scoped policy exemption, with an owner, an expiry date and compensating controls: Front Door WAF in front, and webhook signature validation in the code. Better, host public receivers in an edge environment outside the policy's scope.
+
+> 🔗 **Go deeper:** [All eleven Azure Policy effects](#az-governance-policy/h-all-eleven-effects) · [Resource Graph and KQL](#az-cost/h-resource-graph-and-kql-find-the-orphans) · [What an ACA environment is made of](#k8s-aks-vs-aca/h-what-an-aca-environment-is-made-of)
+
+### Q100. Outgrowing Container Apps for mTLS and DaemonSets
+
+> **Scenario.** A fintech with 25 services on Container Apps now needs per-service mTLS policy, custom network policies and a DaemonSet-based security agent. When does Container Apps stop being the right platform, and how do you move to AKS one service at a time without a second platform team?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+All three requirements sit in the layer that Container Apps deliberately hides:
+
+- **Per-service mTLS policy.** ACA's peer-to-peer encryption is one switch for the whole **environment**, with certificates the platform manages. Learn says the runtime "doesn't support authorization for access control between applications" using that encryption. Client-certificate mode at an app's ingress covers clients outside the environment, and your code must parse `X-Forwarded-Client-Cert`. Neither gives you "service A may call service B, and nothing else may".
+- **Custom network policies.** There is no NetworkPolicy API. Your segmentation tools are the environment's subnet with its NSG and UDRs, each app's ingress visibility, and IPv4 IP restrictions. Inside one environment, any app with ingress is reachable by its neighbours.
+- **The DaemonSet agent.** There is no node access, privileged containers aren't allowed, and the Kubernetes API isn't exposed.
+
+These are the exit triggers written down in [Q56](#sa-m02/h-q56-container-platform-choice-for-a-25-service-start-up): a node-level agent, and a mesh beyond ACA's built-in features.
+
+**The clear line.** ACA stays right while every control can be expressed at the **environment or ingress boundary**. It stops being right once a control must be enforced **per workload identity, east-west, or on the node**.
+
+How to prove it: agree each requirement with the auditor as a control objective, then map it to an ACA feature. If the gap list still contains "workload-identity authz", "L4 segmentation inside a zone" or "host sensor", you have crossed the line.
+
+**2. Production architectural fix**
+
+1. **Check the cheap answers first.**
+   - Entra tokens between services (managed identity plus app roles, validated in code) give per-service authorisation without a mesh.
+   - Two or three environments split by trust zone give subnet-level segmentation.
+
+   If the auditor accepts these, stay on ACA. If mTLS identity and a host EDR are non-negotiable, move.
+2. **Target AKS Automatic.** It gives you managed nodes, upgrades and safeguards, so there is no second platform team. It defaults to Azure CNI powered by Cilium, which enforces NetworkPolicy.
+   - **mTLS:** add the Istio add-on, with `PeerAuthentication` set to `STRICT` and an `AuthorizationPolicy` for each service. On Automatic, the add-on is **not** upgraded when the cluster auto-upgrades, and an outdated mesh revision can block the cluster's upgrade. Put the mesh canary upgrade in the release calendar.
+   - **The agent:** use the Defender sensor, or an excluded namespace with compensating controls ([Q57](#sa-m02/h-q57-edr-agent-and-node-hardening-on-aks-automatic)).
+3. **Share the network and the names.**
+   - Put AKS in its own subnet of the VNet that hosts the internal ACA environment.
+   - Callers use platform-neutral names in a private DNS zone, such as `payments.svc.internal`, which point at ACA ingress or the AKS internal gateway. Moving a service is then a redeploy plus a DNS flip.
+   - Public services shift with Front Door weighted origins.
+4. **Move by call-graph cluster.** Start with the services that fall under the mTLS requirement and their tight callers.
+   - While callers still run on ACA, use `PERMISSIVE` mode with temporary `ipBlocks` rules.
+   - Switch to `STRICT` once every caller is in the mesh.
+   - Each move has exit criteria: two weeks at SLO parity, then delete the ACA app.
+5. **One team, one toolchain.**
+   - Same images and repository, and one Helm chart for all services, delivered by the Flux extension.
+   - ACA scale rules map almost one to one onto KEDA `ScaledObject`s.
+   - Dapr, if used, is self-installed open source.
+6. **Keep on ACA:** jobs, scale-to-zero workers and internal tools outside the regulated zone.
+
+```mermaid
+flowchart LR
+  fd["Azure Front Door"] --> aca["Azure Container Apps<br/>internal environment"]
+  fd --> aks["Azure Kubernetes Service<br/>Automatic, Istio add-on"]
+  dns["Private DNS: service.svc.internal"] --> aca
+  dns --> aks
+  aca -- "PERMISSIVE during move" --> aks
+  aks --> kv["Key Vault"]
+  aca --> kv
+```
+
+**3. Key trade-offs**
+
+| | Stay on ACA, multi-environment | AKS Automatic for the regulated zone |
+|---|---|---|
+| Per-service mTLS authz | No, only tokens in app code | Yes, Istio policy |
+| East-west policy | Per environment, NSG | Per pod, Cilium |
+| Host security agent | No | Yes, with an exception or the Defender sensor |
+| Day-2 load | Lowest | Kubernetes literacy, and mesh upgrades are yours |
+
+Running both is the steady state, not a failure: move only what the control demands.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not run an Envoy sidecar in each ACA app and build the mesh yourself?
+>
+> **Quick answer:** ACA supports sidecars, but transparent interception needs network privileges the platform doesn't grant (check the current docs). You would also be hand-rolling certificate issuance, rotation and policy distribution with no support. That is a second platform team in disguise.
+
+> 🔗 **Go deeper:** [Running ACA and AKS side by side](#k8s-aks-vs-aca/h-running-both-side-by-side) · [Network policy: keycard doors](#k8s-security/h-network-policy-from-open-plan-office-to-keycard-doors) · [Sidecar, library or service mesh](#dp-interview-principal/h-q48-nine-services-in-c-node-and-python-need-retries-mtls-and-secrets-sidecar-shared-library-or-service-mesh)
+
+> **Module 2 is complete.** The answers continue in [Module 3 answers · Enterprise Cloud Networking & Hybrid Connectivity](#sa-m03).
 
 ## Sources
 
@@ -2905,3 +4138,84 @@ spec:
 - [Application Gateway for Containers: WAF](https://learn.microsoft.com/azure/application-gateway/for-containers/web-application-firewall)
 - [Front Door WAF rate limiting](https://learn.microsoft.com/en-us/azure/web-application-firewall/afds/waf-front-door-rate-limit)
 - [APIM rate-limit-by-key policy](https://learn.microsoft.com/en-us/azure/api-management/rate-limit-by-key-policy)
+- [AKS: Azure DNS and Key Vault TLS with app routing Gateway API](https://learn.microsoft.com/en-us/azure/aks/app-routing-gateway-api-dns-tls)
+- [AKS: Istio add-on Gateway API (customisation allow lists)](https://learn.microsoft.com/en-us/azure/aks/istio-gateway-api)
+- [AKS: Istio-based service mesh add-on (limitations, no ambient)](https://learn.microsoft.com/en-us/azure/aks/istio-about)
+- [AKS: Istio add-on native sidecar mode](https://learn.microsoft.com/en-us/azure/aks/istio-native-sidecar)
+- [AKS: Istio add-on support policy and release calendar](https://learn.microsoft.com/en-us/azure/aks/istio-support-policy)
+- [AKS: Istio add-on MeshConfig allowed and supported fields](https://learn.microsoft.com/en-us/azure/aks/istio-meshconfig)
+- [AKS: Public Standard Load Balancer (one frontend IP per Service)](https://learn.microsoft.com/en-us/azure/aks/load-balancer-standard)
+- [Application Gateway for Containers overview](https://learn.microsoft.com/en-us/azure/application-gateway/for-containers/overview)
+- [Application Gateway for Containers: frontend mTLS with Gateway API](https://learn.microsoft.com/en-us/azure/application-gateway/for-containers/how-to-frontend-mtls-gateway-api)
+- [Azure Front Door: mutual TLS authentication](https://learn.microsoft.com/en-us/azure/frontdoor/mutual-tls)
+- [Azure Load Balancer health probes (probe-down behaviour)](https://learn.microsoft.com/en-us/azure/load-balancer/load-balancer-custom-probe-overview)
+- [Azure Load Balancer TCP reset and idle timeout](https://learn.microsoft.com/en-us/azure/load-balancer/load-balancer-tcp-reset)
+- [Azure SignalR Service: graceful server shutdown](https://learn.microsoft.com/en-us/azure/azure-signalr/server-graceful-shutdown)
+- [ACNS: Cilium mTLS encryption (preview)](https://learn.microsoft.com/en-us/azure/aks/container-network-security-cilium-mutual-tls-concepts)
+- [ACNS: WireGuard encryption](https://learn.microsoft.com/en-us/azure/aks/container-network-security-wireguard-encryption-concepts)
+- [Gateway API v1.5 implementation conformance (Istio row)](https://gateway-api.sigs.k8s.io/implementations/v1.5/)
+- [Gateway API GEP-1713: ListenerSet](https://gateway-api.sigs.k8s.io/geps/gep-1713/)
+- [Kubernetes: Sidecar containers](https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/)
+- [Kubernetes v1.33 release (native sidecars stable)](https://kubernetes.io/blog/2025/04/23/kubernetes-v1-33-release/)
+- [Istio: Kubernetes native sidecars in Istio](https://istio.io/latest/blog/2023/native-sidecars/)
+- [Istio 1.27 upgrade notes (native sidecars by default)](https://istio.io/latest/news/releases/1.27.x/announcing-1.27/upgrade-notes/)
+- [Istio 1.27 change notes](https://istio.io/latest/news/releases/1.27.x/announcing-1.27/change-notes/)
+- [Istio: Resource annotations](https://istio.io/latest/docs/reference/config/annotations/)
+- [Istio: MeshConfig and ProxyConfig reference](https://istio.io/latest/docs/reference/config/istio.mesh.v1alpha1/)
+- [Istio: pilot-agent environment variables](https://istio.io/latest/docs/reference/commands/pilot-agent/)
+- [Istio: Sidecar resource](https://istio.io/latest/docs/reference/config/networking/sidecar/)
+- [Istio: Performance and scalability](https://istio.io/latest/docs/ops/deployment/performance-and-scalability/)
+- [Istio: Ambient mode overview](https://istio.io/latest/docs/ambient/overview/)
+- [Istio: Ambient mode reaches GA in 1.24](https://istio.io/latest/blog/2024/ambient-reaches-ga/)
+- [Linkerd: Announcing Linkerd 2.15](https://linkerd.io/2024/02/21/announcing-linkerd-2.15/index.html)
+- [Let's Encrypt rate limits](https://letsencrypt.org/docs/rate-limits/)
+- [Istio: mutual TLS migration](https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/)
+- [Istio security concepts: peer authentication modes](https://istio.io/latest/docs/concepts/security/)
+- [Istio PeerAuthentication reference](https://istio.io/latest/docs/reference/config/security/peer_authentication/)
+- [Istio standard metrics](https://istio.io/latest/docs/reference/config/metrics/)
+- [Istio: health checking of services under mTLS](https://istio.io/latest/docs/ops/configuration/mesh/app-health-check/)
+- [Istio locality load balancing](https://istio.io/latest/docs/tasks/traffic-management/locality-load-balancing/)
+- [Istio locality failover task](https://istio.io/latest/docs/tasks/traffic-management/locality-load-balancing/failover/)
+- [Istio DestinationRule reference](https://istio.io/latest/docs/reference/config/networking/destination-rule/)
+- [Istio multicluster traffic management (clusterLocal)](https://istio.io/latest/docs/ops/configuration/traffic-management/multicluster/)
+- [Envoy priority levels and overprovisioning factor](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/priority)
+- [Envoy outlier detection](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/outlier)
+- [Deploy the AKS Istio add-on](https://learn.microsoft.com/azure/aks/istio-deploy-addon)
+- [Scaling in Azure Container Apps](https://learn.microsoft.com/azure/container-apps/scale-app)
+- [Reducing cold-start time on Azure Container Apps](https://learn.microsoft.com/azure/container-apps/cold-start)
+- [Configure time-based scaling in Azure Container Apps](https://techcommunity.microsoft.com/blog/appsonazureblog/configure-time-based-scaling-in-azure-container-apps/4398327)
+- [Workload profiles in Azure Container Apps](https://learn.microsoft.com/azure/container-apps/workload-profiles-overview)
+- [Serverless GPUs in Azure Container Apps](https://learn.microsoft.com/azure/container-apps/gpu-serverless-overview)
+- [Application lifecycle management in Azure Container Apps](https://learn.microsoft.com/azure/container-apps/application-lifecycle-management)
+- [Microsoft.App containerApps template reference](https://learn.microsoft.com/azure/templates/microsoft.app/containerapps)
+- [Graceful shutdown on Java Container Apps (sample)](https://azure-samples.github.io/java-on-aca/docs/10_lab_reliable_application/1001.html)
+- [Dapr in Azure Container Apps](https://learn.microsoft.com/azure/container-apps/dapr-overview)
+- [Configure Dapr on a container app](https://learn.microsoft.com/azure/container-apps/enable-dapr)
+- [Dapr arguments and annotations](https://docs.dapr.io/reference/arguments-annotations-overview/)
+- [Dapr shutdown API](https://docs.dapr.io/reference/api/shutdown_api/)
+- [Dapr Azure Service Bus topics component](https://docs.dapr.io/reference/components-reference/supported-pubsub/setup-azure-servicebus-topics/)
+- [Container Apps revisions and revision modes](https://learn.microsoft.com/en-us/azure/container-apps/revisions)
+- [Container Apps traffic splitting](https://learn.microsoft.com/en-us/azure/container-apps/traffic-splitting)
+- [Blue-green deployment in Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/blue-green-deployment)
+- [Container Apps health probes](https://learn.microsoft.com/en-us/azure/container-apps/health-probes)
+- [Container Apps metrics](https://learn.microsoft.com/en-us/azure/container-apps/metrics)
+- [az containerapp revision CLI reference](https://learn.microsoft.com/en-us/cli/azure/containerapp/revision)
+- [Container Apps built-in environment variables](https://learn.microsoft.com/en-us/azure/container-apps/environment-variables)
+- [Manage secrets in Container Apps (Key Vault references, listSecrets roles)](https://learn.microsoft.com/en-us/azure/container-apps/manage-secrets)
+- [Managed identities in Container Apps (identity availability)](https://learn.microsoft.com/en-us/azure/container-apps/managed-identity)
+- [Connect to a container console](https://learn.microsoft.com/en-us/azure/container-apps/container-console)
+- [Container debug console](https://learn.microsoft.com/en-us/azure/container-apps/container-debug-console)
+- [Container Apps REST API: Get Auth Token](https://learn.microsoft.com/en-us/rest/api/resource-manager/containerapps/container-apps/get-auth-token)
+- [Azure CLI source: containerapp exec uses getAuthToken](https://github.com/Azure/azure-cli/blob/dev/src/azure-cli/azure/cli/command_modules/containerapp/_ssh_utils.py)
+- [Container Apps with managed identity to PostgreSQL (tutorial)](https://learn.microsoft.com/en-us/azure/container-apps/tutorial-java-quarkus-connect-managed-identity-postgresql-database)
+- [Service Connector passwordless connections](https://learn.microsoft.com/en-us/azure/service-connector/tutorial-passwordless)
+- [Jobs in Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/jobs)
+- [az containerapp job CLI reference](https://learn.microsoft.com/en-us/cli/azure/containerapp/job)
+- [Ingress in Container Apps (external vs internal)](https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview)
+- [Networking in a Container Apps environment (public network access)](https://learn.microsoft.com/en-us/azure/container-apps/networking)
+- [Container Apps IP ingress restrictions](https://learn.microsoft.com/en-us/azure/container-apps/ip-restrictions)
+- [Built-in Azure Policy definitions for Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/policy-reference)
+- [Azure Policy source: Container Apps environment should disable public network access](https://github.com/Azure/azure-policy/blob/master/built-in-policies/policyDefinitions/Container%20Apps/EnvironmentInternal_Audit.json)
+- [Azure Policy source: Container Apps should disable external network access](https://github.com/Azure/azure-policy/blob/master/built-in-policies/policyDefinitions/Container%20Apps/ContainerAppInternal_Audit.json)
+- [Container Apps environment ingress and peer-to-peer encryption](https://learn.microsoft.com/en-us/azure/container-apps/ingress-environment-configuration)
+- [Use mTLS in Container Apps (client certificates)](https://learn.microsoft.com/en-us/azure/container-apps/mtls)
