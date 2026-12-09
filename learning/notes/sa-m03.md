@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 3 scenarios on hub-spoke and V
 
 This page holds the full answers to Module 3 of the [Solution Architect Interview Encyclopedia](#sa-index-1). The questions cover hub-spoke topology and Azure Virtual WAN; Private Link, Private Endpoints and split-horizon DNS; ExpressRoute, BGP and VPN Gateway; outbound connectivity, NAT Gateway and SNAT exhaustion; and UDRs, NVAs and Azure Firewall.
 
-**Answers so far: Q101–Q125.** Q126–Q145 follow in the next batch. You can see all the remaining titles in [Index Part 1](#sa-index-1/h-module-3-enterprise-cloud-networking-hybrid-connectivity-q101-q150). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless) and [Module 2 answers](#sa-m02) (AKS and containers).
+**Answers so far: Q101–Q145.** Q146–Q150 follow in the next batch. You can see all the remaining titles in [Index Part 1](#sa-index-1/h-module-3-enterprise-cloud-networking-hybrid-connectivity-q101-q150). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless) and [Module 2 answers](#sa-m02) (AKS and containers).
 
 Product behaviour, settings and limits were checked against Microsoft Learn in December 2026, and the pages relied on are listed under Sources. Anything that could not be confirmed is marked "check the current docs" or "shape only". All companies and numbers in the scenarios are invented.
 
@@ -1728,7 +1728,1358 @@ azcopy copy "/mnt/archive/2019/*" "https://starchive.blob.core.windows.net/foota
 
 > 🔗 **Go deeper:** [Hybrid connectivity: Site-to-Site VPN vs ExpressRoute](#az-hub-spoke/h-hybrid-connectivity-site-to-site-vpn-vs-expressroute) · [Anatomy of a private endpoint](#az-private-endpoints-dns/h-anatomy-of-a-private-endpoint)
 
-> **Coming next:** Q126–Q134 finish this section, then outbound connectivity, NAT Gateway and SNAT exhaustion (Q135–Q142).
+### Q126. Surviving a peering-location failure in under 5 minutes
+
+> **Scenario.** A payments processor needs hybrid connectivity that survives a full peering-location failure, with a target of under 5 minutes of disruption. Compare ExpressRoute Metro, two standard circuits in different metros, and one circuit with site-to-site VPN backup. Which failures does each survive, and which do you choose?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A standard circuit has two links, but both land in **one peering location**. Learn calls this *standard resiliency*, "not recommended" for mission-critical work, because a fire, power loss or isolation at that site takes both links down. Learn now names three tiers:
+
+- **High resiliency (ExpressRoute Metro).** One circuit whose two links land at two peering locations in the same city, at the same cost as a standard circuit.
+- **Maximum resiliency.** Two circuits at two distinct locations, with no single point of failure in Microsoft's path.
+- **Standard resiliency.** One site, two links.
+
+The 5-minute budget is mostly a **detection** problem. Microsoft's edge runs BGP keepalive 60 s and hold time 180 s, so without BFD a silent failure takes up to 3 minutes just to notice. BFD (300 ms intervals on the MSEE) cuts detection to under a second. Learn still allows up to a minute for overall convergence between the gateway and the MSEEs. Some failure modes can still take up to 180 seconds even with BFD (see [Q122](#sa-m03/h-q122-asymmetric-return-path-across-two-expressroute-circuits)), so measure it in a failover test rather than trusting the best case. Without BFD, 3 minutes of detection plus a minute of convergence leaves almost nothing for firewalls and applications to re-establish sessions.
+
+How to prove where you stand:
+
+- Check that BFD is up on every CE neighbour. Learn says it's on by default on the Microsoft side for private peerings created after August 2018, but your CEs still need it configured.
+- Run Learn's manual failover in a maintenance window and time the outage with Connection Monitor.
+
+**2. Production architectural fix**
+
+Compare what each option survives:
+
+| Failure | Metro | Two circuits, two metros | Circuit + S2S VPN |
+|---|---|---|---|
+| One link or device | Yes | Yes | Yes |
+| One peering location | Yes | Yes | Yes, if the VPN shares no path with the circuit |
+| Whole metro (flood, grid) | **No** | Yes | Yes |
+| Provider outage | Only with a second provider | Yes, with diverse providers | Yes, with a different ISP |
+| Peak bandwidth after failover | Full circuit | Full circuit | VPN Gateway: 10 Gbps aggregate at most, about 2.3 Gbps per tunnel |
+
+Learn's lab failover to VPN took "less than 10" seconds. But Learn says VPN backup is **not recommended** for latency-sensitive, mission-critical or bandwidth-intensive workloads, and it only works active-passive. A payments processor is all three.
+
+My choice: **maximum resiliency built from two Metro circuits in two different metros.** Learn suggests exactly this for maximum resiliency where Metro exists.
+
+1. **Order the circuits** from two providers with physically diverse last miles. Learn warns that terminating both links on one CPE quietly undoes the redundancy.
+2. **Turn on BFD** on every CE, and disable BFD echo mode as Learn recommends.
+3. **Engineer the routing.** Make both directions prefer the same circuit, as in [Q122](#sa-m03/h-q122-asymmetric-return-path-across-two-expressroute-circuits). Advertise identical prefixes on both circuits; Learn's resiliency check expects identical route tables.
+4. **Make the gateways zone-redundant**, and put a second gateway in the DR region.
+5. **Prove it every quarter.** Disable peering on one circuit, then the other, and measure end-to-end recovery against the 5-minute target, not just BGP convergence.
+
+```text
+! Shape only: check your router vendor's syntax
+interface TenGigabitEthernet0/0/0.100
+ bfd interval 300 min_rx 300 multiplier 3
+ no bfd echo
+router bgp 65020
+ neighbor 192.168.10.2 fall-over bfd
+```
+
+```mermaid
+flowchart LR
+    DC1["Primary DC<br/>CE routers, BFD on"]
+    DC2["Secondary DC<br/>CE routers, BFD on"]
+    subgraph m1["Metro 1"]
+        A1["Peering site 1"]
+        A2["Peering site 2"]
+    end
+    subgraph m2["Metro 2"]
+        B1["Peering site 3"]
+        B2["Peering site 4"]
+    end
+    GW["ExpressRoute gateway<br/>zone-redundant"]
+    DC1 -->|"Metro circuit A"| A1
+    DC1 -->|"Metro circuit A"| A2
+    DC2 -->|"Metro circuit B"| B1
+    DC2 -->|"Metro circuit B"| B2
+    A1 --> GW
+    A2 --> GW
+    B1 --> GW
+    B2 --> GW
+```
+
+**3. Key trade-offs**
+
+- **Metro alone** costs the same as standard and covers the commonest site failure, but not a city-wide event.
+- **Two circuits** roughly double the circuit and port spend, and add BGP engineering that must be tested.
+- **VPN backup** is cheap insurance for a small estate, but for a payments switch "connected" over the internet can still be an outage.
+- **BFD** is close to free. Not having it is the commonest way a good topology still misses 5 minutes.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The CFO asks whether a VPN as a third path is worth adding to the two Metro circuits.
+>
+> **Quick answer:** Only if the threat model includes both metros or both providers failing together. If you add it, keep it active-passive, advertise the same or less specific prefixes (see [Q128](#sa-m03/h-q128-vpn-backup-steals-traffic-from-healthy-expressroute)), and test it in the quarterly drill. An untested passive path is what Learn says fails alongside the primary.
+
+> 🔗 **Go deeper:** [VPN as ExpressRoute backup: how the failover really works](#az-hub-spoke/h-vpn-as-expressroute-backup-how-the-failover-really-works) · [Q36. VPN Gateway vs ExpressRoute](#az-interview-tier2/h-q36-vpn-gateway-vs-expressroute-how-do-you-choose-and-how-do-you-make-hybrid-connectivity-resilient)
+
+### Q127. Global Reach or hub-to-hub for DC replication
+
+> **Scenario.** A shipping line has data centres in Rotterdam and Singapore, each with its own ExpressRoute circuit, and today routes DC-to-DC replication through an NVA in an Azure VNet that keeps saturating. Do you use ExpressRoute Global Reach, Virtual WAN hub-to-hub, or keep the carrier MPLS, and why?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+ExpressRoute isn't a transit service between your own sites. Learn documents Global Reach as the way to link on-premises networks through their circuits, and its Virtual WAN guidance says prefixes from one circuit "aren't advertised to other ExpressRoute circuits unless Global Reach is enabled". Without it, the team built a workaround: a hairpin through an NVA VM.
+
+Every replicated byte takes this path: Rotterdam → circuit A → gateway → NVA → gateway → circuit B → Singapore. That path has three ceilings stacked in series:
+
+- **The gateway.** Every byte crosses the ExpressRoute gateway twice, once in and once out, so it consumes the SKU's throughput twice.
+- **The NVA VM.** Its NIC bandwidth cap and CPU, and usually a single instance, because load-balancing an NVA here breaks flow symmetry.
+- **Distance.** If the VNet sits in, say, a European region, Singapore traffic travels to Europe and back again. That adds RTT, which throttles every TCP replication stream (see [Q125](#sa-m03/h-q125-400-tb-transfer-stalls-below-a-10-gbps-circuit) for the window ÷ RTT arithmetic).
+
+How to prove it:
+
+- The NVA VM's *Network Out Total* sits flat at its documented bandwidth for its size, with CPU high.
+- `ExpressRouteGatewayBitsPerSecond` shows the replication volume counted twice.
+- Replication lag tracks the saturated hours.
+
+**2. Production architectural fix**
+
+Compare the options:
+
+- **Global Reach.** It links the two circuits' private peerings, and traffic runs over Microsoft's backbone without touching any VNet or gateway. Both the Netherlands and Singapore are on the supported list. The two circuits sit in different geopolitical regions, so **both must be Premium**. Billing is an add-on per circuit plus egress at the source and ingress at the destination, priced by zone. Throughput is capped by the smaller circuit, and it **shares** that circuit with Azure-bound traffic.
+- **Virtual WAN hub-to-hub.** ExpressRoute-to-ExpressRoute transit through hubs needs routing intent with a private policy and a firewall or NVA in **both** hubs. You enable it by support case, and it's **incompatible with Global Reach**. It also changes what the hubs advertise to on-premises: RFC 1918 aggregates are added. This option only makes sense if policy demands inspection of DC-to-DC traffic in Azure, and you'd still be paying for Azure to inspect your own WAN.
+- **Carrier MPLS.** Learn positions Global Reach as complementing a provider WAN, not replacing it. If the MPLS contract has a good latency SLA and capacity, it's a legitimate primary or backup path.
+
+My choice: **Global Reach for replication, and retire the NVA hairpin.**
+
+1. **Check the prerequisites.** The circuits must be at different peering locations. Upgrade both to Premium. Reserve a non-overlapping `/29` for the link.
+2. **Size for coexistence.** Replication now competes with Rotterdam's and Singapore's Azure traffic on the same circuits. Model the peak, and upgrade the smaller circuit's bandwidth if needed.
+3. **Encrypt end to end.** Global Reach isn't encrypted. Use the replication product's TLS, or IPsec between the DC edge routers.
+4. **Raise max-prefix limits.** Each site now learns the other's prefixes as well as Azure's. Learn says to set a suitable maximum-prefix limit on-premises (see [Q123](#sa-m03/h-q123-de-aggregated-prefixes-drop-the-expressroute-bgp-session)).
+5. **Cut over.** Enable Global Reach, then withdraw the UDRs that steered traffic to the NVA, and decommission it. Keep MPLS as the backup path, with a lower local preference, for one quarter. Then decide on data, not habit.
+
+```powershell
+# Shape only — check the current docs
+$rtm = Get-AzExpressRouteCircuit -Name er-rotterdam -ResourceGroupName rg-wan
+$sin = Get-AzExpressRouteCircuit -Name er-singapore -ResourceGroupName rg-wan
+Add-AzExpressRouteCircuitConnectionConfig -Name gr-rtm-sin -ExpressRouteCircuit $rtm `
+  -PeerExpressRouteCircuitPeering $sin.Peerings[0].Id -AddressPrefix '172.31.255.0/29'
+Set-AzExpressRouteCircuit -ExpressRouteCircuit $rtm
+```
+
+**3. Key trade-offs**
+
+| Option | Gain | Cost or risk |
+|---|---|---|
+| Global Reach | Shortest backbone path; no NVA, no gateway; same SLA as ExpressRoute | Premium on both circuits; add-on fee and data transfer; shares circuit bandwidth; no Azure inspection |
+| Virtual WAN hub-to-hub | Central inspection of DC-to-DC traffic | Support-case enablement; firewalls in both hubs; changed advertisements; can't combine with Global Reach |
+| Carrier MPLS | Contracted SLA; independent of Azure | Often the most expensive per Mbps; a separate operations model |
+| Keep the NVA | Nothing new to buy | Ceilings in series; gateway capacity eaten twice |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Compliance insists DC-to-DC traffic must be inspected. Does that kill Global Reach?
+>
+> **Quick answer:** Not necessarily. Inspect at the DC edge firewalls, which already see every flow in and out of each site. Only choose Virtual WAN routing-intent transit if the policy specifically requires an Azure-hosted control point, and then accept the support-case enablement and the loss of Global Reach.
+
+> 🔗 **Go deeper:** [Virtual WAN: when the hub becomes Microsoft's job](#az-hub-spoke/h-virtual-wan-when-the-hub-becomes-microsoft-s-job) · [Q46. Hybrid connectivity with ExpressRoute and Virtual WAN](#az-interview-tier3/h-q46-design-hybrid-connectivity-between-leeds-uk-south-and-west-europe-would-you-use-expressroute-with-virtual-wan)
+
+### Q128. VPN backup steals traffic from healthy ExpressRoute
+
+> **Scenario.** A pharmaceutical distributor uses site-to-site VPN as a backup for ExpressRoute. In normal running, latency to a warehouse system doubles and the VPN tunnels carry 40% of traffic, though ExpressRoute is healthy. What routing rule is overriding the ExpressRoute preference, and how do you fix the advertisements?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Learn says that when the same route is advertised over both ExpressRoute and VPN, "Azure will prefer routing over ExpressRoute". The key words are *the same route*. Route selection starts with **longest-prefix match**, and only compares sources for an identical prefix. Learn even gives the trick for steering traffic to the VPN on purpose: advertise more specific routes over it.
+
+So 40% on the VPN means some prefixes are **more specific on the VPN side**. Three common ways this happens:
+
+1. **The on-premises firewall that terminates the VPN advertises its connected subnets.** For example, it advertises the warehouse's `10.20.8.0/22` while the CE routers advertise only `10.20.0.0/16` over ExpressRoute.
+2. **The local network gateway's *Address space* still holds prefixes** from before BGP was enabled. The VPN FAQ says these become **static routes on the gateway**, in addition to BGP. A `/24` there beats a `/16` from ExpressRoute.
+3. **On-premises has no tie-breaker for Azure-bound traffic.** By default the firewall's local preference is 100 for both paths, so the CE-versus-firewall choice falls to lower BGP tie-breakers. Learn's own example sets local preference 150 on ExpressRoute routes for exactly this reason.
+
+Cause 1 or 2 moves the **Azure-to-on-premises** direction. Cause 3 moves the **on-premises-to-Azure** direction. Either way the latency doubles, because flows now cross the internet and an IPsec hop.
+
+How to prove it:
+
+- Run `az network nic show-effective-route-table` on a VM that talks to the warehouse. The warehouse prefix shows next hop *VirtualNetworkGateway* with the VPN gateway's peer addresses, and a longer mask than the ExpressRoute route.
+- Diff the learned routes on the two gateways. Any VPN-learned prefix inside an ExpressRoute aggregate is a suspect. Check routes with origin *Network* (static) as well as *EBgp*.
+- On-premises, `show route` for the Azure prefixes shows which next hop is active, and its local preference.
+- Split `TunnelEgressBytes` by connection: the 40% sits on the tunnels serving the warehouse.
+
+**2. Production architectural fix**
+
+1. **Mitigate in Azure today.** Remove the stale static prefixes from the local network gateway's address space. With BGP on, Learn says not even the peer `/32` belongs there.
+2. **Fix the advertisements on-premises.** Over the VPN, advertise the **same or less specific** prefixes than over ExpressRoute: for example, only the `/16` summary, or exactly the ExpressRoute list. Filter connected-route redistribution on the firewall. The VPN then wins only when ExpressRoute withdraws its routes, which is the whole point of a backup.
+3. **Fix the other direction.** Set local preference above 100 (Learn uses 150) on routes learned from the ExpressRoute CEs, on every device that sees both paths.
+4. **Keep ExpressRoute paths internally symmetric.** Advertise identical prefixes on both ExpressRoute links, so you don't trade this problem for [Q122](#sa-m03/h-q122-asymmetric-return-path-across-two-expressroute-circuits)'s.
+5. **Guardrails.**
+   - Run a nightly job that compares the two gateways' learned routes. It alerts if any VPN-learned prefix is more specific than ExpressRoute's covering route, or if any static route appears.
+   - Alert when VPN `TunnelAverageBandwidth` exceeds a near-zero baseline while ExpressRoute `BgpAvailability` is 100%.
+   - Run a quarterly failover test, so the backup really works. Learn notes that an unmaintained passive path tends to fail alongside the primary.
+
+```bash
+# Shape only — check the current docs
+az network vnet-gateway list-learned-routes -g rg-hub -n vpngw-hub \
+  --query "value[?origin=='Network' || starts_with(network,'10.20.')]" -o table
+az network vnet-gateway list-learned-routes -g rg-hub -n ergw-hub \
+  --query "value[?starts_with(network,'10.20.')]" -o table
+# Then remove the stale prefixes from the local network gateway Address space in IaC
+```
+
+**3. Key trade-offs**
+
+- **Summary-only over VPN** keeps the backup simple, but during a failover every subnet funnels through tunnels sized for a fraction of ExpressRoute.
+- **Identical prefixes on both** gives precise failover, but on-premises must keep two advertisement lists in sync. Generate both from one source in Git.
+- **Deliberate more-specifics over VPN** are valid when a small site truly should use VPN. Document each one as an exception, or the next engineer reads it as a bug.
+- In **Virtual WAN**, hub routing preference (ExpressRoute, VPN or AS path) adds another control. Learn also notes that a VPN site can win at the Microsoft edge after a failover unless its AS path is longer.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just prepend the AS path on the VPN advertisements?
+>
+> **Quick answer:** Prepending only breaks ties between prefixes of equal length. Longest-prefix match is decided before AS path is ever considered, so a prepended `/22` still beats an un-prepended `/16`. Fix the prefix lengths first; prepending is defence in depth after that.
+
+> 🔗 **Go deeper:** [VPN as ExpressRoute backup: how the failover really works](#az-hub-spoke/h-vpn-as-expressroute-backup-how-the-failover-really-works) · [How a packet really flows: system routes, UDRs and effective routes](#az-hub-spoke/h-how-a-packet-really-flows-system-routes-udrs-and-effective-routes)
+
+### Q129. 900 stores outgrow a single VPN Gateway
+
+> **Scenario.** A grocery chain connects 900 stores to Azure over site-to-site VPN into a single VPN Gateway. On the busiest trading weekend, tunnels flap, point-of-sale sync lags by 20 minutes and the gateway's throughput graph shows a flat ceiling. What limits did you hit, and how do you redesign branch connectivity?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Start with the arithmetic. Learn caps a VPN Gateway at **30** S2S tunnels on VpnGw1AZ–3AZ, and **100** on VpnGw4AZ/5AZ. Above that, it says to use Virtual WAN. So 900 stores can't each have a tunnel. In practice they reach the gateway through regional concentrators or a carrier aggregation point, so a few dozen tunnels each carry dozens of stores.
+
+That design hits four ceilings at once:
+
+1. **Aggregate throughput per SKU.** The benchmarks run from 650 Mbps (VpnGw1AZ) to 10 Gbps (VpnGw5AZ). The flat line on *Gateway S2S Bandwidth* (`AverageBandwidth`) is that benchmark.
+2. **Per-tunnel throughput and PPS.** A tunnel peaks at about 2.3 Gbps with GCMAES256, and much less with AES256/SHA256 (about 500–700 Mbps). Point-of-sale traffic is small packets, so PPS (*Tunnel Peak PPS*) runs out before bandwidth does.
+3. **Flows.** Learn's limit is 250k 5-tuple flows per gateway, in each direction. Thousands of tills, payment terminals and scanners add up.
+4. **Concentration.** When a fat tunnel saturates, IKE DPD and BGP keepalives queue behind data. The tunnel or BGP session drops and dozens of stores go dark together. That's your "flapping", and the sync backlog grows on every retry. Treat this mechanism as likely and confirm it from the logs.
+
+How to prove it:
+
+- `AverageBandwidth` is pinned at the SKU benchmark. `TunnelPeakPackets` per connection plateaus, and `TunnelIngressPacketDropCount` climbs.
+- `InboundFlowsCount` approaches 250k.
+- `TunnelDiagnosticLog` disconnects and `RouteDiagnosticLog` BGP events line up with the saturation.
+
+```kusto
+// Shape only — check column names in your workspace
+AzureDiagnostics
+| where Category == "TunnelDiagnosticLog" and OperationName has "Disconnected"
+| summarize drops = count() by remoteIP_s, bin(TimeGenerated, 15m)
+| order by drops desc
+```
+
+**2. Production architectural fix**
+
+1. **Mitigate this weekend.**
+   - Move to VpnGw5AZ if you aren't there already. Learn supports most same-family upgrades.
+   - Set GCMAES256 IPsec policies on the aggregation tunnels.
+   - Split the busiest concentrators across more tunnels.
+   - Throttle non-urgent sync (price files, images) at the store until the peak passes.
+2. **Redesign on Virtual WAN.** A Standard hub's S2S VPN gateway supports **1,000 connections**, each up to four links of two active-active tunnels. It allows up to 2,000 IPsec tunnels and **20 Gbps** of aggregate VPN throughput per hub. You buy capacity in scale units of 500 Mbps.
+   - **Give every store its own connection.** One store's ISP failure stays one store's problem.
+   - **Use two hubs.** For example, split the estate by geography, or deploy multiple hubs in one region. 900 stores × 2 tunnels = 1,800 tunnels, which fits one hub but leaves no headroom and one blast radius.
+   - **Size the scale units from data.** For example (illustrative), a weekend peak of 4 Mbps × 450 stores = 1.8 Gbps per hub, or 4 scale units. Provision 8 to leave headroom.
+3. **Automate onboarding with SD-WAN.** At 900 sites, hand-built IPsec doesn't scale operationally. Virtual WAN CPE partners automate site creation, configuration download and tunnel setup. Use dual ISP links per store, so a single circuit failure never drops a till.
+4. **Make point-of-sale sync tolerant.** Store-and-forward with idempotent replay, plus a priority queue that sends transactions before catalogue updates. Network capacity shouldn't be the only thing standing between a busy Saturday and a 20-minute lag.
+5. **Guardrails.**
+   - Alert at 70% of hub VPN throughput, per-tunnel PPS and flow counts.
+   - Load-test the hub before peak trading periods.
+   - Keep store sites, links and policies in IaC, so adding store 901 is a pull request.
+
+**3. Key trade-offs**
+
+| Option | Gain | Cost or risk |
+|---|---|---|
+| Bigger VPN Gateway | Quick, no redesign | Still 100 tunnels and 10 Gbps at most; concentration risk stays |
+| Virtual WAN S2S | 1,000 connections per hub, per-store tunnels, managed transit | Hub, scale-unit and connection charges (check the pricing page); a migration project |
+| SD-WAN partner integration | Zero-touch onboarding, link steering | Licences and vendor lock-in |
+| ExpressRoute for regional hubs | Predictable capacity for aggregation points | Circuit cost; stores still need last-mile resilience |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Security wants every store-to-Azure flow inspected by Azure Firewall in the hub. What changes?
+>
+> **Quick answer:** Turn on routing intent with a private policy, so branch traffic crosses the hub firewall (see [Q104](#sa-m03/h-q104-routing-intent-strands-spokes-behind-a-spoke-nva) for its prerequisites). Size the firewall for the weekend peak as well as the VPN scale units, because it becomes the next flat line.
+
+> 🔗 **Go deeper:** [Virtual WAN: when the hub becomes Microsoft's job](#az-hub-spoke/h-virtual-wan-when-the-hub-becomes-microsoft-s-job) · [Hard boundaries, quotas and limits](#az-hub-spoke/h-hard-boundaries-quotas-and-limits) · [Q37. Virtual WAN vs a customer-managed hub](#az-interview-tier2/h-q37-what-is-virtual-wan-and-when-would-you-choose-it-over-a-customer-managed-hub-and-spoke)
+
+### Q130. Large transfers hang over site-to-site VPN
+
+> **Scenario.** A factory's IoT gateways reach Azure over site-to-site VPN. Pings and small API calls work, but large telemetry batches and SQL result sets hang mid-transfer, with no errors in the application logs. What is the root cause, and what do you change on each side of the tunnel?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The pattern is classic: small packets pass and full-size packets vanish. That's an **MTU black hole**.
+
+IPsec adds a new IP header, ESP header and trailer, an integrity check and, behind NAT, a UDP header: tens of bytes (illustratively about 60–80 with AES-GCM and NAT-T). A 1,500-byte inner packet no longer fits a 1,500-byte path.
+
+The handshake, pings and small API calls fit. The first full-size segment of a big batch or result set doesn't. Then one of three things happens:
+
+- **The device fragments the ESP packet.** The VPN FAQ is explicit: IP fragmentation "is not supported" for ESP packets or anything encapsulated in the tunnel, so Azure drops the pieces. Azure also drops out-of-order fragments at VMs by default.
+- **DF is set and the ICMP *Fragmentation Needed* message is blocked** by a firewall. The sender never learns to shrink its packets.
+- **TCP retransmits the same oversized segment** until a timeout. The app sees a stalled socket, not an error.
+
+Why doesn't Azure's clamping save you? The Azure VPN Gateway clamps TCP MSS **bidirectionally**: to 1,360 bytes over the internet (1,340 for IPv6), and 1,250 over ExpressRoute. But clamping only works when the path has room for 1,400-byte inner packets plus overhead. Factory uplinks often have a lower MTU: LTE, PPPoE or a provider overlay. And clamping does nothing for UDP or other non-TCP payloads.
+
+How to prove it:
+
+- Ping with DF set and walk the size up: `ping -M do -s 1372 <vm-ip>` (Linux) or `ping -f -l 1372` (Windows). The largest size that works, plus 28, is your real path MTU.
+- Capture on both ends. You'll see the SYN carrying an MSS of 1460 or the clamped value, then repeated retransmissions of full-size segments, and no ICMP coming back.
+- Metrics: `TunnelIngressPacketDropCount` and `TunnelEgressPacketDropCount` rise in step with large transfers.
+
+```mermaid
+sequenceDiagram
+    participant IoT as Factory IoT gateway
+    participant Dev as Factory VPN device
+    participant AzGw as Azure VPN Gateway
+    participant VM as SQL Server VM
+    IoT->>Dev: SYN, MSS 1460
+    Dev->>AzGw: SYN in ESP, small, fits
+    AzGw->>VM: SYN, MSS clamped to 1360
+    IoT->>Dev: 1400-byte segment
+    Dev->>AzGw: ESP fragments, uplink MTU too small
+    AzGw--xVM: fragments dropped, not supported
+    IoT->>Dev: retransmit, same size, no ICMP back
+```
+
+**2. Production architectural fix**
+
+1. **Factory side first, because that's where the small MTU lives.**
+   - On the tunnel interface, set **TCP MSS clamping to 1,350 and the interface MTU to 1,400**. That's Learn's recommendation for Azure.
+   - If the uplink's MTU is below 1,500, lower both by the difference. Measure it with the DF ping on the underlay, not on the tunnel.
+   - Allow ICMP type 3 code 4 through the factory firewalls, so PMTUD works for anything not clamped.
+2. **Azure side.**
+   - Leave VM MTUs at the 1,500 default. Learn advises against raising them, so revert any jumbo-frame experiment.
+   - Let the gateway's clamping work, which means making sure TCP SYNs really cross the gateway. Asymmetric paths through an NVA can bypass it.
+   - Allow *Fragmentation Needed* in NSG and firewall rules for the factory ranges.
+3. **Non-TCP payloads.** Cap UDP-based telemetry (for example, CoAP or a custom UDP protocol) at the application, below the measured path MTU minus headers. Or move bulk uploads to HTTPS over TCP, where clamping applies.
+4. **Verify** with the DF ping sweep and a 1 GB transfer; drops should fall to near zero.
+5. **Guardrails.**
+   - Add MTU and MSS settings to the VPN device's golden configuration.
+   - Run a synthetic large-payload test after every WAN change.
+   - Alert on tunnel packet drops.
+
+```text
+! Shape only: check your VPN vendor's syntax
+interface Tunnel1
+ ip mtu 1400
+ ip tcp adjust-mss 1350
+! Uplink MTU 1450 (illustrative):
+!   ip mtu 1350, adjust-mss 1300
+```
+
+**3. Key trade-offs**
+
+- **A lower MSS** costs a few per cent of goodput through extra headers per byte. That's trivial compared with a hang.
+- **Relying on PMTUD alone** is fragile: one firewall that drops ICMP brings the black hole back. Clamp **and** allow ICMP.
+- **Raising the underlay MTU** is the cleanest fix, but it depends on the provider and rarely exists on LTE.
+- **Fragment-before-encrypt** options on some devices still produce fragments inside the tunnel, which Azure doesn't support, so don't use them as the fix.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The same factory later moves to VPN over ExpressRoute private peering. Do the numbers change?
+>
+> **Quick answer:** Yes. Learn lists the gateway's clamp as 1,250 bytes for VPN over an ExpressRoute gateway, and ExpressRoute gateways take at most 1,400-byte packets with no fragments (see [Q125](#sa-m03/h-q125-400-tb-transfer-stalls-below-a-10-gbps-circuit)). Re-run the DF sweep and lower the device clamp to match.
+
+> 🔗 **Go deeper:** [Hybrid connectivity: Site-to-Site VPN vs ExpressRoute](#az-hub-spoke/h-hybrid-connectivity-site-to-site-vpn-vs-expressroute) · [VPN Gateway](#azs-networking/h-vpn-gateway)
+
+### Q131. Single on-premises tunnel on an active-active gateway
+
+> **Scenario.** An airline's Azure VPN Gateway is active-active, but the on-premises firewall was configured with only one tunnel. Roughly once a month, crew-scheduling users lose access for about 90 seconds at unpredictable times. What is causing it, and how do you make planned Azure maintenance invisible?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Active-active is a contract with two halves. Azure kept its half: each gateway instance has its own public IP and builds its own IPsec tunnel. Learn is explicit that you "still need to configure your on-premises VPN device" to accept or establish **two** tunnels. The firewall built one, to instance 0.
+
+When Azure runs planned maintenance on instance 0, that tunnel drops. Learn says the on-premises device should then withdraw the routes for that tunnel and switch to the other active tunnel. There is no other tunnel, so crew scheduling is dark until instance 0 reboots and IKE re-keys. That is your 90 seconds. Ironically, this half-built design does worse than plain active-standby, where Learn quotes 10 to 15 seconds for a planned failover.
+
+"Unpredictable" has a cause too. The VPN Gateway FAQ says you can't get advance notice of network gateway maintenance, and nothing has pinned it to a window.
+
+How to prove it:
+
+- Line up `GatewayDiagnosticLog` (primary changes and maintenance events) and `TunnelDiagnosticLog` (tunnel disconnects with a reason) with the help-desk tickets.
+- Split the **Tunnel Bandwidth** metric (`TunnelAverageBandwidth`) by `Instance`. Only one instance ever carries bytes.
+- The firewall config shows one IKE peer and static routes, with no BGP.
+
+**2. Production architectural fix**
+
+1. **Build the second tunnel.** Add a tunnel on the firewall to the gateway's second public IP, with the same pre-shared key and IPsec/IKE policy. On the Azure side, both tunnels belong to the same connection, so Azure needs no change.
+2. **Run BGP over both tunnels.** Peer with both of the gateway's BGP peer addresses and advertise the same on-premises prefixes on each. When one tunnel dies, its routes are withdrawn and traffic moves to the survivor. Use ECMP on the firewall if it supports it. Without BGP, failover depends on the vendor's tunnel monitoring and static-route metrics, which is slower and harder to prove.
+3. **Go dual-redundant if the firewall is a single box.** Learn's most reliable option is two on-premises devices: two local network gateways, two connections, unique BGP peer IPs, and four tunnels in a full mesh.
+4. **Pin maintenance to a window as well.** Create a maintenance configuration with the **Network gateways** scope, in the gateway's region. The window must be at least 5 hours and recur daily, and it can take up to 24 hours to take effect. It doesn't cover host updates or critical security fixes, so it reduces blips; only the second tunnel removes them. If an ExpressRoute gateway coexists, give it a separate window.
+5. **Rehearse the failure on purpose.** In a change window, reset one instance at a time and measure the gap with Connection Monitor from the crew-scheduling subnet. Then repeat on the other instance and on each on-premises device.
+
+```bash
+# Failover drill, one instance per run (shape only — check the current docs)
+RG=rg-hub; GW=vpngw-hub
+az network vnet-gateway show -g $RG -n $GW --query "bgpSettings.bgpPeeringAddresses[].{ip:defaultBgpIpAddresses, cfg:ipconfigurationId}"
+az network vnet-gateway reset -g $RG -n $GW --gateway-vip <instance-0-public-ip>
+# Pass: BGP stays up on the other tunnel and the probe loses at most a few packets
+az network vnet-gateway reset -g $RG -n $GW --gateway-vip <instance-1-public-ip>
+```
+
+```mermaid
+flowchart LR
+    subgraph onprem["On-premises"]
+        FW["Firewall<br/>BGP ASN 65010"]
+    end
+    subgraph gw["VPN Gateway, active-active"]
+        I0["Instance 0<br/>public IP 1, BGP peer 1"]
+        I1["Instance 1<br/>public IP 2, BGP peer 2"]
+    end
+    VN["Virtual Network<br/>crew scheduling"]
+    FW -->|"tunnel 1 with BGP"| I0
+    FW -.->|"tunnel 2 with BGP, missing today"| I1
+    I0 --> VN
+    I1 --> VN
+```
+
+6. **Guardrail.** Alert when `BgpPeerStatus`, split by `Instance`, shows any instance without a peer for 5 minutes. A half-built active-active gateway then pages someone on day one, not after the first outage.
+
+**3. Key trade-offs**
+
+- **Asymmetry.** Learn notes that Azure spreads flows over both tunnels, and on-premises may pick a different one. A stateful firewall cluster must share session state across both tunnels, or sessions drop.
+- **BGP** is a new skill for some firewall teams. Static routes avoid it, but failover is then vendor-dependent and slower.
+- **Cost** is small: active-active has no extra charge beyond the second public IP.
+- **Maintenance windows** cut surprise, not risk.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Would switching the gateway back to active-standby have been the quicker fix?
+>
+> **Quick answer:** It would shrink planned blips to Learn's 10 to 15 seconds, because the standby takes over the single tunnel endpoint. But it leaves the firewall and its one tunnel as single points of failure. Two tunnels with BGP make planned maintenance a non-event, so fix the firewall, not the gateway.
+
+> 🔗 **Go deeper:** [Hybrid connectivity: Site-to-Site VPN vs ExpressRoute](#az-hub-spoke/h-hybrid-connectivity-site-to-site-vpn-vs-expressroute) · [Tuesday, 02:10: the VPN that dropped during the backup window](#az-hub-spoke/h-tuesday-02-10-the-vpn-that-dropped-during-the-backup-window) · [Q36. VPN Gateway vs ExpressRoute](#az-interview-tier2/h-q36-vpn-gateway-vs-expressroute-how-do-you-choose-and-how-do-you-make-hybrid-connectivity-resilient)
+
+### Q132. Certificate P2S to Entra ID with Conditional Access
+
+> **Scenario.** An education provider runs point-to-site VPN with certificate authentication for 5,000 staff. A contractor's laptop with an exported client certificate is stolen, and revoking access takes a day. How do you redesign remote access with Entra ID, MFA and Conditional Access, and what breaks during the move?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+With Azure certificate authentication, the gateway checks only that the client certificate chains to an uploaded root. Whoever holds the exported certificate and its private key *is* the user. There's no password, no second factor and no device check. Revocation means adding the certificate's thumbprint to the gateway's revoked list. That's a manual change, and a day of tickets and approvals sat in front of it.
+
+So the defect isn't speed. It's that the credential is a copyable file with no identity behind it. At 5,000 users, every lost laptop repeats the same race.
+
+How to prove it:
+
+- `P2SDiagnosticLog` records connection source information for OpenVPN and IKEv2. Search it for the stolen certificate's subject after the theft.
+- The point-to-site configuration shows one root and an empty, or stale, revoked list.
+
+**2. Production architectural fix**
+
+1. **Contain today.** Add the stolen certificate's thumbprint to the revoked list now; that's minutes, not a day. Check whether the laptop also held the root's private key. If it did, rotate the root, because every certificate it signed is suspect.
+2. **Check the prerequisites.** Entra ID authentication needs a route-based gateway that isn't the Basic SKU. It works only with the **OpenVPN** tunnel type and the **Azure VPN Client**.
+3. **Use the Microsoft-registered audience.** Set the audience to `c632b3df-fb67-4d84-bdcf-b95ad541b5c8`. That needs no app registration in your tenant and no admin consent. The older manually registered audience (`41b23e61-…` in Azure Public) retires on 31 March 2028, so don't start a new design on it. A gateway holds one audience at a time.
+4. **Run both methods in parallel.** Learn allows the tunnel types "IKEv2 and OpenVPN" with "Microsoft Entra ID and Azure Certificate". Entra ID then uses OpenVPN, and certificate users keep working while you migrate in rings.
+
+```bash
+# Parallel run on one gateway (shape only — check the current docs)
+TENANT=<tenant-guid>
+az network vnet-gateway update -g rg-conn -n vpngw-p2s \
+  --client-protocol IkeV2 OpenVPN \
+  --vpn-auth-type AAD Certificate \
+  --aad-tenant "https://login.microsoftonline.com/$TENANT" \
+  --aad-audience c632b3df-fb67-4d84-bdcf-b95ad541b5c8 \
+  --aad-issuer "https://sts.windows.net/$TENANT/"
+az network vnet-gateway vpn-client generate -g rg-conn -n vpngw-p2s
+```
+
+5. **Add Conditional Access.** Target the **Azure VPN Client** app with a policy that requires MFA, ideally a phishing-resistant authentication strength. Set **User assignment required** and assign staff and contractor groups separately. Conditional Access needs Entra ID P1 or higher for every user in scope.
+6. **Deploy the client.** Push the Azure VPN Client and `azurevpnconfig.xml` through Intune, one ring at a time, and watch `P2SDiagnosticLog` for failures.
+7. **Close the old door.** Once the last ring is on Entra ID, remove certificate authentication and the IKEv2 tunnel type, then delete the root. Until then, anyone holding a certificate still bypasses MFA.
+
+The new leaver path is to disable the account and revoke its sessions. The VPN FAQ says the client renews its token roughly every hour, so an established tunnel can outlive the disable by up to that long. Include that in the runbook.
+
+**What breaks:**
+
+- **Native OS clients.** Built-in Windows and macOS VPN clients can't do Entra ID authentication.
+- **Windows 10.** Learn supports the Azure VPN Client for Windows only on Windows 11.
+- **Linux.** The Azure VPN Client for Linux (Preview) retired on 31 August 2026.
+- **Mobile.** Learn lists Entra ID clients for Windows and macOS only, so iPads and phones lose access.
+- **Short sign-in frequency.** An aggressive sign-in frequency policy makes tunnels drop and prompt mid-lesson.
+- **DNS.** The client applies DNS through NRPT rules; see [Q121](#sa-m03/h-q121-p2s-contractors-cannot-resolve-a-private-key-vault).
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+|---|---|---|
+| Entra ID with Conditional Access | MFA, group scoping, revoke-by-identity | OpenVPN and the Azure VPN Client only; P1 licences |
+| Keep certificates for the excluded devices | Linux and mobile keep working | A second, weaker door to govern |
+| RADIUS with NPS and the Entra MFA extension | Native clients plus MFA | NPS servers to run and patch |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** 150 Linux engineers and the iPad-based trainers can't use Entra ID authentication. What do you do?
+>
+> **Quick answer:** Don't leave certificates on the main gateway for them. Give them a separate, small path with short-lived per-user certificates from an enterprise PKI and automated revocation, or RADIUS with MFA. Better still, move their real need (admin access, a training portal) to Bastion or a private web app behind Entra ID.
+
+> 🔗 **Go deeper:** [Conditional Access: the sign-in policy engine](#sec-entra-authz/h-conditional-access-the-sign-in-policy-engine) · [MFA, authentication strengths and phishing-resistant methods](#sec-entra-authz/h-mfa-authentication-strengths-and-phishing-resistant-methods)
+
+### Q133. Encrypting 8 Gbps of cardholder data over ExpressRoute
+
+> **Scenario.** A card-payments company sends cardholder data over ExpressRoute private peering, and its QSA notes the circuit does not encrypt traffic by default. Which encryption option do you choose for 8 Gbps of steady traffic, and what does it cost you in throughput, operations and failover design?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The QSA is right: Learn states that ExpressRoute traffic isn't encrypted by default. "Private" means not on the internet. It doesn't mean encrypted, and the frames still cross a provider's network and cross-connects. PCI DSS requirement 4 is framed around open, public networks, so whether a private circuit needs link encryption is the QSA's call. Assume they'll ask for it.
+
+The three options encrypt **different segments**, which is the real decision:
+
+- **MACsec** (layer 2) protects only the physical link between your routers and Microsoft's edge routers. It needs **ExpressRoute Direct**; provider circuits can't use it.
+- **IPsec over private peering** (layer 3) runs end to end from your VPN device to an Azure VPN gateway, through the circuit.
+- **TLS** (application layer) runs end to end from client to service, on every hop, including inside Azure.
+
+The hidden limit is IPsec throughput. Learn's per-tunnel figure for VpnGw4AZ and VpnGw5AZ is 2.3 Gbps with GCMAES256. For 8 Gbps you need at least four tunnels (8 ÷ 2.3 ≈ 3.5), on a SKU whose aggregate benchmark is 10 Gbps, and that benchmark isn't a guarantee. Lose one instance to maintenance and half the tunnels go with it: roughly 4.6 Gbps left for an 8 Gbps load.
+
+**2. Production architectural fix**
+
+1. **Map the flows first.** Use ExpressRoute Traffic Collector (sampled at 1 in 4,096) and VNet flow logs to list every cardholder flow by port. Most will already be TLS, such as HTTPS APIs and SQL with encryption. The rest is the real problem: file transfers, replication, legacy protocols.
+2. **Make TLS the primary control.** Require TLS 1.2 or later on every cardholder flow, use mTLS between services, and audit minimum TLS on PaaS with Azure Policy. TLS scales with the hosts, has no gateway ceiling and is the evidence a QSA can test end to end.
+3. **Add MACsec if you're on ExpressRoute Direct.** It runs in hardware with no performance cost on Microsoft's side, and it encrypts everything on the port, including BGP.
+   - Keep the CAK and CKN in Key Vault with soft delete on. Don't put that vault behind a private endpoint, or the ExpressRoute management plane can't read it.
+   - Use GCM-AES-256. XPN ciphers are only for ports of 40 Gbps and above.
+   - Enable **SCI** if your routers are Cisco.
+   - Enable one link at a time after moving traffic to the other.
+4. **Use IPsec only for the residue.** Tunnel the few non-TLS flows; don't tunnel all 8 Gbps. Turn on gateway private IPs and *Use Azure Private IP Address* on the connection. Advertise **more specific prefixes** for those subnets over the VPN BGP session than over ExpressRoute. Learn warns that if the same prefix is on both, Azure picks ExpressRoute, unencrypted.
+5. **Guard against silent downgrade.** Alert on `BgpRoutesLearned` for the VPN connection and check effective routes daily. A withdrawn VPN prefix means traffic falls back to plain ExpressRoute with no error.
+
+```powershell
+# Rotate or enable MACsec on link 1 only, after draining traffic to link 2 (shape only — check the current docs)
+$p = Get-AzExpressRoutePort -ResourceGroupName rg-er -Name erd-lon
+$p.Links[0].MacSecConfig.CknSecretIdentifier = $ckn.Id
+$p.Links[0].MacSecConfig.CakSecretIdentifier = $cak.Id
+$p.Links[0].MacSecConfig.Cipher = "GcmAes256"
+$p.Links[0].MacSecConfig.SciState = "Enabled"   # Cisco on-premises routers
+Set-AzExpressRoutePort -ExpressRoutePort $p
+# Verify ARP and BGP on link 1, move traffic back, then repeat for Links[1]
+```
+
+**3. Key trade-offs**
+
+| Option | Segment covered | Throughput | Operations | Failover |
+|---|---|---|---|---|
+| MACsec | Your edge to Microsoft's edge | No loss on Microsoft's side | ExpressRoute Direct only; pre-shared keys; a key mismatch drops the link with no fallback | Rotate per link; each link must carry full load |
+| IPsec over ExpressRoute | VPN device to VNet | 2.3 Gbps per tunnel; 10 Gbps aggregate benchmark | BGP prefix engineering; size the ExpressRoute gateway too | Half the tunnels go with one instance |
+| TLS | End to end | Scales with the hosts | Certificate lifecycle; proving coverage | None at network level |
+
+My choice: TLS everywhere, MACsec where ExpressRoute Direct exists, IPsec only for named exceptions.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** MACsec key rotation is due. How do you rotate without an outage?
+>
+> **Quick answer:** You can't make it atomic: Learn supports pre-shared key mode only, and a mismatch drops connectivity with no unencrypted fallback. Drain traffic to link 2, update the key on your router and on link 1 through the API, confirm ARP and BGP, then repeat for link 2. That gives zero downtime, provided each link can carry the full 8 Gbps on its own.
+
+> 🔗 **Go deeper:** [Hybrid connectivity: Site-to-Site VPN vs ExpressRoute](#az-hub-spoke/h-hybrid-connectivity-site-to-site-vpn-vs-expressroute) · [Q125. 400 TB transfer stalls below a 10 Gbps circuit](#sa-m03/h-q125-400-tb-transfer-stalls-below-a-10-gbps-circuit)
+
+### Q134. Replacing an underused ExpressRoute circuit with VPN
+
+> **Scenario.** A SaaS company pays for a 10 Gbps ExpressRoute circuit that runs at 6% utilisation. The CFO wants to replace it with site-to-site VPN to save money. Customers have a 50 ms latency SLA and there is a nightly bulk sync. What do you recommend, and what data would change your answer?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The CFO has found a real problem but proposed the wrong fix. 6% of 10 Gbps is 600 Mbps **on average**, and averages hide the two things that matter here: the nightly sync peak and latency variance.
+
+The trade isn't really "ExpressRoute versus VPN". It's "the wrong-sized circuit versus a path with no latency guarantee". The ExpressRoute FAQ promises lower and more consistent latency than internet paths. VPN Gateway's own SKU page says its benchmarks aren't guaranteed "due to Internet traffic conditions". A 50 ms customer SLA on an internet tunnel is a bet on other people's networks.
+
+The sync is the second constraint. Learn's best per-tunnel figure is 2.3 Gbps (VpnGw4AZ and VpnGw5AZ with GCMAES256), and a single flow stays in one tunnel. Illustratively, 5 TB in a 6-hour window is 40,000 Gb ÷ 21,600 s ≈ 1.85 Gbps sustained. One tunnel might carry that. If the sync tool runs a few large flows, it won't.
+
+So the real waste is the circuit **size**, and the fix is to right-size it, not replace it.
+
+**2. Production architectural fix**
+
+1. **Get the data (about two weeks).**
+   - Export circuit metrics through diagnostic settings. Use 1-minute `BitsInPerSecond` and `BitsOutPerSecond` for P95, P99 and the peak during the sync window.
+   - Learn's column notes say `Total` sums the two MSEEs.
+   - Get monthly **egress** GB for the metered-versus-unlimited decision.
+   - Run Connection Monitor tests over the circuit and over a trial VPN to the same hosts, and compare P99 latency, not the mean.
+
+```kusto
+// Circuit utilisation over 90 days (shape only — check the current docs)
+AzureMetrics
+| where TimeGenerated > ago(90d)
+| where ResourceId has "EXPRESSROUTECIRCUITS" and MetricName in ("BitsInPerSecond", "BitsOutPerSecond")
+| extend Gbps = Total / 1e9
+| summarize P95 = percentile(Gbps, 95), P99 = percentile(Gbps, 99), Peak = max(Gbps)
+    by MetricName, Hour = hourofday(TimeGenerated)
+| order by MetricName asc, Hour asc
+```
+
+2. **Right-size by rebuilding; you can't shrink in place.** Learn is explicit: you can increase bandwidth without downtime but not reduce it. A smaller circuit means a new circuit, a migration of connections and the deletion of the old one with the provider. Billing starts when the service key is issued, so time the order to the provider's readiness. Size for the P99 plus the sync peak plus growth headroom, not the average.
+3. **Pick the data plan from the egress numbers.** Metered bills outbound data; Unlimited includes it. You can move Metered to Unlimited in place, but not back, so a circuit already on Unlimited can only become Metered through the rebuild. If your Azure region is in the same metro as the peering location, price **ExpressRoute Local**, which includes egress in the circuit price. Do every comparison on the [ExpressRoute pricing page](https://azure.microsoft.com/pricing/details/expressroute/); I won't quote numbers that change.
+4. **Use the savings for resilience.** Today's single circuit at one peering location has no protection against a location failure. Add an active-active site-to-site VPN as backup (see [Q131](#sa-m03/h-q131-single-on-premises-tunnel-on-an-active-active-gateway)), or price a second, smaller circuit at another location.
+5. **Shape the sync.** Throttle it or spread it across the window so peaks don't set the circuit size.
+
+**3. Key trade-offs**
+
+| Option | Latency predictability | Bulk sync | Main cost driver |
+|---|---|---|---|
+| Keep 10 Gbps | High | Plenty of headroom | Paying for unused capacity |
+| Right-sized circuit plus VPN backup | High | Sized to the measured peak | Overlap months during the rebuild |
+| VPN only | Internet-dependent | Per-tunnel and per-flow ceilings | Gateway SKU plus internet egress |
+
+**What would change my answer:**
+
+- If customers' 50 ms traffic never crosses the circuit (it reaches Azure over the internet) and only back-office sync uses it, VPN-only becomes defensible.
+- If P99 or the sync peak is close to today's 10 Gbps, keep the size.
+- If a regulator requires a private path, VPN is out.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The CFO asks why you can't just shrink the circuit next week.
+>
+> **Quick answer:** Because ExpressRoute doesn't support downgrading bandwidth. It's a new circuit with the provider, a parallel run while connections move, then deprovisioning the old one. Unlimited can't drop to Metered in place either. Plan it as a small migration project with a few weeks of overlap, not a configuration change.
+
+> 🔗 **Go deeper:** [VPN as ExpressRoute backup: how the failover really works](#az-hub-spoke/h-vpn-as-expressroute-backup-how-the-failover-really-works) · [Q36. VPN Gateway vs ExpressRoute](#az-interview-tier2/h-q36-vpn-gateway-vs-expressroute-how-do-you-choose-and-how-do-you-make-hybrid-connectivity-resilient)
+
+## Outbound connectivity, NAT Gateway and SNAT exhaustion (Q135–Q142)
+
+### Q135. SNAT exhaustion on App Service payment calls
+
+> **Scenario.** Your App Service makes thousands of outbound HTTPS calls per minute to a payment partner and suddenly starts failing with intermittent `SocketException` errors even though CPU is at 15%. What Azure networking limit did you hit, and how do you configure Azure NAT Gateway to fix it?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The app isn't busy; it's **waiting for a port**. Multi-tenant App Service sends internet traffic through shared SNAT on Azure-managed load balancers. Learn sets out the rules:
+
+- Each instance starts with **128** preallocated SNAT ports.
+- They're used up by repeated connections to the **same address and port**, which a single payment partner on `:443` is.
+- A closed connection's port is reclaimed only after **four minutes**.
+
+Illustratively, at 3,000 calls a minute across 3 instances, with a new connection per call, each instance needs about 1,000 × 4 = 4,000 ports in hold-down, against 128. New connects block until a port frees up, time out, and surface as `SocketException` while CPU idles. The usual trigger is a new `HttpClient` per request, so every call opens a fresh TLS connection.
+
+How to prove it:
+
+- **Diagnose and solve problems → SNAT Port Exhaustion** shows allocation per instance. Learn's guidance is to stay below 128. There's no SNAT metric to alert or autoscale on.
+- The **TCP connections** detector separates the per-worker TCP limit from SNAT.
+- Application Insights shows dependency failures only to the partner's host, and the code creates `new HttpClient(` per request.
+
+**2. Production architectural fix**
+
+1. **Mitigate now.** Scale out: each instance brings its own 128 ports. Learn suggests staying under about 100 outbound connections per instance per remote endpoint.
+2. **Fix connection reuse (the real fix).** Use a typed client from `IHttpClientFactory`, or one long-lived `HttpClient` on a `SocketsHttpHandler`. Set `PooledConnectionLifetime` so DNS changes are still picked up. Set `PooledConnectionIdleTimeout` **below 4 minutes**, so the pool never reuses a connection that NAT has already timed out. A pool of tens of keep-alive connections replaces thousands of handshakes.
+3. **Add NAT Gateway for headroom and a stable IP.**
+   - **Regional VNet integration** into a dedicated subnet. Learn says a `/26` covers a single plan's maximum scale.
+   - **Route all traffic**, using `outboundVnetRouting.allTraffic=true`. The legacy `vnetRouteAllEnabled` still works.
+   - Attach a NAT gateway to that subnet. Choose **StandardV2**, which is zone-redundant (Standard is zonal).
+   - Each public IP gives 64,512 SNAT ports, up to 16 IPs. What binds here is **50,000 concurrent connections per public IP to the same destination**, so size the IPs by peak concurrency to the partner.
+   - A port freed by FIN can be reused for the same destination after about 65 seconds, not 4 minutes.
+4. **Get the partner's allowlist done first.** Egress moves from App Service's shared outbound addresses to the NAT IPs. A public IP prefix lets you add capacity without another allowlist change.
+5. **Keep Azure traffic off SNAT.** Learn requires Storage traffic to use private or service endpoints when App Service uses NAT Gateway. Do the same for SQL and Key Vault; private endpoints have no SNAT limit.
+6. **Guardrails.** Alert when the NAT gateway's `SNATConnectionCount` with `ConnectionState` = Failed is above 0. Keep the 4-minute idle timeout. Ban per-request `HttpClient` with an analyser rule.
+
+```bash
+# Default SKU shown; for StandardV2 add its SKU flag and StandardV2 public IPs (shape only — check the current docs)
+RG=rg-pay; APP=app-checkout; VNET=vnet-app; SUB=snet-appsvc
+az webapp vnet-integration add -g $RG -n $APP --vnet $VNET --subnet $SUB
+az resource update -g $RG -n $APP --resource-type "Microsoft.Web/sites" \
+  --set properties.outboundVnetRouting.allTraffic=true
+az network public-ip prefix create -g $RG -n pfx-pay-egress --length 31   # 2 IPs to allowlist
+az network nat gateway create -g $RG -n nat-pay --public-ip-prefixes pfx-pay-egress --idle-timeout 4
+az network vnet subnet update -g $RG --vnet-name $VNET -n $SUB --nat-gateway nat-pay
+```
+
+```mermaid
+flowchart LR
+    APP["App Service<br/>route all traffic"] --> SUB["Integration subnet<br/>/26, delegated"]
+    SUB --> NAT["NAT Gateway<br/>public IP prefix /31"]
+    NAT -->|"up to 50,000 concurrent per IP<br/>to the same endpoint"| PART["Payment partner API<br/>allowlists the prefix"]
+    SUB -->|"private endpoint, no SNAT"| SA["Storage Account"]
+```
+
+**3. Key trade-offs**
+
+- **Connection pooling** is free and fixes the cause. NAT Gateway without it only raises the ceiling you'll hit next.
+- **NAT Gateway** adds an hourly charge plus data processing, a subnet to size and an allowlist change. In return you get a dedicated, auditable egress IP.
+- **Azure Firewall instead** gives you egress inspection and FQDN rules, at higher cost and with its own SNAT ports to plan. Choose it when security requires inspected egress.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** After the NAT cutover, a few calls fail with connection resets every morning. Why?
+>
+> **Quick answer:** Pooled connections sat idle overnight for longer than the NAT gateway's 4-minute idle timeout. NAT dropped the flows and answered the next packet with a TCP reset. Set `PooledConnectionIdleTimeout` below 4 minutes, or send TCP keepalives, rather than raising the NAT timeout.
+
+> 🔗 **Go deeper:** [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access) · [Code: HttpClient connection pooling that respects DNS](#sd-networking/h-code-httpclient-connection-pooling-that-respects-dns) · [Q5. Scale out or move to Premium v4](#sa-m01/h-q5-scale-out-or-move-to-premium-v4)
+
+### Q136. Late-2026 VNet with no outbound path
+
+> **Scenario.** A batch-analytics team builds a new VNet in late 2026 for a VM scale set. The VMs cannot download packages, reach Windows Update or activate, while identical VMs in a 2023 VNet work and nothing is blocked in the NSGs. What changed in Azure, and which explicit egress option do you pick?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Nothing is blocked, but nothing provides egress either. With the networking API released after 31 March 2026, subnets in **new** VNets get `defaultOutboundAccess=false`: they are private subnets. Existing VNets weren't changed, so in the 2023 VNet the property is `null` and its VMs still get an implicit, Microsoft-owned outbound IP. NSGs only filter traffic; they can't create a SNAT path. Effective routes still show `0.0.0.0/0` to `Internet`, so the network looks healthy.
+
+Learn names the casualties: in a private subnet, activating or updating Windows needs an explicit outbound method. Two details make the symptoms confusing:
+
+- **Same-region Azure Storage is still reachable** without explicit egress. Input data staged in blobs loads, while `pip install` and Windows Update time out.
+- **Activation must come from an Azure public IP**, according to Learn's KMS article. Sending the traffic on-premises over ExpressRoute won't fix activation.
+
+Flexible scale-set instances never get default outbound access anyway; [Q32](#sa-m01/h-q32-private-subnet-strands-a-new-scale-set) covers that template trap. This answer is about the estate-level egress choice.
+
+How to prove it:
+
+- `az network vnet subnet show ... --query defaultOutboundAccess` returns `false` on the new subnet and `null` on the old one.
+- On an instance, `Test-NetConnection azkms.core.windows.net -Port 1688` fails, while a connection to the regional storage account's blob endpoint succeeds.
+
+**2. Production architectural fix**
+
+1. **Don't switch the subnet back to non-private.** It brings back an IP you don't own that can change without notice.
+2. **Decide with one question: must internet egress from this spoke be inspected and logged?**
+   - **Yes** (usual in a landing zone). Add a UDR that sends `0.0.0.0/0` to the hub Azure Firewall. Allow the `WindowsUpdate` FQDN tag, TCP 1688 to the two documented KMS addresses, and the package repositories by FQDN. The firewall leaves Azure from an Azure public IP (its own, or a NAT gateway on its subnet; see Q137), so activation works.
+   - **No.** Attach NAT Gateway StandardV2 to the scale-set subnet. It needs no route table, it's zone-redundant, each IP gives 64,512 SNAT ports, and partners get static IPs.
+   - **Not load balancer outbound rules** (no public load balancer here, and you'd manage SNAT ports per instance), and **not instance public IPs** (inbound attack surface on every node).
+3. **Stop every node fetching the same bytes from the internet.** Through a firewall, a scale-out burst means paying data processing on the same packages for every instance. Bake runtimes into an Azure Compute Gallery image, and serve packages from a private feed reached through a private endpoint. Internet egress then shrinks to OS updates, activation and the long tail.
+4. **Remove the old bypass routes.** Spokes copied from older forced-tunnel designs often carry KMS or service-tag routes with next hop `Internet`. Learn says these break in a private subnet unless the source also has an explicit outbound method. Replace them with firewall rules.
+5. **Guardrail.** The subnet module can't be deployed without an egress association, and a post-deployment smoke test runs `slmgr /ato`, a Windows Update scan and a package fetch.
+
+```bash
+# Hub firewall rules for the batch spoke (shape only — check the current docs)
+RCG="-g rg-hub --policy-name fwp-hub --rule-collection-group-name rcg-batch"
+az network firewall policy rule-collection-group collection add-filter-collection $RCG \
+  --name app-os-updates --collection-priority 200 --action Allow \
+  --rule-type ApplicationRule --rule-name windows-update \
+  --source-addresses 10.42.0.0/22 --protocols Https=443 --fqdn-tags WindowsUpdate
+az network firewall policy rule-collection-group collection add-filter-collection $RCG \
+  --name net-kms --collection-priority 210 --action Allow \
+  --rule-type NetworkRule --rule-name azure-kms --ip-protocols TCP \
+  --source-addresses 10.42.0.0/22 --destination-ports 1688 \
+  --destination-addresses 20.118.99.224 40.83.235.53
+```
+
+**3. Key trade-offs**
+
+| Option | Gain | Cost or risk |
+|---|---|---|
+| UDR to the hub firewall | FQDN control, central logs, one egress policy | Per-GB processing on bursty downloads, rule upkeep, an extra hop |
+| NAT Gateway StandardV2 | Simplest, zone-redundant, large SNAT pool | No FQDN filtering; not offered in a few regions |
+| Private feeds and baked images | Faster, internet-independent scale-out | An image pipeline and a feed to run |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Can you keep `0.0.0.0/0` on the firewall but let Windows Update bypass it to save cost?
+>
+> **Quick answer:** Only with destination-prefix routes to next hop `Internet`, which in a private subnet also need an explicit method such as a subnet NAT gateway. Windows Update has no small, stable set of documented IPs, so that carve-out can't be maintained; KMS, with two documented IPs, can. Keep Windows Update on the `WindowsUpdate` FQDN tag or an internal update source.
+
+> 🔗 **Go deeper:** [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access) · [Azure Firewall and egress control](#sec-zero-trust/h-azure-firewall-and-egress-control) · [Q33. Inventory 300 VMs on default outbound](#sa-m01/h-q33-inventory-300-vms-on-default-outbound)
+
+### Q137. Single firewall IP starves SaaS CRM connections
+
+> **Scenario.** A retailer's hub Azure Firewall has one public IP, and at peak about 2% of outbound calls to a SaaS CRM fail to connect. The vendor allowlists your source IPs. Do you add public IPs to the firewall or attach a NAT Gateway, and how do you handle the allowlist?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+This is SNAT port exhaustion on the firewall, and it is **per destination**. Learn's known-issues page says Azure Firewall gives 2,496 SNAT ports per public IP per backend instance, with two instances by default. That is 4,992 ports per flow tuple (destination IP, destination port and protocol). Scale-out (up to 20 instances) adds ports, but Learn says you can't directly control it.
+
+A SaaS CRM usually answers on a handful of IPs on port 443, so every spoke's calls to it compete for the same few thousand ports.
+
+Illustrative arithmetic: if peak demand is about 5,100 concurrent flows to one CRM IP and the firewall has 4,992 ports, then (5,100 − 4,992) / 5,100 ≈ 2% of new connections can't get a port. 
+
+How to prove it:
+
+- The firewall's **SNAT port utilization** metric peaks exactly when the failures do. Above 95%, the **Firewall health state** metric shows Degraded with reason SNAT port. Learn says new connections may then fail intermittently while existing ones carry on.
+- Application rule logs show the CRM as the top destination, and client logs show connect failures, not 4xx or 5xx responses.
+- Check the client too: opening a new connection per call, instead of pooling, multiplies the demand.
+
+**2. Production architectural fix**
+
+1. **Order the allowlist change first.** With several public IPs, the firewall picks the source IP **at random**, and so does a NAT gateway. Add an IP the vendor hasn't allowlisted and the 2% becomes a much larger random failure rate. Get written confirmation for the new range, then attach.
+2. **Choose the mechanism:**
+   - **Add public IPs.** Cheaper and simpler; capacity grows linearly, 2,496 ports per IP per instance. Learn's known-issues page suggests at least five IPs for firewalls prone to SNAT exhaustion. Azure Firewall can't attach a prefix itself, but it can use individual public IPs taken from a public IP prefix. The vendor then allowlists one prefix, not a list.
+   - **Attach NAT Gateway StandardV2 to `AzureFirewallSubnet`.** This is the durable fix. Each IP gives 64,512 ports, allocated dynamically, and up to 50,000 concurrent connections per IP to the same destination. Outbound traffic then leaves from the **NAT gateway's** IPs, with no extra UDR and no double NAT; the firewall's own IP still serves DNAT and management. Use StandardV2 with a zone-redundant firewall: a Standard NAT gateway is zonal and becomes the single point of failure.
+   - My choice is NAT StandardV2 with a small StandardV2 public IP prefix. It removes the ceiling for every future SaaS destination, not just the CRM. **Exception:** if the hub is a Virtual WAN secured hub, NAT Gateway isn't supported there, so add firewall IPs from a prefix.
+3. **Cut over safely.** Attaching NAT to the firewall subnet moves **new** connections to the NAT IPs. Learn warns that existing firewall connections might be interrupted, so do it in a quiet window. Keep the old firewall IP on the vendor's allowlist until flows drain.
+4. **Reduce demand.** Make the CRM clients pool and reuse connections, with retries that back off.
+5. **Guardrail.** Alert on the **SNAT port utilization** metric well before the 95% mark (for example 80%, tuned from history) and on the NAT gateway's SNAT connection count, split by failed connections. Keep an egress IP register listing which vendors allowlist which ranges.
+
+```mermaid
+flowchart LR
+    SP["Spoke workloads<br/>UDR 0.0.0.0/0 to firewall"]
+    subgraph hub["Hub VNet"]
+        FW["Azure Firewall"]
+        NAT["NAT Gateway StandardV2<br/>on AzureFirewallSubnet"]
+    end
+    CRM["SaaS CRM<br/>allowlists the NAT prefix"]
+    NET["Internet clients"]
+    SP --> FW
+    FW -->|"outbound SNAT"| NAT
+    NAT --> CRM
+    NET -->|"inbound DNAT uses<br/>the firewall IP"| FW
+```
+
+**3. Key trade-offs**
+
+| Option | Gain | Cost or risk |
+|---|---|---|
+| More firewall IPs | Cheapest, no new resource, works in Virtual WAN | Linear growth; every IP must be allowlisted |
+| NAT StandardV2 on the firewall subnet | 64,512 ports per IP, dynamic, zone-redundant | NAT hourly and data charges; new egress IPs; not in secured hubs |
+| Fix pooling only | Free | Doesn't help if real concurrency is high |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The vendor will allowlist only two IPs. Does that rule out the NAT gateway?
+>
+> **Quick answer:** No. Two NAT IPs give 2 × 64,512 ports, against 2 × 2,496 per firewall instance, and 50,000 concurrent connections per IP to each destination. Attach exactly those two StandardV2 IPs, not a larger prefix, and record the constraint, so nobody later adds a third IP that the vendor will reject.
+
+> 🔗 **Go deeper:** [Azure Firewall: the hub's traffic cop](#az-hub-spoke/h-azure-firewall-the-hub-s-traffic-cop) · [Q33. Outbound access and SNAT](#az-interview-tier2/h-q33-how-does-outbound-internet-access-work-in-azure-what-is-snat-port-exhaustion-and-why-use-nat-gateway)
+
+### Q138. NAT idle timeout resets pooled partner connections
+
+> **Scenario.** A telecom billing service holds pooled connections to a partner API through a NAT Gateway. After quiet periods of a few minutes, the first request on each connection fails with a reset and retries succeed. What is silently killing the connections, and how do you fix it without disabling pooling?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The NAT gateway's **TCP idle timeout** is killing them. It defaults to 4 minutes and can be set from 4 to 120 minutes. When a flow sees no packets for that long, the NAT gateway **silently drops** it, in Learn's words. Nothing tells either end, so the client and the partner both still believe the socket is open. Learn says a TCP RST is sent only when traffic later arrives on a flow that no longer exists, and only to the sender. So the sequence is:
+
+1. The connection idles for more than 4 minutes, and the NAT flow expires silently.
+2. The pool hands that socket to the next request. The request hits the NAT gateway, which finds no flow and sends a RST back to the client.
+3. The client reports "connection reset". The retry opens a new connection and flow, and succeeds.
+
+The pool's idle limit is longer than the NAT gateway's, so the pool keeps sockets that are already dead. On .NET 6 and later, `SocketsHttpHandler.PooledConnectionIdleTimeout` defaults to 1 minute, so the default would have avoided this. Look for an explicit override, or a different client stack, with a longer idle limit.
+
+How to prove it:
+
+- In a packet capture on the VM, each failure is a request on a connection that had been silent for more than 240 seconds, answered at once by a RST, with no response from the partner.
+- `az network nat gateway show --query idleTimeoutInMinutes` returns 4, and the pool's idle setting in code is longer.
+
+**2. Production architectural fix**
+
+1. **Make the pool forget first.** Set the pool's idle limit **below the smallest idle timer on the path**: the NAT gateway's 4 minutes, and any idle limit on the partner's load balancer. Use 60–90 seconds. This alone stops dead sockets being reused.
+2. **Keep useful connections alive.** Turn on TCP keepalives with a first probe well under 4 minutes. Learn says keepalives reset the NAT idle timer, need enabling on only one side, and are invisible to the application. For HTTP/2 or gRPC, use the protocol's own keepalive pings as well.
+3. **Make the retry safe, not just lucky.** A billing call that fails on a reset may or may not have reached the partner, and in general the client can't tell. Send an idempotency key with every charge request. Allow one immediate retry, on a new connection, for resets on reused sockets. Keep back-off for everything else.
+4. **Raise the NAT idle timeout only as a last resort.** Learn advises against values above 4 minutes, because idle flows then hold SNAT ports longer and add to exhaustion risk.
+5. **Guardrail.** Make the shared HTTP client factory set the idle limit and keepalives, so new services inherit them. Alert on reset-on-first-request errors per destination.
+
+```csharp
+// Shape only — check the current docs for your .NET version
+var handler = new SocketsHttpHandler
+{
+    PooledConnectionIdleTimeout = TimeSpan.FromSeconds(75),  // under NAT's 4 minutes
+    PooledConnectionLifetime    = TimeSpan.FromMinutes(10),  // also picks up DNS changes
+    ConnectCallback = async (ctx, ct) =>
+    {
+        var s = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+        s.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
+        s.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveTime, 120);
+        s.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveInterval, 30);
+        try { await s.ConnectAsync(ctx.DnsEndPoint, ct); return new NetworkStream(s, true); }
+        catch { s.Dispose(); throw; }
+    }
+};
+```
+
+```mermaid
+sequenceDiagram
+    participant App as Billing service pool
+    participant NAT as NAT Gateway
+    participant API as Partner API
+    App->>NAT: request on connection C1
+    NAT->>API: forwarded, flow active
+    Note over App,API: 5 minutes with no packets
+    Note over NAT: idle timeout, flow dropped silently
+    App->>NAT: next request reuses C1
+    NAT-->>App: TCP RST, flow unknown
+    App->>NAT: retry on new connection C2
+    NAT->>API: new flow succeeds
+```
+
+**3. Key trade-offs**
+
+- **A shorter pool idle limit** costs extra TCP and TLS handshakes after quiet periods: latency and CPU, not failures.
+- **Keepalives** keep SNAT ports held for connections that are idle but alive. At high fan-out, count the ports.
+- **A longer NAT idle timeout** is one setting, but it trades resets for SNAT exhaustion risk and hides the client bug.
+- **Idempotency keys** need partner support. If the partner has none, keep a dedupe ledger on your side.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The partner also complains about resets on its side. How?
+>
+> **Quick answer:** The same mechanism runs in the other direction. If the partner's server sends anything on the expired flow, such as a late response, a server-side keepalive or a FIN, the NAT gateway answers it with a RST. Keepalives from your side keep the flow alive for both ends.
+
+> 🔗 **Go deeper:** [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access) · [NAT Gateway](#azs-networking/h-nat-gateway)
+
+### Q139. Zonal NAT to StandardV2 without breaking allowlists
+
+> **Scenario.** A travel-booking platform's zonal NAT Gateway sits in zone 1. A zone 1 outage took outbound traffic down for all three zones, and 20 airline partners allowlist the current public IPs. How do you move to NAT Gateway StandardV2, given there is no in-place upgrade?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A Standard NAT gateway is **zonal**. Learn says that if the NAT gateway's zone has an outage, every VM in the attached subnets loses internet connectivity, even VMs in healthy zones. The compute was zone-redundant, but its only egress wasn't.
+
+StandardV2 fixes that: it is zone-redundant by default. During a zone failure, instances in the failed zone drop their active connections, and retries go through healthy zones. But Learn rules out the easy path:
+
+- You can't upgrade Standard to StandardV2, or change a NAT gateway's zone setting after deployment.
+- StandardV2 needs **StandardV2 public IPs or prefixes**. Existing Standard public IPs can't be attached. Custom (BYOIP) prefixes aren't supported either.
+- A subnet takes only one NAT gateway, so the swap disrupts existing connections, and Learn says to plan downtime.
+- StandardV2 isn't available in Canada East, India South Central, Sweden South or West India. Check the region first.
+
+So the real problem is not the NAT gateway. It's that **20 external allowlists must learn new IPs before any traffic uses them**.
+
+How to see the current state: list the subnets attached to the NAT gateway with `az network nat gateway show --query subnets` and its zone with `--query zones`. Pull the IPs each partner has on file from your egress register, or from their onboarding records if no register exists.
+
+**2. Production architectural fix**
+
+1. **Build the target in parallel.** Create a StandardV2 public IP prefix and a StandardV2 NAT gateway, attached to nothing yet. Size the prefix for headroom: a /28 gives 16 IPs, and therefore 16 × 64,512 ports. Partners then allowlist one prefix once, and adding IPs later within it needs no new paperwork.
+2. **Pre-share the new range.** Send all 20 partners the prefix, ask them to allowlist it **alongside** the current IPs, and track confirmations. Partner change windows can take weeks, so this is the critical path.
+3. **Verify each partner before cutting over.** Create a small canary subnet attached to the StandardV2 gateway. Different subnets in one VNet can use different NAT gateways. Run synthetic calls to every partner from there, and record the result in StandardV2 flow logs, which the Standard SKU doesn't offer. A partner that fails stays a blocker.
+4. **Swap subnet by subnet, off-peak.** Update each subnet's NAT association, validate, then continue. Existing connections reset, so the apps' retries must be in place. Keep the Standard gateway and its IPs: rolling back means re-associating them, which is also disruptive, but the old IPs are still allowlisted.
+5. **This also fixes the next outage.** Once the partners have allowlisted the new prefix, the StandardV2 gateway is the emergency fallback too. Before that, re-pointing egress during a zone 1 outage would have broken all 20 integrations.
+6. **Decommission.** After a soak period, ask the partners to remove the old IPs, then delete the Standard resources.
+7. **Guardrail.** Use Azure Policy to deny new Standard NAT gateways where StandardV2 is offered. Alert on the datapath availability metric. Keep an owned register of egress prefixes mapped to partners.
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost or risk |
+|---|---|---|
+| Wait for all 20 confirmations | No partner outage | The zonal risk stays open for weeks |
+| Cut over when most partners confirm | Faster resilience | The partners who haven't confirmed break: only acceptable with their written agreement |
+| Zonal stacks of Standard NAT gateways, one per zone with zonal subnets | No new SKU | Three sets of IPs to allowlist, and manual VM placement per zone. Use only where StandardV2 isn't offered |
+
+Price isn't a factor: Learn states that Standard and StandardV2 cost the same.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** One airline can't change its allowlist for three months. Do you hold the whole migration?
+>
+> **Quick answer:** No. Move every other subnet to StandardV2. Isolate that airline's integration on a dedicated subnet that keeps the Standard NAT gateway and its old IPs, and record it as a time-boxed, zone-1-dependent risk with an owner. Migrate it when the airline confirms.
+
+> 🔗 **Go deeper:** [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access) · [Q109. Single-region hub becomes a three-region outage](#sa-m03/h-q109-single-region-hub-becomes-a-three-region-outage)
+
+### Q140. NAT StandardV2 policy versus a delegated PostgreSQL subnet
+
+> **Scenario.** Your platform policy requires NAT Gateway StandardV2 on every subnet in a new private-by-default VNet. The PostgreSQL flexible server rollout keeps failing on its delegated subnet, and the team wants a blanket exemption. What is the conflict, and how do you give that subnet explicit outbound access safely?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The policy assumes every subnet hosts VMs. A subnet delegated to `Microsoft.DBforPostgreSQL/flexibleServers` doesn't. Learn's default outbound access page says private subnets **don't apply** to delegated or managed subnets that host PaaS services: the service manages their outbound connectivity. PostgreSQL's networking page lists what the server actually needs:
+
+- port 5432 inside the subnet;
+- Azure Storage for WAL archiving, through a `Microsoft.Storage` service endpoint that the service adds when the first server is created;
+- Microsoft Entra ID, if Entra authentication is used.
+
+It also says routing all Storage traffic through an NVA isn't supported. So "StandardV2 NAT on every subnet" protects nothing here, and can break the deployment.
+
+It can break in three ways, and the deployment error tells you which:
+
+1. **`RequestDisallowedByPolicy`.** A `deny` assignment blocks the subnet write, either from your template or from the service's own update.
+2. **A SKU or delegation rejection from the NAT association.** Until May 2026, Learn listed PostgreSQL flexible server among the delegated subnets that StandardV2 couldn't attach to. The current page no longer lists it, so check whether your region and API version still reject it.
+3. **An internal server error on the subnet update.** Learn has a known issue where adding a StandardV2 NAT gateway and enabling a service endpoint in the same operation can fail. A `deployIfNotExists` remediation racing the service's own service-endpoint write fits that pattern.
+
+Confirm with the Activity Log: look for subnet writes by the policy's managed identity around the failure.
+
+**2. Production architectural fix**
+
+1. **Say no to the blanket exemption.** At subscription or resource-group scope it also exempts every future VM subnet there.
+2. **Fix the policy so it understands delegation.** Apply the NAT requirement only to subnets with no delegation, or with delegations whose egress really is customer-managed, such as App Service VNet integration. Keep the SKU requirement in a separate rule on `Microsoft.Network/natGateways`, so it denies Standard where StandardV2 is offered.
+3. **Give the PostgreSQL subnet controls that fit it.** Use an NSG whose outbound rules allow 5432 within the subnet, `Storage.<region>` and `AzureActiveDirectory`, then deny `Internet`. Allow no route table that sends Storage through the firewall.
+4. **If the server really needs to reach external endpoints**, for example logical replication to an external subscriber, route only those prefixes to the hub firewall with a UDR, and leave Storage on the service endpoint. If the policy owner still insists on a NAT gateway, attach StandardV2 in a **separate** operation after the first server is provisioned. Test it in non-production first, because Learn no longer documents this combination either way.
+5. **If you need an exemption while the policy is rewritten**, make it narrow. Category `Mitigated` (Learn: the intent is met another way), only the NAT definition's reference ID, the smallest scope the platform allows, and an `expiresOn` date.
+
+The NAT rule below audits or denies a subnet with no NAT gateway only when it has no delegation, or only delegations on a "needs NAT" list. Shape only: check the current aliases, and add a twin rule for subnets defined inline in a VNet resource.
+
+```json
+"if": { "allOf": [
+  { "field": "type", "equals": "Microsoft.Network/virtualNetworks/subnets" },
+  { "field": "name", "notIn": [ "GatewaySubnet", "AzureBastionSubnet", "RouteServerSubnet" ] },
+  { "field": "Microsoft.Network/virtualNetworks/subnets/natGateway.id", "exists": "false" },
+  { "count": {
+      "field": "Microsoft.Network/virtualNetworks/subnets/delegations[*]",
+      "where": { "field": "Microsoft.Network/virtualNetworks/subnets/delegations[*].serviceName",
+                 "notIn": "[parameters('delegationsNeedingNat')]" } },
+    "equals": 0 } ] },
+"then": { "effect": "[parameters('effect')]" }
+```
+
+A sibling policy uses the same count with `"greater": 0` to require the NSG baseline on the other delegated subnets.
+
+**3. Key trade-offs**
+
+- **A delegation-aware policy** means more definitions to maintain, and a list of delegation types to review when new PaaS services arrive.
+- **The NSG baseline** depends on service tags and on the service's documented flows. A new feature can need a new tag, so watch the release notes.
+- **Firewall routing for specific prefixes** gives inspection without breaking WAL archiving, but adds a UDR to keep accurate.
+- **A time-boxed exemption** is fast, but only safe with an owner, an expiry and a ticket to rewrite the policy.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The auditor asks how you prove this subnet has no uncontrolled internet egress without a NAT gateway.
+>
+> **Quick answer:** Show three things: the effective NSG outbound rules that deny `Internet` after the service-tag allows; VNet flow logs for the subnet with no public destinations other than the Storage and Entra ranges; and the exemption record with its `Mitigated` category and expiry. That proves the control's intent by a different mechanism.
+
+> 🔗 **Go deeper:** [Q24. Initiatives, exclusions and exemptions](#az-interview-tier2/h-q24-what-are-policy-initiatives-exclusions-and-exemptions-and-how-do-you-manage-exceptions) · [Azure Database for PostgreSQL flexible server](#azs-databases/h-azure-database-for-postgresql-flexible-server) · [Bicep: spoke VNet with private subnets, UDR and peering](#az-hub-spoke/h-bicep-spoke-vnet-with-private-subnets-udr-and-peering)
+
+### Q141. SNAT ports shrink as the scale set grows
+
+> **Scenario.** A sports-streaming service scales a VM scale set from 10 to 60 instances for a cup final, behind a Standard Load Balancer with outbound rules. Outbound calls to the DRM licence service start failing just as traffic peaks, and adding instances makes it worse. Why, and what is the fix?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Load Balancer SNAT ports are **preallocated per instance**, not shared on demand. Each frontend IP gives 64,000 ports. With **default port allocation** (an outbound rule with `allocatedOutboundPorts` set to 0, or implicit SNAT from a load-balancing rule), Learn's table gives each instance a fixed share by pool size:
+
+| Pool size | Ports per instance, per frontend IP |
+|---|---|
+| 1–50 | 1,024 |
+| 51–100 | 512 |
+| 101–200 | 256 |
+
+At 10 instances each VM had 1,024 ports. At 60 it has 512, so every instance lost half its ports just as its own load rose. Every concurrent connection to the same destination IP and port needs its own SNAT port. The DRM licence service is one endpoint on 443, so per-instance ports cap concurrent licence calls. The default also caps at 1,024 per instance however many frontend IPs you add: `MIN(table value × IPs, 1,024)`.
+
+Illustratively, 700 concurrent licence connections per instance fit in 1,024 but not in 512. The total, 60 × 700 = 42,000, is under one IP's 64,000, yet instances fail: Learn notes an instance can be exhausted while the load balancer has unused ports.
+
+There's a second variant. If someone set manual allocation by **maximum number of backend instances** sized for 50, Learn warns that scale-out can be blocked or new VMs get too few ports.
+
+How to prove it:
+
+- **SNAT Connection Count**, split by Connection State: Failed is above zero from the minute the pool crossed 50.
+- **Allocated SNAT Ports**, split by Backend IPs, drops from 1,024 to 512. **Used SNAT Ports** sits at the ceiling.
+
+**2. Production architectural fix**
+
+1. **Mitigate during the match.**
+   - If the DRM vendor doesn't allowlist your source IPs, attach a NAT Gateway to the subnet. It takes precedence for new connections without dropping existing ones, and allocates ports dynamically: 64,512 per public IP, shared across the subnet.
+   - If the vendor *does* allowlist, keep the existing IP and switch to **manual allocation**. One IP across 60 instances gives 64,000 / 60 ≈ 1,066, rounded down to a multiple of 8: **1,064 ports**. That doubles headroom without a new IP.
+2. **Fix the application.** Reuse connections: one long-lived `HttpClient` with `SocketsHttpHandler`, and HTTP/2 if the licence service supports it, so many requests share one socket and one port.
+3. **Make NAT Gateway the durable egress.** Use StandardV2 for zone redundancy, with a public IP prefix registered with every partner. A /30 gives 4 × 64,512 = 258,048 ports. Then remove the outbound rules and disable outbound SNAT on the load-balancing rules.
+4. **If you must stay on outbound rules**, size them for the maximum instance count, not today's count. Learn recommends allocating by maximum number of backend instances for scale sets. For example, 4 IPs × 64,000 / 100 instances = 2,560 ports each.
+5. **Add guardrails.**
+   - Alert when Used SNAT Ports passes 75% of allocated, per backend.
+   - Load-test at the autoscale maximum before major events.
+   - Fail the pipeline on any outbound rule with `allocatedOutboundPorts: 0`.
+
+```bash
+# Shape only — check the current docs for flags and StandardV2 support
+RG=rg-stream; VNET=vnet-stream; SUBNET=snet-vmss
+az network public-ip prefix create -g $RG -n pipp-egress --length 30
+az network nat gateway create -g $RG -n ng-stream \
+  --public-ip-prefixes pipp-egress --idle-timeout 10
+az network vnet subnet update -g $RG --vnet-name $VNET -n $SUBNET \
+  --nat-gateway ng-stream
+# Stop-gap on the existing allowlisted IP: manual allocation
+az network lb outbound-rule update -g $RG --lb-name lb-stream \
+  -n ob-all --outbound-ports 1064
+```
+
+**3. Key trade-offs**
+
+| Option | Gain | Cost or risk |
+|---|---|---|
+| Manual ports, same IP | No allowlist change, minutes to apply | Still static per instance, and it must be resized at every scale change |
+| More frontend IPs | Linear headroom | Every IP needs allowlisting, and manual allocation is still required |
+| NAT Gateway | Dynamic ports, the method Learn recommends | New egress IPs to register, and a per-hour plus per-GB charge |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The DRM vendor needs five working days to allowlist any new IP. What do you do for next week's semi-final?
+>
+> **Quick answer:** Stay on the allowlisted IP with manual allocation sized for the planned peak: 64,000 / 60 is 1,064 per instance. Fix connection reuse so each instance needs far fewer ports. Register the NAT Gateway prefix now, and cut over after the semi-final.
+
+> 🔗 **Go deeper:** [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access) · [Q33. SNAT port exhaustion and NAT Gateway](#az-interview-tier2/h-q33-how-does-outbound-internet-access-work-in-azure-what-is-snat-port-exhaustion-and-why-use-nat-gateway) · [Load Balancer Standard: the SDN at line rate](#az-load-balancing/h-load-balancer-standard-the-sdn-at-line-rate)
+
+### Q142. One tenant gets the shared egress IPs blocked
+
+> **Scenario.** A multi-tenant SaaS sends all tenants' outbound traffic through one NAT Gateway because a partner bank allowlists those IPs. One tenant's compromised workload sends abusive traffic, the bank blocks the IPs, and every tenant loses the integration. How do you design egress identity and blast radius?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+An allowlisted source IP is a **credential**, and this one was shared across every trust domain on the platform. The bank can only see the NAT Gateway's public IPs. It can't tell tenant A from tenant B, so its only lever is to block the IPs. Worse, any tenant workload could send *anything* from those IPs: abusive traffic to the bank, or to third parties that feed the IP reputation lists the bank also consumes.
+
+So this isn't a NAT Gateway fault. The design put the bank integration's trust on a network identifier that untrusted tenant code also used.
+
+How to reconstruct it:
+
+- **Attribute the traffic.** Use NAT Gateway StandardV2 flow logs, or VNet flow logs on the tenant subnets if you're on Standard. Map private source IPs to tenant workloads from your inventory.
+- **Compare windows.** Look at destinations and volumes before and after the compromise, and line them up with the bank's block notice.
+- **Check the scope.** Confirm whether the abusive traffic went to the bank or elsewhere. That decides what you tell the bank.
+
+**2. Production architectural fix**
+
+1. **Contain, then restore.**
+   - Quarantine the tenant's workload: an NSG deny on outbound, scale it to zero, and preserve evidence.
+   - Send the bank an incident report with root cause and containment.
+   - Ask for reinstatement, or agree a fresh prefix that will be used *only* by the integration described in step 2.
+2. **Separate partner egress from tenant egress.**
+   - Build a **partner integration broker**: a service you own, in its own subnet or spoke, with its own NAT Gateway and public IP prefix. Only those IPs go on the bank's allowlist.
+   - Tenant workloads never reach the bank directly. They call the broker internally. The broker authenticates the tenant, enforces per-tenant quotas and rate limits, validates the payload schema, and logs tenant ID with every call.
+   - Restrict the broker subnet's NSG outbound rules to the bank's published ranges.
+3. **Give the bank a per-tenant lever.** Where the bank supports it, use per-tenant OAuth client credentials or certificates on the broker's calls. The bank can then revoke one tenant without touching the IPs.
+4. **Tier general tenant egress.**
+   - Standard tenants share a pool behind the hub firewall: default-deny egress, FQDN application rules, and threat intelligence in **Alert and Deny**.
+   - Regulated or premium tenants get a dedicated subnet with its own NAT Gateway and prefix, sold as "dedicated egress IPs".
+   - Know the limits. A subnet takes only one NAT Gateway, and a gateway holds at most 16 public IPs and can't span VNets. Azure Firewall picks among its public IPs for SNAT, so it can't give a tenant a stable IP of its own.
+5. **Detect it early.**
+   - Keep per-tenant egress baselines: destinations, connection rate and bytes. Alert on new destinations and on spikes.
+   - Wire the bank's abuse contact into your on-call rota. Agree a "notify, we isolate within N minutes" process so the bank's first move isn't a block.
+6. **Rehearse it.** Run a game day where a tenant is flagged. Prove you can isolate it and that the broker's IPs keep working.
+
+**3. Key trade-offs**
+
+- **The broker** adds a hop, a service to run, and an availability dependency. But it turns a platform-wide blast radius into a one-tenant one, and it's the only option that controls *what* is sent, not just *from where*.
+- **Per-tier NAT Gateways** add IP planning, partner registrations and a per-gateway charge. They contain reputation damage to a tier, not a tenant.
+- **Per-tenant IPs** give the strongest isolation, but they cost a subnet per tenant and hit the 16-IP and IP-planning limits quickly. Reserve them for tenants who pay for them.
+- **Central firewall egress** gives L7 control and logs, but every tenant still shares its IPs.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Sales wants to promise every enterprise tenant its own static egress IP. How many can you offer?
+>
+> **Quick answer:** Each dedicated IP set needs its own subnet and NAT Gateway, because a subnet takes one gateway and a gateway can't span VNets. Capacity is set by address space, subnet count and cost, not by NAT Gateway. Offer it as a priced tier, with a shared-prefix option for the rest.
+
+> 🔗 **Go deeper:** [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access) · [Networking: topology, segmentation and egress](#az-cheatsheet/h-networking-topology-segmentation-and-egress)
+
+## UDRs, NVAs and Azure Firewall (Q143–Q150)
+
+### Q143. Half-open sessions behind active-active NVAs
+
+> **Scenario.** A manufacturer runs two active-active third-party firewall NVAs behind an internal Load Balancer in its hub. About 5% of connections reset at random, mostly long-running ones, and each NVA's logs show half-open sessions. What is the root cause, and how do you design NVA high availability correctly?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Half-open sessions on *both* NVAs mean that each appliance sees only one direction of some flows. That's **asymmetric routing** through stateful devices.
+
+Learn is precise about when an internal Load Balancer keeps flows symmetric. It does so only with a **single** internal Standard Load Balancer, **one** backend pool and **one** frontend IP configuration, with single-NIC NVAs or one IP configuration per NIC. Symmetry is "not guaranteed in any scenarios that involve two or more load balancer components". Each component hashes independently.
+
+Common ways an estate drifts into that:
+
+- **Two frontends**, say A for spoke UDRs and B for the GatewaySubnet UDR.
+- **Dual-NIC NVAs** with an internal load balancer per NIC.
+- **A route straight to NVA 1's IP**, often a leftover GatewaySubnet route.
+- **A public load balancer inbound** with no SNAT on the NVAs.
+
+On a mismatched path, each direction picks an NVA independently, so about half its flows split across the pair. Illustratively, if 10% of flows use that path (on-premises to spoke), about 5% break.
+
+Why mostly long-running ones? It's vendor-specific. Many active-active pairs sync sessions or allow loose state, which rescues short flows. But synced or half-open state ages out on idle timers much shorter than an established session's. Learn also notes that the load balancer's TCP idle timeout isn't supported for HA-ports rules reached through a UDR. So the NVA's own timers decide, and they kill idle long-lived flows.
+
+How to prove it:
+
+- Run `az network watcher show-next-hop` from a spoke VM to on-premises, and check the GatewaySubnet route table for on-premises to spoke. The two next-hop IPs differ.
+- Take 5-tuples of reset flows from the NVA logs: the SYN is on NVA 1, the SYN-ACK on NVA 2.
+- The resets cluster on one path.
+
+```mermaid
+flowchart LR
+    OP["On-premises client"] --> GW["GatewaySubnet UDR<br/>to frontend B"]
+    GW --> N2["NVA 2<br/>sees SYN only"]
+    N2 --> APP["Spoke app"]
+    APP -->|"spoke UDR to frontend A"| N1["NVA 1<br/>sees SYN-ACK only"]
+    N1 --> OP
+```
+
+**2. Production architectural fix**
+
+1. **Make every path hit one frontend.**
+   - The UDRs on spokes, the GatewaySubnet and hub subnets must all use the same frontend IP of one internal load balancer, with one HA-ports rule (frontend and backend port 0, protocol All).
+   - Remove direct NVA next hops, and generate route tables with AVNM so they can't drift.
+2. **Fix the NIC design.** Collapse to one internal load balancer, with single-NIC NVAs or one IP configuration per NIC. If the vendor insists on two load balancers, configure **SNAT on the NVA** for one direction so replies return to the same appliance. Learn lists SNAT as required whenever two load balancers sit in the path.
+3. **North-south traffic.**
+   - For inbound through a public load balancer, either SNAT on the NVA or use **Gateway Load Balancer** chaining. Gateway Load Balancer guarantees symmetry without SNAT, but it covers only internet-facing flows, not east-west.
+   - For outbound, put a NAT Gateway on the NVA subnet. Return traffic then comes back to the same instance.
+4. **Probe the appliance itself.** Use an endpoint that reflects NVA health. Never probe a port the NVA proxies onward, because one dead backend would mark the NVA down.
+5. **Align the timers.** Set application TCP keepalives shorter than the NVA's idle and session timeouts. Enable the vendor's session synchronisation if it's supported.
+6. **Skip session persistence.** Client-IP affinity changes the hash inside one component; it doesn't coordinate two.
+
+```bash
+az network lb rule create -g rg-hub --lb-name ilb-nva -n ha-ports \
+  --protocol All --frontend-port 0 --backend-port 0 \
+  --frontend-ip-name fe-nva --backend-pool-name be-nva \
+  --probe-name probe-nva --floating-ip false
+```
+
+**3. Key trade-offs**
+
+| Pattern | Symmetry | Cost |
+|---|---|---|
+| One internal load balancer, HA ports | Guaranteed within its constraints | NIC design limits; routes must all point to one IP |
+| SNAT on the NVA | Forced | You lose the original source IP downstream |
+| Gateway Load Balancer | Guaranteed, no SNAT | North-south only |
+| Route Server with ECMP | Needs SNAT | BGP operations; at most 8 BGP peers |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Would replacing the pair with Azure Firewall remove this class of problem?
+>
+> **Quick answer:** Mostly, yes. The platform handles the firewall's internal scale-out and symmetry, so you route to one private IP. You still own symmetric UDRs, though: a spoke that bypasses it on the return path still breaks. You'd also lose the vendor features and reusable rules, which is the real decision.
+
+> 🔗 **Go deeper:** [Q35. Azure Firewall SKUs and NVAs](#az-interview-tier2/h-q35-compare-the-azure-firewall-skus-how-do-you-choose-and-how-does-it-compare-with-an-nva) · [Load Balancer Standard: the SDN at line rate](#az-load-balancing/h-load-balancer-standard-the-sdn-at-line-rate) · [Q122. Asymmetric return path across two ExpressRoute circuits](#sa-m03/h-q122-asymmetric-return-path-across-two-expressroute-circuits)
+
+### Q144. Peering route bypasses the hub firewall
+
+> **Scenario.** An auditor at an energy retailer finds that traffic from spokes to shared services in the hub VNet never reaches the hub firewall, although every spoke route table sends 10.0.0.0/8 to it. Why does the other route win, and how do you force inspection without breaking the hub?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+**Longest prefix match.** Peering adds a system route for each address range of the peered VNet, with next hop *Virtual network peering*. Say the hub is 10.0.0.0/16. In every spoke, that /16 is more specific than the 10.0.0.0/8 UDR, so it wins. The priority "UDR, then BGP, then system" only breaks ties between **identical** prefixes.
+
+The return path is direct too. The hub's shared-services subnet has a peering route for each spoke's /16, so replies never touch the firewall either. Azure Firewall doesn't SNAT traffic to private destinations, so nothing pulls the replies through it.
+
+The same trap catches the obvious fix on the hub side. A 10.0.0.0/8 UDR on the shared-services subnet loses to each spoke's more specific peering route.
+
+How to prove it:
+
+- `az network nic show-effective-route-table` on a spoke VM shows `10.0.0.0/16 VNetPeering Active` next to `10.0.0.0/8 VirtualAppliance`.
+- `show-next-hop` to a domain controller IP returns *VNetPeering*.
+- The firewall logs have no hits for shared-services destinations, while VNet flow logs show the flows.
+
+```mermaid
+flowchart LR
+    subgraph spoke["Spoke 10.1.0.0/16"]
+        VM["App VM"]
+    end
+    subgraph hub["Hub 10.0.0.0/16"]
+        FW["Azure Firewall<br/>10.0.1.4"]
+        SS["Shared services<br/>10.0.4.0/24"]
+    end
+    VM -->|"today: hub /16 peering route beats /8 UDR"| SS
+    VM -.->|"fix: UDR 10.0.4.0/24 to firewall"| FW
+    FW -.-> SS
+```
+
+**2. Production architectural fix**
+
+1. **Write the firewall rules first.** Add network rules from spoke IP Groups to the shared services (AD DS, DNS, monitoring, jump hosts). Then turning inspection on doesn't cause an outage.
+2. **Spoke side: add specific UDRs.** Route each shared-services subnet prefix, such as 10.0.4.0/24, to the firewall's private IP.
+   - Don't use a blanket 10.0.0.0/16. A same-prefix UDR would override the peering route, but it would also pull traffic for Bastion and the gateways through the firewall. Bastion sessions would go asymmetric, because Bastion reaches the VM directly over peering.
+   - You can't carve exceptions back out, because *Virtual network peering* isn't a valid UDR next hop.
+3. **Hub side: add return routes.** Give the shared-services subnet UDRs for each spoke prefix, pointing at the firewall. Generate them with AVNM routing configurations: Learn allows 400 routes per table by default, and up to 1,000 with AVNM.
+4. **Private endpoints in the hub.** Their /32 routes beat a /24. Enable route-table network policies on the endpoint subnet, use a UDR no broader than the hub's address space, and handle the endpoint's direct replies. That's [Q113](#sa-m03/h-q113-proving-sql-private-endpoint-traffic-crosses-the-firewall)'s fix.
+5. **Take care with the special subnets.**
+   - **GatewaySubnet.** If on-premises traffic to shared services must also be inspected, add the shared-services prefixes there pointing at the firewall. Never add 0.0.0.0/0 with a VPN gateway, and never disable gateway route propagation, or the gateway stops working.
+   - **AzureFirewallSubnet.** Leave it alone. It needs direct internet access, and only a 0.0.0.0/0 UDR with next hop *Internet* belongs there, to override a BGP-learned default.
+6. **Make it durable.** Move shared services into a **shared-services spoke**. The 10.0.0.0/8 UDR then routes to it through the firewall naturally, and the hub holds only network appliances.
+7. **Add guardrails.** In CI, check every spoke's next hop to each shared-services prefix with `show-next-hop`. Alert when the firewall's hit count for those rules drops to zero.
+
+```bash
+# Shape only — check the current docs
+FW=10.0.1.4
+az network route-table route create -g rg-spoke1 --route-table-name rt-spoke1 \
+  -n to-shared-ad --address-prefix 10.0.4.0/24 \
+  --next-hop-type VirtualAppliance --next-hop-ip-address $FW
+az network route-table route create -g rg-hub --route-table-name rt-shared \
+  -n to-spoke1 --address-prefix 10.1.0.0/16 \
+  --next-hop-type VirtualAppliance --next-hop-ip-address $FW
+az network watcher show-next-hop -g rg-spoke1 --vm vm-app1 \
+  --source-ip 10.1.1.4 --dest-ip 10.0.4.10   # expect VirtualAppliance 10.0.1.4
+```
+
+**3. Key trade-offs**
+
+- **Specific UDRs:** quick and precise, but they need maintaining as shared services grow. AVNM generation reduces the toil.
+- **A shared-services spoke:** cleanest, but it means migrating domain controllers and DNS, which is a change programme, not a hotfix.
+- **Inspecting AD and DNS:** adds latency and firewall processing to chatty protocols. Size the rules carefully, or you'll get authentication outages.
+- **Leaving hub traffic uninspected and using NSGs:** cheaper, but it fails the auditor's control.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** After the change, domain joins from one spoke fail intermittently. What's your first suspect?
+>
+> **Quick answer:** A missing return route. If that spoke's /16 isn't in the shared-services subnet's route table, replies go direct over peering and the firewall drops the asymmetric half. Check the effective routes on a domain controller NIC, then confirm the firewall allows every port AD needs.
+
+> 🔗 **Go deeper:** [How a packet really flows](#az-hub-spoke/h-how-a-packet-really-flows-system-routes-udrs-and-effective-routes) · [Azure Firewall: the hub's traffic cop](#az-hub-spoke/h-azure-firewall-the-hub-s-traffic-cop) · [Q34. UDRs and forced tunnelling](#az-interview-tier2/h-q34-what-are-user-defined-routes-and-forced-tunnelling-and-what-do-they-break)
+
+### Q145. TLS inspection and IDPS with pinned partner SDKs
+
+> **Scenario.** A card issuer must add TLS inspection and signature-based IDPS for outbound traffic from its payment spokes. Azure Firewall Premium can do both, but several partner SDKs pin certificates. How do you roll out TLS inspection, which traffic do you exempt, and how do you justify exemptions to the assessor?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+TLS inspection is a sanctioned man-in-the-middle: the firewall terminates the client's TLS and presents a certificate minted on the fly from **your intermediate CA**. It works only for clients that trust that CA and check nothing else. Some traffic can't be inspected:
+
+- **Pinned SDKs** compare the server key with a value they carry, so they fail closed.
+- **Mutual TLS** isn't supported: the firewall can't hold the client's private key.
+- **QUIC (HTTP/3)** can't be inspected.
+- **TLS 1.3 is partial.** The client-to-firewall leg is TLS 1.2.
+- **Some web categories** (Education, Finance, Government, Health and medicine) aren't TLS-terminated unless you name the URLs.
+
+IDPS sees unencrypted traffic on all ports, but only the outside of encrypted flows.
+
+Two second-order effects: the intermediate CA key becomes a crown jewel (it can impersonate any site to your workloads), and decrypted payment traffic is clear text inside the firewall.
+
+**2. Production architectural fix**
+
+1. **Inventory before you decrypt.** Classify every FQDN in 30 days of the payment spokes' application-rule logs as inspectable, pinned, mutual TLS or QUIC. Get pinning confirmed by each SDK vendor in writing.
+2. **Build the PKI.** Issue a dedicated intermediate CA from the corporate PKI, not a self-signed one. Learn requires a single certificate (not the chain), RSA 4096, `KeyUsage` critical with `keyCertSign`, `BasicConstraints` critical with CA TRUE and path length of at least 1, at least a year's validity, and an exportable key.
+
+   Import it as a Key Vault certificate (Key Vault creates the matching secret). Grant the policy's user-assigned identity Get and List on **secrets**, and keep the vault private with the trusted-services bypass. Renew two months early, because of a known early-expiry issue, and allow 5 to 10 minutes for propagation.
+3. **Distribute trust.** Put the root in golden VM images and container base images. Language runtimes with their own stores need it too: Java `cacerts`, `NODE_EXTRA_CA_CERTS` for Node, and Python's certifi bundle.
+4. **Roll out IDPS in Alert mode first.**
+   - Set **Private IP ranges** to every internal range, not just RFC 1918, so signature directions are right.
+   - Tune false positives with signature overrides (Learn allows up to 10,000), then move to **Alert and Deny**.
+5. **Turn on TLS inspection per rule, one spoke at a time.**
+   - A higher-priority collection holds exemptions with inspection off, as exact FQDNs, never wildcards. A lower-priority one inspects the rest.
+   - Deny UDP 443, so clients fall back to TCP TLS where inspection works. Test each SDK.
+6. **Wrap every exemption in compensating controls:** the exact partner FQDN on 443, published partner IP ranges where available, threat intelligence in Alert and Deny, IDPS on, host EDR and egress-volume alerts.
+
+```bicep
+// Shape only — check the current docs for property names and API version
+resource fwp 'Microsoft.Network/firewallPolicies@2024-05-01' = {
+  name: 'fwp-payments'
+  location: location
+  identity: { type: 'UserAssigned', userAssignedIdentities: { '${uami.id}': {} } }
+  properties: {
+    sku: { tier: 'Premium' }
+    transportSecurity: { certificateAuthority: { name: 'pay-tlsi-ca', keyVaultSecretId: caSecretId } }
+    intrusionDetection: { mode: 'Alert', configuration: { privateRanges: [ '10.0.0.0/8', '100.64.0.0/10' ] } }
+  }
+}
+// Rule collections: 100 = exempt partner FQDNs (terminateTLS false), 200 = the rest (true)
+```
+
+7. **Make the case to the assessor.**
+   - Map the design to PCI DSS v4.0.1's requirement for intrusion detection or prevention at the CDE perimeter and critical points (11.5.1 in my reading; confirm the wording with your QSA). IDPS covers every flow, and decryption applies wherever it's technically possible.
+   - Keep an **exemption register**. Each entry records the FQDN, the reason with evidence (a vendor statement or a failed test), the owner, the compensating controls, a targeted risk analysis and a review date.
+   - Evidence: rule exports, the register and sample IDPS alerts.
+
+**3. Key trade-offs**
+
+- **Throughput and latency.** Inspection and IDPS cost capacity; size from Learn's performance page.
+- **Operations.** PKI work, trust-store sprawl, and a rotation that can break every client at once.
+- **Risk concentration.** Treat the CA's Key Vault as a top-tier asset, with privileged access and access alerts.
+- **Exemptions are honest gaps.** Too many of them, and the control is theatre. Keep them few and reviewed.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The assessor asks whether malware could exfiltrate through an exempt partner FQDN.
+>
+> **Quick answer:** In principle, yes. Without decryption the firewall trusts the SNI, which a client can claim falsely. Narrow the exemption to the partner's published IP ranges, use the firewall's DNS proxy so clients and firewall resolve the same addresses, and alert on volume or timing anomalies. Record the residual risk in the register.
+
+> 🔗 **Go deeper:** [Q35. Azure Firewall SKUs and NVAs](#az-interview-tier2/h-q35-compare-the-azure-firewall-skus-how-do-you-choose-and-how-does-it-compare-with-an-nva) · [PCI scope reduction](#ea-governance/h-pci-scope-reduction-don-t-protect-card-numbers-you-never-touch) · [Q79. FQDN egress control for payment pods](#sa-m02/h-q79-fqdn-egress-control-for-payment-pods)
+
+> **Coming next:** Q146–Q150 finish this section and complete Module 3.
 
 ## Sources
 
@@ -1801,3 +3152,61 @@ azcopy copy "/mnt/archive/2019/*" "https://starchive.blob.core.windows.net/foota
 - [Optimize AzCopy v10 performance (benchmark, concurrency defaults, job size, one instance per client, cap-mbps)](https://learn.microsoft.com/en-us/azure/storage/common/storage-use-azcopy-optimize)
 - [Scalability targets for standard storage accounts (60/25 Gbps ingress)](https://learn.microsoft.com/en-us/azure/storage/common/scalability-targets-standard-account)
 - [Azure Data Box overview (120 TB and 525 TB next-gen devices, over 40 TB use case)](https://learn.microsoft.com/en-us/azure/databox/data-box-overview)
+- [About ExpressRoute Metro (dual peering locations in one city, same cost as standard, Metro locations, migration)](https://learn.microsoft.com/en-us/azure/expressroute/metro)
+- [Designing for high availability with ExpressRoute (active-active, first-mile diversity, BFD cuts detection from about 3 minutes to under a second)](https://learn.microsoft.com/en-us/azure/expressroute/designing-for-high-availability-with-expressroute)
+- [Configure BFD over ExpressRoute (BGP keepalive 60 s and hold 180 s, 300 ms BFD, convergence up to a minute, disable echo mode)](https://learn.microsoft.com/en-us/azure/expressroute/expressroute-bfd)
+- [Evaluate the resiliency of multi-site redundant ExpressRoute circuits (manual failover, identical route tables)](https://learn.microsoft.com/en-us/azure/expressroute/evaluate-circuit-resiliency)
+- [Using S2S VPN as a backup for ExpressRoute private peering (ExpressRoute preferred for the same route, more specific routes over VPN, local preference 150, active-passive only, failover under 10 s in lab)](https://learn.microsoft.com/en-us/azure/expressroute/use-s2s-vpn-as-backup-for-expressroute-privatepeering)
+- [About ExpressRoute Global Reach (supported countries, Premium for different geopolitical regions)](https://learn.microsoft.com/en-us/azure/expressroute/expressroute-global-reach)
+- [Configure ExpressRoute Global Reach (/29 link subnet, different peering locations, cross-subscription authorisation)](https://learn.microsoft.com/en-us/azure/expressroute/expressroute-howto-set-global-reach)
+- [Virtual WAN global transit architecture (Global Reach vs routing-intent transit between ExpressRoute circuits)](https://learn.microsoft.com/en-us/azure/virtual-wan/virtual-wan-global-transit-network-architecture)
+- [About VPN Gateway SKUs (30 or 100 S2S tunnels, aggregate and per-tunnel throughput, use Virtual WAN above 100 tunnels)](https://learn.microsoft.com/en-us/azure/vpn-gateway/about-gateway-skus)
+- [About VPN devices and IPsec/IKE parameters (bidirectional TCP MSS clamping: 1,360 over internet, 1,250 over ExpressRoute)](https://learn.microsoft.com/en-us/azure/vpn-gateway/vpn-gateway-about-vpn-devices)
+- [VPN Gateway monitoring data reference (tunnel, PPS, drop and flow metrics; 250k flow limit; diagnostic log categories)](https://learn.microsoft.com/en-us/azure/vpn-gateway/monitor-vpn-gateway-reference)
+- [TCP/IP performance tuning for Azure VMs (MSS 1,350 and tunnel MTU 1,400 for VPN, out-of-order fragments dropped, don't raise VM MTU, PMTUD)](https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-tcpip-performance-tuning)
+- [Design highly available VPN gateway connectivity](https://learn.microsoft.com/en-us/azure/vpn-gateway/vpn-gateway-highlyavailable)
+- [Reset a VPN gateway or connection](https://learn.microsoft.com/en-us/azure/vpn-gateway/reset-gateway)
+- [Customer-controlled gateway maintenance](https://learn.microsoft.com/en-us/azure/vpn-gateway/customer-controlled-gateway-maintenance)
+- [Create and manage a VPN gateway (active-active, second public IP)](https://learn.microsoft.com/en-us/azure/vpn-gateway/tutorial-create-gateway-portal)
+- [P2S Entra ID authentication with the Microsoft-registered client](https://learn.microsoft.com/en-us/azure/vpn-gateway/point-to-site-entra-gateway)
+- [Migrate from the manually registered to the Microsoft-registered VPN client](https://learn.microsoft.com/en-us/azure/vpn-gateway/point-to-site-entra-gateway-update)
+- [Enable MFA for P2S VPN users](https://learn.microsoft.com/en-us/azure/vpn-gateway/openvpn-azure-ad-mfa)
+- [About encryption for ExpressRoute (MACsec and IPsec FAQ)](https://learn.microsoft.com/en-us/azure/expressroute/expressroute-about-encryption)
+- [Configure MACsec on ExpressRoute Direct](https://learn.microsoft.com/en-us/azure/expressroute/expressroute-howto-macsec)
+- [Site-to-site VPN over ExpressRoute private peering](https://learn.microsoft.com/en-us/azure/vpn-gateway/site-to-site-vpn-private-peering)
+- [Create and modify an ExpressRoute circuit (bandwidth and billing model changes)](https://learn.microsoft.com/en-us/azure/expressroute/expressroute-howto-circuit-portal-resource-manager)
+- [ExpressRoute pricing](https://azure.microsoft.com/pricing/details/expressroute/)
+- [Troubleshoot intermittent outbound connection errors in App Service](https://learn.microsoft.com/en-us/azure/app-service/troubleshoot-intermittent-outbound-connection-errors)
+- [Configure NAT Gateway integration for App Service](https://learn.microsoft.com/en-us/azure/app-service/overview-nat-gateway-integration)
+- [Configure App Service virtual network integration routing](https://learn.microsoft.com/en-us/azure/app-service/configure-vnet-integration-routing)
+- [Integrate your app with an Azure virtual network](https://learn.microsoft.com/en-us/azure/app-service/overview-vnet-integration)
+- [NAT Gateway resource (SKUs, SNAT ports, timers, limits)](https://learn.microsoft.com/en-us/azure/nat-gateway/nat-gateway-resource)
+- [NAT Gateway metrics and alerts](https://learn.microsoft.com/en-us/azure/nat-gateway/nat-metrics)
+- [HttpClient guidelines for .NET](https://learn.microsoft.com/en-us/dotnet/fundamentals/networking/http/httpclient-guidelines)
+- [Default outbound access in Azure (private subnets, Windows activation and updates, delegated subnets)](https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/default-outbound-access)
+- [What is Azure NAT Gateway? (SKUs, precedence, timers, RST behaviour)](https://learn.microsoft.com/en-us/azure/nat-gateway/nat-overview)
+- [Azure NAT Gateway SKUs (StandardV2 limits and limitations)](https://learn.microsoft.com/en-us/azure/nat-gateway/nat-sku)
+- [Migrate Azure NAT Gateway from Standard to StandardV2](https://learn.microsoft.com/en-us/azure/nat-gateway/nat-gateway-v2-migrate)
+- [Reliability in Azure NAT Gateway (zonal vs zone-redundant, zonal stacks)](https://learn.microsoft.com/en-us/azure/reliability/reliability-nat-gateway)
+- [Troubleshoot Azure NAT Gateway connectivity (keepalives, metrics, pooling)](https://learn.microsoft.com/en-us/troubleshoot/azure/nat-gateway/troubleshoot-nat-connectivity)
+- [Troubleshoot NAT Gateway with Azure services (Azure Firewall, vWAN)](https://learn.microsoft.com/en-us/troubleshoot/azure/nat-gateway/troubleshoot-nat-and-azure-services)
+- [NAT Gateway docs history: delegated-subnet list removed from StandardV2 limitations (commit 6d19ae9, 2026-05-15)](https://github.com/MicrosoftDocs/azure-docs/commit/6d19ae9fd0)
+- [Scale SNAT ports with Azure NAT Gateway (Azure Firewall)](https://learn.microsoft.com/en-us/azure/firewall/integrate-with-nat-gateway)
+- [Integrate Azure Firewall with NAT Gateway V2](https://learn.microsoft.com/en-us/azure/firewall/integrate-with-nat-gateway-v2)
+- [Azure Firewall known issues (SNAT ports per IP per instance, random IP selection)](https://learn.microsoft.com/en-us/troubleshoot/azure/firewall/firewall-known-issues)
+- [Azure Firewall best practices for performance (multiple IPs vs NAT gateway)](https://learn.microsoft.com/en-us/azure/firewall/firewall-best-practices)
+- [Azure Firewall monitoring data reference (SNAT port utilization, health state)](https://learn.microsoft.com/en-us/azure/firewall/monitor-firewall-reference)
+- [Azure Firewall FQDN tags (WindowsUpdate)](https://learn.microsoft.com/en-us/azure/firewall/fqdn-tags)
+- [KMS activation with custom routes (azkms endpoints and IPs, Azure public IP requirement)](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/windows/custom-routes-enable-kms-activation)
+- [SocketsHttpHandler.PooledConnectionIdleTimeout (.NET default)](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.socketshttphandler.pooledconnectionidletimeout)
+- [PostgreSQL flexible server private access networking (delegated subnet, Storage service endpoint, routing limits)](https://learn.microsoft.com/en-us/azure/postgresql/network/concepts-networking-private)
+- [Azure Policy exemption structure (Mitigated and Waiver, expiresOn)](https://learn.microsoft.com/en-us/azure/governance/policy/concepts/exemption-structure)
+- [Load Balancer outbound rules](https://learn.microsoft.com/en-us/azure/load-balancer/outbound-rules)
+- [SNAT for outbound connections (Load Balancer)](https://learn.microsoft.com/en-us/azure/load-balancer/load-balancer-outbound-connections)
+- [Load Balancer diagnostics and SNAT metrics](https://learn.microsoft.com/en-us/azure/load-balancer/load-balancer-standard-diagnostics)
+- [SNAT with Azure NAT Gateway](https://learn.microsoft.com/en-us/azure/nat-gateway/nat-gateway-snat)
+- [Deploy highly available NVAs](https://learn.microsoft.com/en-us/azure/architecture/networking/guide/network-virtual-appliance-high-availability)
+- [High availability ports overview](https://learn.microsoft.com/en-us/azure/load-balancer/load-balancer-ha-ports-overview)
+- [Load Balancer health probes](https://learn.microsoft.com/en-us/azure/load-balancer/load-balancer-custom-probe-overview)
+- [Azure Firewall Premium features](https://learn.microsoft.com/en-us/azure/firewall/premium-features)
+- [Azure Firewall Premium certificates](https://learn.microsoft.com/en-us/azure/firewall/premium-certificates)

@@ -523,7 +523,7 @@ const TRACKS = [
       { group: "Master index", title: "Index Part 4 · Modules 16–20 (Q751–Q1000)", desc: "Vector search, data engineering, identity protocols, zero-trust DevSecOps, and HA, observability and live debugging.", status: "done", md: "sa-index-4" },
       { group: "Answers", title: "Module 1 answers · Compute and serverless", desc: "App Service, Functions, Durable Functions, VMs, Spot and Batch. All 50 answers: Q1–Q50.", status: "done", md: "sa-m01" },
       { group: "Answers", title: "Module 2 answers · Kubernetes (AKS) and containers", desc: "Node pools, upgrades, disruption budgets, KEDA and NAP, pod networking, ingress and Container Apps. All 50 answers: Q51–Q100.", status: "done", md: "sa-m02" },
-      { group: "Answers", title: "Module 3 answers · Cloud networking and hybrid", desc: "Hub-spoke and Virtual WAN, Private Link and DNS, ExpressRoute and VPN, NAT Gateway and SNAT, UDRs and Azure Firewall. Answered so far: Q101–Q125.", status: "progress", md: "sa-m03" },
+      { group: "Answers", title: "Module 3 answers · Cloud networking and hybrid", desc: "Hub-spoke and Virtual WAN, Private Link and DNS, ExpressRoute and VPN, NAT Gateway and SNAT, UDRs and Azure Firewall. Answered so far: Q101–Q145.", status: "progress", md: "sa-m03" },
     ],
   },
   {
@@ -559,7 +559,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261208b";
+  const V = "20261209a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
