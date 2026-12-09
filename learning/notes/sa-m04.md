@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 4 scenarios on Azure Front Doo
 
 This page holds the full answers to Module 4 of the [Solution Architect Interview Encyclopedia](#sa-index-1). The questions cover Azure Front Door global routing, caching and Private Link origins; Application Gateway as the regional layer-7 tier; Azure Load Balancer and zone resilience; Traffic Manager and DNS-based entry; and API Management topology and policies.
 
-**Answers so far: Q151–Q185.** Q186–Q200 follow in the next batch. You can see all the remaining titles in [Index Part 1](#sa-index-1/h-module-4-edge-delivery-load-balancing-api-gateways-q151-q200). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers) and [Module 3 answers](#sa-m03) (cloud networking and hybrid).
+**All 50 answers are here: Q151–Q200.** The titles are also listed in [Index Part 1](#sa-index-1/h-module-4-edge-delivery-load-balancing-api-gateways-q151-q200), and the next module continues in [Module 5 answers](#sa-m05). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers) and [Module 3 answers](#sa-m03) (cloud networking and hybrid).
 
 Product behaviour, settings and limits were checked against Microsoft Learn in December 2026, and the pages relied on are listed under Sources. Anything that could not be confirmed is marked "check the current docs" or "shape only". All companies and numbers in the scenarios are invented.
 
@@ -2511,7 +2511,1117 @@ Upgrading isn't an answer for this hour. Learn documents in-place tier changes b
 
 > 🔗 **Go deeper:** [Load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control) · [API Management response caching](#sd-caching/h-api-management-response-caching) · [Gateway: API Management policies](#sd-resilience/h-gateway-api-management-policies)
 
-> **Coming next:** Q186–Q192 finish this section, then API Management policies: caching, rate limiting and token buckets (Q193–Q200).
+### Q186. One global policy edit takes down 30 teams
+
+> **Scenario.** A bank's 30 product teams share one API Management instance, and one team's global policy edit took every API down for 25 minutes. Do you split into multiple instances, adopt workspaces or federate with APIOps, and how do you govern the result?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The global (all APIs) scope tops a five-level chain: global, workspace, product, API, operation. Every narrower scope that includes `<base/>`, as Learn recommends, runs it first. So one XML document was shared by all 30 teams, and Learn says configuration normally reaches the gateways in under 10 seconds. Nothing stood between "saved" and "every API".
+
+The deeper failure is permissions. A product team that can edit the global policy almost certainly holds **API Management Service Contributor**, Learn's "super user" role. The engineer used the access the platform gave them.
+
+Workspaces alone wouldn't have stopped this. Learn states that workspace gateways "execute the full policy chain, including the service-level global policy". Workspaces isolate **administration** and **runtime capacity**. They don't isolate the global scope.
+
+How to prove it:
+
+- In the Activity Log, find the write to the service-level policy resource (`Microsoft.ApiManagement/service/policies`), with its caller and time.
+- In `ApiManagementGatewayLogs`, failures start in the same minute across every API, and `LastErrorScope` points at the global scope:
+
+```kusto
+ApiManagementGatewayLogs
+| where TimeGenerated between (datetime(2026-12-01 09:50) .. datetime(2026-12-01 10:30))
+| where IsRequestSuccess == false
+| summarize failures = count(), apis = dcount(ApiId)
+    by bin(TimeGenerated, 1m), LastErrorScope, LastErrorReason
+```
+
+**2. Production architectural fix**
+
+1. **Mitigate.** Republish the last known-good global policy from Git and freeze global-scope edits. If 25 minutes went on finding the old XML, Git wasn't yet the source of truth.
+2. **Adopt workspaces, not 30 instances.** Group the teams into domain workspaces, such as payments, cards and lending. Learn lists workspaces in Basic v2, Standard v2, Premium and Premium v2. **Workspace gateways**, which give separate runtime capacity, exist only in **Premium and Premium v2**. [Q184](#sa-m04/h-q184-premium-classic-or-premium-v2-at-6-000-rps) compares those two tiers.
+3. **Place gateways by criticality.** Learn's advice:
+   - Give each mission-critical workspace, such as payments, its own workspace gateway.
+   - Spread the rest across **at least two** shared gateways.
+
+   A gateway takes up to 30 workspaces, must sit in the primary region, and has no custom hostname or inbound private endpoint. Put Application Gateway or Front Door in front: that adds your hostname and lets you quarantine a noisy workspace onto another gateway.
+4. **Split instances only at hard boundaries:** a separate regulatory perimeter, a network posture one instance can't express, or features workspaces lack. Learn lists self-hosted gateways, external cache, credential manager and MCP servers among them, and Defender for APIs doesn't cover workspace APIs.
+5. **Re-cut RBAC.** Remove Service Contributor from product teams. Give them **API Management Workspace API Developer** or **Workspace API Product Manager** at workspace scope, plus the paired service-scoped role that Learn requires. Platform administrators get Service Contributor through PIM only.
+6. **Make APIOps the only write path.** Use APIOps CLI (`extract`, then `publish`). The legacy toolkit had separate Extractor and Publisher binaries.
+   - Put the global policy file under CODEOWNERS for the platform team, with two approvers.
+   - Gate each release on `apiops publish --dry-run`, then promote the same commit through each environment. Learn notes that workspace child overrides aren't applied at publish yet.
+7. **Canary the global scope.** Learn suggests `choose` on `context.Deployment.Gateway.Id` for per-gateway behaviour. Use it to land a global change on one low-risk workspace gateway first:
+
+```xml
+<!-- Global policy. Shape only — check the current docs for gateway ID values -->
+<policies>
+  <inbound>
+    <choose>
+      <when condition="@(context.Deployment.Gateway.Id == "gw-canary")">
+        <!-- candidate global change, live on the canary gateway only -->
+      </when>
+    </choose>
+  </inbound>
+  <backend><forward-request /></backend>
+  <outbound />
+  <on-error />
+</policies>
+```
+
+8. **Add guardrails.** Assign the built-in Azure Policy `API Management policies should inherit parent scope policies using <base/>`, alert on any global-policy write not made by the pipeline identity, and keep the global policy small.
+
+**3. Key trade-offs**
+
+| Option | Gain | Cost |
+|---|---|---|
+| Workspaces with shared gateways | One portal, central governance, cheap | Shared capacity; the global scope still spans everything |
+| Dedicated workspace gateways | Runtime isolation per domain | Extra cost per gateway, fewer regions, no custom hostnames |
+| Separate instances | Full isolation, control plane included | Many portals and key sets, and baselines that drift |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not give each of the 30 teams its own Standard v2 instance and be done with it?
+>
+> **Quick answer:** It isolates everything, the control plane included, but you get 30 developer portals, 30 key sets and 30 copies of the security baseline that drift apart. Choose it only when teams have separate consumers and no shared discovery need. For a bank, one governed instance with workspaces, plus a second instance for a genuinely separate perimeter, is usually the better shape.
+
+> 🔗 **Go deeper:** [Azure API Management: the reception desk](#services-gateways/h-azure-api-management-the-reception-desk) · [Policy as code: rules in a repository, with a pipeline](#ea-governance/h-policy-as-code-rules-in-a-repository-with-a-pipeline) · [PIM: Owner on request, not on payroll](#az-governance-policy/h-pim-owner-on-request-not-on-payroll)
+
+### Q187. Primary region outage freezes the management plane
+
+> **Scenario.** A multi-region API Management Premium deployment loses its primary region. Secondary gateways keep serving traffic, but for three hours nobody can publish a policy fix, rotate a subscription key or onboard a partner. What is the control-plane dependency, and how do you design around it?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Classic Premium multi-region replicates **only the gateway**. Learn is explicit: the management plane and developer portal stay in the primary region, the one where you first deployed. If the primary goes offline, both become unavailable, while secondary regions "continue to serve API requests by using the most recent gateway configuration". Each task in the scenario is a management-plane write: a policy publish, a key regeneration, and a new user or subscription. So the platform behaved as documented. The design treated "gateway available" as "service available".
+
+Second-order effects that catch teams out:
+
+- **Capacity is frozen.** Learn says autoscaling applies only to the primary region. Scaling a secondary is a management operation, so you can't add units during the outage.
+- **Recent edits can be lost.** Changes reach the regions in about 10 seconds, so a change made just before the outage may never arrive.
+- **State is regional.** Rate-limit counters and the internal cache aren't replicated between regions.
+
+How to prove it:
+
+- Azure Resource Manager calls (`az apim show`, any API update) fail or time out.
+- Service Health shows the primary region's incident.
+- Meanwhile, `ApiManagementGatewayLogs` shows successful requests with `Region` set to the secondary.
+
+```mermaid
+flowchart LR
+    partners["Partners and apps"] --> fd["Azure Front Door"]
+    fd --> g2["Secondary gateways<br/>last synced config"]
+    fd -->|"break-glass origin"| standby["Standby instance<br/>published by APIOps"]
+    partners -->|"OAuth tokens"| entra["Microsoft Entra ID"]
+    subgraph primary["Primary region offline"]
+        mp["Management plane"]
+        portal["Developer portal"]
+    end
+    mp -->|"config sync stopped"| g2
+```
+
+**2. Production architectural fix**
+
+1. **Set two RTOs.** Write down a data-plane RTO (near zero for gateways) and a separate control-plane RTO. Without design, the control-plane RTO equals Microsoft's recovery time for the region, which you can't predict.
+2. **Move day-two operations off API Management's control plane.**
+   - **Onboarding:** switch partners to Entra ID client credentials. API Management validates the token and per-partner role claims, so onboarding becomes an app registration and an app-role grant in Entra ID, which doesn't depend on your primary region.
+   - **Revocation:** remove the role grant or disable the service principal in Entra ID, with no API Management write.
+   - **Throttling:** key per-partner limits on the token's `azp` claim, so they also need no API Management write.
+
+```xml
+<!-- Shape only — check the current docs. Numbers are illustrative -->
+<validate-jwt header-name="Authorization" failed-validation-httpcode="401" require-scheme="Bearer">
+  <openid-config url="https://login.microsoftonline.com/{{tenant-id}}/v2.0/.well-known/openid-configuration" />
+  <audiences><audience>api://partner-claims</audience></audiences>
+  <required-claims>
+    <claim name="roles" match="any"><value>Partner.Claims.Read</value></claim>
+  </required-claims>
+</validate-jwt>
+<rate-limit-by-key calls="600" renewal-period="60"
+  counter-key="@(context.Request.Headers.GetValueOrDefault("Authorization","").AsJwt()?.Claims.GetValueOrDefault("azp","none"))" />
+```
+
+3. **Keep emergency levers upstream.** Front Door's WAF and rules engine don't depend on your primary region. Use them to block an abusive client, disable a broken route, or block a leaked subscription key by matching its header value. [Q182](#sa-m04/h-q182-plan-b-for-a-global-front-door-outage) covers Front Door's own failure.
+4. **Over-provision the secondaries** for full load, because you can't scale them during the outage.
+5. **Build a standby control plane.** Pick one:
+   - **Warm:** a second, independent instance in another region, published by the same APIOps pipeline on every merge. Give it minimum units and make it a lower-priority Front Door origin. It has its own management plane and portal. Its keys differ, which step 2 makes harmless.
+   - **Cold:** scheduled classic backups, restored into a new instance. A backup includes users and subscriptions, so keys survive. But backups expire after 30 days, and v2 tiers have no backup and restore. Provisioning a classic instance is slow: Learn quotes 30–40 minutes to create a Developer-tier instance in a VNet. Expect an RTO in hours, and test it.
+6. **Write the runbook and drill it.** Name who declares control-plane loss and the trigger, for example 30 minutes without Azure Resource Manager (illustrative). Each quarter, publish to the standby and route a small share of traffic to it.
+
+**3. Key trade-offs**
+
+- **Accept the dependency.** It costs nothing, but you have no fixes, keys or onboarding for as long as the region is down. That's fine for internal APIs with slow change.
+- **Entra-first identity.** It removes most control-plane needs. It costs partner migration and changes how you meter usage.
+- **Warm standby versus backup.** The standby recovers fastest but adds standing cost and a second portal. Backup is cheap, but recovery takes hours and exists only on classic tiers.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Can't you just promote a secondary region to primary during the outage?
+>
+> **Quick answer:** I'm not aware of a documented customer operation that moves the management plane to a secondary location mid-outage. Learn describes the primary as fixed to where you first deployed, so check the current docs. Treat moving the primary as Microsoft's recovery, and design so you don't need it: Entra ID for identity, Front Door for emergency levers and a standby instance for configuration.
+
+> 🔗 **Go deeper:** [Control plane vs data plane for operations](#az-ops-hybrid/h-control-plane-vs-data-plane-for-operations) · [The DR ladder: five strategies from cheap to bulletproof](#sd-multi-region/h-the-dr-ladder-five-strategies-from-cheap-to-bulletproof) · [Azure API Management](#azs-integration/h-azure-api-management)
+
+### Q188. Portal and management endpoint exposed through Application Gateway
+
+> **Scenario.** An insurer runs API Management in internal VNet mode behind Application Gateway. A penetration test reaches the developer portal and management endpoint from the internet through the gateway. How do you expose only the gateway hostname, and what do you check in listeners, paths and DNS?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Internal mode makes API Management private. Application Gateway then decides what becomes public again. The exposure usually comes from one of three shapes:
+
+- **The tutorial was copied whole.** Learn's integration article deliberately publishes three hostnames on **public listeners**: gateway, developer portal and management endpoint. Each has its own probe and rule. Teams adopt it as a template.
+- **A catch-all public listener.** A **basic** listener on the public frontend accepts any host. The backend pool is the API Management private VIP, and the backend settings preserve the host header. Learn notes the gateway also uses the incoming host as the SNI by default. Send `Host: portal.<domain>` to the public IP, and API Management serves the portal, because it routes by hostname. [Q170](#sa-m04/h-q170-new-tenant-hostname-lands-on-another-tenant-s-pool) covers the priority trap with basic listeners.
+- **The gateway hostname exposes everything.** Even with a single listener, internal-only APIs on the same hostname are reachable unless paths are restricted.
+
+The management hostname is the **direct management API** (`<service>.management.azure-api.net` or its custom name). Learn says it was retired on **15 March 2025** and should be disabled. Real administration goes through Azure Resource Manager and never needs your gateway.
+
+DNS isn't the control. An attacker doesn't need public DNS to send a crafted `Host` header to your IP.
+
+How to prove it:
+
+```kusto
+AGWAccessLogs
+| where TimeGenerated > ago(30d)
+| summarize hits = count(), ips = dcount(ClientIp)
+    by ListenerName, RuleName, OriginalHost, BackendPoolName
+| order by hits desc
+```
+
+Any public listener serving a host other than `api.<domain>` is the finding. Confirm from outside with `curl --resolve portal.<domain>:443:<public-ip> https://portal.<domain>/`.
+
+**2. Production architectural fix**
+
+1. **Close it now.** Delete the public listeners and rules for the portal and management hostnames. Keep private-frontend listeners if staff need the portal internally. Disable the direct management API if it's still on.
+2. **Pin the public path to one hostname.**
+   - Use one **multi-site** HTTPS listener for `api.<domain>`, with SNI required. Have no basic listener on the public frontend.
+   - In the backend settings, set **host name override** to `api.<domain>`, so a spoofed host header can't reach another API Management endpoint.
+   - Attach a per-listener WAF policy that blocks any other host:
+
+```bash
+# Shape only — check the current docs
+az network application-gateway waf-policy custom-rule create -g rg-edge \
+  --policy-name waf-api-public -n OnlyApiHost --priority 5 \
+  --rule-type MatchRule --action Block
+az network application-gateway waf-policy custom-rule match-condition add -g rg-edge \
+  --policy-name waf-api-public --name OnlyApiHost \
+  --match-variables RequestHeaders.Host --operator Equal \
+  --values api.insurer.example --negate true --transforms Lowercase
+```
+
+3. **Restrict paths.** Publish only the external API prefixes. Use a path-based rule, or a WAF rule that blocks any `RequestUri` outside an allow-list such as `/partner/claims/v1/`. Keep internal APIs on a separate hostname that only a private listener serves.
+4. **Split DNS.**
+   - Public DNS holds only `api.<domain>`, pointing at the gateway's public IP.
+   - The private DNS zone holds the gateway, portal and management names, pointing at the API Management private VIP or the gateway's private frontend.
+   - Remove any stale public records.
+5. **If partners need the portal,** give it its own listener and WAF policy, so portal-specific rule exclusions don't weaken the API listener. Learn lists rules that break the portal, such as 942200. Use Entra External ID sign-in, and never publish management.
+6. **Add guardrails.**
+   - Add a pipeline test that sends portal and management host headers to the public IP and expects 403.
+   - Add a policy check that flags public listeners whose hostname isn't on an allow-list.
+   - Re-test after every gateway change.
+
+**3. Key trade-offs**
+
+- **Host name override.** It closes spoofing. But redirects and cookies must use the API hostname, which is fine for APIs and wrong for the portal.
+- **Path allow-list.** It is tight, but each new external API needs a gateway change. Automate the change from APIOps metadata.
+- **Separate portal listener.** Partners keep self-service, but you get a second attack surface to tune and monitor.
+- **No public portal at all.** This is the safest option. Onboard partners through an internal or partner-network channel instead.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just remove the portal and management records from public DNS?
+>
+> **Quick answer:** DNS hides names; it doesn't enforce anything. The tester can send any host header to the gateway's public IP. Only the listener set, the backend host override and a WAF host check decide what's reachable.
+
+> 🔗 **Go deeper:** [Application Gateway v2: the regional reverse proxy](#az-load-balancing/h-application-gateway-v2-the-regional-reverse-proxy) · [The gateway: APIM as a policy enforcement point](#sec-zero-trust/h-the-gateway-apim-as-a-policy-enforcement-point) · [Q20. How do Private DNS zones make private endpoints work, and what is the split-horizon DNS trap?](#az-interview-tier2/h-q20-how-do-private-dns-zones-make-private-endpoints-work-and-what-is-the-split-horizon-dns-trap)
+
+### Q189. Does a six-person team need API Management
+
+> **Scenario.** A six-person SaaS team asks whether it needs API Management at all, since Front Door and in-app middleware already handle auth, throttling and versioning for 40 endpoints. What do you recommend, and at what point does a dedicated gateway earn its cost and latency?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+This is a cost-of-ownership decision, not a defect. API Management sells **consumer management**: products, subscriptions, per-consumer quotas, a developer portal, versions and revisions, and policy reuse across many backends. A small team with one codebase and its own clients may need none of that yet. It would pay a standing unit cost, an extra hop and a new tier to operate.
+
+But "Front Door plus middleware already does it" hides two gaps worth checking:
+
+- **Throttling isn't per customer.** Learn says the ASP.NET Core rate limiter keeps counters **per app instance**. Three instances at 100 per minute allow 300. Front Door WAF rate limits count per socket IP and **per edge location**, and are approximate below about 200 requests per minute. Neither gives "tenant X gets 10,000 calls a day".
+- **Consistency depends on discipline.** Auth, versioning and limits are re-implemented in each service. Six people can keep that consistent. Fifteen people across two stacks usually can't.
+
+How to decide with data, not taste:
+
+- Count distinct external consumers, and ask whether they need self-service keys and docs.
+- List the policies duplicated across services.
+- Measure the latency a gateway would add with a two-week spike. In `ApiManagementGatewayLogs`, `TotalTime − BackendTime` is the gateway's own overhead. Don't accept anyone's guessed number, including Microsoft's.
+
+**2. Production architectural fix**
+
+**My recommendation today: don't add API Management. Harden what you have, and agree in writing on the tripwires that trigger it.**
+
+1. **Harden the edge.**
+   - Keep Front Door WAF rate-limit rules for abuse, per IP.
+   - Front Door Premium also offers JWT validation through an authentication policy, but it's in public preview, so don't rely on it for production auth yet.
+2. **Centralise the middleware.** Ship one internal package with the JWT validation, the `Asp.Versioning` conventions, problem details and the rate-limit policy. That gives every service the same behaviour.
+3. **Make throttling honest.**
+   - For per-tenant quotas, keep counters in a shared store, such as Redis, keyed by tenant.
+   - Or accept per-instance limits and document that the effective limit is the configured limit times the instance count.
+4. **Publish an OpenAPI contract per version** and run breaking-change checks in CI. That's the part of API governance you need now.
+5. **Agree the tripwires.** When one fires, introduce API Management:
+
+| Tripwire | Why a gateway pays then |
+|---|---|
+| External developers or partners need self-service onboarding | Developer portal, products and subscriptions |
+| Per-customer quotas, tiers or usage billing | `quota-by-key` and per-subscription analytics |
+| A second team or stack, or acquired APIs | One policy layer instead of N re-implementations |
+| Mediation: SOAP to REST, aggregation, mocking, revisions | Policy and revision features |
+| Shared LLM back ends needing token limits | AI gateway policies such as `llm-token-limit` |
+| A regulator wants one audited choke point | Central logs and policy |
+
+6. **Plan the entry path now, so adopting it is cheap.**
+   - Start behind Front Door on **Standard v2**. Learn calls Basic v2 a development and test tier, although it has an SLA.
+   - Drive it from APIOps from day one.
+   - Move rate limiting and versioning into policies only once a consumer needs them.
+
+No prices here. Model the units on the [pricing page](https://azure.microsoft.com/pricing/details/api-management/) for your region, and set that figure against the engineering weeks a portal and quota system would cost you to build.
+
+**3. Key trade-offs**
+
+- **Stay as is.** Cheapest and fewest hops, but the team owns consumer management in code.
+- **API Management now.** It gives you consumer management on day one. The costs are standing spend, a latency hop you must measure, and a new operational surface for six people.
+- **Build your own portal and quotas.** Looks cheap; becomes the dear option once partners arrive.
+- **Choose differently** if the first enterprise customer contractually requires per-client keys, quotas and a portal. Then the tripwire has already fired.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The CTO worries that API Management becomes a single point of failure. Is that fair?
+>
+> **Quick answer:** It is a new dependency in the request path, so it must be zone-redundant (Learn's reliability guide lists zone support for Standard v2, Premium v2 and Premium), scaled with headroom and monitored like any tier. You keep Front Door's ability to route around it for emergencies, and you rehearse that route. A single point of failure is a design choice, not a property of the product.
+
+> 🔗 **Go deeper:** [What to offload, and what never to offload](#dp-gateway-bff/h-what-to-offload-and-what-never-to-offload) · [Rate limiting inside a service](#services-gateways/h-rate-limiting-inside-a-service) · [Q33. What should you offload to API Management (auth, TLS, rate limiting), and what must stay in the services?](#dp-interview-senior/h-q33-what-should-you-offload-to-api-management-auth-tls-rate-limiting-and-what-must-stay-in-the-services)
+
+### Q190. Self-hosted gateways restart empty after a WAN outage
+
+> **Scenario.** A manufacturer runs the API Management self-hosted gateway on Kubernetes at each plant. After a three-day WAN outage, pods that restarted came back with no configuration and refused all traffic, halting the production line. Why, and how do you design for disconnected operation?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The self-hosted gateway is designed to "fail static", but only for pods that keep running. Learn spells out the two modes:
+
+- **Without configuration backup:** running gateways keep serving from an in-memory copy, but stopped gateways "won't be able to start".
+- **With backup:** a stopped gateway starts from the copy it saved to a persistent volume.
+
+The plants ran without backup. Over 72 hours some pods restarted: a node reboot, an eviction, a liveness kill or a rollout. Each came back empty, the readiness probe on `/status-0123456789abcdef` kept it out of service, and the line stopped.
+
+Three second-order couplings make this worse:
+
+- **Image pulls need the WAN.** Pods pull from `mcr.microsoft.com`. A pod rescheduled to a node without the image cached can't even start the container. Learn's production page says the portal YAML uses the `latest` tag, and with that tag Kubernetes defaults to pulling every time.
+- **Token expiry.** The default access token lasts at most **30 days**. If it lapses during or just after the outage, Learn says "the gateway loses connectivity" when the WAN returns, so the outage outlives the WAN.
+
+How to prove it:
+
+- `kubectl describe pod` shows the restart reasons and any `ImagePullBackOff`.
+- The logs show configuration-endpoint failures.
+- The deployment has no volume mounted at `/apim/config`.
+- The portal's gateway view shows the last heartbeat, which normally arrives every minute.
+
+```mermaid
+flowchart TD
+    start["Gateway pod scheduled"]
+    img{"Image on node<br/>or plant registry?"}
+    cfg{"Config endpoint reachable<br/>and token valid?"}
+    bak{"Backup present<br/>at /apim/config?"}
+    live["Download config and serve"]
+    backup["Serve last saved config"]
+    stuck["No config<br/>readiness fails, line stops"]
+    pullfail["Container never starts"]
+    start --> img
+    img -->|"no"| pullfail
+    img -->|"yes"| cfg
+    cfg -->|"yes"| live
+    cfg -->|"no"| bak
+    bak -->|"yes"| backup
+    bak -->|"no"| stuck
+```
+
+**2. Production architectural fix**
+
+1. **Mitigate.** While the WAN is down, don't drain nodes, roll out or restart gateways. If pods are already empty, the only fast route is a pre-approved bypass: point the line systems at the backends directly and log the decision.
+2. **Turn on configuration backup.**
+   - Learn requires a volume mounted at `/apim/config`, owned by group ID 1001 (set `fsGroup`).
+   - The Helm chart exposes `gateway.configuration.backup.enabled` and a PVC that defaults to 50Mi `ReadWriteMany`. The chart comment says to use RWX for multiple replicas.
+   - The storage class must be **local to the plant**. A cloud-backed volume fails in exactly the outage you're designing for.
+
+```bash
+# Shape only — check the current chart values
+helm upgrade --install apim-gw azure-apim-gateway/azure-api-management-gateway \
+  --namespace apim-gw \
+  --set gateway.configuration.uri='plant-apim.configuration.azure-api.net' \
+  --set gateway.auth.key="$GW_TOKEN" \
+  --set gateway.configuration.backup.enabled=true \
+  --set gateway.configuration.backup.persistentVolumeClaim.storageClassName=plant-local-rwx \
+  --set gateway.configuration.backup.persistentVolumeClaim.accessMode=ReadWriteMany \
+  --set highAvailability.enabled=true
+```
+
+3. **Make images local.** Pin a specific version tag, which Learn recommends for production. Mirror it into a plant registry, and set `imagePullPolicy: IfNotPresent`.
+4. **Run for availability.** Learn's production minimum is three replicas. Add topology spread and a PodDisruptionBudget. Start with requests of two cores and 2 GiB, then load-test. Open UDP 4290 and 4291 so rate-limit counters sync between local pods.
+5. **Fix credential lifetime.**
+   - Automate token renewal with the Gateway - Generate Token operation, triggered by the token-expiry events.
+   - Renew often enough that the remaining lifetime always exceeds your longest plausible outage. For example, renew weekly so at least three weeks remain (illustrative).
+   - Alternatively, use Entra ID authentication with a certificate (`config.service.auth.azureAd.certificatePath`). Learn's workload-identity option is described as native to AKS, so check its support for on-premises clusters.
+6. **Observe locally.** Learn notes that telemetry to Azure is lost while disconnected, so send logs and metrics to a plant collector (`telemetry.logs.local`, StatsD or OpenTelemetry).
+7. **Prove it.** In a test cell, block outbound 443 for 72 hours, delete every pod, and confirm they start from backup. Repeat with an expired token.
+
+**3. Key trade-offs**
+
+- **Backup.** It makes restarts safe. But a pod restarts with whatever configuration it last saw, including a bad change pushed just before the outage, so keep APIOps gates strict. On-site RWX storage is also a new thing to run.
+- **Plant registry.** Removes a WAN dependency; adds image promotion work.
+- **Bypass path.** It keeps the line running, but drops authentication and limits. Use it for minutes, with sign-off.
+- **Entra ID certificate auth.** It removes the 30-day treadmill, but adds certificate lifecycle work and a dependency on reaching the Entra endpoints.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Could the plants move to Premium v2 to get the newer platform?
+>
+> **Quick answer:** Not for this design. Learn lists the self-hosted gateway as unavailable in the v2 tiers. It needs Developer (a single gateway node and no SLA) or Premium (classic). Plants that depend on local gateways tie that instance to classic Premium until the feature reaches v2; [Q184](#sa-m04/h-q184-premium-classic-or-premium-v2-at-6-000-rps) covers the wider tier choice.
+
+> 🔗 **Go deeper:** [PodDisruptionBudgets: how many may leave at once](#k8s-pod-lifecycle/h-poddisruptionbudgets-how-many-may-leave-at-once) · [Azure Arc: bringing Leeds into ARM](#az-ops-hybrid/h-azure-arc-bringing-leeds-into-arm) · [Q118. Single-region DNS resolver takes down plants](#sa-m03/h-q118-single-region-dns-resolver-takes-down-plants)
+
+### Q191. Expired gateway token stalls 400 store gateways
+
+> **Scenario.** Six weeks after rollout, every self-hosted gateway across a retailer's 400 stores stops picking up new API versions on the same day, while traffic keeps flowing. What expired, why did nobody notice, and how do you move to Entra ID authentication with automated rotation?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The **gateway access token** expired. By default, a self-hosted gateway authenticates to the configuration endpoint (`<name>.configuration.azure-api.net`) with a shared-access token. Learn says the token is valid for **a maximum of 30 days**, and the Generate Token API caps `expiry` at 30 days. It must be regenerated and pushed to every cluster before then. All 400 stores failed on one day because they shared **one Gateway resource and one token**, copied into every store's manifests. Six weeks rather than 30 days usually means the token was regenerated once mid-rollout and nothing scheduled the next one.
+
+Traffic kept flowing because the gateway is designed to **fail static**. Learn says a running gateway keeps serving from its in-memory configuration when it can't reach Azure. It polls for configuration every 10 seconds and sends a heartbeat every minute, and both now fail quietly. Nobody noticed because:
+
+- readiness probes on `/status-0123456789abcdef` test the gateway, not how fresh its configuration is;
+- the `GatewayTokenNearExpiry` and `GatewayTokenExpired` Event Grid events (preview) existed, but nobody subscribed to them;
+- the gateway's Azure Monitor metrics stopped arriving, and a gap in data raised no alert.
+
+It's also a time bomb: a restarted pod can't start without configuration backup, and with backup it starts on stale configuration.
+
+How to prove it: check the gateway's status and last heartbeat in the portal, look in the activity log for when the token was last generated, and read `kubectl logs` for authentication failures against the configuration endpoint.
+
+**2. Production architectural fix**
+
+1. **Restore sync today.** Generate a new token from the **secondary** gateway key. Push it as a Kubernetes Secret through the stores' GitOps channel. Roll pods in waves of about 10%, with a pod disruption budget, and confirm heartbeats before each next wave. Don't regenerate the gateway key as a "reset": Learn says that invalidates every token.
+2. **Choose the Entra option per cluster type.** Learn lists two:
+   - **Workload identity.** There's no secret: federated credentials link a Kubernetes service account to an Entra app. It needs gateway image 2.11.0 or later and a cluster with an OIDC issuer. Learn focuses on AKS and says other distributions with OIDC support work. There's a catch at store scale: Entra allows **20 federated credentials per app**, and each cluster has its own issuer. 400 stores therefore need at least 20 apps.
+   - **Entra app with a client secret or certificate.** This needs image 2.2 or later and works on any cluster. Use a **certificate** held in Key Vault.
+3. **Grant the two custom roles from Learn.** Assign *API Management Configuration API Access Validator Service Role* to the instance's **system-assigned** managed identity; Learn supports only that identity type. Assign *API Management Gateway Configuration Reader Role* to each app.
+4. **Automate rotation with an overlap.** An Entra app can hold two certificates at once. Issue the new one, deliver it through GitOps or the Secrets Store CSI driver, and remove the old one only after every store has heartbeated with the new one.
+5. **Monitor freshness, not liveness.** Add a tiny `/ops/config-release` operation that returns a named value stamped by every APIOps release. A probe in each store compares it with the latest release ID and pages if a store lags by more than 15 minutes. Subscribe to the token events while any token remains. Turn on configuration backup (`/apim/config`, group ID 1001).
+
+```yaml
+# Shape only — check the current docs
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: apim-gateway-env
+data:
+  gateway.name: gw-stores-north
+  config.service.endpoint: https://apim-retail.configuration.azure-api.net
+  config.service.auth: workloadIdentity   # azureAdApp for the certificate path
+```
+
+**3. Key trade-offs**
+
+- **Workload identity.** No secrets, and Entra tokens are short-lived. But it needs OIDC-capable clusters and about 20 apps for 400 issuers.
+- **Entra certificate.** Works on any store hardware, and you choose the lifetime. You still run rotation, but it's planned and overlapping, with no cliff edge.
+- **Access token.** Simplest, but a hard 30-day cliff shared by the whole fleet.
+- **More Gateway resources** (for example, one per region of stores). This shrinks the blast radius of a bad credential or policy, but adds resources to manage. Check your tier's self-hosted gateway limits first.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** A store's WAN link is down on the day its certificate rotates. What happens?
+>
+> **Quick answer:** Nothing visible: the gateway fails static on its in-memory configuration or its backup. When the link returns, it authenticates with whichever credential is still valid. That's why the old certificate stays registered until every store has reported in, and why the overlap must outlast your worst expected outage.
+
+> 🔗 **Go deeper:** [Workload identity federation: trust a token from somewhere else](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else) · [Azure API Management](#azs-integration/h-azure-api-management) · [Q65. Dead KEDA scalers after pod identity removal](#sa-m02/h-q65-dead-keda-scalers-after-pod-identity-removal)
+
+### Q192. Self-hosted gateway beside on-premises core banking
+
+> **Scenario.** A hybrid bank keeps its core-banking APIs on-premises, and routing partner calls through cloud API Management and back over ExpressRoute adds 70 ms. Do you deploy the self-hosted gateway in the data centre, and what do you give up in SLA, patching, observability and security ownership?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The 70 ms is a **hairpin**: partner, then the cloud gateway, then ExpressRoute to the data centre, then back the same way. Learn describes exactly this trade-off. The all-in-Azure gateway model is operationally simple but costs latency, compliance and data transfer. A self-hosted gateway next to the backends removes the hairpin.
+
+The catch is ownership. The self-hosted gateway is Microsoft's container running on **your** platform. Learn's support policy makes the customer responsible for:
+
+- gateway hosting;
+- network configuration;
+- the **gateway SLA**: capacity, scaling and uptime;
+- diagnostics.
+
+Keeping the gateway up to date is a **shared** responsibility. Microsoft owns the configuration endpoint and the container image. The feature exists only in the **Developer** and **Premium (classic)** tiers. The pricing page lists it as unavailable in all v2 tiers. It's an extra cost on Premium. Developer is free but limited to a single replica per deployment, so it isn't for production.
+
+Before deciding, prove where the 70 ms lives:
+
+- compare `TotalTime` with `BackendTime` in `ApiManagementGatewayLogs`;
+- find where partners actually connect from.
+
+If partners reach Azure over the internet, moving the gateway on-premises also means opening a new internet ingress into the data centre.
+
+```mermaid
+flowchart LR
+    P["Partner systems"]
+    subgraph az["Azure region"]
+        AG["API Management<br/>Premium classic"]
+        CFG["Configuration endpoint"]
+    end
+    subgraph dc["Bank data centre"]
+        DMZ["DMZ: WAF and DDoS<br/>now bank-owned"]
+        SHG["Self-hosted gateway<br/>3+ replicas"]
+        CORE["Core-banking APIs"]
+    end
+    P -->|"today: 70 ms hairpin"| AG
+    AG -->|"ExpressRoute"| CORE
+    P -->|"proposed"| DMZ
+    DMZ --> SHG
+    SHG --> CORE
+    SHG -.->|"outbound 443: config, heartbeat"| CFG
+```
+
+**2. Production architectural fix**
+
+My answer is **yes, when partners can reach the data centre directly** (an extranet, private circuits or the bank's DMZ) **and the 70 ms breaks a partner SLO**. One argument settles most of the risk debate: the backends already live in that data centre. A gateway there shares their failure domain and adds little new availability risk.
+
+1. **Run it as a production platform.**
+   - Learn's minimum for production is **three replicas**, with zone- or rack-spread scheduling and pod disruption budgets.
+   - Start at **2 cores and 2 GiB** per replica, then load-test.
+   - Turn on configuration backup.
+   - Use Entra authentication, not 30-day tokens (see [Q191](#sa-m04/h-q191-expired-gateway-token-stalls-400-store-gateways)).
+   - Give it outbound 443 to the configuration endpoint over ExpressRoute, with private DNS for that endpoint.
+2. **Own patching.** Pin a `{major}.{minor}.{patch}` tag. Learn says the `latest` and `v2` tags are unsupported in production, and support covers only the **latest major and its last three minor releases**. Run a monthly canary through test and then one site, following safe deployment practices.
+3. **Rebuild observability.** Learn says the self-hosted gateway doesn't send resource logs to Azure Monitor. Application Insights uses an in-memory buffer with no delivery guarantee, and telemetry is lost while Azure is unreachable. Configure local metrics and logs, or the OpenTelemetry Collector, and ship them to the bank's SIEM. Send metrics to Azure Monitor only as a secondary view.
+4. **Own the security edge.**
+   - Partner traffic now lands on your WAF, DDoS protection and certificates.
+   - CA certificates are managed per gateway.
+   - Learn lists no TLS session resumption and no client-certificate renegotiation. For partner mTLS, enable *Negotiate client certificate* on the custom hostname.
+   - Defender for APIs and credential manager aren't available on the self-hosted gateway.
+5. **Re-check the features you lose.**
+   - There's no built-in cache, so use an external Redis near the gateway.
+   - Rate-limit counters sync only within the cluster, never with the cloud gateway, so partner limits differ by path.
+
+**3. Key trade-offs**
+
+| Area | Managed gateway over ExpressRoute | Self-hosted in the data centre |
+|---|---|---|
+| Latency | +70 ms hairpin | Local hop only |
+| SLA | Microsoft's, per tier | Yours: capacity, uptime and on-call |
+| Patching | Automatic | You roll images and stay in the support window |
+| Observability | Resource logs in Log Analytics | Local stack; Azure telemetry best-effort |
+| Security | Azure edge, Defender for APIs | Your DMZ, certificates and host hardening |
+
+Choose differently when partners only reach you through Azure. In that case, first try a region or ExpressRoute peering location closer to the data centre.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The regulator asks whether partner payloads ever leave the data centre once the self-hosted gateway is live. What do you say?
+>
+> **Quick answer:** Requests and responses stay on-premises. Only the configuration download, heartbeats and any telemetry you opt into go to Azure. Turn off payload logging to Application Insights, keep request logs local, and show the egress allowlist (the configuration endpoint on port 443) as evidence.
+
+> 🔗 **Go deeper:** [Hybrid connectivity: Site-to-Site VPN vs ExpressRoute](#az-hub-spoke/h-hybrid-connectivity-site-to-site-vpn-vs-expressroute) · [Azure API Management](#azs-integration/h-azure-api-management) · [Q184. Premium classic or Premium v2 at 6,000 RPS](#sa-m04/h-q184-premium-classic-or-premium-v2-at-6-000-rps)
+
+## API Management policies: caching, rate limiting and token buckets (Q193–Q200)
+
+### Q193. Cached quotes leak between brokers
+
+> **Scenario.** An insurer turns on API Management response caching for a quote-lookup API, and a broker sees another broker's quotes for an hour. What did the cache policy vary by, and how do you design cache keys and cacheability rules for authorised, per-caller responses?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+`cache-lookup` builds its key from the operation plus whatever you tell it to vary by. Learn's defaults are **`vary-by-developer="false"`** and **`vary-by-developer-groups="false"`**. Unless you add `vary-by-header` or `vary-by-query-parameter` elements, two brokers asking for the same quote URL share one entry. The hour is simply `cache-store duration="3600"`.
+
+There's one more default to check. **`allow-private-response-caching`** defaults to `false`, so requests that carry an `Authorization` header aren't cached at all. The leak therefore needed one of two things:
+
+- Brokers authenticate with a subscription key only, so there's no `Authorization` header. Caching applies, and nothing in the key is per caller.
+- Someone set `allow-private-response-caching="true"` to "make caching work", without adding the `<vary-by-header>Authorization</vary-by-header>` that Learn's sample marks as required in that case.
+
+A third, quieter leak is `downstream-caching-type="public"`, which invites shared proxies and CDNs to cache the response too.
+
+How to prove it:
+
+- Use **Calculate effective policy** on the operation, because a global or product-scope `cache-lookup` is easy to miss.
+- Find cache hits served to more than one subscription for the same URL. The result is also your breach scope for the data protection officer:
+
+```kusto
+ApiManagementGatewayLogs
+| where TimeGenerated > ago(2d) and OperationId == "get-quote" and Cache == "hit"
+| summarize callers = dcount(ApimSubscriptionId), first = min(TimeGenerated) by Url
+| where callers > 1
+```
+
+**2. Production architectural fix**
+
+1. **Stop the leak now.** Remove `cache-lookup` and `cache-store` from every scope that covers the quote API. Treat it as a personal-data incident, and use the query above to list the affected brokers.
+2. **Classify before you cache.** Authorised, per-caller data is **not cacheable at a shared gateway by default**. Learn's caching overview says to avoid caching sensitive or personal information. Caching per broker has to earn its place with a measured repeat-read rate. Quote lookups often have a low one.
+3. **If it earns its place, key on verified identity, not on credentials.**
+   - Run `validate-jwt` **before** any cache lookup.
+   - Take the broker ID from a validated claim.
+   - Use `cache-lookup-value` and `cache-store-value` with an explicit key. Skip caching when the claim is missing.
+
+```xml
+<!-- Shape only — check the current docs -->
+<validate-jwt header-name="Authorization" output-token-variable-name="jwt">
+  <!-- issuer, audience, signing keys -->
+</validate-jwt>
+<set-variable name="broker" value="@(((Jwt)context.Variables["jwt"]).Claims.GetValueOrDefault("broker_id", ""))" />
+<set-variable name="qkey" value="@("quote:" + (string)context.Variables["broker"] + ":" + context.Request.MatchedParameters["quoteRef"])" />
+<choose>
+  <when condition="@((string)context.Variables["broker"] != "")">
+    <cache-lookup-value key="@((string)context.Variables["qkey"])" variable-name="cachedQuote" caching-type="external" />
+  </when>
+</choose>
+<!-- outbound: cache-store-value with the same key, duration="60" -->
+```
+
+4. **Use the built-in vary-by options only where they fit.**
+   - `vary-by-developer` works only if each broker has its own subscription. An aggregator platform that shares one subscription across brokers defeats it.
+   - `vary-by-developer-groups` suits data that is genuinely identical within a group, such as a rate table per broker tier.
+   - Keep `vary-by-query-parameter` for the quote reference.
+   - Add `vary-by-header` only for headers that really change the representation, such as `Accept`.
+5. **Close the downstream path.** Set `downstream-caching-type="none"`, or `private` at most, and have the backend send `Cache-Control: private, no-store`. Never let Front Door cache authorised routes; see [Q152](#sa-m04/h-q152-stale-european-prices-after-a-successful-purge) for edge cache-key discipline.
+6. **Shorten the TTL and invalidate.** Use a short TTL (60 seconds, illustrative), and call `cache-remove-value` when a quote is re-rated.
+7. **Add guardrails in APIOps.**
+   - A policy linter fails any pull request that adds `cache-lookup` to an API tagged *per-caller* without an identity-derived key.
+   - A contract test calls the API as two brokers and asserts different bodies.
+   - The KQL above runs as a scheduled alert.
+
+**3. Key trade-offs**
+
+- **No caching.** Zero leak risk, and the backend carries the full load. It's the right default for authorised data.
+- **Explicit identity key.** Safe if the claim is trustworthy. The hit ratio is lower, and memory grows with brokers × quotes.
+- **`vary-by-header Authorization`.** Every token refresh creates a new key, so the hit ratio drops and duplicates pile up, and the cache is keyed on a credential rather than on who the caller is.
+- **Per-group caching.** Efficient, but only correct while the data really is identical within the group.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** A developer suggests trusting an `X-Broker-Id` header from the broker platform as the cache key. Why not?
+>
+> **Quick answer:** It's caller-controlled, so anyone can set another broker's ID and read their cached quotes. Derive the key only from a validated token claim or the subscription. If you must pass a broker header on to the backend, overwrite it at the gateway with `set-header exists-action="override"`.
+
+> 🔗 **Go deeper:** [API Management response caching](#sd-caching/h-api-management-response-caching) · [APIM: the gateway's share of the work](#sec-owasp-web-api/h-apim-the-gateway-s-share-of-the-work)
+
+### Q194. Cold gateway cache floods a fragile fare engine
+
+> **Scenario.** A travel API's API Management cache hit ratio drops every time the gateway scales out or redeploys, and each cold cache sends a burst of 12,000 RPS to a fragile fare engine. Do you move to an external Azure Managed Redis cache, and what do you gain and risk?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The fare engine's survival depends on a cache that the platform treats as **best effort**. Learn says the built-in cache is volatile. In the **classic tiers**, its contents don't persist across service updates, and an update clears it gradually, up to **50% at a time**. Learn also says the built-in cache is shared by all units in a region. So scale-out alone shouldn't empty it, and you need to prove which event does: a platform update, a scale operation or a redeploy that lands on a fresh instance.
+
+Whatever the trigger, the second-order effect is a **stampede**. Every miss is forwarded at once, and Learn documents no request coalescing in `cache-lookup`. Learn's own advice is to put a rate limit straight after any cache lookup, in case the cache is unavailable. Here that guard is missing.
+
+How to prove it: chart the hit ratio per minute against the activity log's scale, update and deployment events.
+
+```kusto
+ApiManagementGatewayLogs
+| where ApiId == "fares" and TimeGenerated > ago(7d)
+| summarize hit = countif(Cache == "hit"), total = count(), p95Backend = percentile(BackendTime, 95)
+    by bin(TimeGenerated, 1m)
+| extend hitRatio = round(100.0 * hit / total, 1)
+```
+
+**2. Production architectural fix**
+
+1. **Guard the engine first, whatever the cache.** Wrap `forward-request` in `limit-concurrency`, sized to what the fare engine tolerates. Add an API-level `rate-limit-by-key` with a constant key. Return `503` with `Retry-After`, or a "prices from" fallback. Learn notes that both limits are per gateway, and that `limit-concurrency` enforces a lower effective maximum with several units, so size them per region.
+2. **Move to an external cache.** Use **Azure Managed Redis** in the gateway's region, with high availability on. Learn says nodes spread across zones by default where the region supports it. Reach it through a private endpoint.
+   - Register it under **External cache** with *Use from* set to that region.
+   - Set `caching-type="external"` on the cache policies.
+   - Learn says API Management connects with a connection string, so **access-key authentication must be on**. Entra ID isn't supported for this link today. The key lives in a secret named value, so put its rotation on a schedule.
+   - The clustering policy API Management needs isn't stated on the page I checked, so check the current docs before choosing OSS or Enterprise clustering.
+3. **Warm and refresh ahead.** Learn lists preloading and purging as external-cache capabilities.
+   - A timer-driven Azure Function refreshes the top-N fare keys through a private gateway operation, before they expire, at a rate the engine can carry.
+   - Use `cache-lookup-value` and `cache-store-value` with explicit keys, so the warmer and the live path share them.
+   - Pre-warm before every planned cut-over.
+4. **Jitter the TTLs** so keys don't expire together (shape only): `duration="@(300 + new Random().Next(0, 60))"`.
+5. **Add guardrails.**
+   - Alert when the hit ratio falls below an agreed floor.
+   - Alert on Redis server load and errors.
+   - Run a quarterly game day: flush Redis in staging and confirm that the engine sees at most the guard's limit, not 12,000 RPS.
+
+```mermaid
+flowchart LR
+    C["Travel clients"] --> G["API Management gateway"]
+    G -->|"lookup by fare key"| R["Azure Managed Redis"]
+    R -->|"hit"| G
+    G -->|"miss"| L{"Under concurrency<br/>and rate guard?"}
+    L -->|"yes"| F["Fare engine"]
+    L -->|"no"| S["503 with Retry-After<br/>or fallback price"]
+    W["Refresh-ahead Function"] -->|"private refresh op"| G
+```
+
+**3. Key trade-offs**
+
+| Gain | Risk or cost |
+|---|---|
+| Survives service updates, scale-out and redeploys | A network round trip per lookup; measure p99 before go-live |
+| No per-tier cache size ceiling, and preloading and purging | Redis outage means misses, not errors: Learn says requests flow on to the backend, so the guard is mandatory |
+| One cache can serve several instances (*Use from* Default) | A shared cache across regions adds cross-region latency |
+| You control eviction, persistence and scale | A new paid resource, access-key rotation and one more on-call component |
+
+If you were moving to a v2 tier anyway, note that Learn describes the v2 built-in cache as **persistent**. That may be enough without Redis, but keep the guard either way.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Azure Managed Redis fails over during a sale. What does the fare engine see?
+>
+> **Quick answer:** A short burst of misses, because API Management doesn't raise an error when the cache is unreachable. Traffic falls through to the backend, which is exactly why the concurrency and rate guard sits after the lookup, sized to the engine. Customers above that line get a `Retry-After` or a cached "from" price instead of a fare-engine outage.
+
+> 🔗 **Go deeper:** [Stampede fixes](#sd-caching/h-stampede-fixes) · [Azure Managed Redis](#sd-caching/h-azure-managed-redis) · [Q185. Standard v2 at its scale ceiling on Black Friday](#sa-m04/h-q185-standard-v2-at-its-scale-ceiling-on-black-friday)
+
+### Q195. Top-of-minute bursts under a per-minute limit
+
+> **Scenario.** A weather-data API sells 100 calls per minute per key, yet customers fire all 100 in the first second and the backend falls over at the top of every minute. How do you redesign throttling with token-bucket-style smoothing, and how do you explain the change to paying customers?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A per-minute limit is a **volume** limit, not a **shape** limit. Learn documents the two implementations:
+
+- **Classic tiers** use a **sliding window** of `renewal-period` seconds. Nothing in it stops 100 calls arriving in one second.
+- **v2 tiers** use a **token bucket**. The initial bucket size equals `calls`, and it refills at `calls` per `renewal-period`. With `calls="100" renewal-period="60"`, the bucket is 100 deep and refills at about 1.67 calls per second, so a full 100-call burst is allowed by design.
+
+The second-order effect is **synchronisation**. Customers' schedulers fire at second :00. Illustratively, 400 keys × 100 calls means 40,000 requests in the first second, against a backend sized for the average of about 667 RPS (40,000 ÷ 60).
+
+Quotas don't help here. Learn describes them as long-period controls, such as calls per month, with a single instance-wide counter. Rate limits are also counted per gateway, so a multi-region deployment enforces them per region.
+
+How to prove the shape, not just the volume:
+
+```kusto
+ApiManagementGatewayLogs
+| where ApiId == "weather" and TimeGenerated > ago(1d)
+| summarize calls = count() by sec = datetime_part("second", TimeGenerated)
+| order by sec asc
+```
+
+**2. Production architectural fix**
+
+1. **Protect the backend from the aggregate.** Wrap `forward-request` in `limit-concurrency`, plus an API-wide `rate-limit-by-key` on a constant key, both sized to the backend. That holds no matter how many customers align.
+2. **Keep the contract limit and add a short-window limit.** Keep 100 per 60 seconds. Add 5 per 3 seconds: the same average of 100 a minute, with a burst of 5.
+   - On v2, that second limit is a 5-deep bucket refilling at about 1.67 per second. That's real token-bucket smoothing.
+   - On classic, it caps any 3-second sliding window.
+   - Use **different counter keys** for the two limits. Learn warns that on v2, every policy instance sharing a counter key must use the same values.
+   - Learn sets a 300-second **maximum** for `renewal-period` and documents no minimum, so load-test very short windows before relying on them.
+3. **Tell clients where they stand.** Use `remaining-calls-header-name`, `total-calls-header-name` and the default `Retry-After` on 429s.
+4. **Cut demand at the source.** Weather for a grid cell and time slot is the same for every customer, so it's safe to cache by query parameters. That's unlike Q193's per-broker quotes. Also offer a batch endpoint, so 100 locations cost one call.
+
+```xml
+<!-- Shape only — check the current docs -->
+<inbound>
+  <base />
+  <rate-limit-by-key calls="100" renewal-period="60"
+      counter-key="@(context.Subscription.Id + ":minute")"
+      remaining-calls-header-name="X-RateLimit-Remaining"
+      total-calls-header-name="X-RateLimit-Limit" />
+  <rate-limit-by-key calls="5" renewal-period="3"
+      counter-key="@(context.Subscription.Id + ":burst")" />
+</inbound>
+<backend>
+  <limit-concurrency key="weather-backend" max-count="200">
+    <forward-request timeout="10" />
+  </limit-concurrency>
+</backend>
+```
+
+**Explaining it to paying customers:**
+
+1. **Size the impact first.** Compute each key's peak calls in any 3-second window from the logs, and find who would be throttled.
+2. **Frame it as protection of what they buy.** The 100 calls a minute are unchanged. A burst ceiling keeps the service up at :00 for everyone.
+3. **Give notice.** Announce with a notice period that fits the contract (for example 60 days). Publish the headers and SDK changes, with jittered scheduling and `Retry-After` handling, and contact the most affected keys directly.
+4. **Phase it in.** Start with a generous burst, such as 20 per 12 seconds, then tighten. Offer a higher burst allowance as a paid product tier.
+
+**3. Key trade-offs**
+
+- **Short-window limit.** Smooths load cheaply, but bursty clients see 429s they never saw before. Counts are approximate; Learn says throttling is never completely accurate.
+- **Backend concurrency guard.** Protects against aggregate alignment, but rejects fairly paying customers at random. Keep it as the last line, not the product limit.
+- **Shared caching and batch endpoints.** Cut load the most, but need client changes.
+- **Per-region counters.** A customer spread across regions gets more burst headroom. Accept this, or route each key to one region.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** A large customer says the contract says "100 per minute" and your burst limit breaches it. Who is right?
+>
+> **Quick answer:** Read the wording. If it promises 100 calls in any minute, a 5-per-3-seconds limit still delivers 100 a minute on average, but not 100 in one second. Fix the ambiguity in the next contract version ("up to 100 per minute, at most 5 in any 3 seconds"). Meanwhile, give that customer a dedicated product with a bigger bucket, priced for the backend headroom it consumes.
+
+> 🔗 **Go deeper:** [Algorithm 1: Token bucket](#sd-resilience/h-algorithm-1-token-bucket) · [Q29. Compare token bucket, leaky bucket, fixed window and sliding window rate limiting.](#sd-interview-tier2/h-q29-compare-token-bucket-leaky-bucket-fixed-window-and-sliding-window-rate-limiting) · [Gateway: API Management policies](#sd-resilience/h-gateway-api-management-policies)
+
+### Q196. Three regional gateways triple a partner's limit
+
+> **Scenario.** A logistics partner is contracted for 1,000 requests per minute, but after API Management expands to three regions they can send nearly 3,000 before seeing a 429. Why, and how do you enforce a contract-accurate limit without adding a cross-region hop to every call?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Only Premium (classic) supports multi-region, and in it the **rate-limit counters live in each regional gateway**. Learn is explicit: `rate-limit` and `rate-limit-by-key` count calls separately at each regional gateway and don't aggregate across the instance. Each region gets its own 1,000. The default routing sends each caller to the lowest-latency gateway. A partner whose workers run on three continents, or who spreads load on purpose, sees 3 × 1,000 ≈ 3,000 before any gateway says 429.
+
+Two more facts shape the fix:
+
+- **Quotas are global.** Learn says `quota` and `quota-by-key` use a single counter at the instance level. But `quota-by-key` has a **minimum renewal period of 300 seconds**, uses a fixed window and returns **403**, not 429. Its applies-to list is the classic tiers only.
+- **Rate limits are approximate.** Learn warns that rate limiting is "never completely accurate" because the throttling is distributed. A contract should state a tolerance.
+
+How to prove it: sum the partner's calls per minute by region.
+
+```kusto
+ApiManagementGatewayLogs
+| where ApimSubscriptionId == "partner-logistics"
+| summarize calls = count() by bin(TimeGenerated, 1m), Region
+| summarize total = sum(calls), regions = make_bag(pack(Region, calls)) by TimeGenerated
+| where total > 1000
+```
+
+Each region tops out near 1,000; the total lands near 3,000.
+
+**2. Production architectural fix**
+
+1. **Give the partner a home region.** Grant the full allowance in one region and a small spill-over allowance elsewhere. `calls` accepts a policy expression, and `context.Deployment.Region` tells the policy where it runs. Ask the partner to call that region's gateway hostname (`<service>-<region>-01.regional.azure-api.net`) or route them there yourself. Learn's multi-region page documents both regional hostnames and custom routing.
+2. **Add a global backstop for the contract volume.** `quota-by-key` at 5,000 calls per 300 seconds (1,000 × 5) caps the five-minute total across all regions with one counter. The per-region rate limit then shapes bursts, and the quota enforces the contract.
+
+```xml
+<!-- Shape only — check the current docs -->
+<inbound>
+  <base />
+  <rate-limit-by-key counter-key="@("rl-" + context.Subscription.Id)"
+      calls="@(context.Deployment.Region == "{{partner-home-region}}" ? 1000 : 100)"
+      renewal-period="60"
+      remaining-calls-header-name="X-RateLimit-Remaining"
+      total-calls-header-name="X-RateLimit-Limit" />
+  <quota-by-key counter-key="@("q-" + context.Subscription.Id)"
+      calls="5000" renewal-period="300" />
+</inbound>
+```
+
+3. **Plan the failover case.** If the home region fails, Learn says requests route to the next closest gateway, where the partner only has the spill-over allowance. Keep the home region in a named value and change it as part of the regional runbook. The quota keeps the total honest while you do. The spill-over value of 100 is illustrative: size it from the partner's real regional mix.
+4. **Enforce a per-minute ceiling at the backend if the contract needs it.** If "1,000 per minute" must be exact, the system of record enforces it. Use local token buckets per region that reconcile with a shared store every few seconds, not on every call. That gives you an approximate global limit without a per-request cross-region hop. See [Q184](#sa-m04/h-q184-premium-classic-or-premium-v2-at-6-000-rps) for why the counters are per gateway in Premium v2 designs too.
+5. **Fix the contract and add a guardrail.** Write "1,000 per minute, enforced per region within a stated tolerance, with a 5,000 per five-minute global cap". Alert when the cross-region total from the query above exceeds the contract for three minutes in a row.
+
+**3. Key trade-offs**
+
+- **Home-region pinning.** Exact and cheap, but it couples the partner to one region and needs a runbook step on failover.
+- **Even split (334 per region).** Simple, but it short-changes a partner whose traffic is mostly in one region, which breaks the contract the other way.
+- **Global quota.** Accurate over five minutes, but it allows a front-loaded minute, answers 403 rather than 429, and Learn notes it can overshoot briefly when compute restarts.
+- **Shared counter store.** Closest to exact, but it's state you build, run and pay for.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The partner runs active-active in two regions for their own resilience and insists on the full 1,000 from either one.
+>
+> **Quick answer:** Give both regions 1,000 per minute and let the global quota hold the five-minute total at 5,000. Then their worst-case minute is about 2,000, which you disclose in the contract, and the backend still sees at most the volume it was sized for.
+
+> 🔗 **Go deeper:** [Distributed rate limiting with Redis](#sd-resilience/h-distributed-rate-limiting-with-redis) · [Azure API Management](#azs-integration/h-azure-api-management)
+
+### Q197. Rate-limit keys behind CGNAT and rotating proxies
+
+> **Scenario.** A ticketing marketplace rate-limits by client IP in API Management. On sale day a mobile carrier's CGNAT puts 50,000 fans behind a handful of IPs, while scalper bots rotating residential proxies go untouched. What should the counter key be, and how do you layer limits across edge and gateway?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+An IP address describes a network path, not a person. The same key fails in both directions:
+
+- **False positives.** Carrier-grade NAT shares one public IPv4 address across thousands of subscribers. Fifty thousand fans behind a handful of IPs blow through any per-IP limit sized for one human.
+- **False negatives.** Residential proxy networks rotate each request through a different household IP, so every IP stays under the threshold.
+
+Learn's throttling guide makes the same point: per-IP keys assume unique addresses, which NAT breaks. There's also a subtle trap. `context.Request.IpAddress` is the TCP peer. If API Management sits behind Front Door, that peer is the edge, not the fan, unless you read the client IP header. That header is only trustworthy if the origin is locked to your profile ([Q155](#sa-m04/h-q155-locking-an-app-service-origin-to-one-front-door-profile)).
+
+How to prove it: in `ApiManagementGatewayLogs`, count distinct `UserId` or token subjects per `CallerIpAddress` among the 429s. Hundreds of signed-in accounts behind one IP is CGNAT. In the Front Door access log, group the purchase routes by `clientJA4FingerPrint_s`: a few fingerprints spread over thousands of IPs is a proxy farm.
+
+**2. Production architectural fix**
+
+Key each layer on what that layer can actually see.
+
+```mermaid
+flowchart LR
+    F["Fans and bots"] --> AFD["Azure Front Door<br/>WAF Premium"]
+    AFD -->|"bot rules, per-IP flood cap,<br/>JA4 and ASN caps"| WR["Waiting room<br/>admission tokens"]
+    WR --> APIM["API Management"]
+    APIM -->|"limit per fan, per app,<br/>per device"| BE["Ticketing backend"]
+    BE -->|"caps per verified buyer<br/>and payment instrument"| DB["Azure SQL Database"]
+```
+
+1. **Edge: stop volume, not people.**
+   - Keep a per-socket-IP rate limit, but set its threshold for a busy CGNAT address, so it only catches floods.
+   - Enable the Bot Manager rule set on Front Door Premium: block Bad, log Unknown and review it.
+   - On Premium, group extra rules by **JA4 fingerprint** or **ASN** to cap proxy farms and hosting networks. Both groupings are **preview**.
+   - Learn notes counts are kept **per edge location**, so a group's total can be several times the threshold.
+   - The JavaScript challenge protects the web pages, but Learn says it doesn't apply to AJAX or API calls, so it can't protect the mobile app's API.
+   - [Q161](#sa-m04/h-q161-waf-geo-filter-and-rate-limit-block-monitors-and-partner) covers scoping these rules so they don't block your own monitors.
+2. **Gateway: key on identity.** Validate the token first, then limit per fan (`sub`), per client app (subscription) and, for the native app, per attested device ID claim.
+
+```xml
+<!-- Shape only — check the current docs -->
+<validate-jwt header-name="Authorization" require-scheme="Bearer"
+    output-token-variable-name="jwt">
+  <openid-config url="{{idp-openid-config}}" />
+  <audiences><audience>api://tickets</audience></audiences>
+</validate-jwt>
+<rate-limit-by-key calls="20" renewal-period="60"
+    counter-key="@("fan-" + ((Jwt)context.Variables["jwt"]).Subject)" />
+<rate-limit-by-key calls="50000" renewal-period="60"
+    counter-key="@("app-" + context.Subscription.Id)" />
+```
+
+   The numbers are illustrative. Anonymous browsing stays cacheable, with a generous IP key.
+
+3. **On-sale: shape, don't just shed.** Put purchase routes behind a queue-based waiting room. It issues signed admission tokens at the rate the inventory service can absorb. API Management requires that claim on hold and checkout routes, so a bot without an admission token never reaches inventory. The [Q151](#sa-m04/h-q151-probe-path-hides-a-failing-region-during-an-on-sale) on-sale shows what an unshaped peak does to a region.
+4. **Backend: enforce business limits.** Cap tickets per event per verified buyer and per payment instrument. Scalpers can farm IPs and accounts much more cheaply than cards.
+5. **Add a guardrail.** Alert on 429s for accounts in good standing. A rising count means a limit is hitting fans, not bots.
+
+**3. Key trade-offs**
+
+- **Identity keys** need authentication before the limit. Local `validate-jwt` is cheap, but bots can still farm accounts, which is why step 4 exists.
+- **JA4 and ASN grouping** are preview and hit legitimate users who share a browser build or carrier. Deploy them with Log first.
+- **A waiting room** adds a component and some user friction, but it turns an uncontrolled spike into a steady stream.
+- **Device attestation** is strong on native apps but costs client work and doesn't cover the web.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Scalpers buy aged accounts with verified phone numbers. What now?
+>
+> **Quick answer:** Make the scarce thing expensive to fake. Cap per payment instrument and billing identity, run a pre-registration lottery instead of first-come-first-served, and score purchases for anomalies such as many accounts sharing a device or card. Rate limits buy you time; business invariants decide fairness.
+
+> 🔗 **Go deeper:** [Deep dive 2: the virtual waiting room and the lottery](#sd-case-flash-sale/h-deep-dive-2-the-virtual-waiting-room-and-the-lottery) · [Deep dive 5: bots, scalpers and fairness](#sd-case-flash-sale/h-deep-dive-5-bots-scalpers-and-fairness) · [Rate limiting: the nightclub bouncer](#services-gateways/h-rate-limiting-the-nightclub-bouncer)
+
+### Q198. Token introspection on every call inflates p99
+
+> **Scenario.** A shipping API's p99 rises from 80 ms to 1.4 s after a team adds a send-request policy that calls a token-introspection endpoint on every request. The endpoint itself reports 40 ms. What is really happening, and how do you redesign the policy?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The 40 ms is the endpoint's own **server time**. The gateway pays everything around it, on the critical path, for every request:
+
+- `send-request` runs inside the inbound pipeline and blocks the request until it returns.
+- Every API call is now an introspection call. The authorisation server suddenly sees the API's full request rate, so it queues, throttles or scales.
+- Each call pays the network path: DNS, possibly new TCP and TLS handshakes, and possibly egress through a hub firewall or NAT. Whether `send-request` reuses connections isn't documented, so measure it rather than assume it.
+- The `timeout` default is **60 seconds**, so the slow tail is waited out in full. Learn's sample also sets `ignore-error="true"` and then reads the response body. A failed call leaves the variable null, and that expression throws.
+
+```mermaid
+sequenceDiagram
+    participant C as Mobile client
+    participant G as API Management
+    participant I as Introspection endpoint
+    participant B as Shipping backend
+    C->>G: request with bearer token
+    G->>I: POST token, DNS plus TLS plus queue
+    Note over I: server time 40 ms
+    I-->>G: active true, seen at gateway after up to 1.3 s
+    G->>B: forward request
+    B-->>G: 200
+    G-->>C: response, p99 1.4 s
+```
+
+How to prove it: the time spent in policies is `TotalTime − BackendTime − ClientTime` in `ApiManagementGatewayLogs`. Chart its p50 and p99 per minute. If it tracks the p99 jump while `BackendTime` stays flat, the policy is the cause. A `trace` of `context.Elapsed` before and after `send-request` pins it down.
+
+**2. Production architectural fix**
+
+1. **Stop the bleeding.**
+   - Set `timeout` to a small value, such as 2 seconds (illustrative).
+   - Set `ignore-error="false"` and fail closed with a clear 503 from `on-error`. Never fail open on authorisation.
+   - Cache introspection results by a hash of the token, never the raw token. Use a TTL no longer than the token's remaining life, such as 60 seconds (illustrative).
+   - Cache "inactive" answers briefly too, so a flood of bad tokens can't hammer the server.
+
+```xml
+<!-- Shape only — check the current docs -->
+<set-variable name="th" value="@{
+  var t = context.Request.Headers.GetValueOrDefault("Authorization","").Split(' ').Last();
+  using (var sha = System.Security.Cryptography.SHA256.Create())
+    { return Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(t))); } }" />
+<cache-lookup-value key="@("ti-" + (string)context.Variables["th"])" variable-name="active" />
+<choose>
+  <when condition="@(!context.Variables.ContainsKey("active"))">
+    <send-request mode="new" response-variable-name="ir" timeout="2" ignore-error="false">
+      <!-- set-url, POST, auth header, token form body as before -->
+    </send-request>
+    <set-variable name="active" value="@(((IResponse)context.Variables["ir"]).Body.As<JObject>()["active"].ToString())" />
+    <cache-store-value key="@("ti-" + (string)context.Variables["th"])"
+        value="@((string)context.Variables["active"])" duration="60" />
+  </when>
+</choose>
+```
+
+2. **Validate locally where you can (the durable fix).** If the authorisation server can issue JWT access tokens, switch to `validate-jwt`, or to `validate-azure-ad-token` for Microsoft Entra. The signature check is local. Learn says signing keys are fetched from the OpenID configuration and cached, refreshed hourly. Keep introspection only for high-risk operations, such as refunds or address changes, where near-instant revocation matters.
+3. **Choose the cache deliberately.** The built-in cache is volatile and shared by all units in a region. An external Redis-compatible cache survives redeploys but adds an in-region hop, still far cheaper than introspection.
+4. **Shorten the path.** Keep the introspection endpoint in the gateway's region behind a private endpoint, and don't hairpin it through the hub firewall. If egress is shared, check SNAT ([Q135](#sa-m03/h-q135-snat-exhaustion-on-app-service-payment-calls)).
+5. **Add a guardrail.** Set an SLO on policy time (`TotalTime − BackendTime − ClientTime`) at p99, and load-test any policy that calls out before it ships.
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+|---|---|---|
+| Cache results | Removes most calls | Revocation waits up to the TTL |
+| Local JWT validation | No per-call hop | Revocation only at expiry, so keep token lifetimes short |
+| Short timeout, fail closed | Bounded tail | An authorisation-server outage becomes an API outage |
+| External cache | Survives scale-out | Another service to run and secure |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Security insists a revoked token must stop working within 5 seconds.
+>
+> **Quick answer:** Use short-lived JWTs validated locally, plus a pushed denylist. The authorisation server publishes revocations, and the gateway checks the token's `jti` against a cached denylist entry, which is a cache read rather than a network call. If you must keep introspection, a 5-second cache TTL still removes most calls for busy tokens.
+
+> 🔗 **Go deeper:** [Opaque tokens and introspection](#sec-tokens/h-opaque-tokens-and-introspection) · [The JWT problem, fixed at the root](#dp-gateway-bff/h-the-jwt-problem-fixed-at-the-root) · [Q39. How should JWT validation work across many services?](#services-interview-senior/h-q39-how-should-jwt-validation-work-across-many-services)
+
+### Q199. Oversized nested JSON bodies under the rate limit
+
+> **Scenario.** A public open-data API behind API Management is hit by 50 MB, deeply nested JSON bodies that pin backend CPU at 100% while staying under the request rate limit. Which gateway policies and limits stop this unrestricted resource consumption, and what do they cost in latency?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A rate limit counts **requests, not cost**. Ten 50 MB requests cost the backend more than ten thousand small ones. Parsing a deeply nested document burns CPU and memory, and large buffers put pressure on the garbage collector. This is OWASP **API4:2023 Unrestricted Resource Consumption**.
+
+Nothing in the path caps the body:
+
+- Learn's gateway runtime limits list request payload size as **unlimited on the classic tiers** and **1 GiB on v2**. Without a validation policy, 50 MB walks straight through.
+- API Management has **no JSON depth setting for REST APIs**. `max-depth` exists only on `validate-graphql-request`.
+- If the backend is ASP.NET Core, Kestrel's default `MaxRequestBodySize` is 30,000,000 bytes (about 28.6 MB), which would refuse 50 MB. So someone raised it, or the backend runs something else. Check.
+- System.Text.Json defaults to a maximum depth of 64. A parser with a higher or no limit makes deep nesting worse.
+
+How to prove it: chart `RequestSize` percentiles by caller and operation from `ApiManagementGatewayLogs` next to backend CPU. Then check whether `BackendTime` rises with `RequestSize`.
+
+**2. Production architectural fix**
+
+1. **Reject by size before anything parses the body.** `validate-content` has `max-size`, checked against `Content-Length`. For compressed bodies it uses the decompressed length, which defeats compression bombs. The policy reference allows up to 4 MB. Learn's runtime-limits table lists 100 KiB as the body size for this policy, so test which applies to your tier. Chunked uploads carry no `Content-Length`, so for this API require one and answer 411 when it's missing.
+
+```xml
+<!-- Shape only — check the current docs -->
+<choose>
+  <when condition="@(context.Request.Method != "GET" && context.Request.Headers.GetValueOrDefault("Content-Length","") == "")">
+    <return-response><set-status code="411" reason="Length Required" /></return-response>
+  </when>
+</choose>
+<validate-content unspecified-content-type-action="prevent" max-size="262144"
+    size-exceeded-action="prevent" errors-variable-name="bodyErrors">
+  <content type="application/json" validate-as="json" action="prevent"
+      allow-additional-properties="false" />
+</validate-content>
+<rate-limit-by-key calls="2000" renewal-period="60" counter-key="@(context.Subscription.Id)"
+    increment-count="@(1 + int.Parse(context.Request.Headers.GetValueOrDefault("Content-Length","0")) / 102400)" />
+```
+
+2. **Bound the shape with the schema.**
+   - Give the OpenAPI schema `maxItems`, `maxLength` and `additionalProperties: false`, and no recursive `$ref`. A document nested deeper than the schema allows then fails validation.
+   - Validate in the gateway with `action="prevent"`.
+   - Set the backend parser's depth explicitly, for example `MaxDepth = 16` (illustrative), as defence in depth.
+3. **Charge by cost, not count.** The `increment-count` above charges one unit per 100 KB. Learn notes that an expression-based increment is evaluated at the end of the outbound pipeline, so the limit trips from the *next* call. On classic tiers, `quota-by-key` can also cap bandwidth in kilobytes per period.
+4. **Protect the backend's capacity.** Add `limit-concurrency` on the expensive operations and a short `timeout` on `forward-request`. Both are Learn's API4 recommendations.
+5. **Edge and guardrail.**
+   - A Front Door WAF size-constraint custom rule can drop oversized requests early.
+   - Learn's FAQ says Front Door WAF doesn't decompress content-encoded bodies, so keep the gateway's decompressed check as the authority.
+   - Add contract tests that send oversized and over-deep bodies, and alert on `RequestSize` p99.
+
+**Latency cost.** The `Content-Length` check is close to free. Schema validation has to read and parse the body. Learn says throughput falls as schema and payload grow, with schema size mattering more, and multi-megabyte schemas can cause timeouts. Putting the size cap first keeps that parse bounded. Load-test with production-shaped payloads before switching to prevent.
+
+**3. Key trade-offs**
+
+- **A tight `max-size`** breaks legitimate bulk submitters. Give them a separate bulk route that uploads to storage and processes asynchronously.
+- **`prevent` on schema validation** turns schema drift into 400s. Run `detect` first and watch the logged errors.
+- **Size-weighted limits** are fairer but harder to explain to consumers. Publish the cost model.
+- **Requiring `Content-Length`** rejects chunked clients. Scope it to this API only.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Can't you just let the WAF handle it?
+>
+> **Quick answer:** Only partly. On Application Gateway WAF (CRS 3.2 or later, and DRS) you can set a maximum request body size and an inspection limit independently, so it can reject large bodies. But it doesn't know your schema, your nesting rules or the per-caller cost. Use the WAF as a coarse outer gate and API Management as the contract-aware one.
+
+> 🔗 **Go deeper:** [OWASP API Security Top 10 2023](#sec-cheatsheet/h-owasp-api-security-top-10-2023) · [What to offload, and what never to offload](#dp-gateway-bff/h-what-to-offload-and-what-never-to-offload)
+
+### Q200. Revision made current breaks older mobile clients
+
+> **Scenario.** A telecom team makes a new API Management revision current to ship a bug fix, and 200,000 mobile clients on an older app version start failing with schema errors. What is the difference between revisions and versions that bit them, and what release process do you enforce?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The two features have different jobs:
+
+- **A revision** is a change to the *same* API on the *same* URL. Learn says the current revision serves every request that doesn't name a revision explicitly with `;rev=n`. Making a revision current is therefore a big-bang switch for every caller, with no opt-in and no gradual rollout.
+- **A version** is a separate API resource in a **version set**, selected by path, header or query string. An old app keeps calling v1 while new apps call v2.
+
+Learn's guidance is direct: versions for breaking changes, revisions for minor, non-breaking ones. The "bug fix" changed the contract: a renamed field, a type change, a new enum value or a field becoming nullable. The older app's strict deserialiser rejected it. The newer app had shipped with the new model, so it passed testing.
+
+How to prove it:
+
+- `ApiManagementGatewayLogs` has an `ApiRevision` column. Errors should start the minute the new revision became current.
+- Split failures by the app-version header in `RequestHeaders`.
+- Diff the OpenAPI definitions of the two revisions with a breaking-change detector.
+
+**2. Production architectural fix**
+
+1. **Roll back now.** Set the previous revision as current. Learn documents this as the rollback path, through the portal or `New-AzApiManagementApiRelease`, and it takes minutes. Confirm that errors fall by `ApiRevision`.
+2. **Re-ship the fix without breaking anyone.**
+   - Make the change additive: a new field beside the old one, old enum values preserved, tolerant defaults.
+   - If it must break, create **v2** in a version set with path versioning (`/v2/`), which is the easiest for mobile clients and caches. Learn supports "Create Version from Revision".
+   - Older apps stay on v1. An API Management `set-body` transform or a backend adapter keeps v1's shape while one backend serves both.
+3. **Test revisions before they become current.** Call the candidate with `;rev=n` from CI. Learn notes a non-current revision has the same security settings by default, so add an `ip-filter` to keep it internal. Replay recorded payloads from every supported app version against it as consumer contract tests.
+4. **Enforce the process in the pipeline (APIOps).**
+
+```yaml
+# Shape only — check the current docs
+- name: Classify API change
+  run: openapi-diff specs/live.yaml specs/candidate.yaml --fail-on-breaking
+- name: Contract tests per supported app version
+  run: dotnet test tests/Contract --filter "AppVersion=5.2|5.3|6.0" -- Target=";rev=${REV}"
+- name: Make revision current with release note
+  if: success()
+  run: ./scripts/release-revision.sh --rev $REV --notes "$CHANGELOG"
+```
+
+   - A breaking diff fails the revision path and forces a new version.
+   - The release note becomes the change log, which Learn says is published to the developer portal.
+5. **Run the version lifecycle.**
+   - Publish a support window, such as the current version and two before it. Learn's OWASP guidance suggests committing to a maximum of two or three prior versions.
+   - Announce retirement with a `Sunset` header (RFC 8594).
+   - Have the app check a minimum-supported-version endpoint, so you can prompt upgrades before you retire anything.
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+|---|---|---|
+| Revisions only | One URL, instant rollback | Every change hits every client at once |
+| New version per breaking change | Old apps untouched | Two contracts to secure, monitor and retire |
+| Gateway transforms for old shapes | Backend moves on | Policy logic that must be tested and deleted later |
+| Contract tests per app version | Catches this before release | Fixture upkeep for each supported version |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not ship every change as a new version and never use revisions?
+>
+> **Quick answer:** Version sprawl is its own risk. Each live version needs patches, security controls and monitoring, and OWASP API9 (improper inventory management) is about exactly those forgotten old versions. Keep versions for contract changes and revisions for implementation fixes and policy tweaks.
+
+> 🔗 **Go deeper:** [Designing APIs that don't break your customers' phones](#services-gateways/h-designing-apis-that-don-t-break-your-customers-phones) · [Versioning: web and mobile are not the same problem](#dp-gateway-bff/h-versioning-web-and-mobile-are-not-the-same-problem) · [API versioning in ASP.NET Core](#services-gateways/h-api-versioning-in-asp-net-core)
+
+> **Module 4 is complete.** The answers continue in [Module 5 answers · Microservices & Distributed System Patterns](#sa-m05).
 
 ## Sources
 
@@ -2637,3 +3747,52 @@ Upgrading isn't an answer for this hour. Learn documents in-place tier changes b
 - [Use an external Redis-compatible cache in API Management](https://learn.microsoft.com/en-us/azure/api-management/api-management-howto-cache-external)
 - [ApiManagementGatewayLogs table reference](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/apimanagementgatewaylogs)
 - [Premium v2 GA announcement (Tech Community, Nov 2025)](https://techcommunity.microsoft.com/blog/integrationsonazureblog/announcing-the-general-availability-ga-of-the-premium-v2-tier-of-azure-api-manag/4471499)
+- [Policies in API Management (scopes and base inheritance)](https://learn.microsoft.com/en-us/azure/api-management/api-management-howto-policies)
+- [Role-based access control in API Management (service and workspace roles)](https://learn.microsoft.com/en-us/azure/api-management/api-management-role-based-access-control)
+- [APIOps CLI: automate API Management configuration deployments](https://learn.microsoft.com/en-us/azure/architecture/example-scenario/devops/automated-api-deployments-apiops)
+- [Reliability in API Management (region failure, backup, autoscale in primary only)](https://learn.microsoft.com/en-us/azure/reliability/reliability-api-management)
+- [Use API Management in an internal VNet with Application Gateway](https://learn.microsoft.com/en-us/azure/api-management/api-management-howto-integrate-internal-vnet-appgateway)
+- [Direct management API retirement (March 2025)](https://learn.microsoft.com/en-us/azure/api-management/breaking-changes/direct-management-api-retirement-march-2025)
+- [Front Door and CDN tier comparison (WAF, Private Link, JWT validation preview)](https://learn.microsoft.com/en-us/azure/frontdoor/front-door-cdn-comparison)
+- [ASP.NET Core rate limiting middleware (per-instance counters)](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit)
+- [Self-hosted gateway overview (connectivity, fail static, configuration backup)](https://learn.microsoft.com/en-us/azure/api-management/self-hosted-gateway-overview)
+- [Run the self-hosted gateway on Kubernetes in production](https://learn.microsoft.com/en-us/azure/api-management/how-to-self-hosted-gateway-on-kubernetes-in-production)
+- [Self-hosted gateway settings reference](https://learn.microsoft.com/en-us/azure/api-management/self-hosted-gateway-settings-reference)
+- [Self-hosted gateway authentication options](https://learn.microsoft.com/en-us/azure/api-management/self-hosted-gateway-authentication-options)
+- [Self-hosted gateway access token authentication (rotation, expiry events)](https://learn.microsoft.com/en-us/azure/api-management/self-hosted-gateway-default-authentication)
+- [Deploy the self-hosted gateway with Helm](https://learn.microsoft.com/en-us/azure/api-management/how-to-deploy-self-hosted-gateway-kubernetes-helm)
+- [Self-hosted gateway Helm chart values (configuration backup keys)](https://github.com/Azure/api-management-self-hosted-gateway/blob/main/helm-charts/azure-api-management-gateway/values.yaml)
+- [Self-hosted gateway configuration backup example (GitHub)](https://github.com/Azure/api-management-self-hosted-gateway/blob/main/examples/self-hosted-gateway-with-configuration-backup.yaml)
+- [Self-hosted gateway Microsoft Entra authentication](https://learn.microsoft.com/en-us/azure/api-management/self-hosted-gateway-enable-azure-ad)
+- [Self-hosted gateway workload identity authentication](https://learn.microsoft.com/en-us/azure/api-management/self-hosted-gateway-enable-workload-identity)
+- [Gateway - Generate Token REST API](https://learn.microsoft.com/en-us/rest/api/apimanagement/gateway/generate-token)
+- [API Management as an Event Grid source](https://learn.microsoft.com/en-us/azure/event-grid/event-schema-api-management)
+- [Workload identity federation considerations](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-considerations)
+- [Self-hosted gateway support policies](https://learn.microsoft.com/en-us/azure/api-management/self-hosted-gateway-support-policies)
+- [API gateway overview (managed vs self-hosted)](https://learn.microsoft.com/en-us/azure/api-management/api-management-gateways-overview)
+- [API Management pricing](https://azure.microsoft.com/pricing/details/api-management/)
+- [cache-lookup policy](https://learn.microsoft.com/en-us/azure/api-management/cache-lookup-policy)
+- [cache-store policy](https://learn.microsoft.com/en-us/azure/api-management/cache-store-policy)
+- [cache-lookup-value policy](https://learn.microsoft.com/en-us/azure/api-management/cache-lookup-value-policy)
+- [API Management caching overview](https://learn.microsoft.com/en-us/azure/api-management/caching-overview)
+- [What is Azure Managed Redis?](https://learn.microsoft.com/en-us/azure/redis/overview)
+- [Azure Managed Redis clustering policy](https://learn.microsoft.com/azure/redis/choose-clustering-policy)
+- [rate-limit-by-key policy](https://learn.microsoft.com/en-us/azure/api-management/rate-limit-by-key-policy)
+- [rate-limit policy](https://learn.microsoft.com/en-us/azure/api-management/rate-limit-policy)
+- [Advanced request throttling (rate limits vs quotas)](https://learn.microsoft.com/en-us/azure/api-management/api-management-sample-flexible-throttling)
+- [limit-concurrency policy](https://learn.microsoft.com/en-us/azure/api-management/limit-concurrency-policy)
+- [APIM quota-by-key policy](https://learn.microsoft.com/en-us/azure/api-management/quota-by-key-policy)
+- [Front Door WAF FAQ](https://learn.microsoft.com/en-us/azure/web-application-firewall/afds/waf-faq)
+- [WAF JavaScript challenge](https://learn.microsoft.com/en-us/azure/web-application-firewall/waf-javascript-challenge)
+- [APIM send-request policy](https://learn.microsoft.com/en-us/azure/api-management/send-request-policy)
+- [APIM using external services (introspection sample)](https://learn.microsoft.com/en-us/azure/api-management/api-management-sample-send-request)
+- [APIM validate-jwt policy](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy)
+- [APIM cache-store-value policy](https://learn.microsoft.com/en-us/azure/api-management/cache-store-value-policy)
+- [APIM policy expressions](https://learn.microsoft.com/en-us/azure/api-management/api-management-policy-expressions)
+- [APIM validate-content policy](https://learn.microsoft.com/en-us/azure/api-management/validate-content-policy)
+- [Mitigate OWASP API Top 10 in APIM](https://learn.microsoft.com/en-us/azure/api-management/mitigate-owasp-api-threats)
+- [Kestrel MaxRequestBodySize](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.server.kestrel.core.kestrelserverlimits.maxrequestbodysize)
+- [System.Text.Json MaxDepth](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.jsonserializeroptions.maxdepth)
+- [APIM revisions](https://learn.microsoft.com/en-us/azure/api-management/api-management-revisions)
+- [APIM versions](https://learn.microsoft.com/en-us/azure/api-management/api-management-versions)
+- [RFC 8594 Sunset header](https://www.rfc-editor.org/rfc/rfc8594)
