@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 3 scenarios on hub-spoke and V
 
 This page holds the full answers to Module 3 of the [Solution Architect Interview Encyclopedia](#sa-index-1). The questions cover hub-spoke topology and Azure Virtual WAN; Private Link, Private Endpoints and split-horizon DNS; ExpressRoute, BGP and VPN Gateway; outbound connectivity, NAT Gateway and SNAT exhaustion; and UDRs, NVAs and Azure Firewall.
 
-**Answers so far: Q101–Q145.** Q146–Q150 follow in the next batch. You can see all the remaining titles in [Index Part 1](#sa-index-1/h-module-3-enterprise-cloud-networking-hybrid-connectivity-q101-q150). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless) and [Module 2 answers](#sa-m02) (AKS and containers).
+**All 50 answers are here: Q101–Q150.** The titles are also listed in [Index Part 1](#sa-index-1/h-module-3-enterprise-cloud-networking-hybrid-connectivity-q101-q150), and the next module continues in [Module 4 answers](#sa-m04). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless) and [Module 2 answers](#sa-m02) (AKS and containers).
 
 Product behaviour, settings and limits were checked against Microsoft Learn in December 2026, and the pages relied on are listed under Sources. Anything that could not be confirmed is marked "check the current docs" or "shape only". All companies and numbers in the scenarios are invented.
 
@@ -3079,7 +3079,351 @@ resource fwp 'Microsoft.Network/firewallPolicies@2024-05-01' = {
 
 > 🔗 **Go deeper:** [Q35. Azure Firewall SKUs and NVAs](#az-interview-tier2/h-q35-compare-the-azure-firewall-skus-how-do-you-choose-and-how-does-it-compare-with-an-nva) · [PCI scope reduction](#ea-governance/h-pci-scope-reduction-don-t-protect-card-numbers-you-never-touch) · [Q79. FQDN egress control for payment pods](#sa-m02/h-q79-fqdn-egress-control-for-payment-pods)
 
-> **Coming next:** Q146–Q150 finish this section and complete Module 3.
+### Q146. Firewall Basic throughput ceiling in production
+
+> **Scenario.** A start-up's hub was built with Azure Firewall Basic for a proof of concept and is now in production. Nightly data syncs take three times longer, firewall throughput flatlines at a few hundred Mbps and the VMs' CPUs are idle. What did you hit, and how do you change SKU with minimal downtime?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+You hit a **SKU ceiling**, not a scaling lag. Learn describes Basic as a "fixed scale unit with two virtual machine backend instances", recommended for about **250 Mbps**, and states plainly that Basic doesn't autoscale. Standard autoscales to 30 Gbps and Premium to 100 Gbps. A flat line with idle VMs is the signature of a hard cap in the path.
+
+How to prove it:
+
+- The firewall **Throughput** metric plateaus near 250 Mbps for the whole sync window, while the **Latency Probe** metric rises.
+- VM NIC throughput matches the firewall plateau, and VM CPU stays low.
+- Run the same copy between two VMs in one spoke, which doesn't cross the firewall. It runs much faster.
+
+There's a second-order trap: Basic also lacks DNS proxy, network-rule FQDNs and threat-intelligence *deny*. And a **Basic policy attaches only to a Basic firewall**. So the policy has to move as well as the firewall.
+
+**2. Production architectural fix**
+
+1. **Mitigate tonight.** Stagger the sync jobs so interactive traffic isn't starved.
+2. **Pick the target SKU from flow shape, not just total throughput.** Learn's performance page gives a single TCP connection up to 1.5 Gbps on Standard and up to 9 Gbps on Premium. It also says a fresh deployment starts at up to 3 Gbps (Standard) or 18 Gbps (Premium) and scales out in five to seven minutes. A sync made of a few fat flows may need Premium's per-flow headroom even if Standard's total is enough.
+3. **Know the documented paths.** Learn's change-SKU page says:
+   - Basic doesn't support an in-place SKU change.
+   - **Basic to Standard isn't supported.**
+   - **Basic to Premium works only through stop/start** (deallocate, then allocate). The page quotes typically 20–30 minutes of downtime for the stop/start method.
+   - The zero-downtime **Change SKU** feature covers only Standard and Premium, needs a firewall policy rather than classic rules, and needs **four or fewer instances**.
+   
+   The same page's known-issues list also says Basic users "must first migrate to Standard", which contradicts the rest. Rehearse in non-production and check the current docs.
+4. **Prepare the policy first.** Create a **Standard** policy holding the Basic rule collection groups. Learn's table says a Standard policy works on Standard *or* Premium firewalls.
+5. **Run the stop/start in a window.** Allocate as Premium with the *same* public IP and management IP objects, so partner allowlists still hold. Attach the Standard policy.
+6. **Optionally drop to Standard** afterwards with Change SKU, which is zero-downtime, if you don't need Premium features. Turn on prescaling only after this step, because Change SKU needs four or fewer instances.
+
+```powershell
+# Shape only — check the current docs before running
+$fw = Get-AzFirewall -Name fw-hub -ResourceGroupName rg-hub
+$fw.Deallocate(); Set-AzFirewall -AzureFirewall $fw          # outage starts
+$fw = Get-AzFirewall -Name fw-hub -ResourceGroupName rg-hub
+$fw.Sku.Tier = "Premium"
+$vnet = Get-AzVirtualNetwork -Name vnet-hub -ResourceGroupName rg-hub
+$pip  = Get-AzPublicIpAddress -Name pip-fw -ResourceGroupName rg-hub
+$mgmt = Get-AzPublicIpAddress -Name pip-fw-mgmt -ResourceGroupName rg-hub
+$fw.Allocate($vnet, $pip, $mgmt); Set-AzFirewall -AzureFirewall $fw   # outage ends
+```
+
+7. **If the business can't take any outage:** you can't run a second firewall in the same VNet, because Learn's limit is one per VNet. Build a new hub VNet with a Standard firewall, peer the spokes to it, and move each spoke's `0.0.0.0/0` UDR one at a time. You get per-spoke rollback, but new egress IPs.
+8. **Guardrails.**
+   - Alert when throughput passes about 70% of the SKU's documented ceiling.
+   - Deny the Basic firewall SKU at the production management group with Azure Policy. The alias is shape only; confirm it with `az provider show`.
+
+**3. Key trade-offs**
+
+| Path | Downtime | Cost or risk |
+|---|---|---|
+| Stop/start Basic to Premium | Tens of minutes, keeps the IPs | Premium hourly rate until you downgrade |
+| Then Change SKU to Standard | None (documented) | Lose IDPS and TLS inspection |
+| Parallel hub, UDR cut-over | Near zero, per spoke | New hub, new peerings, new egress IPs, more ops |
+| Stay on Basic, throttle syncs | None | Business pays in time; the ceiling stays |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** After the upgrade, the first nightly sync is still slow for about ten minutes, then speeds up. Why?
+>
+> **Quick answer:** Standard and Premium start at their out-of-the-box capacity and scale out in five to seven minutes once load passes the thresholds. Existing connections stay on the old instances. For a predictable nightly peak, set prescaling minimum capacity before the window, and make the sync open new connections in parallel instead of reusing one fat flow.
+
+> 🔗 **Go deeper:** [Q35. Azure Firewall SKUs vs an NVA](#az-interview-tier2/h-q35-compare-the-azure-firewall-skus-how-do-you-choose-and-how-does-it-compare-with-an-nva) · [Azure Firewall: the hub's traffic cop](#az-hub-spoke/h-azure-firewall-the-hub-s-traffic-cop)
+
+### Q147. Third-party NVA or Azure Firewall for a bank
+
+> **Scenario.** A bank's security team wants the same third-party firewall vendor in Azure that it runs on-premises, to reuse 4,000 rules and staff skills. The platform team prefers Azure Firewall. Compare HA, scale, cost and operations. Which do you recommend, and under what conditions would you choose the other?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The argument looks like features, but it's about two other things: **who carries HA, scale and patching**, and **whether 4,000 on-premises rules should exist in Azure at all**.
+
+- **The rules may not be the asset they seem.** Rules written for data-centre zones, interfaces and IP plans don't map onto spoke VNets and service tags. Many will be shadowed or unused. Pull 90 days of hit counts from the on-premises manager before anyone calls them an asset.
+- **Size the translation.** Learn caps network rules at **20,000 unique source-destination combinations** per firewall, computed as protocols × sources × destinations × ⌈ports ÷ 14⌉. Illustratively, a typical object-group rule with 10 sources, 10 destinations and 3 TCP ports counts 1 × 10 × 10 × 1 = 100. A literal port of 4,000 such rules is 400,000, twenty times the cap. So a 1:1 port to Azure Firewall fails, and the rule base has to be redesigned whichever product you pick.
+- **The HA models differ.** With an NVA, you build the HA. Learn guarantees load-balancer flow symmetry only with one internal Standard Load Balancer, one backend pool and one frontend; [Q143](#sa-m03/h-q143-half-open-sessions-behind-active-active-nvas) shows what breaks otherwise. Azure Firewall has built-in HA and zone redundancy at no extra charge for zones.
+
+**2. Production architectural fix**
+
+My default is **Azure Firewall Premium** for the bank's hubs, with the rule base rebuilt, not ported:
+
+1. **Inventory and prune.** Export the vendor rule base with hit counts. Drop zero-hit and shadowed rules, and tag each survivor with an owner and the flows it serves.
+2. **Redesign for Azure.**
+   - Collapse IP objects into IP Groups. Learn allows 600 per policy and 5,000 entries each.
+   - Use service tags and FQDN tags, and application rules for HTTP/S.
+   - Use a parent policy for bank-wide baselines and a child policy per hub ([Q150](#sa-m03/h-q150-child-firewall-policy-exposes-an-admin-api)).
+   - Count the combinations in CI, so the 20,000 cap is checked before deployment, not after.
+3. **Validate with real traffic.** Learn's performance page asks you to load-test in a production-like environment. Replay peak flows and check autoscale (five to seven minutes) or set **prescaling** (2–50 capacity units). Test IDPS in Deny mode: Learn gives up to 22 Gbps aggregate with TLS inspection and IDPS Deny on.
+4. **Operate as code.** Policy lives in Git and deploys through a pipeline. Logs go to resource-specific tables in Log Analytics, and the SOC consumes them in its SIEM.
+5. **Keep the skills.** Network engineers keep the vendor platform on-premises. In Azure, their rule-design skill transfers; the HA mechanics are new under either option.
+
+**When I'd choose the NVA instead:**
+
+- A **mandated capability** Azure Firewall doesn't offer. Check the vendor's feature against Learn's features-by-SKU page, which lists what each Azure Firewall SKU does. Typical examples are identity-based rules tied to on-premises directories or an inspection engine the regulator has assessed.
+- **One management plane** across on-premises and Azure is a hard requirement, and the vendor's automation is mature.
+- **Sustained throughput** is high enough that VM-plus-licence costs beat per-GB processing (model it; see the trade-offs).
+- The team can run **24×7 appliance operations**: patching, licence capacity, session sync, and the routing discipline in [Q143](#sa-m03/h-q143-half-open-sessions-behind-active-active-nvas) and [Q144](#sa-m03/h-q144-peering-route-bypasses-the-hub-firewall).
+
+If you do choose the NVA, deploy it with one internal load balancer and HA-ports, use Gateway Load Balancer for internet inbound, or use the vendor's supported Virtual WAN hub integration. A hybrid also works: Azure Firewall for egress and east-west traffic, the NVA only for the flows that need its engine.
+
+**3. Key trade-offs**
+
+| Dimension | Azure Firewall Premium | Third-party NVA |
+|---|---|---|
+| HA | Built in, zone-redundant | You design it (load balancer, symmetry, session sync) |
+| Scale | Autoscale to 100 Gbps; prescaling | Scale set plus licences; vendor-dependent |
+| Cost model | Hourly plus per GB ([pricing](https://azure.microsoft.com/pricing/details/azure-firewall/)) | VMs, licence, load balancer, staff time |
+| Operations | Microsoft patches; policy as code | You patch, upgrade and troubleshoot |
+| Rules | Redesign needed; 20,000-combination cap | Familiar syntax, but the topology still differs |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The CISO says auditors already accept the vendor's controls on-premises, so Azure Firewall means a new assessment. Is that decisive?
+>
+> **Quick answer:** No. The auditor assesses control objectives, and the Azure deployment is new either way: new HA design, new routing, new logging path. Map each objective to the Azure Firewall feature and its evidence (logs, policy as code, Premium IDPS), and choose the NVA only for an objective Azure Firewall genuinely can't meet.
+
+> 🔗 **Go deeper:** [Q35. Azure Firewall SKUs vs an NVA](#az-interview-tier2/h-q35-compare-the-azure-firewall-skus-how-do-you-choose-and-how-does-it-compare-with-an-nva) · [Azure Firewall and egress control](#sec-zero-trust/h-azure-firewall-and-egress-control)
+
+### Q148. FQDN network rules disagree with client DNS
+
+> **Scenario.** A freight platform uses FQDNs in Azure Firewall network rules for a CDN-hosted carrier API. Connections fail intermittently because the VMs and the firewall resolve the name to different IPs. What is the root cause, and how do you configure DNS so the firewall and its clients always agree?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A network rule can't see names; it matches **IP addresses**. The firewall resolves the FQDN itself, using Azure DNS or its custom DNS servers, and refreshes the rule every **15 seconds**. Learn says new IPs are added as they appear, and old ones expire **15 minutes** after DNS stops returning them.
+
+The VMs resolve independently, through the VNet's DNS servers and their own caches. A CDN hands out many edge IPs with short TTLs, varying by resolver and time. When a VM connects to an IP that isn't in the firewall's current set, the network rule doesn't match. With no application rule behind it, the connection hits the default deny. Hence "intermittent".
+
+Learn warns about exactly this: if clients don't use the firewall as their DNS proxy, their queries "might be resolved at different times or return different results".
+
+How to prove it:
+
+- `AZFWNetworkRule` logs show denies to the carrier's port, from IPs that `nslookup` on the VM returns.
+- With DNS proxy enabled, `AZFWDnsQuery` has **no** queries from these VMs.
+- The spoke VNet's `dhcpOptions.dnsServers` isn't the firewall's private IP.
+
+**2. Production architectural fix**
+
+1. **Stop the bleeding with an application rule.** The carrier API is HTTPS. Learn's guidance is to use application rules for HTTP/S and MSSQL. They match on **SNI**, can tell apart two FQDNs on one IP, and don't need the client's IP to be in a resolved set. Add the application rule, confirm hits, then delete the FQDN from the network rule. Network rules are processed first, and two rules for one destination is two sources of truth.
+2. **Make the firewall the DNS proxy for rules that must stay network rules** (non-HTTP protocols):
+   - Enable **DNS proxy** in the firewall policy; Learn makes it a prerequisite for FQDNs in network rules. If you use a parent policy, the child inherits the DNS settings and can override them. If the parent has it off, the child can't use network-rule FQDNs without a local override.
+   - Set the firewall's **custom DNS** to your DNS Private Resolver inbound endpoints, so privatelink zones keep resolving. The proxy just forwards client queries upstream. It doesn't consult Private DNS zones linked to the firewall VNet for them. Learn also says the custom DNS IP mustn't be in `AzureFirewallSubnet`.
+   - Set each spoke VNet's DNS servers to the **firewall private IP**. Restart the VMs; Learn says they keep the old DNS setting until they restart.
+3. **Know the cache behaviour.** The proxy caches positive answers for the record's TTL, up to one hour, and negative answers up to 30 minutes. Clients and rules now see the same answer at the same time.
+4. **Keep DNS resilient.** The firewall is now on the DNS path. Give it two upstreams, such as resolvers in two regions ([Q118](#sa-m03/h-q118-single-region-dns-resolver-takes-down-plants)). The proxy fails over between upstreams, but has no fallback if all are down.
+5. **Guardrails.**
+   - Keep FQDNs across network rules under Learn's 1,000-per-firewall guidance, and prefer FQDNs that resolve to one IP.
+   - Audit spoke VNets whose DNS servers aren't the firewall IP.
+   - CI rejects HTTP/S FQDNs in network rules.
+
+```mermaid
+sequenceDiagram
+    participant VM as Spoke VM
+    participant FW as Azure Firewall DNS proxy
+    participant DPR as DNS Private Resolver
+    participant CDN as Carrier API on CDN
+    VM->>FW: query api.carrier.example
+    FW->>DPR: forward query
+    DPR-->>FW: edge IP 203.0.113.10, short TTL
+    FW-->>VM: same answer, cached for the TTL
+    Note over FW: rule set now includes 203.0.113.10
+    VM->>FW: TCP to 203.0.113.10
+    FW->>CDN: allowed and SNAT applied
+```
+
+```bash
+# Shape only — check the current docs
+az network firewall policy update -g rg-hub -n fwp-hub \
+  --enable-dns-proxy true --dns-servers 10.0.4.4 10.20.4.4
+az network vnet update -g rg-spoke07 -n vnet-spoke07 --dns-servers 10.0.1.4
+```
+
+**3. Key trade-offs**
+
+- **Application rules** are the right tool for HTTPS and need no DNS change, but they cover only HTTP/S and MSSQL.
+- **DNS proxy** makes the firewall a DNS dependency for every spoke, and moves query volume onto it.
+- **Pinning to published IP ranges** is deterministic, but CDNs rarely publish stable ones.
+- Changing VNet DNS needs VM restarts or lease renewals, so roll it out spoke by spoke.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** After the change, one service still fails every few hours. It turns out its connection pool pins resolved IPs for the life of the process. What now?
+>
+> **Quick answer:** The firewall drops an IP 15 minutes after DNS stops returning it, so a client that pins it longer falls out of the rule. Lower the runtime or pool DNS cache to respect the TTL, and move the flow to an application rule, where SNI matching makes the client's chosen IP irrelevant to the rule match.
+
+> 🔗 **Go deeper:** [Fix 2: centralise resolution in the hub](#az-private-endpoints-dns/h-fix-2-centralise-resolution-in-the-hub) · [Azure DNS Private Resolver: inbound, outbound and forwarding rulesets](#az-private-endpoints-dns/h-azure-dns-private-resolver-inbound-outbound-and-forwarding-rulesets)
+
+### Q149. Hub firewall egress or per-spoke NAT Gateway
+
+> **Scenario.** With new subnets private by default, a SaaS company must choose outbound for 60 spokes sending 40 TB a month, mostly to package mirrors and SaaS APIs. Do you centralise egress through the hub firewall or give each spoke a NAT Gateway? Weigh inspection, cost and blast radius.
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Since default outbound access ended for new VNets ([Q136](#sa-m03/h-q136-late-2026-vnet-with-no-outbound-path)), every spoke needs an explicit path. The two options scale on different axes:
+
+- **Centralised:** every byte pays **per GB**. Learn's pricing pages show VNet peering billed at both ends, then firewall data processing, then the NAT Gateway on the firewall subnet if you use one ([Q137](#sa-m03/h-q137-single-firewall-ip-starves-saas-crm-connections)).
+- **Per spoke:** you pay a NAT Gateway **per hour × 60**, plus NAT per-GB processing. There's no peering hop and no firewall.
+
+Throughput isn't the problem. 40 TB a month is 40 × 10¹² × 8 bits ÷ 2,592,000 s ≈ **123 Mbps on average**. Peaks will be higher, but well within Standard's autoscale. Cost and control decide this.
+
+The control gap is real. Learn describes NAT Gateway as outbound-only translation: it blocks unsolicited inbound traffic, but it allows *any* outbound destination. NSGs filter only by IP and service tag. Package mirrors are a supply-chain and exfiltration channel, and only the firewall gives **FQDN allowlists**, threat intelligence and per-request logs.
+
+Measure first. Run VNet flow logs and traffic analytics for two weeks, and split the 40 TB by spoke and by destination class (mirrors, SaaS APIs, other).
+
+**2. Production architectural fix**
+
+Do the cost maths symbolically; take the rates from the [firewall](https://azure.microsoft.com/pricing/details/azure-firewall/), [NAT Gateway](https://azure.microsoft.com/pricing/details/azure-nat-gateway/) and [virtual network](https://azure.microsoft.com/pricing/details/virtual-network/) pricing pages for your region.
+
+Illustrative arithmetic, with V = 40,000 GB a month and H = 730 hours. Assume the hub firewall exists anyway for east-west traffic, and NAT sits on its subnet:
+
+- **Centralised extra** = V × (f + 2p + n), where f is firewall per GB, p is peering per GB at each end, and n is NAT per GB.
+- **Per spoke** = 60 × H × h + V × n, where h is NAT per hour.
+- The V × n terms cancel, so the decision is **40,000 × (f + 2p)** against **43,800 NAT-hours**. Internet bandwidth is the same either way.
+
+Then design it in tiers:
+
+1. **Default: centralise.** Use a `0.0.0.0/0` UDR to the hub firewall, deployed through AVNM routing configurations.
+   - Application rules allowlist the SaaS API FQDNs.
+   - NAT Gateway StandardV2 on `AzureFirewallSubnet` provides SNAT scale and one prefix for partners to allowlist.
+2. **Shrink the big bytes, don't just reroute them.** Put package traffic behind an internal package proxy or cache in shared services. Only the cache egresses, to an allowlist of upstream registries. Repeat pulls stop touching the internet. Internal pulls still cross peering and the firewall; a private endpoint to the cache avoids the firewall but has its own per-GB meter. Model both.
+3. **Exception tier: per-spoke NAT StandardV2.** Use it for high-volume, low-risk spokes, such as a build farm, with security sign-off:
+   - NSG outbound rules on service tags or IPs.
+   - StandardV2 flow logs into the SIEM.
+   - Learn's precedence is UDR to a virtual appliance, then NAT Gateway. So that subnet must *not* carry the `0.0.0.0/0` UDR. Put it in a separate AVNM network group.
+4. **Guardrails.**
+   - Azure Policy audits or denies NAT gateways on spoke subnets that aren't tagged as approved exceptions.
+   - Alert on subnets that still have default outbound access.
+   - Review the exception list quarterly against flow-log data.
+
+**Blast radius.**
+
+- **Centralised:** one shared failure and change domain. The firewall is zone-redundant, but a bad policy push or SNAT pressure hits all 60 spokes. Mitigate with staged policy rollout ([Q150](#sa-m03/h-q150-child-firewall-policy-exposes-an-admin-api)) and NAT on the firewall subnet.
+- **Per spoke:** faults stay local, but you get 60 egress identities to allowlist and monitor, and a compromised spoke exfiltrates unseen ([Q142](#sa-m03/h-q142-one-tenant-gets-the-shared-egress-ips-blocked)).
+
+**3. Key trade-offs**
+
+| | Hub firewall egress | Per-spoke NAT StandardV2 |
+|---|---|---|
+| Inspection | FQDN allowlists, threat intelligence, full logs | IP and service-tag filtering; flow logs only |
+| Cost driver | Per GB (peering at both ends, firewall, NAT) | Per hour × 60, plus NAT per GB |
+| Blast radius | Shared: a policy or SNAT fault hits everyone | Local, but 60 egress identities |
+| Partner allowlists | One prefix | 60 prefixes, or a shared design |
+| Ops | One policy to govern | 60 resources, NSGs everywhere |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Finance sees the firewall's data-processing line and asks to switch all 60 spokes to NAT Gateway. What do you say?
+>
+> **Quick answer:** Show the symbolic comparison with real rates, then cut bytes before cutting control. Cache the package mirrors, and move only the measured high-volume, low-risk spokes to NAT with security sign-off. Moving everything trades a visible bill for an invisible exfiltration path.
+
+> 🔗 **Go deeper:** [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access) · [Q38. Surprise data-transfer and networking bills](#az-interview-tier2/h-q38-where-do-surprise-data-transfer-and-networking-bills-come-from-and-how-do-you-design-them-out)
+
+### Q150. Child firewall policy exposes an admin API
+
+> **Scenario.** A pensions provider lets app teams own child Azure Firewall policies under a platform parent. One team's broad allow rule exposed an internal admin API to every spoke for three weeks. How do you structure policy hierarchy, rule-collection priority and change review so teams keep their autonomy?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Inheritance gives the parent **precedence**, not **constraint**. Learn's rule-processing page says:
+
+- Parent rule collection groups always run before the child's, whatever the child's priority numbers.
+- DNAT rules run first, then network rules, then application rules, regardless of hierarchy.
+- Rules are terminating.
+
+So the parent stops only what it **explicitly denies**. It can't say "children may allow only their own sources". A child network rule from `10.0.0.0/8` to the admin subnet, on any port, matched before anything else could object.
+
+Two less obvious gaps:
+
+- **A parent application-rule deny doesn't beat a child network-rule allow.** The network pass finishes before any application rule is evaluated.
+- **A firewall takes one policy.** A "team" child policy attached to the shared hub firewall applies to traffic from every spoke, so team ownership leaked into a platform-wide blast radius.
+
+What the parent can enforce, from Learn's Firewall Manager page:
+
+- Its rule collections run first.
+- Threat-intelligence mode can only be made stricter by a child.
+- The threat-intelligence allowlist can only be appended to.
+- DNS settings are inherited, but a child can override them.
+- NAT rules aren't inherited.
+
+How to scope the incident (shape only — check the column names):
+
+```kusto
+AZFWNetworkRule
+| where TimeGenerated > ago(30d)
+| where DestinationIp in ("10.40.8.10","10.40.8.11") and Action == "Allow"
+| summarize flows=count(), firstSeen=min(TimeGenerated), lastSeen=max(TimeGenerated)
+    by SourceIp, Policy, RuleCollectionGroup, RuleCollection, Rule
+```
+
+**2. Production architectural fix**
+
+1. **Contain.** Add a parent deny for the admin API now. Learn says changing a rule to deny drops existing sessions, so it takes effect immediately. Run the query above and hand the source list to the incident owner.
+2. **Build a deny baseline in the parent**, as **network** rule collections so they precede every child rule:
+   - RCG `platform-baseline`: first allow admin sources (privileged-access subnet) to protected destinations, then deny any source to the `ipg-protected-admin` IP Group on all ports.
+   - Add denies for management planes, domain controllers and other crown jewels, kept as IP Groups the platform owns.
+3. **One child per firewall, owned by the platform, with team-owned RCGs.**
+   - Each team gets a reserved priority band, for example 10,000–10,999, and its own RCG file in Git. Learn allows 90 RCGs per policy (post-July 2022 policies), each up to 2 MB.
+   - Teams get no portal write access to the policy. A pipeline identity deploys merged PRs.
+4. **Review in the PR, by machine first.** CI lints for:
+   - sources or destinations wider than the team's own spoke range;
+   - `*` ports or the Any protocol;
+   - destinations in protected IP Groups;
+   - rule-combination growth against the 20,000 cap ([Q147](#sa-m03/h-q147-third-party-nva-or-azure-firewall-for-a-bank)).
+   
+   Clean changes need only the team's own approval. Flagged ones add a network-security reviewer through CODEOWNERS. That keeps autonomy for the common case.
+5. **Detect what review misses.** Enable **Policy Analytics**. Single-rule analysis shows what traffic each rule actually carries, and rule analytics flags low-use rules. Policy Advisor, which flags overlapping and shadowed rules, is preview and needs the AI Security add-on. Alert on any allowed flow into `ipg-protected-admin` from outside the admin sources.
+6. **Add defence in depth at the destination.** AVNM security admin rules deny the admin port from spokes, and the spoke's NSG rules can't override them. The admin API itself requires Entra ID authentication, so a firewall slip isn't a breach on its own.
+
+```mermaid
+flowchart TB
+    P["Packet arrives"] --> TI["Threat intelligence"]
+    TI --> PN["Parent network RCGs<br/>allow admin sources, deny protected IPs"]
+    PN --> CN["Child network RCGs<br/>one priority band per team"]
+    CN --> PA["Parent application RCGs"]
+    PA --> CA["Child application RCGs"]
+    CA --> INF["Infrastructure collection"]
+    INF --> D["Default deny"]
+```
+
+**3. Key trade-offs**
+
+- **Parent deny baseline:** strong and early, but every exception must be added to the parent. The platform team becomes a dependency only for crown-jewel access.
+- **PR plus lint:** fast for teams, but only as good as the lint rules. Policy Analytics catches what it misses.
+- **Separate firewalls per team** give true isolation, at a large cost and with more hubs. Reserve them for regulated segments.
+- **AVNM admin rules** add a second control plane to govern.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** A team argues that its child policy should be able to override the parent's deny for a legitimate partner integration. How do you handle it?
+>
+> **Quick answer:** It can't, by design: parent groups always run first. Add a narrow allow in the parent, above the deny, through a time-boxed exception PR with a named owner, an expiry date and Policy Analytics evidence of the actual flows. That keeps the deny baseline as the only route to crown jewels.
+
+> 🔗 **Go deeper:** [Azure Firewall: the hub's traffic cop](#az-hub-spoke/h-azure-firewall-the-hub-s-traffic-cop) · [NSGs and ASGs: segmentation inside the spoke](#az-hub-spoke/h-nsgs-and-asgs-segmentation-inside-the-spoke)
+
+> **Module 3 is complete.** The answers continue in [Module 4 answers · Edge Delivery, Load Balancing & API Gateways](#sa-m04).
 
 ## Sources
 
@@ -3210,3 +3554,18 @@ resource fwp 'Microsoft.Network/firewallPolicies@2024-05-01' = {
 - [Load Balancer health probes](https://learn.microsoft.com/en-us/azure/load-balancer/load-balancer-custom-probe-overview)
 - [Azure Firewall Premium features](https://learn.microsoft.com/en-us/azure/firewall/premium-features)
 - [Azure Firewall Premium certificates](https://learn.microsoft.com/en-us/azure/firewall/premium-certificates)
+- [Choose the right Azure Firewall SKU](https://learn.microsoft.com/en-us/azure/firewall/choose-firewall-sku)
+- [Azure Firewall features by SKU](https://learn.microsoft.com/en-us/azure/firewall/features-by-sku)
+- [What is Azure Firewall (Basic: fixed two instances, 250 Mbps)](https://learn.microsoft.com/en-us/azure/firewall/overview)
+- [Azure Firewall performance (per-SKU and single-flow throughput, scale-out timing)](https://learn.microsoft.com/en-us/azure/firewall/firewall-performance)
+- [Change Azure Firewall SKU (Basic paths, stop/start, Change SKU limits)](https://learn.microsoft.com/en-us/azure/firewall/change-sku)
+- [Azure Firewall prescaling](https://learn.microsoft.com/en-us/azure/firewall/prescaling)
+- [Deploy Azure Firewall Basic (management subnet and IP)](https://learn.microsoft.com/en-us/azure/firewall/deploy-firewall-basic-portal-policy)
+- [Azure Firewall limits (one per VNet, 20,000 combinations, RCG limits, FQDNs in network rules)](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/azure-subscription-service-limits#azure-firewall-limits)
+- [Azure Firewall DNS settings and DNS proxy](https://learn.microsoft.com/en-us/azure/firewall/dns-settings)
+- [FQDN filtering in network rules](https://learn.microsoft.com/en-us/azure/firewall/fqdn-filtering-network-rules)
+- [Azure Firewall rule processing logic](https://learn.microsoft.com/en-us/azure/firewall/rule-processing)
+- [Azure Firewall Policy Analytics](https://learn.microsoft.com/en-us/azure/firewall/policy-analytics)
+- [Azure Firewall pricing](https://azure.microsoft.com/pricing/details/azure-firewall/)
+- [Azure NAT Gateway pricing](https://azure.microsoft.com/pricing/details/azure-nat-gateway/)
+- [Virtual network pricing (peering)](https://azure.microsoft.com/pricing/details/virtual-network/)
