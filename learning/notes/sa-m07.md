@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 7 scenarios on model and API m
 
 This page holds the full answers to Module 7 of the [Solution Architect Interview Encyclopedia](#sa-index-2). The questions cover model and API migrations forced by retirements; deployment types, capacity, token throttling and multi-region routing; streaming latency, prompt caching and semantic caching; RAG ingestion, chunking, permissions and freshness; retrieval and grounding with Foundry IQ agentic retrieval; and hallucination mitigation, evaluation and fine-tuning versus RAG.
 
-**Answers so far: Q301–Q345.** Q346–Q350 follow in the next batch. You can see all the remaining titles in [Index Part 2](#sa-index-2/h-module-7-enterprise-genai-llms-rag-architectures-q301-q350). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns) and [Module 6 answers](#sa-m06) (messaging and event streaming).
+**All 50 answers are here: Q301–Q350.** The titles are also listed in [Index Part 2](#sa-index-2/h-module-7-enterprise-genai-llms-rag-architectures-q301-q350), and the next module continues in [Module 8 answers](#sa-m08). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns) and [Module 6 answers](#sa-m06) (messaging and event streaming).
 
 Model names, API behaviour, retirement dates and limits were checked against Microsoft Learn in December 2026, and the pages relied on are listed under Sources. Models and APIs change fast in this area: anything that could not be confirmed is marked "check the current docs" or "shape only". All companies and numbers in the scenarios are invented.
 
@@ -2851,7 +2851,343 @@ async def verify(claims, chunks, budget_s=1.5):
 
 > 🔗 **Go deeper:** [Evaluating RAG: the RAG triad](#llmops-rag-eval/h-the-rag-triad-three-edges-of-a-triangle) · [LLM-as-a-judge: building the calibration set](#llmops-llm-judge/h-building-the-calibration-set) · [The citation verifier](#rag-context-engineering/h-7-the-citation-verifier)
 
-> **Coming next:** Q346–Q350 finish this section and Module 7, covering structured-output validation, judge calibration and fine-tuning versus RAG.
+### Q346. Schema-valid invoices with invented totals
+
+> **Scenario.** A facilities-management firm's accounts-payable pipeline uses strict structured outputs and always returns schema-valid JSON, yet 2% of invoices carry totals that appear nowhere on the page and some line items show negative quantities. Why does strict mode not prevent this, and which validation and grounding checks do you add?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Strict mode guarantees the shape of the answer, not its truth. Learn says structured outputs make the model follow the JSON Schema you supply. Nothing checks a value against the page. Three things turn that gap into invented totals:
+
+- **The schema forces an answer.** Learn requires every field to be listed as required. If `total` is a plain number, the model must write one even when the total is on page 3, cut off or illegible, so it sums the lines or borrows the subtotal. The schema produces the hallucination.
+- **The rules you need can't go in the schema.** Learn lists `minimum`, `maximum`, `multipleOf`, `pattern` and `minItems` among the unsupported keywords, so the decoder can't enforce "quantity greater than zero".
+- **No arithmetic and no grounding.** The model doesn't add up the lines to check the total, and no field records where on the page a value came from.
+
+Some negative quantities may be legitimate: credit notes carry negative lines. To prove the causes, sort the 2% into total missing from the OCR text, total on another page, lines not adding up, or a credit note. Each needs its own fix.
+
+```mermaid
+flowchart LR
+  Doc["Invoice PDF"] --> CU["Content Understanding<br/>OCR, fields, confidence, grounding"]
+  CU --> LLM["LLM extraction<br/>nullable fields, verbatim source text"]
+  LLM --> Rules{"Arithmetic and<br/>business rules"}
+  Rules -->|"fail"| Queue["AP review queue"]
+  Rules -->|"pass"| Ground{"Every value found<br/>on the page?"}
+  Ground -->|"no, or low confidence"| Queue
+  Ground -->|"yes"| Post["Three-way match,<br/>then post"]
+  Queue --> Gold["Corrections feed<br/>the golden set"]
+```
+
+**2. Production architectural fix**
+
+1. **Stop auto-posting the failures today.** Send any invoice with a negative quantity, or with lines that don't add up to the total, to the accounts-payable review queue.
+2. **Let the schema say "not found".** Make monetary fields nullable with `["number","null"]`, which Learn documents as the way to emulate an optional field. Add a `total_status` enum (`printed`, `not_found`, `illegible`), a `document_type` enum (`invoice`, `credit_note`) and a `source_text` string beside each amount, holding the exact characters as printed.
+3. **Validate in code, where the full JSON Schema works.** Quantity above zero unless it's a credit note; quantity times unit price equals the line amount; lines plus tax minus discounts equal the total, within a rounding tolerance. Also check the currency, the dates and the VAT number against the supplier master record.
+4. **Check that each value appears on the page.** The normalised `source_text` must appear in the OCR text of the page. Better still, extract with Azure Content Understanding and turn on `estimateFieldSourceAndConfidence`. Learn says this gives each field a confidence from 0 to 1 and grounding to the region it came from, so reviewers see the value highlighted on the page. (Learn presents Content Understanding and Document Intelligence as one platform.)
+5. **Apply the business controls.** Run a three-way match against the purchase order and the goods receipt, and check for duplicate invoices.
+6. **Close the loop.** Set per-field confidence thresholds from labelled outcomes and re-check them when the model changes. Reviewer corrections become golden-set cases. Track the false-accept rate, not just straight-through processing.
+
+```python
+# Shape only: deterministic gate after strict extraction
+def gate(inv, ocr_text, tol=Decimal("0.01")):
+    errs = []
+    credit = inv.document_type == "credit_note"
+    for ln in inv.lines:
+        if ln.quantity <= 0 and not credit:
+            errs.append(f"non-positive qty on {ln.description}")
+        if abs(ln.quantity * ln.unit_price - ln.amount) > tol:
+            errs.append(f"line maths on {ln.description}")
+    if inv.total_status != "printed" or inv.total is None:
+        errs.append("total not printed: human review")
+    elif abs(sum(l.amount for l in inv.lines) + inv.tax - inv.discount - inv.total) > tol:
+        errs.append("lines + tax - discount != total")
+    for name, src in inv.sources().items():   # verbatim strings per field
+        if norm(src) not in norm(ocr_text):
+            errs.append(f"{name} not found on page")
+    return errs                                # empty list: eligible to post
+```
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+| --- | --- | --- |
+| Nullable fields and `not_found` | Ends forced invention | More invoices go to people at first |
+| Arithmetic gate | Deterministic and free | Rounding and multi-tax edge cases need tuning |
+| Value-on-page check | Catches invented values | OCR errors cause false rejects |
+| Review queue | Nothing wrong gets paid | Clerk time, so watch the queue's size |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just ask the model to return a confidence score for each field?
+>
+> **Quick answer:** Because that score is just another generated value, with nothing to calibrate it. Use signals you can test: extraction confidence with grounding, arithmetic and the value-on-page check. Calibrate their thresholds against reviewer-labelled outcomes. The same idea, checking each claim against its source, runs through [Q345](#sa-m07/h-q345-verifying-claims-against-their-citations).
+
+> 🔗 **Go deeper:** [Structured outputs: a contract enforced by the decoder](#rag-context-engineering/h-structured-outputs-a-contract-enforced-by-the-decoder) · [5. Structured output in Python: Pydantic, strict, then validate](#rag-context-engineering/h-5-structured-output-in-python-pydantic-strict-then-validate)
+
+### Q347. Judge swap moves groundedness eleven points
+
+> **Scenario.** After the o-series retirement forced an e-learning publisher to replace its o3 evaluation judge with gpt-5.6-sol, groundedness scores on an unchanged RAG app jumped 11 points overnight. How do you calibrate LLM judges against human labels, version them, and keep a trustworthy baseline for continuous evaluation of production traffic?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The ruler changed, not the app. An AI-assisted evaluator's score depends on the app's output, the judge model, the judge prompt, the scale and the threshold. Learn's Groundedness evaluator scores from 1 to 5 using the judge deployment you name, and passes at 3 or above by default. Learn's retirement schedule lists o3 as retired on 19 November 2026, with gpt-5.6-sol as its replacement. Swap the judge and every score moves, even though the app hasn't changed.
+
+The jump isn't good news: a new judge may accept paraphrase or partial support more readily. Two things make it worse:
+
+- **The old ruler is gone.** You can't run o3 beside the new judge any more, so the old series can't be reproduced.
+- **The new judge is less repeatable.** Reasoning models don't accept `temperature` (see [Q302](#sa-m07/h-q302-reasoning-tokens-consume-the-summary-cap)), so repeated scoring can vary.
+
+To prove it, re-score a frozen sample of stored outputs, with the same inputs and outputs, using the new judge. If the shift appears on identical items, the instrument moved. Then the real question is which judge agrees better with people.
+
+**2. Production architectural fix**
+
+1. **Annotate the break.** Mark the judge change on every dashboard, and suspend release gates and alerts that compare across it. Never put old and new scores on one line.
+2. **Build or refresh a human calibration set.** Take 300 to 500 items (illustrative), stratified by subject, difficulty and failure type. Each item is a query, its context and the response. Two subject-matter reviewers label each one against a written guideline. Measure the agreement between the two reviewers first: that sets the ceiling.
+3. **Measure each judge against the humans.** Use Cohen's kappa on pass and fail, and weighted kappa on the 1 to 5 scale. Raw agreement flatters a judge when most answers pass. If o3's past scores for these items were stored, compute its kappa too. Look at the confusion matrix: false passes matter most.
+4. **Tune the new judge until it matches the humans, not the old judge.** Adjust the rubric anchors, the prompt and the threshold. Set the judge's reasoning effort explicitly. If scores vary, score each item three times and take the majority.
+5. **Version the judge as an artefact.** Its identity is the evaluator name (and version, where your evaluator catalogue records one), the judge deployment, the model version, a hash of the prompt and rubric, and the threshold. Store that identity with every score. Don't let the judge deployment auto-upgrade (see [Q303](#sa-m07/h-q303-letting-gpt-4o-auto-upgrade-to-gpt-5-1)).
+6. **Re-baseline.** Re-score a historical sample, for example 90 days of sampled traces, with the pinned judge to start a new series. Archive the o3 series.
+7. **Run continuous evaluation on that baseline.** In Foundry, evaluation rules handle both modes:
+   - A continuous rule scores agent responses as they complete, up to `max_hourly_runs`, which defaults to 100 an hour.
+   - Scheduled rules either score recent traces or replay a fixed dataset against the agent.
+
+   The fixed set detects drift in the app, and the trace sample detects drift in the traffic. Add a monthly human audit sample to keep kappa honest.
+8. **Write a judge-change runbook.** Judge models retire too. Run the old and new judges in shadow on the calibration set for weeks before the retirement date, not the morning after it.
+
+```python
+# Shape only: judge fingerprint and calibration gate
+judge_id = {
+  "evaluator": "builtin.groundedness", "deployment": "judge-gpt56-sol-v1",
+  "model_version": "2026-07-09", "prompt_sha": sha256(rubric_text),
+  "threshold": 3,
+}
+human = [lbl.passed for lbl in calib_set]            # reviewer labels
+judge = [score(item, judge_id) >= 3 for item in calib_set]
+kappa = cohen_kappa_score(human, judge)
+false_pass = sum(j and not h for h, j in zip(human, judge)) / len(human)
+assert kappa >= 0.6 and false_pass <= 0.05, "judge not fit to gate"   # illustrative bars
+```
+
+**3. Key trade-offs**
+
+- **A human calibration set** is slow and costly to label, but it's the only anchor that survives a model retirement.
+- **Shadow-running two judges** doubles judge spend for the overlap period. That's cheap compared with a broken baseline.
+- **Majority-of-three scoring** gives steadier results for three times the judge tokens. Use it on gating runs, not on every production sample.
+- **Pinning the judge** buys stability but builds migration debt; plan the move before its retirement date. Tighter rubrics can over-fit the calibration set, so keep a held-out slice.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not keep the old trend line and subtract 11 points?
+>
+> **Quick answer:** The shift isn't uniform. A new judge changes which items pass, not just how many, so a constant offset hides real regressions in some categories. Re-score a historical sample with the pinned judge and start a new series.
+
+> 🔗 **Go deeper:** [Building the calibration set](#llmops-llm-judge/h-building-the-calibration-set) · [Why raw agreement lies](#llmops-llm-judge/h-why-raw-agreement-lies) · [Judge health metrics and thresholds](#llmops-llm-judge/h-judge-health-metrics-and-thresholds)
+
+### Q348. Fine-tuned catalogue recommends discontinued products
+
+> **Scenario.** A home-improvement retailer fine-tuned a model on its 80,000-product catalogue to "teach it the products". Prices and stock change daily, and the model now confidently recommends discontinued items. Why was fine-tuning the wrong tool for this, and what would fine-tuning legitimately add to a RAG design here?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Fine-tuning changes behaviour. It is not a database. Learn's training overview lists what training helps with: accuracy on a task, a smaller prompt, consistent style and structure, better tool use, using retrieved context well, and specialising a smaller model. It then says that training "doesn't replace retrieval for current information".
+
+Four mechanisms explain it:
+
+- **The weights are a snapshot.** The model learned the catalogue as it was on the day the training data was exported. Every price, stock level and discontinuation since then is invisible to it.
+- **Recall is lossy.** Training on 80,000 products doesn't store 80,000 records; it nudges probabilities. Rare products blur together into fluent, plausible SKUs and prices with no lookup behind them.
+- **There's no provenance or abstention.** The model can't cite where a price came from, and it can't tell that its "fact" has expired. Confidence is just tone.
+- **Updates are slow and expensive.** A daily retrain means a job, an evaluation and a redeploy every day.
+
+To prove it, sample 500 recommendations (illustrative) and check every product, price and stock claim against the live catalogue API. Report two numbers: the stale-fact rate and the discontinued-item rate. Compare against the base model given retrieved product records.
+
+**2. Production architectural fix**
+
+1. **Take the fine-tune off the fact path now.** Route product questions to the base model with retrieval, or add a guard that blocks any SKU that isn't active in the catalogue.
+2. **Put descriptive data in a search index.** Index names, specifications, compatibility, guides and reviews in Azure AI Search with hybrid retrieval. Update it from catalogue change events, and filter on `status eq 'active'` and the customer's region.
+3. **Look up volatile facts with a tool at answer time.** Price, stock and delivery come from the pricing and inventory APIs through a function call per candidate SKU, and are never answered from the index or the weights. The answer shows "price checked at 14:02". If the tool fails, the answer says it can't confirm the price rather than guessing.
+4. **Keep the product decision deterministic.** The model may only recommend SKUs that came back from search or a tool in this turn. Check this in code before the answer is shown.
+5. **Then use fine-tuning for what it's good at**, each item justified by an evaluation:
+   - **Query rewriting:** turning "something to hang a heavy mirror on plasterboard" into a filtered search with the right category and load rating.
+   - **Tool-calling accuracy:** choosing between stock, price and compatibility tools, with correct arguments.
+   - **Using context:** answering from the retrieved records, and saying "not in stock nearby" instead of inventing.
+   - **Domain style and vocabulary:** trade terms, the safety caveats the brand needs, and a consistent tone.
+6. **Retire the old model.** Delete its deployment and the model. Learn notes that deployed fine-tunes carry hosting charges. Also note that the fine-tunable GPT-4.1 and GPT-4o models are now deprecated, so any behaviour fine-tune you keep will need retraining soon (check the retirement schedule).
+7. **Add a guardrail.** Make the stale-fact rate a release gate on the golden set, with zero discontinued recommendations allowed, and a sampled production metric.
+
+```python
+# Shape only: volatile facts come from tools, never from weights or the index
+tools = [{
+  "type": "function", "name": "get_price_and_stock",
+  "description": "Live price and stock for active SKUs near a store",
+  "parameters": {"type": "object", "additionalProperties": False,
+    "properties": {"skus": {"type": "array", "items": {"type": "string"}},
+                   "store_id": {"type": "string"}},
+    "required": ["skus", "store_id"]},
+  "strict": True,
+}]
+allowed = {d["sku"] for d in search_hits}          # active-only filter applied in search
+assert all(s in allowed for s in skus_in(answer)), "unretrieved SKU in answer"
+```
+
+**3. Key trade-offs**
+
+| Approach | Good at | Fails at |
+| --- | --- | --- |
+| Fine-tune on the catalogue | Nothing durable here | Freshness, provenance, rare items |
+| Search index | Descriptions and specifications, cited and fresh within minutes | Second-by-second prices and stock |
+| Live tool call | Exact price and stock | Adds latency and depends on the API |
+| Behaviour fine-tune on top of RAG | Rewriting, tool use, tone | Hosting cost, retraining at retirement, needs evaluation evidence |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** What if we retrained every night?
+>
+> **Quick answer:** You'd pay for a training run, an evaluation and a redeploy every day, and still be stale by mid-morning. Worse, even a freshly trained model recalls prices only approximately and can't cite them. Retrieval is a lookup, and a fine-tune is a habit: use each for what it does.
+
+> 🔗 **Go deeper:** [1. Knowledge injection vs behavioural adaptation](#rag-vs-long-context/h-1-knowledge-injection-vs-behavioural-adaptation) · [3. Freshness: how fast can a change reach an answer?](#rag-vs-long-context/h-3-freshness-how-fast-can-a-change-reach-an-answer) · [Part 10: When NOT to fine-tune](#azure-models/h-part-10-when-not-to-fine-tune)
+
+### Q349. Brand voice without a 3,000-token prompt
+
+> **Scenario.** A music-streaming service's support answers are accurate but need a 3,000-token system prompt of style rules and 12 examples to hit the brand voice, adding over a second to time to first token. Do you fine-tune a smaller model on style, lean on prompt caching or distil, and how do you keep grounding intact?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The model rereads the same 3,000 tokens on every request. Until it has processed that prefix, it can't produce the first token. Learn says prompt caching "reduces overall request latency and cost" when the start of the prompt is identical, needs at least 1,024 tokens, and is on by default for supported models. So the first question is why caching isn't already absorbing this cost. The usual causes are:
+
+- **Something dynamic sits early in the prompt.** A timestamp, the user's name or the retrieved chunks placed before the style rules break the shared prefix (see [Q323](#sa-m07/h-q323-dynamic-prefix-breaks-the-prompt-cache)).
+- **The cache goes cold.** On older models, in-memory caches are typically cleared after 5 to 10 minutes of inactivity. Quiet hours and low-traffic regions miss.
+- **Requests are scattered.** Without a stable `prompt_cache_key`, related requests may not land where their cache is (see [Q325](#sa-m07/h-q325-round-robin-scatters-the-prompt-cache)).
+- **The prompt isn't the real problem.** If the model is a reasoning model, thinking time may dominate time to first token, not prefill.
+
+To prove it, log `cached_tokens` and time to first token per request. Then run an A/B test: the full prompt, the full prompt fully cached, and no style prompt at all. That splits the second into prefill, reasoning and network.
+
+**2. Production architectural fix**
+
+1. **Make caching work first.** It's cheap.
+   - Order the prompt as style rules, then the examples, then the retrieved chunks, then the question.
+   - Keep the prefix byte-identical across requests, and version it.
+   - On GPT-5.6, place an explicit cache breakpoint after the examples. On older models, set a stable `prompt_cache_key`.
+   - Watch `cache_write_tokens` on GPT-5.6, where cache writes can be billed.
+
+   Learn says caching doesn't change the output content, so the brand voice is unaffected.
+2. **Trim the prompt.** Remove examples one at a time and score each version on a brand-voice rubric. Twelve examples often shrink to four with no measurable loss (illustrative).
+3. **Distil only if time to first token is still over budget.** Learn's Managed Training supports distillation "through teacher-generated SFT data" and lists both reducing prompt overhead and specialising a smaller model as reasons to train. Stored completions retired on 15 October 2026, so build the dataset yourself:
+   - Log the teacher's answers, produced with the full prompt, on real questions together with their retrieved context.
+   - Keep only answers that pass the groundedness evaluator and the voice rubric.
+   - Include cases where the right answer is to abstain.
+   - Scrub personal data before training.
+4. **Keep grounding in the student's training data.** Every training example contains the retrieved context, and the student still receives retrieval at run time. You're teaching tone, not facts (see [Q348](#sa-m07/h-q348-fine-tuned-catalogue-recommends-discontinued-products)).
+5. **Gate on two scores.** Groundedness is a hard gate. The voice rubric is a target. A student that sounds right but cites less faithfully doesn't ship.
+6. **Check the student's shelf life.** The small GPT models you can fine-tune are deprecated. Learn lists deployment retirement for fine-tuned gpt-4.1-mini on 14 October 2027 and gpt-4.1-nano on 13 April 2028. Plan the retraining before you build.
+
+```python
+# Shape only (GPT-5.6 breakpoints): static prefix first, volatile content last
+resp = client.responses.create(
+    model="support-gpt56",
+    input=[
+      {"role": "developer", "content": [{"type": "input_text",
+        "text": STYLE_RULES_V7 + EXAMPLES_V7,                  # about 3,000 static tokens
+        "prompt_cache_breakpoint": {"mode": "explicit"}}]},
+      {"role": "user", "content": [{"type": "input_text",
+        "text": render_context(chunks) + "\n\nQuestion: " + question}]},
+    ],
+)
+log(resp.usage.input_tokens_details.cached_tokens, ttft_ms)
+```
+
+**3. Key trade-offs**
+
+| Option | Time to first token and cost | Risk |
+| --- | --- | --- |
+| Prompt caching | Lower on hits, at no engineering cost | Cold caches in quiet hours; GPT-5.6 cache-write charges |
+| Trim the examples | Fewer tokens every time | Small loss of voice, which you measure |
+| Fine-tune a small model on style | Short prompt, small fast model | Hosting fee, short shelf life, grounding can regress |
+| Distil from the large model | Same as above, with better training data | Needs logging, filtering and personal-data scrubbing; teacher errors are copied |
+
+Choose caching and trimming first, and distil only if the time-to-first-token budget still isn't met.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The distilled student improves voice scores but loses 4 points of groundedness. Do you ship?
+>
+> **Quick answer:** No. Groundedness is the gate and voice is the goal. Look at the failures: usually the training set had too few examples with conflicting or empty context, so the student learned to sound fluent instead of staying with the sources. Add those cases and retrain.
+
+> 🔗 **Go deeper:** [Prompt caching: the discount for being consistent](#llmops-finops/h-prompt-caching-the-discount-for-being-consistent) · [Prompt caching and prefix caching](#rag-multimodal-latency/h-prompt-caching-and-prefix-caching) · [Part 9: Distillation, the apprentice learns from the master](#azure-models/h-part-9-distillation-the-apprentice-learns-from-the-master)
+
+### Q350. Erasure requests against a fine-tuned model
+
+> **Scenario.** An HR-tech vendor fine-tuned a model on 2 million support tickets containing employee names and health details, and a customer now files erasure requests for 400 people. Why can you not remove individuals from a fine-tuned model, and how should the training-data pipeline and architecture have been designed instead?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A fine-tune has no rows to delete. Training nudges shared weights for every example, so no parameter belongs to one person. The model can still memorise rare strings, such as a name next to a diagnosis, and repeat them. "Unlearning" methods are research and give no verifiable guarantee that a person is gone.
+
+The ICO's guidance page *How do we ensure individual rights in our AI systems?* (part of its *Guidance on AI and data protection*) makes the same split. Erasing training data doesn't always require deleting the models built from it, "unless the models themselves contain that data or can be used to infer it". Where a model does contain personal data, erasure may not be possible without retraining, and the alternative is to delete the model. With 2 million tickets full of names and health details, you can't show this model contains neither, and health data carries a higher legal bar. Take legal advice on obligations, timelines and the customer's role as controller.
+
+The data also sits in more places than the weights:
+
+- the training and validation files;
+- the job's checkpoints and result files;
+- evaluation sets;
+- exports;
+- with Global training, copies in the training region. Learn says data and weights are copied to the region where training runs.
+
+To prove the exposure, run extraction probes, prompting with partial ticket context, for a sample of the 400. A hit confirms the risk, but a miss proves nothing. Then ask which models were trained on these people's tickets. Without a training manifest, the answer is all of them.
+
+**2. Production architectural fix**
+
+1. **Contain.** With the data protection officer, decide whether to restrict the model while the remedy runs. As a stopgap, run PII detection on its outputs.
+2. **Erase at the source.** Delete or redact the 400 people's tickets in the governed store and in every derived dataset. Delete the uploaded training, validation and result files through the Files API.
+3. **Retrain from a dataset scrubbed for everyone, not just these 400.** Otherwise the next request starts this again. Learn lists "replacing sensitive values with placeholders in machine learning training datasets" as a use case for Azure Language PII detection. Drop free-text health narratives entirely, and check the entity categories, because a diagnosis written in prose may not be detected.
+4. **Swap and destroy.** Evaluate the new model against the golden set and deploy it. Then delete the old deployments and the old fine-tuned model. Learn says customers can delete fine-tuned models and stored data at any time.
+5. **Record the evidence.** Keep an erasure log of the request IDs, the file and model IDs deleted, the dates and the approver.
+
+**How it should have been designed:**
+
+- **Minimise for purpose.** The model needs to learn how to resolve a ticket: its tone, steps and classification. It doesn't need to know who the employee was. Pseudonymise before anything reaches a training store, and run a DPIA at design time.
+- **Lineage.** Keep a manifest for each training example that records the ticket ID and a hashed subject ID. Each model registry entry records its manifest hash, so an erasure request maps to the exact models affected.
+- **Personal facts stay retrievable.** Keep employee-specific details in a per-tenant RAG index, where erasure is a delete plus an index refresh (see [Q333](#sa-m07/h-q333-withdrawn-guidance-still-quoted-after-deletion)).
+- **A retraining cadence.** A scheduled retrain absorbs outstanding erasures within agreed timelines.
+- **Residency.** Choose a Standard training type if the data must stay in one region.
+
+```mermaid
+flowchart LR
+  Raw["Raw tickets<br/>governed store"] --> PII["Azure Language<br/>PII redaction"]
+  PII --> Drop["Drop health narrative<br/>and rare identifiers"]
+  Drop --> Train["Pseudonymised<br/>training set"]
+  Train --> Man["Manifest: example,<br/>ticket, subject hash"]
+  Man --> Job["Fine-tuning job"]
+  Job --> Reg["Model registry<br/>with manifest hash"]
+  Raw --> Idx["Per-tenant RAG index<br/>delete on erasure"]
+  Req["Erasure request"] --> Man
+  Req --> Idx
+```
+
+**3. Key trade-offs**
+
+- **Scrubbing every ticket** costs pipeline work, and over-redaction can make examples less useful. It's still far cheaper than retraining for each request.
+- **Batching erasures into scheduled retrains** is efficient but needs agreed timelines; take legal advice first.
+- **Deleting the model** is the certain remedy. It costs a retrain and a period of degraded service.
+- **Keeping personal facts in RAG** gives deterministic deletion, but adds retrieval latency and permission work.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** With personal facts moved into RAG, is erasure now solved?
+>
+> **Quick answer:** Only if every copy is in scope. Prompt and semantic caches (see [Q329](#sa-m07/h-q329-semantic-cache-outlives-a-rule-change)), stored responses (see [Q308](#sa-m07/h-q308-stateless-responses-calls-with-store-set-to-false)), logs, traces and evaluation sets all hold personal data too. The erasure job must purge each of them and record evidence that it did.
+
+> 🔗 **Go deeper:** [6. GDPR right to erasure vs model weights](#rag-vs-long-context/h-6-gdpr-right-to-erasure-vs-model-weights) · [Forgetting: GDPR by design](#rag-memory-security/h-forgetting-gdpr-by-design) · [Mining production logs, with PII scrubbing](#llmops-golden-datasets/h-mining-production-logs-with-pii-scrubbing)
+
+> **Module 7 is complete.** The answers continue in [Module 8 answers · AI Agents, Orchestration & Responsible AI](#sa-m08).
 
 ## Sources
 
@@ -2954,3 +3290,17 @@ async def verify(claims, chunks, budget_s=1.5):
 - [Groundedness detection in Azure AI Content Safety](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/groundedness)
 - [What is Azure AI Content Safety? (preview retirements)](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/overview)
 - [Lost in the Middle: How Language Models Use Long Contexts (arXiv)](https://arxiv.org/abs/2307.03172)
+- [Structured outputs with Azure OpenAI (strict schema, all fields required, unsupported keywords such as minimum and pattern)](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs)
+- [What is Azure Content Understanding in Foundry Tools? (confidence scores, grounding, estimateFieldSourceAndConfidence)](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/overview)
+- [Observability in generative AI (built-in evaluators, continuous and scheduled evaluation)](https://learn.microsoft.com/en-us/azure/foundry/concepts/observability)
+- [Built-in evaluators reference](https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators)
+- [RAG evaluators (groundedness judge deployment, 1–5 scale, default threshold 3)](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rag-evaluators)
+- [Custom evaluators (rubric, prompt-based, code-based, endpoint-based)](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/custom-evaluators)
+- [Set up continuous and scheduled evaluation for agents (evaluation rules, max_hourly_runs)](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/continuous-scheduled-evaluation)
+- [Monitor agents with the Agent Monitoring Dashboard](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard)
+- [Fine-tune a model with supervised fine-tuning (files, jobs, checkpoints, clean-up)](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning)
+- [Deploy fine-tuned models in Microsoft Foundry (clean up deployments)](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/deploy-fine-tuned-models)
+- [Stored completions and distillation, classic (retirement on 15 October 2026)](https://learn.microsoft.com/en-us/azure/foundry-classic/openai/how-to/stored-completions)
+- [Migrate from stored completions to Responses API and Agent Traces](https://learn.microsoft.com/en-us/azure/foundry-classic/openai/how-to/stored-completions-retirement)
+- [PII detection in Azure Language (identify, classify, redact; placeholders in training datasets)](https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/overview)
+- [ICO, Guidance on AI and data protection: How do we ensure individual rights in our AI systems?](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/artificial-intelligence/guidance-on-ai-and-data-protection/how-do-we-ensure-individual-rights-in-our-ai-systems/)

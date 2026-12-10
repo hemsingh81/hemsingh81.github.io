@@ -527,7 +527,8 @@ const TRACKS = [
       { group: "Answers", title: "Module 4 answers · Edge, load balancing and API gateways", desc: "Front Door routing, caching and Private Link origins, Application Gateway, Load Balancer, Traffic Manager, and API Management topology and policies. All 50 answers: Q151–Q200.", status: "done", md: "sa-m04" },
       { group: "Answers", title: "Module 5 answers · Microservices and distributed patterns", desc: "Sagas and compensation, outbox and idempotency, CQRS and event sourcing, decomposition and strangler fig, resilience patterns, and consensus, clocks and ordering. All 50 answers: Q201–Q250.", status: "done", md: "sa-m05" },
       { group: "Answers", title: "Module 6 answers · Messaging and event streaming", desc: "Service Bus sessions, locks, dead-lettering, duplicate detection and partitioning, Event Grid, Event Hubs, Kafka on Azure, and broker choice and ordering. All 50 answers: Q251–Q300.", status: "done", md: "sa-m06" },
-      { group: "Answers", title: "Module 7 answers · GenAI, LLMs and RAG", desc: "Model and API migrations, deployment types and token throttling, multi-region routing, streaming and caching, RAG ingestion and retrieval, grounding, evaluation and fine-tuning vs RAG. Answered so far: Q301–Q345.", status: "progress", md: "sa-m07" },
+      { group: "Answers", title: "Module 7 answers · GenAI, LLMs and RAG", desc: "Model and API migrations, deployment types and token throttling, multi-region routing, streaming and caching, RAG ingestion and retrieval, grounding, evaluation and fine-tuning vs RAG. All 50 answers: Q301–Q350.", status: "done", md: "sa-m07" },
+      { group: "Answers", title: "Module 8 answers · AI agents and Responsible AI", desc: "Agent frameworks and platforms, multi-agent workflows and long-running agents, function calling and MCP, agent memory, prompt injection and agent identity, and AI FinOps and governance. Answered so far: Q351–Q365.", status: "progress", md: "sa-m08" },
     ],
   },
   {
@@ -563,7 +564,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261210f";
+  const V = "20261210g";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
