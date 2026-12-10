@@ -529,6 +529,7 @@ const TRACKS = [
       { group: "Answers", title: "Module 6 answers · Messaging and event streaming", desc: "Service Bus sessions, locks, dead-lettering, duplicate detection and partitioning, Event Grid, Event Hubs, Kafka on Azure, and broker choice and ordering. All 50 answers: Q251–Q300.", status: "done", md: "sa-m06" },
       { group: "Answers", title: "Module 7 answers · GenAI, LLMs and RAG", desc: "Model and API migrations, deployment types and token throttling, multi-region routing, streaming and caching, RAG ingestion and retrieval, grounding, evaluation and fine-tuning vs RAG. All 50 answers: Q301–Q350.", status: "done", md: "sa-m07" },
       { group: "Answers", title: "Module 8 answers · AI agents and Responsible AI", desc: "Agent frameworks and platforms, multi-agent workflows and long-running agents, function calling and MCP, agent memory, prompt injection and agent identity, and AI FinOps and governance. All 50 answers: Q351–Q400.", status: "done", md: "sa-m08" },
+      { group: "Answers", title: "Module 9 answers · .NET runtime and concurrency", desc: "Thread pool starvation and sync-over-async, async correctness and cancellation, memory leaks and disposal, GC modes and container memory limits, Span and ArrayPool on hot paths, and Channel and hosted-service lifetimes. All 50 answers: Q401–Q450.", status: "done", md: "sa-m09" },
     ],
   },
   {
@@ -564,7 +565,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261210i";
+  const V = "20261210j";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;

@@ -9,7 +9,7 @@ summary: Questions 501 to 750 of 1,000 real production scenarios, covering cachi
 
 This is the master index for Modules 11–15 of the 1,000-question Solution Architect encyclopedia: the data tier. As in [Part 1](#sa-index-1) and [Part 2](#sa-index-2), every entry is a real production scenario with numbers, never a textbook definition.
 
-This part lists the **titles only** for Q501–Q750. Full answers will follow in batches of 20. Each answer gives (1) the root cause, (2) the production architectural fix and (3) the key trade-offs, then a bar-raiser follow-up question with a quick answer.
+This part lists the **titles only** for Q501–Q750. Full answers will follow in batches of 50, one module at a time. Each answer gives (1) the root cause, (2) the production architectural fix and (3) the key trade-offs, then a bar-raiser follow-up question with a quick answer.
 
 All companies, workloads and numbers are invented for illustration. Product details are as of December 2026, so check the current docs before you rely on one. Several scenarios turn on recent changes:
 
@@ -410,4 +410,4 @@ This module tests whether you can run an analytics platform on Azure where compu
 ## What comes next
 
 - **Index Part 4** lists Modules 16–20 (Q751–Q1000): vector databases and hybrid search, data engineering and lakehouse pipelines, identity protocols, zero-trust security and DevSecOps, and high availability, observability and live production debugging.
-- **Full answers** follow in batches of 20 (the first three batches had 15 each).
+- **Full answers** follow in batches (15, then 20, and from Module 9 onwards a whole module of 50 at a time).

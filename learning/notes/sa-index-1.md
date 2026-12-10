@@ -9,7 +9,7 @@ summary: The first 250 of 1,000 real production scenarios, covering compute and 
 
 This is the master index for the first five modules of a 1,000-question Solution Architect encyclopedia. Every entry is a real production scenario, never a textbook definition: an outage, a scale bottleneck, a security hole or a hard trade-off, with numbers.
 
-This part lists the titles for Q1–Q250. Full answers arrive in batches of 20 on module answer pages. A question number shown as a link goes straight to its answer: so far [Module 1 answers](#sa-m01) covers Q1–Q50, [Module 2 answers](#sa-m02) covers Q51–Q100, [Module 3 answers](#sa-m03) covers Q101–Q150, [Module 4 answers](#sa-m04) covers Q151–Q200 and [Module 5 answers](#sa-m05) covers Q201–Q250. Module 6 onwards continues in [Index Part 2](#sa-index-2).
+This part lists the titles for Q1–Q250. Full answers arrive in batches on module answer pages. A question number shown as a link goes straight to its answer: so far [Module 1 answers](#sa-m01) covers Q1–Q50, [Module 2 answers](#sa-m02) covers Q51–Q100, [Module 3 answers](#sa-m03) covers Q101–Q150, [Module 4 answers](#sa-m04) covers Q151–Q200 and [Module 5 answers](#sa-m05) covers Q201–Q250. Module 6 onwards continues in [Index Part 2](#sa-index-2).
 
 All companies, workloads and numbers in the scenarios are invented for illustration. Azure dates and product changes are as of December 2026; check the current docs before you rely on one.
 
@@ -420,4 +420,4 @@ This module tests whether you can keep data correct when one business action spa
 
 - **Index Part 2** lists Modules 6–10 (Q251–Q500): messaging, GenAI and RAG, AI agents, .NET runtime internals and high-throughput .NET services.
 - **Index Parts 3 and 4** complete the remaining 500 titles.
-- **Full answers** then follow in batches of 20 (the first three batches had 15 each), each with the root cause, the production fix, the trade-offs and a bar-raiser follow-up.
+- **Full answers** then follow in batches (15, then 20, and from Module 9 onwards a whole module of 50 at a time), each with the root cause, the production fix, the trade-offs and a bar-raiser follow-up.

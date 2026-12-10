@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 8 scenarios on agent framework
 
 This page holds the full answers to Module 8 of the [Solution Architect Interview Encyclopedia](#sa-index-2). The questions cover agent frameworks and platforms (Semantic Kernel, AutoGen, Agent Framework and Foundry Agent Service); multi-agent workflows, handoffs and long-running agents; function calling, tool reliability and MCP; agent memory, context and conversation state; prompt injection, Content Safety, agent identity and human approval; and AI FinOps, token cost control and Responsible AI governance.
 
-**All 50 answers are here: Q351–Q400.** The titles are also listed in [Index Part 2](#sa-index-2/h-module-8-ai-agents-orchestration-responsible-ai-q351-q400), and Module 9 follows in the next batch. Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming) and [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG).
+**All 50 answers are here: Q351–Q400.** The titles are also listed in [Index Part 2](#sa-index-2/h-module-8-ai-agents-orchestration-responsible-ai-q351-q400), and the next module continues in [Module 9 answers](#sa-m09). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming) and [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG).
 
 Framework, platform and model details were checked against Microsoft Learn and official project documentation in December 2026, and the pages relied on are listed under Sources. Agent platforms change fast: anything that could not be confirmed is marked "check the current docs" or "shape only". All companies and numbers in the scenarios are invented.
 
@@ -3156,7 +3156,7 @@ flowchart TB
 
 > 🔗 **Go deeper:** [Is 1.29% really below 2%? Confidence bounds](#llmops-guardrails/h-is-1-29-really-below-2-confidence-bounds) · [Gates and thresholds](#llmops-guardrails/h-gates-and-thresholds) · [Red teaming: attacking yourself on purpose](#llmops-guardrails/h-red-teaming-attacking-yourself-on-purpose)
 
-> **Module 8 is complete.** Module 9 (.NET and C# runtime, memory and concurrency internals, Q401–Q450) comes next; its titles are in [Index Part 2](#sa-index-2/h-module-9-net-c-runtime-memory-concurrency-internals-q401-q450).
+> **Module 8 is complete.** The answers continue in [Module 9 answers · .NET / C# Runtime, Memory & Concurrency Internals](#sa-m09).
 
 ## Sources
 
