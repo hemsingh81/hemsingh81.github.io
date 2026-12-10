@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 5 scenarios on sagas and compe
 
 This page holds the full answers to Module 5 of the [Solution Architect Interview Encyclopedia](#sa-index-1). The questions cover sagas, compensation and distributed transactions; the transactional outbox, inbox and idempotency; CQRS and event sourcing; service decomposition, data ownership, BFF and strangler fig migration; resilience with circuit breakers, bulkheads and retries; and consensus, leader election, clocks and ordering.
 
-**Answers so far: Q201–Q245.** Q246–Q250 follow in the next batch. You can see all the remaining titles in [Index Part 1](#sa-index-1/h-module-5-microservices-distributed-system-patterns-q201-q250). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid) and [Module 4 answers](#sa-m04) (edge, load balancing and API gateways).
+**All 50 answers are here: Q201–Q250.** The titles are also listed in [Index Part 1](#sa-index-1/h-module-5-microservices-distributed-system-patterns-q201-q250), and the next module continues in [Module 6 answers](#sa-m06). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid) and [Module 4 answers](#sa-m04) (edge, load balancing and API gateways).
 
 Product behaviour, settings and limits were checked against Microsoft Learn in December 2026, and the pages relied on are listed under Sources. Anything that could not be confirmed is marked "check the current docs" or "shape only". All companies and numbers in the scenarios are invented.
 
@@ -3230,7 +3230,336 @@ sequenceDiagram
 
 > 🔗 **Go deeper:** [Leader election with a Blob lease, plus an epoch for fencing](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing) · [Q34. Distributed locks and fencing tokens](#sd-interview-tier2/h-q34-how-do-distributed-locks-work-and-what-are-fencing-tokens) · [Part C: leader election and split brain](#sd-coordination/h-part-c-leader-election-and-split-brain)
 
-> **Coming next:** Q246–Q250 finish this section and Module 5.
+### Q246. Quorum placement for a two-region lock cluster
+
+> **Scenario.** A clearing house runs a three-member consensus cluster for its lock service with two members in the primary Azure region and one in the secondary; when the primary region fails, quorum is lost and every service needing a lock stops. How do you place members across zones and regions, and what latency do you accept?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A consensus cluster of 2f + 1 members survives f failures, because every decision needs a majority. Three members need two. With a 2 + 1 split, the primary region holds the majority, so losing it leaves one member that can never form a quorum. The cluster chose safety over liveness, as it should: a lone survivor granting locks could clash with the old majority when it returned.
+
+The deeper flaw is that **two regions can never host a quorum that survives the loss of either region**. One side always holds the majority (2 + 1), or neither does (2 + 2). You need a third failure domain. The etcd FAQ adds that 4 members tolerate no more failures than 3.
+
+To prove it, replay the incident from the cluster's metrics (for etcd, `etcd_server_has_leader` falling to 0 on the survivor). Then list every member's region and zone. Any domain holding a majority is a single point of failure.
+
+**2. Production architectural fix**
+
+1. **Contain the outage safely.** Don't promote the lone survivor until the primary is provably fenced: its VMs stopped, or a deny NSG rule in place. etcd and ZooKeeper both document forced-recovery procedures; follow them only under that fence. Otherwise you create two clusters.
+2. **Choose the failure domain you must survive.**
+   - **Zone loss only:** 3 members in 3 availability zones of one region. Learn says Microsoft aims for an inter-zone round trip under about 2 ms, which suits synchronous commits. A region outage still stops the service.
+   - **Region loss:** 5 members as 2 + 2 + 1. Put two in the primary (different zones), two in the secondary (different zones), and a **tie-breaker in a third region**. The majority is 3. Losing any one region removes at most 2 members, so 3 remain.
+3. **Accept the latency honestly.** With a leader in the primary, a commit needs the leader, its local peer and one remote member. So **every lock grant, renewal and release waits for at least one cross-region round trip** to the nearest other region. That cost is region-pair dependent. Choose the third region partly on Learn's round-trip statistics, then measure your own path.
+4. **Tune timeouts to the measured RTT.** etcd's tuning guide sets the heartbeat at about 0.5–1.5 × RTT and the election timeout at 10 × RTT or more. Its defaults are 100 ms and 1,000 ms.
+
+   ```bash
+   # Shape only: assumes a measured worst member RTT of 40 ms (illustrative)
+   etcd --name lock-pri-z1 \
+     --heartbeat-interval=50 \
+     --election-timeout=500 \
+     --initial-cluster-state=new
+   ```
+
+5. **Or buy the quorum.** Azure Cosmos DB with strong consistency across three or more regions keeps a global majority. Its dynamic quorum can drop one unresponsive region out of three; losing the write region itself needs a failover (check the current docs). Learn gives the write cost as 2 × RTT between the two farthest regions, plus 10 ms at p99. Regions more than 5,000 miles (8,000 km) apart are blocked by default. Store each lock as a lease document with an ETag and an epoch.
+6. **Keep fencing.** Whichever store you pick, locks need tokens checked at the resource, as in [Q245](#sa-m05/h-q245-fencing-tokens-for-a-paused-settlement-leader).
+7. **Add guardrails.** Run a quarterly Azure Chaos Studio drill that isolates the primary region and asserts that lock grants resume. Alert on leader changes and on any domain holding a majority.
+
+```mermaid
+flowchart LR
+  subgraph PRI["Primary region"]
+    P1["Member 1<br/>zone 1"]
+    P2["Member 2<br/>zone 2"]
+  end
+  subgraph SEC["Secondary region"]
+    S1["Member 3<br/>zone 1"]
+    S2["Member 4<br/>zone 2"]
+  end
+  subgraph TIE["Third region"]
+    T1["Member 5<br/>tie-breaker"]
+  end
+  P1 --- P2
+  P1 -.- S1
+  P1 -.- T1
+```
+
+**3. Key trade-offs**
+
+| Placement | Survives | Commit latency | Cost |
+|---|---|---|---|
+| 3 zones, one region | Zone loss | Low, in-region | Lowest |
+| 2 + 2 + 1 across regions | Any one region | At least one cross-region RTT | 5 members, a third region to run |
+| Cosmos DB strong, 3+ regions | A slow or lost secondary; the write region via failover | 2 × farthest RTT + 10 ms (p99) | RUs in every region, less to operate |
+
+If minutes of lock outage during a region loss are tolerable, stay in-region with a fenced, rehearsed recovery.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not seven members for even more safety?
+>
+> **Quick answer:** Five across three regions already survives any one region. Seven only adds tolerance of one more member failure, while every commit waits for four acknowledgements. The etcd FAQ suggests no more than seven; five is the usual sweet spot.
+
+> 🔗 **Go deeper:** [Part D: consensus in plain English](#sd-coordination/h-part-d-consensus-in-plain-english) · [Quorums: N, R and W](#sd-consistency/h-quorums-n-r-and-w) · [etcd: the cluster's memory, kept by Raft](#k8s-control-plane/h-etcd-the-cluster-s-memory-kept-by-raft)
+
+### Q247. Replacing home-grown heartbeat leader election
+
+> **Scenario.** A gaming company built its own matchmaking leader election from HTTP heartbeats; a network partition produced two leaders for nine minutes and double-assigned 14,000 players to game servers. Do you repair the home-grown protocol or adopt a Raft-based store or managed lock, and why?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A heartbeat protocol lets each node decide leadership from **its own view**: "I haven't heard from the leader for N seconds, so I'll lead." In a partition, both sides see silence and both promote themselves. A missing heartbeat can't tell a dead peer from an unreachable one, so no timeout value fixes this.
+
+Safe election needs two properties the home-grown design lacks:
+
+- **Quorum intersection.** A leader must win votes from a majority. Two majorities always share a member, and that member votes once per term, so two leaders can't both win. A minority side simply has no leader.
+- **Terms.** Each election carries a monotonic number, so a deposed leader's messages are recognisably stale.
+
+Even a correct election isn't enough on its own. A leader paused or cut off mid-assignment still acts on stale beliefs, so the game-server assignment must reject it: that's fencing, covered in [Q245](#sa-m05/h-q245-fencing-tokens-for-a-paused-settlement-leader).
+
+To prove it, find the overlap in the assignment log: two node IDs issuing assignments in the same nine-minute window, and a network event splitting them. Then check that the assignments carry no epoch, and that nothing at the data layer stops a player holding two live assignments.
+
+**2. Production architectural fix**
+
+1. **Contain.** Run a one-off job that finds players with two overlapping assignments, keeps the earlier one and cancels the other. Then pin matchmaking to a single instance until the new election ships.
+2. **Adopt, don't repair.** Fixing the protocol properly means re-implementing Raft: votes, terms, persistent state, membership changes and partition testing. That is years of hard-won correctness that etcd, Consul and ZooKeeper already have. Pick the lightest option that fits:
+   - **Kubernetes Lease objects**, if matchmaking runs on AKS. Azure operates the control plane, including etcd, and Kubernetes documents Leases for your own workloads' leader election.
+   - **A blob lease**, lasting 15–60 s or infinite.
+   - **A Cosmos DB lease document** won by conditional replace on its ETag.
+
+   Each one delegates the quorum to a store that already has it.
+3. **Mint an epoch on every win.** Increment it in the same conditional write that takes the lease (shape only — check the current SDK docs):
+
+   ```csharp
+   var r = await c.ReadItemAsync<Lease>("matchmaker", pk);
+   var l = r.Resource;
+   if (l.ExpiresUtc > DateTime.UtcNow && l.Holder != me) return null;
+   l.Holder = me; l.Epoch += 1;
+   l.ExpiresUtc = DateTime.UtcNow.AddSeconds(15);
+   await c.ReplaceItemAsync(l, l.id, pk,
+       new ItemRequestOptions { IfMatchEtag = r.ETag }); // 412 if someone else won
+   return l.Epoch;
+   ```
+
+   Expiry here uses the writer's clock, so keep lease periods well above clock skew. That's another reason fencing, not the lease, must carry correctness.
+4. **Fence at the assignment.** The game-server allocator records the highest epoch it has seen and rejects lower ones. Add a data invariant too: a unique constraint on (player, active assignment), so even a buggy leader can't double-book.
+5. **Keep what works.** Keep the matchmaking algorithm, the assignment API and the heartbeats, now used only as health signals for dashboards and load-shedding, never to decide who leads.
+6. **Add guardrails.** Run a partition drill in pre-production (Chaos Studio network faults, or NSG deny rules between nodes) and assert zero duplicate assignments. Alert on leader changes and on epoch rejections.
+
+**3. Key trade-offs**
+
+- **Managed lease vs running a cluster.** A blob or Cosmos DB lease adds no infrastructure but costs failover time: a new leader waits for the lease to expire. A self-run etcd or Consul cluster elects faster but is another quorum system to patch and place across zones (see [Q246](#sa-m05/h-q246-quorum-placement-for-a-two-region-lock-cluster)).
+- **Availability.** With quorum, a minority partition stops matchmaking instead of double-booking. That's the correct trade for player assignments.
+- **Fencing needs cooperation.** The allocator must check epochs. If it can't, the unique-assignment constraint is the backstop.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not keep the heartbeats and just make the timeout much longer?
+>
+> **Quick answer:** A longer timeout only makes a partition take longer to cause split brain. It doesn't prevent it, and it slows real failover. Without votes from a majority, both sides can still crown themselves.
+
+> 🔗 **Go deeper:** [Part C: leader election and split brain](#sd-coordination/h-part-c-leader-election-and-split-brain) · [Leader election](#sd-coordination/h-leader-election) · [Q214. Three relay replicas and one writer per subscriber](#sa-m05/h-q214-three-relay-replicas-and-one-writer-per-subscriber)
+
+### Q248. Per-account sequencing instead of wall clocks
+
+> **Scenario.** A digital-wallet ledger orders entries by server wall-clock time across six instances in three zones; auditors find 0.02% of statements where a withdrawal appears up to 180 ms before the deposit that funded it. Why can you not trust wall clocks here, and do you use sequence numbers, hybrid logical clocks or a single sequencer?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The withdrawal really did happen after the deposit: the balance check could only pass once the deposit had committed. The ledger then **sorts by a timestamp read from six different clocks**, and that order isn't the order in which things happened.
+
+Three effects combine:
+
+- **Skew between hosts.** Each instance's clock drifts and is corrected separately. Learn's Linux time-sync guidance recommends chrony against the Azure host's PTP clock (`/dev/ptp_hyperv`), but it gives no accuracy figure you could design against.
+- **Pauses and steps.** During memory-preserving maintenance a VM can be paused for up to 30 seconds, then have its clock corrected, and chrony's `makestep` can jump time. A clock can even appear to run backwards.
+- **Where the time is read.** `DateTime.UtcNow` taken at request arrival on instance A can be later than a reading taken at a later commit on instance B.
+
+Better NTP shrinks the window but never closes it. Causality needs a **logical** order.
+
+To prove it:
+
+- Group the anomalous pairs by (deposit instance, withdrawal instance). Skew concentrates on particular pairs.
+- Compare each instance's `chronyc tracking` offset.
+- Show that the database's commit order (a `rowversion` column, or ledger tables' transaction IDs, if you use them) has the deposit first in every case.
+
+**2. Production architectural fix**
+
+1. **Sequence per account, assigned by the account's single writer.** Inside the transaction that checks the balance, increment the account's `LastSeq` under the row lock. Order statements by (account, sequence). The deposit must commit before the withdrawal's balance check succeeds, so it always gets a lower number:
+
+   ```sql
+   -- Shape only
+   UPDATE dbo.Account
+      SET Balance = Balance + @amount, LastSeq = LastSeq + 1
+   OUTPUT inserted.LastSeq INTO @seq
+    WHERE AccountId = @acct AND Balance + @amount >= 0;
+   IF @@ROWCOUNT = 0 THROW 50001, 'Insufficient funds', 1;
+   INSERT dbo.Entry (AccountId, Seq, Amount, TransferId, RecordedUtc)
+   SELECT @acct, Seq, @amount, @transferId, SYSUTCDATETIME() FROM @seq;
+   ```
+
+   Make (AccountId, Seq) the primary key, so a duplicate or out-of-order writer fails loudly. Keep the timestamp for display only.
+2. **Handle transfers.** Lock both accounts in AccountId order to avoid deadlocks. Each leg gets its own account's sequence, and a shared `TransferId` links them.
+3. **On Cosmos DB, use the same idea.** Partition by account, keep a sequence in the account document, and write the entry and the updated account in one transactional batch with an ETag check. The change feed is ordered per partition key, so downstream consumers see the same order.
+4. **Repair history.** Recompute sequences for past entries from database commit order where it's available, regenerate the affected 0.02% of statements and log the correction for the auditors.
+5. **Add guardrails.**
+   - A nightly check that the running balance by sequence never goes negative.
+   - Gap detection on `Seq`.
+   - Alerts on chrony offset, kept for logs and Kerberos, not ordering.
+
+Why not the other two?
+
+- **A single global sequencer** (`IDENTITY` or `SEQUENCE`) gives one total order. But Learn notes sequence values are allocated outside the transaction, so allocation order isn't commit order under concurrency, and gaps appear on rollback. It's also a global hot spot for an order nobody needs across accounts.
+- **Hybrid logical clocks** keep causality only when the causal message carries the timestamp. Here, the deposit's clock value would have to flow into the withdrawal's balance read. That's workable, but it's more machinery than a counter on the row you already lock.
+
+**3. Key trade-offs**
+
+| Option | Ordering guarantee | Cost |
+|---|---|---|
+| Per-account sequence | Exact causal order per account | Cross-account statements need a merge rule |
+| Single sequencer | Total order, not commit order | Global hot spot, gaps |
+| Hybrid logical clocks | Causal, if timestamps propagate | Every path must carry and merge HLCs |
+| Better NTP alone | None guaranteed | Cheap, never sufficient |
+
+Choose a global sequencer only if regulators demand one total order across all accounts. Even then, assign it at commit from a single writer, the same one-writer discipline as [Q214](#sa-m05/h-q214-three-relay-replicas-and-one-writer-per-subscriber).
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** What if two instances process the same account at the same time?
+>
+> **Quick answer:** They serialise on the account row lock, or on the ETag in Cosmos DB, so one waits or retries and gets the next number. The data store is the single writer per account, whichever instance runs the code. If you later shard writers by account, give each shard an epoch, as in [Q245](#sa-m05/h-q245-fencing-tokens-for-a-paused-settlement-leader).
+
+> 🔗 **Go deeper:** [Part E: clocks you can't trust](#sd-coordination/h-part-e-clocks-you-can-t-trust) · [Logical clocks in C#](#sd-coordination/h-logical-clocks-in-c) · [Q36. Lamport clocks and vector clocks](#sd-interview-tier2/h-q36-why-can-t-we-just-use-timestamps-to-order-events-explain-lamport-clocks-and-vector-clocks)
+
+### Q249. Lost edits from last-writer-wins on client clocks
+
+> **Scenario.** A collaborative document-editing SaaS resolves conflicts with last-writer-wins on client timestamps across regions; users with skewed laptop clocks silently overwrite colleagues, losing about 1,500 edits a week. Do you move to vector clocks, CRDTs or a single home region per document, and what are the trade-offs?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+There are two bugs here, and fixing the clocks fixes only one of them.
+
+- **Untrusted timestamps.** A laptop whose clock runs ahead wins every conflict, even against edits made minutes later. Its owner never knows they are destroying work.
+- **Last-writer-wins (LWW) itself.** Two people editing different paragraphs at the same moment are *concurrent*, not ordered. LWW at document or field level throws one edit away however perfect the clocks are. Concurrency is a merge problem, not an ordering problem.
+
+Moving LWW onto a server timestamp, such as Cosmos DB's default `_ts` policy for multi-region writes, removes the first bug and keeps the second.
+
+To prove it, log every write with its base version, the version the client last saw. A **blind overwrite** is a write whose winner didn't contain the loser's change. Count blind overwrites per week, split by clock skew (client timestamp minus server receipt time) and by concurrent edits with normal clocks. That split shows how much a clock fix alone would save.
+
+**2. Production architectural fix**
+
+1. **Stop silent loss this week.** Replace LWW with a conditional write on a server-assigned document version (an ETag). A stale write gets 412 and the client rebases. Users see a conflict instead of losing work.
+2. **Pick the text model.**
+   - **Vector clocks** detect concurrency exactly, but only *detect* it. You still need a merge, and the metadata grows with every client or replica that ever wrote.
+   - **Operational transformation (OT)** sends operations to a server that orders them and transforms concurrent ones. It's proven in hosted editors, but it needs one ordering point per document.
+   - **Sequence CRDTs** for text, as used by open-source libraries such as Yjs and Automerge, give every character a stable identity. Any replica can merge any set of operations in any order and converge, which suits offline work and multiple regions.
+3. **Recommend CRDTs for document bodies, with a home region per document for persistence.** Clients exchange CRDT updates through a real-time relay. The home region appends each update as a new item with a unique ID. Inserts never conflict, so no LWW policy is ever invoked, and merging happens on read. A background job compacts updates into snapshots. Collaborators in other regions get local-latency typing, because correctness no longer depends on where the write lands.
+4. **Keep structured fields server-authoritative.** Title, sharing and permissions stay as ordinary documents with ETag checks. A CRDT that merges two permission changes is a security bug.
+5. **If you keep Cosmos DB multi-region writes for other data,** know the options. LWW uses `_ts` by default, or a custom numeric path on the API for NoSQL. A custom merge stored procedure can only be set when the container is created, and unresolved conflicts go to the conflicts feed.
+6. **Add guardrails.**
+   - Track blind overwrites (target zero).
+   - Alert on update-log growth per document.
+   - Fuzz-test the merge with random concurrent edit streams, asserting convergence.
+
+**3. Key trade-offs**
+
+| Option | Gains | Costs |
+|---|---|---|
+| CRDT plus home region | No lost edits, offline editing, local latency everywhere | Metadata and tombstones grow, so you need compaction; merges can interleave text in surprising ways; migrating existing documents |
+| OT with a home region | Mature, compact operations | Remote collaborators pay a cross-region trip to the ordering server; weak offline support |
+| Single home region, server order | Simplest; ETag-based | Same latency cost; conflicts surface rather than merge |
+| Vector clocks | Exact conflict detection | Still needs a merge; metadata growth |
+
+What would change the recommendation: if users rarely edit offline and most collaborators sit near one region, a home region per document with server-ordered OT is simpler and good enough.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** How do you migrate 1 million existing documents to a CRDT model?
+>
+> **Quick answer:** Convert lazily. On first open, load the current text as the CRDT's initial state from the home region, and mark the document migrated so old clients get a forced upgrade. Old clients must not write in the old format after that, so version-gate the write API.
+
+> 🔗 **Go deeper:** [Conflicts: when two regions disagree](#sd-multi-region/h-conflicts-when-two-regions-disagree) · [Cosmos DB: multi-region writes and conflict resolution](#sd-multi-region/h-cosmos-db-multi-region-writes-and-conflict-resolution) · [Q41. Conflicting writes across three active regions](#sd-interview-tier3/h-q41-pulsestream-runs-active-active-in-three-regions-two-users-edit-the-same-data-in-different-regions-at-the-same-moment-how-do-you-handle-conflicting-writes)
+
+### Q250. Strong global inventory versus 50 ms writes
+
+> **Scenario.** A global e-commerce platform wants every inventory decrement strongly consistent across three regions for a 5,000-unit flash sale, and product also wants 50 ms writes worldwide. Explain why consensus makes that impossible as stated, then design the alternative: regional allocation, escrow or a single home region.
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A strongly consistent (linearisable) decrement across regions needs replicas in several regions to agree before acknowledging. A majority of three regions always includes another region, so **every write pays at least one inter-region round trip**, usually more: client to leader, then leader to a quorum.
+
+Azure Cosmos DB states the cost plainly. With strong consistency across more than one region, write latency is 2 × RTT between the two farthest regions, plus 10 ms at p99. Accounts whose regions span more than 5,000 miles (8,000 km) are blocked from strong consistency by default. Strong consistency can't be combined with multiple write regions at all.
+
+So if the farthest pair's RTT is more than about 20 ms, 50 ms is out of reach. For regions on different continents it is far beyond. Get the real figure from Learn's round-trip latency statistics for your region pairs; don't guess it.
+
+This is PACELC: even with no partition, you trade latency against consistency. During a partition (CAP), a cut-off region must refuse sales or risk overselling.
+
+The real requirement isn't a strong global counter. It's **never sell unit 5,001, with fast checkouts**. That reframing opens up the design.
+
+**2. Production architectural fix**
+
+1. **Escrow the stock by region.** Split the 5,000 units into regional quotas by forecast demand, for example 2,500, 1,500 and 1,000 (illustrative). Each region decrements only its own quota with a local, zone-redundant conditional decrement. That's strongly consistent within the region at in-region latency:
+
+   ```sql
+   UPDATE dbo.RegionStock
+      SET Remaining = Remaining - @qty
+    WHERE Sku = @sku AND SaleId = @sale AND Remaining >= @qty;
+   -- 0 rows: this region's quota is exhausted
+   ```
+
+   The global invariant holds by construction: the quotas sum to 5,000, and no region can go below zero.
+2. **Rebalance before a region runs dry.** When a region's remaining stock falls below a threshold (for example 10% of its quota, illustrative), it asks a donor region with surplus. The donor **debits first** in its own transaction, then sends a transfer with an idempotent `TransferId`, and the recipient credits it. Units in flight belong to nobody, so a crash can strand stock but never duplicate it. Reconcile so that sold + regional remaining + in transit = 5,000.
+3. **Sweep the tail.** In the final minutes, or when total remaining stock is small, move the remainder to one home region. The last few hundred buyers pay cross-region latency instead of meeting "sold out" while stock sits elsewhere.
+4. **Hold with reservation tokens.** A successful decrement returns a reservation with a short TTL. Payment confirms it, and expiry returns the unit to the regional pool. Abandoned carts then don't burn stock, as in [Q205](#sa-m05/h-q205-abandoned-seat-holds-during-an-on-sale-spike).
+5. **Add guardrails.**
+   - Alert on a broken invariant.
+   - Track the rebalance rate and time to rebalance.
+   - Watch for regions showing "sold out" while global stock remains.
+   - Load-test with a skewed demand mix before the sale.
+
+```mermaid
+flowchart LR
+  subgraph RA["Region A, quota 2,500"]
+    A["Azure SQL Database<br/>local decrement"]
+  end
+  subgraph RB["Region B, quota 1,500"]
+    B["Azure SQL Database<br/>local decrement"]
+  end
+  subgraph RC["Region C, quota 1,000"]
+    C["Azure SQL Database<br/>local decrement"]
+  end
+  R["Rebalancer<br/>debit donor, then credit"]
+  A <--> R
+  B <--> R
+  C <--> R
+  R --> L["Reconciliation<br/>sold + remaining + in transit = 5,000"]
+```
+
+**3. Key trade-offs**
+
+| Option | Latency | Risk | Complexity |
+|---|---|---|---|
+| Escrow with rebalancing | In-region for most buyers | Stranded units if the forecast is wrong; recovered by the sweep | Transfer protocol and reconciliation |
+| Single home region | Remote buyers pay cross-region RTT | That region's outage stops the sale | Lowest |
+| Cosmos DB strong, 3 regions | 2 × farthest RTT + 10 ms (p99) | Distance limits; single write region | Low code, high latency |
+
+For a small sale with one dominant market, a single home region is the honest answer.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** A buyer in Region C sees "sold out" while Region A still has 300 units. Is that acceptable?
+>
+> **Quick answer:** No. When the local quota hits zero, the region should first trigger rebalancing, then route that buyer's decrement to a region with stock, accepting the higher latency. "Sold out" should mean global stock is zero, which the reconciliation view can answer.
+
+> 🔗 **Go deeper:** [Deep dive 7: one global inventory, or one per region?](#sd-case-flash-sale/h-deep-dive-7-one-global-inventory-or-one-per-region) · [PACELC: the trade-off you pay every single day](#sd-consistency/h-pacelc-the-trade-off-you-pay-every-single-day) · [What does strong consistency cost in latency?](#sd-consistency/h-what-does-strong-consistency-cost-in-latency)
+
+> **Module 5 is complete.** The answers continue in [Module 6 answers · Asynchronous Messaging & Event Streaming](#sa-m06).
 
 ## Sources
 
@@ -3342,3 +3671,16 @@ sequenceDiagram
 - [What is Azure Chaos Studio?](https://learn.microsoft.com/en-us/azure/chaos-studio/chaos-studio-overview)
 - [Leader Election pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/leader-election)
 - [How to do distributed locking (fencing tokens), Kleppmann 2016](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)
+- [Azure Cosmos DB conflict resolution policies](https://learn.microsoft.com/en-us/azure/cosmos-db/conflict-resolution-policies)
+- [Azure Cosmos DB change feed: sort order per partition key](https://learn.microsoft.com/en-us/azure/cosmos-db/change-feed)
+- [Time sync for Linux VMs in Azure](https://learn.microsoft.com/en-us/azure/virtual-machines/linux/time-sync)
+- [What are Azure availability zones?](https://learn.microsoft.com/en-us/azure/reliability/availability-zones-overview)
+- [Azure network round-trip latency statistics](https://learn.microsoft.com/en-us/azure/networking/azure-network-latency)
+- [AKS core concepts: Azure-managed control plane and etcd](https://learn.microsoft.com/en-us/azure/aks/core-aks-concepts)
+- [Kubernetes Leases](https://kubernetes.io/docs/concepts/architecture/leases/)
+- [etcd FAQ: cluster size and fault tolerance](https://etcd.io/docs/v3.5/faq/)
+- [etcd tuning: heartbeat interval and election timeout](https://etcd.io/docs/v3.5/tuning/)
+- [Sequence numbers (SQL Server and Azure SQL Database)](https://learn.microsoft.com/en-us/sql/relational-databases/sequence-numbers/sequence-numbers)
+- [The Raft consensus algorithm](https://raft.github.io/)
+- [Kulkarni et al.: Logical Physical Clocks (hybrid logical clocks), 2014](https://cse.buffalo.edu/tech-reports/2014-04.pdf)
+- [CRDT resources (crdt.tech)](https://crdt.tech/)

@@ -525,7 +525,8 @@ const TRACKS = [
       { group: "Answers", title: "Module 2 answers · Kubernetes (AKS) and containers", desc: "Node pools, upgrades, disruption budgets, KEDA and NAP, pod networking, ingress and Container Apps. All 50 answers: Q51–Q100.", status: "done", md: "sa-m02" },
       { group: "Answers", title: "Module 3 answers · Cloud networking and hybrid", desc: "Hub-spoke and Virtual WAN, Private Link and DNS, ExpressRoute and VPN, NAT Gateway and SNAT, UDRs and Azure Firewall. All 50 answers: Q101–Q150.", status: "done", md: "sa-m03" },
       { group: "Answers", title: "Module 4 answers · Edge, load balancing and API gateways", desc: "Front Door routing, caching and Private Link origins, Application Gateway, Load Balancer, Traffic Manager, and API Management topology and policies. All 50 answers: Q151–Q200.", status: "done", md: "sa-m04" },
-      { group: "Answers", title: "Module 5 answers · Microservices and distributed patterns", desc: "Sagas and compensation, outbox and idempotency, CQRS and event sourcing, decomposition and strangler fig, resilience patterns, and consensus, clocks and ordering. Answered so far: Q201–Q245.", status: "progress", md: "sa-m05" },
+      { group: "Answers", title: "Module 5 answers · Microservices and distributed patterns", desc: "Sagas and compensation, outbox and idempotency, CQRS and event sourcing, decomposition and strangler fig, resilience patterns, and consensus, clocks and ordering. All 50 answers: Q201–Q250.", status: "done", md: "sa-m05" },
+      { group: "Answers", title: "Module 6 answers · Messaging and event streaming", desc: "Service Bus sessions, locks, dead-lettering, duplicate detection and partitioning, Event Grid, Event Hubs, Kafka on Azure, and broker choice and ordering. Answered so far: Q251–Q265.", status: "progress", md: "sa-m06" },
     ],
   },
   {
@@ -561,7 +562,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261210a";
+  const V = "20261210b";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
