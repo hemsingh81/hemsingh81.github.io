@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 6 scenarios on Service Bus ses
 
 This page holds the full answers to Module 6 of the [Solution Architect Interview Encyclopedia](#sa-index-2). The questions cover Service Bus sessions, locks and delivery semantics; dead-lettering, duplicate detection, partitioning and platform changes; Event Grid push, pull, filtering and the MQTT broker; Event Hubs partitions, consumer groups, checkpointing, Capture and geo-replication; Apache Kafka on Azure; and broker choice, ordering and broker-level guarantees.
 
-**Answers so far: Q251–Q285.** Q286–Q300 follow in the next batch. You can see all the remaining titles in [Index Part 2](#sa-index-2/h-module-6-asynchronous-messaging-event-streaming-q251-q300). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways) and [Module 5 answers](#sa-m05) (microservices and distributed patterns).
+**All 50 answers are here: Q251–Q300.** The titles are also listed in [Index Part 2](#sa-index-2/h-module-6-asynchronous-messaging-event-streaming-q251-q300), and the next module continues in [Module 7 answers](#sa-m07). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways) and [Module 5 answers](#sa-m05) (microservices and distributed patterns).
 
 Product behaviour, settings and limits were checked against Microsoft Learn in December 2026, and the pages relied on are listed under Sources. Anything that could not be confirmed is marked "check the current docs" or "shape only". All companies and numbers in the scenarios are invented.
 
@@ -2449,7 +2449,1058 @@ flowchart LR
 
 > 🔗 **Go deeper:** [4. POS events: Event Hubs to bronze, then a watermarked aggregate with restatement](#de-delta-streaming/h-4-pos-events-event-hubs-to-bronze-then-a-watermarked-aggregate-with-restatement) · [Silver: one clean version of each thing](#de-elt-medallion/h-silver-one-clean-version-of-each-thing) · [Deduplication](#messaging-delivery/h-deduplication)
 
-> **Coming next:** Q286–Q287 finish this section, then Apache Kafka on Azure (Q288–Q294).
+### Q286. Replaying one consumer after a scoring bug
+
+> **Scenario.** A bug in an insurer's fraud-scoring consumer mis-scored three days of claim events. Only that consumer must reprocess; four other consumers must not notice. Do you reset its checkpoints, start a new consumer group or replay from Capture, and what limits do retention and egress put on each option?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Replay in Event Hubs is a **reader-side** act. Each consumer group keeps its own position: AMQP processors in their own checkpoint container, Kafka clients as offsets that Event Hubs stores per `group.id`. Moving one group's position can't touch the other four, as long as the fraud scorer really has its own group ([Q280](#sa-m06/h-q280-two-teams-splitting-partitions-on-the-default-consumer-group)).
+
+The real constraints sit elsewhere:
+
+- **Retention decides whether the three days still exist.** Learn gives a 1-hour default, and maximums of 1 day on Basic, 7 days on Standard and 90 days on Premium and Dedicated. Events become unavailable exactly when retention expires. A hub left at the default has already lost the data.
+- **Egress is shared.** On Standard, a replay reads as fast as the broker allows and takes TU egress from the four live groups ([Q279](#sa-m06/h-q279-backfill-reader-drains-shared-standard-egress)). That is how "must not notice" usually fails.
+- **Re-scoring has side effects.** Scores feed claim decisions. A replay that appends new score events, or re-triggers referrals, is visible downstream even if the hub isn't.
+
+To prove which options are open, read the hub's `retentionTimeInHours`, check whether Capture was on before the bug shipped, and chart `OutgoingBytes` against the TU cap to see the egress headroom.
+
+**2. Production architectural fix**
+
+1. **Freeze the clock.** Learn says retention changes apply to existing events. If the hub is below its tier maximum, raise retention now so the oldest of the three days doesn't age out while you decide.
+2. **Ship the fix first.** The live consumer must score correctly before any replay, or the gap grows.
+3. **Prefer a separate replay group, bounded at both ends.** Create `cg-fraud-replay` and start each partition at `EventPosition.FromEnqueuedTime(bugStart − margin)`. Stop each partition at the sequence number the live group had reached when the fix deployed. The live group keeps scoring new claims on time. On Standard, check the limit of 20 consumer groups per hub. Kafka groups are separate and auto-created, with their own limit of 1,000 per namespace.
+4. **Reset in place only if a stall is acceptable.** Stopping the live processor and rewinding its checkpoints (or, for Kafka, altering the group's offsets through the consumer-group APIs, which Learn says Event Hubs supports) delays every new claim's score until three days have been reprocessed. That is rarely acceptable for fraud.
+5. **Use Capture when the hub can't serve it.** If retention is shorter than three days, or Standard egress has no headroom, replay from the Capture Avro files. Learn says Capture bypasses the TU egress quota, and reading the lake costs no Event Hubs egress. Capture only holds events from after it was enabled, and its files can contain duplicates, so de-duplicate on the claim event ID first ([Q285](#sa-m06/h-q285-capture-hour-folders-mistaken-for-de-duplicated-truth)).
+6. **Throttle the replay, not the live groups.** On Standard, rate-limit the replay client and raise TUs temporarily. On Premium, put the replay identity in an application group with an `OutgoingBytes` cap.
+7. **Make the write side idempotent and versioned.** Upsert one score per claim event ID with a `modelVersion`, and emit a correction only when the decision actually changes. An inbox keyed on event ID makes overlaps harmless ([Q217](#sa-m05/h-q217-inbox-table-for-a-scaled-out-points-consumer)).
+
+```csharp
+// Shape only — check the current Azure.Messaging.EventHubs docs
+replay.PartitionInitializingAsync += args =>
+{
+    args.DefaultStartingPosition = EventPosition.FromEnqueuedTime(bugStart - TimeSpan.FromMinutes(10));
+    return Task.CompletedTask;
+};
+replay.ProcessEventAsync += async args =>
+{
+    if (!args.HasEvent) return;
+    var stopAt = stopSeq[args.Partition.PartitionId];          // live group's position at fix time
+    if (args.Data.SequenceNumber > stopAt) return;             // live group owns the rest
+    await scores.UpsertAsync(args.Data, modelVersion, args.CancellationToken); // keyed on claim event ID
+};
+```
+
+**3. Key trade-offs**
+
+| Option | Live impact | Limit |
+| --- | --- | --- |
+| Reset checkpoints | Fraud scoring stalls for the catch-up | Retention only |
+| New replay group | None on scoring, egress shared on Standard | Retention, group quota |
+| Capture replay | None on the hub | Only data since Capture was enabled; needs de-duplication |
+
+- Choose differently when the scorer is stateless and the backlog small: an in-place reset at a quiet hour is the simplest path.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Claims handlers already acted on some wrong scores. Does the replay fix that?
+>
+> **Quick answer:** No. Replay fixes the record, not decisions taken from it. Emit a correction event only where the decision band changed, and route those claims to a human review queue. Don't silently overwrite history the audit trail depends on.
+
+> 🔗 **Go deeper:** [Replay — moving the bookmark](#messaging-kafka/h-replay-moving-the-bookmark) · [7. The replay: rebuilding the recommendations model in 20 minutes](#messaging-kafka/h-7-the-replay-rebuilding-the-recommendations-model-in-20-minutes) · [Idempotency: making repeats harmless](#messaging-delivery/h-idempotency-making-repeats-harmless)
+
+### Q287. Synchronous or asynchronous geo-replication for authorisations
+
+> **Scenario.** A card-acquiring firm moves its authorisation-event stream to Event Hubs Premium with geo-replication. Risk wants zero data loss; product wants publish p99 under 20 ms. Do you choose synchronous or asynchronous replication, and how do you explain the RPO, the latency cost and the failover runbook to both sides?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The two requests pull in opposite directions. Learn describes the modes plainly:
+
+- **Synchronous:** the secondary commits and confirms before the primary commits. RPO is 0, but latency is longer because of the distributed commit, and **availability depends on both regions**. If the secondary lags or is unavailable, the primary stops acknowledging and throttles publishers.
+- **Asynchronous:** the primary commits and acknowledges, then replicates. Latency is minimally affected, but RPO is greater than 0, and data loss or duplication can occur on promotion. You set a maximum replication lag (in minutes in the portal). If the lag passes it, the primary throttles.
+
+So synchronous adds at least one inter-region round trip to every publish. Whether p99 stays under 20 ms depends on the region pair, payload and load. No one should promise that number before measuring it.
+
+The hidden second-order effect is **availability**. Under synchronous mode, a secondary-region problem stops the authorisation stream in the healthy primary. If the authorisation path publishes inline, Risk's "zero loss" setting becomes an outage of card authorisations.
+
+Geo-replication is Premium and Dedicated only, needs the same tier in both regions, and doubles the PUs plus a per-GB replication charge.
+
+**2. Production architectural fix**
+
+1. **Measure before choosing.** Load-test publish latency in both modes on the candidate pair. Learn advises same-continent secondaries for availability use. Give product the measured p50, p99 and p99.9 for each mode.
+2. **Take the stream off the authorisation critical path.** The authorisation service writes its decision to its own database and an outbox in one transaction ([Q211](#sa-m05/h-q211-dual-writes-that-lose-and-invent-orders)). A relay publishes to Event Hubs. Publish latency and throttling then affect the stream's freshness, not card approvals.
+3. **Then choose by what "zero loss" must cover.**
+   - If regulators require the *stream* itself to be RPO 0, use synchronous, accept the measured latency and accept that a secondary fault throttles publishing until you remove that secondary.
+   - Otherwise use asynchronous with a small maximum lag. The outbox is the system of record. After a forced promotion, the relay re-publishes from the last replicated point minus a margin, and consumers de-duplicate on authorisation ID. The business loses nothing, though the stream may briefly have gaps then duplicates.
+4. **Cover zones separately.** Premium supports availability zones within the region, so a zone failure needs no geo-promotion.
+5. **Write the runbook from Learn's mechanics.**
+   - Promotion is always customer-initiated. **Planned** promotion waits for both regions to catch up, and the new primary rejects events until it completes. **Forced** promotion doesn't wait and can lose up to the configured lag.
+   - The namespace hostname moves, so clients don't change. Learn says promotion typically completes in under two minutes, with transient errors.
+   - Kafka offsets are replicated. AMQP checkpoints live in your Blob store, which must be reachable from the secondary region.
+   - After a forced promotion, consume from the last committed offset and expect duplicates.
+   - Decide in advance who presses the button and after how long: Learn's example is connectivity lost for 15 to 20 minutes.
+6. **Monitor the promise.** Alert on replication lag well below the configured maximum. This query is from Learn:
+
+```kusto
+AzureDiagnostics
+| where TimeGenerated > ago(1h)
+| where Category == "ApplicationMetricsLogs"
+| where ActivityName_s == "ReplicationLag"   // count_d = lag in seconds
+```
+
+**3. Key trade-offs**
+
+| | Synchronous | Asynchronous plus outbox |
+| --- | --- | --- |
+| Stream RPO | 0 | Up to max lag; business RPO 0 through the outbox |
+| Publish latency | Adds an inter-region commit | Minimally affected |
+| Secondary fault | Primary throttles | No immediate effect |
+| Complexity | Low | Relay re-publish and consumer de-duplication |
+
+- Tell Risk where the zero-loss guarantee lives. Tell product that the 20 ms target is a test result, not a setting.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The secondary region degrades for an hour under synchronous mode. What happens, and what do you do?
+>
+> **Quick answer:** The primary stops acknowledging and throttles publishers, so the stream stalls even though the primary is healthy. Learn's remedy is to remove the afflicted secondary, which drops the namespace to no geo-replication until you add one back. With the outbox in place, authorisations keep flowing and the relay drains the backlog.
+
+> 🔗 **Go deeper:** [Disaster recovery: know what actually gets copied](#messaging-operations/h-disaster-recovery-know-what-actually-gets-copied) · [8. The major-outage runbook: outbox-only mode](#messaging-operations/h-8-the-major-outage-runbook-outbox-only-mode) · [RPO and RTO: the two numbers that design everything](#sd-multi-region/h-rpo-and-rto-the-two-numbers-that-design-everything)
+
+## Apache Kafka on Azure (Q288–Q294)
+
+### Q288. Lz4 producers on the Standard Kafka endpoint
+
+> **Scenario.** A retailer cuts 300 Kafka producers over from self-managed brokers to the Event Hubs Kafka endpoint on the Standard tier. Network egress costs triple, and producers configured for lz4 start logging errors. What did the migration assessment miss about compression, and what are your options now?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The assessment checked protocol compatibility, not feature parity. Learn is explicit on two points:
+
+- Kafka compression on Event Hubs is **supported only in the Premium and Dedicated tiers**.
+- Even there, Event Hubs supports **only `gzip`**. Any other codec makes clients see a message-format version error, such as "The message format version on the broker does not support the request."
+
+So the lz4 producers fail on two counts: wrong codec and wrong tier. The teams that "fixed" their errors by setting `compression.type=none` now send every batch uncompressed.
+
+That explains the bill. On the old cluster, lz4 batches stayed compressed from producer to broker to consumer. Text payloads such as JSON often compress around 3:1 (illustrative). Now every byte travels raw:
+
+- Consumers outside the hub's region, or on premises, pull roughly three times the bytes. Inter-region and internet egress are billed per GB.
+- Standard TUs are counted on the bytes that arrive: 1 MB/s ingress and 2 MB/s egress per TU. TU usage rises in step.
+
+To prove it:
+
+- Inventory `compression.type` across the 300 producer configs.
+- Compare `IncomingBytes` per event on the hub with the old cluster's bytes-in per message.
+- Match the error logs to the lz4 producers.
+- Split the bandwidth bill by destination.
+
+**2. Production architectural fix**
+
+1. **Stop the errors.** Set lz4 producers to `none` as a deliberate, temporary state, and size TUs for the uncompressed rate. Turn on auto-inflate with a ceiling.
+2. **Cut egress where it's billed.** Move heavy consumers into the hub's region. Use Private Endpoints and in-region compute, so the raw bytes never cross a billed boundary.
+3. **Pick a durable option.**
+   - **Premium with gzip.** This is supported end to end for Kafka clients. Learn notes that AMQP consumers can read compressed Kafka traffic as decompressed messages. gzip costs more CPU than lz4, and Premium costs more than Standard, so compare it with the egress saved.
+   - **Compress the payload in the application.** Learn calls this a valid workaround: the body is a byte array, so the service doesn't care. Mark it with a header such as `content-encoding: br`. Every consumer, Capture-file reader and Stream Analytics job must then decompress. Per-message compression also compresses less well than batch compression for small events.
+   - **Leave Event Hubs** for a Kafka you run on AKS, if many producers depend on other Kafka-only features too.
+4. **Add guardrails.** Producer configs go through a shared library that rejects codecs the target tier doesn't support. The migration checklist includes Learn's feature notes: compression, Kafka Streams and transactions are all tier-gated and partly preview.
+
+```csharp
+// Shape only: application-level compression on Standard
+using var ms = new MemoryStream();
+using (var gz = new BrotliStream(ms, CompressionLevel.Fastest, leaveOpen: true))
+    await gz.WriteAsync(jsonBytes);
+await producer.ProduceAsync(topic, new Message<string, byte[]>
+{
+    Key = orderId,
+    Value = ms.ToArray(),
+    Headers = new Headers { { "content-encoding", "br"u8.ToArray() } }
+});
+```
+
+**3. Key trade-offs**
+
+| Option | Cost | Risk |
+| --- | --- | --- |
+| No compression on Standard | More TUs, more egress | Lowest change |
+| Premium plus gzip | Higher fixed price, more CPU | Supported path |
+| Application compression | Code in every consumer | Breaks tools that read bodies |
+
+- Choose differently if most consumers are already in-region. Then the egress cost was misattributed, and only TU sizing matters.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not keep lz4 on the producers and let Event Hubs recompress, as `compression.type=producer` lets a Kafka broker do?
+>
+> **Quick answer:** Event Hubs isn't a Kafka broker and has no such setting. Learn documents only `none` and `gzip` for producer compression, and only on Premium and Dedicated. Anything else must happen inside the payload, under your control.
+
+> 🔗 **Go deeper:** [Producers: keys, idempotence, batching and compression](#messaging-kafka/h-producers-keys-idempotence-batching-and-compression) · [Event Hubs — Kafka-shaped, Azure-managed](#messaging-kafka/h-event-hubs-kafka-shaped-azure-managed) · [The honest cost method](#messaging-choosing/h-the-honest-cost-method)
+
+### Q289. Kafka Streams windows on append time
+
+> **Scenario.** A fraud team ports a Kafka Streams application with 5-minute windowed joins to Event Hubs Premium. It runs without errors, but windows now pair events that happened minutes apart in real life and fraud alerts drop by 30%. Which configuration difference explains it, and what about the feature's support status should worry you?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The windows are now built on the **wrong clock**.
+
+Kafka Streams' default timestamp extractor reads the timestamp embedded in each record. The Kafka docs say that what this means depends on the topic's timestamp type:
+
+- `CreateTime` gives **event-time** semantics.
+- `LogAppendTime` gives **ingestion-time** semantics.
+
+The old cluster's topics almost certainly used Apache Kafka's default, `CreateTime`. Learn's Kafka Streams page says Event Hubs sets `messageTimestampType` to **`AppendTime` by default**, and that it **should be set to `CreateTime`** for Kafka Streams. That is an ARM property on each event hub, so the port didn't change it.
+
+The result follows directly. A card swipe and a login from another country, seconds apart in real life, reach the hub at different times when one source batches or retries. Stamped with arrival time, they fall into different 5-minute windows and the join misses them. Events minutes apart that arrive together get paired instead. Nothing errors, because every record has a valid timestamp. It's just the wrong one, so alerts fall silently.
+
+To prove it:
+
+- Compare each record's Kafka timestamp with the event time in its payload. Under `AppendTime` the difference equals the ingestion delay, and it is large for the batching sources.
+- Read the event hub's `messageTimestampType` through ARM.
+- Replay a known fraud pair through a test hub set to `CreateTime` and watch the join fire.
+
+**2. Production architectural fix**
+
+1. **Set `CreateTime` on every topic the topology reads.** Set it in Bicep or ARM on the source hubs. Also check the internal repartition and changelog topics that Streams creates: verify their timestamp type with `describeConfigs` rather than assume it.
+2. **Make producers stamp event time.** `CreateTime` is the producer's record timestamp. Batching producers must set it explicitly to the event's occurrence time, not leave it as send time.
+3. **Don't depend on broker metadata for business time.** Configure a custom `TimestampExtractor` (`default.timestamp.extractor`) that reads the payload's event time. This survives any future broker default.
+4. **Size the grace period from measured lateness.** Records arriving after the window's grace period are discarded. Set grace from the p99.9 ingestion delay, and count dropped late records as a metric.
+5. **Reprocess the gap.** Replay the affected period through a fixed application with a new `application.id`, inside retention.
+
+```java
+// Shape only — check the current Kafka Streams docs
+public class PayloadTime implements TimestampExtractor {
+  public long extract(ConsumerRecord<Object,Object> r, long partitionTime) {
+    var ts = ((CardEvent) r.value()).occurredAtEpochMs();
+    return ts > 0 ? ts : partitionTime;   // fall back, don't fail
+  }
+}
+props.put(StreamsConfig.DEFAULT_TIMESTAMP_EXTRACTOR_CLASS_CONFIG, PayloadTime.class);
+```
+
+**3. Key trade-offs**
+
+The bigger trade-off is the support status. Learn says Kafka Streams on Event Hubs is in **public preview, on Premium and Dedicated only**, and Kafka transactions, which `exactly_once_v2` relies on, are also preview. Learn also lists differences:
+
+- Streams apps need manage, read and write rights on the **whole namespace** to create internal topics.
+- Those topics count against namespace quotas.
+- `min.compaction.lag.ms` is capped at two days.
+- Infinite-retention topics are truncated at 250 GB per partition.
+- The delete-records API isn't implemented.
+
+A fraud control on a preview feature needs a risk decision.
+
+| Option | When |
+| --- | --- |
+| Stay on Streams, preview risk accepted in writing | Short term, with event-time fixes and alert-rate monitoring |
+| Azure Stream Analytics or Flink against Event Hubs | GA path with event-time windows |
+| Self-managed Kafka for this workload | If Streams semantics must be exact |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** How would you have caught this before go-live?
+>
+> **Quick answer:** Run a shadow comparison: the same input through the old and new platforms, diffing joined pairs and alert counts per hour. Add a monitor on the gap between record timestamp and payload event time. A 30% alert drop is a release blocker, not a tuning item.
+
+> 🔗 **Go deeper:** [Event Hubs — Kafka-shaped, Azure-managed](#messaging-kafka/h-event-hubs-kafka-shaped-azure-managed) · [Q30. What is a watermark in Structured Streaming, and how do you handle late-arriving events?](#de-interview-tier2/h-q30-what-is-a-watermark-in-structured-streaming-and-how-do-you-handle-late-arriving-events) · [Transactions — exactly-once, but only inside Kafka](#messaging-kafka/h-transactions-exactly-once-but-only-inside-kafka)
+
+### Q290. Rack-unaware replicas in a zone outage
+
+> **Scenario.** A media group self-hosts Kafka on AKS across three availability zones with replication factor 3 and three brokers per zone. During a zone outage, 40% of partitions go offline and producers to them stall. What is the root cause, and which broker and topic settings would have prevented it?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Replication factor 3 protects against **broker** loss, not **zone** loss, unless Kafka knows where brokers are. That knowledge is `broker.rack`, which defaults to null. Without it, replica assignment spreads replicas across brokers and ignores zones. With nine brokers, many partitions get two or three replicas in one zone.
+
+When that zone failed:
+
+- **All three replicas in the zone:** no replica survived, so the partition went **offline**. `unclean.leader.election.enable` defaults to false, and there was no replica to elect anyway.
+- **Two replicas in the zone:** a leader survived, but the ISR shrank to one. With `acks=all` and `min.insync.replicas=2`, the Kafka docs say the producer gets `NotEnoughReplicas`. It retries until `delivery.timeout.ms`, which is the stall.
+
+Together those make the 40%.
+
+A second trap: the Kafka docs say the rack constraint is honoured when a topic is created, modified or reassigned. Setting `broker.rack` later doesn't move existing replicas.
+
+Also check the KRaft controller quorum. If two of three controllers ran in the failed zone, the quorum was lost too.
+
+To prove it:
+
+- Map broker IDs to zones from the nodes' `topology.kubernetes.io/zone` labels.
+- Run `kafka-topics.sh --describe --unavailable-partitions` and `--under-min-isr-partitions`.
+- Count replicas per zone for each partition.
+
+```mermaid
+flowchart LR
+  subgraph za["Zone 1 - failed"]
+    b0["Broker 0"]
+    b1["Broker 1"]
+    b2["Broker 2"]
+  end
+  subgraph zb["Zone 2"]
+    b3["Broker 3"]
+  end
+  subgraph zc["Zone 3"]
+    b6["Broker 6"]
+  end
+  pA["Partition A<br/>replicas 0, 1, 2"] --> b0
+  pA --> b1
+  pA --> b2
+  pB["Partition B<br/>replicas 1, 2, 3"] --> b3
+  pC["Rack-aware<br/>replicas 0, 3, 6"] --> b3
+  pC --> b6
+```
+
+Partition A goes offline. Partition B keeps one in-sync replica and refuses `acks=all` writes. The rack-aware partition keeps two in-sync replicas and keeps writing.
+
+**2. Production architectural fix**
+
+1. **Mitigate.** Restore the zone or wait for it, and don't enable unclean election for business topics: it trades the stall for silent data loss. For a topic where losing data is acceptable, an operator can trigger an unclean election with `kafka-leader-election.sh` deliberately.
+2. **Set rack awareness.** Derive `broker.rack` from the node's zone label. In Strimzi that is `spec.kafka.rack.topologyKey: topology.kubernetes.io/zone`, which also needs the broker ClusterRole to read node labels.
+3. **Reassign every existing topic.** Generate a rack-aware plan and apply it with throttled reassignment, so each partition spans min(3 zones, RF 3) = 3 zones.
+4. **Pin the defaults.** Use `default.replication.factor=3` and `min.insync.replicas=2` on the brokers (both default to 1), and `acks=all` with idempotence on producers. A two-of-three ISR then survives any single zone.
+5. **Spread brokers and controllers.** Use topology spread constraints with `maxSkew: 1` on the zone key, and keep equal broker counts per zone: the Kafka docs warn that uneven racks get uneven replica load. Place one controller per zone, and watch node provisioning for zone drift ([Q74](#sa-m02/h-q74-nap-nodes-drifting-into-one-zone)).
+6. **Mind the disks.** Learn notes AKS defaults PVCs to ZRS managed disks from Kubernetes 1.29. A zone-aligned LRS class pins a broker to its zone, which keeps `broker.rack` truthful.
+7. **Add guardrails.** Alert on `UnderMinIsrPartitionCount` and offline partitions, add a CI check for replicas per zone, and run a quarterly zone-drain drill.
+
+```yaml
+# Shape only — check the current Strimzi docs
+spec:
+  kafka:
+    rack:
+      topologyKey: topology.kubernetes.io/zone
+    config:
+      default.replication.factor: 3
+      min.insync.replicas: 2
+      unclean.leader.election.enable: false
+```
+
+**3. Key trade-offs**
+
+- **`min.insync.replicas=2`** stalls writes rather than losing them when two replicas are down. That's correct for durable data.
+- **Cross-zone replication** adds latency to `acks=all` writes. Inter-zone transfer in Azure has been free since May 2024.
+- **Reassignment** moves terabytes. Throttle it and run it off-peak.
+- **Choose differently** for disposable telemetry: `acks=1` and unclean election favour availability over completeness.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** With rack awareness on, can consumers read from a replica in their own zone to save latency?
+>
+> **Quick answer:** Yes. Set `replica.selector.class` to the rack-aware selector on brokers and `client.rack` on consumers, so fetches go to the nearest in-sync follower. Inter-zone traffic is free on Azure, so the gain is latency and leader load, not cost.
+
+> 🔗 **Go deeper:** [acks and min.insync.replicas — the durability contract](#messaging-kafka/h-acks-and-min-insync-replicas-the-durability-contract) · [Brokers, replicas, leaders, followers and the ISR](#messaging-kafka/h-brokers-replicas-leaders-followers-and-the-isr) · [8. Self-hosted on AKS with Strimzi: topics and brokers as code](#messaging-kafka/h-8-self-hosted-on-aks-with-strimzi-topics-and-brokers-as-code)
+
+### Q291. Debezium re-snapshot after uncompacted Connect topics
+
+> **Scenario.** A manufacturer streams ERP database changes with Debezium on Kafka Connect into the Event Hubs Kafka endpoint. Weeks later, a routine connector restart re-snapshots a 2 TB table and floods downstream consumers for 14 hours. Which internal topics were misconfigured, and how do you fix them without another snapshot?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Kafka Connect in distributed mode keeps all its state in three internal topics: `config.storage.topic` (connector configs), `offset.storage.topic` (each source's position) and `status.storage.topic`. Learn's Kafka Connect guide says these topics "must use compaction". Connect creates them with compaction through AdminClient, but only if they don't exist yet. The usual failure, and the one to test for first, is that the topics were pre-created as ordinary event hubs (by IaC or in the portal), and an ordinary event hub uses the time-based *delete* cleanup policy. Retention is capped at 7 days on Standard and 90 days on Premium and Dedicated.
+
+Compaction keeps the latest record per key for ever; delete drops everything past retention. Connect writes a new source offset only when the connector emits records, so a quiet stretch on the captured tables, with no heartbeat, let the last offset record age out. On restart, Connect found no offset for the connector. Debezium, on the default `snapshot.mode=initial`, treated it as a brand-new connector and re-read all 2 TB as `op: r` events.
+
+A fourth topic is also exposed: Debezium's **schema history** topic. Debezium's install guide wants infinite retention and a single partition for it. Event Hubs can't give infinite retention on any tier.
+
+To prove it:
+
+- Run `az eventhubs eventhub show` on the three Connect topics. `retentionDescription.cleanupPolicy` reads `Delete`.
+- Consume the offsets topic from the beginning. There's no record for the connector's key.
+- The restart logs show Debezium finding no previous offset and then starting a snapshot.
+
+```mermaid
+flowchart LR
+  A["Connector restart"] --> B{"Offset for this<br/>connector found?"}
+  B -->|"yes"| C["Stream from<br/>stored LSN"]
+  B -->|"no, aged out of<br/>delete-policy topic"| D["snapshot.mode initial:<br/>re-read 2 TB"]
+  D --> E["14 hours of READ<br/>events downstream"]
+```
+
+**2. Production architectural fix**
+
+1. **Stop the connector, don't delete it.** Use `PUT /connectors/{name}/stop` (Kafka 3.5 and later). Consumers that upsert on the primary key absorb the duplicates.
+2. **Recreate the internal topics as compacted** in IaC, under new names, and point the workers at them. Learn's ARM sample sets `cleanupPolicy: compact` with a tombstone retention.
+   - Prefer Premium. Standard allows only 10 event hubs per namespace, and Debezium creates a topic per table. Standard also caps a compacted hub at 1 GB per partition, against 250 GB on Premium.
+3. **Find the resume position.** The last change event delivered downstream carries `source.commit_lsn` and `change_lsn`. Check that this LSN is still inside SQL Server's CDC retention, which defaults to 4,320 minutes (72 hours).
+4. **Write the offset back, then resume.** Kafka 3.6 and later can alter a stopped connector's offsets through the REST API (KIP-875). Duplicates around the boundary are absorbed by the idempotent sink.
+
+```bash
+# Shape only: check the offset keys for your Debezium version
+curl -X PATCH "$CONNECT/connectors/erp-cdc/offsets" \
+  -H 'Content-Type: application/json' -d '{"offsets":[{
+   "partition":{"server":"erp","database":"ERPDB"},
+   "offset":{"commit_lsn":"0000a1b2:00003c4d:0005",
+             "change_lsn":"0000a1b2:00003c4d:0003","event_serial_no":1}}]}'
+curl -X PUT "$CONNECT/connectors/erp-cdc/resume"
+```
+
+5. **Move the schema history off Event Hubs.** Debezium ships `AzureBlobSchemaHistory`, which keeps the history in one blob. If the history is already lost, `snapshot.mode=recovery` rebuilds the schema without re-reading data. Debezium warns not to use it if DDL ran after the last offset.
+6. **If the LSN has already left the CDC tables,** a re-read can't be avoided. Do it as an **incremental snapshot** with an `execute-snapshot` signal. It reads in chunks (1,024 rows by default) interleaved with streaming, so it doesn't block streaming the way the initial snapshot did.
+7. **Add guardrails.**
+   - A pre-start check that fails the deployment unless all three topics report `Compact`.
+   - `heartbeat.interval.ms` so offsets advance even when tables are quiet.
+   - A scheduled `GET /connectors/{name}/offsets` backed up to Blob.
+   - An alert when Debezium reports a snapshot starting.
+
+**3. Key trade-offs**
+
+- **Restoring offsets by hand** avoids 14 hours of replay, but a wrong LSN silently skips changes. Reconcile row counts per table afterwards.
+- **Premium for compaction headroom and topic count** costs more than Standard. For a CDC estate with dozens of tables, Standard's 10-hub limit decides the matter anyway.
+- **Blob-based schema history** adds a storage dependency, but it is the only way to meet Debezium's infinite-retention rule on Event Hubs.
+- **Choose differently** for a large, central CDC estate: real Kafka gives full topic control ([Q294](#sa-m06/h-q294-event-hubs-confluent-cloud-or-aks-for-400-mb-s)).
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just set `snapshot.mode=no_data` so a lost offset can never trigger a snapshot again?
+>
+> **Quick answer:** With no offset, the connector would start streaming from the current LSN and silently skip every change made since the last real position. That trades a loud 14-hour flood for quiet data loss. Keep `initial`, protect the offsets, and make an unexpected snapshot page someone.
+
+> 🔗 **Go deeper:** [Debezium into Event Hubs over the Kafka protocol](#de-oltp-ingestion/h-debezium-into-event-hubs-over-the-kafka-protocol) · [Retention, compaction and tiered storage](#messaging-kafka/h-retention-compaction-and-tiered-storage) · [Q282. Recreated checkpoint container silently skips six hours](#sa-m06/h-q282-recreated-checkpoint-container-silently-skips-six-hours)
+
+### Q292. Shared Manage key lets one team delete a topic
+
+> **Scenario.** Twelve teams at a travel group run Kafka clients against Event Hubs with one namespace-level SAS policy that includes Manage rights. One team's misconfigured AdminClient deletes a production topic during a deployment. How do you separate data-plane and topology rights, and what do you do about the deleted topic?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Every client in the estate held an administrator's key. Learn defines **Manage** as the right to "manage the topology of the namespace, including creation and deletion of entities". It includes Send and Listen. A namespace-level policy also applies to every entity in the namespace, whatever the entity's own policies say. So any Kafka client that authenticated with that connection string over SASL PLAIN could delete any topic.
+
+Learn's client-configuration page lists AdminClient topic management as unsupported, yet its Kafka Connect guide shows AdminClient creating topics, and this incident proves a Manage key can delete one. Read "unsupported" as "not designed for", not "blocked".
+
+The second failure is identity: twelve teams share one key name, so no log can say which team did it.
+
+To prove it:
+
+- With diagnostic settings on, look for the entity deletion in the namespace's operational logs. Whether they carry the SAS policy name is not something to assume: check the schema in your workspace.
+- Don't expect the Activity Log to show it. The deletion went to the namespace endpoint, not to Azure Resource Manager.
+
+**2. Production architectural fix**
+
+1. **Restore the topic from IaC.** Recreate it with the same name, **partition count**, retention and compaction settings. The partition count matters: key-to-partition mapping depends on it, so a different count breaks per-key ordering.
+2. **Recover the data, because the hub won't come back.** Nothing on Learn documents restoring a deleted event hub, so treat its events, and the Kafka consumer offsets for it, as gone. Replay from, in order of preference:
+   - **Capture files.** They live in your storage account, so they outlive the hub ([Q285](#sa-m06/h-q285-capture-hour-folders-mistaken-for-de-duplicated-truth) explains why they need de-duplication).
+   - **The producers' source of truth**, through the outbox ([Q211](#sa-m05/h-q211-dual-writes-that-lose-and-invent-orders)).
+
+   Then set each consumer's starting position deliberately: `auto.offset.reset=earliest` plus idempotent handlers, or latest plus a bounded backfill job. Don't count on geo-disaster recovery either. It replicates metadata, so expect the deletion to replicate too.
+3. **Give each workload its own identity with data-plane roles only.** Switch Kafka clients to `SASL_SSL` with `OAUTHBEARER`, using workload identity on AKS or a managed identity elsewhere. Assign roles at **event hub** scope:
+   - **Azure Event Hubs Data Sender** for producers.
+   - **Azure Event Hubs Data Receiver** for consumers.
+
+   Never give an app **Data Owner**. Its definition includes `Microsoft.EventHub/*` control-plane actions, which means it can delete hubs too.
+4. **Make topology code-only.** Event hubs, partitions, retention and consumer groups live in Bicep or Terraform. They are deployed by the platform pipeline's identity alone, behind PR review and `what-if`.
+5. **Retire SAS.** Teams that can't move to OAuth yet get per-hub Send-only or Listen-only rules (up to 12 per entity). Once everyone has moved:
+   - Regenerate the shared key, then delete the rule. Learn notes that Kafka connections stay up when a SAS key is regenerated, so roll the clients too.
+   - Set `disableLocalAuth: true`, and enforce it with the built-in Azure Policy "Azure Event Hub namespaces should have local authentication methods disabled" in Deny mode.
+
+```bicep
+// Shape only: one producer identity, one hub
+resource ns 'Microsoft.EventHub/namespaces@2024-01-01' existing = { name: nsName }
+resource hub 'Microsoft.EventHub/namespaces/eventhubs@2024-01-01' existing = {
+  parent: ns
+  name: 'bookings'
+}
+resource send 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: hub
+  name: guid(hub.id, producerPrincipalId, 'sender')
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions',
+      '2b629674-e913-4c01-ae53-ef4638d8f975') // Azure Event Hubs Data Sender
+    principalId: producerPrincipalId
+    principalType: 'ServicePrincipal'
+  }
+}
+```
+
+6. **Add guardrails.**
+   - A `CanNotDelete` lock on the namespace stops portal, CLI and `terraform destroy` deletes, and child event hubs inherit it. Learn says locks cover control-plane operations only, though, so don't count on one to stop a Kafka AdminClient call. Removing Manage from apps is the real control.
+   - Alert on any entity-delete operation in the operational logs.
+
+**3. Key trade-offs**
+
+| Choice | Cost | When to choose differently |
+|---|---|---|
+| Entra ID per workload | 12 identity migrations, plus token refresh code in every client | A legacy client that can't do OAUTHBEARER keeps a per-hub Send or Listen SAS rule until it is rewritten |
+| Topology only through IaC | Teams wait for a pipeline to add a topic | Self-service through a templated PR keeps it to minutes |
+| Namespace per team | Stronger isolation, more namespaces to run | Regulated or noisy teams |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** A team says its consumer framework calls AdminClient at start-up to "verify topics" and fails without Manage. What now?
+>
+> **Quick answer:** Turn the check off, or make it read-only, as most frameworks allow. Topic existence becomes a pipeline precondition. Granting Manage to please a library is how this incident started.
+
+> 🔗 **Go deeper:** [5. Kafka clients on the Event Hubs Kafka endpoint, with Entra ID](#messaging-kafka/h-5-kafka-clients-on-the-event-hubs-kafka-endpoint-with-entra-id) · [12. Security: zero passwords, smallest scopes](#messaging-service-bus/h-12-security-zero-passwords-smallest-scopes) · [Q266. Leaked root SAS key shared by 40 apps](#sa-m06/h-q266-leaked-root-sas-key-shared-by-40-apps)
+
+### Q293. Plaintext Kafka listeners read from a sidecar
+
+> **Scenario.** A fintech self-hosts Kafka on AKS with plaintext listeners because "it is inside the VNet". A compromised logging sidecar in an unrelated namespace reads the card-authorisation topic for a week. How do you secure listeners, client identity and topic ACLs, and what does it cost in latency and operations?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+"Inside the VNet" describes where a packet comes from, not who sent it. Three controls were missing at once:
+
+- **Network.** AKS pods share a flat network. Without an enforced NetworkPolicy, any pod in any namespace can reach the brokers' bootstrap service.
+- **Identity.** A `PLAINTEXT` listener neither encrypts nor authenticates. Every client is anonymous, so the sidecar looked like any other consumer.
+- **Authorisation.** A cluster that ships plaintext listeners almost never has an authorizer configured, so the brokers checked nothing. Any client could fetch metadata, pick any `group.id` and read any topic.
+
+The sidecar needed no exploit, only a bootstrap address. Because the topic carries card data, treat this as a card-data incident and involve compliance on day one.
+
+To prove the scope:
+
+- `kafka-consumer-groups.sh --describe` lists the unknown group and its client host.
+- Network flow logs, from Cilium Hubble or Container Network Observability, show connections from the logging namespace.
+- Check every other topic for unknown groups. The sidecar may have read more than one.
+
+**2. Production architectural fix**
+
+1. **Contain it today.**
+   - Remove the sidecar image and rotate anything it could reach.
+   - Apply default-deny ingress in the Kafka namespace, then allow only labelled client namespaces on the listener ports.
+   - Confirm the policy engine really enforces it. A dataplane change can silently ignore policies ([Q78](#sa-m02/h-q78-calico-policies-silently-ignored-after-cilium-switch)).
+2. **Add an encrypted, authenticated listener next to the old one.** Use TLS with **mTLS** client certificates or **SASL SCRAM-SHA-512** over TLS, on a new port. Move clients over and watch per-listener connection counts. Delete the plaintext listener when its count reaches zero. Clients migrate without an outage.
+3. **Turn on authorisation, deny by default.**
+   - On KRaft, set `authorizer.class.name=org.apache.kafka.metadata.authorizer.StandardAuthorizer`.
+   - Keep `allow.everyone.if.no.acl.found=false`, the default that the Kafka docs recommend for production.
+   - Limit `super.users` to the operator and broker principals.
+   - Grant ACLs per principal per topic: Write and Describe for the authorisation producer, and Read on the topic plus the consumer's own group for each consumer.
+4. **Declare it all with Strimzi**, so security is reviewed in Git:
+
+```yaml
+# Shape only: check the API version for your Strimzi release
+# Kafka CR excerpt
+listeners:
+  - name: tls
+    port: 9093
+    type: internal
+    tls: true
+    authentication: { type: tls }
+    networkPolicyPeers:
+      - namespaceSelector: { matchLabels: { kafka-access: card-auth } }
+authorization: { type: simple }
+---
+kind: KafkaUser            # one per workload
+metadata: { name: fraud-scorer, labels: { strimzi.io/cluster: payments } }
+spec:
+  authentication: { type: tls }
+  authorization:
+    type: simple
+    acls:
+      - resource: { type: topic, name: card-authorisations }
+        operations: [Read, Describe]
+      - resource: { type: group, name: fraud-scorer, patternType: prefix }
+        operations: [Read]
+```
+
+   Strimzi's `networkPolicyPeers` turns the listener allow-list into a NetworkPolicy. A `KafkaUser` with `tls` authentication gets its own client certificate secret.
+5. **Shrink what a reader could steal.** Tokenise card numbers before they're published, so the topic never carries raw card numbers. A future leak then exposes tokens.
+6. **Add guardrails.**
+   - A CI policy on the Kafka custom resource that rejects any listener without `tls` and `authentication`.
+   - An alert on any new principal or consumer group on sensitive topics.
+   - Defender for Containers on the cluster.
+
+**3. Key trade-offs**
+
+- **Latency and CPU.** TLS adds a handshake per connection, which long-lived Kafka connections amortise, and encryption work on every byte. The Kafka design docs also note that **sendfile zero-copy isn't used when SSL is enabled**, so serving consumers costs the brokers more CPU and memory copies. Load-test at peak and size brokers for it. Don't trust a generic percentage.
+- **mTLS or SCRAM.** mTLS means certificate issuance and renewal per client, and trust-store distribution. SCRAM means password storage and rotation. Both need an owner and an expiry alert.
+- **Operations.** Every new consumer now needs an ACL change. Template it as a `KafkaUser` PR so security doesn't become a ticket queue.
+- **A service-mesh alternative.** Strict mesh mTLS ([Q91](#sa-m02/h-q91-permissive-mtls-to-strict-across-120-services)) encrypts the traffic but gives Kafka no principal to write ACLs against. Use it in addition, not instead.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just put the brokers in their own node pool and subnet with an NSG?
+>
+> **Quick answer:** That narrows the network path but still trusts every pod that's allowed through. The next compromised workload in an allowed namespace reads everything again. Network controls reduce reachability. Only authenticated principals with per-topic ACLs limit what a reachable client can actually read.
+
+> 🔗 **Go deeper:** [8. Self-hosted on AKS with Strimzi: topics and brokers as code](#messaging-kafka/h-8-self-hosted-on-aks-with-strimzi-topics-and-brokers-as-code) · [Network policy: from open-plan office to keycard doors](#k8s-security/h-network-policy-from-open-plan-office-to-keycard-doors) · [Workload identity: how a pod proves who it is](#k8s-security/h-workload-identity-how-a-pod-proves-who-it-is)
+
+### Q294. Event Hubs, Confluent Cloud or AKS for 400 MB/s
+
+> **Scenario.** A telco's event-platform team needs log compaction, a schema registry, stream processing and about 400 MB/s, with four engineers to run it all. Do you choose the Event Hubs Kafka endpoint, Confluent Cloud on Azure or self-hosted Kafka on AKS, and what evidence would change your answer?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Each option fails a different requirement. The hidden constraint is **four engineers**: barely enough for a 24×7 on-call rota, let alone for running brokers.
+
+**Throughput (400 MB/s of ingress, before fan-out egress):**
+
+- **Event Hubs Standard** tops out at 40 TUs × 1 MB/s = 40 MB/s. It's out.
+- **Premium** allows 16 PUs. Learn's example is roughly 5–10 MB/s of ingress for one PU and one hub. Extrapolated linearly (illustrative only), 16 PUs give about 80–160 MB/s. That's short.
+- **Dedicated** gives roughly 100–200 MB/s per CU, so 2–4 CUs at face value, before headroom. Learn says to scale when CPU nears 70%. A zone-redundant cluster needs at least 3 CUs and a support request.
+
+**Compaction.** Event Hubs supports it on Standard and above, with a cap of 250 GB per partition on Dedicated. You can't control when compaction runs, and duplicates per key can linger between runs.
+
+**Schema registry.** Azure Schema Registry exists on Standard and above. Compatibility checks apply to **Avro only**, and Kafka clients use Microsoft's Kafka serializers. Check whether your existing serializers can talk to it at all.
+
+**Stream processing.** This is the weak point. On Event Hubs, **Kafka Streams and Kafka transactions are both public preview**, on Premium and Dedicated only. Learn also notes that ksqlDB's licence rules out a managed Event Hubs offering. Learn points to Stream Analytics, Flink, Spark or Databricks instead.
+
+**2. Production architectural fix**
+
+Decide by elimination, then prove it with a bake-off:
+
+1. **Rule out self-hosting on AKS for this team.**
+   - It meets every functional need: full compaction control, any registry, Kafka Streams, transactions.
+   - But four people would own KRaft controllers, rack-aware placement, storage, upgrades, TLS and ACLs ([Q293](#sa-m06/h-q293-plaintext-kafka-listeners-read-from-a-sidecar)), the registry and on-call.
+   - Revisit it only with a larger team that has Kafka operating experience.
+2. **Choose between the two managed options on the stream-processing question.**
+   - **If processing must be Kafka-native** (Kafka Streams state stores, compacted changelogs, exactly-once), choose **Apache Kafka & Apache Flink on Confluent Cloud**. Learn calls it an Azure Native Integrations service: you provision it through the `Microsoft.Confluent` resource provider and it appears on your Azure bill, but Confluent runs the clusters. You get the full Kafka API, a schema registry, managed Flink and connectors. Check its own docs for cluster limits and private networking.
+   - **If processing can move to Flink, Stream Analytics or Databricks** and Avro with Azure Schema Registry is acceptable, choose **Event Hubs Dedicated**. It is Azure-native for Entra RBAC, Private Link, customer-managed keys and Capture, and has no second vendor.
+3. **Run a two-week bake-off on real traffic** before committing:
+   - 400 MB/s with the real payload sizes and consumer fan-out.
+   - One compacted changelog at full key cardinality.
+   - One stateful job.
+   - Measure p99 publish latency, consumer lag, CPU or cluster utilisation, and the monthly bill at committed rates.
+4. **Keep the clients portable.** Plain Kafka clients make a later move a configuration change plus data migration.
+
+**3. Key trade-offs**
+
+| Option | Wins | Costs |
+|---|---|---|
+| Event Hubs Dedicated | Azure-native identity, networking and billing. No brokers to run. | Kafka Streams and transactions in preview. Avro-only evolution checks. Compaction timing out of your hands. |
+| Confluent Cloud on Azure | The full Kafka ecosystem, managed | A second vendor and support path. Data sits in a service Confluent operates. Committed-spend contracts. |
+| Self-hosted on AKS | Total control, any version or feature | The four engineers become a Kafka operations team |
+
+**Evidence that would change the answer:**
+
+- **Kafka Streams and transactions reach GA on Event Hubs.** That removes Dedicated's main gap.
+- **Compacted state exceeds 250 GB per partition**, or the business needs predictable compaction. That rules out Event Hubs.
+- **Data-residency or network rules forbid a third-party service.** That rules out Confluent Cloud.
+- **The team doubles and already has Kafka operators.** Self-hosting becomes viable where cost at scale justifies it.
+- **The bake-off shows 400 MB/s needs far more capacity units than expected.** The cost ranking flips.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The CFO asks why you won't just pick the cheapest list price.
+>
+> **Quick answer:** List price ignores the four salaries and the on-call rota. Compare total cost: platform bill plus engineer hours for upgrades, incidents and capacity work, measured in the bake-off. A self-hosted cluster that eats two of the four engineers is the most expensive option on the table.
+
+> 🔗 **Go deeper:** [Where to run "real" Kafka on Azure](#messaging-kafka/h-where-to-run-real-kafka-on-azure) · [What decides harder than features](#messaging-choosing/h-what-decides-harder-than-features) · [Schema registries: a bouncer at the door](#messaging-schemas/h-schema-registries-a-bouncer-at-the-door)
+
+## Broker choice, ordering and broker-level guarantees (Q295–Q300)
+
+### Q295. Retries and in-flight requests reorder price updates
+
+> **Scenario.** A commodity-pricing service's Kafka producer runs with retries on, five in-flight requests per connection and idempotence off. After a broker throttling episode, 0.1% of price updates land out of order and stale prices overwrite fresh ones. What is the mechanism, and which producer settings fix it on the Event Hubs Kafka endpoint?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The producer pipelines. With `max.in.flight.requests.per.connection=5`, it sends batch N+1 for a partition before batch N is acknowledged. Event Hubs throttles Kafka by **delaying** responses (`throttle_time_ms`). If a produce delay exceeds `request.timeout.ms`, Event Hubs returns a Policy Violation error.
+
+The client retries a request that times out or fails with a retriable error. So batch N, holding BRENT at 08:00:01, fails and is queued for retry, while batch N+1, holding BRENT at 08:00:02, already on the wire, is written. The retry then appends the older price after the newer one. A consumer that applies "latest offset wins" overwrites the fresh price with the stale one.
+
+The Kafka docs state this directly: with in-flight above 1 and idempotence false, there is "a risk of message reordering after a failed send due to retries". Only batches that failed while a later batch succeeded are affected, hence 0.1%, not all of them.
+
+Two traps explain how idempotence came to be off:
+
+- **The Java client's default is conditional.** It enables idempotence by default only "if no conflicting configurations are set". A team that set `acks=1` for speed silently turned it off.
+- **librdkafka has a different default.** It is the engine behind the Confluent .NET, Python and Go clients, and it defaults to `enable.idempotence=false`.
+
+To prove it:
+
+- Per key, count adjacent records whose offset order disagrees with the source timestamp or sequence. The mismatches cluster in the throttling window.
+- The producer's `record-retry-rate` and `produce-throttle-time-avg` spike in the same window.
+- Learn notes that delayed Kafka requests usually don't appear in the namespace's ThrottledRequests metric, so trust the client metrics instead.
+
+```mermaid
+sequenceDiagram
+  participant P as Producer
+  participant EH as Event Hubs partition
+  participant C as Price consumer
+  P->>EH: Batch N, BRENT 08:00:01
+  P->>EH: Batch N+1, BRENT 08:00:02
+  EH-->>P: N delayed past request.timeout.ms, fails
+  EH-->>P: N+1 acknowledged at offset 101
+  P->>EH: Retry N, appended at offset 102
+  EH->>C: Offset 101 then 102
+  Note over C: Stale 08:00:01 price overwrites 08:00:02
+```
+
+**2. Production architectural fix**
+
+1. **Mitigate now.** Recompute current prices from the source system, or from the highest source sequence per instrument, and correct the cache. Until the fix ships, set `max.in.flight.requests.per.connection=1` as a stop-gap. It's safe but slower.
+2. **Enable the idempotent producer explicitly.** Learn states that Event Hubs for Kafka "supports both idempotent producers and idempotent consumers". The client-configuration page says to keep `enable.idempotence` on, with `acks=all`, high retries and `request.timeout.ms` of at least 60,000.
+   - With idempotence on, the broker tracks a producer ID and a per-partition sequence number. It drops duplicate retries and refuses out-of-sequence writes, so order holds with up to 5 in flight.
+   - Setting it **explicitly** makes the Java client throw `ConfigException` on a conflicting setting instead of quietly disabling it.
+
+```properties
+enable.idempotence=true
+acks=all
+max.in.flight.requests.per.connection=5   # must be <= 5 with idempotence
+retries=2147483647
+request.timeout.ms=60000                  # Event Hubs: must be > 20000
+delivery.timeout.ms=180000
+compression.type=gzip                     # or none, the only Event Hubs codecs
+```
+
+3. **Key every update by instrument**, so one instrument's prices share one partition and one sequence.
+4. **Make the consumer reject stale writes anyway.** Idempotence covers retries within **one producer session** only. It doesn't help when:
+   - The application re-sends after `delivery.timeout.ms` expires.
+   - The producer restarts mid-stream.
+   - Two producer instances publish the same instrument.
+
+   Carry a monotonic source sequence per instrument and apply last-write-wins by that sequence, not by arrival order (`UPDATE … WHERE seq < @seq`). Better still, keep one writer per instrument ([Q214](#sa-m05/h-q214-three-relay-replicas-and-one-writer-per-subscriber)).
+5. **Add guardrails.**
+   - A start-up assertion that fails if the effective config has idempotence off.
+   - A metric for "stale write rejected" on the consumer.
+   - An alert on `produce-throttle-time-avg` with capacity headroom on the namespace.
+
+**3. Key trade-offs**
+
+- **Idempotence** costs very little: `acks=all` adds some latency over `acks=1`. Here it's the right default.
+- **`max.in.flight=1`** is the simplest fallback when a client or tier can't do idempotence, but it caps throughput per connection.
+- **Consumer version checks** add a read-compare per write and a sequence field in every message. They are the only defence that survives producer restarts and multiple writers.
+- **Choose differently** for append-only analytics streams, where reordering within a key changes no state.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** With idempotence on, can the team now claim exactly-once delivery to the pricing cache?
+>
+> **Quick answer:** No. Idempotence removes duplicates and reordering caused by producer retries into the log. Learn still lists exactly-once semantics as unsupported on Event Hubs and transactions as preview. The consumer can still process a record twice after a rebalance, so the cache write must be idempotent and sequence-checked.
+
+> 🔗 **Go deeper:** [Producers: keys, idempotence, batching and compression](#messaging-kafka/h-producers-keys-idempotence-batching-and-compression) · [A safety net: make consumers tolerant of disorder](#messaging-delivery/h-a-safety-net-make-consumers-tolerant-of-disorder) · [Ordering: what goes wrong without it](#messaging-delivery/h-ordering-what-goes-wrong-without-it)
+
+### Q296. Buffered producer loses 70,000 events on OOM kill
+
+> **Scenario.** A fleet-telematics service switched to the Event Hubs buffered producer, and its send latency fell from 40 ms to under 1 ms. After an out-of-memory kill, about 70,000 GPS events are missing and nothing was logged. Which guarantee changed, and how do you keep the latency gain without silent loss?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The team traded a broker acknowledgement for a memory acknowledgement. `EventHubProducerClient.SendAsync` returns after Event Hubs accepts the batch: that was the 40 ms. Learn says that when the call returns, the event "has been accepted into the buffer, but it may not have been published yet". The class remarks add: "If the application crashes, events in the buffer will not have been published."
+
+An OOM kill is a `SIGKILL`. No `StopAsync` runs, so no `CloseAsync(flush: true)` runs either, and the buffer simply vanishes. Nothing is logged because nothing *failed*. `SendEventBatchFailedAsync` fires only for a batch that failed "after all eligible retries are exhausted". A killed process never gets that far. If the gateway acknowledged each GPS fix to the device when `EnqueueEventAsync` returned, the devices dropped their copies too.
+
+Also ask why memory blew up. The buffer is bounded: `MaximumEventBufferLengthPerPartition` defaults to 1,500, and a full buffer makes `EnqueueEventAsync` **wait**. At 32 partitions (illustrative) that caps it at 48,000 events, fewer than 70,000. So either someone raised the limit, or callers didn't await `EnqueueEventAsync` and the waiting calls piled up on the heap unbounded.
+
+To prove it:
+
+- Pod events show `OOMKilled`, with `TotalBufferedEventCount` and the working set climbing together beforehand.
+- Accepted events at the gateway minus published events in the success handler, at the kill time, is the loss.
+- Per-vehicle sequence numbers in Event Hubs have holes at the kill time.
+
+```mermaid
+sequenceDiagram
+  participant D as Vehicle
+  participant G as Gateway
+  participant B as Buffer in memory
+  participant EH as Event Hubs
+  D->>G: GPS fix
+  G->>B: EnqueueEventAsync returns under 1 ms
+  G-->>D: Ack, so the device deletes its copy
+  Note over B: Waits up to MaximumWaitTime to fill a batch
+  Note over G,B: OOM kill, buffer gone, no handler runs
+  B--xEH: Batch never sent
+```
+
+**2. Production architectural fix**
+
+1. **Mitigate.** If the devices can resend by sequence number from their own store, request the gap. If not, tell the data owners which vehicles and window were lost.
+2. **Move the acknowledgement point.** Choose one of two durable paths:
+   - **Ack on success.** Acknowledge the device only from `SendEventBatchSucceededAsync`, correlated by `MessageId`. The device waits about as long as a batch takes to fill and send.
+   - **Spool first.** Append each fix to a write-ahead file on a persistent volume, ack at once, truncate as success callbacks arrive, and replay on start-up. Latency stays in low milliseconds, for an `fsync` per write or group.
+3. **Bound memory.** Always await `EnqueueEventAsync`, so the buffer's wait becomes back-pressure. Keep buffer length × partitions × average event size well under the container limit, and return retry-later when `TotalBufferedEventCount` passes a threshold.
+4. **Shut down gracefully.** Call `CloseAsync(flush: true)` in `StopAsync`: Learn says close or dispose "is required so that the buffer can be flushed". Set a termination grace period longer than one wait time plus the retry budget. Never close from inside a handler, which Learn warns can deadlock.
+5. **Make failure loud.** The failure handler is mandatory. Use it to log, count and spool the batch. Re-enqueueing is allowed, but Learn notes it goes to the end of the buffer and loses the original order. Set `EnableIdempotentRetries` to cut down retry duplicates.
+
+```csharp
+// Shape only: check the current docs
+var producer = new EventHubBufferedProducerClient(fqdn, "gps", credential,
+    new EventHubBufferedProducerClientOptions {
+        MaximumEventBufferLengthPerPartition = 500,  // sized to the memory limit
+        EnableIdempotentRetries = true });
+producer.SendEventBatchSucceededAsync += async args => {
+    await spool.TruncateAsync(args.EventBatch);       // or ack the devices
+    metrics.Published.Add(args.EventBatch.Count); };
+producer.SendEventBatchFailedAsync += async args => {
+    logger.LogError(args.Exception, "Publish failed on {P}", args.PartitionId);
+    await spool.MarkForReplayAsync(args.EventBatch); };
+```
+
+6. **Add a guardrail.** Alert when enqueued minus published minus failed keeps growing, and `kill -9` the gateway in load tests until per-vehicle gaps are zero.
+
+**3. Key trade-offs**
+
+- **Ack on success** is the simplest, but each device waits up to `MaximumWaitTime`, which defaults to 1 second. Learn recommends allowing at least that for consistent performance.
+- **The local spool** keeps the latency gain, but needs a persistent volume, replay code and downstream de-duplication, since replay resends some published events.
+- **Go back to `EventHubProducerClient`** with your own batching when each call needs a deterministic outcome, as Learn recommends.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The spool replays after a restart, so some GPS fixes now arrive twice. Is that acceptable?
+>
+> **Quick answer:** Yes, if the consumer de-duplicates on vehicle ID plus device sequence number. Event Hubs is at-least-once anyway, so consumers need that guard regardless of the producer. Duplicates are cheap to remove, while silent gaps can never be recovered.
+
+> 🔗 **Go deeper:** [At-least-once: ack after](#messaging-delivery/h-at-least-once-ack-after) · [Producers: keys, idempotence, batching and compression](#messaging-kafka/h-producers-keys-idempotence-batching-and-compression) · [Receive-and-delete jobs lost in a node-pool upgrade](#sa-m06/h-q257-receive-and-delete-jobs-lost-in-a-node-pool-upgrade)
+
+### Q297. Exactly-once claims in a bank's broker procurement
+
+> **Scenario.** A bank's procurement checklist demands "exactly-once delivery" from its new messaging platform. One proposal cites Kafka transactions on Event Hubs; another cites Service Bus duplicate detection. As the reviewing architect, what can each broker truly guarantee, and where must the rest of the guarantee live?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+"Exactly-once delivery" is not something a broker can sell, because the effect that matters, a posting to the ledger, happens outside the broker. A consumer can post and then crash before it acknowledges, and the broker must then redeliver. Every honest broker is at-least-once at that boundary. Learn's Kafka page for Event Hubs calls at-least-once delivery "one of the core tenets" of the service and tells consumers to be idempotent.
+
+Each proposal quotes a real feature with a narrow scope:
+
+- **Kafka transactions on Event Hubs.**
+  - **What it is.** Learn marks it "public preview in Premium and Dedicated tier".
+  - **What it covers.** Atomic writes across partitions and topics, plus `sendOffsetsToTransaction`. Together these give read-process-write exactly-once from Kafka topic to Kafka topic, for consumers set to `isolation.level=read_committed`.
+  - **What it doesn't cover.** A database write, an HTTP call or an email inside the loop. The Apache Kafka design docs say that for outputs outside Kafka, the consumer should store its offset "in the same place as its output".
+  - **Timeout.** Event Hubs aborts transactions after `max.transaction.timeout.ms`, 15 minutes by default.
+- **Service Bus duplicate detection.**
+  - **What it covers.** Sends only. The broker drops a resend whose `MessageId` it saw within the window: 10 minutes by default, configurable from 20 seconds to 7 days, Standard and Premium. On a partitioned entity, uniqueness is `MessageId` plus partition key.
+  - **What it doesn't cover.** Redelivery after a lost lock. That is the same message coming back, which is the duplicate that actually hurts ([Q260](#sa-m06/h-q260-duplicate-shipments-despite-duplicate-detection)).
+  - **The other half.** Service Bus transactions make complete-and-send atomic, but only inside the namespace. Learn says database calls "don't automatically enlist".
+
+One trap: Learn's comparison table summarises Service Bus as "exactly once with sessions". Keep that shorthand out of a contract. No feature on the detailed pages covers your database.
+
+To test the claim, inject faults. Kill the consumer between its database commit and `Complete`, and between processing and the offset commit. Then count duplicate postings.
+
+**2. Production architectural fix**
+
+1. **Rewrite the requirement.** Use wording like this instead:
+   - "The broker **shall** provide durable at-least-once delivery, acknowledged only after persistence."
+   - "The broker **shall** discard producer resends that carry the same application-assigned ID within a configurable window of at least N minutes."
+   - "The broker **shall** support atomic settle-and-forward within the broker."
+   - "The **solution** shall guarantee **effectively-once business effects**, shown by a fault-injection test that kills producers and consumers at every step with zero duplicate or missing postings."
+2. **Producer side.** Write the business change and the message in one database transaction with a transactional outbox ([Q211](#sa-m05/h-q211-dual-writes-that-lose-and-invent-orders)). Derive `MessageId` from the business key, so duplicate detection can catch relay resends.
+3. **Consumer side.** Use an inbox table keyed by message or business ID, committed in the **same** transaction as the ledger posting ([Q217](#sa-m05/h-q217-inbox-table-for-a-scaled-out-points-consumer)). Pass idempotency keys to any downstream payment API ([Q215](#sa-m05/h-q215-idempotency-keys-for-a-timed-out-debit)).
+4. **Where Kafka transactions fit.** Use them only for Kafka-to-Kafka stream stages, such as enrichment or netting topics, and only after accepting preview terms for a regulated workload. The stage that writes to the ledger still needs the inbox.
+5. **Close the loop.** Run a daily reconciliation between the outbox, the inbox and the ledger, and alert on any mismatch.
+
+**3. Key trade-offs**
+
+| Mechanism | Guarantees | Doesn't guarantee |
+|---|---|---|
+| Kafka transactions (preview) | Atomic multi-partition writes, and read-process-write inside Kafka | Side effects, readers using `read_uncommitted`, a GA SLA |
+| Service Bus duplicate detection | Drops resends with the same `MessageId` within the window | Redelivery, resends after the window, resends with new IDs |
+| Service Bus transactions | Atomic complete-and-send in the namespace, within 2 minutes | Your database |
+| Outbox plus inbox | Effectively-once business effect | Free: it costs a table, a relay and cleanup |
+
+Duplicate detection also costs throughput: Learn says a larger window means more IDs to match.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The vendor insists their broker is exactly-once. What single question exposes it?
+>
+> **Quick answer:** "If my consumer commits to its database and crashes before acknowledging, what stops the redelivered message from being posted twice?" If the answer is your idempotency key or a transaction that spans the broker and your database, the guarantee lives in your code, and the contract should say so.
+
+> 🔗 **Go deeper:** [Exactly-once: the myth and the careful version](#messaging-delivery/h-exactly-once-the-myth-and-the-careful-version) · [Transactions — exactly-once, but only inside Kafka](#messaging-kafka/h-transactions-exactly-once-but-only-inside-kafka) · [Duplicate detection: a bouncer with a short memory](#messaging-service-bus/h-duplicate-detection-a-bouncer-with-a-short-memory)
+
+### Q298. Three brokers for an online-grocery platform
+
+> **Scenario.** A greenfield online-grocery platform needs order commands at 3,000 a second with per-order workflows, storage-triggered integrations and a clickstream for analytics. The team wants one broker for everything to keep operations simple. Which of Service Bus, Event Grid and Event Hubs do you use for each flow, and why not just one?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The three flows need three different delivery models, and a broker's delivery model can't be configured away:
+
+- **Order commands** are jobs. Each one must be locked, completed or dead-lettered, retried with a delay, and processed in order per order. That means **competing consumers with per-message settlement**.
+- **Storage-triggered integrations** are discrete notifications from Azure itself. Blob Storage emits `Microsoft.Storage.BlobCreated` **only through Event Grid**, which pushes deliveries with retries. Even a "one broker" design needs Event Grid at this edge.
+- **Clickstream** is a high-volume series that analytics wants to read, re-read and archive. That means **a partitioned log with replay**.
+
+Learn's comparison page draws the same lines, and even gives this split for an e-commerce site.
+
+Force one broker and each mismatch turns into a failure:
+
+| One broker for all | What breaks |
+|---|---|
+| Event Hubs | No per-message settlement, DLQ, deferral or delay. A poison command stalls its partition, or a checkpoint skips it ([Q283](#sa-m06/h-q283-checkpoint-ahead-of-parallel-purchase-credits)) |
+| Service Bus | Clickstream readers remove what they consume, so there's no replay. Every extra analytics reader needs another subscription copy, and lock and settle overhead runs at click volume |
+| Event Grid | Learn says it "doesn't guarantee order", so per-order workflows fall apart |
+
+**2. Production architectural fix**
+
+```mermaid
+flowchart LR
+  subgraph cmd["Order commands"]
+    API["Checkout API"] --> SB["Service Bus"]
+    SB --> WF["Order workflow workers"]
+  end
+  subgraph integ["Storage-triggered integrations"]
+    SA["Storage Account"] --> EG["Event Grid"]
+    EG --> IQ["Service Bus<br/>integration queue"]
+    IQ --> INT["Integration functions"]
+  end
+  subgraph clk["Clickstream"]
+    WEB["Web and app SDK"] --> EH["Event Hubs"]
+    EH --> CAP["Capture to Data Lake"]
+    EH --> ASA["Stream analytics"]
+  end
+```
+
+1. **Order commands go on Service Bus Premium.**
+   - Use a topic with session-enabled subscriptions per workflow step, with `SessionId = orderId`. That gives each order FIFO and a single owner, while thousands of orders run in parallel. Don't key by customer ([Q251](#sa-m06/h-q251-whale-customer-serialised-on-one-session)).
+   - Turn on duplicate detection with business-derived IDs, and use send-via transactions for step handover.
+   - **Sizing is illustrative.** Learn cites benchmark results of about 4 MB/s per messaging unit for ingress and egress, without advanced features. It also lists sessions, transactions and de-duplication among the features that reduce throughput. At 3,000 commands a second × 2 KB, ingress is 6 MB/s, and egress multiplies by the number of subscriptions.
+   - So start at 4 MUs and load-test with sessions on. Messaging units come in 1, 2, 4, 8 or 16. Learn's guidance is to scale up when CPU stays above 75% or memory above 60%, and it recommends partitioned Premium namespaces for throughput.
+   - Watch for short sessions starving the processor ([Q254](#sa-m06/h-q254-short-checkout-sessions-starving-the-session-processor)).
+2. **Integrations go through Event Grid.** Use a system topic on the storage account, filtered by subject prefix, with dead-lettering to storage. Deliver into a Service Bus queue rather than straight to a webhook, so integrations get pull-based back-pressure and a DLQ. Event Grid retries for up to 24 hours or 30 attempts by default. For ADLS, filter on `FlushWithClose` ([Q270](#sa-m06/h-q270-data-lake-blobcreated-events-before-files-are-committed)).
+3. **Clickstream goes to Event Hubs.** Key by visitor session, give each reader its own consumer group, and use Capture for the lake. Size partitions from Learn's per-partition planning figures ([Q277](#sa-m06/h-q277-hot-site-key-pins-60-percent-to-one-partition)).
+4. **Keep operations simple in the right place.**
+   - One Bicep module per broker.
+   - Entra RBAC and managed identities everywhere, with local auth disabled.
+   - Shared correlation IDs across all three, with one dashboard per flow covering backlog, DLQ and consumer lag.
+   - Bridge rule: events can trigger commands, but commands never travel as events.
+
+**3. Key trade-offs**
+
+- **Three services** means three sets of quotas, metrics and failure modes to learn. You pay that once, in platform modules and runbooks. One broker would make you pay in every incident.
+- **Premium Service Bus** is a fixed hourly cost per messaging unit, even off-peak. Use autoscaling or fixed sizing to suit the trading pattern.
+- **Choose differently** if the clickstream volume is tiny. Then Event Grid plus a Service Bus queue may cover analytics, at the cost of no replay.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Analytics also wants every order state change. Do you put orders on Event Hubs too?
+>
+> **Quick answer:** No: publish *events* about orders, not the commands. When a workflow step completes, publish an `OrderStatusChanged` event through the outbox to Event Hubs. The order workflow stays on Service Bus, and analytics gets a replayable log without owning the commands.
+
+> 🔗 **Go deeper:** [The recommendation: two brokers, deliberately](#messaging-choosing/h-the-recommendation-two-brokers-deliberately) · [The bridge: events in, commands out](#messaging-choosing/h-the-bridge-events-in-commands-out) · [How to choose: the decision tree](#services-messaging/h-how-to-choose-the-decision-tree)
+
+### Q299. Ordered inventory events and failover for two million players
+
+> **Scenario.** A multiplayer game needs strictly ordered inventory events for two million players at 20,000 events a second, plus replay for anti-cheat investigations. Do you use Service Bus sessions, Event Hubs partition keys or Kafka keyed partitions, and how does each behave when a consumer fails over mid-stream?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Two requirements pull against each other:
+
+- **Strict order per player.** The smallest unit that needs ordering is the player, not the shard or the server.
+- **Replay.** Anti-cheat needs to re-read history. A queue deletes what it delivers. A log keeps it.
+
+The real question is what each option does at the moment a consumer dies:
+
+| | Ordering unit | Failover mechanism | What you see after failover |
+|---|---|---|---|
+| **Service Bus sessions** | The session (`SessionId = playerId`), FIFO | The session lock expires, then another receiver accepts the session | In order. Unsettled messages come back to the new owner, and Learn says the delivery count rises when a session lock times out. Work done but not completed runs again |
+| **Event Hubs partition key** | The partition. The key is hashed statically, so many players share one log | Peers notice the stale ownership record in the checkpoint store and claim the partition | The new owner restarts at the **last checkpoint**. Events since then are **reprocessed**, in order |
+| **Kafka keyed partitions** | The partition | The consumer group rebalances | The new owner restarts at the last committed offset. A slow old owner can still be finishing a batch it no longer owns |
+
+For Service Bus, the costs at this scale are throughput and replay:
+
+- Two million mostly idle sessions means the processor spends its time accepting and closing sessions ([Q254](#sa-m06/h-q254-short-checkout-sessions-starving-the-session-processor)).
+- Learn lists sessions among the features that consume compute and reduce throughput.
+- Completed messages are gone, so anti-cheat would need a second copy elsewhere.
+
+For the two logs, the cost is head-of-line blocking: a slow player delays every player hashed to the same partition.
+
+**2. Production architectural fix**
+
+1. **Choose a log.** Use Event Hubs Premium with `PartitionKey = playerId`. Use Kafka keyed partitions instead only if the team already runs Kafka and needs features beyond the Event Hubs endpoint.
+2. **Size partitions up front.** At 20,000 events a second × 0.5 KB (illustrative), ingress is 10 MB/s. Learn's planning figure for Premium is about 1–2 MB/s ingress per partition, so you need at least 10. Choose 32 for consumer parallelism and whale headroom ([Q278](#sa-m06/h-q278-eight-partitions-outgrown-with-per-match-ordering)). Premium can add partitions later, but Learn warns this remaps keys. That breaks per-player order across the change.
+3. **Make reprocessing harmless.** The game server stamps a per-player `invVersion`. The projector applies an event only when `invVersion = last + 1`. It skips anything older as a duplicate, and parks a gap for investigation instead of guessing ([Q248](#sa-m05/h-q248-per-account-sequencing-instead-of-wall-clocks)). This guard covers checkpoint replay, Kafka rebalance overlap and producer retries alike.
+4. **Checkpoint at a deliberate cadence.** Checkpoint every N events or every few seconds per partition, and never ahead of in-flight work ([Q281](#sa-m06/h-q281-checkpoint-cadence-between-throttling-and-replay), [Q283](#sa-m06/h-q283-checkpoint-ahead-of-parallel-purchase-credits)). The replay window after a failover equals your checkpoint interval.
+5. **Give anti-cheat its own consumer group.** Retention goes up to 90 days on Premium and Dedicated, and Learn notes that retention is time-based and events can't be deleted individually. Investigators read from a timestamp or offset without touching production checkpoints. Turn on Capture for history beyond 90 days.
+6. **For Kafka:** use cooperative rebalancing, commit only after the projection commits, and rely on the same version guard to fence a slow old owner.
+7. **Add a guardrail.** Run a chaos test that kills a projector mid-batch, then compare each player's inventory with a full replay from the log.
+
+**3. Key trade-offs**
+
+- **Sessions** give the cleanest per-player order and no broker-side replay duplicates. But they cost the most throughput at 2 million keys and offer no replay. Choose them when you have thousands of long-lived ordered workflows, not millions of idle ones.
+- **Event Hubs** gives replay and scale, but it orders only per partition. You must accept duplicates after failover and write the version guard.
+- **Kafka** gives the same model plus retention you configure yourself, and tiered storage on recent self-hosted versions (check your version). The price is either operating brokers or living with the limits of the Event Hubs endpoint.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** A whale streamer's account produces 5% of all inventory events. What breaks first?
+>
+> **Quick answer:** That account's partition. Every player who shares it lags behind the whale, because one handler processes the partition sequentially. Order is needed per player, not per partition, so process different players within a partition in parallel, each in its own order. Checkpoint only up to the oldest event still in flight.
+
+> 🔗 **Go deeper:** [Choose the smallest unit that needs ordering](#messaging-delivery/h-choose-the-smallest-unit-that-needs-ordering) · [Rebalancing — when the team changes](#messaging-kafka/h-rebalancing-when-the-team-changes) · [Replay — moving the bookmark](#messaging-kafka/h-replay-moving-the-bookmark)
+
+### Q300. Forged settlement instructions from an insider sender
+
+> **Scenario.** A clearing bank's settlement service trusts any instruction on its Service Bus queue because "only our apps can send". An insider holding a broad Sender role injects 14 forged settlement instructions. How do you prove who produced each message, narrow send rights, and detect tampering at the broker boundary?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Service Bus RBAC answers one question: **may this principal send to this entity?** It doesn't tell the consumer who produced a given message. Every property on the message, `Source = "payments-app"` included, is whatever the sender chose to write. Learn documents no broker-stamped sender identity on received messages, so treat any "only our apps" claim as an assertion, not evidence.
+
+The role made it worse. **Azure Service Bus Data Sender** granted at namespace or resource-group scope lets a principal send to every entity below it. Learn supports narrower scopes, down to a single queue, topic or subscription, and says to grant "the narrowest possible scope".
+
+The evidence is thin:
+
+- **Runtime audit logs (Premium only)** record data-plane operations such as `SendMessage`. Each record holds `AuthType`, `AuthKey`, `ClientIp`, `NetworkType` and a `Count`. Learn defines `AuthKey` as the "Microsoft Entra application ID or SAS policy name". Check in a test what it records for a *user* principal.
+- **They are aggregated per minute,** with no message ID. They can show that a principal sent 14 messages between 02:10 and 02:12. They can't show which 14.
+- **The rest** comes from the Entra sign-in logs for the token request and the activity log for the role assignment's history.
+
+**2. Production architectural fix**
+
+1. **Contain.**
+   - Remove the insider's role assignment and revoke their sessions.
+   - Hold settlement of anything not matched to an upstream origination record, which the 14 won't have.
+   - Preserve the logs under legal hold.
+2. **Narrow send rights.**
+   - Give each producer app its own managed identity, with Data Sender on **the settlement queue only**.
+   - No human holds data-plane send rights in production. For break-glass, use PIM-eligible roles with approval.
+   - Disable local (SAS) authentication so that no key can bypass identity. Learn supports Entra-only namespaces.
+   - Add an Azure Policy or a pipeline check that rejects any Sender or Owner data role at namespace scope or wider.
+3. **Sign every instruction at the producer.**
+   - The producer builds a canonical form: the instruction fields, `MessageId`, the creation time and the producer ID.
+   - It hashes that form, then signs the hash with an asymmetric key (PS256 or ES256) in **its own** Key Vault. That follows Learn's vault-per-application advice. Key Vault signs digests, and the private key can't be exported.
+   - Only the producer's identity holds **Key Vault Crypto User** on that vault. The signature and key ID travel as application properties (a detached JWS).
+   - Asymmetric matters: with HMAC the consumer would hold the same secret and could forge instructions too.
+4. **Verify at the broker boundary.** The consumer checks four things:
+   - the signature, verified locally with a pinned public key;
+   - that the key ID is on an allow-list for this instruction type;
+   - that the timestamp is fresh;
+   - that the `MessageId` isn't already in the inbox, which stops replays.
+
+   A failure dead-letters the message with a reason and raises a security alert. Check Key Vault throttling limits against your peak signing rate, and consider Managed HSM for dedicated capacity.
+5. **Require four eyes for high-value instructions.** Above a threshold, the consumer demands a second signature from an approval service with a separate identity and key.
+6. **Detect.** Stream the runtime audit logs to Sentinel. Alert on any `SendMessage` whose `AuthKey` isn't on the producer allow-list, and on Service Bus role-assignment changes in the activity log.
+
+```kusto
+// Premium only; columns are shape only, check your workspace schema
+AZMSRuntimeAuditLogs
+| where ActivityName == "SendMessage"
+| where AuthKey !in (dynamic(["<settlement-producer-app-id>", "<netting-app-id>"]))
+| summarize Sends = sum(Count) by AuthKey, AuthType, ClientIp, bin(TimeGenerated, 1m)
+```
+
+**3. Key trade-offs**
+
+- **Signing** adds a Key Vault round trip per instruction, plus key rotation work.
+- **Entity-scoped roles** multiply role assignments. Manage them in Bicep, not by hand.
+- **Runtime audit logs** need Premium and cost log ingestion, and they still only give per-minute evidence. They complement signatures, they don't replace them.
+- **Four eyes** slows high-value flow. Set the threshold with operations.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** If an attacker compromises the producer's managed identity, they can both send and sign. What did signing buy you?
+>
+> **Quick answer:** It shrinks the attack surface from "anyone with a broad Sender role" to "whoever controls one producer workload". It also leaves non-repudiable evidence of which key signed each forgery. Split the signing identity from the sending identity, and require the four-eyes signature above the threshold. Then one stolen identity can't move high-value money alone.
+
+> 🔗 **Go deeper:** [12. Security: zero passwords, smallest scopes](#messaging-service-bus/h-12-security-zero-passwords-smallest-scopes) · [13. Monitoring: you can't look inside, so instrument around it](#messaging-service-bus/h-13-monitoring-you-can-t-look-inside-so-instrument-around-it) · [Leaked root SAS key shared by 40 apps](#sa-m06/h-q266-leaked-root-sas-key-shared-by-40-apps)
+
+> **Module 6 is complete.** The answers continue in [Module 7 answers · Enterprise GenAI, LLMs & RAG Architectures](#sa-m07).
 
 ## Sources
 
@@ -2566,3 +3617,50 @@ flowchart LR
 - [az eventhubs eventhub reference](https://learn.microsoft.com/en-us/cli/azure/eventhubs/eventhub?view=azure-cli-latest)
 - [Azure Databricks: control data file size](https://learn.microsoft.com/en-us/azure/databricks/delta/tune-file-size)
 - [Azure Databricks: connect to Apache Kafka](https://learn.microsoft.com/en-us/azure/databricks/connect/streaming/kafka)
+- [Event Hubs for Apache Kafka FAQ: Kafka consumer groups and offsets](https://learn.microsoft.com/en-us/azure/event-hubs/apache-kafka-frequently-asked-questions)
+- [Event Hubs geo-replication](https://learn.microsoft.com/en-us/azure/event-hubs/geo-replication)
+- [How to use Event Hubs geo-replication: planned and forced promotion](https://learn.microsoft.com/en-us/azure/event-hubs/use-geo-replication)
+- [Apache Kafka protocol support in Event Hubs](https://learn.microsoft.com/en-us/azure/event-hubs/azure-event-hubs-apache-kafka-overview)
+- [Troubleshoot Event Hubs for Apache Kafka: compression](https://learn.microsoft.com/en-us/azure/event-hubs/apache-kafka-troubleshooting-guide)
+- [Kafka Streams with Event Hubs](https://learn.microsoft.com/en-us/azure/event-hubs/apache-kafka-streams)
+- [Configure availability zones in AKS](https://learn.microsoft.com/en-us/azure/aks/reliability-availability-zones-configure)
+- [Apache Kafka: balancing replicas across racks](https://kafka.apache.org/44/operations/basic-kafka-operations/)
+- [Apache Kafka broker configs](https://kafka.apache.org/44/configuration/broker-configs/)
+- [Apache Kafka topic configs: min.insync.replicas, unclean leader election](https://kafka.apache.org/44/configuration/topic-configs/)
+- [Kafka Streams configuration: timestamp extractor](https://kafka.apache.org/44/streams/developer-guide/config-streams/)
+- [Strimzi deploying guide: broker ClusterRole for rack awareness](https://strimzi.io/docs/operators/latest/deploying)
+- [Streams for Apache Kafka (Strimzi-based) rack schema reference](https://docs.redhat.com/en/documentation/red_hat_streams_for_apache_kafka/2.9/html/streams_for_apache_kafka_api_reference/type-rack-reference)
+- [Inter-availability-zone data transfer pricing update](https://azure.microsoft.com/updates/update-on-interavailability-zone-data-transfer-pricing)
+- [Event Hubs: integrate with Apache Kafka Connect](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-kafka-connect-tutorial)
+- [Event Hubs: Kafka Connect with Debezium for CDC](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-kafka-connect-debezium)
+- [Event Hubs: log compaction](https://learn.microsoft.com/en-us/azure/event-hubs/log-compaction)
+- [Event Hubs: use log compaction](https://learn.microsoft.com/en-us/azure/event-hubs/use-log-compaction)
+- [Event Hubs: Dedicated tier overview](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-dedicated-overview)
+- [Event Hubs: Kafka client configurations](https://learn.microsoft.com/en-us/azure/event-hubs/apache-kafka-configurations)
+- [Event Hubs: authorise access with Microsoft Entra ID](https://learn.microsoft.com/en-us/azure/event-hubs/authorize-access-azure-active-directory)
+- [Event Hubs: shared access signature authorisation](https://learn.microsoft.com/en-us/azure/event-hubs/authorize-access-shared-access-signature)
+- [Event Hubs: SAS authentication and disabling local auth](https://learn.microsoft.com/en-us/azure/event-hubs/authenticate-shared-access-signature)
+- [Event Hubs: built-in Azure Policy definitions](https://learn.microsoft.com/en-us/azure/event-hubs/policy-reference)
+- [Event Hubs: Schema Registry overview](https://learn.microsoft.com/en-us/azure/event-hubs/schema-registry-overview)
+- [Event Hubs: Schema Registry concepts](https://learn.microsoft.com/en-us/azure/event-hubs/schema-registry-concepts)
+- [Azure built-in roles for Analytics (Event Hubs data roles)](https://learn.microsoft.com/en-us/azure/role-based-access-control/built-in-roles/analytics)
+- [Apache Kafka & Apache Flink on Confluent Cloud (Azure Native Integrations)](https://learn.microsoft.com/en-us/azure/partner-solutions/apache-kafka-confluent-cloud/overview)
+- [SQL Server: sys.sp_cdc_add_job retention default](https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sys-sp-cdc-add-job-transact-sql)
+- [Debezium: SQL Server connector (snapshot.mode, signals)](https://debezium.io/documentation/reference/stable/connectors/sqlserver.html)
+- [Debezium: storage (AzureBlobSchemaHistory)](https://debezium.io/documentation/reference/stable/configuration/storage.html)
+- [Debezium: installing on Kafka Connect (schema history topic requirements)](https://debezium.io/documentation/reference/stable/install-kafka-connect.html)
+- [Apache Kafka KIP-875: first-class offsets support in Kafka Connect](https://cwiki.apache.org/confluence/display/KAFKA/KIP-875:+First-class+offsets+support+in+Kafka+Connect)
+- [Apache Kafka 4.4: producer configs](https://kafka.apache.org/44/configuration/producer-configs/)
+- [Apache Kafka 4.4: authorisation and ACLs](https://kafka.apache.org/44/security/authorization-and-acls/)
+- [Apache Kafka 4.4: design (sendfile not used with SSL)](https://kafka.apache.org/44/design/design/)
+- [Apache Kafka 4.4: encryption and authentication using SSL](https://kafka.apache.org/44/security/encryption-and-authentication-using-ssl/)
+- [librdkafka configuration reference](https://github.com/confluentinc/librdkafka/blob/master/CONFIGURATION.md)
+- [EventHubBufferedProducerClient class (.NET)](https://learn.microsoft.com/en-us/dotnet/api/azure.messaging.eventhubs.producer.eventhubbufferedproducerclient?view=azure-dotnet)
+- [EventHubBufferedProducerClient.CloseAsync](https://learn.microsoft.com/en-us/dotnet/api/azure.messaging.eventhubs.producer.eventhubbufferedproducerclient.closeasync?view=azure-dotnet)
+- [EventHubBufferedProducerClientOptions](https://learn.microsoft.com/en-us/dotnet/api/azure.messaging.eventhubs.producer.eventhubbufferedproducerclientoptions?view=azure-dotnet)
+- [MaximumEventBufferLengthPerPartition](https://learn.microsoft.com/en-us/dotnet/api/azure.messaging.eventhubs.producer.eventhubbufferedproducerclientoptions.maximumeventbufferlengthperpartition?view=azure-dotnet)
+- [MaximumWaitTime](https://learn.microsoft.com/en-us/dotnet/api/azure.messaging.eventhubs.producer.eventhubbufferedproducerclientoptions.maximumwaittime?view=azure-dotnet)
+- [Kafka transactions in Event Hubs](https://learn.microsoft.com/en-us/azure/event-hubs/apache-kafka-transactions)
+- [Compare Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
+- [Key Vault key types, algorithms and operations](https://learn.microsoft.com/en-us/azure/key-vault/keys/about-keys-details)
+- [Key Vault Azure RBAC guide](https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide)
