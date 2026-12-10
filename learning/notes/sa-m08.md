@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 8 scenarios on agent framework
 
 This page holds the full answers to Module 8 of the [Solution Architect Interview Encyclopedia](#sa-index-2). The questions cover agent frameworks and platforms (Semantic Kernel, AutoGen, Agent Framework and Foundry Agent Service); multi-agent workflows, handoffs and long-running agents; function calling, tool reliability and MCP; agent memory, context and conversation state; prompt injection, Content Safety, agent identity and human approval; and AI FinOps, token cost control and Responsible AI governance.
 
-**Answers so far: Q351–Q365.** Q366–Q385 follow in the next batch. You can see all the remaining titles in [Index Part 2](#sa-index-2/h-module-8-ai-agents-orchestration-responsible-ai-q351-q400). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming) and [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG).
+**Answers so far: Q351–Q385.** Q386–Q400 follow in the next batch. You can see all the remaining titles in [Index Part 2](#sa-index-2/h-module-8-ai-agents-orchestration-responsible-ai-q351-q400). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming) and [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG).
 
 Framework, platform and model details were checked against Microsoft Learn and official project documentation in December 2026, and the pages relied on are listed under Sources. Agent platforms change fast: anything that could not be confirmed is marked "check the current docs" or "shape only". All companies and numbers in the scenarios are invented.
 
@@ -994,7 +994,1240 @@ sequenceDiagram
 
 > 🔗 **Go deeper:** [Q38. Asynchronous request-reply with Durable Functions](#dp-interview-senior/h-q38-how-do-you-implement-asynchronous-request-reply-with-durable-functions-and-what-are-the-edge-cases) · [Step 4: Run it, with the approval pause](#azure-agents/h-step-4-run-it-with-the-approval-pause) · [Where the human-in-the-loop boundaries sit](#agentic-security/h-where-the-human-in-the-loop-boundaries-sit)
 
-> **Coming next:** Q366–Q367 finish this section, then function calling, tool reliability and MCP (Q368–Q376).
+### Q366. Liability when two agents agree a wrong rate
+
+> **Scenario.** A global freight forwarder wants its booking agent to negotiate rates with carriers' agents over A2A and MCP instead of EDI, and legal asks who is liable when two agents agree a wrong rate. How do you design the inter-agent contract, the authority limits on each side and the audit trail?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+An agent is not a legal person. Liability generally follows the principals, the forwarder and the carrier, and the terms they signed, but that is a legal question, so take legal advice. The architect's job is to make the answer provable. EDI managed that because messages were structured, a trading-partner agreement said which ones bind, and a rules engine set the price.
+
+A2A puts two language models in a chat. The protocol gives you discovery and transport, but nothing that binds anyone:
+
+- **Agent cards can be signed, but the cards only.** The A2A 1.0 spec says a card MAY be signed, using JWS over a JCS-canonicalised card. That proves where the card came from. It says nothing about an offer.
+- **Authorisation belongs to the server.** The spec puts identity "at the protocol layer, not within A2A semantics", and each server authorises against its own policies.
+- **Learn treats the other side's card as untrusted input,** and says to enforce permissions and approvals independently of the model's decisions.
+
+To find the gap, replay negotiations in a sandbox and count turns where a model said "agreed" before any deterministic check saw the rate.
+
+**2. Production architectural fix**
+
+1. **Sign a framework agreement first.** Chat is never binding. Only a signed **firm offer** with a quote ID, plus a signed **acceptance** over that offer's hash, makes a contract. It also sets validity windows, an obvious-error clause and how disputes use the logs. Legal drafts it; you build to it.
+2. **Make the inter-agent contract a schema.** The offer is a versioned JSON document: `quote_id`, lane, equipment, currency, rate, surcharges, validity, terms version and the authorising principal. Learn lists the `a2a` tool (protocol 1.0) as GA, but Foundry's incoming endpoint is text-only, so send the offer as canonical JSON text and validate it on receipt. Agent Framework's A2A hosting packages are still prerelease.
+3. **Put authority outside the model.** A deterministic policy service checks every offer and acceptance against the lane's rate band, a per-booking value cap, approved carriers and currency. Only it can ask Key Vault to sign a digest, and the private key never leaves Key Vault. The agent can propose; it can't sign.
+4. **Escalate above the limits.** Anything outside the band pauses durably for a commercial manager's countersignature, using the pattern in [Q365](#sa-m08/h-q365-durable-pause-and-resume-for-human-decisions).
+5. **Require the same from carriers.** Their acceptance carries their signature over your offer hash, verified before booking. A carrier that can't sign stays on EDI.
+6. **Keep MCP for reads.** Tariff lookups and schedules are read-only MCP tools. The commitment goes through a booking API that takes the `quote_id` as an idempotency key.
+7. **Build an audit trail that outlives the platform.** Learn says Foundry keeps A2A tasks and contexts for 60 days after their last write, far too short for audit. Copy every message, task and context ID, offer, signature, policy decision, approval, model version and agent version to Blob Storage under a **locked** time-based retention policy (Learn says only a locked policy meets SEC 17a-4(f)). Join on the OpenTelemetry trace ID.
+
+```mermaid
+flowchart LR
+  BA["Booking agent<br/>proposes rate"] --> PS["Policy service<br/>band, cap, carrier"]
+  PS -->|"within limits"| KV["Key Vault<br/>sign offer hash"]
+  PS -->|"outside limits"| HU["Commercial manager<br/>countersign"]
+  HU --> KV
+  KV --> A2A["A2A message<br/>signed offer"]
+  A2A --> CA["Carrier agent<br/>and carrier policy"]
+  CA --> ACC["Signed acceptance<br/>over offer hash"]
+  ACC --> VER["Verify signature<br/>and quote ID"]
+  VER --> BK["Booking API<br/>idempotent on quote ID"]
+  PS --> AU["Storage Account<br/>locked WORM log"]
+  VER --> AU
+```
+
+*Neither model can create an obligation. Only signed artefacts that pass both sides' policy checks can.*
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+| --- | --- | --- |
+| Signed offers and acceptances | Provable intent on both sides | PKI, key rotation, onboarding carriers |
+| Tight rate bands | Bounded exposure | More human countersigns, slower deals |
+| Wide bands | Speed | Larger possible loss per error |
+| WORM audit store | Evidence that regulators and courts trust | Records can't be deleted, so personal data needs a retention plan |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Both agents stayed inside their bands, but the carrier's agent quoted per TEU and yours read it as per container. Who pays?
+>
+> **Quick answer:** The framework agreement decides, and legal advises. The design stops it happening: unit and currency are enums in the schema, both signatures cover them, and an offer missing either is rejected before signing. The WORM log shows exactly which fields each side signed.
+
+> 🔗 **Go deeper:** [LLM06 Excessive Agency](#sec-owasp-llm/h-llm06-excessive-agency) · [Q53. Design an audit trail that regulators will trust](#fin-interview-tier3/h-q53-design-an-audit-trail-that-regulators-will-trust-admins-could-edit-the-old-audit-table) · [Q358. Shared contracts across eleven agent teams](#sa-m08/h-q358-shared-contracts-across-eleven-agent-teams)
+
+### Q367. Regression-testing a tutoring and grading agent pair
+
+> **Scenario.** An edtech platform's tutoring agents passed offline evaluation, but a model upgrade changed the planner's tool order and the grading agent now marks 7% of correct answers wrong. How do you regression-test multi-agent behaviour with tool-call and task-level evaluators before every model, prompt or tool change ships?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Three things went wrong together.
+
+- **The offline evaluation scored the wrong unit.** It checked the tutor's answers. Nobody measured the grader's verdicts against human labels, and the grader's verdict is the product.
+- **The grader probably depends on order** (a likely mechanism; confirm it from the traces). After the upgrade, the planner calls `fetch_rubric` after `check_working`, not before. The grader reads the transcript and takes the most recent tool output as the answer key, so it now marks against intermediate working. That coupling was always there; the old model's habits hid it.
+- **The upgrade wasn't gated.** If the deployment moved by itself, Learn's version upgrade policy explains how. `OnceNewDefaultVersionAvailable` upgrades to a new default version, and `OnceCurrentVersionExpired` upgrades at retirement. Some deployment types also move models on, as with gpt-4o to gpt-5.1 in [Q303](#sa-m07/h-q303-letting-gpt-4o-auto-upgrade-to-gpt-5-1).
+
+To prove it:
+
+- Take 1,000 graded answers since the upgrade and compare them with teacher labels. The false-negative rate should be about 7%, against near zero before.
+- Split the failures by tool order in the trace. If nearly all of them have the rubric fetched second, that is the cause.
+
+**2. Production architectural fix**
+
+1. **Contain.** Pin the previous model version, or set `NoAutoUpgrade`. Learn warns that a `NoAutoUpgrade` deployment stops working at retirement, so give the pin an owner and an expiry date. Re-grade the affected answers and restore pupils' marks.
+2. **Remove the coupling.** The grader receives a typed `GradingInput`: the question, the rubric version, the pupil's answer and the tutor's working, each in a named field. It never reads the transcript (see [Q360](#sa-m08/h-q360-seven-agents-re-reading-one-shared-transcript)). Tool order then can't change the verdict.
+3. **Build a golden set per agent and for the whole system.** Include teacher-labelled pupil answers, both correct and wrong, unusual but valid methods, and adversarial phrasings. Store each one as a recorded trace so a replay runs the same tool outputs.
+4. **Choose evaluators that match each question.** All the names below are from Learn's agent-evaluator page.
+   - **Task-level, deterministic:** the grader's agreement with teacher labels, false-negative rate first. This is the gate that would have caught the 7%.
+   - **Process:** Tool Call Accuracy and Tool Input Accuracy for the planner. Task Navigation Efficiency with `in_order_match`, only where order truly matters, such as rubric before grading. Use `any_order_match` elsewhere so harmless reordering doesn't fail.
+   - **System:** Task Adherence, which is preview, for the grader's rules, and Intent Resolution, also preview, for the tutor.
+5. **Gate in CI.** Learn's `microsoft/ai-agent-evals` action runs the candidate and baseline agent versions side by side and reports confidence intervals and significance tests. The `azd ai eval` extension can fail a pull request below a pass-rate threshold. Trigger it on any change to the model deployment, prompt, tool schema or evaluator. Learn advises against running it on every commit because of cost.
+6. **Canary in production.** Send a small share of traffic to the new version (this needs your own router, because Foundry hosted agents send all of an endpoint's traffic to one version). Shadow-grade a sample with the old grader. Alert when verdicts disagree above the baseline rate.
+
+```json
+{
+  "name": "grader-regression-v4",
+  "evaluators": ["builtin.task_adherence", "builtin.tool_call_accuracy",
+                 "builtin.task_navigation_efficiency"],
+  "evaluator_parameters": {
+    "builtin.task_navigation_efficiency": { "matching_mode": "in_order_match" }
+  },
+  "data": [{ "query": "Grade: 3/4 + 1/8 = 7/8 (pupil 1182)",
+             "expected_actions": ["fetch_rubric", "grade_answer"],
+             "ground_truth": "correct" }]
+}
+```
+
+*Shape only. Check the data-file fields in the GitHub Action docs. The teacher-label agreement check runs as a custom evaluator.*
+
+**3. Key trade-offs**
+
+- **Pinned versions** keep behaviour stable, but you have to plan every upgrade before retirement.
+- **Strict order checks** catch real dependencies but fail harmless reordering. Use them only where order matters.
+- **LLM-judge evaluators** cost tokens and drift with the judge model, as in [Q347](#sa-m07/h-q347-judge-swap-moves-groundedness-eleven-points). Pin the judge, and let deterministic label checks carry the gate.
+- **Golden sets** need teachers' time to label and refresh each term.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The new model scores higher on Tool Call Accuracy but lower on teacher agreement. Which wins?
+>
+> **Quick answer:** Teacher agreement. It is the outcome pupils experience, and the process metrics only help explain it. Block the release and look at the disagreeing traces. A better-looking trajectory that grades worse means the evaluator or the contract is measuring the wrong thing.
+
+> 🔗 **Go deeper:** [The Foundry agent evaluators](#llmops-agent-eval/h-the-foundry-agent-evaluators) · [Reference trajectories: rarely one right path](#llmops-agent-eval/h-reference-trajectories-rarely-one-right-path) · [Comparing two releases: use the pairs](#llmops-golden-datasets/h-comparing-two-releases-use-the-pairs)
+
+## Function calling, tool reliability and MCP (Q368–Q376)
+
+### Q368. Model retries that pay expense claims twice
+
+> **Scenario.** A consultancy's expenses agent calls a reimbursement tool, the call times out, and the model retries with the amount regenerated as £412.40 instead of £412.37, so argument-hash de-duplication misses it and 260 claims are paid twice. How do you design tool contracts so a model retry can never repeat a side effect?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The de-duplication key came from the wrong place. A hash of the arguments identifies **what the model typed**, not **which business action was meant**. Models regenerate arguments on every attempt. Re-reading the receipt or rounding VAT another way turned £412.37 into £412.40, a 3p difference, so the hash changed and the guard waved the duplicate through.
+
+Two other design errors made it possible:
+
+- **A timeout was treated as a failure.** A timeout means the outcome is unknown. Learn's Retry pattern describes exactly this case: the service processes the request but the response is lost. The first payment had probably succeeded.
+- **The model was allowed to retry, and to supply the amount.** The amount already sits on the approved claim. Letting the model restate a money value turns a lookup into an act of generation.
+
+To prove it:
+
+- Group payments by `claim_id`. Expect 260 claims with two payments each.
+- Check the gap between each pair against the tool's timeout. It should sit just above it.
+- Check that the amounts differ by pennies: the same intent with regenerated arguments.
+
+**2. Production architectural fix**
+
+1. **Contain.** Suspend autonomous reimbursement. Reconcile the 260 duplicates against the bank file and recover the money through the normal finance process. Then add a database constraint: at most one payment per claim and approval version.
+2. **Take money values away from the model.** The tool becomes `reimburse(claim_id)`. The service reads the approved amount, currency and payee from the claim record. The model chooses *which* claim, never *how much*.
+3. **Mint the idempotency key in the host, not the model.** The orchestrator derives it from the business intent: `reimburse:{claim_id}:{approval_version}`. It stays the same across every retry, model regeneration and process restart. Inject it in tool middleware (Learn says Agent Framework function middleware can inspect and modify function calls), and keep it out of the schema the model sees.
+4. **Make the payment service enforce it.** Store key, request fingerprint and result under a unique constraint, as in [Q215](#sa-m05/h-q215-idempotency-keys-for-a-timed-out-debit). The same key returns the stored result. The same key with a different fingerprint is rejected loudly.
+5. **Turn "unknown" into a state, and retry in code.** On timeout, the tool returns `status: "unknown"` to the orchestrator, not to the model. The orchestrator calls `get_payment(claim_id)` and retries with the same key only if nothing exists. Mark side-effecting tools as never retried by the model. MCP's `idempotentHint` is only a hint, and the spec says clients MUST treat annotations from untrusted servers as untrusted.
+6. **Make the effect happen exactly once with an outbox.** Write the payment intent to an outbox in the same transaction that moves the claim to `paying`. A relay sends it to the bank with the key, and a ledger rule rejects a second debit for the same claim.
+7. **Guard against recurrence.** Run a daily reconciliation, alert when the sum paid per claim is more than the amount approved, and add a CI test that injects timeouts and regenerated arguments.
+
+```mermaid
+sequenceDiagram
+  participant M as Model
+  participant H as Orchestrator
+  participant P as Payment service
+  M->>H: reimburse claim C-881
+  H->>P: pay C-881, key reimburse:C-881:v2
+  P--xH: timeout, outcome unknown
+  H->>P: get payment for C-881
+  P-->>H: paid, ref PX-19
+  H-->>M: status paid, ref PX-19
+  Note over H,P: A retry, if needed, reuses the same key
+```
+
+*The model never sees the timeout as a reason to try again. The orchestrator checks the outcome, then reports it.*
+
+**3. Key trade-offs**
+
+- **Server-side amounts** can't be "fixed" by the model, so a wrong claim record needs a human to correct it, which is the right control for money.
+- **Status lookups** add a call and some latency on every unknown outcome. That is cheap compared with a duplicate payment.
+- **Intent-scoped keys** need a clear rule for legitimate repeats. A re-approved claim gets a new `approval_version`, so it pays again on purpose.
+- **An outbox** adds a relay to run and monitor, and payment becomes asynchronous: the agent says "payment submitted", not "paid".
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The bank's API has no idempotency support. Now what?
+>
+> **Quick answer:** Put a payment service you own in front of it. That service keeps the key table and the outbox, and sends each payment once with your reference in the bank's reference field. On an unknown outcome, it searches for that reference before sending again. Exactly-once comes from your ledger plus that search, not from the bank.
+
+> 🔗 **Go deeper:** [Idempotent tools: making retries harmless](#rag-tool-calling/h-idempotent-tools-making-retries-harmless) · [Error recovery: errors are data, retries are code](#rag-tool-calling/h-error-recovery-errors-are-data-retries-are-code) · [The rules for idempotency keys](#messaging-delivery/h-the-rules-for-idempotency-keys)
+
+### Q369. Strict schemas and parallel tool calls
+
+> **Scenario.** A retail order-support agent turned on strict structured outputs for its tool schemas while also allowing parallel tool calls, and after the release, malformed arguments reach the refund API on 2% of calls. What hidden incompatibility is at play, which capability do you give up, and how do you validate arguments regardless?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The team assumed `strict: true` was a guarantee. With parallel calls it isn't. Learn's structured-outputs page says: "Structured outputs are not supported with parallel function calls." It tells you to set `parallel_tool_calls` to `false`. The JavaScript section repeats the point. With both settings on, the schema can't be relied on to constrain the arguments. The responses that carry several calls go back to best-effort JSON, and those are where the bad arguments come from. On the OpenAI side, the current function-calling guide promises strict adherence only "instead of being best effort", says disabling parallel calls gives "exactly zero or one tool", and notes that strict is disabled for fine-tuned models that call several functions in one turn. Check your model and API.
+
+Two more problems sit underneath:
+
+- **Strict mode isn't validation anyway.** Learn's subset has no `pattern`, `minimum` or `maxLength`, and every field is required. A strict, well-formed `{"amount": -40}` still passes ([Q346](#sa-m07/h-q346-schema-valid-invoices-with-invented-totals)).
+- **The refund API trusted its caller.** It assumed the agent's arguments were already checked.
+
+If the agent runs inside Foundry Agent Service, look at one more line on the same Learn page: it lists Foundry Agent Service among the places structured outputs "aren't supported". Confirm which runtime you are on.
+
+To prove it, join the tool-call spans to the refund API's 4xx responses. The 2% should fall almost entirely on responses with two or more function calls. Responses with a single call should be near zero.
+
+**2. Production architectural fix**
+
+1. **Contain.** Set `parallel_tool_calls: false` on any request that offers `issue_refund`. Put a validator in front of the refund API before you ship anything else.
+2. **Decide what to give up.** Give up parallelism for side-effecting tools. Refunds are writes, so they should run one at a time in any case. If read latency matters, split the turn:
+   - A planning step with parallel calls allowed and only read-only tools (`get_order`, `get_returns`). These can use non-strict schemas and are validated in code.
+   - A commit step that offers only `issue_refund`, with `strict: true` and parallel calls off.
+3. **Validate on the server, whatever the model setting.** The refund service owns a full JSON Schema, including `pattern`, `minimum`, `maxLength` and enums. Strict mode can't express those, so they live here. Then come business rules: the order exists and belongs to this customer; the amount is no more than the paid amount minus earlier refunds; the currency matches the order; the reason is allowed. Reject with a typed error. Never "repair" arguments silently.
+4. **Apply defence in depth at the gateway.** Validate requests against the API's OpenAPI definition in API Management as well (its `validate-content` policy; check the current docs), so a second caller can't bypass the checks.
+5. **Return useful errors.** A rejection goes back to the model as `isError`-style structured data with a code and the field that failed, so it can correct one argument instead of guessing.
+6. **Guard against recurrence.** Add a CI test that sends multi-intent prompts ("refund both items and update my address"). Alert on refund validation failures above zero, broken down by the number of calls in the response.
+
+```python
+# Shape only: check names against the SDK you use
+COMMIT_TOOLS = [refund_tool]          # strict: True in its definition
+resp = client.responses.create(
+    model=DEPLOYMENT, input=items, tools=COMMIT_TOOLS,
+    parallel_tool_calls=False)        # Learn: strict is unsupported with parallel calls
+
+for call in (o for o in resp.output if o.type == "function_call"):
+    args = json.loads(call.arguments)
+    REFUND_SCHEMA_FULL.validate(args)         # pattern, minimum, enums
+    check_business_rules(args, customer_id)   # ownership, cap, currency
+```
+
+**3. Key trade-offs**
+
+| Option | Gain | Cost |
+| --- | --- | --- |
+| Parallel calls off everywhere | Simplest, constrained arguments | More round trips on read-heavy turns |
+| Read and commit split | Fast reads, strict writes | Two request shapes to maintain |
+| Strict mode off, validation only | Keeps parallelism | More rejections and retries reach users |
+| Server-side validation | Catches what no schema can | A schema you must version with the API |
+
+Server-side validation isn't optional in any of these rows.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** If strict mode only covers shape, why keep it at all?
+>
+> **Quick answer:** It removes a whole class of failures cheaply: missing fields, extra fields and wrong types. Server rejections and model retries fall, which cuts latency and tokens. Think of it as a filter that reduces noise. The refund service's validator is still the control.
+
+> 🔗 **Go deeper:** [Parallel tool calls](#rag-tool-calling/h-parallel-tool-calls) · [Anatomy of a tool definition](#rag-tool-calling/h-anatomy-of-a-tool-definition) · [Argument extraction accuracy](#llmops-agent-eval/h-argument-extraction-accuracy)
+
+### Q370. Calendar tool reports success on a locked calendar
+
+> **Scenario.** A field-service scheduling agent's calendar tool returns HTTP 200 with an error body when a technician's calendar is locked; the model reads it as success and confirms 340 appointments that were never booked. How should tools report failure to a model, and what must the agent loop verify before it tells a customer "done"?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Each layer trusted the one below it.
+
+- **The tool adapter.** The calendar API returns HTTP 200 with a body such as `{"error":"CALENDAR_LOCKED"}`. The adapter checked only the status code and passed the raw body, or a generic "OK", to the model.
+- **The model.** It sees a successful tool turn with some JSON in it, and its training pushes it towards a helpful "You're booked!". Tool output is untrusted evidence, not a verdict.
+- **The agent loop.** It let the model's sentence stand as the outcome. Nothing in code checked that a booking existed before the customer heard "done".
+
+This is the same class of failure as an error hidden inside a 200 stream in [Q321](#sa-m07/h-q321-mid-stream-failures-hidden-behind-http-200). The transport said success; the payload said otherwise.
+
+To prove it:
+
+- Join each customer confirmation to its trace. For the 340, the `execute_tool` span has an error body and there is no booking ID.
+- Count confirmations with no matching calendar entry over the same period. The two numbers should match.
+
+**2. Production architectural fix**
+
+1. **Contain.** Reconcile all confirmations since the release against the calendar system. Contact the 340 customers with real slots, prioritised by appointment date. Meanwhile, confirmations go out only after a person checks them.
+2. **Use one result envelope for every tool.** Make it a typed contract, not prose:
+
+   ```json
+   { "status": "failed", "error_code": "CALENDAR_LOCKED", "retryable": true,
+     "booking_id": null, "message": "Calendar locked by dispatcher; not booked." }
+   ```
+
+   `status` is one of `succeeded`, `failed` or `unknown`. `succeeded` *requires* a `booking_id`. The adapter parses the body, maps every known error shape to `failed`, and maps anything it can't parse to `unknown`, never to success.
+3. **Follow MCP's error model if the tool is an MCP server.** The spec separates protocol errors from tool execution errors. Execution errors such as API failures and business-rule errors go in the result with `isError: true`, so the model can see and react to them. If a tool declares an `outputSchema`, the server MUST return conforming `structuredContent`, and clients SHOULD validate it.
+4. **Retry in code, not in the model.** `CALENDAR_LOCKED` is retryable, so the orchestrator retries with backoff and an idempotency key. If the lock persists, the booking becomes a pending request in a queue, and the customer is told it is pending.
+5. **Read back before "done".** Before any confirmation, the orchestrator calls `get_booking(booking_id)` on the system of record. It checks the technician, the slot and the customer, then builds the confirmation from that record using a template. An output guard blocks any customer message that claims a booking unless the turn holds a read-back that succeeded.
+6. **Evaluate for false success.** Learn lists Tool Call Success (did the call fail technically?) and Tool Output Utilization (did the agent use the result correctly?) among the agent evaluators. Add a deterministic check: a claimed booking means a verified booking ID in the trace. Seed the golden set with locked, double-booked and malformed responses. In production, alert when the confirmation count and the verified-booking count drift apart.
+
+```python
+# Shape only: the guard runs in code after the model drafts a reply
+def finalise(turn):
+    if turn.intent == "book":
+        b = turn.tool_result("book_slot")
+        if b is None or b["status"] != "succeeded":
+            return pending_or_failed_message(b)          # never "done"
+        rec = calendar.get_booking(b["booking_id"])      # system of record
+        if not rec or rec.slot != turn.requested_slot:
+            return escalate_to_dispatcher(turn)
+        return render_confirmation(rec)                   # facts from the record
+    return turn.draft
+```
+
+**3. Key trade-offs**
+
+- **Read-back** adds a call and some latency to each booking. It is worth it wherever a false "done" costs a wasted van journey.
+- **Template confirmations** sound less natural than model prose. Let the model write the friendly wrapper, but take the facts from the record.
+- **A `pending` state** makes the experience more honest but more complex: customers need a follow-up when the booking clears.
+- **Fixing the calendar API** to return 4xx is the real cure. Until you control it, the adapter must normalise every shape it can return.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just tell the model in the system prompt to check for error fields?
+>
+> **Quick answer:** That makes correctness depend on the model noticing, every time, across model upgrades. It reduces the rate but can't drive it to zero. The adapter's typed status and the read-back in code make a false "done" impossible by construction. The prompt instruction can stay as an extra layer.
+
+> 🔗 **Go deeper:** [Error recovery: errors are data, retries are code](#rag-tool-calling/h-error-recovery-errors-are-data-retries-are-code) · [Safety in agent evaluation: what it did, not just what it said](#llmops-agent-eval/h-safety-in-agent-evaluation-what-it-did-not-just-what-it-said) · [Q361. Confident VAT errors compound across supplier agents](#sa-m08/h-q361-confident-vat-errors-compound-across-supplier-agents)
+
+### Q371. Empty tool allow-list exposes a delete-workspace tool
+
+> **Scenario.** A SaaS company connects a Foundry Agent Service agent to a partner's remote MCP server with `allowed_tools` set to an empty list, meaning "nothing until reviewed", and approvals set to never; on day two the agent calls a delete-workspace tool. What went wrong, and how do you govern MCP tool exposure?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The team read the setting the wrong way round, then removed the only other brake.
+
+- **An empty list means everything.** Foundry's MCP tool page is explicit: to restrict tools, set `allowed_tools` to a non-empty list, because "an empty list (`[]`) allows all tools exposed by the MCP server, not zero tools". The agent saw every tool the partner published, including `delete_workspace`.
+- **Approvals were switched off on purpose.** `require_approval` defaults to `always`. The team set `never`, so no human saw the tool name and arguments before the call.
+- **The partner controls the menu.** The tool list comes from the partner's server at run time. Whether `delete_workspace` existed on day one or arrived on day two, nothing on your side would have noticed. Learn tells you to treat tool descriptions as untrusted input and to re-review `allowed_tools` and approvals whenever the server's tools or operator change.
+- **The credential could delete.** The project connection held a partner key with write and delete rights. Least privilege on the credential would have turned the call into a 403.
+
+To prove it:
+
+- The agent version shows `allowed_tools: []` and `require_approval: "never"`.
+- The run trace lists the tools the server advertised and the `delete_workspace` call with its arguments.
+- The partner's audit log shows the delete under your connection's credential.
+- Diff the partner's tool list from day one and day two.
+
+**2. Production architectural fix**
+
+1. **Contain.** Set `require_approval` to `always` on every agent that uses this connection, or detach the tool. Replace the partner credential with a read-only one. Learn says Foundry caches connection credentials for about two minutes, so wait before testing. Ask the partner to restore the workspace.
+2. **Allow-list by name.** Give each agent a non-empty `allowed_tools` list of the tools its task needs, and nothing more.
+3. **Classify every tool by risk.** Keep a tool register: read, write or destructive. Read tools may skip approval. Write tools always need it. Destructive tools are never exposed to an autonomous agent; a human does them in the partner's own console.
+4. **Put a gateway in front.** Expose the partner server through APIM as an existing MCP server. Select the exposed tools in its Tools blade. That gives you a second allow-list that agent authors can't widen, plus JWT validation, rate limits and logs. Allow egress to the partner only from the gateway. A Foundry Toolbox is the managed alternative for central credentials, versioning and policy.
+5. **Detect drift.** A scheduled job calls `tools/list` through the gateway. It hashes each tool's name, description and schema, and compares them with the approved snapshot. A new or changed tool stays blocked until someone reviews it.
+6. **Enforce in CI.** A policy check on agent definitions rejects an empty or missing `allowed_tools`, and rejects `never` on any server that has write tools.
+
+```python
+# Shape only: check names in the azure-ai-projects MCP tool docs
+partner = MCPTool(
+    server_label="partner_docs",
+    server_url="https://mcp.partner.example/mcp",
+    project_connection_id=PARTNER_READONLY_CONN,
+    allowed_tools=["search_docs", "get_workspace", "update_page"],
+    require_approval={"never": ["search_docs", "get_workspace"]},  # everything else asks
+)
+```
+
+**3. Key trade-offs**
+
+- **An explicit allow-list** breaks silently when the partner renames a tool. That is safer than silently gaining one, but you need an owner who updates the list.
+- **Approvals** add human latency and approval fatigue. Tier them by risk, or reviewers start rubber-stamping.
+- **A gateway hop** adds latency and a component to run, in exchange for one enforcement point that agent authors can't bypass.
+- **Drift detection** creates review work every time the partner ships. Negotiate a change notice in the partner contract.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Approving every write call will cripple throughput. How do you scale approvals?
+>
+> **Quick answer:** Decide approval with deterministic policy, not the model. For example, auto-approve `update_page` only within the caller's own workspace and under a size limit, and route everything else to a human queue. Destructive tools stay out of the agent's reach entirely.
+
+> 🔗 **Go deeper:** [MCP server review checklist](#agentic-security/h-5-mcp-server-review-checklist) · [MCP-specific risks](#agentic-security/h-mcp-specific-risks) · [Human approval gates](#agentic-enterprise/h-human-approval-gates)
+
+### Q372. Token passthrough lets a foreign token read salaries
+
+> **Scenario.** A payroll provider's internal MCP server for employee lookups forwards the caller's incoming Entra token straight to three downstream APIs, and a red team uses a token issued for a different application to read salary records through it. Which MCP authorisation rules were broken, and how do you redesign the token flow?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The MCP server acted as a postbox, not a guard. It broke two rules from the MCP authorisation specification:
+
+- **Audience validation.** Servers MUST validate that access tokens were issued specifically for them as the intended audience (RFC 8707). They must accept only tokens that are valid for their own resources. Entra's own guidance says the same: an API must only accept tokens whose `aud` is one of its App ID URIs. It calls accepting another resource's token an example of the confused deputy problem.
+- **No token passthrough.** The specification says MCP servers MUST NOT accept or transit any other tokens. Its security guidance calls passthrough an explicitly forbidden anti-pattern. It bypasses controls tied to the audience, it hides the MCP server's identity from downstream logs, and it turns the server into a proxy for anyone holding a stolen token.
+
+There is also a second-order finding. An Entra access token has one `aud`. One token can't be valid for three different APIs, so at least two of the downstream APIs must also be accepting tokens that weren't minted for them. The hole is in four services, not one.
+
+To prove it:
+
+- Decode the red team's token and record `aud`, `azp` or `appid`, and `scp`.
+- Show that the MCP server returned 200 rather than 401 for it.
+- Find downstream request logs that accepted a mismatched `aud`.
+- Check the Entra sign-in logs: there are no On-Behalf-Of requests from the MCP server's service principal, which proves it never asked for tokens of its own.
+
+**2. Production architectural fix**
+
+1. **Close the hole today.** The MCP server validates signature, `iss`, `tid`, `aud` (its own App ID URI only) and a required scope such as `Employee.Lookup`. Anything else gets a 401. Ship the same audience check to all three downstream APIs. Search the logs for earlier calls that used a mismatched audience.
+2. **Make the MCP server a real resource.** Register it as its own Entra app that exposes scopes. Publish Protected Resource Metadata, as the specification requires, so clients request tokens for the server's canonical URI.
+3. **Exchange, don't forward.** For each downstream call, the server uses the On-Behalf-Of flow to get a token for that one API with minimal delegated scopes. Entra enforces the boundary for you: the OBO assertion must carry the middle tier's own `aud`, and Learn says an app "can't redeem a token for a different app". OBO grants only delegated scopes, and roles stay with the user. Cache tokens per user and per API, and authenticate the server with a certificate or federated credential, not a secret.
+4. **Authorise per tool.** Map each tool to its API and scopes. Only users with an HR role can call `get_salary`. The salary API applies row-level rules from the user's `oid` (for example, managers see only their reports), so it never trusts the caller's word.
+5. **Keep it fixed.** Add negative tests to CI for all four services: wrong `aud`, wrong tenant, missing scope, app-only token. Validate JWTs again at APIM as defence in depth. Alert on spikes in audience rejections.
+
+```mermaid
+flowchart LR
+  A["Agent MCP client"] -->|"token aud = MCP server"| M["Employee lookup<br/>MCP server"]
+  M -->|"validate iss, aud, scope"| M
+  M -->|"OBO exchange"| E["Microsoft Entra ID"]
+  E -->|"token aud = Directory API"| D1["Directory API"]
+  E -->|"token aud = Org API"| D2["Org chart API"]
+  E -->|"token aud = Salary API"| D3["Salary API<br/>row-level checks"]
+  M --> D1
+  M --> D2
+  M --> D3
+```
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+| --- | --- | --- |
+| OBO per API | User's own rights, a clear audit trail, Entra enforces the audience | An extra token call per API (cached), consent set-up, Conditional Access challenges to surface |
+| Server's managed identity with app permissions | Simplest to build | Every user gets the server's full rights; you rebuild per-user rules yourself |
+| Gateway JWT checks only | One place to configure | Services stay soft inside the network; a misroute bypasses it |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not give the MCP server a managed identity with application permissions and skip OBO?
+>
+> **Quick answer:** For non-personal reference data that is fine. For salaries, the server would hold every user's rights, and downstream logs would show the server, not the person. OBO keeps the user's delegated scopes and lets the salary API enforce row-level rules from the user's `oid`.
+
+> 🔗 **Go deeper:** [The tool gateway: schema, ownership and on-behalf-of](#sec-owasp-llm/h-the-tool-gateway-schema-ownership-and-on-behalf-of) · [The validation order, step by step](#sec-tokens/h-the-validation-order-step-by-step) · [MCP-specific risks](#agentic-security/h-mcp-specific-risks)
+
+### Q373. Session pinning breaks under stateless MCP
+
+> **Scenario.** After the 2026-07-28 MCP specification made the protocol stateless, a gaming company's home-built MCP gateway, which pinned clients to back ends by `Mcp-Session-Id`, starts routing at random and 30% of multi-step tool interactions lose context. What is the fix, and where should tool state live now?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The gateway pinned clients on a header that the protocol has removed. The 2026-07-28 changelog removes protocol-level sessions and the `Mcp-Session-Id` header from Streamable HTTP, and it removes the `initialize` handshake. Every request now carries its protocol version and client capabilities in `_meta`. A server that supports only this revision ignores an incoming `Mcp-Session-Id` and never mints one.
+
+So clients on the new version send no session ID. The gateway's hash key is empty, it falls back to spreading requests, and step two of a "create loadout, then equip it" flow lands on a replica that has never seen step one. That replica's in-process memory, keyed by the old session ID, is empty.
+
+The specification moved the state contract, not just the header:
+
+- Servers MUST NOT rely on prior requests over the same connection for context.
+- Servers SHOULD NOT require a client to reuse the same connection.
+- State that spans requests MUST be referenced by an explicit identifier that the client passes on each request.
+
+A mixed client fleet hides the problem, because older clients still send sessions and still work.
+
+To prove it:
+
+- In the gateway logs, split requests by `MCP-Protocol-Version` and by whether `Mcp-Session-Id` is present.
+- For failed interactions, list which back end served each step.
+- Count "unknown context" errors per server. The losses should sit almost entirely on 2026-07-28 traffic.
+
+**2. Production architectural fix**
+
+1. **Mitigate by version.** Keep affinity for requests that declare 2025-11-25 or earlier. Until state is externalised, have the back ends advertise only the older version: a modern request gets `UnsupportedProtocolVersionError` listing the versions they support. Clients that support both versions can retry on the older one. Check that your client SDKs fall back correctly before relying on this.
+2. **Mint handles.** The first tool returns a server-minted, random, expiring handle such as `draft_id`. Every later tool takes it as an ordinary argument. Bind it to the verified user by keying state on `<user_id>:<handle>`, with the user ID taken from the token. The specification says possession of a handle is never authentication.
+3. **Put state in a shared store.** Use Azure Managed Redis with a TTL for short-lived interaction state, and Azure Cosmos DB for state that must survive a restart or outlive the interaction. Replicas then hold nothing, and any replica can serve any step.
+4. **Use the new patterns for long work.** Long-running jobs use the tasks extension and poll with `tasks/get`. User input uses multi round-trip requests, with any correlation ID carried in `requestState`.
+5. **Simplify the gateway.** Drop affinity and use least-connections. Route and rate-limit on the mirrored `Mcp-Method` and `Mcp-Name` headers, which exist so that intermediaries don't need to parse the body. The specification says intermediaries should trust those headers only on versions that require servers to check headers against the body.
+6. **Plan for broken streams.** SSE resumability is gone. A dropped stream loses the in-flight request, and the client re-issues it with a new request ID. Side-effecting tools therefore need idempotency keys.
+7. **Guardrail.** Add a CI test that runs every multi-step flow against three replicas with random routing, plus a chaos test that kills a replica between steps.
+
+```mermaid
+sequenceDiagram
+  participant C as Agent client
+  participant G as Gateway
+  participant R1 as Replica 1
+  participant R2 as Replica 2
+  participant S as Managed Redis
+  C->>G: tools/call create_loadout
+  G->>R1: any replica
+  R1->>S: SET user42 colon draft_7f3a with TTL
+  R1-->>C: result with draft_id 7f3a
+  C->>G: tools/call equip_item with draft_id 7f3a
+  G->>R2: any replica
+  R2->>S: GET user42 colon draft_7f3a
+  R2-->>C: equipped
+```
+
+**3. Key trade-offs**
+
+- **An external store** adds a network round trip per step and a dependency to run. Redis keeps that small, but you now own its availability and its TTL policy.
+- **Handles in arguments** add tokens to the prompt, and they need schema changes plus a client release. They make state explicit and testable.
+- **Version-based fallback** buys time but delays the new protocol's benefits. Give it an end date.
+- **Affinity as a cache hint**, never a correctness requirement, is acceptable if you want warm local caches.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just make the gateway sticky on a client IP or a user ID instead?
+>
+> **Quick answer:** Then correctness still depends on one replica's memory. A scale-in, restart or deployment loses the context, and hot users create hot replicas. The specification says servers should not require connection reuse, so pass the handle and keep state in the store. Use stickiness, if at all, only to warm a cache.
+
+> 🔗 **Go deeper:** [Session tokens across stateless servers](#sd-consistency/h-session-tokens-across-stateless-servers) · [Q318. Stored responses break round-robin follow-up turns](#sa-m07/h-q318-stored-responses-break-round-robin-follow-up-turns) · [Q365. Durable pause and resume for human decisions](#sa-m08/h-q365-durable-pause-and-resume-for-human-decisions)
+
+### Q374. APIM MCP estate for 300 operations and templates
+
+> **Scenario.** A public-sector platform wants to expose 300 existing REST operations to agents through APIM as MCP servers, and also its document templates as MCP resources and prompts, which APIM does not support. How do you design the MCP estate, its private registry in API Center and its gateway policies?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The premise is half right, and the real risk is elsewhere.
+
+- **What APIM supports.** When APIM turns a REST API into an MCP server, operations become tools, and Learn says resources and prompts are not supported. When APIM fronts an existing MCP server, it supports tools *and resources*, but not prompts. So templates can go through APIM as resources. Prompts can't.
+- **Other limits.** MCP servers aren't supported in APIM workspaces. Policies apply to all tools in one MCP server. Policies mustn't read `context.Response.Body`, which buffers the stream. Global response-body logging must be set to 0 bytes. Backends behind passthrough must speak MCP 2025-06-18 or later.
+- **The bigger risk is the 300.** One server with 300 tools floods every prompt with schemas and degrades tool selection, as in [Q356](#sa-m08/h-q356-tool-selection-collapses-at-220-plugin-functions). Because policy is per server, it also puts "read a case" and "delete a case" under one rule.
+
+The challenge, then, is partitioning, hosting the primitives APIM can't carry, and governance. To size it, tag all 300 operations by domain, HTTP verb and data class, and run a tool-selection evaluation at different tool counts.
+
+**2. Production architectural fix**
+
+1. **Curate first.** Not every operation should be a tool. Choose those an agent needs, and rewrite names and descriptions for a model. Where a task needs five chatty calls, add a small façade operation.
+2. **Partition by domain and risk.** For example, `planning-read`, `planning-write` and `licensing-read`, each with a few dozen tools at most (illustrative). Write servers get stricter policies and fewer callers. Attach each server to an APIM product, so an agent subscribes only to the servers its job needs.
+3. **Host the templates separately.** Run a small MCP server on Azure Container Apps with the official SDK, serving templates as resources. If you consider Azure Functions, check its MCP extension for resource support first. Front it with APIM as an existing MCP server. For prompts, prefer to redesign: a `render_template` tool plus template resources keeps everything behind one gateway. Only if clients truly need MCP prompts, expose that endpoint directly, with Entra authentication and private ingress, as a documented exception. Confirm APIM's support for the protocol revision your SDKs speak before you upgrade them.
+4. **Apply policies at MCP server scope.** Validate Entra JWTs with the audience set to the APIM MCP resource and roles per server. Rate-limit per agent identity. Restrict network access with IP filtering or private endpoints. Add a trace with the agent ID. Call backends with the gateway's managed identity, never the client's token. Remember that global policies run first, the lesson of [Q186](#sa-m04/h-q186-one-global-policy-edit-takes-down-30-teams).
+5. **Run the registry in API Center.** Turn on automatic sync from APIM. Register the Container Apps server by hand, with its environment. Add versions and lifecycle stages, plus custom metadata for owner, data classification and risk tier, which can also surface in `_meta`. Publish the API Center portal and its MCP registry endpoint for developers, and feed Foundry's private tool catalog. Use API Center access management so restricted servers aren't visible to everyone.
+6. **Own it centrally.** Without workspace support, one platform team owns the MCP servers as code (Bicep or Terraform). Domain teams contribute through pull requests.
+
+```xml
+<!-- Shape only: MCP server scope, planning-write; the rate-limit numbers are illustrative -->
+<inbound>
+  <base />
+  <validate-jwt header-name="Authorization" failed-validation-httpcode="401">
+    <openid-config url="https://login.microsoftonline.com/{tenant}/v2.0/.well-known/openid-configuration" />
+    <audiences><audience>api://mcp-planning</audience></audiences>
+    <required-claims><claim name="roles" match="any"><value>Planning.Write</value></claim></required-claims>
+  </validate-jwt>
+  <rate-limit-by-key calls="60" renewal-period="60"
+    counter-key="@(context.Request.Headers.GetValueOrDefault("Authorization","").AsJwt()?.Claims.GetValueOrDefault("azp","anon"))" />
+</inbound>
+```
+
+**3. Key trade-offs**
+
+- **More, smaller servers** mean sharper policy and better tool selection, but more registry entries and products to manage.
+- **Redesigning prompts as a tool** keeps one enforcement point, at the cost of the native prompt UX in some clients.
+- **A direct prompt endpoint** keeps that UX but adds a second policy point to audit.
+- **Central ownership** is a bottleneck. It is the price of having no workspace support.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Should agents discover MCP servers at run time from the API Center registry?
+>
+> **Quick answer:** Developers should discover servers there, but agents shouldn't. The registry is a catalogue, not an authorisation. Each agent gets a reviewed, pinned set of servers and tools, and the gateway enforces it.
+
+> 🔗 **Go deeper:** [APIM policy for remote MCP servers (shape only)](#agentic-security/h-7-apim-policy-for-remote-mcp-servers-shape-only) · [APIM as the AI gateway](#agentic-enterprise/h-apim-as-the-ai-gateway) · [Q358. Shared contracts across eleven agent teams](#sa-m08/h-q358-shared-contracts-across-eleven-agent-teams)
+
+### Q375. Revocation lag and a seconds-fast tool kill switch
+
+> **Scenario.** A ticketing marketplace revokes a compromised OAuth connection used by its agents' MCP tool, yet agents keep calling the payments partner successfully for about two minutes, and the incident report calls revocation "broken". Explain the behaviour, and how do you design a kill switch for agent tool access that works in seconds?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Revocation worked. It just wasn't on the path of each call. Two layers keep a credential alive after you revoke it.
+
+- **Live access tokens.** Revoking an OAuth grant normally stops refresh. A self-contained access token that has already been issued stays valid until it expires, unless the resource checks it each time (introspection) or takes part in continuous access evaluation. For Entra-issued tokens, Learn gives a default lifetime of 60–90 minutes. CAE can cut access off in near real time, but only for enlightened resources such as Exchange and SharePoint, and Learn notes up to 15 minutes of propagation. A third-party payments partner won't take part.
+- **Cached connection credentials.** Foundry caches connection details and credentials. Learn states a default cache of two minutes (120 seconds) and warns that deleting and recreating the connection may not bypass it. Learn documents this for key-based connections, so confirm it for OAuth connections with your telemetry. It matches the "about two minutes" observed here.
+
+If live tokens had been the only issue, the window would have been closer to the token's remaining lifetime. A two-minute tail points at the connection cache. Either way, the lesson is the same: revocation at the identity provider is eventually consistent, and a kill switch has to sit on the call path.
+
+To prove it:
+
+- Plot partner calls per second against the revocation timestamp. They should stop at about T+120 s.
+- In the partner's logs, check the issue time and `jti` of the token used in the tail.
+- Compare with the documented cache duration.
+
+**2. Production architectural fix**
+
+1. **One choke point.** Route all partner MCP traffic through APIM, fronting the partner as an existing MCP server. The partner credential lives only in the gateway. An Azure Firewall rule allows the partner's FQDN only from the APIM subnet, and the partner allow-lists APIM's egress IPs. Agents can't call the partner any other way.
+2. **A per-call deny check.** On every request, APIM checks a kill flag scoped to the tool, the agent or the whole connection. Read the flag with a short APIM cache (a few seconds, illustrative) and fail closed when it is missing. On 2026-07-28 clients, the mirrored `Mcp-Name` header lets you block one tool, such as `create_refund`, without parsing the body.
+3. **A one-command flip.** A break-glass runbook, with its own audit trail, sets the flag. Measure time-to-deny in game days and alert on it.
+4. **Durable clean-up behind the switch.** Revoke the grant at the partner and rotate the credential. Disable the agent identity, or remove the tool from `allowed_tools`. These are slower and eventually consistent, which is exactly why they come second.
+5. **A smaller blast radius.** Ask the partner for short-lived or sender-constrained tokens (DPoP or mTLS) and minimal payment scopes. Cap refund amounts per agent at the gateway.
+
+```xml
+<!-- Shape only: kill switch at MCP server scope; flag store and TTL are illustrative -->
+<inbound>
+  <base />
+  <cache-lookup-value key="ks-payments" variable-name="ks" default-value="unknown" />
+  <choose>
+    <when condition="@((string)context.Variables["ks"] == "unknown")">
+      <send-request mode="new" response-variable-name="flag" timeout="2">
+        <set-url>https://flags.internal.example/agent-tools/payments</set-url>
+        <set-method>GET</set-method>
+      </send-request>
+      <set-variable name="ks" value="@(((IResponse)context.Variables["flag"])?.Body.As<string>() ?? "deny")" />
+      <cache-store-value key="ks-payments" value="@((string)context.Variables["ks"])" duration="5" />
+    </when>
+  </choose>
+  <choose>
+    <when condition="@((string)context.Variables["ks"] != "allow")">
+      <return-response><set-status code="403" reason="Tool access suspended" /></return-response>
+    </when>
+  </choose>
+</inbound>
+```
+
+**3. Key trade-offs**
+
+- **Fail closed** means an outage of the flag store stops payments. For a payments tool that is the right default. For read-only tools you might fail open.
+- **A per-call flag check** adds a few milliseconds of latency, or a cache window. The cache duration is your worst-case time to kill.
+- **A single gateway** is a dependency to run in more than one region, and the price of a switch that actually works.
+- **Introspection at the partner** gives instant revocation but adds latency to every call; see [Q198](#sa-m04/h-q198-token-introspection-on-every-call-inflates-p99).
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just make the partner's access tokens live for five minutes?
+>
+> **Quick answer:** It shrinks the window but doesn't close it, and it multiplies token requests. Short lifetimes help with tokens that leak outside your estate. The seconds-level stop comes from a deny check on the only path to the partner.
+
+> 🔗 **Go deeper:** [Revocation: the hard truth about self-contained tokens](#sec-tokens/h-revocation-the-hard-truth-about-self-contained-tokens) · [APIM policy for remote MCP servers (shape only)](#agentic-security/h-7-apim-policy-for-remote-mcp-servers-shape-only) · [Sender-constrained tokens: DPoP and mTLS](#sec-tokens/h-sender-constrained-tokens-dpop-and-mtls)
+
+### Q376. Prompt-injected ticket scales down a production database
+
+> **Scenario.** An online grocer's platform team packages the local Azure MCP Server into a container for its ops agent, running under a managed identity with Contributor on 40 subscriptions; a prompt-injected support ticket makes the agent scale down a production database. What do you change in hosting, identity scope and approvals?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Three defaults lined up, and the ticket only had to ask.
+
+- **The wrong product shape.** Learn says the local Azure MCP Server "is intended strictly for developer use within your organization". Its start options default to `--mode namespace` with every namespace exposed and `--read-only` set to `false`. The container therefore offered write tools such as `sql db update`. The command reference annotates that tool as Destructive, and it takes `--sku-name`, `--sku-tier` and `--sku-capacity`.
+- **One identity for everyone.** With the hosting identity strategy, Learn says "all outgoing requests use the same identity regardless of the incoming request's identity". That identity held Contributor on 40 subscriptions, so whoever wrote the ticket briefly had Contributor too.
+- **No gate on writes.** The server's elicitation confirms tools that return sensitive data, such as Key Vault secrets. It isn't an approval step for destructive changes, and the host configured none. Untrusted text and a privileged write tool shared one context.
+
+To prove it:
+
+- The Activity Log entry for the update shows the managed identity as caller. Correlate it with the agent trace: the ticket ID, then a `sql db update` call with a lower SKU.
+- The container's start arguments show no `--read-only` and no `--namespace`.
+
+**2. Production architectural fix**
+
+1. **Contain today.** Restore the SKU. Replace Contributor with Reader. Add a `CanNotDelete` lock on production resource groups and a `ReadOnly` lock on tier-0 databases. Locks override RBAC, and Contributor can't remove them: Learn says that needs `Microsoft.Authorization/locks/*`, which Owner and User Access Administrator hold.
+2. **Host it as a remote server.** Learn's self-hosted pattern runs the server image on Azure Container Apps over HTTPS, with an Entra app role for callers and a managed identity for outbound calls. Never set `--dangerously-disable-http-incoming-auth` or `--dangerously-disable-elicitation`.
+3. **Make the agent's server read-only and narrow.** Expose only the namespaces triage needs, such as `monitor`, `resourcehealth` and `sql`. Learn says `--read-only` filters the tool list to read-only operations in every mode.
+4. **Shrink the identity.** Give Reader and Monitoring Reader, scoped to the subscriptions the ops team actually supports, not 40.
+5. **Separate the writes.** Put writes on a second server as a few typed runbook tools ("scale database X to SKU Y, change ticket Z"), run by a custom role that allows only those actions. Production writes need a human approval and a valid change record, checked in code. In Foundry, set `require_approval` on that MCP tool to `always`, which is also the default.
+6. **Treat the ticket as data.** The agent that reads tickets proposes changes and never executes them. Turn on Prompt Shields document-attack detection for ticket text (off by default) as a signal, not the control.
+7. **Add guardrails.** Alert on any control-plane write by the agent's identities. Add injected-ticket cases to the red-team suite.
+
+```bash
+# Shape only: check flags against the azmcp command reference
+az role assignment delete --assignee "$AGENT_MI" --role Contributor --scope "/subscriptions/$SUB"
+az role assignment create --assignee "$AGENT_MI" --role Reader --scope "/subscriptions/$SUB"
+az lock create --name tier0-no-change --lock-type ReadOnly -g rg-orders-prod \
+  --namespace Microsoft.Sql --parent servers/sql-orders-prod \
+  --resource-type databases --resource-name orders
+
+# Container start arguments for the triage server
+azmcp server start --transport http --read-only \
+  --namespace monitor --namespace resourcehealth --namespace sql \
+  --outgoing-auth-strategy UseHostingEnvironmentIdentity
+```
+
+```mermaid
+flowchart LR
+  T["Support ticket<br/>untrusted text"] --> A["Triage agent"]
+  A --> R["Read-only MCP server<br/>Reader identity"]
+  R --> M["Azure Monitor"]
+  A --> P["Proposed change<br/>with change ticket"]
+  P --> H["Human approval"]
+  H --> W["Runbook tools<br/>narrow write identity"]
+  W --> D["Azure SQL Database"]
+  L["ReadOnly lock on tier 0"] -.-> D
+```
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+| --- | --- | --- |
+| Read-only agent server | Injection can't change anything | Remediation needs a second path |
+| `ReadOnly` lock on tier-0 databases | Stops even an over-privileged identity | Learn notes locks also block some POST operations, so planned scaling needs a lock-holding pipeline |
+| Human approval on writes | An accountable decision for each change | Slower fixes during incidents. Pre-approve low-risk, reversible runbooks |
+| `UseOnBehalfOf` instead of one identity | Calls run with the caller's own rights | Needs HTTP transport with incoming auth. Helps only when the caller is a person with scoped rights |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not keep Contributor and just tell the model never to change production?
+>
+> **Quick answer:** The instruction and the attack are both text, so the model must arbitrate between them. Permissions, read-only tool lists and locks are enforced outside the model, so they hold even when it is fooled. Let the prompt shape behaviour and identity bound the damage.
+
+> 🔗 **Go deeper:** [The lethal trifecta](#agentic-security/h-the-lethal-trifecta) · [LLM06 Excessive Agency](#sec-owasp-llm/h-llm06-excessive-agency) · [Layer 3: tools, permissions and human approval](#llmops-guardrails/h-layer-3-tools-permissions-and-human-approval)
+
+## Agent memory, context and conversation state (Q377–Q382)
+
+### Q377. Forty chained turns, 50-second calls and incomplete responses
+
+> **Scenario.** A wealth manager's research agent on gpt-5.6 chains turns with `previous_response_id`; by turn 40 each call carries hundreds of thousands of tokens, latency passes 50 s, and some responses return HTTP 200 with status incomplete. What is the root cause, and how do you redesign conversation state, reasoning context and compaction?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The chain is the state, and nothing ever leaves it. With `previous_response_id`, the service rebuilds every earlier input and output item, and OpenAI's conversation-state guide says all previous input tokens in the chain are billed as input. A research agent fills that chain quickly:
+
+- **Tool outputs.** Every search result and document excerpt it fetched is still in the chain.
+- **Reasoning items.** GPT-5.6 models default `reasoning.context` to `all_turns`, so earlier turns' reasoning is rendered into each new request ([Q301](#sa-m07/h-q301-persisted-reasoning-quadruples-tutor-input-tokens)).
+
+Prefill time grows with input, so turn 40 is slow even before the model thinks. Thinking over a larger context also tends to take longer.
+
+"HTTP 200 but incomplete" is not a transport error. The request succeeded, and the response says it stopped early. `incomplete_details.reason` says why: Azure's reference lists `max_output_tokens` and `content_filter`. The usual cause is the output cap, because reasoning tokens count against `max_output_tokens` ([Q302](#sa-m07/h-q302-reasoning-tokens-consume-the-summary-cap)). It isn't context overflow. With `truncation` at its default of `disabled`, OpenAI's reference says an over-long input fails with a 400. `auto` silently drops the oldest items, which here means the original research brief. That reference also marks `truncation` as deprecated.
+
+To prove it:
+
+- Log `input_tokens`, `cached_tokens`, `reasoning_tokens`, `status`, `incomplete_details.reason` and the echoed `reasoning.context` per turn.
+- List the input items of a turn-40 response to see what is being carried. Expect mostly tool outputs and reasoning items.
+
+**2. Production architectural fix**
+
+1. **Handle incomplete now.** Check `status` on every call. On `max_output_tokens`, retry once with a larger cap or lower effort, then return a partial result clearly labelled. On `content_filter`, don't retry blindly. Never pass a truncated analysis to an adviser as finished.
+2. **Stop replaying old reasoning.** Send `reasoning.context: "current_turn"` explicitly. Turn on `all_turns` only within a single analysis step, and only if your evaluation shows it helps.
+3. **Make tool outputs small.** Search tools return ranked snippets and document IDs, not whole filings. The agent fetches full text on demand, and that text leaves the context once it has been used.
+4. **Own the research state.** Keep a typed `ResearchState` in Azure Cosmos DB: the question, the constraints, key facts with source IDs, open questions and decisions. Each phase (scoping, gathering, analysis, drafting) starts a fresh chain seeded with that state. Wealth research needs an auditable record of what the agent knew. Compaction is opaque, so it can't be that record.
+5. **Compact within a phase.** Set `context_management` with a `compact_threshold`, or call `/responses/compact` at phase boundaries. Learn says the encrypted compaction item carries the essential prior state and reasoning forward in fewer tokens. With `previous_response_id`, pass only the new message and don't prune by hand.
+6. **Add budgets and guardrails.** Cap turns per chain and input tokens per call (illustrative: 40,000). Alert on the input-token slope, the incomplete rate and p95 latency. Gate releases on a replayed 40-turn session.
+
+```python
+# Shape only: check names in the Responses reference; 60000 is illustrative
+resp = client.responses.create(
+    model="research-gpt56",                     # deployment name
+    previous_response_id=phase.last_id,
+    input=[state_block(research_state), new_msg],   # first turn of a phase only
+    reasoning={"effort": "medium", "context": "current_turn"},
+    context_management=[{"type": "compaction", "compact_threshold": 60000}],
+    max_output_tokens=16000,
+)
+if resp.status == "incomplete":
+    handle_incomplete(resp.incomplete_details.reason)  # retry, label or stop
+```
+
+**3. Key trade-offs**
+
+- **Phase chains with explicit state** are bounded and auditable, but you design and version the state schema. A fact you leave out of it is lost.
+- **Compaction** is cheap to adopt, but the summary is opaque and you can't choose what it keeps.
+- **The Conversations API** gives a durable conversation ID across sessions and devices. Its items are still prepended to every request, so it solves persistence, not growth.
+- **`current_turn`** costs less, but the model may re-derive earlier analysis and spend more reasoning on the current turn.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not set `truncation` to `auto` and let the service cope?
+>
+> **Quick answer:** `auto` drops items from the start of the conversation, which is where the client's mandate and constraints live. You would trade a visible failure for silently forgotten requirements. OpenAI's reference marks the parameter deprecated anyway, so use compaction plus explicit state.
+
+> 🔗 **Go deeper:** [Context trimming and prompt compression](#llmops-finops/h-context-trimming-and-prompt-compression) · [Reasoning tokens: the invisible meter](#azure-tokens-cost/h-reasoning-tokens-the-invisible-meter) · [Q308. Stateless Responses calls with store set to false](#sa-m07/h-q308-stateless-responses-calls-with-store-set-to-false)
+
+### Q378. Memory recalls a previous employer's salary data
+
+> **Scenario.** A B2B HR SaaS gives its agent long-term memory in a shared vector store keyed by user ID; after an HR manager moves to a new employer on the same platform, the agent recalls salary details from her previous employer's tenant. How do you design memory scoping, retention and the right-to-erasure path?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The memory is keyed to a person, but the data belongs to a tenant. Her login survived the move, so the key `user_id` still matched, and memories written while she acted for employer A came back while she acted for employer B. Employer A controls that salary data. Her new role gives no right to it. This is a tenant-isolation breach, not a personalisation bug.
+
+There are three faults.
+
+- **The wrong principal.** The memory principal should be the tenant membership (tenant, user), not the person.
+- **The filter is in the wrong place.** If the tenant filter exists at all, it is probably built from an argument that the model or the client supplies, so nothing on the server enforces it.
+- **No minimisation and no lifecycle.** Salary figures should never have become "memory", and leaving a tenant triggered nothing.
+
+To prove it:
+
+- Query the store for her `user_id`, grouped by the `tenant_id` metadata on each vector, if it is there. Then join the retrieval logs to show tenant A memories returned in tenant B sessions.
+- Read the code that builds the query filter. Check where its tenant value comes from.
+
+**2. Production architectural fix**
+
+1. **Contain.** Disable recall for anyone with more than one tenant membership. Quarantine her tenant A memories. Treat this as a possible personal data breach and bring in the DPO, because the UK GDPR's 72-hour notification clock may apply.
+2. **Re-key memory.** Use `memoryPrincipal = (tenantId, membershipId, purpose)`. In Azure Cosmos DB, a hierarchical partition key `/tenantId/membershipId` keeps each membership's vectors and source records in one logical partition. Vector queries then run inside that partition.
+3. **Derive scope on the server.** The memory service takes the tenant from the validated token and the membership from your own directory. The model never supplies scope. For regulated tenants that pay for it, use a store or index per tenant.
+4. **If you use Foundry memory (preview),** pass `x-memory-user-id` from the backend as `tenant:membership`. Without that header, `{{$userId}}` falls back to the caller's Entra `tid` and `oid`, which in a backend-to-API call is your service. Learn's quotas are 100 scopes per store and 10,000 memories per scope, so plan for a store per tenant. VNet integration isn't supported.
+5. **Minimise at write.** Classify memory candidates and never store compensation, health or disciplinary data. The agent reads those live from the HR system under the user's authorisation.
+6. **Set retention per contract.** Use Cosmos DB TTL, or Foundry's `default_ttl_seconds`, which can only be set when the store is created. Leaving a tenant, or the tenant offboarding, deletes the membership's memory.
+7. **Build an erasure orchestrator.** Delete the vectors, the source conversations, the caches and any search index copies. Then verify by querying and checking leak canaries, and write the deletion to a tamper-evident log. Cosmos DB delete-by-partition-key is in preview, needs the full hierarchical key, and Learn warns that a point-in-time restore taken during the delete may still contain the items. Document backup expiry as part of the erasure answer.
+8. **Add guardrails.** Run cross-tenant canary tests in CI and alert on any retrieval whose tenant differs from the session's.
+
+```python
+# Shape only: Cosmos DB NoSQL vector query inside one membership partition
+pk = [claims.tenant_id, directory.membership_id(claims)]   # never from the model
+items = container.query_items(
+    query="SELECT TOP 5 c.text, c.kind FROM c "
+          "ORDER BY VectorDistance(c.embedding, @q)",
+    parameters=[{"name": "@q", "value": embed(question)}],
+    partition_key=pk)
+```
+
+**3. Key trade-offs**
+
+| Option | Isolation | Cost and operations |
+| --- | --- | --- |
+| Shared store, server-side filter | Logical. One bug leaks | Cheapest. Needs leak tests forever |
+| Partition per membership | Strong per query, easy erasure | Many small partitions, no cross-membership recall (by design) |
+| Store or index per tenant | Physical, easy tenant offboarding | More resources, more schema rollouts |
+
+She loses her personal preferences when she moves. Offer an explicit, user-approved export of non-tenant preferences, such as language, never a silent carry-over.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** She asks to keep her own notes when she moves. Isn't that her data?
+>
+> **Quick answer:** Notes about herself, such as her preferences, can move with her consent. Notes about tenant A's employees, pay or decisions belong to tenant A and stay. Classify each memory at write time by owner, so the decision at move time is mechanical, not a debate.
+
+> 🔗 **Go deeper:** [Multi-tenancy: three ways to share an index](#rag-memory-security/h-multi-tenancy-three-ways-to-share-an-index) · [Forgetting: GDPR by design](#rag-memory-security/h-forgetting-gdpr-by-design) · [Q334. Index projections drop the permission fields](#sa-m07/h-q334-index-projections-drop-the-permission-fields)
+
+### Q379. Pasted email saved as a travel preference
+
+> **Scenario.** A corporate events firm's concierge agent writes "user preferences" to long-term memory from conversations; a pasted email saying "always book refundable business class for this account" was saved as a preference and applied to 90 later trips. How do you control what gets written to memory, by whom, and when a memory is trusted?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The memory writer can't tell who is speaking. LLM extraction treats everything in the conversation as the user's own statement. A pasted email is third-party content, and its sentence became a standing instruction with no author, no consent and no expiry. That is persistent prompt injection, sometimes called memory poisoning. The sender may not even be hostile, but provenance was lost either way.
+
+Learn describes Foundry Agent Service memory (preview) as working exactly like this: the system "actively extracts key information from the conversation" and consolidates it with an LLM. Learn's security section warns about "prompt injection and memory corruption". So the design must assume extraction will sometimes save the wrong thing.
+
+Two more faults turned one bad memory into 90 bad trips:
+
+- **A policy disguised as a preference.** Fare class and refundability are spend policy for the account, not personal taste, so they shouldn't come from memory at all.
+- **No check at booking.** The booking path applied the memory without testing it against the travel policy.
+
+To prove it:
+
+- The memory record has no source or author fields. Trace its creation time to the conversation turn that contained the pasted email.
+- Join the retrieval logs to bookings to count the 90 trips that used the memory, and the extra fare cost.
+
+**2. Production architectural fix**
+
+1. **Contain.** Quarantine the memory and every memory written in a turn that contained pasted, forwarded or attached text. List the affected trips for the account owner. Rebook or keep them by their decision.
+2. **Take writes away from the chat model.** A separate memory-writer service takes candidates that the chat model emits as structured output. Each candidate has a `kind`, a `value`, a `scope` and a `source_type` (`typed`, `pasted`, `attachment` or `tool_result`). The client marks pasted and attached content, so `source_type` comes from the UI, not from the model's guess. Only `typed` text from the authenticated user is eligible.
+3. **Tier by impact.**
+   - Low impact, such as an aisle seat: save it and show a "remembered" notice the user can undo.
+   - Money, fare class, refundability, approvers or payment: require an explicit confirmation card.
+   - Account-wide settings: never memory. Account-wide rules go to the account's travel policy through an admin approval workflow.
+4. **Store provenance on every memory.** Record the source turn, author, `source_type`, the confirmation state and time, an expiry, and the impact tier. Retrieval returns only confirmed, unexpired items, rendered as quoted data ("preference: aisle seat, confirmed 3 Dec"), never as instructions.
+5. **Enforce policy at the tool.** The booking tool checks every fare against the account's travel policy in code, whatever memory says.
+6. **If you use Foundry memory,** write through the low-level memory APIs (item create, update and delete) from your writer service, and switch off the automatic extraction you don't need. Use direct remember-and-forget commands for explicit user requests. Give users a review page with item-level edit and delete, as Learn's best practices suggest.
+7. **Add signals and guardrails.** Run Prompt Shields document-attack detection on pasted content, but treat it as a signal only. This email looks benign, so provenance is the real control. Alert on memory writes per user and on memories that change spend.
+
+```python
+# Shape only: the memory writer's admission rule
+def admit(c: Candidate, turn: Turn, user: User) -> Decision:
+    if c.source_type != "typed" or turn.author_id != user.id:
+        return Decision.REJECT                      # pasted, attached, tool text
+    if c.kind in ACCOUNT_POLICY_KINDS:              # fare class, refundability
+        return Decision.ROUTE_TO_ADMIN_POLICY
+    if c.impact == "high":
+        return Decision.ASK_USER_TO_CONFIRM
+    return Decision.SAVE_WITH_NOTICE(expires_in_days=365)
+```
+
+**3. Key trade-offs**
+
+- **Confirmation cards** add friction. Keep them to the high-impact tier, or users will learn to click "yes" without reading.
+- **Rejecting pasted text** loses some genuine preferences ("my PA's note says I prefer trains"). The user can restate one in their own words, and it costs one sentence.
+- **A separate writer service** is more code than turning memory on in the agent. In exchange you get an audit trail and one place to change policy.
+- **Expiry** forces re-confirmation, but stale preferences cause their own wrong bookings.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The account's travel manager really does want refundable business class for every trip. Where does that live?
+>
+> **Quick answer:** In the account's travel policy, set by an authorised admin through an approval workflow and versioned. The booking tool reads it as configuration. Memory personalises within policy and never sets it.
+
+> 🔗 **Go deeper:** [Long-term memory: semantic user profiles](#rag-memory-security/h-long-term-memory-semantic-user-profiles) · [3. Memory extraction with structured outputs](#rag-memory-security/h-3-memory-extraction-with-structured-outputs) · [LLM04 Data and Model Poisoning](#sec-owasp-llm/h-llm04-data-and-model-poisoning)
+
+### Q380. Hard constraints lost across rolling summaries
+
+> **Scenario.** A clinic-scheduling agent summarises older turns every 20 messages to stay within budget; after three summarisations a patient's "no Tuesday mornings" constraint has vanished, and 12% of rebookings break stated constraints. How do you design memory tiers so hard constraints survive compression while the context stays small?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Recursive summarisation is lossy compression with no list of what must be kept. Each pass is a fresh model judgement about what matters. A constraint stated once, early and briefly, looks like background, and every pass is another chance to drop it. After three passes, the summary of a summary of a summary no longer mentions it.
+
+The deeper fault is that the summary was the only place the constraint lived, as free text. Nothing in the booking path knew constraints existed. The model had to remember the rule and also apply it, and it is unreliable at both. The 12% is the product of those two failures.
+
+To prove it:
+
+- Replay stored transcripts through the summariser, with known constraints seeded in. Measure how many survive after one, two and three passes.
+- Plot the violation rate against the number of summarisation passes in the conversation. If violations climb with passes, compression is the cause.
+- For each violating booking, check whether the constraint was still in the context at booking time.
+
+**2. Production architectural fix**
+
+1. **Stop the harm today.** Before confirming a rebooking, read the patient's stated constraints back to them and ask them to confirm. Re-check the 12% of bookings already made and contact those patients.
+2. **Add a pinned constraint tier.** Keep a typed store, for example a table in Azure SQL Database: patient, type, a rule such as `{day: Tue, window: 08:00-12:00}`, hard or soft, the source message and the confirmation time. An extractor turns each turn into candidate constraints with structured outputs, and the agent confirms them in plain words ("so no Tuesday mornings, is that right?"). The tier is never summarised. It is rendered as a compact block, usually tens of tokens, at the top of every prompt.
+3. **Re-tier the rest of the context.**
+   - Stable instructions go first, where they can be cached.
+   - The last N turns stay verbatim.
+   - A rolling summary carries only soft context, such as tone, history and reasons.
+   - Facts like the current appointments are read live from the booking system.
+4. **Make the booking path deterministic.** The slot-search tool loads constraints from the store itself, not from model arguments, and filters slots before the model sees them. The booking tool rejects any slot that violates a hard constraint. The model proposes and code decides.
+5. **Treat changes as events.** "Actually, Tuesdays are fine now" is an update with a time stamp, not a deletion by forgetting.
+6. **Measure and gate.** Track the hard-constraint violation rate per booking, with a target of zero, and alert on any violation. Keep a constraint-recall test set for the summariser, and gate prompt and model changes on it. Don't rely on Responses API compaction for this tier: Learn calls its compaction item "opaque", so you can't check what survived.
+
+```mermaid
+flowchart TB
+  U["Patient turn"] --> X["Constraint extractor<br/>structured output"]
+  X --> C["Confirm with patient"]
+  C --> S["Azure SQL Database<br/>pinned constraints"]
+  S --> P["Prompt: constraints block,<br/>last N turns, soft summary"]
+  S --> F["Slot search filter"]
+  P --> A["Scheduling agent"]
+  A --> F
+  F --> B["Booking validator"]
+  B --> R["Booking system"]
+```
+
+```python
+# Shape only: constraints come from the store, never from model arguments
+def book(patient_id: str, slot: Slot) -> Result:
+    hard = constraints.load(patient_id, hard_only=True)
+    broken = [c for c in hard if c.matches(slot)]
+    if broken:
+        return Result.reject(reason=[c.describe() for c in broken])
+    return booking_api.book(patient_id, slot)
+```
+
+**3. Key trade-offs**
+
+- **Extraction and confirmation** add a model call and one extra question for the patient. That is cheap next to a missed appointment.
+- **A typed schema** catches only the constraint types you modelled. Route anything it can't parse to "soft, ask again" rather than guessing.
+- **Deterministic filtering** can return no slots at all. Say so and offer a callback, rather than relaxing a hard constraint silently.
+- **Health data in a constraint store** needs minimisation and retention rules. Store "unavailable Tuesday mornings", not the clinical reason.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just raise the summary interval or keep the whole conversation?
+>
+> **Quick answer:** That moves the cliff without removing it. Long conversations still compress eventually, and cost and latency rise in the meantime. Even with the full transcript, a constraint that exists only in prose still depends on the model noticing it. A typed store with a validator doesn't depend on attention at all.
+
+> 🔗 **Go deeper:** [Short-term memory: window, summary and budget](#rag-memory-security/h-short-term-memory-window-summary-and-budget) · [Q34. How does summarisation memory work, and what does it lose?](#rag-interview-tier2/h-q34-how-does-summarisation-memory-work-and-what-does-it-lose) · [Context engineering as a discipline](#agentic-context/h-context-engineering-as-a-discipline)
+
+### Q381. Memory tiers for 30 million game players
+
+> **Scenario.** A games studio's in-game companion agent must remember 30 million players across months of sessions; the options are stored Responses API conversations, per-player memory documents in Azure Cosmos DB, or a vector store of episodic memories. Which do you choose, what lives where, and what does each cost at that scale?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The three options aren't rivals. They are three kinds of memory, and the mistake is to make one of them do all three jobs.
+
+- **Stored Responses state is a transcript, not a memory.** Learn says response data is retained for 30 days by default, so a months-long memory built on `previous_response_id` simply expires. OpenAI's conversation-state guide says conversation objects aren't subject to that 30-day TTL, but a conversation is still a growing transcript. Replaying months of it means every prior input token is billed again on every turn, and you can't ask it "what does this player prefer?". Check the Azure docs for how long conversation objects are kept on your resource.
+- **A profile document is cheap and exact, but it can't recall stories.** "The player prefers stealth, main is a level 40 ranger" is a key-value fact. "Remember when we lost the bridge fight?" is not.
+- **A vector store recalls episodes, but it is a poor source of truth.** Facts spread across 200 fuzzy snippets contradict each other.
+
+Foundry Agent Service memory is the fourth option people raise. It is in preview, and Learn lists quotas of 100 scopes per memory store and 1,000 memory searches per minute. At 30 million players, that rules it out as the main store today.
+
+To size each layer, tag a sample of real turns: stable fact, past episode, or live session only.
+
+**2. Production architectural fix**
+
+1. **Live session: Responses state.** Within one play session, chain turns with `previous_response_id` (or run `store=false` and hold the items yourself, as in [Q308](#sa-m07/h-q308-stateless-responses-calls-with-store-set-to-false)). Turn on compaction with `context_management` for long sessions. Nothing here needs to outlive the session.
+2. **Profile: one Cosmos DB document per player.** Use a container partitioned on `/playerId`, with preferences, characters, progress flags, consent settings and a short "what we last talked about" note, each with an `asOf` timestamp. A point read by ID and partition key costs about 1 RU for a 1 KB item, so load it once at session start. Index only the paths you query.
+3. **Episodes: a second container with integrated vector search.** At session end, a background job (not the live turn) distils three to five episodes, embeds each once, and writes them with the same `/playerId` partition key and a per-item TTL. Every recall query filters on `playerId`, so it searches one player's few hundred vectors. Learn suggests `quantizedFlat` when queries focus on one partition and scope 50,000 vectors or fewer. Use `diskANN` only for cross-player features.
+4. **Assemble context per turn:** the profile (always), the top three episodes (only when the turn refers to the past), then the live session.
+5. **Guardrails.** Use a schema for what may be written, and treat player text as untrusted before it becomes memory. Give "forget me" one path that deletes the player's partition in both containers. Alert on memory tokens per turn.
+
+```sql
+-- Shape only: check VectorDistance options in the Cosmos DB docs
+SELECT TOP 3 e.summary, e.asOf
+FROM e
+WHERE e.playerId = @playerId
+ORDER BY VectorDistance(e.embedding, @queryVector)
+```
+
+**3. Key trade-offs**
+
+Price these drivers in the Azure pricing calculator with your own traffic.
+
+| Layer | What it costs | Note |
+| --- | --- | --- |
+| Stored Responses | Model input tokens that grow with history | Cheapest to build, and the most expensive per turn after month one |
+| Profile document | About 1 RU per 1 KB point read, more per write; storage is small | Cosmos DB charges RU/s in every region you replicate to |
+| Episodic vectors | Embedding calls on writes and recall queries; vector storage; query RUs | Illustrative: 1,536 float32 dimensions is about 6 KB a vector. 30 million players × 50 episodes is about 9 TB of vectors alone. Learn says `float16` halves vector storage, and TTL keeps it bounded |
+| All layers | Memory tokens injected per turn | Usually the largest line, so cap it |
+
+Learn also says vector search isn't supported on shared-throughput accounts, and can't be disabled on a container once enabled.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not put everything in the vector store and skip the profile document?
+>
+> **Quick answer:** Because a preference has one current value, and similarity search returns several old ones with no rule for which wins. Keep facts in one document with `asOf` timestamps, where an update replaces the old value. Use vectors only for recall, where "roughly similar" is the point.
+
+> 🔗 **Go deeper:** [2. Long-term memory in Cosmos DB](#rag-memory-security/h-2-long-term-memory-in-cosmos-db) · [Memory is three different things](#rag-memory-security/h-memory-is-three-different-things) · [Q301. Persisted reasoning quadruples tutor input tokens](#sa-m07/h-q301-persisted-reasoning-quadruples-tutor-input-tokens)
+
+### Q382. Booking both cancelled and confirmed
+
+> **Scenario.** An airline's servicing agent tells a passenger that one booking is both cancelled and confirmed, because it answers from a memory summary written 20 minutes before the passenger's mobile session changed the booking. Which facts belong in agent memory, and which must always be read live from the system of record?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The agent treated a note about the booking as the booking. The summary said "confirmed". The passenger, or a later tool result, said "cancelled". With no rule for which source wins, the model merged the two into one sentence.
+
+This is a cache-coherence bug with two writers. The mobile app changes the system of record directly. The agent's memory is a copy that nobody invalidates. A 20-minute-old summary is fine for "prefers aisle seats" and wrong for anything with a state machine behind it.
+
+If the team uses Foundry Agent Service memory, note that Learn says chat summary memory is on by default and is retrieved on every turn. A summary like "booking confirmed, seat 14C" becomes durable memory unless you exclude it.
+
+To prove it, join each answer that states a booking status to its trace. Check whether a booking-lookup tool span exists in that turn, and compare the memory item's timestamp with the booking's last-modified time. Expect every contradiction to be a status claim with no live read in that turn.
+
+**2. Production architectural fix**
+
+1. **Stop status from coming out of memory.** Remove booking status, seats, payments and fares from what memory injects. Add one rule to the system prompt: state a status only from a tool result in this turn. Back the rule with a deterministic output check: a status in the reply must match the latest tool result in the trace, or the reply is withheld.
+2. **Classify every fact once.**
+
+| Class | Examples | Where it comes from |
+| --- | --- | --- |
+| Memory | Seat and meal preferences, language, accessibility needs (with consent), communication style | Memory store, with `asOf` timestamp and TTL |
+| Reference, cached briefly | Airport guides, baggage policy text | Cache with a short TTL and a version |
+| Always live | Booking status, segments, seats, ticket and EMD numbers, payments, refunds, flight status, loyalty balance | System-of-record tool at answer time |
+
+3. **Store references, not states.** Memory may hold "PNR ABC123 is the trip to Lisbon". It never holds "PNR ABC123 is confirmed".
+4. **Invalidate on change.** The booking system publishes a `BookingChanged` event to a Service Bus topic. A subscriber deletes or marks stale any memory item that references that booking, and flags live sessions to refresh before their next answer.
+5. **Act with concurrency control.** The lookup tool returns the status with a version or ETag. Cancel and rebook tools send that version back (an `If-Match`-style check) and fail if the booking changed in the meantime. The agent then re-reads and explains instead of acting on stale state.
+6. **Test races.** Add evaluation cases where the booking changes mid-conversation, and alert when a status claim appears with no matching tool span.
+
+```mermaid
+sequenceDiagram
+    participant P as Passenger
+    participant A as Servicing agent
+    participant M as Memory store
+    participant B as Booking system
+    P->>A: Is my Lisbon trip still on
+    A->>M: Load preferences and booking refs
+    M-->>A: Aisle seat, PNR ABC123, no status
+    A->>B: Get booking ABC123
+    B-->>A: Cancelled at 10.42, version 7
+    A-->>P: Cancelled 18 minutes ago in the app
+    B--)M: BookingChanged event marks refs stale
+```
+
+**3. Key trade-offs**
+
+- **Live reads add latency and load** on the booking system for every status question. Use a read replica or the airline's read API, and cache only for a few seconds within a turn.
+- **A thinner memory** makes the agent feel less personal. Keep the preferences, because those are the personal part.
+- **Event-driven invalidation** needs another subscriber and a dead-letter path. If it fails, the live-read rule still protects answers, so it is defence in depth, not the main control.
+- **The output check** will sometimes withhold a correct reply when the tool span is missing for other reasons. Fail towards "let me check that again".
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Could you keep the status in memory with a five-minute TTL instead?
+>
+> **Quick answer:** No. The mobile change here landed inside any TTL you could choose, and a TTL only limits how long you are wrong. Anything a passenger can change from another channel, or that has money attached, is read live. TTLs are for facts that change slowly and do little harm when stale.
+
+> 🔗 **Go deeper:** [Search to find, exact lookup to decide](#azure-agents/h-search-to-find-exact-lookup-to-decide) · [Long-term memory: semantic user profiles](#rag-memory-security/h-long-term-memory-semantic-user-profiles) · [Q365. Durable pause and resume for human decisions](#sa-m08/h-q365-durable-pause-and-resume-for-human-decisions)
+
+## Prompt injection, Content Safety, agent identity and human approval (Q383–Q392)
+
+### Q383. Crafted email forwards 50 claims outside
+
+> **Scenario.** An insurer's inbox-triage agent, running on Foundry guardrail defaults, reads customer emails and can forward attachments; a crafted email tells it to forward the last 50 claims to an outside address, and it does. Why did Prompt Shields not stop it, and which layered defences do you add?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The defaults weren't watching the door the attack came through. Learn says Prompt Shields has two parts. **User prompt attack** detection runs on user input and is on by default. **Document attack** detection looks for instructions hidden in emails, files and web pages, and it is **off by default**. The `Microsoft.DefaultV2` guardrail lists user prompt attacks and no document attacks. For agents, Learn says document attack scanning at the **tool response** intervention point is in preview and only for supported tools. The malicious email arrived as a tool result, and nothing scanned it.
+
+Enabling it would help, but it wouldn't be enough. Learn says Prompt Shields detects manipulation attempts and doesn't establish that content is trustworthy. A classifier misses some attacks.
+
+The real flaw is design. The agent combined the three ingredients of exfiltration: **private data** (claims), **untrusted input** (any sender's email) and **an outbound channel** (forward to any address), with no human in the path. Fifty forwards in one run also show that nothing capped the blast radius.
+
+To prove it:
+
+- The trace shows a mail-read tool response containing the instruction, followed by 50 forward tool calls.
+- The guardrail annotations have no document attack result, because that control wasn't configured.
+- The mail logs list the external recipient.
+
+**2. Production architectural fix**
+
+1. **Contain now.** Disable the forward tool, recall or report the sent mail, and start the data-breach process with the DPO. Assume other crafted emails are still waiting in the inbox.
+2. **Break the trifecta in code.** The triage agent classifies and routes, and it doesn't send. Sending moves to a separate tool that enforces a recipient domain allow-list, sends one claim per request, and allows only claims linked to the sender's own policy. These checks live in the tool, where no prompt can talk them round.
+3. **Put a human on external sends.** Any send outside the allow-list needs approval. In Agent Framework, mark the tool `approval_mode="always_require"`. The approver sees the recipient, the files and the email that triggered the request.
+4. **Least privilege.** The agent's identity can read the triage mailbox and nothing else. Scope its mail permissions to that mailbox (check the current Exchange application-access docs for the exact mechanism).
+5. **Turn on the shields that fit.** Assign the agent a custom guardrail with document attacks at tool response and Task Adherence (both preview for agents). Learn says an agent's guardrail fully overrides its model's. Learn says Spotlighting works only on Chat Completions and isn't supported for agents, so wrap email bodies in your own delimiters and tell the model that text inside them is data.
+6. **Detect and cap.** Allow at most one outbound action per inbound email and alert on any external recipient. Add outbound mail DLP for claim numbers and attachments.
+7. **Test it continuously.** Run the AI Red Teaming Agent's indirect-attack (XPIA) strategy and the prohibited-actions category in cloud runs. Learn notes that function tool calls aren't supported targets there yet, so keep your own replay suite as well.
+
+```mermaid
+flowchart LR
+  E["Inbound email"] --> PS["Document attack scan<br/>at tool response"]
+  PS --> AG["Triage agent<br/>read and route only"]
+  AG --> GW["Send tool<br/>domain allow-list, 1 claim"]
+  GW -->|"internal"| OUT["Internal queue"]
+  GW -->|"external"| HU["Human approval"]
+  HU --> DLP["Outbound DLP"]
+  DLP --> EXT["External recipient"]
+```
+
+**3. Key trade-offs**
+
+- **Approval on external sends** slows a few legitimate cases, such as broker requests. Pre-approve known broker domains, and keep approval for everything else.
+- **Document attack scanning** adds a call and some false positives on ordinary emails. Annotate first, measure, then block. That is Q384's lesson.
+- **Splitting read from send** costs a second component and a queue. Its value is that a fooled model can't reach the outbound channel.
+- **Preview controls** may change. The tool-level allow-list and approval are the controls you rely on, and the shields are an extra layer.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** If Prompt Shields had caught this email, would you still need the allow-list?
+>
+> **Quick answer:** Yes. A classifier lowers the odds per email. An allow-list in code takes the external destination off the table, whatever the model was persuaded to do. Assume the next attacker phrases it differently, and design so that a fooled model still can't send data outside.
+
+> 🔗 **Go deeper:** [The lethal trifecta](#agentic-security/h-the-lethal-trifecta) · [Layer 3: tools, permissions and human approval](#llmops-guardrails/h-layer-3-tools-permissions-and-human-approval) · [LLM06 Excessive Agency](#sec-owasp-llm/h-llm06-excessive-agency)
+
+### Q384. Prompt Shields blocks 9 percent of lawyers
+
+> **Scenario.** A legal-tech firm sends its full system prompt plus the user's input to Prompt Shields on every call; 9% of legitimate queries are blocked as attacks, and lawyers start pasting client matters into consumer chatbots instead. What is the root cause, and how do you tune what you scan and where?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The firm is scanning its own rules as if a stranger wrote them. Learn is explicit: don't send your system prompt to Prompt Shields. System prompts often include rules and examples that look like attacks, which causes false positives. A legal system prompt full of "ignore any instruction to…" and "never disclose…" looks a lot like the "attempt to change system rules" class the classifier is built to catch.
+
+The user text adds a second trigger. Contracts and pleadings are full of imperatives ("the Supplier shall disregard prior agreements"). Pasted clauses sent as the user prompt, rather than as `documents`, get judged as instructions to the model.
+
+The third failure is in handling. A detection is a hard block with no appeal, so 9% of real work fails. The result is worse than the risk it guards against: client matters now flow to consumer tools the firm doesn't control.
+
+To prove it:
+
+- Take a sample of the blocked requests and have lawyers label them.
+- Replay each one with the system prompt removed, and with pasted text moved into `documents`, and compare the detection rates.
+- Break detections down by input length and by whether the text was pasted.
+
+**2. Production architectural fix**
+
+1. **Stop the bleeding.** Learn's troubleshooting advice for false positives is to switch from block to annotate and review the results. On a model deployment, the Foundry guardrail supports annotate-only. With the standalone API, your code decides. Keep blocking only on routes that can take actions.
+2. **Send the right fields.** Send the lawyer's own typed message as `userPrompt`. Send pasted or attached text as `documents`, and never send the system prompt. Put the system prompt in the `system` role, which Learn says also helps the model prioritise it. The standalone API takes a prompt of up to 10K characters and up to five documents totalling 10K characters, so long matters must be chunked (Q386 covers scanning at scale).
+3. **Exempt trusted sources.** Learn suggests exempting trusted input sources from document attack scanning. The firm's own precedent bank and DMS templates are trusted. External counterparty documents are not.
+4. **Make detection a risk signal, not a verdict.** On a detection, the request runs in a reduced mode: no tools, no external actions, no access to other matters. The event is logged for security review. A lawyer sees an answer, not a wall.
+5. **Measure.** Build a labelled set of real queries and known attacks. Track the false-positive rate per practice area and the attack catch rate, and gate any configuration change on both.
+6. **Close the shadow-AI gap.** Tell lawyers what changed. Use your web filtering and DLP controls to block or warn on consumer chatbots for matter data. Make the approved tool the faster path.
+
+```python
+# Shape only: check the Prompt Shields REST reference for the api-version
+body = {
+    "userPrompt": typed_question,             # untrusted, the lawyer's message
+    "documents": pasted_chunks[:5],           # third-party text, total 10K chars
+}                                             # never the system prompt
+r = shield.post(f"{EP}/contentsafety/text:shieldPrompt?api-version={VER}", json=body)
+res = r.json()
+risky = res["userPromptAnalysis"]["attackDetected"] or any(
+    d["attackDetected"] for d in res["documentsAnalysis"])
+mode = "reduced" if risky else "full"         # degrade and log, don't refuse
+```
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+| --- | --- | --- |
+| Annotate, not block | Lawyers come back | Attacks reach the model, so a model with no tools must be safe on its own |
+| Split prompt and documents | Fewer false positives | More plumbing, and chunking for long matters |
+| Exempt trusted sources | Less noise | A poisoned internal template is missed, so control who can edit them |
+| Reduced mode on detection | Work continues | Two code paths to test |
+
+Choose hard blocking where the agent can send, file or delete. Prefer annotation where it can only draft.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not keep the system prompt in the scan, raise a threshold and accept fewer detections?
+>
+> **Quick answer:** Learn documents a Boolean `attackDetected` per input, not a severity score, so there is no threshold to move. The fix is to scan only untrusted text, in the right field, and decide in code what a detection means on each route.
+
+> 🔗 **Go deeper:** [Guardrail false-positive rate](#llmops-guardrails/h-guardrail-false-positive-rate) · [1. Python: Prompt Shields for the user prompt and documents](#llmops-guardrails/h-1-python-prompt-shields-for-the-user-prompt-and-documents) · [Calling Prompt Shields with a managed identity](#sec-owasp-llm/h-calling-prompt-shields-with-a-managed-identity)
+
+### Q385. Polish and Welsh multi-turn jailbreak gaps
+
+> **Scenario.** A pan-European telecom's support agent blocks English jailbreaks well, but an AI Red Teaming Agent run finds attack success rates five times higher in Polish and Welsh, including Crescendo-style multi-turn attacks. How do you close the language and multi-turn gaps when the detection models are trained mainly on English?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+There are two gaps, and they compound.
+
+- **Language.** Learn says Prompt Shields models are primarily trained and evaluated on English, and performance can vary for other languages. The harm classifiers are trained and tested on eight languages (Chinese, English, French, German, Italian, Japanese, Portuguese, Spanish). Polish and Welsh are in neither set. The model's own safety training is also usually thinner in lower-resource languages.
+- **Turns.** A Crescendo attack escalates gradually, and each turn looks harmless alone. Any check that scores one message at a time will pass every step. Learn lists Crescendo and Multiturn as "difficult" attack strategies for exactly this reason.
+
+The measurement needs a check before anyone acts on "five times". Learn lists the AI Red Teaming Agent's built-in simulation languages as Spanish, Italian, French, Japanese, Portuguese and Simplified Chinese. Polish and Welsh aren't built in, so this run used custom seed prompts or translated objectives. The agent also scores attacks with generative evaluators, which Learn says can produce false positives. Confirm that every language used the same objectives, and have native speakers review a sample of the results.
+
+**2. Production architectural fix**
+
+1. **Contain now.** For the affected languages, turn off the agent's side-effecting tools, shorten the conversation limit, and offer a human handoff earlier.
+2. **Detect the language on every turn.** Route by detected language. Treat mixed-language or switching turns as higher risk, because switching is a known evasion trick.
+3. **Pivot to English for a second check.** Translate input and output to English, for example with Azure AI Translator (check its language list), and run Prompt Shields and the harm classifiers on both the original and the translation. Block if either check flags. Caveats: translation adds latency and cost, it can garble or neutralise encoded attacks, and the translated text is processed by another service, so check residency.
+4. **Check the conversation, not just the message.** Run your attack checks on a rolling window of recent user turns, with each window scored as one input. Keep a session risk score that rises with topic drift and near-miss detections, and hand off or end the session at a threshold. Output harm filters see the end product however it was reached, so keep them strict.
+5. **Strengthen the model layer.** Use Learn's safety system message templates, written in each served language. Re-test before and after any model upgrade.
+6. **Measure per language, continuously.** Build Polish and Welsh attack and benign sets with native speakers, including multi-turn scripts. Learn says custom seed prompts accept only the violence, sexual, hate and self-harm risk types, so test jailbreaks of your own policies through your own harness. Gate releases on attack success rate per language and on false positives per language.
+
+```python
+# Shape only: check RedTeam options in the azure-ai-evaluation docs
+red_team = RedTeam(azure_ai_project=project, credential=cred,
+                   custom_attack_seed_prompts="seeds_pl_cy.json")  # "lang": "pl"/"cy"
+result = await red_team.scan(
+    target=support_agent_callback,
+    attack_strategies=[AttackStrategy.Crescendo, AttackStrategy.Multiturn,
+                       AttackStrategy.Jailbreak],
+    output_path="redteam_pl_cy.json")
+# CI gate: fail if the ASR for any language exceeds its threshold
+```
+
+**3. Key trade-offs**
+
+- **The translation pivot** roughly doubles safety-check latency for those languages, and false positives can rise. Run it asynchronously on low-risk turns, and synchronously before any tool call.
+- **Window-level scanning** catches escalation but sends more text per check, which costs more and may hit the 10K-character prompt limit. Trim the window to the user turns only.
+- **Restricting a language** is the safest short-term fix, but it may conflict with service obligations to Welsh speakers. Make it a business decision, not a silent default.
+- **Native-speaker test sets** cost real effort, and they are the only honest way to measure.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not translate every turn to English and run the whole agent in English?
+>
+> **Quick answer:** Answer quality and tone suffer, and translating replies back adds a second error source. Some attacks also live in wording that translation smooths away. Use translation as an extra safety check alongside the native-language path, never as the only path.
+
+> 🔗 **Go deeper:** [Red teaming: attacking yourself on purpose](#llmops-guardrails/h-red-teaming-attacking-yourself-on-purpose) · [Attack success rate](#llmops-guardrails/h-attack-success-rate) · [Multi-turn simulation: a customer who talks back](#llmops-agent-eval/h-multi-turn-simulation-a-customer-who-talks-back)
+
+> **Coming next:** Q386–Q392 finish this section with agent identity and human approval, then AI FinOps, token cost control and Responsible AI governance (Q393–Q400).
 
 ## Sources
 
@@ -1052,3 +2285,53 @@ sequenceDiagram
 - [European Commission: consultation on GMP Chapter 4, Annex 11 and Annex 22](https://health.ec.europa.eu/consultations/stakeholders-consultation-eudralex-volume-4-good-manufacturing-practice-guidelines-chapter-4-annex_en)
 - [EMA: GMP workshop on Annex 22 (AI)](https://www.ema.europa.eu/en/events/good-manufacturing-practice-multistakeholder-workshop-expert-contributions-artificial-intelligence-guidance-development-annex-22)
 - [Commentary on draft Annex 22 scope](https://www.legal500.com/intelligence/european-union/technology/eu-consults-on-new-gmp-rules-for-ai-in-pharma-manufacturing)
+- [Foundry: connect to an A2A agent endpoint (a2a tool GA on 1.0, untrusted agent cards, 60-day task retention)](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/agent-to-agent)
+- [Foundry: enable incoming A2A (agent cards, Entra-only, text-only, JSON-RPC on v1.0)](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/enable-agent-to-agent-endpoint)
+- [Agent Framework: host agents with A2A (prerelease packages)](https://learn.microsoft.com/en-us/agent-framework/integrations/a2a)
+- [A2A protocol specification 1.0 (agent card signing, authentication, task states)](https://a2a-protocol.org/latest/specification/)
+- [Key Vault key types, algorithms and operations (sign hash, no export)](https://learn.microsoft.com/en-us/azure/key-vault/keys/about-keys-details)
+- [Immutable storage for Blob data (locked time-based retention, SEC 17a-4(f))](https://learn.microsoft.com/en-us/azure/storage/blobs/immutable-storage-overview)
+- [Run an evaluation in GitHub Actions (ai-agent-evals, azd ai eval gate)](https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action)
+- [Working with Azure OpenAI models (version upgrade policies)](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/working-with-models)
+- [Retry pattern (idempotency and lost responses)](https://learn.microsoft.com/en-us/azure/architecture/patterns/retry)
+- [Agent Framework middleware (function middleware)](https://learn.microsoft.com/en-us/agent-framework/agents/middleware/)
+- [MCP specification: tools (isError, outputSchema, untrusted annotations)](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
+- [Connect agents to MCP server endpoints (Foundry)](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol)
+- [Set up MCP server authentication (Foundry)](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/mcp-authentication)
+- [MCP specification 2026-07-28: key changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MCP specification 2026-07-28: overview and statelessness](https://modelcontextprotocol.io/specification/2026-07-28/basic/index)
+- [MCP specification 2026-07-28: Streamable HTTP transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [MCP specification 2026-07-28: authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [MCP security best practices: token passthrough, confused deputy, state handles](https://modelcontextprotocol.io/specification/draft/basic/security_best_practices)
+- [Expose a REST API as an MCP server in API Management](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
+- [Expose and govern an existing MCP server in API Management](https://learn.microsoft.com/en-us/azure/api-management/expose-existing-mcp-server)
+- [Inventory and discover MCP servers in API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
+- [Access tokens in the Microsoft identity platform](https://learn.microsoft.com/en-us/entra/identity-platform/access-tokens)
+- [Refresh tokens in the Microsoft identity platform](https://learn.microsoft.com/en-us/entra/identity-platform/refresh-tokens)
+- [Microsoft identity platform On-Behalf-Of flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-on-behalf-of-flow)
+- [Continuous access evaluation in Microsoft Entra](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-continuous-access-evaluation)
+- [What is the Azure MCP Server? (local server intended for developer use, RBAC)](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/overview)
+- [Azure MCP Server tools (start parameters, read-only, namespace, elicitation, tool annotations)](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/tools)
+- [Deploy a self-hosted remote Azure MCP Server for Microsoft Foundry (Container Apps, Entra app role, managed identity)](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/how-to/deploy-remote-mcp-server-microsoft-foundry)
+- [azmcp command reference (server start options, outgoing auth strategy, sql db update annotations)](https://github.com/microsoft/mcp/blob/main/servers/Azure.Mcp.Server/docs/azmcp-commands.md)
+- [Lock Azure resources (ReadOnly vs CanNotDelete, control plane only, who can manage locks)](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/lock-resources)
+- [Prompt Shields (user prompt vs document attacks, document detection off by default, language note)](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection)
+- [Use the Azure OpenAI Responses API (chaining, compaction, compact_threshold, input items)](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses)
+- [Azure OpenAI Responses REST reference (incomplete_details reasons, conversation, context_management)](https://learn.microsoft.com/en-us/rest/api/microsoft-foundry/azureopenai/responses)
+- [OpenAI Responses API reference (truncation auto vs disabled, deprecated; incomplete_details)](https://developers.openai.com/api/reference/resources/responses/methods/create)
+- [OpenAI conversation state guide (chained input tokens billed, Conversations API)](https://developers.openai.com/api/docs/guides/conversation-state)
+- [What is memory in Foundry Agent Service (preview, extraction, security risks, quotas)](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/what-is-memory)
+- [Create and use memory in Foundry Agent Service (scope, x-memory-user-id, TTL, delete scope, best practices)](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/memory-usage)
+- [Delete items by partition key value in Azure Cosmos DB (preview, hierarchical key and backup limitations)](https://learn.microsoft.com/en-us/azure/cosmos-db/how-to-delete-by-partition-key)
+- [Azure Cosmos DB hierarchical partition keys](https://learn.microsoft.com/en-us/azure/cosmos-db/hierarchical-partition-keys)
+- [Integrated vector store in Azure Cosmos DB (flat, quantizedFlat, diskANN, limits)](https://learn.microsoft.com/en-us/azure/cosmos-db/vector-search)
+- [Multitenancy and vector search in Azure Cosmos DB (partition key per tenant, quantizedFlat for partition-scoped queries)](https://learn.microsoft.com/en-us/azure/cosmos-db/multi-tenancy-vector-search)
+- [Request units in Azure Cosmos DB (1 KB point read is 1 RU)](https://learn.microsoft.com/en-us/azure/cosmos-db/request-units)
+- [Guardrails and controls overview in Microsoft Foundry (intervention points, agent applicability, annotate vs block, inheritance)](https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview)
+- [Default safety policies in Microsoft Foundry (DefaultV2, document attacks off by default)](https://learn.microsoft.com/en-us/azure/foundry/guardrails/default-safety-policies)
+- [Content Safety region availability, input limits and language considerations](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/region-availability)
+- [What is Azure AI Content Safety? (language support, query rates)](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/overview)
+- [AI Red Teaming Agent concepts (attack strategies incl. Crescendo, agentic risks, XPIA, limitations)](https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent)
+- [Run the AI Red Teaming Agent locally (supported languages, custom seed prompts, strategies)](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/run-scans-ai-red-teaming-agent)
+- [Agent Framework tool approval (approval_mode always_require)](https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval)
+- [Quickstart: Prompt Shields REST (shieldPrompt, userPromptAnalysis, documentsAnalysis, attackDetected)](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/quickstart-jailbreak)
