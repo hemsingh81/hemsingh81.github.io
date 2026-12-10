@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 7 scenarios on model and API m
 
 This page holds the full answers to Module 7 of the [Solution Architect Interview Encyclopedia](#sa-index-2). The questions cover model and API migrations forced by retirements; deployment types, capacity, token throttling and multi-region routing; streaming latency, prompt caching and semantic caching; RAG ingestion, chunking, permissions and freshness; retrieval and grounding with Foundry IQ agentic retrieval; and hallucination mitigation, evaluation and fine-tuning versus RAG.
 
-**Answers so far: Q301–Q325.** Q326–Q345 follow in the next batch. You can see all the remaining titles in [Index Part 2](#sa-index-2/h-module-7-enterprise-genai-llms-rag-architectures-q301-q350). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns) and [Module 6 answers](#sa-m06) (messaging and event streaming).
+**Answers so far: Q301–Q345.** Q346–Q350 follow in the next batch. You can see all the remaining titles in [Index Part 2](#sa-index-2/h-module-7-enterprise-genai-llms-rag-architectures-q301-q350). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns) and [Module 6 answers](#sa-m06) (messaging and event streaming).
 
 Model names, API behaviour, retirement dates and limits were checked against Microsoft Learn in December 2026, and the pages relied on are listed under Sources. Models and APIs change fast in this area: anything that could not be confirmed is marked "check the current docs" or "shape only". All companies and numbers in the scenarios are invented.
 
@@ -1608,7 +1608,1250 @@ flowchart LR
 
 > 🔗 **Go deeper:** [Prompt caching and prefix caching](#rag-multimodal-latency/h-prompt-caching-and-prefix-caching) · [7. Bicep: a backend pool with circuit breakers, priority and weight](#rag-multimodal-latency/h-7-bicep-a-backend-pool-with-circuit-breakers-priority-and-weight) · [Prompt caching: the discount for being consistent](#llmops-finops/h-prompt-caching-the-discount-for-being-consistent)
 
-> **Coming next:** Q326–Q329 finish this section with semantic caching, then RAG ingestion: parsing, chunking, permissions and freshness (Q330–Q337).
+### Q326. Flash Optimized Redis has no vector search
+
+> **Scenario.** To save money, a ride-hailing app's platform team backs its APIM semantic cache with Azure Managed Redis on the Flash Optimized tier. The lookup policy never returns a hit, and nobody can explain why. What is missing from that tier, and how do you choose the tier and size for semantic caching?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A semantic cache is a vector search, not a key lookup. `llm-semantic-cache-lookup` embeds the prompt and looks for a nearby cached prompt in the external cache. Learn's prerequisites call for Azure Managed Redis with the **RediSearch** module, and RediSearch is what provides vector search. Learn's module table is explicit: RediSearch is available on Memory Optimized, Balanced and Compute Optimized, and **not on Flash Optimized**. Only RedisJSON runs there. The team bought a cache that can store entries but can never search them.
+
+Two more facts explain why "nobody can explain why":
+
+- **It fails silently.** The store policy's usage notes say that if a cache operation fails, the API call doesn't raise an error. Every request quietly falls through to the model, so the symptom is only a 0% hit rate and an unchanged token bill.
+- **It wasn't even cheaper.** Flash Optimized starts at about 250 GB. It's designed for very large datasets that tier cold values to NVMe. A semantic cache usually needs a few gigabytes.
+
+To prove it:
+
+- Check the database's module list in the portal or with `az redisenterprise database show`. RediSearch will be absent.
+- Trace one request twice in the APIM test console. The second trace should show a cache hit in the lookup output, and here it doesn't.
+- Repeat the test against a Balanced cache with RediSearch, and the hit appears.
+
+**2. Production architectural fix**
+
+1. **Protect the backend now.** Learn recommends a `rate-limit` or `rate-limit-by-key` policy straight after the lookup. A cache that has never worked has been hiding no load. A cache that later fails would suddenly pass on every request it used to absorb.
+2. **Create a new cache. You can't convert this one.** Learn says you can't scale between Flash Optimized and the in-memory tiers. With Redis 7.4, modules can be chosen only at creation. Redis 8.2 includes all modules on the in-memory tiers, but it's in preview.
+   - Choose the **Enterprise** or **NoCluster** clustering policy. RediSearch doesn't support `OSSCluster`, and the policy can't be changed later.
+   - APIM connects with a connection string. Learn says Entra authentication from APIM to Azure Managed Redis isn't supported yet, so enable access keys and keep the string in a named value.
+3. **Pick the tier by what runs out first:**
+   - **Balanced** (4:1 memory to vCPU) is the default.
+   - **Memory Optimized** (8:1) suits a large cache that handles few lookups.
+   - **Compute Optimized** (2:1) suits a small cache that handles a very high lookup rate, because every vector lookup uses CPU.
+4. **Size from entries, not traffic.** A cache entry holds roughly an embedding, the prompt, the response and metadata. Learn doesn't document APIM's entry layout, so measure it: load 10,000 test entries and divide the used-memory metric. Illustrative arithmetic:
+   - Embedding: 1,536 dimensions × 4 bytes ≈ 6 KB.
+   - Response, prompt and metadata: about 3 KB.
+   - Total: about 9 KB per entry.
+   - Live entries ≈ distinct prompts per TTL window × the number of `vary-by` partitions. For example, 400,000 × 3 = 1.2 million entries ≈ 11 GB.
+   - Add headroom for vector-index overhead, then choose the next size up. Treat these as planning numbers, not limits.
+5. **Make it observable.** Alert on hit rate, Redis memory and cache errors. Learn's Redis semantic-cache tutorial lists these signals. A silent failure must never last weeks again.
+
+```bash
+# Shape only: check current flags in the az redisenterprise reference
+az redisenterprise create -g rg-ride -n ride-semcache -l uksouth \
+  --sku Balanced_B10 --clustering-policy EnterpriseCluster \
+  --modules name=RediSearch --access-keys-auth Enabled
+```
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+| --- | --- | --- |
+| Balanced | Safe default | May over-buy memory or CPU for skewed workloads |
+| Compute Optimized | Lowest lookup latency at high QPS | Pays for vCPUs you need only at peak |
+| NoCluster | Simple | Learn notes only NoCluster can later move to clustered, so plan growth |
+| App-level cache (RedisVL) | Custom filters and thresholds | You own code that APIM already provides |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not use APIM's built-in cache and skip Redis altogether?
+>
+> **Quick answer:** The semantic-cache prerequisites call for an external Azure Managed Redis with RediSearch, because the lookup is a vector similarity search. The built-in cache serves exact-key policies such as `cache-lookup-value`. Use it for those, and use the external RediSearch cache for semantic lookups.
+
+> 🔗 **Go deeper:** [Semantic caching: answering the same question once](#llmops-finops/h-semantic-caching-answering-the-same-question-once) · [Semantic cache hit-rate maths](#llmops-finops/h-semantic-cache-hit-rate-maths) · [Azure Managed Redis: memory first, then throughput](#sd-numbers/h-azure-managed-redis-memory-first-then-throughput)
+
+### Q327. Loose threshold turns cancel into change
+
+> **Scenario.** An airline loosens its APIM semantic-cache score threshold to 0.3 to lift the hit rate from 9% to 35%. Within a week, "Can I cancel for free?" is answered with the cached reply to "Can I change for free?". How do you tune the threshold, decide what must never be cached, and measure false hits?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The team turned the dial the wrong way without realising it. In `llm-semantic-cache-lookup`, `score-threshold` runs from 0.0 to 1.0, and Learn says **lower values require higher similarity**. It behaves like a distance, not a similarity. Prompts scoring above the threshold miss.
+
+So 0.3 is a **looser** cache, not a stricter one. Learn suggests starting around 0.05 and warns that values above 0.2 may lead to cache mismatches.
+
+Embeddings place "cancel for free" and "change for free" close together because they share every word but one. To an embedding model they are the same topic, while to the airline they are different policies. Most of the jump from 9% to 35% was false hits: wrong answers delivered fast and confidently.
+
+To prove it:
+
+- Replay a labelled set of paraphrase pairs through a test gateway with an isolated cache. Learn doesn't publish the scoring formula, so calibrate through the real policy rather than computing cosine yourself.
+- For each pair, seed prompt A, send prompt B, and record hit or miss at thresholds 0.05, 0.1, 0.2 and 0.3.
+- The near-miss pairs flip to hits as the threshold rises.
+
+**2. Production architectural fix**
+
+1. **Tighten now.** Go back to about 0.05 and redeploy. Then flush the bad entries by bumping a version value in `vary-by`. Old entries become unreachable and age out by TTL.
+2. **Build the calibration set.** Use 500 or more pairs (illustrative):
+   - must-match paraphrases, such as "free cancellation?" and "can I cancel without a fee?";
+   - must-not-match near-misses: cancel/change, refund/voucher, infant/child, checked/cabin bag, before/after 24 hours.
+   - Sweep the threshold per route. Choose the loosest value whose false-hit rate on the must-not-match set is zero at a stated sample size. Accept the hit rate that follows.
+3. **Define never-cache classes and enforce them before the lookup.** Learn's Redis guidance says not to cache personalised, regulated, safety-critical or time-sensitive prompts. For an airline that means:
+   - fare rules, refunds and compensation;
+   - anything with a booking reference or personal data;
+   - flight status and disruption;
+   - any answer that depends on a tool call.
+   The orchestrator classifies each question and sends a trusted cache-class header, and APIM skips the lookup for these classes.
+4. **Use the other policy knobs.**
+   - Set `ignore-system-messages="true"` so a long shared system prompt doesn't dominate the similarity.
+   - Set `max-message-count` so deep conversations skip the cache.
+   - Partition by language and product with `vary-by`.
+5. **Measure false hits in production.**
+   - On a hit, the backend section shouldn't run, so a variable set there marks misses. Confirm this in a trace first.
+   - At store time, log a hash of each prompt and response. On a hit, the response hash leads you back to the original prompt.
+   - Each day, sample hits and ask an LLM judge whether the cached answer correctly answers the new question. Humans review the disagreements.
+   - Report the **correct-hit rate**, not the raw hit rate.
+
+```xml
+<!-- Shape only: check the policy references before use -->
+<choose>
+  <when condition="@(context.Request.Headers.GetValueOrDefault("x-cache-class","none") == "faq")">
+    <llm-semantic-cache-lookup score-threshold="0.05"
+        embeddings-backend-id="embeddings-backend" embeddings-backend-auth="system-assigned"
+        ignore-system-messages="true" max-message-count="4">
+      <vary-by>@(context.Request.Headers.GetValueOrDefault("x-locale","en-GB"))</vary-by>
+      <vary-by>{{semcache-version}}</vary-by>
+    </llm-semantic-cache-lookup>
+  </when>
+</choose>
+```
+
+**3. Key trade-offs**
+
+- **A strict threshold** might cut the raw hit rate back towards 9%, but every hit is safe. The cache's value is cost and latency, and correctness isn't negotiable.
+- **An allow-list of cacheable classes** is safer than a deny-list, but it needs an intent classifier and its own evaluation.
+- **An LLM judge** catches subtle mismatches. Because it runs offline it adds no latency, but it finds errors after customers have seen them. For pre-serve verification you need an app-level cache.
+- **Partitioning** raises safety but splits the cache, so more partitions mean fewer hits.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Could you verify each hit before serving it instead of tightening the threshold?
+>
+> **Quick answer:** Yes, with an app-level cache such as RedisVL: fetch the nearest entry, then ask a small model whether the cached answer fits the new question, and serve it only on a yes. That adds a model call to every hit, so it saves cost on long answers but gives back some latency. APIM's policy has no hook for that check.
+
+> 🔗 **Go deeper:** [Semantic caching: reusing answers, carefully](#rag-multimodal-latency/h-semantic-caching-reusing-answers-carefully) · [Q37. What are the risks of semantic caching for a RAG bot?](#rag-interview-tier2/h-q37-what-are-the-risks-of-semantic-caching-for-a-rag-bot) · [Edge-case sets and adversarial sets](#llmops-golden-datasets/h-edge-case-sets-and-adversarial-sets)
+
+### Q328. Permission-scoped keys for a RAG semantic cache
+
+> **Scenario.** A professional-services firm's semantic cache in front of its permission-trimmed RAG assistant served a junior analyst a cached answer quoting a board paper she cannot open. Varying the cache by user fixes the leak but drops the hit rate from 30% to 3%. How do you keep the cache's value without crossing permission scopes?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The cache sat after security trimming, but its key ignored what had been trimmed.
+
+1. A partner asked a question. Retrieval returned board-paper chunks he can read, and the answer quoted them.
+2. The gateway cached that answer under the question's embedding. In many RAG designs the retrieved context goes into the system message. With `ignore-system-messages="true"`, the similarity then rests mainly on the user's question.
+3. The analyst asked the same question. Her trimmed retrieval was different, but the lookup never compared contexts. It matched the question and returned his answer.
+
+Learn's lookup notes say to control cross-user access with `vary-by` on "user or user-group identifiers". Per-user keys are correct but useless, because the 30% came from colleagues asking the same things. The right partition is **what the answer was built from**, not who asked.
+
+To prove it, log a fingerprint of the retrieved chunk IDs on every miss and every hit. Leaking hits show a different fingerprint from the request that stored them.
+
+**2. Production architectural fix**
+
+1. **Contain now.**
+   - Flush by bumping the version in `vary-by`.
+   - Disable caching for any request whose retrieval touched confidential-labelled content.
+   - Review the cache-hit logs for other cross-scope serves.
+2. **Key on the evidence (a retrieval-conditioned key).**
+   - The orchestrator runs permission-trimmed retrieval first, using native ACLs with the user's token in `x-ms-query-source-authorization`, or security filters.
+   - It then computes a hash of the sorted chunk IDs plus each chunk's content hash and sends it in a header, for example `x-ctx-fp`.
+   - APIM adds that header to `vary-by`. Two users share an entry only when their trimmed retrieval was identical, so neither sees a passage the other didn't retrieve. Retrieval runs on every request, but it costs far less than generation.
+3. **Or key on the access class**, a coarser and higher-hit option.
+   - Map each user's groups to the small set of corpus access classes they can read, such as public, firm-wide, practice and board.
+   - Hash that sorted set. Most analysts share one class set, so they share entries.
+   - This depends on the corpus being labelled by class. A per-user group hash would fragment almost as badly as per-user keys.
+4. **Never cache the top class.** Answers citing board or client-confidential material bypass the cache. Their volume is small and the risk is large.
+5. **Trust the header only from the orchestrator.** Validate the orchestrator's managed-identity token at the gateway, so a browser can't forge a fingerprint.
+6. **Re-check citations on a hit.** Before serving, check that every cited document ID is still visible to this user, by filtering a search on those IDs with the user's token. Fail closed.
+7. **Test for leaks continuously.** Run canary documents and two-persona replay tests in CI.
+
+```xml
+<!-- Shape only -->
+<validate-azure-ad-token tenant-id="{{tenant-id}}">
+  <client-application-ids><application-id>{{orchestrator-app-id}}</application-id></client-application-ids>
+</validate-azure-ad-token>
+<llm-semantic-cache-lookup score-threshold="0.05" embeddings-backend-id="embeddings-backend"
+    embeddings-backend-auth="system-assigned" ignore-system-messages="true">
+  <vary-by>@(context.Request.Headers.GetValueOrDefault("x-ctx-fp","nocache-" + context.RequestId))</vary-by>
+  <vary-by>{{semcache-version}}</vary-by>
+</llm-semantic-cache-lookup>
+```
+
+**3. Key trade-offs**
+
+| Key | Hit rate | Safety | Cost |
+| --- | --- | --- | --- |
+| Per user | About 3% | Safe | Most of the cache's value is lost |
+| Access-class set | Near the original for common classes (illustrative) | Safe if labels are right | Needs labelling discipline |
+| Retrieved-context fingerprint | Lower when retrieval varies | Safe by construction | Retrieval on every request |
+| Question only | 30% | Leaks | Not acceptable |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** If the analyst's access to a matter is revoked, does the fingerprint protect you?
+>
+> **Quick answer:** Only as fast as the search permissions refresh. Learn says ACL refresh is not immediate revocation, so a revoked user can still retrieve, and therefore match, until the index catches up. For high-sensitivity matters, add the live citation re-check against the source system and a short TTL, or don't cache them at all.
+
+> 🔗 **Go deeper:** [5. C#: a tenant-and-ACL-aware semantic cache key, and the lookup](#rag-multimodal-latency/h-5-c-a-tenant-and-acl-aware-semantic-cache-key-and-the-lookup) · [Security trimming: filter in the query](#rag-memory-security/h-security-trimming-filter-in-the-query) · [Leak tests: prove it, continuously](#rag-memory-security/h-leak-tests-prove-it-continuously)
+
+### Q329. Semantic cache outlives a rule change
+
+> **Scenario.** A tax-software vendor's assistant keeps serving last week's cached answer about a filing threshold for two days after the rule changed and the index was updated. How do you tie semantic-cache entries to corpus versions, invalidate them on re-index, and decide which question types may be cached at all?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The cache and the index have independent lifecycles, and nothing links them. Re-indexing updated the chunks in Azure AI Search, but the gateway cache in Azure Managed Redis knew nothing about it. Each entry lives for its `duration` (the TTL in seconds), which was probably set to days for a good hit rate. Similarity matching makes it worse: "what's the threshold this year?" matches last week's "what's the 2026/27 threshold?", whatever changed underneath.
+
+Learn's Redis guidance names this risk. It says to version cache entries and not to cache time-sensitive content. APIM offers no documented way to delete selected semantic entries by key.
+
+To prove it:
+
+- Pull the cache-hit log for the threshold question. Hits continue after the index update time.
+- The cited chunk in the cached answer carries the old content hash.
+
+```mermaid
+flowchart LR
+  subgraph ingest["Indexing pipeline"]
+    D["Rule document changes"] --> IX["Azure AI Search re-index"]
+    IX --> H["Chunk content hash updated"]
+  end
+  Q["User question"] --> O["Orchestrator"]
+  O --> R["Trimmed retrieval"]
+  R --> FP["Fingerprint of chunk IDs and hashes"]
+  FP --> G["API Management semantic cache"]
+  H -.-> R
+  G --> M{"Same fingerprint?"}
+  M -- "yes" --> HIT["Serve cached answer"]
+  M -- "no" --> LLM["Call model and store"]
+```
+
+**2. Production architectural fix**
+
+1. **Stop the bleeding.** Bump a version named value used in `vary-by`. Every existing entry becomes unreachable at once and ages out by TTL. A full Redis flush also works, but it wipes anything else sharing that database.
+2. **Key on content, not on index runs.**
+   - Store a content hash per chunk at indexing time.
+   - The orchestrator sends a fingerprint of the retrieved chunk IDs and their hashes, the same mechanism as Q328, and APIM adds it to `vary-by`.
+   - When the threshold paragraph changes, its hash changes, so every answer built on it misses on the very next request. Answers built on unchanged chunks keep hitting.
+   - Keying on a global corpus version would flush everything nightly. Keying on content invalidates exactly what changed.
+3. **Make TTL a policy decision.** `duration` accepts policy expressions, so set it by cache class: hours for stable how-to answers, minutes for anything citing effective-dated rules.
+4. **Decide what may be cached at all.** The orchestrator tags each question type:
+   - **Cacheable:** product how-to, navigation and definitions that rarely change.
+   - **Short TTL:** rule explanations that cite a specific dated source.
+   - **Never:** thresholds, rates and deadlines asked in relative time ("this year", "current"), personal calculations, and anything that needs the user's data or a tool call.
+   Learn's guidance lists time-sensitive and highly personalised prompts as ones not to cache.
+5. **Add effective dates to retrieval.** Index `effective_from` and `effective_to` on every chunk and filter on the date the question refers to. Otherwise even a fresh model call can mix the old and new rules.
+6. **Gate each re-index.** After a re-index, the pipeline replays golden questions for the changed documents through the full stack, including the gateway. It fails if any answer cites a superseded hash. Alert on hits whose cited hash is no longer in the index.
+
+```xml
+<!-- Shape only -->
+<llm-semantic-cache-store duration="@(context.Request.Headers.GetValueOrDefault("x-cache-class","") == "howto" ? 21600 : 600)" />
+```
+
+**3. Key trade-offs**
+
+- **Content fingerprints** invalidate precisely, but they need retrieval before every lookup and a content hash stored per chunk.
+- **A global version bump** is simple, but every re-index empties the cache and causes a cold-start cost spike.
+- **Short TTLs everywhere** need no wiring. They still serve stale answers for up to one TTL, and they reduce hits on stable content.
+- **Not caching rule questions** costs tokens on the most-asked queries at peak filing season. That is the right price for a regulated answer.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Peak season brings 10 times the traffic. Can you still cache the threshold question safely?
+>
+> **Quick answer:** Yes, once it's anchored. Rewrite relative dates to absolute tax years in the orchestrator, key on the content fingerprint, and give it a short TTL. After any rule change, the first request misses and re-populates, and the rest hit the corrected answer.
+
+> 🔗 **Go deeper:** [Versions and effective dates: the policy that changed in June](#rag-chunking/h-versions-and-effective-dates-the-policy-that-changed-in-june) · [6. APIM policy: tenant limits, semantic cache, pool and metrics](#rag-multimodal-latency/h-6-apim-policy-tenant-limits-semantic-cache-pool-and-metrics) · [Semantic caching: answering the same question once](#llmops-finops/h-semantic-caching-answering-the-same-question-once)
+
+## RAG ingestion: parsing, chunking, permissions and freshness (Q330–Q337)
+
+### Q330. Tables split from their header rows
+
+> **Scenario.** An insurer's policy-wording assistant gets coverage-limit questions wrong 30% of the time. The limits sit in tables that fixed 512-token chunks cut in half, separating values from their header rows. How do you redesign parsing and chunking with layout-aware Markdown output, and what does it cost at indexing time?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A table's meaning lives in its header row. Plain PDF text extraction flattens a table into a run of numbers. A fixed 512-token splitter then cuts wherever the count lands, so a chunk ends up as "2,500 50,000 1,000" (illustrative values) with no column names, product or section. Two things go wrong:
+
+- **Retrieval suffers.** A question about the contents limit on the Gold policy has nothing to match on.
+- **Generation suffers.** Even when the right chunk arrives, the model has to guess which column each value belongs to.
+
+The 30% error rate is a parsing and chunking failure, not a model failure.
+
+To prove it:
+
+- For each failed golden question, find the chunk that holds the correct cell. Check whether that chunk also contains the cell's header row and the section heading.
+- Compute a **table split rate**: the share of tables whose cells span more than one chunk.
+- Expect most failures to sit on split tables.
+
+**2. Production architectural fix**
+
+1. **Parse with layout.**
+   - Document Intelligence layout (v4) can output Markdown. Learn says tables come out as HTML tables with header cells, `rowspan` and `colspan`, captions and footnotes, and headings as Markdown headings.
+   - For new Azure AI Search skillsets, Learn recommends the **Content Understanding skill** over the Document Layout skill. It produces Markdown tables, recognises tables that cross pages, and supports chunks that span pages.
+   - Keep the Document Layout skill only in existing pipelines. Its Markdown mode gives you `h1` to `h6` section fields.
+2. **Chunk by structure.**
+   - Use semantic chunking (`method: semantic`, `unit: tokens`), which follows layout, paragraph and heading boundaries.
+   - Learn doesn't promise that a large table is never split. So make tables atomic up to a size cap, such as 2,000 tokens (illustrative). Above the cap, use a custom skill to split by row groups and repeat the header row, the caption and the heading path in every piece.
+3. **Index two views of each table.**
+   - Store the whole table as the chunk the model reads.
+   - Also store row-level sentences for embedding, such as "Gold Home — Contents — Limit 50,000 — Excess 250" (illustrative). Point them to the parent table, so a search hits the row and the model receives the full table.
+4. **Carry the context into every chunk.** Use index projections to map product, wording version, the section path (`header_1` to `header_3`) and page numbers onto each chunk. Filter on product and version at query time.
+5. **Evaluate before you switch.**
+   - Build a table-question set covering every product and limit type, with exact-match scoring on the numbers.
+   - Measure recall@5 for the chunk that contains both the cell and its header.
+   - Build the new index next to the old one, compare the two, then repoint the application.
+
+```json
+{ "@odata.type": "#Microsoft.Skills.Util.ContentUnderstandingSkill",
+  "context": "/document",
+  "chunkingProperties": { "method": "semantic", "unit": "tokens", "maximumLength": 1200 },
+  "extractionOptions": ["locationMetadata"],
+  "inputs":  [ { "name": "file_data", "source": "/document/file_data" } ],
+  "outputs": [ { "name": "text_sections", "targetName": "text_sections" } ] }
+```
+
+**3. Key trade-offs**
+
+The cost of this redesign sits at indexing time.
+
+- **Analysis is billed per page.** Layout analysis is billed by pages analysed (see the pricing page). The Document Layout skill gives 20 free documents per indexer per day, then charges at the Foundry Tools Standard price. The Content Understanding skill has no free allowance, and image descriptions add model charges. A full re-index of 3,000 wordings × 80 pages is 240,000 billable pages (illustrative).
+- **Timeouts still cost money.** The Document Layout skill times out on documents that need more than five minutes and still charges for them. The Content Understanding skill polls for up to eight minutes. Rerunning or resetting the indexer pays for the analysis again.
+- **Row sentences multiply chunk counts.** That raises embedding tokens and vector storage, so check your search tier's vector quota.
+- **The return.** Correct limits on a regulated product, at a one-off cost per document version.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just send the whole policy wording to a long-context model and skip chunking?
+>
+> **Quick answer:** At this scale, every question would pay for tens of thousands of input tokens. Accuracy on facts buried mid-context is also uneven, and you lose citations to a specific table. Layout-aware parsing is paid once per document version, while long context is paid on every question.
+
+> 🔗 **Go deeper:** [Table serialisation: four strategies](#rag-ingestion/h-table-serialisation-four-strategies) · [Integrated vectorization with the Document Layout skill](#rag-ingestion/h-integrated-vectorization-with-the-document-layout-skill) · [Strategy 3: document structure (Markdown headers)](#rag-chunking/h-strategy-3-document-structure-markdown-headers)
+
+### Q331. Product context missing from near-identical fee chunks
+
+> **Scenario.** A card issuer's product-terms assistant retrieves the right fee paragraph but for the wrong card, because 1,200 near-identical chunks from 40 product booklets never mention the product name. How do you add document context to every chunk, and how do you prove the retrieval gain before re-indexing everything?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Chunking removed the one fact that tells the cards apart. Forty booklets share a template, so "The annual fee is charged on your account anniversary" appears 40 times with small differences. The product name sits on the cover page and in the file name, and no chunk contains it. All three ranking signals therefore see near-duplicates:
+
+- **BM25** finds the query's product name in no chunk, so it ranks on the shared fee wording.
+- **The vector leg** embeds 40 almost identical passages close together, so which one wins is close to chance.
+- **The semantic ranker** reranks what it is given. It can't recover a product name that isn't in the text.
+
+A second gap: the index has no filterable product field, so the app can't narrow to the customer's card even when it knows it.
+
+To prove it, log the top 10 chunks and their parent booklets for 50 failing questions. If the correct booklet ranks no better than its template siblings, you've found the cause.
+
+**2. Production architectural fix**
+
+1. **Filter whenever you know the product.** A signed-in customer's card is known before retrieval. Add filterable `product_id` and `product_name` fields, and send `product_id eq '...'` as a trusted filter. For a knowledge base, that's `filterAddOn`. This removes the 39 wrong cards before ranking starts.
+2. **Add metadata to every chunk.** Learn says index projections need every child field mapped explicitly. Map `title`, `product_name`, `booklet_edition` and the section path to every chunk. If you use the Document Layout skill, the section path comes from its `sections` h1–h3 output. Make `product_name` searchable, so the BM25 leg matches it. Set it as the title field in the semantic configuration, so the ranker sees it.
+3. **Put a short header into the text you embed.** The vector leg sees only the text you embed, so prepend something like `Product: Platinum Rewards | Booklet 2026-09 | Fees > Foreign transactions`. A small custom skill can build this string from the same metadata. Keep it short: a long header pulls a booklet's chunks towards one vector.
+4. **Use LLM-written context only where the header isn't enough.** This is Anthropic's **contextual retrieval** technique (September 2024). A model reads the whole document and writes a 50–100 token context for each chunk. Anthropic reported that this, with contextual BM25, cut top-20 retrieval failures by 49% on its test sets. In Azure, the GA GenAI Prompt skill can produce this context during indexing. Learn lists a fixed 30-second request timeout and model-token billing for it. Use it where metadata can't say which product a chunk is about, such as comparison tables.
+5. **Prove the gain on a shadow index.**
+   - Build a labelled set of about 200 questions (illustrative). Each one names a product and lists the correct chunk IDs as qrels.
+   - Index the variants into side-by-side indexes: baseline, metadata fields, embedded header, header plus filter.
+   - Score recall@5, MRR and a wrong-product rate, meaning the share of top-5 results from another card.
+   - If you sample, sample whole product families; a random sample removes the near-duplicates you're trying to measure.
+   - At 1,200 chunks a full shadow build is cheap. The real cost is risk, so repoint the index alias only when the gates pass.
+
+```json
+// Shape only: index projection mappings (check names against your skillset)
+{ "name": "chunk",           "source": "/document/pages/*" },
+{ "name": "chunk_for_embed", "source": "/document/pages/*/headered_text" },
+{ "name": "product_id",      "source": "/document/product_id" },
+{ "name": "product_name",    "source": "/document/product_name" },
+{ "name": "section_path",    "source": "/document/pages/*/section_path" }
+```
+
+**3. Key trade-offs**
+
+| Option | Gain | Cost |
+| --- | --- | --- |
+| Product filter | Removes cross-card confusion completely | Needs a known product; a wrong filter returns nothing |
+| Metadata fields plus semantic title | Cheap, deterministic, no extra model calls | Doesn't help the vector leg |
+| Embedded header | Fixes the vector leg | Re-embedding; a long header blurs ranking within a booklet |
+| LLM context per chunk | Handles implicit references | Model tokens per chunk, non-deterministic, re-runs on every edit |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** A customer asks how the foreign-transaction fee on their card compares with the premium card. Your product filter now blocks the answer.
+>
+> **Quick answer:** Make the filter a set, not a single value: `search.in(product_id, 'a,b')`, or run one retrieval per product so each card gets its own top results. Agentic retrieval's query planning can split the question the same way. Keep the header in each chunk so the model can attribute every fee to the right card when it writes the comparison.
+
+> 🔗 **Go deeper:** [Strategy 7: contextual retrieval](#rag-chunking/h-strategy-7-contextual-retrieval) · [Metadata: what goes on the back of the card](#rag-chunking/h-metadata-what-goes-on-the-back-of-the-card) · [Building labelled qrels](#llmops-rag-eval/h-building-labelled-qrels)
+
+### Q332. Layout skill timeouts on 1,800-page manuals
+
+> **Scenario.** A manufacturer's nightly ingestion of 1,800-page equipment manuals through the Document Layout skill fails on its largest files, yet each failed attempt is still billed. Which processing limits are you hitting, and how do you redesign ingestion for very large documents without losing section structure?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The limit is processing time, not page count. The Document Layout skill calls the Document Intelligence layout model, which accepts up to 2,000 PDF pages and 500 MB on the paid tier, so 1,800 pages is within range. But Learn says the skill "isn't suitable for large documents requiring more than five minutes of processing". It times out, and "charges still apply" to the attached Foundry resource. Document Intelligence bills per page analysed, so each timed-out attempt pays for a large share of 1,800 pages and gets nothing back. A nightly schedule that meets the same file again pays again each time.
+
+Two indexer limits sit underneath:
+
+- **Source-file size and extracted characters.** Both vary by tier: 128 MB and 4 million characters on S1, 256 MB and 8 million on S2. A scanned manual full of diagrams can exceed them before the skill even runs.
+- **Run time.** Learn tells you to plan for two hours per indexer run in the public environment. A few slow manuals use up the window for everything else.
+
+To prove it:
+
+- Group the indexer's execution-history errors by document key, separating skill timeouts from size errors.
+- On the Document Intelligence resource, compare pages processed with pages that reached the index. A ratio well above 1 is billing waste.
+
+**2. Production architectural fix**
+
+1. **Stop paying for the failures tonight.** Set the blob metadata `AzureSearch_Skip` to `true` on the oversized manuals. Learn describes this for blobs that fail repeatedly. Production keeps the last good index for those manuals.
+2. **Split along the document's own structure.** Read the PDF outline (its bookmarks) and split at chapter boundaries into parts that stay well under the five-minute budget. Measure processing time per page on your own manuals to set the maximum part size; don't guess. Write each part to a staging container with metadata: `manual_id`, `edition`, `part_no`, `page_offset` and `root_section_path`, for example `X200 > 7 Hydraulics`.
+3. **Rebuild the section path and page numbers.** Configure the Document Layout skill with `markdownHeaderDepth` set to `h3`, and with `locationMetadata` in `extractionOptions` where you need page numbers. Then:
+   - The full section path is the part's `root_section_path` followed by the skill's h1–h3 `sections`.
+   - The real page number is `page_offset` plus the skill's `pageNumber`. Learn says `extractionOptions` applies to both output formats, so this is shape only: confirm that `pageNumber` comes through in Markdown mode, or use text mode, which documents it.
+   - Map both values onto every chunk through index projections.
+4. **For manuals without bookmarks, run your own pipeline.** Use Durable Functions to fan out calls to the layout API with the `pages` parameter, for example `1-150` (illustrative), and `outputContentFormat=markdown`. Carry the heading stack from the end of each range into the next, so a chapter that crosses a boundary keeps its path. Then chunk and push to the index. Starting each range at a heading avoids splitting a table across two calls.
+5. **Retry without re-analysing.** Store each part's layout output in Blob, keyed by a content hash. If embedding or indexing fails, rerun those steps from the stored Markdown. Never resend pages you have already paid for. Treat an unchanged hash as "skip".
+6. **Add guardrails.** Run a pre-flight gate on page count and size that routes large files to the splitter. Alert on any skill timeout, and on the ratio of pages billed to pages indexed. For new skillsets, Learn recommends the Content Understanding skill, which has different processing and polling limits; check them before relying on it.
+
+**3. Key trade-offs**
+
+- **Split by bookmarks:** keeps the indexer and its change tracking. It depends on a good outline, and a staging copy adds a second source of truth to reconcile.
+- **Own pipeline with page ranges:** gives you full control, retries without rework and no five-minute skill limit. You now own orchestration, change detection and deletes.
+- **Smaller parts:** fewer timeouts and cheaper retries. More boundaries to stitch, and cross-chapter references lose context.
+- **A larger search tier:** raises size ceilings, not the five-minute skill limit.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** One manual changes a single page each month. How do you avoid paying for 1,800 pages each time?
+>
+> **Quick answer:** Hash each part, not the whole file. When a new edition arrives, re-split it, compare the part hashes, and analyse and re-index only the parts that changed, deleting their old chunks by `part_no`. This works only if the parts are cut on stable chapter boundaries. Fixed page ranges shift when a page is inserted, and every later part then looks changed.
+
+> 🔗 **Go deeper:** [Integrated vectorization with the Document Layout skill](#rag-ingestion/h-integrated-vectorization-with-the-document-layout-skill) · [The ingestion pipeline: event-driven, idempotent, replayable](#rag-ingestion/h-the-ingestion-pipeline-event-driven-idempotent-replayable) · [Pipeline hosting](#rag-ingestion/h-pipeline-hosting)
+
+### Q333. Withdrawn guidance still quoted after deletion
+
+> **Scenario.** A government agency withdraws 300 superseded guidance documents from SharePoint, but its RAG assistant keeps quoting them for weeks, and one quote reaches a minister's briefing. Why did the deletions never reach the index, and how do you design deletion detection and version supersession into the pipeline?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The index is a copy of the source, and in this pipeline nothing sent a withdrawal to the copy. Learn says the SharePoint in Microsoft 365 indexer, now GA in API `2026-10-01`, detects deleted files, list items and pages on its next run. So first find out which path you actually run. Three common gaps explain weeks of staleness:
+
+- **A custom mirror with no deletion policy.** Many teams export SharePoint to Blob through Microsoft Graph and index the blobs. Learn is explicit that a blob indexer tracks changes but not deletions. It needs a soft-delete policy, and that policy must exist from the first run: documents deleted earlier stay in the index even after a reset. Native blob soft-delete detection isn't supported when blob versioning is on, which records teams often enable. With index projections, child chunks are removed only when a deletion policy detects the parent's deletion.
+- **"Withdrawn" wasn't a delete.** The files were moved to an archive library still inside the indexer's scope, or a status column changed to "Superseded". The index has no concept of status, so the old version stays as retrievable as the new one.
+- **The indexer stopped.** Delegated authentication needs a new sign-in when its token expires. Failed runs process no deletions, and nobody alerted on indexer status.
+
+To prove it, query the index for each of the 300 parents by source path, check each item in Graph, and read the indexer's last successful run.
+
+```mermaid
+flowchart LR
+  SP["SharePoint library<br/>withdraw or supersede"] --> EV["Change event<br/>webhook or Graph delta"]
+  EV --> FN["Azure Functions<br/>lifecycle handler"]
+  FN --> ST["Storage Account<br/>mirror with IsDeleted flag"]
+  ST --> IX["Indexer<br/>soft-delete policy"]
+  IX --> AIS["Azure AI Search<br/>chunks with status fields"]
+  FN --> MD["Merge is_current false<br/>on superseded chunks"]
+  MD --> AIS
+  REC["Nightly reconciler<br/>source keys vs index keys"] --> AIS
+  KB["Knowledge source<br/>baseFilter is_current eq true"] --> AIS
+```
+
+**2. Production architectural fix**
+
+1. **Purge now.**
+   - Delete the 300 parents' chunks by key, as Learn prescribes when no deletion policy fired.
+   - Until the purge is verified, add a trusted exclusion filter on their parent IDs.
+   - Invalidate any semantic-cache entries and stored answers that cite them.
+2. **Model lifecycle, not just existence.**
+   - Add filterable fields to every chunk: `doc_id`, `version`, `status` (`current`, `superseded` or `withdrawn`), `is_current`, `superseded_by` and `effective_to`.
+   - Put `is_current eq true` in the knowledge source's `baseFilter`, so no client can forget it. Learn says a request's `filterAddOn` is ANDed with it and can't replace it.
+   - When v3 is published, merge `is_current: false` onto v2's chunks in the same transaction.
+3. **Detect deletions on the path you run.** For the native SharePoint indexer, rely on its deletion detection, but schedule it and alert when a run fails. For a Blob mirror, a change event sets `IsDeleted=true` on the blob. The data source uses `SoftDeleteColumnDeletionDetectionPolicy`, and the blob is physically deleted only after the indexer has removed its documents. If the index was built without a policy, rebuild it with one and switch over with an alias.
+4. **Reconcile nightly.** Compare the source's current item keys, from Graph delta, with the distinct parent keys in the index. Delete orphans, and alert if the orphan count is ever above zero.
+5. **Add guardrails.**
+   - Set a service-level objective for the time from withdrawal to "no longer retrievable".
+   - Withdraw a canary document daily and probe for it.
+
+```json
+"dataDeletionDetectionPolicy": {
+  "@odata.type": "#Microsoft.Azure.Search.SoftDeleteColumnDeletionDetectionPolicy",
+  "softDeleteColumnName": "IsDeleted",
+  "softDeleteMarkerValue": "true"
+}
+```
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+| --- | --- | --- |
+| Native SharePoint indexer | Built-in deletion detection, no mirror | Connector limits: renamed folders count as new content, and SharePoint is reached over public endpoints |
+| Blob mirror plus events | Full control, private networking | You own deletes, ordering and reconciliation |
+| Status fields over deletion | Keeps audit history; supersession made explicit | Every query path must apply the filter, so put it in `baseFilter` |
+| Nightly reconciler | Catches missed events | Bounded by its schedule; events carry the fast path |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Freedom-of-information officers must still be able to search withdrawn guidance. Doesn't the `is_current` filter break that?
+>
+> **Quick answer:** Keep withdrawn chunks in an archive index, or keep them in the same index behind a separate knowledge source with no `is_current` filter. Grant access to that source only to the officers' role. The public assistant's knowledge base never includes the archive source, and every archive answer is labelled with its withdrawal date.
+
+> 🔗 **Go deeper:** [Versions and effective dates: the policy that changed in June](#rag-chunking/h-versions-and-effective-dates-the-policy-that-changed-in-june) · [7. C#: the supersession job](#rag-chunking/h-7-c-the-supersession-job) · [The ingestion pipeline: event-driven, idempotent, replayable](#rag-ingestion/h-the-ingestion-pipeline-event-driven-idempotent-replayable)
+
+### Q334. Index projections drop the permission fields
+
+> **Scenario.** After moving to integrated vectorisation with index projections, an HR assistant returns salary-band chunks to every employee, although each parent document carries the correct group IDs and native document-level access control is enabled. What did the chunking step drop, and how do you test permission trimming before each release?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The permissions stayed on the parent, and the parent is no longer what gets searched. With `projectionMode` set to `skipIndexingParentDocuments`, only chunks are indexed. Learn says index projections need every child field mapped explicitly, and its SharePoint troubleshooting table says it plainly: in this mode the indexer bypasses field mappings for ACL fields. The old `metadata_group_ids → GroupIds` field mapping therefore did nothing. The ACL values had to be mapped from `/document/metadata_group_ids` in `indexProjections.selectors[].mappings`.
+
+The leak needs a second fault, though. On the GA contract, an empty `userIds` or `groupIds` field grants nobody access. Dropped ACL values alone make salary chunks invisible to everyone, HR included. If every employee sees them, the chunks are outside native enforcement altogether:
+
+- **The new chunk index has no permission schema.** Integrated vectorisation set up in the portal generates a fresh index, and Learn says the portal doesn't support ACL ingestion. "Enabled" was true on the old index. The new index has no `permissionFilter` fields, or `permissionFilterOption` is off, so nothing is filtered.
+- **A broad grant was projected.** Grants are ORed. Mapping an `rbacScope` for a container that all staff can read, or filling `GroupIds` from a business field such as "audience: all staff", opens every chunk. Learn also says that from 8 March 2027, indexers on preview API versions that write permission fields from anything other than connector metadata fail with HTTP 400.
+- **The app bypasses filtering.** The app uses elevated read, or sends no user token to a non-native index.
+
+To prove it, `GET` the chunk index definition and check `permissionFilterOption` and the `permissionFilter` attributes. Run an elevated-read query that selects `UserIds` and `GroupIds` on the salary chunks. Then compare result counts for a non-HR test user with and without the user token.
+
+**2. Production architectural fix**
+
+1. **Contain.**
+   - Remove the HR knowledge source from the knowledge base, or delete the salary chunks.
+   - Flush any semantic cache.
+   - Pull the retrieval traces to list who saw which chunks, for the data-protection assessment.
+2. **Fix the schema.**
+   - Declare `UserIds` and `GroupIds` as `Collection(Edm.String)` with `permissionFilter` set to `userIds` and `groupIds`. Make them filterable, set `retrievable: false`, and set `permissionFilterOption: "enabled"`.
+   - Keep `parsingMode: "default"`, because specialised parsing modes aren't supported with permission ingestion.
+3. **Fix the projection.** Map the ACLs and the source path onto every chunk.
+4. **Backfill.**
+   - Call Resync with `"options": ["permissions"]`, then run the indexer. Learn says this recomputes permission fields on projected chunks without reprocessing content.
+   - Resync needs `metadata_spo_item_path` on each record. Chunks missing it need a reset and a full reprocess.
+5. **Gate every release.**
+   - **Lint.** Every `permissionFilter` field must be mapped in every selector, from `metadata_*` sources only.
+   - **Completeness.** An elevated-read count of chunks whose parent has ACLs but whose own ACL fields are empty must be zero.
+   - **Behaviour.** Synthetic users cover each role: an HR pay analyst, an ordinary employee, a line manager, a contractor and a user with no groups. Canary documents carry unique phrases at each sensitivity tier. Each test calls the real retrieve path with the user's `x-ms-query-source-authorization` token. It asserts that the analyst finds each canary and that every other role gets zero hits.
+
+```json
+"mappings": [
+  { "name": "content",                "source": "/document/pages/*" },
+  { "name": "metadata_spo_item_path", "source": "/document/metadata_spo_item_path" },
+  { "name": "UserIds",                "source": "/document/metadata_user_ids" },
+  { "name": "GroupIds",               "source": "/document/metadata_group_ids" }
+]
+```
+
+**3. Key trade-offs**
+
+- **Native ACL filtering:** Search expands groups at query time through Graph. In return it only supports listed parsing modes and features. For example, Learn lists the enrichment cache, Custom Web API skills and the knowledge store as unsupported with SharePoint ACL ingestion.
+- **App-built security filters:** work with any API. You own group expansion and filter construction, and one missing clause leaks everything.
+- **Permissions-only resync:** fast and cheap, but it can't fix records that are missing their source path.
+- **Negative tests per role:** slower releases, but the only check that catches a schema regression before users do.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not have the chunking skill copy the parent's ACL into each chunk's text, so the model can see who may read it?
+>
+> **Quick answer:** Text isn't enforcement. The model can't filter results, and the chunk has already leaked once it's in the prompt. Permission values belong only in annotated fields filled from connector metadata. Learn's enforcement rules treat any other source for those fields as unsupported.
+
+> 🔗 **Go deeper:** [5. Built-in document-level access control](#rag-memory-security/h-5-built-in-document-level-access-control) · [Leak tests: prove it, continuously](#rag-memory-security/h-leak-tests-prove-it-continuously) · [8. Leak tests with canaries](#rag-memory-security/h-8-leak-tests-with-canaries)
+
+### Q335. Matter revocation lags behind indexed ACLs
+
+> **Scenario.** A law firm removes a lawyer from a client matter at 10:00, but at 16:00 its Foundry IQ-based assistant still answers her from that matter's documents, even with native ACL enforcement and her delegated token in place. Why is revocation not immediate, and how do you close the gap for high-sensitivity matters?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Native enforcement checks her identity against a replica of the permissions, not against SharePoint. Learn says plainly that permission refresh "doesn't provide immediate revocation or a corpus-wide freshness SLA". How long the gap lasts depends on how she was removed:
+
+- **Site or library permissions changed.** For SharePoint, Learn says site, library, list and drive-root changes aren't covered by incremental processing. They need a permissions resync or a document reset. Without one, she still has access at 16:00, and nothing will change by itself.
+- **Item-level ACLs changed.** These are picked up after the change notification arrives and an indexer run succeeds. The minimum schedule is five minutes, and Learn says the interval is not a revocation deadline.
+- **An Entra group or SharePoint site group changed.** The index doesn't change at all. Search expands groups at query time, through Graph for Entra groups and through the registered app for `spg:` site groups. Learn says membership resolution has its own propagation and caching behaviour, and it doesn't publish durations.
+
+Her token only identifies her; the stored grants keep her in. Her conversation history and any shared semantic cache can also answer without retrieval.
+
+To prove it, run an elevated-read query selecting `UserIds` and `GroupIds` on the matter's chunks, check the indexer's last successful run, and trace whether the answer came from retrieval or conversation state.
+
+```mermaid
+sequenceDiagram
+  participant App as Assistant API
+  participant W as Ethical-wall register
+  participant KB as Foundry IQ knowledge base
+  participant G as Microsoft Graph
+  App->>W: Current matters for user, short cache
+  W-->>App: Allowed matter IDs
+  App->>KB: Retrieve with user token and filterAddOn on matter_id
+  KB-->>App: References trimmed by indexed ACLs
+  App->>G: High-sensitivity refs only, check access with user token
+  G-->>App: Readable or denied
+  Note over App: Drop denied refs and fail closed on errors
+```
+
+**2. Production architectural fix**
+
+1. **Make the wall register authoritative at request time.**
+   - The firm's ethical-wall or matter system, not the index, decides access to a matter.
+   - Before each retrieval, the app reads the user's current matters, cached for seconds. It sends `search.in(matter_id, '...')` as a server-built `filterAddOn`, ANDed with native ACLs.
+   - Learn notes that `filterAddOn` narrows results rather than acting as a permission control, so it is a second lock, not a replacement. Every chunk needs a projected `matter_id`.
+2. **Add a short-lived deny list for revocations.** A removal event writes a user-and-matter deny entry, which the filter applies immediately. It expires only after the reconciler shows that the index no longer grants her access.
+3. **Refresh the replica from the event.**
+   - Apply the SharePoint change.
+   - For site- or library-level changes, call Resync with `"options": ["permissions"]`, or reset the matter's documents.
+   - Monitor the run to completion, then verify with elevated read.
+4. **Check live at the source for high-sensitivity matters.** Before generation, check each reference against SharePoint with her delegated token through Graph. Drop anything she can no longer read, and fail closed if the check errors.
+   - The alternative is the remote SharePoint knowledge source, which Learn lists as preview. It retrieves through the Copilot Retrieval API using the user's token. Learn still says its revocation isn't a zero-delay commitment.
+5. **Clear derived state.** End or trim her conversations that cited the matter. Invalidate semantic-cache entries tagged with that `matter_id`.
+6. **Measure it.** Each day, remove a synthetic user from a canary matter and probe until access is denied. Track the time to denial at p99, and alert when it breaches.
+
+**3. Key trade-offs**
+
+| Control | Closes | Cost |
+| --- | --- | --- |
+| Wall-register filter | Matter access within the register's cache window | A hard dependency on the register; fail closed when it's down |
+| Deny list | The gap until the replica catches up | Lifecycle and audit of entries |
+| Live Graph check | Item-level staleness for high-sensitivity matters | One call per reference, adding latency and risking Graph throttling |
+| Remote SharePoint source | No replica to refresh | Preview, fewer index customisations |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just run the indexer every five minutes?
+>
+> **Quick answer:** Five minutes is the minimum schedule, not a guarantee. Runs can overlap and be skipped, a recurring run doesn't request a full permissions resync, and group-membership caching sits outside the index. You'd pay for constant reprocessing and still not have a revocation guarantee. Put the authority in the request path, and treat the index as a pre-filter that can be stale.
+
+> 🔗 **Go deeper:** [The security-trimming pattern](#rag-cheatsheet/h-the-security-trimming-pattern) · [Security trimming: filter in the query](#rag-memory-security/h-security-trimming-filter-in-the-query) · [Agentic retrieval in Foundry IQ (Azure AI Search)](#rag-agentic-graphrag/h-agentic-retrieval-in-foundry-iq-azure-ai-search)
+
+### Q336. Small chunks miss prerequisites, large chunks lose recall
+
+> **Scenario.** A SaaS documentation assistant with 200-token chunks retrieves precisely but misses prerequisites stated two paragraphs earlier; at 1,500-token chunks, recall at five drops by 20%. Do you adopt parent-child retrieval, overlap, semantic chunking or late chunking, and what evaluation decides it?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The two sizes fail in different ways.
+
+- **At 200 tokens**, the chunk holding the steps matches the question well. The prerequisite ("Before you begin, enable SSO and create an admin role") sits in a different chunk, and its wording doesn't resemble the question at all. It is never retrieved, so the steps fail at step one.
+- **At 1,500 tokens**, one vector has to stand for prerequisites, steps, limits and troubleshooting together. The embedding becomes an average of several topics, so it matches any single question less sharply. That's the 20% recall@5 loss.
+
+The real requirement is to **match on small units but answer from the enclosing section**. Retrieval unit and context unit should be two different things.
+
+To prove it, label 100–200 golden questions with two gold spans: the *answer span* and the *prerequisite span*. Measure recall@5 for each span separately at both sizes. Then check how often both spans sit under the same heading. If most do, the section is your natural parent.
+
+**2. Production architectural fix**
+
+1. **Mitigate without re-indexing.** For each retrieved 200-token chunk, also fetch the one or two preceding chunks from the same section. You need a `section_id` and an ordinal on every chunk (shape only: add them in your own chunker or a custom skill).
+2. **Durable fix: parent-child by section.** Split on headings (Markdown from the Document Layout skill, or Content Understanding semantic chunking, which Learn lists as GA in the `2026-10-01` API). Embed 200-token children, and return the whole parent section, capped at an illustrative 1,200 tokens. Index projections with `projectionMode` set to `skipIndexingParentDocuments` repeat parent fields such as `parent_id` and the title on every child. Learn notes there are no query-time joins, so the orchestrator looks up the parent text and dedupes it when several children hit the same section.
+3. **Pin prerequisites.** Pull out "Before you begin" blocks at ingestion and add them as a short prefix to every child in that section, so the prerequisite can't be lost even when the section is long.
+4. **Rule out the others, on evidence:**
+   - **Overlap** can't bridge two paragraphs. Learn's Text Split skill requires `pageOverlapLength` to be less than half the page length, so at 200 tokens you get under 100 tokens of carry-over. Learn's general starting point is 512 tokens with 25% overlap.
+   - **Semantic chunking** places boundaries where the topic shifts. Prerequisites *are* a topic shift, so it is likely to cut exactly where you don't want a cut.
+   - **Late chunking** (Günther et al., "Late Chunking") embeds the whole document, then pools the token vectors for each chunk. This makes the 200-token vector context-aware, but the model still receives only 200 tokens of text. It also needs an embedding model that exposes token-level outputs. The Azure OpenAI embeddings API returns one vector per input, so you'd host your own model and query-side vectoriser. I found no native support on Learn.
+5. **Decide with an evaluation.** Run three arms (neighbour expansion, parent-child, parent-child plus pinned prerequisites) against the current setup.
+
+| Metric | Why |
+| --- | --- |
+| Recall@5 of answer span and of prerequisite span | Did retrieval find both? |
+| Answer correctness, including "mentions the prerequisite" | LLM judge plus a weekly human sample |
+| Tokens per answer, p95 latency | Parents cost context |
+
+Pick the cheapest arm that clears the correctness bar; keep the eval as a CI gate.
+
+```python
+# Shape only: retrieve children, answer from deduplicated parents
+hits = search.search(search_text=q, vector_queries=[vq], top=10,
+                     select=["chunk_id", "parent_id", "section_id"])
+seen, context = set(), []
+for h in hits:
+    if h["section_id"] in seen: continue
+    seen.add(h["section_id"])
+    context.append(sections.get(h["section_id"])[:MAX_SECTION_CHARS])
+    if len(context) == 5: break
+```
+
+**3. Key trade-offs**
+
+- **Parent-child** gives the best correctness, but more tokens per answer and an extra lookup store to keep in sync with the index.
+- **Neighbour expansion** needs no re-index. It's blind to structure and can pull in the end of the previous section.
+- **Pinned prerequisites** are cheap and precise, but only as good as the detection of "Before you begin" blocks.
+- **Late chunking** improves ranking, not context. Test it only if you already plan to self-host embeddings.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Most of your articles are under 2,000 tokens. Why not just return the whole article?
+>
+> **Quick answer:** For short articles, do exactly that: the article is the parent. Use a token cap, and for longer articles fall back to the section as the parent. Let tokens per answer and the correctness score set the cap, not intuition.
+
+> 🔗 **Go deeper:** [Strategy 5: parent-child (small-to-big)](#rag-chunking/h-strategy-5-parent-child-small-to-big) · [Strategy 6: late chunking](#rag-chunking/h-strategy-6-late-chunking) · [9. Measuring it: the golden-set check](#rag-chunking/h-9-measuring-it-the-golden-set-check)
+
+### Q337. Fourteen regional copies crowd out the answer
+
+> **Scenario.** A broadband provider's index holds the same router-troubleshooting article in 14 near-identical regional versions. The top five results are often five copies of one article, crowding out the passage that answers the question, and tokens per answer have doubled. How do you fix this at ingestion and at retrieval time?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Relevance ranking has no idea of diversity. Fourteen copies that differ by a phone number or one regional step get almost the same BM25, vector and semantic-ranker scores. So top-k simply returns the same article five times. The passage that actually answers the question, often a regional step or a different article, lands at rank 6 or below and never reaches the model. The context window fills with repeats, so tokens per answer double while useful evidence falls.
+
+Built-in deduplication doesn't help. In agentic retrieval, Learn says duplicates don't use up the `maxOutputDocuments` allocation, but that counts unique documents. Fourteen regional copies are fourteen distinct documents with different keys.
+
+To prove it:
+
+- Group the top 20 for each golden query into near-duplicate clusters (shingle Jaccard similarity) and compute **distinct@5**, the number of different underlying articles in the top 5.
+- Measure the share of context tokens that are near-duplicates.
+- Check how often the gold passage sits at ranks 6–20.
+
+**2. Production architectural fix**
+
+1. **Mitigate at query time first.**
+   - Pre-filter by the user's region from their profile, for example `region eq 'north' or region eq 'all'`. That alone turns 14 candidates into one or two.
+   - Over-fetch the top 30, collapse each cluster to its best-scoring member (preferring the user's region), then fill five slots with MMR so each new chunk adds something new.
+   - I found no native result collapsing or MMR in Azure AI Search on Learn, so do this in the orchestrator, and check the current docs before relying on that.
+2. **Fix it at ingestion.**
+   - Detect near-duplicates with MinHash over word shingles plus locality-sensitive hashing to find candidate pairs, then confirm with exact Jaccard or embedding cosine. The thresholds are illustrative, so tune them on labelled pairs.
+   - Assign a `canonical_id` to each cluster. Index one canonical body, plus small **delta chunks** for what really differs by region, each tagged with a `regions` collection field.
+   - The index fields are `canonical_id` (filterable, facetable), `regions` (filterable `Collection(Edm.String)`) and `is_canonical`.
+3. **Wire it into Foundry IQ.** On a search index knowledge source, store `is_canonical eq true or regions/any(r: r eq 'all')` as the stored base filter (the `baseFilter` property; Learn shows the stored filter in preview examples, so check that your API version supports it). Add the user's region per request with `knowledgeSourceParams.filterAddOn`, which Learn says is ANDed with `baseFilter`.
+4. **Fix the source.** Give the content team a template with a shared body and regional variants. Make ingestion reject a new article that is very similar to an existing one unless it declares its canonical article.
+5. **Add guardrails.** Put distinct@5 and tokens per answer on the RAG dashboard, and alert when distinct@5 drops after a content load.
+
+```python
+# Shape only: region pre-filter, over-fetch, collapse, then MMR
+flt = f"region eq '{user.region}' or region eq 'all'"
+hits = search.search(search_text=q, vector_queries=[vq], filter=flt,
+                     top=30, query_type="semantic",
+                     semantic_configuration_name="default")
+best = {}
+for h in hits:                                 # results arrive best first
+    best.setdefault(h["canonical_id"], h)      # keep the top hit per cluster
+context = mmr(qvec, list(best.values()), top=5, lam=0.7)
+```
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+| --- | --- | --- |
+| Region pre-filter | Removes most duplicates in one step | Needs a reliable region on the profile |
+| Query-time collapse plus MMR | No re-index, works today | Extra milliseconds, and over-fetching means more reranking |
+| Canonical body plus deltas | Smaller index, cleaner evidence | Diff extraction can drop a real regional difference |
+| Ingestion gate | Stops the problem returning | Friction for content authors |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The user's region is unknown, for example a guest in web chat. What do you return?
+>
+> **Quick answer:** Return the canonical body, and list the regional deltas as short labelled notes ("In the north region, the reset button is on the rear"). If a delta changes the fix, ask one clarifying question rather than guess.
+
+> 🔗 **Go deeper:** [15. Deduplication and diversity (MMR)](#azure-rag-patterns/h-15-deduplication-and-diversity-mmr) · [Metadata: what goes on the back of the card](#rag-chunking/h-metadata-what-goes-on-the-back-of-the-card) · [Pre-filtering vs post-filtering](#rag-chunking/h-pre-filtering-vs-post-filtering)
+
+## Retrieval and grounding with Foundry IQ agentic retrieval (Q338–Q343)
+
+### Q338. Choosing reasoning effort per shopping query
+
+> **Scenario.** A retailer moves its shopping assistant from single-shot hybrid search to a Foundry IQ knowledge base at medium reasoning effort. Answer quality rises 12 points, but p95 retrieval latency jumps from 400 ms to 4.5 s and planning tokens double the bill. How do you choose between minimal, low and medium effort per query?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Medium effort puts serial model work in front of a search that used to take one step. Learn describes the levels in the GA `2026-10-01` API:
+
+- **`minimal`** skips model-based planning and searches all candidate sources.
+- **`low`** runs one pass of LLM planning and source selection.
+- **`medium`** adds deeper retrieval, plus a semantic classifier that decides whether one more iteration is needed. Only one retry is allowed, and a second iteration adds billable input tokens.
+
+Planning tokens go on the Azure OpenAI bill. Retrieval and reranking tokens are billed separately by Foundry IQ. Answer synthesis is a separate choice with its own cost.
+
+The 12-point gain is an average. It almost certainly comes from multi-part, conversation-dependent questions such as "waterproof boots in a wide fit that arrive by Friday and suit muddy walks". Questions like "store hours in Leeds" gain nothing, yet they pay the full medium cost. The p95 is set by requests that take the second iteration.
+
+To prove it:
+
+- Tag golden-set questions by class and score each class at all three levels.
+- Turn on `includeActivity`. The activity array reports `elapsedMs` for each step and records `modelQueryPlanning` and `agenticReasoning` entries.
+- Measure how often the second iteration runs.
+
+```mermaid
+flowchart LR
+  Q["User question"] --> R{"Router:<br/>query class"}
+  R -->|"single fact, cached plan"| M["minimal:<br/>semantic intents,<br/>no planner"]
+  R -->|"multi-ask or<br/>uses chat history"| L["low:<br/>one planning pass"]
+  R -->|"compare, research"| D["medium:<br/>plan plus one<br/>possible retry"]
+  M --> K["Knowledge base<br/>retrieve"]
+  L --> K
+  D --> K
+  K --> E["Log class, effort,<br/>latency, tokens"]
+```
+
+**2. Production architectural fix**
+
+1. **Set effort per request.** The request value overrides the knowledge base default, and Learn advises setting it explicitly rather than relying on a service default. Make `low` the default and send `medium` only for the classes that earn it.
+2. **Route with a cheap classifier.** Start with rules (length, conjunctions, comparison words, references to earlier turns), then a small model if needed.
+   - **minimal** for single-intent lookups. Learn says minimal rejects `messages`, so send the question, already rewritten, as one semantic intent.
+   - **low** for multi-ask or history-dependent questions.
+   - **medium** for comparisons and open research.
+3. **Reuse plans.** For high-frequency questions, cache the subqueries the planner generated (the activity log shows them). Replay them later as `intents` at `minimal`. This is your own cache, not a product feature, so key it on the normalised question plus catalogue version.
+4. **Use a cheaper planner.** The GA contract supports smaller planning models such as `gpt-5-mini`, `gpt-5-nano` and `gpt-5.4-nano`. Test whether planning quality holds.
+5. **Bound every call.** Use `maxRuntimeInSeconds` (10–600) and `maxOutputSizeInTokens` (at least 5,000). Keep sources few. In `2026-10-01`, `low` selects up to 3 sources by default and `medium` up to 5.
+6. **Watch the platform options.** `auto` (preview, not in `2026-10-01`) starts with a light pass and escalates. Benchmark it against your router, but don't ship a preview feature on the main path. Medium is available only in certain regions.
+7. **Measure per tier.** For each class and effort, track quality, p50 and p95, planning tokens and retrieval tokens, and give each class its own SLO.
+
+**3. Key trade-offs**
+
+| Effort | Latency and cost | Quality risk |
+| --- | --- | --- |
+| minimal | Lowest, with no planner model | Misses decomposition. It also queries every source, which costs fan-out |
+| low | One model call | Can choose the wrong sources |
+| medium | Highest, with an occasional second pass | Best on hard questions |
+| Your own router | Classifier upkeep | Misroutes cost quality silently, so sample them |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why build a router when `auto` exists?
+>
+> **Quick answer:** `auto` is preview and isn't in the GA `2026-10-01` contract, so it can change under you, and you can't see exactly why it escalated. Run it against your router on the same golden set. If it matches on quality and cost once it reaches GA, retire the router.
+
+> 🔗 **Go deeper:** [Agentic retrieval in Foundry IQ (Azure AI Search)](#rag-agentic-graphrag/h-agentic-retrieval-in-foundry-iq-azure-ai-search) · [Iterative retrieval budgets](#rag-agentic-graphrag/h-iterative-retrieval-budgets) · [Model routing and cascading](#rag-multimodal-latency/h-model-routing-and-cascading)
+
+### Q339. Cup-final fan-out hits semantic ranker limits
+
+> **Scenario.** During a cup final, a sportsbook's agentic retrieval pipeline, issuing parallel subqueries across five knowledge sources, starts failing with throttling errors from the search service while its CPU and storage look idle. Which per-search-unit limit is it hitting, and do you add replicas, cut fan-out or change effort?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The bottleneck is semantic ranker concurrency, not the index engine. In agentic retrieval, every subquery is semantically reranked. Learn's limits page says semantic ranker uses a queue:
+
+- When the concurrent-request limit is reached, requests queue.
+- When the queue is full, requests are rejected and must be retried.
+
+Both limits are **per search unit**: on S1, 3 concurrent and 6 queued; on S2 and S3, 4 and 8. Serverless gets 4 and 8 per service. Learn adds that regional ranker capacity also caps throughput, and that the `2026-10-01` API applies these ranker limits to agentic retrieval over search indexes.
+
+The arithmetic (illustrative): S1 with 2 replicas × 1 partition is 2 SU, which gives 6 concurrent and 12 queued ranker calls. One question at `minimal` with two intents across five sources is about 10 reranked subqueries. So one user question nearly fills the service, and a goal produces thousands. CPU and storage look idle because the ranker, not the index, is saturated. Fixed-interval retries then turn a peak into a storm.
+
+To prove it:
+
+- Throttled queries rise in the portal while query latency stays flat.
+- Retrieve responses return 206 with source failures recorded, or 429 or 503 errors.
+- In the activity log, failing entries outnumber successful ones once concurrent retrieves pass about 6 × SU.
+
+**2. Production architectural fix**
+
+1. **Cut fan-out now (minutes).**
+   - Learn says `minimal` searches all candidate sources, and in GA you can't exclude a source per request: `alwaysQuerySource: false` doesn't exclude it. So point live-match traffic at a separate **live-events knowledge base** holding only the 1–2 sources it needs. Knowledge bases are cheap objects, and you switch with a config flag.
+   - Drop `medium` to `low`. That removes the optional second iteration, and in `2026-10-01` low selects up to 3 sources by default.
+2. **Degrade gracefully.**
+   - Set `failOnError: false` on non-critical sources so a partial result still answers.
+   - Retry with capped exponential backoff, full jitter and a per-request retry budget. Honour `Retry-After` if the response carries one (check whether it does).
+   - Put a circuit breaker in front of the knowledge base.
+3. **Cache hot questions.** During a match, the same questions repeat ("is extra time included in the 90-minute market?"). Cache retrieval results with a short TTL, keyed on the question and the market version.
+4. **Add capacity before the event, not during it.** Learn says scaling can take minutes to several hours. SU is replicas × partitions, and the ranker limit is per SU, so both add ranker slots. But replicas are the right lever because they also add query throughput and availability, while partitions add storage and indexing. Scale replicas the day before, ask support for a ranker limit increase in advance (Learn says you can), and scale down after.
+5. **Guardrails.** Load-test with the real fan-out ratio. Plan capacity as peak questions per second × reranked subqueries per question against the per-SU ranker limits. Alert on throttled queries above zero during events.
+
+```bash
+# Shape only: scale replicas ahead of the event, then check the result
+az search service update --name sb-search --resource-group rg-live \
+  --replica-count 6
+az search service show --name sb-search --resource-group rg-live \
+  --query "{replicas:replicaCount, partitions:partitionCount, state:provisioningState}"
+```
+
+**3. Key trade-offs**
+
+- **More replicas** give the most headroom, but you pay for every SU-hour. You also have to schedule them ahead, because they arrive too slowly to react mid-match.
+- **A trimmed knowledge base** is instant and cheap, but can miss an answer that sits in a dropped source. Route those questions to the full knowledge base after the event.
+- **Lower effort** cuts reranks and model calls, but costs quality on hard questions.
+- **Partial results** keep the service up, but the answer may be thinner. Tell the user when a source was skipped.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Would Serverless have avoided this?
+>
+> **Quick answer:** Not by itself. Learn lists Serverless semantic ranker limits per service (4 concurrent, 8 queued), so a five-source fan-out can still saturate it. Serverless removes manual scaling of replicas and partitions, but fan-out discipline, caching and backoff still decide whether the final survives.
+
+> 🔗 **Go deeper:** [429s, Retry-After and backoff with jitter](#rag-multimodal-latency/h-429s-retry-after-and-backoff-with-jitter) · [Agentic retrieval in Foundry IQ (Azure AI Search)](#rag-agentic-graphrag/h-agentic-retrieval-in-foundry-iq-azure-ai-search) · [Q315. Retry-After keeps the PTU backend tripped](#sa-m07/h-q315-retry-after-keeps-the-ptu-backend-tripped)
+
+### Q340. Planner skips the treasury-policy knowledge source
+
+> **Scenario.** A pension provider's knowledge base has eight knowledge sources, and questions that need the treasury-policy source answer "no relevant information" about half the time, although a direct search finds the passage instantly. What is the query planner doing, and how do you fix source descriptions, source limits and per-request source controls?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The planner never queries the treasury source, so there is nothing to find. At `low` and `medium` effort, an LLM chooses a subset of sources. In the GA `2026-10-01` API, Learn says the planner selects **up to 3 sources by default at `low` and up to 5 at `medium`**. These are planner defaults, not hard limits, and mandatory sources can raise them.
+
+With eight sources, treasury policy competes for three or five slots. Learn lists what the planner sees: the knowledge source **name**, its **description**, and the knowledge base's **`retrievalInstructions`**. If the treasury source is called `ks-fin-03` and described as "finance policy documents", while sources for investments, funding and governance have similar vague descriptions, then a question about "the liquidity buffer for LDI collateral calls" is a coin toss. That matches the 50% miss rate. A direct search succeeds because it skips selection.
+
+To prove it:
+
+- Turn on `includeActivity` and record which sources were queried for each request.
+- Compute **selection recall** on golden questions labelled with their gold source.
+- Expect the treasury source to be selected in about half of its questions.
+
+```mermaid
+flowchart LR
+  Q["Treasury question"] --> P["Planner reads names,<br/>descriptions, instructions"]
+  P --> S["Selects 3 of 8 sources"]
+  S --> H{"Treasury<br/>selected?"}
+  H -->|"yes"| A["Grounded answer"]
+  H -->|"no"| N["No relevant information"]
+```
+
+**2. Production architectural fix**
+
+1. **Force the source where you know it's needed.** When your intent tagger flags a treasury topic, send that source in `knowledgeSourceParams` with `alwaysQuerySource: true`. Learn says only an explicit `true` makes a source mandatory, and that `false` doesn't exclude it.
+2. **Rewrite the descriptions as a routing contract.** For each source, state what it contains, what it doesn't, sample questions, key terms and acronyms (LDI, collateral, hedging, cash management), and how it differs from its nearest sibling. Write all eight together so they don't overlap.
+3. **Add `retrievalInstructions`** to the knowledge base. Learn says they guide which sources the planner selects or skips, and that they work like a prompt. For example: "Questions on liquidity, collateral, hedging or cash management must use treasury-policy."
+4. **Reduce the sources.** Merge sources that overlap (Learn's cost guidance also recommends fewer sources). Or split into two knowledge bases, member-facing and internal policy, and route between them in the application. Most tiers allow 10 sources per knowledge base, but filling them makes selection harder.
+5. **Add a deterministic fallback.** If a `low` request returns nothing relevant, retry once at `minimal`, which searches all candidate sources. That costs fan-out, so do it only on the abstain path.
+6. **Gate changes.** Run selection recall in CI on every change to descriptions or instructions. Alert on the "no relevant information" rate per topic.
+
+```json
+{
+  "messages": [{ "role": "user", "content": [{ "type": "text",
+    "text": "What liquidity buffer do we hold for LDI collateral calls?" }] }],
+  "retrievalReasoningEffort": { "kind": "low" },
+  "includeActivity": true,
+  "knowledgeSourceParams": [
+    { "knowledgeSourceName": "treasury-policy", "kind": "searchIndex",
+      "alwaysQuerySource": true, "includeReferences": true }
+  ]
+}
+```
+
+*Shape only: request body as described for `2026-10-01`. Check the current retrieve reference.*
+
+**3. Key trade-offs**
+
+| Lever | Gain | Cost |
+| --- | --- | --- |
+| `alwaysQuerySource` | Deterministic | Needs your own tagger, and adds a source to every flagged call |
+| Better descriptions and instructions | Fixes the root cause | Still probabilistic, so it needs the CI eval |
+| Raise to `medium` | 5 slots instead of 3 | Higher latency and planning cost, still not guaranteed |
+| Fewer sources or split knowledge bases | Easier choice for the planner | Content migration, plus routing in the app |
+| Fallback at `minimal` | Catches misses | Extra latency and fan-out on the abstain path |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Can a caller also stop a source from being queried, for example to keep member-facing answers out of internal treasury policy?
+>
+> **Quick answer:** Not with `alwaysQuerySource: false`, which Learn says isn't exclusion. `neverQuerySource` isn't part of the GA contract. Enforce that boundary with separate knowledge bases or document-level permissions, not with planner hints.
+
+> 🔗 **Go deeper:** [2. Agentic retrieval: calling a knowledge base](#rag-agentic-graphrag/h-2-agentic-retrieval-calling-a-knowledge-base) · [Query routing](#rag-agentic-graphrag/h-query-routing) · [Q304. Assistants threads to Responses and Foundry IQ](#sa-m07/h-q304-assistants-threads-to-responses-and-foundry-iq)
+
+### Q341. Rewriting follow-ups from chat history
+
+> **Scenario.** A university's student-services assistant answers first questions well, but follow-ups such as "and for part-time students?" retrieve irrelevant chunks because the raw follow-up is embedded on its own. How do you rewrite queries from chat history, and when does agentic retrieval's history-aware planning replace your own rewriter?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The retriever has no memory, but the question depends on one. "And for part-time students?" has no subject. The subject, say "when is the second tuition instalment due", sits two turns back. Embedded on its own, the vector lands near every chunk about part-time study: timetables, visa rules, library hours. BM25 matches only "part-time". The model then answers the right question from the wrong chunks, or answers for full-time students from chunks that look plausible.
+
+First turns stand alone; every turn that leans on context fails, whether through pronouns, ellipsis or corrections.
+
+To prove it:
+
+- Tag each logged turn as first or follow-up. Compare top reranker scores and thumbs-down rates. Follow-ups show a gap that first turns don't.
+- Take 100 follow-ups and have a person write the standalone question for each. Run raw and human-rewritten versions through the same search and compare recall@5 against labelled chunks. The difference is the size of the prize.
+- Read the trace. If the search text equals the raw user message, you've found the bug.
+
+**2. Production architectural fix**
+
+1. **Add a condense step.** Before retrieval, a small, cheap model deployment turns recent history plus the new message into a standalone query. Send the last few user turns and a one-line summary of the last answer, not the whole transcript. Instruct it to resolve pronouns, keep every entity (programme, campus, year, fee type), never answer, and return the message unchanged when it already stands alone. Use structured output with `standalone_query`, `entities` and `is_followup` fields, so a topic change doesn't drag old entities into a new search.
+2. **Hedge against a bad rewrite.** Run the rewrite as the main query and the raw message as a second query, then fuse the ranks. A rewrite that drops "part-time" is then cushioned rather than fatal.
+3. **Log the rewrite** next to the raw message and the retrieved IDs.
+4. **Know when agentic retrieval replaces it.** Learn says Foundry IQ query planning "can use chat history for additional context" and handles questions that depend on earlier turns. At `low` or `medium` effort, the retrieve action accepts a `messages` array or semantic intents, not both, and the planning model writes the subqueries. On those routes, send bounded history in `messages` and retire your rewriter. Two models rewriting the same question in series add latency and a second place to lose an entity. At `minimal` effort, Learn says retrieval rejects `messages` and takes `intents`. The older `2026-04-01` contract "doesn't maintain a running messages transcript" either. On those routes your rewriter still produces the intent. If an agent calls the knowledge base through its MCP tool, the agent's model writes the tool's query argument, so that model is your rewriter. Evaluate it the same way.
+5. **Evaluate follow-ups separately.** Build a multi-turn golden set: conversation prefix, follow-up, and labelled relevant chunks. Report recall@5 and groundedness for follow-up turns as their own line, and gate releases on it. First turns dominate traffic, so a blended score hides this failure.
+
+```http
+POST {search}/knowledgebases('student-services')/retrieve?api-version=2026-10-01
+{
+  "messages": [
+    { "role": "user", "content": [{ "type": "text", "text": "When is the second tuition instalment due?" }] },
+    { "role": "assistant", "content": [{ "type": "text", "text": "<one-line summary of the last answer>" }] },
+    { "role": "user", "content": [{ "type": "text", "text": "and for part-time students?" }] }
+  ],
+  "retrievalReasoningEffort": { "kind": "low" },
+  "includeActivity": true
+}
+```
+
+This is shape only, so check the current retrieve reference. In your evaluation, assert that the planned subqueries in the activity log contain both "part-time" and "instalment".
+
+**3. Key trade-offs**
+
+| Option | Gain | Cost |
+| --- | --- | --- |
+| Own rewriter, single-shot hybrid | One small call of latency; works at `minimal` effort | You own the prompt, its evaluation and the dropped-entity failure |
+| Agentic retrieval with `messages` | No rewriter to maintain; also splits multi-part follow-ups | Planner tokens and latency on every turn, even easy ones |
+| Raw plus rewritten query, fused | Robust to a bad rewrite | Two queries' search and rerank cost |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not embed the whole conversation instead of rewriting?
+>
+> **Quick answer:** One vector for a whole transcript averages every topic, so it retrieves the conversation's centre of gravity, not the current question. Long transcripts can also exceed the embedding model's input limit. History belongs in the rewriter or the planner; the embedding needs one sharp, standalone question.
+
+> 🔗 **Go deeper:** [Query transformation: fix the question before you search](#rag-hybrid-rerank/h-query-transformation-fix-the-question-before-you-search) · [Agentic retrieval in Foundry IQ (Azure AI Search)](#rag-agentic-graphrag/h-agentic-retrieval-in-foundry-iq-azure-ai-search) · [Short-term memory: window, summary and budget](#rag-memory-security/h-short-term-memory-window-summary-and-budget)
+
+### Q342. Why RAG still beats a million-token prompt
+
+> **Scenario.** With million-token context windows now available, a consultancy's CTO asks why it still runs RAG over a 600,000-token contract set instead of sending everything on every call with prompt caching. Make the case on accuracy, lost-in-the-middle effects, latency, cost and permissions, and say where you land.
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+It's a fair question. The answer is that fitting in the window is not the same as being used well, and cost, latency and permissions all grow with the size of the set, not the size of the question.
+
+- **Accuracy.** "Lost in the Middle: How Language Models Use Long Contexts" (Liu et al., 2023) found that models do best when the relevant text sits at the start or end of the input, and worse when it sits in the middle. Newer models do better, but you must measure that, not assume it. In a 600,000-token prompt, almost every clause is in the middle. Contracts are also hard for long context: 200 near-identical indemnity clauses make it easy to quote the cap from the wrong client's contract.
+- **Latency.** Prefill time grows with input tokens. A cache hit cuts it, but a miss pays it all.
+- **Cost.** Learn says cache reads are billed at a discount on input pricing, not for free. On GPT-5.6 and later, cache writes can be charged too. In-memory caches are typically cleared after 5 to 10 minutes of inactivity. On GPT-5.6, `prompt_cache_options.ttl` sets a minimum lifetime of 30 minutes by default, or 12 hours on supported deployments. Every contract edit changes the prefix from that point on and forces a new write. Compare 600,000 input tokens with a RAG call of about 12,000 (illustrative): that is 50 times more tokens per call, cached or not.
+- **Permissions.** One prompt has one audience. Anyone who can call the assistant can extract any clause from every client's contract. Consultancies keep confidentiality walls between clients, and long context erases them.
+- **Citations and updates.** RAG knows which chunks it supplied, so citations can be checked. A new contract is a re-index of one document, not a new 600,000-token prefix.
+
+To prove it, build 200 golden questions with labelled evidence locations. Run both designs. Bucket accuracy by where the evidence sat in the long prompt, and record p95 time to first token and cost per answer.
+
+**2. Production architectural fix**
+
+1. **Keep RAG as the default for questions across the set, with more context.** Retrieve sections rather than small fragments, using parent-child retrieval. Give the model a larger evidence budget, with the strongest evidence first. The million-token window makes RAG more forgiving; it doesn't replace it.
+2. **Use long context for single-document deep reads.** When a user opens one contract ("check this agreement against our playbook"), check their access, then load the whole contract after the stable instructions. A session of questions about the same contract reuses that prefix, which is exactly what prompt caching rewards.
+3. **Route by intent.** A question across the set goes to RAG. A named document goes to long context. A counting question ("how many contracts have uncapped liability?") goes to an extracted clause table, as in [Q343](#sa-m07/h-q343-routing-aggregate-questions-to-a-governed-query-path).
+4. **Enforce permissions on both paths.** Use security-trimmed retrieval for RAG and a per-document access check before the long-context load.
+5. **Re-run the comparison with each model generation.** Gate the decision on the golden set: accuracy by evidence position, cost per answer and p95 latency. The crossover point moves, so re-measure it.
+
+**3. Key trade-offs**
+
+| Design | Wins | Loses |
+| --- | --- | --- |
+| Everything, every call, cached | No retrieval to build; good for synthesis across documents | Middle-position accuracy, permissions, cache misses on edits, input tokens per call |
+| RAG with larger retrieved context | Cost and latency per call, per-user trimming, checkable citations | Retrieval misses; you need chunking and evaluation work |
+| Long context per document | Deep reads of one contract, cache-friendly sessions | Only one document at a time |
+
+Choose differently if the set is small, has one audience and is rarely edited. Then caching the whole set can win, so test it.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Windows keep growing and prices keep falling. When does your answer flip?
+>
+> **Quick answer:** When the golden set shows full-context accuracy matching RAG at every evidence position, and the per-answer cost gap stops mattering at our volume. Even then, permissions don't flip on their own: a prompt has one audience, so we would need a separate set per audience.
+
+> 🔗 **Go deeper:** [RAG vs long context vs fine-tuning](#rag-vs-long-context) · [The cost and latency maths, worked](#rag-vs-long-context/h-2-the-cost-and-latency-maths-worked) · [Q323. Dynamic prefix breaks the prompt cache](#sa-m07/h-q323-dynamic-prefix-breaks-the-prompt-cache)
+
+### Q343. Routing aggregate questions to a governed query path
+
+> **Scenario.** A freight forwarder's RAG assistant over shipment reports answers "how many deliveries were late in October?" with confident, wrong numbers. Why can top-k retrieval never answer aggregate questions reliably, and how do you route between RAG and a governed query path over the data warehouse?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Top-k returns k passages, not the population. Counting late October deliveries needs every October shipment, a filter, a definition of "late" and a count. Retrieval hands the model perhaps 10 to 50 chunks. The model then counts what it sees, extrapolates, or copies a figure from a report that covered a different period or region. Nothing in a similarity score can express "every row where the delivery date is after the promised date and the month is October".
+
+Two further problems make it worse:
+
+- **Definitions.** "Late" is a business rule. Is it measured against the promised date or the lane's SLA? Does it exclude delays the customer caused? The reports may use different rules from the warehouse.
+- **False confidence.** The generator has no idea its evidence is incomplete, so a partial count reads exactly like a full one.
+
+To prove it, take 30 aggregate questions whose answers you compute in the warehouse and score the assistant's answers against them. For each answer, count the distinct shipments in the retrieved context against the true population. Then classify a month of logs to see what share of traffic is aggregate questions.
+
+**2. Production architectural fix**
+
+1. **Stop the bleeding.** Add an intent check that spots counts, sums, averages, trends and "top N" questions. Until the query path exists, decline them and link the operations dashboard instead of guessing.
+2. **Build a governed query path as a tool.** In order of reliability:
+   - Parameterised templates for the 20 most common questions.
+   - A semantic model or metrics layer where "late delivery" is defined once, as a measure.
+   - NL-to-SQL over curated, read-only views with a schema allowlist, row limits and timeouts.
+
+   A Fabric data agent is one packaged option. Learn lists it as GA. It generates read-only SQL, DAX or KQL, runs with the requesting user's credentials so row-level and column-level security still apply, and can be called from Foundry. Its chat responses are capped at 25 rows and 25 columns, which is fine for counts but not for extracts.
+3. **Route with structured output.** The router returns `rag`, `analytic` or `both`. A "both" question such as "why were so many October deliveries late?" gets the number from the query path and the reasons from incident reports. The answer labels which part came from where.
+4. **Show the working.** Return the query or measure used, the filter values and the data's as-of time, in an expandable panel. The model may phrase the number but never compute it. Validate that the number in the answer equals the tool's result.
+5. **Add guardrails.** Keep a golden set of analytic questions with warehouse-computed answers and require exact numeric matches in CI. Monitor the router's misroute rate from sampled labels.
+
+```mermaid
+flowchart LR
+  Q["User question"] --> R{"Intent router<br/>structured output"}
+  R -->|"lookup or why"| S["Hybrid search over<br/>shipment reports"]
+  R -->|"count, sum, trend"| T["Query tool<br/>read-only identity"]
+  T --> M["Semantic model<br/>late delivery measure"]
+  T --> W["Curated warehouse views<br/>schema allowlist"]
+  S --> C["Answer composer"]
+  M --> C
+  W --> C
+  C --> A["Answer with citations,<br/>query used and as-of time"]
+```
+
+**3. Key trade-offs**
+
+- **Templates** are the most accurate but cover only the questions you foresaw.
+- **A metrics layer** governs definitions once. It needs BI modelling effort and an owner.
+- **NL-to-SQL** gives broad coverage but can pick a wrong join or filter. Curated views and a visible query limit the damage.
+- **Router errors** send questions to the wrong engine. When it isn't sure, have it say so, or run both paths.
+- **Latency.** A warehouse query adds seconds on large tables. Pre-aggregate the common measures.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Isn't NL-to-SQL just a new way to hallucinate?
+>
+> **Quick answer:** It can be, which is why the model chooses among governed measures and views instead of inventing joins. A validator rejects anything outside the allowlist, and a read-only identity with row-level security bounds the damage. Golden questions with known results run in CI, and the query is shown to the user, so a wrong filter is visible rather than hidden.
+
+> 🔗 **Go deeper:** [Query routing](#rag-agentic-graphrag/h-query-routing) · [The router, with structured output](#rag-agentic-graphrag/h-1-the-router-with-structured-output)
+
+## Hallucination mitigation, evaluation and fine-tuning vs RAG (Q344–Q350)
+
+### Q344. Abstention that survives reranker score drift
+
+> **Scenario.** A home-energy supplier's tariff assistant invents a "winter discount" when retrieval returns only weakly related chunks. The team adds an abstain rule at a semantic-ranker score of 2.37, and after a platform update the answer rate falls 30% with no content change. How do you design abstention that survives score drift?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The threshold of 2.37 is a point on a scale that the platform doesn't promise to hold still. Learn says `@search.rerankerScore` runs from 0 to 4, where 2 means "somewhat relevant" and 3 means relevant but incomplete. It also warns that score distributions "can exhibit slight variations due to conditions at the infrastructure level", and that ranking model updates can shift them. Its advice is not to make thresholds too granular. A two-decimal cut-off sits right in that sensitive zone. When the distribution moved slightly downwards, a large share of good answers fell under the line.
+
+There was also a design error before the drift. One top-1 score measures passage relevance, not whether the passage answers the question. Chunks about winter and chunks about discounts each score as related, and a prompt that doesn't force abstention lets the model stitch them into a "winter discount".
+
+To prove it:
+
+- Replay a fixed question set that you logged before the update. Compare scores for the same query and the same top document. If a document dropped from 2.5 to 2.2 with no change to its content, that's drift.
+- Overlay the platform update date on the daily answer-rate chart.
+
+**2. Production architectural fix**
+
+1. **Recover now, with evidence.** Re-score your labelled set on today's platform and pick a coarse band from it, such as the documented 2.0 boundary, if the labels support it. Don't nudge the decimal by eye.
+2. **Calibrate on labels, not intuition.** Build 300 to 500 tariff questions labelled answerable or unanswerable (illustrative size). Include traps that ask about products that don't exist. Choose thresholds that keep the false-answer rate on unanswerable questions under a target, then maximise the answer rate.
+3. **Combine signals that drift differently.**
+   - Require at least two supporting chunks above the band from tariff documents for any price claim.
+   - Require any named product, such as "winter discount", to appear literally in the retrieved text. This lexical check doesn't drift.
+   - Look at the gap between the top score and the rest, not the absolute score alone.
+4. **Make the generator abstain too.** Require an `answerable` flag and supporting quotes in structured output, and verify the claims afterwards (see [Q345](#sa-m07/h-q345-verifying-claims-against-their-citations)).
+5. **Re-check on every platform change.** Run the labelled set weekly as a canary. Alert when the score distribution or the chosen band moves. In agentic retrieval, Learn's examples show a per-source `rerankerThreshold`. It uses the same scale, so calibrate it the same way (check the current retrieve reference).
+6. **Treat answer rate as an SLO.** Track the answer rate, the abstain rate and the rate of grounded answers daily. Alert on a step change that has no matching index or prompt change.
+
+```python
+# Shape only: choose the band from labels, then re-run on every platform change
+BANDS = [1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0]
+
+def calibrate(rows, max_false_answer=0.02):      # target is illustrative
+    n_unans = max(1, sum(not r.answerable for r in rows))
+    for t in BANDS:                                # lowest passing band = most answers
+        ans = [r for r in rows if r.top >= t and r.n_support >= 2 and r.entity_hit]
+        false_rate = sum(not r.answerable for r in ans) / n_unans
+        if false_rate <= max_false_answer:
+            return t, len(ans) / len(rows)          # band and expected answer rate
+    return None, 0.0                               # no safe band: abstain-heavy mode
+```
+
+**3. Key trade-offs**
+
+- **Coarse bands** survive drift but abstain less precisely. The extra signals make up the difference.
+- **Labelled sets** cost reviewer time and go stale as tariffs change, so refresh them every quarter.
+- **Lexical entity checks** are cheap and stable, but miss paraphrased product names. Add a synonym list.
+- **A strict false-answer target** lowers the answer rate. For pricing, a "let me connect you" reply costs far less than an invented discount.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not drop the score and ask the model whether it can answer?
+>
+> **Quick answer:** Self-assessment drifts with the model just as scores drift with the ranker, and models tend to over-claim. Use it as one signal among several, calibrate it on the same labelled set, and re-run the calibration whenever the model version changes.
+
+> 🔗 **Go deeper:** [Generate, verify, repair once, or abstain](#rag-context-engineering/h-8-generate-verify-repair-once-or-abstain) · [Corrective RAG: grade the evidence before you trust it](#rag-agentic-graphrag/h-corrective-rag-grade-the-evidence-before-you-trust-it) · [Thresholds and gates](#llmops-rag-eval/h-thresholds-and-gates)
+
+### Q345. Verifying claims against their citations
+
+> **Scenario.** A pharmaceutical regulatory-affairs assistant shows citations on every answer, but an audit finds that 14% of cited passages do not support the sentence they are attached to. How do you verify claims against citations after generation, what latency do you accept, and what does the user see when verification fails?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A citation shows where the model was looking, not that the sentence is supported. The model learns that sentences end with a marker, and nothing checks the link. The 14% usually splits into four types:
+
+- **On-topic but different.** The passage covers another dosage form, another market or a superseded guidance version.
+- **Merged.** The sentence combines two passages but cites only one.
+- **Borrowed.** The claim comes from the model's background knowledge, with a nearby citation attached.
+- **Altered.** A number or qualifier has changed, so "may" has become "must".
+
+In regulatory work each of these is a compliance failure, because reviewers trust the citation.
+
+To prove it, classify the audit sample by type. For each failure, check whether a supporting passage was retrieved but not cited, which is an attribution problem, or never retrieved, which is a retrieval problem. They need different fixes.
+
+**2. Production architectural fix**
+
+1. **Make claims checkable at generation time.** Use structured output: a list of sentences, each with its cited chunk IDs and a verbatim supporting quote. Code checks that each quote appears in its cited chunk. This check is deterministic and cheap, and it catches borrowed and mis-cited claims without a model call.
+2. **Verify each claim after generation.** For every claim and its cited passage, run an NLI-style judge that returns supported, contradicted or not enough information. Use a small, fast deployment and run all claims in parallel. Azure AI Content Safety groundedness detection does something similar. It offers Medical and Generic domains, a fast non-reasoning mode and an optional correction feature. But Learn lists it as preview and English-only, and says it retires on 30 April 2027. Learn points instead to Foundry evaluation tooling or your own LLM-based validation. Don't build a new regulated control on it. Own the judge.
+3. **Set the latency budget.** Run the quote check first, then the judges in parallel, so the added time is about one small-model call on the slowest claim. Budget roughly 0.5 to 1.5 s (illustrative) and measure it. For this audience, verify before you display: show a "checking sources" state rather than streaming unverified sentences.
+4. **Design the user experience for failure.**
+   - **Supported:** show the sentence with its citation.
+   - **Supported by a different retrieved passage:** re-cite it, once.
+   - **Unsupported:** drop the sentence and say so, for example "1 statement removed: its source didn't support it".
+   - **The core claim fails:** fall back to quoting the relevant passages verbatim, under "I couldn't verify a summary. Here are the source passages."
+
+   Log every failure for reviewer triage.
+5. **Add guardrails.** Calibrate the judge against claim and passage pairs labelled by regulatory reviewers, and re-run that calibration when the judge's model or prompt changes. Track citation-support rate on sampled production traffic, and gate releases on it.
+
+```python
+# Shape only: deterministic quote gate, then parallel judges with a timeout
+async def verify(claims, chunks, budget_s=1.5):
+    async def check(c):
+        src = chunks.get(c.cite_id)
+        if src is None or norm(c.quote) not in norm(src.text):
+            return c, "unsupported"                      # no model call needed
+        try:
+            v = await asyncio.wait_for(judge(c.text, src.text), budget_s)
+        except asyncio.TimeoutError:
+            v = "unverified"                             # treat as not shown
+        return c, v                                      # supported | contradicted | not_enough_info
+    return await asyncio.gather(*(check(c) for c in claims))
+```
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+| --- | --- | --- |
+| Quote gate only | Free, deterministic | Misses paraphrases and altered qualifiers |
+| Per-claim judge | Catches merged, altered and on-topic-but-wrong claims | Judge tokens per claim and added latency; the judge's own errors |
+| Verify before display | Users never see an unverified claim | Slower first visible text |
+| Drop or quote on failure | Trust preserved | Shorter, less fluent answers; possible false rejections of valid paraphrases |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The verifier is also an LLM. Who verifies it?
+>
+> **Quick answer:** A calibration set of claim and passage pairs labelled by regulatory reviewers. Measure agreement with Cohen's kappa, not raw accuracy, and re-run it whenever the judge's model or prompt changes. The deterministic quote check does part of the work with no model at all, and sampled human review of production failures keeps the calibration set current.
+
+> 🔗 **Go deeper:** [Evaluating RAG: the RAG triad](#llmops-rag-eval/h-the-rag-triad-three-edges-of-a-triangle) · [LLM-as-a-judge: building the calibration set](#llmops-llm-judge/h-building-the-calibration-set) · [The citation verifier](#rag-context-engineering/h-7-the-citation-verifier)
+
+> **Coming next:** Q346–Q350 finish this section and Module 7, covering structured-output validation, judge calibration and fine-tuning versus RAG.
 
 ## Sources
 
@@ -1669,3 +2912,45 @@ flowchart LR
 - [OpenAI Responses streaming events reference (response.completed, response.incomplete, response.failed, incomplete_details reasons)](https://developers.openai.com/api/reference/resources/responses/streaming-events)
 - [Content streaming in Azure OpenAI (default vs Asynchronous Filter, content_filter finish reason, billing)](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/content-streaming)
 - [GPT Realtime API for speech and audio (supported realtime models)](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/realtime-audio)
+- [APIM llm-semantic-cache-lookup policy (score-threshold direction, vary-by, ignore-system-messages, max-message-count)](https://learn.microsoft.com/en-us/azure/api-management/llm-semantic-cache-lookup-policy)
+- [APIM llm-semantic-cache-store policy (duration TTL, silent cache failures)](https://learn.microsoft.com/en-us/azure/api-management/llm-semantic-cache-store-policy)
+- [Enable semantic caching for LLM APIs in API Management (RediSearch prerequisite)](https://learn.microsoft.com/en-us/azure/api-management/azure-openai-enable-semantic-caching)
+- [Use an external cache in API Management (connection string, no Entra auth to Azure Managed Redis)](https://learn.microsoft.com/en-us/azure/api-management/api-management-howto-cache-external)
+- [Named values in API Management policies](https://learn.microsoft.com/en-us/azure/api-management/api-management-howto-properties)
+- [Tutorial: Azure Managed Redis as a semantic cache (thresholds, TTLs, versioning, what not to cache)](https://learn.microsoft.com/en-us/azure/redis/tutorial-semantic-cache)
+- [Redis modules with Azure Managed Redis (RediSearch not on Flash Optimized, modules at creation)](https://learn.microsoft.com/en-us/azure/redis/redis-modules)
+- [Vector search in Azure Managed Redis (tier support, clustering policy)](https://learn.microsoft.com/en-us/azure/redis/overview-vector-similarity)
+- [What is Azure Managed Redis? (tiers, memory-to-vCPU ratios, sizes)](https://learn.microsoft.com/en-us/azure/redis/overview)
+- [Scale an Azure Managed Redis instance (no scaling between Flash and in-memory tiers)](https://learn.microsoft.com/en-us/azure/redis/how-to-scale)
+- [Document-level access control in Azure AI Search (x-ms-query-source-authorization, permission freshness)](https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview)
+- [Document Layout skill (limits, Markdown output, billing, five-minute timeout)](https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-document-intelligence-layout)
+- [Chunk and vectorise by document layout (Document Layout skill, index projections)](https://learn.microsoft.com/en-us/azure/search/search-how-to-semantic-chunking)
+- [Azure Content Understanding skill (Markdown tables, cross-page tables, chunking, billing, polling window)](https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-content-understanding)
+- [Chunk and vectorise with Content Understanding](https://learn.microsoft.com/en-us/azure/search/search-how-to-semantic-chunking-content-understanding)
+- [Document Intelligence Markdown elements (HTML tables, rowspan and colspan)](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/concept/markdown-elements)
+- [Document Intelligence layout model (tables, page and file limits)](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/prebuilt/layout)
+- [Document Intelligence pricing (billed per page analysed)](https://azure.microsoft.com/pricing/details/ai-document-intelligence/)
+- [Document Intelligence service limits and billing (per-page billing, 500 MB, 2,000 pages, pages parameter)](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/service-limits)
+- [Foundry IQ (Azure AI Search) service limits (indexer run time, source-file size and extracted characters, index aliases)](https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity)
+- [Azure Blob indexer (AzureSearch_Skip, error tolerance, indexer status)](https://learn.microsoft.com/en-us/azure/search/search-how-to-index-azure-blob-storage)
+- [Define index projections (explicit mappings, projectionMode, deletion of child documents)](https://learn.microsoft.com/en-us/azure/search/search-how-to-define-index-projections)
+- [GenAI Prompt skill (GA, 30-second timeout, model-token billing)](https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-genai-prompt)
+- [Introducing Contextual Retrieval (Anthropic, September 2024)](https://www.anthropic.com/news/contextual-retrieval)
+- [Changed and deleted blobs (soft-delete policies, first-run requirement, versioning restriction)](https://learn.microsoft.com/en-us/azure/search/search-how-to-index-azure-blob-changed-deleted)
+- [SharePoint in Microsoft 365 indexer (GA in 2026-10-01, automatic deletion detection, limitations)](https://learn.microsoft.com/en-us/azure/search/search-how-to-index-sharepoint-online)
+- [SharePoint ACL ingestion (ACL fields via index projections, permission synchronisation table, resync)](https://learn.microsoft.com/en-us/azure/search/search-indexer-sharepoint-access-control-lists)
+- [Query-time ACL and RBAC enforcement (group expansion via Graph, caching, elevated read)](https://learn.microsoft.com/en-us/azure/search/search-query-access-control-rbac-enforcement)
+- [Push API ACLs (empty array and none grant no access, any-grant OR rules)](https://learn.microsoft.com/en-us/azure/search/search-index-access-control-lists-and-rbac-push-api)
+- [Chunk documents (Foundry IQ / Azure AI Search)](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-chunk-documents)
+- [Late Chunking: Contextual Chunk Embeddings Using Long-Context Embedding Models (arXiv 2409.04701)](https://arxiv.org/abs/2409.04701)
+- [Set the retrieval reasoning effort](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-set-retrieval-reasoning-effort)
+- [Create a knowledge base](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-create-knowledge-base)
+- [What is a knowledge source?](https://learn.microsoft.com/en-us/azure/search/agentic-knowledge-source-overview)
+- [Create a search index knowledge source](https://learn.microsoft.com/en-us/azure/search/agentic-knowledge-source-how-to-search-index)
+- [Estimate capacity for query and index workloads](https://learn.microsoft.com/en-us/azure/search/search-capacity-planning)
+- [Migrate agentic retrieval code](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-migrate)
+- [Semantic ranking overview](https://learn.microsoft.com/en-us/azure/search/semantic-search-overview)
+- [Fabric data agent concepts](https://learn.microsoft.com/en-us/fabric/data-science/concept-data-agent)
+- [Groundedness detection in Azure AI Content Safety](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/groundedness)
+- [What is Azure AI Content Safety? (preview retirements)](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/overview)
+- [Lost in the Middle: How Language Models Use Long Contexts (arXiv)](https://arxiv.org/abs/2307.03172)
