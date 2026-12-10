@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 8 scenarios on agent framework
 
 This page holds the full answers to Module 8 of the [Solution Architect Interview Encyclopedia](#sa-index-2). The questions cover agent frameworks and platforms (Semantic Kernel, AutoGen, Agent Framework and Foundry Agent Service); multi-agent workflows, handoffs and long-running agents; function calling, tool reliability and MCP; agent memory, context and conversation state; prompt injection, Content Safety, agent identity and human approval; and AI FinOps, token cost control and Responsible AI governance.
 
-**Answers so far: Q351–Q385.** Q386–Q400 follow in the next batch. You can see all the remaining titles in [Index Part 2](#sa-index-2/h-module-8-ai-agents-orchestration-responsible-ai-q351-q400). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming) and [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG).
+**All 50 answers are here: Q351–Q400.** The titles are also listed in [Index Part 2](#sa-index-2/h-module-8-ai-agents-orchestration-responsible-ai-q351-q400), and Module 9 follows in the next batch. Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming) and [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG).
 
 Framework, platform and model details were checked against Microsoft Learn and official project documentation in December 2026, and the pages relied on are listed under Sources. Agent platforms change fast: anything that could not be confirmed is marked "check the current docs" or "shape only". All companies and numbers in the scenarios are invented.
 
@@ -2227,7 +2227,936 @@ result = await red_team.scan(
 
 > 🔗 **Go deeper:** [Red teaming: attacking yourself on purpose](#llmops-guardrails/h-red-teaming-attacking-yourself-on-purpose) · [Attack success rate](#llmops-guardrails/h-attack-success-rate) · [Multi-turn simulation: a customer who talks back](#llmops-agent-eval/h-multi-turn-simulation-a-customer-who-talks-back)
 
-> **Coming next:** Q386–Q392 finish this section with agent identity and human approval, then AI FinOps, token cost control and Responsible AI governance (Q393–Q400).
+### Q386. Thirty web pages overflow Prompt Shields
+
+> **Scenario.** A market-intelligence firm's research agent fetches 30 web pages per question and sends them to Prompt Shields document analysis in one call; the request is rejected, the code fails open, and unscanned pages reach the model. How do you design scanning at the tool-response boundary without adding 2 s to every turn?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The scan was built for a demo, not for this workload. There are two bugs.
+
+- **A limit nobody read.** Learn's input limits for the standalone Prompt Shields API are a prompt of up to 10K characters and **up to five documents with a total of 10K characters**. Thirty pages break both limits. The character total binds harder than the document count: 30 pages at an illustrative 8,000 characters each is 240,000 characters, at least 24 calls even before you count documents.
+- **Fail open.** The error handler treated "scan failed" as "no attack found". That turns every oversized request into a bypass, and an attacker can trigger it on purpose by padding a page.
+
+Web pages are exactly the content [Q383](#sa-m08/h-q383-crafted-email-forwards-50-claims-outside) warns about. Learn says document attacks are hidden instructions in documents, emails and web pages, and that document attack detection is off by default in Foundry guardrails.
+
+To prove it:
+
+- Count scan errors per turn in the agent's logs, against turns where pages still reached the model.
+- Histogram characters per page and pages per turn to size the real scan volume.
+
+**2. Production architectural fix**
+
+1. **Fail closed today.** If a page has no verdict, it doesn't reach the model. Drop it, and tell the user: "4 of 30 sources were excluded because they couldn't be checked."
+2. **Scan what the model will read, not whole pages.** Extract the main text, then keep only the passages relevant to the question (top passages by embedding similarity or BM25). This cuts tokens and scan volume together. With an illustrative 1,500 characters per page, 30 pages need 45,000 characters, so at least six calls of five documents each.
+3. **Batch and run in parallel.** Pack passages into calls of at most five documents and 10K characters, and send all calls at once. Added latency is then about one call, not six. Learn's S0 rate limit for Prompt Shields is 1,000 requests per 10 seconds, so six calls per turn allows roughly 160 turns per 10 seconds per resource (illustrative arithmetic). Learn's Prompt Shields pages give no latency figure, so measure p95 per call.
+4. **Overlap with fetching.** Scan each page as soon as its fetch completes. The scan then hides behind the slowest fetch.
+5. **Cache verdicts by content hash.** Research questions revisit the same sources. Key the cache on a hash of the normalised passage plus the API version, with a TTL of a day or so.
+6. **Set a budget and a fallback.** Give scanning a hard timeout (illustrative 600 ms). Passages without a verdict at the deadline are dropped, not trusted. Alert when the drop rate rises above a few per cent.
+7. **Keep the other layers.** A clean verdict doesn't make a page trustworthy, as Learn says. The research agent has read-only tools and no outbound channel, so a missed injection can at worst skew an answer. Wrap passages in delimiters and label them as data.
+
+On Foundry Agent Service, document attack scanning at the **tool response** intervention point is in preview for supported tools. Check whether your web tool is one of them before you rely on it.
+
+```mermaid
+flowchart LR
+  F["Fetch pages<br/>in parallel"] --> T["Extract and keep<br/>relevant passages"]
+  T --> C{"Verdict<br/>in cache"}
+  C -->|"hit"| K["Keep or drop"]
+  C -->|"miss"| B["Pack batches<br/>5 docs, 10K chars"]
+  B --> PS["Prompt Shields<br/>parallel calls"]
+  PS -->|"clean"| K
+  PS -->|"attack or timeout"| D["Drop and tell user"]
+  K --> M["Model sees<br/>scanned passages only"]
+```
+
+**3. Key trade-offs**
+
+- **Trimming to passages** can remove context the model needed. Tune passage size on a golden set of research questions.
+- **Failing closed** sometimes answers from fewer sources. Say so in the answer; a silent bypass is worse.
+- **Parallel calls** raise peak request rate against the S0 limit. Run several Content Safety resources if volume grows, or ask Microsoft for a higher rate.
+- **Caching** saves calls but a cached verdict may predate a page edit. Hash the content, not the URL.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just truncate each page to its first 330 characters and scan all 30 in six calls?
+>
+> **Quick answer:** Because the scan must cover exactly what the model reads. If you send the model more than you scanned, the unscanned tail is the attack surface, and attackers put instructions in footers and hidden text for that reason. Trim once, then scan and send the same passages.
+
+> 🔗 **Go deeper:** [Layer 2: retrieval and documents](#llmops-guardrails/h-layer-2-retrieval-and-documents) · [1. Python: Prompt Shields for the user prompt and documents](#llmops-guardrails/h-1-python-prompt-shields-for-the-user-prompt-and-documents) · [Prompt injection: when data becomes instructions](#agentic-security/h-prompt-injection-when-data-becomes-instructions)
+
+### Q387. API key and waiver rules in the prompt
+
+> **Scenario.** A fintech's agent system prompt contains an internal API key and the exact rules for waiving fees; within a week, users extract both through role-play prompts and fee waivers rise fourfold. What is wrong with the design, independent of any jailbreak filter, and how do you fix it?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The design treats the system prompt as a vault and the model as an approver. It is neither.
+
+- **The prompt is not secret.** OWASP's LLM07:2025 (System Prompt Leakage) says the system prompt "should not be considered a secret, nor should it be used as a security control". Anything the model can read, a determined user can eventually get it to repeat. Role-play is one of the attack classes Learn lists for Prompt Shields, but a filter only lowers the odds per attempt.
+- **The key gives direct access.** With the key, a user can call the internal API without the agent at all. Treat it as compromised from the first extraction.
+- **The model decides waivers.** The rules were in the prompt, so the model applied them, using facts the customer asserted ("I was charged because of your outage"). Once users knew the exact rules, they recited the qualifying facts. The fourfold rise isn't really a jailbreak problem. It is authorisation by a component that believes what it reads.
+
+OWASP's point is that the leak matters because it exposes these weaknesses. A leaked prompt in a sound design costs little.
+
+To prove it:
+
+- Search conversation logs for the key's prefix and for verbatim rule text in model outputs.
+- Check the internal API's access logs for calls from addresses outside the agent's hosting.
+- Re-run every waiver granted this week against the rules using account data. Count the waivers whose qualifying facts exist only in the chat.
+
+**2. Production architectural fix**
+
+1. **Rotate the key now.** Revoke it, issue a new one, and review the API's logs for misuse since the prompt went live. If APIM injects the key from a Key Vault-backed named value, Learn says rotated secrets reach APIM within four hours, so refresh the named value manually.
+2. **Take secrets out of the model's reach.** The waiver tool calls the internal API with a managed identity and Entra authentication. If the API only takes keys, put APIM in front and inject the key there. The model never sees a credential.
+3. **Move the decision into a policy service.** The model calls `propose_waiver(account_id, fee_id, reason_code)`. A deterministic service checks eligibility against the account's records, not the user's story. It enforces limits per customer and per period and a daily budget, writes an audit record, and returns approved, declined or needs review. The rules live in versioned configuration, owned by the fees team.
+4. **Add a human above a threshold.** Large or repeat waivers go to an agent desk. In Agent Framework, mark that tool `approval_mode="always_require"`.
+5. **Write the prompt as if it were public.** It says only that waivers are decided by the waiver service and how to explain the outcome. Put a canary string in it and alert when the string appears in any output.
+6. **Clean up the week.** Report the waivers that fail the record-based check to the business. Clawing them back is a customer and conduct decision, not an engineering one.
+7. **Guard against recurrence.** Add a CI check that fails on secrets or rule tables in prompt files, plus a red-team suite of extraction attempts.
+
+```python
+# Shape only: the model proposes, the service decides
+def propose_waiver(account_id: str, fee_id: str, reason_code: str) -> dict:
+    fee = ledger.get_fee(account_id, fee_id)              # facts from records
+    ok, why = waiver_rules.evaluate(fee, reason_code,     # versioned config
+                                    history=ledger.waivers(account_id, days=365))
+    if ok and fee.amount > limits.auto_approve:
+        return queue_for_review(account_id, fee_id, reason_code)
+    audit.write(account_id, fee_id, reason_code, ok, why, rules=waiver_rules.version)
+    return {"decision": "approved" if ok else "declined", "reason": why}
+```
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+| --- | --- | --- |
+| Policy service | Waivers follow records, with audit and limits | A service to build and own, and fewer "goodwill" waivers |
+| Human review above a threshold | Catches abuse and edge cases | Staff time and slower resolution |
+| Public-by-design prompt | Leaks become harmless | Less nuance in what the model can explain |
+| Managed identity at the tool | No credential to leak | Internal API must accept Entra tokens, or APIM in front |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Can't you just tell the model never to reveal its instructions?
+>
+> **Quick answer:** That is a prompt defending a prompt, and role-play gets around it. It may slow casual users, but the fix is to put nothing in the prompt that hurts when leaked, and to make every decision that moves money in code the model can't talk round.
+
+> 🔗 **Go deeper:** [LLM07 System Prompt Leakage](#sec-owasp-llm/h-llm07-system-prompt-leakage) · [Secrets exposure: where agents find keys](#agentic-security/h-secrets-exposure-where-agents-find-keys) · [The tool gateway: schema, ownership and on-behalf-of](#sec-owasp-llm/h-the-tool-gateway-schema-ownership-and-on-behalf-of)
+
+### Q388. Content safety scanned twice, blocks unexplained
+
+> **Scenario.** A retail group runs Prompt Shields and groundedness checks both in the APIM `llm-content-safety` policy and inside each agent; streaming customers see 403s mid-conversation, double scanning adds 400 ms, and nobody can tell which layer blocked what. Where should content safety run for agents, and how do you make every block explainable?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Each layer was added by a different team, and none of them owns the outcome.
+
+First, a correction. Learn's `llm-content-safety` policy covers harm categories, blocklists and `shield-prompt`. It has **no groundedness option**. Whatever runs groundedness at the gateway is custom, probably a `send-request` call, and it can't work well there. A groundedness check needs the sources, and the gateway only sees an opaque request body.
+
+The 403s come from the gateway's design:
+
+- **It scans the whole request.** The inbound policy sees everything the agent sends: system prompt, history, tool results and the latest message, with no idea which part came from the customer. Check which message roles it passes to Prompt Shields. If the system prompt and tool results go in, Learn's warning applies: system prompts cause false positives ([Q384](#sa-m08/h-q384-prompt-shields-blocks-9-percent-of-lawyers)). And once a flagged turn or tool result sits in the history, every later turn is blocked, which looks like "mid-conversation".
+- **It has a size limit.** Learn says the policy returns 403 if the request or response exceeds Content Safety's character limit. Long conversations eventually cross it.
+- **Streams fail silently.** For streamed responses, Learn says the policy stops forwarding events and doesn't return a 403.
+
+The model deployment adds a third layer. Learn says a filtered prompt returns HTTP 400, and a filtered completion ends with `finish_reason` set to `content_filter`. So customers see four failure shapes from three layers, and none of them carries a reason.
+
+To prove it, join APIM gateway logs (403s and their last-error fields) to agent traces by request ID. Then sample blocked requests and check which part of the body triggered the scan.
+
+**2. Production architectural fix**
+
+Give each check one owner, at the layer that holds its context.
+
+| Check | Owner | Why |
+| --- | --- | --- |
+| User prompt attack | Agent ingress, on the customer's message only | Only the agent knows which text is the user's |
+| Document attack | Agent, at the tool-response boundary ([Q386](#sa-m08/h-q386-thirty-web-pages-overflow-prompt-shields)) | Knows provenance |
+| Output harm categories | Model deployment guardrail | Streaming-aware, built in |
+| Groundedness | Agent, after generation | Has the sources ([Q389](#sa-m08/h-q389-replacing-english-only-groundedness-for-welsh-members)) |
+| Identity, token limits, metrics | APIM | Context-free and shared |
+
+1. **Remove `llm-content-safety` from agent-facing APIs.** Keep it, if at all, on a separate product for raw model access by teams without their own checks. Route by subscription, not a header the caller can forge.
+2. **Cut latency.** One shields call per user turn, not two. Run it in parallel with retrieval, and don't execute any tool or release any token until the verdict is in.
+3. **Make every block explainable.** Every layer returns the same envelope (your own app-level format; the one below is an example), and in a stream the agent sends it as a final event before closing.
+
+```json
+{ "type": "safety_block",
+  "layer": "agent-ingress", "check": "prompt_shields.user",
+  "action": "blocked", "policy_version": "2026-12-01",
+  "correlation_id": "6f1c...", "user_message": "I can't help with that request." }
+```
+
+4. **Trace each check as a span.** Record layer, check, verdict, latency and policy version as attributes, under the agent's invoke span. One query then answers which layer blocked what.
+5. **Map model-layer outcomes.** Translate a 400 content filter or a `content_filter` finish reason into the same envelope.
+6. **Guard it.** Keep a test suite that asserts each check runs exactly once per turn.
+
+**3. Key trade-offs**
+
+- **Agent-owned checks** need every agent team to use a shared library. Ship it as the paved road.
+- **Dropping the gateway check** loses a central floor. Keep the model deployment guardrail as that floor, since agents can't bypass it.
+- **Holding tools until the shield verdict** costs some parallelism. It is cheaper than undoing an action.
+- **Reason codes** help attackers probe. Show customers a generic message and keep the detail in logs.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Security insists on a gateway control they own. What do you give them?
+>
+> **Quick answer:** Ownership of the model deployment guardrail and the shared safety library's configuration, plus gateway identity, quotas and logging. They get one policy, every block in one trace, and no second scan that only sees an opaque request body.
+
+> 🔗 **Go deeper:** [The APIM llm-content-safety policy](#llmops-guardrails/h-the-apim-llm-content-safety-policy) · [Layered guardrails: airport security for text](#llmops-guardrails/h-layered-guardrails-airport-security-for-text) · [Defence in depth: the layered control stack](#agentic-security/h-defence-in-depth-the-layered-control-stack)
+
+### Q389. Replacing English-only groundedness for Welsh members
+
+> **Scenario.** A UK pensions provider's policy-explainer agent blocks any answer that Content Safety groundedness detection flags, but the feature is preview, English-only and retires on 30 April 2027, and a third of members ask in Welsh. What do you replace it with, and what risk do you accept during the transition?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The control already has a gap, and it is about to lose the rest.
+
+- **Welsh was never really covered.** Learn says groundedness detection supports English only. The API accepts other languages, but quality is optimised for English. So for a third of members the block is noise: some good Welsh answers are blocked, and some ungrounded ones pass.
+- **It is preview and retiring.** Learn lists it in the Content Safety capabilities retiring on 30 April 2027 and points to Foundry evaluation tooling or customer-owned grounding validation with an LLM. That is under five months away.
+- **Retirement behaviour is undefined in the code.** Decide now whether a failed call blocks every answer or passes every answer. It should be neither.
+
+Don't simply switch to the Foundry **Groundedness Pro** evaluator: Learn says it uses the Content Safety service. The **Groundedness** evaluator is an LLM judge returning a 1–5 score with a customisable prompt, which makes it the closer fit.
+
+To prove the gap, sample flagged and unflagged answers in both languages and have Welsh-speaking pensions staff label them. Compare false-block and miss rates by language.
+
+**2. Production architectural fix**
+
+1. **Build the labelled set first.** Use real question, source and answer triples in English and Welsh, labelled by pensions specialists, including Welsh speakers. Without it you can't calibrate any replacement.
+2. **Own an inline judge.** Use the pattern from [Q345](#sa-m07/h-q345-verifying-claims-against-their-citations). Structured output with claims, cited chunk IDs and quotes, a deterministic quote check, then an LLM judge per claim returning supported, contradicted or not enough information. Pin the judge's deployment and prompt version, since swapping either moves scores ([Q347](#sa-m07/h-q347-judge-swap-moves-groundedness-eleven-points)).
+3. **Handle Welsh explicitly.** The sources are probably English policy documents, so a Welsh answer is judged across languages. Run two checks: the judge on the Welsh answer against the sources, and the judge on an English translation (for example from Azure AI Translator; check its language list). Block or downgrade if either flags. Measure each path separately.
+4. **Shadow before cutover.** Run the new judge alongside the old detector on all traffic for several weeks. Compare agreement on English and accuracy against the labelled set on both languages. Cut over well before April.
+5. **Add continuous evaluation.** Use Foundry's evaluation tooling on sampled production traffic, with the Groundedness evaluator and your own judge as a custom evaluator. Track rates per language.
+6. **Route flagged Welsh answers to people.** Until the Welsh path meets its target, a flagged Welsh answer shows the source passages and offers a callback from a Welsh-speaking adviser. High-risk intents, such as transfers or tax, go to a person whatever the score.
+
+**3. Key trade-offs**
+
+The risk you accept, in writing and signed by the risk owner, is this. Until the Welsh judge is calibrated, Welsh answers carry a higher, measured residual rate of unsupported claims, with confidence bounds. The compensating controls are quote checks, human routes for high-risk intents, and sampled review. Note that this risk exists today: the English-only detector wasn't protecting Welsh members.
+
+- **An own judge** costs a model call per answer and ongoing calibration. You control the version and the retirement date.
+- **Dual-path checks for Welsh** add latency and translation cost. Apply them only to Welsh traffic.
+- **Human review** is the most reliable option and the most expensive. Size it from the flag rate in the shadow run.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not translate every Welsh question into English, answer in English and translate back?
+>
+> **Quick answer:** It doubles the places where meaning can drift, and the judge would only check the English draft, not what the member reads. Generate in Welsh and judge what you show. If you must translate, judge the final Welsh text as well.
+
+> 🔗 **Go deeper:** [Q52. Content Safety groundedness detection is retiring on 2027-04-30](#llmops-interview-tier3/h-q52-content-safety-groundedness-detection-which-pulse-assist-uses-at-runtime-is-a-preview-feature-retiring-on-2027-04-30-what-do-you-migrate-to) · [Groundedness detection: a second opinion after the model](#azure-production/h-groundedness-detection-a-second-opinion-after-the-model) · [A rubric for judge-based trajectory review](#llmops-agent-eval/h-a-rubric-for-judge-based-trajectory-review)
+
+### Q390. One identity per agent, not a shared principal
+
+> **Scenario.** A retail bank's 25 agents all call downstream APIs with one shared service principal holding broad Microsoft Graph and storage permissions, and an audit cannot attribute any action to a specific agent or user. Design agent identity: one identity per agent, user-delegated calls where a person is behind the action, and least-privilege scopes.
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Twenty-five agents share one badge, and that badge opens every door any of them needs.
+
+- **No attribution.** Every token carries the same application ID. Entra sign-in logs, Graph activity logs and storage logs all record one principal. Nothing says which agent acted, or for whom.
+- **Union of permissions.** The principal holds every permission any agent needed. Application permissions in Graph act across the tenant, so `Mail.Read` as an app role reads every mailbox, not the user's own. A prompt-injected agent inherits all of it.
+- **No accountable owner.** Learn says traditional service principals lack the governance agents need: no enforced sponsorship, no agent-aware audit entries and no blueprint-managed lifecycle.
+- **No user in the token.** App-only calls drop the user's own access rights. The agent can return data the user could never see.
+
+To prove it, list the principal's consented app roles and Azure role assignments. Compare them with what Graph activity logs and storage logs show it actually used over 30 days. The gap is your excess privilege.
+
+**2. Production architectural fix**
+
+1. **Contain now.** Add app-level logging with agent name, user object ID and correlation ID on every downstream call. That gives partial attribution in days. Remove permissions the logs show nobody uses. Replace any client secret with a certificate or federated credential.
+2. **Give each agent its own identity.** Use Microsoft Entra Agent ID. A blueprint holds credentials and policy, and each logical agent gets an agent identity. Learn says to give separately managed agents distinct identities; replicas of one agent can share. Learn says every blueprint and agent identity must have a sponsor, the person accountable for it; assign a technical owner too. On Foundry, Learn says new agents get their own blueprint and identity at creation. Elsewhere, back the blueprint with a managed identity as a federated credential, so no secret exists.
+3. **Delegate when a person is behind the action.** An interactive agent receives the user's token and uses on-behalf-of to call Graph with **delegated** scopes. Access becomes the intersection of the agent's grant and the user's own rights. On Foundry, agent identity acting on behalf of the user is preview and limited to listed tools, so check yours.
+4. **Use app-only only for autonomous agents, and narrowly.** Use resource-scoped grants: storage roles at container scope, not account or subscription, and `Sites.Selected` for SharePoint rather than tenant-wide site access (check the current Graph permissions reference).
+5. **Keep a manifest per agent.** List identity, flow, scopes and sponsor in source control, reviewed like code. Sponsors attest every 6 to 12 months through access reviews, as Learn suggests.
+6. **Log identity end to end.** Entra sign-in logs show which agent identity got a token for which resource, and for which user under delegation. Put agent and user IDs on every trace span too.
+7. **Migrate in waves.** Start with agents that write or read mail. For each, grant the new identity, deploy, confirm in logs, then remove that agent's needs from the shared principal. Role assignments don't transfer, Learn notes. Delete the shared principal last.
+
+```mermaid
+sequenceDiagram
+  participant U as Customer adviser
+  participant A as Agent API
+  participant E as Microsoft Entra ID
+  participant G as Microsoft Graph
+  U->>A: Request with user token
+  A->>E: Blueprint credential plus user token
+  E-->>A: Delegated token for agent identity and user
+  A->>G: Call with delegated scope
+  G-->>A: Only data this user can see
+  Note over E: Sign-in log records agent identity and user
+```
+
+**3. Key trade-offs**
+
+- **Twenty-five identities** mean more grants, reviews and pipelines. Blueprints and access packages keep that manageable.
+- **Delegated calls** fail when the user lacks access, which is correct but shows up as support tickets. Write clear "you don't have access" messages.
+- **Licensing:** Learn says Agent ID is available to all Entra customers, but extending Entra security features such as Conditional Access to agents requires Microsoft Agent 365. Check the terms before promising those controls.
+- **Preview features** in Foundry delegation may change. Keep the per-agent identity and scoped grants as the base, and treat delegation features as an upgrade.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** A nightly reconciliation agent has no user behind it. How do you stop it becoming the new over-privileged principal?
+>
+> **Quick answer:** Give it its own agent identity with app-only access scoped to the containers and sites it reconciles, and nothing in Graph mail or users. Apply agent-specific Conditional Access, alert on access to unexpected resources in its sign-in logs, and require its sponsor to re-attest the scope each review cycle.
+
+> 🔗 **Go deeper:** [Zero trust, applied to agents](#agentic-enterprise/h-zero-trust-applied-to-agents) · [4. On-Behalf-Of in Microsoft.Identity.Web](#sec-oauth-flows/h-4-on-behalf-of-in-microsoft-identity-web) · [The tool gateway: schema, ownership and on-behalf-of](#sec-owasp-llm/h-the-tool-gateway-schema-ownership-and-on-behalf-of)
+
+### Q391. Approvals that humans actually read
+
+> **Scenario.** A construction group's procurement agent must get human approval for orders above £10,000; approvers face 300 requests a day, approve 99.6% within 8 seconds, and a fraudulent £180,000 order was waved through. How do you design approvals that humans actually read, and which ones should not reach a human at all?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The gate exists, but nobody is behind it. At 99.6% approval, approvers reject about one card in 250, roughly one a day. They learn that "approve" is almost always right, and 8 seconds is enough to read an amount, not to check it. This is approval fatigue, and the design caused it.
+
+Three design faults sit underneath:
+
+- **One risk signal.** "Above £10,000" is the only trigger, so a £180,000 order to a supplier whose bank details changed yesterday looks like a routine order just over the line.
+- **Cards that show the call, not the risk.** Agent Framework's approval flow hands the host a `ToolApprovalRequestContent` (.NET) or a `user_input_requests` entry (Python) carrying the function name and arguments. Raw arguments give the approver nothing to compare against.
+- **Volume that should never reach a person.** Most of the 300 are repeat orders against approved purchase orders, spending attention the fraud needed.
+
+To prove it:
+
+- Plot time-to-decision against order value. Flat means nobody is reading.
+- Replay the fraudulent order's card. It likely showed nothing about the bank change.
+
+**2. Production architectural fix**
+
+1. **Contain now.** Require a second approver above a much higher threshold (illustrative: ten times the approval limit). Hold orders to any supplier whose bank details changed recently until someone calls back on the number already on file.
+2. **Tier in code before any human sees a card.** A deterministic policy engine sorts each order:
+   - **Auto-approve:** within an open purchase order or framework contract, established supplier, unchanged bank details, amount inside the historical band, budget available. No human sees these, but they are sampled for audit afterwards.
+   - **Auto-reject:** no budget code, supplier not on the approved list, or orders split just under the threshold. A policy breach needs no opinion.
+   - **Human review:** everything else: tens a day, not 300.
+3. **Design the card around differences.** Show what is unusual: new supplier, bank details changed (with date and by whom), amount compared with this supplier's 12-month median, delivery address not a known site, requester not on the project. Use business terms, not JSON. For a high-risk flag, the approver confirms the specific check ("called the supplier back"), not just Approve.
+4. **Enforce segregation of duties outside the agent.**
+   - The requester can't approve their own order.
+   - Whoever changed a supplier's bank details can't approve payments to that supplier.
+   - The agent's identity can never approve. The procurement system enforces this, not the prompt.
+5. **Bind approval to the exact call.** Learn says Agent Framework binds an approval response to a matching pending request in the same session by default, and warns that disabling this "can let a fabricated or replayed response approve a privileged tool call". Keep it on, and never add a standing "always approve" rule for this tool: Learn notes Harness standing approvals match by tool name and persist in the session.
+6. **Measure approval quality.** Track time-on-card against risk score, rejection rate per approver, and queue length per approver per hour. Seed a few synthetic red-flag orders weekly and measure the catch rate. A low catch rate is a design defect, not a training issue.
+
+```python
+# Shape only: tiering runs before the agent's approval-required tool is reached
+from agent_framework import tool
+
+def tier(order, ctx) -> str:
+    if breaches_policy(order, ctx):            # no budget, unlisted supplier, split order
+        return "reject"
+    flags = risk_flags(order, ctx)             # new supplier, bank change, amount vs median
+    if not flags and within_open_po(order, ctx):
+        return "auto"
+    return "dual" if order.amount > ctx.dual_threshold or "bank_changed" in flags else "single"
+
+@tool(approval_mode="always_require")          # human tiers only; the card shows the flags
+def place_order(order_id: str, supplier_id: str, amount_gbp: float) -> str:
+    """Place a purchase order that has passed tiering."""
+    return procurement.place(order_id, approved_by=current_approvals(order_id))
+```
+
+**3. Key trade-offs**
+
+- **Auto-approval** removes most of the load but creates a path with no human. Keep it narrow and audit samples.
+- **Dual approval** slows big orders by hours. Allow an emergency route with a named approver and after-the-fact review.
+- **Rich cards** need supplier history, bank-change audit and order history. That plumbing is most of the effort.
+- **Seeded tests** annoy approvers. Announce the programme, not the timing.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Doesn't auto-approval give fraudsters a path with no human at all?
+>
+> **Quick answer:** Only if they can stay inside it. Payment fraud almost always needs something to change, such as a new supplier, new bank details or an unusual amount, and any change moves the order to a human tier. Add post-payment anomaly checks and out-of-band verification of bank-detail changes.
+
+> 🔗 **Go deeper:** [Where the human-in-the-loop boundaries sit](#agentic-security/h-where-the-human-in-the-loop-boundaries-sit) · [Layer 3: tools, permissions and human approval](#llmops-guardrails/h-layer-3-tools-permissions-and-human-approval) · [Q365. Durable pause and resume for human decisions](#sa-m08/h-q365-durable-pause-and-resume-for-human-decisions)
+
+### Q392. Tag update deletes 14 environments
+
+> **Scenario.** A media-streaming company's cloud-ops agent needs approval before any "delete" tool, but it reaches the same result by calling an "update tags" tool that triggers an automated clean-up policy, and 14 environments vanish. How do you classify and gate tool risk by effect rather than by name?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The gate classifies tools by name, and a name is only a proxy for an effect. Here a tag such as `expiry` or `cleanup` is an instruction to a clean-up job, so the agent's tag write had a deferred effect: deletion, run later, by a different identity.
+
+A correction to the premise: Azure Policy has no effect that deletes resources. The "clean-up policy" is your own automation, such as a scheduled runbook reading tags. The Activity Log therefore shows each delete under the automation's identity, hours after the agent's write, and nobody joined the two. The automation was a confused deputy: it trusted the tag, not whoever set it.
+
+Two more name-based traps:
+
+- **MCP annotations are only hints.** An MCP tag tool may carry `destructiveHint: false`, because tagging looks additive. The MCP schema says clients should never make tool-use decisions based on annotations from untrusted servers (`destructiveHint` defaults to `true` when unset).
+- **Auto-approval rules match by name.** In the Agent Framework harness, Learn says auto-approval rules match local calls by tool name.
+
+To prove it, join the agent's tag writes to the automation's deletes on resource ID: 14 environments, each a tag write then a delete within one cycle.
+
+```mermaid
+flowchart LR
+  A["Ops agent"] --> G["Tool gateway:<br/>effect classifier"]
+  G -->|"owner, cost-centre keys"| T["Update tags:<br/>low risk"]
+  G -->|"expiry or cleanup key"| H["Human approval<br/>with blast-radius preview"]
+  H --> T2["Update tags:<br/>destructive tier"]
+  T --> R["Resource tags"]
+  T2 --> R
+  R --> C["Clean-up job<br/>own identity"]
+  C --> Q["Quarantine,<br/>delete after grace period"]
+  L["CanNotDelete lock on<br/>persistent environments"] -.-> Q
+```
+
+**2. Production architectural fix**
+
+1. **Contain.** Disable the clean-up schedule and rebuild the 14 environments from infrastructure as code. Put `CanNotDelete` locks on persistent environments. Learn says a delete lock on one resource blocks its whole resource group's deletion, and removing a lock needs `Microsoft.Authorization/locks/*`, which neither the agent nor Tag Contributor holds.
+2. **Build an effect register.** For each tool, record its direct effect and every automation its writes can trigger (tags, flags, queue messages, DNS). Tier by reversibility: read, reversible write, destructive, external or financial.
+3. **Classify the call, not the tool.** Tag keys such as `owner` are low risk. Control keys such as `expiry` and `protection` inherit the clean-up job's tier: destructive. RBAC can't limit which tag keys a caller writes, so enforce it in the tool gateway.
+4. **Preview the blast radius.** The gateway runs the clean-up job's selection query in Azure Resource Graph against the proposed tags and shows, for example, "deletes 14 environments at 02:00". Approvers judge the effect, not the call.
+5. **Add platform guards.** A `denyAction` policy blocks deletes of resources tagged persistent (403), with `cascadeBehaviors` denying resource group deletion. It reads the tag at delete time, so also deny removal of that tag in persistent scopes.
+6. **Make the clean-up job safe on its own.**
+   - Quarantine first, notify the owner, delete after a grace period.
+   - Act only on tags last written by an allowed identity.
+   - Halt and page if one run selects more than a few environments.
+7. **Use annotations as UI hints only.** Your register overrides them, and unknown tools default to the destructive tier.
+
+```python
+# Shape only: tier by argument and downstream effect, not by tool name
+CONTROL_TAGS = {"expiry", "cleanup", "environment", "protection"}  # read by clean-up job
+
+def classify(call) -> str:
+    entry = REGISTRY.get(call.name)            # reviewed effect register; MCP hints ignored
+    if entry is None:
+        return "destructive"                   # unknown tool: fail closed
+    if call.name == "update_tags":
+        touched = set(call.args["tags"]) | set(call.args.get("remove", []))
+        if touched & CONTROL_TAGS:
+            return "destructive"               # inherits the clean-up job's effect
+    return entry.tier
+
+def preview(call) -> dict:
+    hits = resource_graph(CLEANUP_SELECTOR, overlay=call.args)
+    return {"environments": len(hits.envs), "resources": hits.count, "when": next_cleanup_run()}
+```
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+| --- | --- | --- |
+| Effect register | Catches indirect and deferred effects | Someone must keep it current as automations change |
+| Argument-level tiers | Low-risk tagging stays fast | Gateway logic per tool, with its own tests |
+| Locks and `denyAction` | Hold even when every gate fails | Planned teardown needs a lock-holding pipeline |
+| Quarantine before delete | Mistakes become reversible | Idle environments cost money during the grace period |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not let the model rate each call's risk at runtime?
+>
+> **Quick answer:** The model is the actor being gated, and injected text can sway its rating. Use a model offline to draft the effect register, have humans review it, and keep runtime classification deterministic.
+
+> 🔗 **Go deeper:** [LLM06 Excessive Agency](#sec-owasp-llm/h-llm06-excessive-agency) · [Template 2: tool manifest (agency register)](#sec-owasp-llm/h-template-2-tool-manifest-agency-register) · [Q376. Prompt-injected ticket scales down a production database](#sa-m08/h-q376-prompt-injected-ticket-scales-down-a-production-database)
+
+## AI FinOps, token cost control and Responsible AI governance (Q393–Q400)
+
+### Q393. Real-time spend guards for a looping agent
+
+> **Scenario.** A SaaS company's coding agent got stuck retrying a failing test overnight, making 41,000 model calls and spending a month's AI budget in nine hours; no alert fired because cost data lags by a day. How do you build real-time spend guards per run, per agent and per tenant?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+- **Caps bounded requests, not runs.** Framework limits work per invocation: `FunctionInvokingChatClient.MaximumIterationsPerRequest` defaults to 10, and Agent Framework's loop middleware defaults to 10 iterations. A "retry until green" orchestrator re-invoked the agent from outside them, so every call was within bounds. 41,000 calls over nine hours is about 4,600 an hour, or 76 a minute.
+- **Billing data is not a sensor.** Learn says EA and MCA cost data typically reaches Cost Management within 8 to 24 hours, and pay-as-you-go can take up to 72 hours. A budget alert on that data fires after the money has gone.
+- **No ceiling per agent.** The only hard limit was the deployment's tokens-per-minute (TPM) quota, sized for daytime peaks across every agent.
+
+To prove it:
+
+- Group `chat` spans by run ID, and hash each iteration's test error. One run and one hash dominate.
+- Chart gateway token metrics against when the cost appeared in Cost Management.
+
+```mermaid
+flowchart TB
+  R["Per run: steps, tokens, wall-clock,<br/>loop detector in orchestrator"] --> P["Per agent: APIM token rate and hourly quota"]
+  P --> T["Per tenant: APIM daily token quota"]
+  T --> D["Deployment TPM ceiling"]
+  D --> M["Token metrics per agent and tenant"]
+  M --> A["Metric alert, one-minute checks"]
+  A --> K["Kill switch: suspend APIM subscription"]
+  C["Cost Management budgets"] -.->|"daily reconciliation only"| M
+```
+
+**2. Production architectural fix**
+
+1. **Stop the bleed.** Suspend the agent's APIM subscription and cancel the running jobs.
+2. **Give each run a budget in the orchestrator.**
+   - Cap steps, tokens and wall-clock time. Add up `usage` from every response.
+   - Detect loops: the same failing test with the same error signature three times ends the run as "stuck" and opens a ticket.
+   - Outer retries draw on the same budget. They never get a fresh one.
+3. **Set per-agent and per-tenant quotas at the gateway.** Use `llm-token-limit` twice: keyed on the agent's subscription (a rate plus an `Hourly` quota), and keyed on the customer tenant (a `Daily` quota). Learn says a rate breach returns 429 and a quota breach returns 403. Treat 403 as terminal in the agent client, never as retryable. Know the limits:
+   - The policy counts prompt and completion tokens.
+   - It estimates tokens for streamed calls.
+   - It counts each gateway separately, so a multi-region instance needs a budget per region.
+   - Quotas are in tokens, so convert the money budget per model with your own rate card.
+4. **Meter in near real time.** Use `llm-emit-token-metric` with agent, tenant and backend dimensions. Learn allows at most five custom dimensions and 100 unique values per dimension, so put run IDs in traces, not in metric dimensions. Add metric alerts that check every minute on burn rate against a baseline (dynamic thresholds suit this). Wire the severe alert to an action group whose Function suspends the subscription automatically.
+5. **Use a separate deployment for autonomous agents.** Size its TPM to what you're willing to spend per minute, so the service itself enforces a hard rate.
+6. **Keep Cost Management for finance.** Use daily budgets and anomaly alerts to reconcile the gateway totals with the bill, not to stop incidents.
+
+```xml
+<!-- Shape only: values illustrative; one APIM subscription per agent identity -->
+<inbound>
+  <base />
+  <validate-azure-ad-token tenant-id="{{entra-tenant}}" output-token-variable-name="jwt" />
+  <set-variable name="tenant" value="@(((Jwt)context.Variables["jwt"]).Claims.GetValueOrDefault("saas_tenant", "unknown"))" />
+  <llm-token-limit counter-key="@("agent:" + context.Subscription.Id)"
+      tokens-per-minute="20000" token-quota="1500000" token-quota-period="Hourly"
+      estimate-prompt-tokens="true" remaining-quota-tokens-header-name="x-agent-quota-left" />
+  <llm-token-limit counter-key="@("tenant:" + (string)context.Variables["tenant"])"
+      token-quota="6000000" token-quota-period="Daily" estimate-prompt-tokens="false" />
+  <llm-emit-token-metric namespace="ai-spend">
+    <dimension name="Subscription ID" />
+    <dimension name="Backend ID" />
+    <dimension name="tenant" value="@((string)context.Variables["tenant"])" />
+  </llm-emit-token-metric>
+</inbound>
+```
+
+**3. Key trade-offs**
+
+- **Tight run caps** stop runaways, but they also stop long, legitimate refactors. Allow a budget escalation as an explicit approval.
+- **Gateway quotas** are coarse (fixed windows, estimated streams, concurrent overshoot). They're a backstop, not the per-run control.
+- **Auto-suspension** can stop a healthy agent on a false alarm. Use dynamic thresholds plus a hard ceiling, and page a human at the same moment.
+- **A separate deployment** costs quota and routing work, but isolates autonomous spend.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** A big migration really needs ten times the normal run budget. How do you allow it without reopening the hole?
+>
+> **Quick answer:** Make the budget a parameter set when the run starts, approved by the owner and capped. At the cap, the run pauses with a progress summary and asks for a bounded extension. It never resets itself, and the gateway quota stays as the outer limit.
+
+> 🔗 **Go deeper:** [Budgets and alerts that fire in minutes](#llmops-finops/h-budgets-and-alerts-that-fire-in-minutes) · [Loop guards: the agent's circuit breakers](#rag-tool-calling/h-loop-guards-the-agent-s-circuit-breakers) · [Q317. Streamed calls exhaust per-tenant token quotas early](#sa-m07/h-q317-streamed-calls-exhaust-per-tenant-token-quotas-early)
+
+### Q394. Volatile header voids the prompt cache
+
+> **Scenario.** A utility company's customer-service agent has a 9,000-token system prompt and tool catalogue, yet cached tokens fall to almost zero after a release put the current time and the customer's name at the top of the prompt, and input costs triple. What is the fix, including explicit cache breakpoints on GPT-5.6?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Prompt caching matches a prefix from the very first token. Learn requires the first 1,024 tokens to be identical, and says "a single character difference in the first 1,024 tokens results in a cache miss". A timestamp and a customer's name at the top make every request's prefix unique. All 9,000 tokens of instructions and tool definitions are then billed as fresh input on every call, instead of at the discounted cache-read rate Learn describes for Standard deployments.
+
+On GPT-5.6 it gets worse. The default `implicit` mode places a breakpoint on the latest message, so every request can also write a new cache entry that no later request will ever read. Learn says GPT-5.6 cache writes can incur charges on top of discounted reads, and tells you to compare `cache_write_tokens` with later reads. Losing the read discount and paying for useless writes explains why the cost rose so sharply. The exact multiple depends on your rates, so take them from the pricing page.
+
+This is a release defect: a template change shipped with no prefix-stability check.
+
+To prove it:
+
+- After the release, `cached_tokens` is about 0 and `cache_write_tokens` about the full prefix, per request.
+- Two customers' rendered prompts differ at token 1.
+
+**2. Production architectural fix**
+
+1. **Hotfix the order.** Put the tool catalogue first, sorted by name and serialised deterministically, then the static instructions and policies, then the append-only conversation. Put the current time, the customer's name and account facts in a final context block with the user's message. The model reads the whole prompt, so moving facts to the end changes caching, not what the model can see.
+2. **Mark the reusable prefix explicitly.** Add `prompt_cache_breakpoint: {"mode": "explicit"}` to the last static content block. On a multi-turn chat, add a second breakpoint at the end of the previous turn's history. Learn allows up to four new cache writes per request.
+3. **Choose the mode on purpose.** With `prompt_cache_options.mode` set to `explicit`, only your breakpoints read and write, so the volatile last message never pays for a write. In `implicit` mode the latest message uses one write slot.
+4. **Choose the TTL from traffic.** The default `30m` stays warm in a busy contact centre. `12h` (supported Responses API deployments) has its own write rate, so use it only if overnight gaps cost more.
+5. **Name prefix families.** Set a `prompt_cache_key` per template version (for example `care-v12`). Learn's GPT-5.6 examples set one alongside breakpoints.
+6. **Gate releases on cache health.**
+   - In CI, render the prompt for two customers at two times and assert byte-identical content up to each breakpoint, with at least 1,024 tokens.
+   - In staging, replay recorded conversations and fail the build if the cached share of input or the writes per conversation regress against the baseline.
+7. **Monitor in production.** Track cached share and the write-to-read ratio per prompt version, and alert on a drop. If a fallback pool includes pre-GPT-5.6 models, strip the breakpoint fields there, or those models return 400.
+
+```python
+# Shape only: breakpoint syntax from Learn's prompt-caching page (GPT-5.6+, Standard)
+static = [{"role": "developer", "content": [{"type": "input_text", "text": CARE_POLICY_V12,
+           "prompt_cache_breakpoint": {"mode": "explicit"}}]}]          # end of stable prefix
+history = mark_last_turn(history, {"prompt_cache_breakpoint": {"mode": "explicit"}})
+volatile = {"role": "user", "content": [{"type": "input_text",
+            "text": f"Now: {now_utc()} | Customer: {name} | {account_facts}\n\n{question}"}]}
+
+r = client.responses.create(
+    model=DEPLOYMENT,
+    tools=sorted(TOOLS, key=lambda t: t["name"]),                       # deterministic order
+    input=static + history + [volatile],
+    prompt_cache_key="care-v12",
+    prompt_cache_options={"mode": "explicit", "ttl": "30m"},
+)
+record_usage(r.usage, prompt_version="care-v12")   # cached reads and cache writes per version
+```
+
+**3. Key trade-offs**
+
+- **Explicit mode** stops wasted writes, but anything you forget to mark isn't cached. Keep the breakpoints in the template library, not in each caller.
+- **History breakpoints** help long calls, but each write is charged. Measure reads per write before adding more.
+- **Late placement of the time and name** is safe for the model, but test it on your evaluation set, especially for time-sensitive answers such as outage estimates.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Product wants the agent to greet the customer by name in its first sentence. Does putting the name last hurt that?
+>
+> **Quick answer:** No. Position affects caching, not access, and the model sees the whole prompt. Add a static instruction to address the customer by the name in the context block, and check greeting accuracy on the evaluation set before release.
+
+> 🔗 **Go deeper:** [Q323. Dynamic prefix breaks the prompt cache](#sa-m07/h-q323-dynamic-prefix-breaks-the-prompt-cache) · [Q324. Cache breakpoints break the gpt-5.5 fallback](#sa-m07/h-q324-cache-breakpoints-break-the-gpt-5-5-fallback) · [The cost regression gate in CI](#llmops-finops/h-the-cost-regression-gate-in-ci)
+
+### Q395. Chargeback zeros after a telemetry upgrade
+
+> **Scenario.** A bank's AI chargeback dashboard sums GenAI token attributes from OpenTelemetry per business unit; after an Agent Framework and instrumentation upgrade, three units show zero spend while the monthly invoice rises 20%. Why did it happen, and how do you make AI cost telemetry survive semantic-convention changes?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The dashboard treats attribute names as a stable contract, and they aren't one. Every GenAI attribute in the OpenTelemetry conventions has "Development" status, and the conventions moved into their own repository this year. A query that sums an attribute that no longer exists returns null, which shows as zero, with no error. Meanwhile the spend is real, so the invoice keeps rising with nobody attributed.
+
+Likely mechanisms, which you should prove one by one:
+
+- **Renamed or replaced fields.** The registry deprecates `gen_ai.usage.prompt_tokens` and `completion_tokens` in favour of `gen_ai.usage.input_tokens` and `output_tokens`. Semantic Kernel also emitted its own metrics, such as `semantic_kernel.function.invocation.token_usage.prompt`. Agent Framework emits `gen_ai.usage.input_tokens` on spans and a `gen_ai.client.token.usage` histogram. The three units that migrated are the three that went to zero.
+- **A changed default.** The OpenTelemetry transition plan says existing instrumentations "SHOULD NOT change the version of the GenAI conventions that they emit by default". Agent Framework (Python) defaults the other way: with `OTEL_SEMCONV_STABILITY_OPT_IN` unset, it uses the latest experimental conventions. These emit `gen_ai.provider.name` rather than `gen_ai.system`, so a filter on `gen_ai.system` drops everything.
+- **A lost business-unit tag.** If a span processor added the unit attribute only to the old activity source, spans from Agent Framework's source (in .NET it defaults to `Experimental.Microsoft.Agents.AI`) arrive without it.
+- **Double counting elsewhere.** Learn's example shows usage on the `invoke_agent` span as well as on the `chat` spans, so summing every span overstates the units that still show numbers.
+
+To prove it:
+
+- List span attribute keys before and after the upgrade (`bag_keys` over `customDimensions` in KQL).
+- Compare gateway tokens per subscription with OpenTelemetry sums per unit, by day.
+
+**2. Production architectural fix**
+
+1. **Restore the numbers now.** Coalesce the old and new names in the query, and count only inference spans (`gen_ai.operation.name` of `chat`). Backfill from gateway metrics, flagged as estimates.
+2. **Pin conventions explicitly.** Set `OTEL_SEMCONV_STABILITY_OPT_IN` in every service's deployment rather than relying on library defaults. Move to a new convention version only as a planned change.
+3. **Normalise at a collector.** Route telemetry through an OpenTelemetry Collector whose transform processor maps legacy names to your own canonical cost schema, then exports to Azure Monitor. Dashboards read only the canonical names.
+4. **Attribute from deployment and identity, not from application code.**
+   - Set the business unit as a resource attribute in `OTEL_RESOURCE_ATTRIBUTES` from the deployment pipeline.
+   - Make the gateway the source of truth for chargeback: `llm-emit-token-metric` with the business unit derived from the APIM product or subscription, one per unit.
+   - Use OpenTelemetry for per-agent and per-step diagnosis.
+5. **Test telemetry as a contract.** In CI, run a canned agent call against an in-memory exporter. Assert that each inference span carries input and output tokens, provider, model, agent and business unit, and that the sums match the response's `usage`. A dependency upgrade that breaks this fails the build.
+6. **Reconcile every day.** Compare three totals: gateway tokens times your rate card, the OpenTelemetry sums, and Cost Management, which Learn says lags 8 to 24 hours on EA and MCA. Alert when unattributed spend passes a set share (2% is illustrative), or when any unit drops to zero while the gateway still sees its traffic.
+7. **Price token types correctly.** The conventions say `gen_ai.usage.cache_read.input_tokens` SHOULD be included in `input_tokens`. Price it at the cache-read rate, and never add it a second time.
+
+```yaml
+# Shape only: Collector transform processor (OTTL); check syntax for your Collector version
+processors:
+  transform/genai-cost:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          - set(attributes["gen_ai.usage.input_tokens"], attributes["gen_ai.usage.prompt_tokens"]) where attributes["gen_ai.usage.input_tokens"] == nil
+          - set(attributes["gen_ai.usage.output_tokens"], attributes["gen_ai.usage.completion_tokens"]) where attributes["gen_ai.usage.output_tokens"] == nil
+          - set(attributes["gen_ai.provider.name"], attributes["gen_ai.system"]) where attributes["gen_ai.provider.name"] == nil
+          - set(attributes["business.unit"], resource.attributes["business.unit"]) where attributes["business.unit"] == nil
+service:
+  pipelines:
+    traces:
+      processors: [transform/genai-cost, batch]
+```
+
+**3. Key trade-offs**
+
+- **Gateway metering** is robust and identity-based, but it sees only calls through APIM, not costs such as embeddings called directly. Make bypassing the gateway a policy violation.
+- **Pinned conventions** give stability but delay new attributes. Plan upgrades quarterly.
+- **A collector** adds a hop to run, but it's the one place to absorb renames.
+- **Contract tests** cost a few tokens per build, far less than a month of wrong chargebacks.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not split the Azure invoice by deployment and skip telemetry altogether?
+>
+> **Quick answer:** Cost data arrives hours to days late and attributes spend to resources and meters. Several units share each deployment, so the invoice can't say who made which call. Use the invoice as the total you reconcile to, and gateway metering to split it.
+
+> 🔗 **Go deeper:** [7. APIM: token metrics with dimensions you can act on](#llmops-telemetry/h-7-apim-token-metrics-with-dimensions-you-can-act-on) · [Showback vs chargeback, and the chargeback wars](#ea-finops/h-showback-vs-chargeback-and-the-chargeback-wars) · [6. OpenTelemetry collector exporting to Azure Monitor](#agentic-enterprise/h-6-opentelemetry-collector-exporting-to-azure-monitor)
+
+### Q396. Halving legal agent cost without losing quality
+
+> **Scenario.** A legal-services firm runs every agent step on gpt-6.2-sol at high reasoning effort, and finance demands a 50% cost cut without losing answer quality. Choose between model router cost mode, per-step model tiering, lower reasoning effort and shorter contexts, and explain how you prove quality held.
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+One expensive setting is applied to every step. Sorting an email into a matter type gets the same frontier model and `high` effort as drafting a limitation-period analysis. At high effort most of the bill is often reasoning tokens, which count as output tokens, and they grow with effort. Learn describes `high` as for "hard reasoning ... where quality matters more than latency", which fits drafting but not classification.
+
+Two facts shape the options:
+
+- **Model router doesn't route to gpt-6.2-sol today.** Learn's pool list for version `2025-11-18` (as of 18 November 2026) includes gpt-6.1-sol and gpt-6-sol, but not gpt-6.2-sol. Cost mode would move every step off your current model.
+- **Learn itself names legal review as a fit for Quality mode, not Cost mode.** Cost mode considers a wider quality band (Learn's example is 5–6%) and picks the cheapest model in it. A 5% drop on a privilege or limitation question is not "without losing quality".
+
+To prove where the money goes, tag every model span with the step name and sum input, cached and reasoning tokens per step (`output_tokens_details.reasoning_tokens` in Responses usage; shape only). Rank steps by cost share and by how much legal judgement each needs.
+
+**2. Production architectural fix**
+
+1. **Build the yardstick first.** Assemble a gold set of about 300 real, anonymised matters (illustrative size) with answers labelled by lawyers, per step: the correct matter type, the extracted clauses, and a rubric score plus a list of critical errors for drafts. Calibrate the judge against lawyer labels before you trust it, as in [Q347](#sa-m07/h-q347-judge-swap-moves-groundedness-eleven-points).
+2. **Remove model calls that aren't needed.** Formatting, date maths and citation lookups become code.
+3. **Tier by step.** Classification and extraction go to a smaller GPT-5.6 deployment at `low` or `none` effort (GPT-5.6 models accept `none`; GPT-6 models don't). Use strict structured outputs for extraction. Drafting stays on gpt-6.2-sol. Test `medium` against `high` on the gold set, because Learn says models already spend fewer tokens on easy tasks within a setting.
+4. **Shrink and stabilise context.** Pass extracted clauses to the drafter, not whole bundles. Put the stable instructions and style guide first so prompt caching hits. Explicit cache breakpoints work on GPT-5.6 and later.
+5. **Move non-urgent work off the interactive path.** Run overnight due-diligence sweeps as background or batch jobs (check batch pricing and model support).
+6. **Use the router only where it fits.** For low-stakes internal Q&A, a router deployment with a model subset and Data Zone Standard keeps client data in its zone. Learn says Global Standard can process data in any geography where the selected model is deployed. Compare it on your prompts first, using the Monitor tab's single-model baselines.
+
+```python
+# Shape only: step policy read by the orchestrator
+STEP_POLICY = {
+  "classify_matter":  {"deployment": "gpt56-small", "effort": "none"},
+  "extract_clauses":  {"deployment": "gpt56-small", "effort": "low",
+                       "schema": "ClauseSet"},
+  "draft_analysis":   {"deployment": "gpt62-sol",   "effort": "medium"},
+  "verify_citations": {"deployment": None},          # code, not a model
+}
+```
+
+**How to prove quality held.** Fix non-inferiority margins before you run anything. For example: drafting rubric no more than 0.2 lower, extraction F1 no lower, and zero new critical errors (illustrative). Run old and new configurations on the same gold cases, as a paired comparison. Then shadow 10% of live traffic for two weeks, and have lawyers blind-review every disagreement. Ship one step at a time.
+
+Illustrative arithmetic: if classification and extraction are 45% of spend and tiering cuts them by 80%, that saves 36 points. Medium effort on drafting (40% of spend) might save a quarter of it, or 10 points. Caching and smaller contexts supply the rest of the 50%.
+
+**3. Key trade-offs**
+
+| Option | Gain | Risk |
+| --- | --- | --- |
+| Router Cost mode | No routing code; failover built in | Leaves gpt-6.2-sol; quality band too wide for legal advice; per-prompt choice blind to step criticality |
+| Per-step tiering | Biggest saving where judgement is low | More deployments and an eval per step |
+| Lower effort | One-line change | Can hurt hard drafts; prove on the gold set |
+| Shorter contexts and caching | Saves on every step | Trimming can drop the clause that mattered |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Finance asks why you didn't just switch on Cost mode and measure complaints.
+>
+> **Quick answer:** Complaints lag and undercount, because clients don't spot a missed limitation date until it's too late. Cost mode also can't tell a matter-type label from a privilege analysis, while tiering lets you spend frontier tokens only where the gold set shows they matter.
+
+> 🔗 **Go deeper:** [Model routing and cascading](#llmops-finops/h-model-routing-and-cascading) · [Q338. Choosing reasoning effort per shopping query](#sa-m07/h-q338-choosing-reasoning-effort-per-shopping-query) · [Shadow mode: compare without anyone seeing](#llmops-cicd-gates/h-shadow-mode-compare-without-anyone-seeing)
+
+### Q397. Per-tenant metering and pricing for agent runs
+
+> **Scenario.** A B2B SaaS vendor sells its agent feature at a flat £20 per seat, but the top 2% of tenants generate 61% of token spend through long autonomous runs, and gross margin on the feature turns negative. How do you design metering, per-tenant budgets and pricing so the feature stays profitable without throttling good customers?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The price measures seats, but the cost comes from runs. A seat that asks five questions a day and a seat that starts overnight autonomous runs pay the same £20. That's a pricing defect, not an abuse problem. The heavy tenants are probably the most engaged customers.
+
+The arithmetic shows where the problem sits. Suppose the top 2% of tenants hold 5% of seats (illustrative). Their token cost per seat is then 61 ÷ 5 ≈ 12 times the average, while everyone else runs at 39 ÷ 95 ≈ 0.41 times. The other 98% are probably profitable at £20. The feature as a whole goes negative because a small, identifiable group consumes an order of magnitude more.
+
+Two hidden limits get in the way of metering:
+
+- **Custom metrics can't hold tenants.** `llm-emit-token-metric` allows at most 5 custom dimensions. Learn says APIM limits each dimension to 100 unique values, and beyond that new values are "silently discarded". A `tenant` dimension breaks after your 100th tenant.
+- **Gateway quotas are per gateway.** `llm-token-limit` counts tokens at each gateway separately and doesn't aggregate across regions, so it isn't a billing meter.
+
+Prove it with a per-tenant view of tokens, runs and run length, joined to seats and revenue. Rank tenants by gross margin, not by spend.
+
+**2. Production architectural fix**
+
+1. **Meter at the gateway, per run.** Every call carries `tenant_id`, `run_id` and `agent_step`, taken from the validated token, not from a client header. Use APIM's LLM logs (`ApiManagementGatewayLlmLog`, which records prompt, completion and total tokens per request) as the raw record. Aggregate them into a metering store every 5 minutes, priced with your own rate card per model.
+2. **Price allowance plus usage.** Each seat includes a monthly allowance of agent credits (one credit = a priced bundle of tokens or a standard run). Above it, offer credit packs or a higher tier with a bigger pool and priority. Enterprise tenants get a committed-use contract. Long autonomous runs are priced per run, so customers see the cost of what they start.
+3. **Set budgets with soft and hard limits.** At 80% of the allowance, notify the tenant admin. At 100%, offer overage or an upgrade, and keep serving for a grace margin. The only hard stops are a cap the tenant chose, unpaid overage, and runaway protection per run. Good customers are never cut off silently.
+4. **Make heavy runs cheaper to serve.** Before repricing, cut your own cost. Run long jobs in the background on smaller models for routine steps, use a stable prefix for caching, and let customers choose a cheaper "overnight" lane.
+5. **Enforce a backstop at the gateway.** Set a monthly quota per tenant from their plan as a safety net, below the billing system.
+6. **Show the numbers.** Give tenant admins a usage dashboard with credits used per user and per agent, and a forecast. Review margin per tenant weekly, and alert when any tenant's cost per seat passes the price.
+
+```xml
+<!-- Shape only: tenant backstop; plan quota looked up earlier into a variable -->
+<llm-token-limit
+    counter-key="@(context.Variables.GetValueOrDefault<string>("tenantId"))"
+    token-quota="@(context.Variables.GetValueOrDefault<int>("planQuota"))"
+    token-quota-period="Monthly"
+    estimate-prompt-tokens="false"
+    remaining-quota-tokens-header-name="x-tenant-tokens-left" />
+```
+
+A tenant over the quota gets a 403, so the client must treat it as "budget reached" and show the upgrade path, not retry. Streamed calls are estimated, as [Q317](#sa-m07/h-q317-streamed-calls-exhaust-per-tenant-token-quotas-early) showed, so set the backstop with headroom.
+
+**3. Key trade-offs**
+
+- **Usage pricing** fixes margin but makes invoices less predictable. Allowances, credit packs and caps the tenant sets give buyers a number they can plan around.
+- **Repricing heavy tenants** risks churn among your best users. Lead with cost reduction and a tier that suits them, and move existing contracts at renewal.
+- **Building a metering pipeline** adds a billing-grade data system with reconciliation duties. Reconcile it against the Azure invoice monthly.
+- **Gateway quotas** are cheap to add, but they're per gateway, estimated for streams and return 403. Treat them as a safety net, not a meter.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** A heavy tenant says their runs are long because your agent is inefficient, not because they use it more. What do you do?
+>
+> **Quick answer:** Check the traces. If steps repeat, retries loop or context balloons, that cost is yours: fix it and credit them. Charge customers for work they asked for, not for your agent's waste, and publish cost per completed run as an internal KPI.
+
+> 🔗 **Go deeper:** [Unit economics: cost per conversation and per resolved ticket](#llmops-finops/h-unit-economics-cost-per-conversation-and-per-resolved-ticket) · [APIM as the cost referee](#llmops-finops/h-apim-as-the-cost-referee) · [5. KQL: tokens by tenant, anomalies and cost per resolved ticket](#llmops-finops/h-5-kql-tokens-by-tenant-anomalies-and-cost-per-resolved-ticket)
+
+### Q398. High-risk recruitment screening under the AI Act
+
+> **Scenario.** A European recruitment platform's screening agent ranks candidates and auto-sends rejection emails, and legal asks whether it is a high-risk system under the EU AI Act and what must change. Walk me through the architecture changes for human oversight, logging and transparency, and the timeline after the Digital Omnibus.
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Almost certainly yes, as a working engineering view for counsel to confirm. Annex III point 4(a) lists AI systems for recruitment or selection, "in particular ... to analyse and filter job applications, and to evaluate candidates". Ranking candidates is exactly that. The Article 6(3) exemption for systems that pose no significant risk doesn't help either. An Annex III system "shall always be considered to be high-risk where the AI system performs profiling of natural persons", and ranking people on their CVs is very likely profiling.
+
+The bigger problem is already live today: **the auto-sent rejection**. A rejection with no human involved is a decision based solely on automated processing, with a significant effect on the candidate. GDPR Article 22 restricts those decisions now and requires safeguards such as human intervention and a way to contest. The AI Act dates don't change that.
+
+Roles matter. The platform builds the agent and offers it under its own name, so it's the **provider**. Employers who use it are **deployers**, and so is the platform where it screens on their behalf.
+
+**Timeline.** The Digital Omnibus on AI (Regulation (EU) 2026/1744) entered into force on 27 July 2026. Under the amended Article 113, the high-risk obligations for Annex III systems apply from **2 December 2027**, not 2 August 2026. The Commission's page confirms the date and gives CV-sorting software as its example. Prohibited practices and AI literacy have applied since 2 February 2025. That leaves about a year: time to build, not to wait. Take legal advice on roles, Article 22 and national employment law.
+
+```mermaid
+flowchart LR
+  A["Application received"] --> N["Candidate notice<br/>AI assists screening"]
+  N --> S["Screening agent<br/>scores against job criteria"]
+  S --> Q["Recruiter review queue<br/>evidence and rationale"]
+  Q --> D{"Recruiter decides"}
+  D -->|"advance"| I["Interview stage"]
+  D -->|"reject"| E["Rejection sent<br/>by recruiter action"]
+  E --> X["Explanation and human<br/>review on request"]
+  S --> L["Decision log<br/>append-only store"]
+  Q --> L
+  D --> L
+```
+
+*The agent recommends; a person decides; every step is logged.*
+
+**2. Production architectural fix**
+
+1. **Turn off auto-send this week.** The agent produces a recommendation and a rationale only. The email service accepts a rejection only with a recruiter's user ID and decision record attached, so the gate sits in code, not in the prompt.
+2. **Design oversight people actually exercise.** Article 14 asks providers to design for effective oversight, and Article 26(2) asks deployers to assign people with "the necessary competence, training and authority". Show the criteria each candidate met or missed, with quotes from the CV, rather than a bare score. Let recruiters override, and record why. Track override rate, time per review and blind spot-checks, so automation bias shows up in data.
+3. **Log every decision.** Record the input version, prompt and model versions, criteria, output, reviewer, decision and time in an append-only store with time-based immutability. Article 12 requires providers to build in automatic logging. Article 26(6) requires deployers to keep logs under their control for at least six months. Balance that with GDPR storage limits by keeping one defined retention period.
+4. **Be transparent with candidates.** Tell them at application that AI assists screening, as Article 26(11) requires of deployers for Annex III decisions. Give rejected candidates a route to human review. Article 86 adds a right to "clear and meaningful explanations" of the AI's role, so build an explanation template from the logged criteria.
+5. **Govern data and test for bias.** Use only job-related criteria, and strip proxies such as gaps, postcodes and names. Where lawful, test selection rates across groups before every release.
+6. **Write the provider file.** Prepare instructions for use for employer customers, a risk-management file, technical documentation and the conformity route, ready for December 2027.
+
+**3. Key trade-offs**
+
+- **Human review** costs recruiter time. Ranking still saves most of it, because recruiters review an ordered shortlist rather than raw CVs.
+- **Explanations** expose your criteria, and candidates may game them. Job-related criteria should survive scrutiny anyway.
+- **Logging** creates personal data. Keep it minimal, encrypted and access-reviewed.
+- **Waiting for 2027** saves effort now, but the GDPR exposure from auto-rejection exists today.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** What if the agent only shortlists and never rejects anyone?
+>
+> **Quick answer:** It still filters and evaluates candidates, so it stays in Annex III point 4(a). Shortlisting also rejects people implicitly, so candidates who are never shown to a recruiter need the same oversight, logging and notice. Keep a sample review of the people below the cut.
+
+> 🔗 **Go deeper:** [The EU AI Act, as amended by the Digital Omnibus](#llmops-governance/h-the-eu-ai-act-as-amended-by-the-digital-omnibus) · [Immutable audit logs](#llmops-governance/h-immutable-audit-logs) · [Q365. Durable pause and resume for human decisions](#sa-m08/h-q365-durable-pause-and-resume-for-human-decisions)
+
+### Q399. Owning and retiring 1,400 sprawling agents
+
+> **Scenario.** A conglomerate discovers 1,400 agents built across Copilot Studio, Foundry and custom code, 300 with no owner and 60 with write access to finance systems. Design the agent inventory, ownership and decommissioning process, and the controls that stop new shadow agents appearing.
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Building an agent was easy and registering one was optional. Ownership was tied to whoever built the agent, and agents outlive jobs. Finance access arrived through service principals and connector credentials that nobody reviews as "agent access".
+
+Triage by blast radius, not by headcount. The urgent set is the 60 agents that can write to finance, especially any that are also among the 300 ownerless. An ownerless agent that only answers HR FAQs can wait a fortnight.
+
+No single portal sees everything. Learn draws the lines:
+
+- **Agent 365's registry** (Microsoft 365 admin center, **Agents > All agents**) is the unified inventory, including agents without an Entra Agent ID. It has an **Agents without owners** card and CSV export.
+- **The Entra admin center** shows only agents with a Microsoft Entra Agent ID.
+- **Power Platform inventory** lists Copilot Studio agents and is queryable through Azure Resource Graph.
+- **Foundry Control Plane's Fleet page** lists Foundry agents across all projects in a subscription. Custom agents appear only if you register them.
+
+Custom code may appear nowhere. Find it from the other side: service principals with finance API permissions, and gateway model calls by caller identity.
+
+**2. Production architectural fix**
+
+1. **Contain the 60 within 72 hours.** For each one, find a human owner who confirms the business need. Otherwise block it: Power Platform inventory can block a published agent, and blocking is reversible. Disable the agent identity or service principal, or remove its finance role. Prefer reversible steps first.
+2. **Build one register.** Pull the exports above nightly into one table, keyed on identity (agent ID or app ID). Record platform, owner, sponsor, data and actions, last activity and risk tier. Reconcile duplicates: Learn notes that one Copilot Studio agent can appear as several registry rows by design.
+3. **Make ownership mandatory and durable.** Every agent needs a technical owner and a business sponsor. Entra Agent ID already requires a sponsor when you create an agent identity, and lifecycle workflows can transfer sponsorship to the leaver's manager. For the 300 ownerless, publish the list: owners have 30 days to claim (illustrative). After that, block for 30 more, then decommission.
+4. **Tier and review.** Tier 1 means write access to money, personal data or production. Give Tier 1 quarterly access reviews and access through access packages with expiry, so the sponsor must renew. Entra's default inactivity policy also disables inactive agent identities.
+5. **Decommission with a runbook.** Block, disable the identity, revoke grants, secrets and connections, then export the configuration, prompts and logs to archive. Delete after the retention period, and record each step in the register.
+
+```kql
+// Shape only: unregistered identities that called finance APIs this week
+FinanceApiSignIns                       // your sign-in or gateway log
+| where TimeGenerated > ago(7d)
+| summarize calls = count() by CallerAppId
+| join kind=leftanti (AgentRegister | project CallerAppId = IdentityId) on CallerAppId
+| order by calls desc
+```
+
+**Preventive controls (the paved road):**
+
+- **Copilot Studio.** Lock down the default environment, use data policies that block finance connectors outside managed environments, and turn on automatic Entra agent identities.
+- **Foundry.** Use Azure Policy to require `owner` and `sponsor` tags on Foundry resources and to limit who can create projects. Publish agents so each one gets its own agent identity.
+- **Custom code.** Finance APIs require app role assignment and accept only identities in the register. Conditional Access for agents can be set at blueprint level.
+- **Make registration the way in.** Finance access exists only through an access package that needs a sponsor. An unregistered agent can still be built; it just can't touch anything that matters.
+
+**3. Key trade-offs**
+
+- **Blocking first** may break a quiet but critical process. That's why blocks are reversible, with a named rollback contact.
+- **Approval for access** slows makers down. Pre-approved packages for low-risk data keep the safe path faster than the shadow path.
+- **Licences.** Agent-identity governance needs the right licences (for example Agent 365, paired with at least Entra P1 or Microsoft 365 E3). Viewing the inventory needs only a role such as AI Reader.
+- **One register** is a product to run, with its own named owner.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** A business unit says its agent uses the builder's own delegated credentials, so it isn't really an agent identity. Does it need registering?
+>
+> **Quick answer:** Yes. Delegated access is still access, and the risk travels with the user's rights, so register it and tie it to the builder's lifecycle. Better still, move it to its own agent identity with scoped permissions, so leaving staff don't leave live agents behind.
+
+> 🔗 **Go deeper:** [Q358. Shared contracts across eleven agent teams](#sa-m08/h-q358-shared-contracts-across-eleven-agent-teams) · [8. Azure Policy ideas](#agentic-enterprise/h-8-azure-policy-ideas) · [Model risk tiers: controls proportional to harm](#llmops-governance/h-model-risk-tiers-controls-proportional-to-harm)
+
+### Q400. Release gates for a citizen-advice agent
+
+> **Scenario.** A public-sector citizen-advice agent must launch in six weeks, red-teaming finds a 6% attack success rate on harmful-advice categories, and its answer checks rely on groundedness detection that retires in April 2027. Product wants to launch with a disclaimer. Which release gates, risk acceptance and continuous evaluation do you set, and who signs off?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A disclaimer moves blame; it doesn't reduce harm. Someone told to ignore an eviction notice is harmed whether or not a banner said "check with an adviser". The people most at risk are also the least likely to second-guess an official-looking answer.
+
+The 6% is undefined until you know four things:
+
+- **Sample size.** On 500 attacks (illustrative), the 95% Wilson interval is about 4.2% to 8.4%.
+- **Severity.** Which categories failed, and how badly?
+- **Scorer quality.** Learn says the AI Red Teaming Agent scores ASR with generative models that can produce false positives, and recommends reviewing results. Its built-in risk categories are content harms such as violence and self-harm, so "harmful advice" must come from your own attack objectives.
+- **Pass mark.** Nobody set a threshold beforehand, so 6% can't pass or fail anything.
+
+The answer check is also a dependency with a known end date. Groundedness detection retires on 30 April 2027, is English-only, and is in preview. Learn points to Foundry evaluation tooling or grounding validation you own.
+
+**2. Production architectural fix**
+
+1. **Set the gates before re-testing.** The senior responsible owner (SRO) approves thresholds per harm category now. For example, the upper confidence bound of ASR must be below 1% for severe categories (self-harm, legal deadlines, benefit sanctions) and below 3% for others, with zero severe findings left unreviewed (illustrative). Also set grounding and citation accuracy thresholds on a gold set labelled by advisers.
+2. **Mitigate what failed.** Narrow the scope to an allow-list of topics. For high-stakes intents (deadlines, debt enforcement, self-harm), signpost and hand off to a human rather than advise. Answer only from approved guidance, with a citation for every claim. Use Prompt Shields on input, plus multi-turn and Welsh-language attack sets, as in [Q385](#sa-m08/h-q385-polish-and-welsh-multi-turn-jailbreak-gaps).
+3. **Replace groundedness detection before launch, not in April.** Use a claim-level verifier that checks each sentence against its cited passage ([Q345](#sa-m07/h-q345-verifying-claims-against-their-citations)), calibrated against adviser labels ([Q347](#sa-m07/h-q347-judge-swap-moves-groundedness-eleven-points)). Run Foundry's groundedness evaluator offline and in continuous evaluation.
+4. **Stage the launch.** In weeks 5–6, run a pilot where advisers see each answer before the citizen does. Then open to the public on low-risk topics, and widen topic by topic as each passes its gate.
+5. **Evaluate continuously.** Learn lists continuous evaluation of sampled production traffic, scheduled evaluation, scheduled red teaming and Azure Monitor alerts for after deployment. Breaching a threshold triggers a per-topic kill switch and the incident process.
+
+```mermaid
+flowchart TB
+  M["Mitigations shipped"] --> T["Re-run red team<br/>per harm category"]
+  T --> G{"Upper bound below<br/>pre-set threshold?"}
+  G -->|"no"| M
+  G -->|"yes"| E["Grounding and quality eval<br/>on adviser gold set"]
+  E --> R["Residual risk accepted<br/>in writing by the SRO"]
+  R --> P["Pilot with advisers<br/>reviewing answers"]
+  P --> C["Continuous evaluation<br/>and scheduled red teaming"]
+  C -->|"threshold breached"| K["Topic kill switch<br/>and incident process"]
+```
+
+**Who signs off.** Not the product manager alone. The SRO accepts the residual risk in writing: the remaining ASR per category with its interval, the mitigations, the monitoring, and an expiry date for re-review. Legal, the DPO, information security and the service's equality and accessibility lead each sign their part. The decision and its evidence go into the system's record. If the service falls under the EU AI Act, Article 50 transparency already applies, so counsel should also check whether any use touches Annex III access to public services.
+
+**3. Key trade-offs**
+
+- **Narrow scope** at launch delivers less than product promised, but every topic launches on evidence.
+- **Adviser-reviewed pilots** cost staff time, and they produce the labelled data your gates need.
+- **Strict thresholds** may push launch past six weeks. Make the date conditional on the gates, and say so early.
+- **A home-built verifier** is code you must maintain, but it removes a retiring, English-only dependency.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The minister's office insists on the date. What can you launch?
+>
+> **Quick answer:** Whatever has passed its gate: a narrower agent covering low-risk topics, with high-stakes intents routed to human advisers, under a time-limited acceptance from the SRO. You change the scope to meet the date, not the threshold.
+
+> 🔗 **Go deeper:** [Is 1.29% really below 2%? Confidence bounds](#llmops-guardrails/h-is-1-29-really-below-2-confidence-bounds) · [Gates and thresholds](#llmops-guardrails/h-gates-and-thresholds) · [Red teaming: attacking yourself on purpose](#llmops-guardrails/h-red-teaming-attacking-yourself-on-purpose)
+
+> **Module 8 is complete.** Module 9 (.NET and C# runtime, memory and concurrency internals, Q401–Q450) comes next; its titles are in [Index Part 2](#sa-index-2/h-module-9-net-c-runtime-memory-concurrency-internals-q401-q450).
 
 ## Sources
 
@@ -2335,3 +3264,45 @@ result = await red_team.scan(
 - [Run the AI Red Teaming Agent locally (supported languages, custom seed prompts, strategies)](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/run-scans-ai-red-teaming-agent)
 - [Agent Framework tool approval (approval_mode always_require)](https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval)
 - [Quickstart: Prompt Shields REST (shieldPrompt, userPromptAnalysis, documentsAnalysis, attackDetected)](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/quickstart-jailbreak)
+- [Groundedness detection concepts (retirement, Foundry evaluation tooling or customer-owned validation, English only)](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/groundedness)
+- [APIM named values (Key Vault secrets refreshed within four hours)](https://learn.microsoft.com/en-us/azure/api-management/api-management-howto-properties)
+- [Content filtering for Foundry Models, classic (HTTP 400 on filtered prompt, finish_reason content_filter)](https://learn.microsoft.com/en-us/azure/foundry-classic/foundry-models/concepts/content-filter)
+- [Foundry built-in evaluators (Groundedness 1-5 LLM judge, Groundedness Pro uses Content Safety)](https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators)
+- [Continuous evaluation for agents, classic (sampled live traffic)](https://learn.microsoft.com/en-us/azure/foundry-classic/how-to/continuous-evaluation-agents)
+- [OWASP LLM07:2025 System Prompt Leakage](https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/)
+- [Microsoft Entra Agent ID key concepts (blueprints, agent identities, traditional service principals not recommended, interactive OBO vs autonomous)](https://learn.microsoft.com/en-us/entra/agent-id/key-concepts)
+- [Best practices for Microsoft Entra Agent ID (distinct identities, mandatory sponsor, managed identity credentials, access reviews)](https://learn.microsoft.com/en-us/entra/agent-id/best-practices-agent-id)
+- [What is Microsoft Entra Agent ID? (availability, Agent 365 for security features)](https://learn.microsoft.com/en-us/entra/agent-id/what-is-microsoft-entra-agent-id)
+- [Agent identity concepts in Microsoft Foundry (per-agent identity at creation, OBO preview, role assignments don't transfer, sign-in logs)](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity)
+- [FunctionInvokingChatClient.MaximumIterationsPerRequest](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.ai.functioninvokingchatclient.maximumiterationsperrequest)
+- [MCP specification: tools (2025-06-18)](https://modelcontextprotocol.io/specification/2025-06-18/server/tools)
+- [MCP specification: schema reference, ToolAnnotations](https://modelcontextprotocol.io/specification/2025-06-18/schema)
+- [Azure Policy denyAction effect](https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-deny-action)
+- [Understand Cost Management data](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/understand-cost-mgt-data)
+- [APIM llm-token-limit policy](https://learn.microsoft.com/en-us/azure/api-management/llm-token-limit-policy)
+- [APIM llm-emit-token-metric policy](https://learn.microsoft.com/en-us/azure/api-management/llm-emit-token-metric-policy)
+- [Create Azure Monitor metric alert rules](https://learn.microsoft.com/en-us/azure/azure-monitor/alerts/alerts-create-metric-alert-rule)
+- [Prompt caching with Azure OpenAI in Foundry Models](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching)
+- [OpenTelemetry GenAI attribute registry (deprecated and moved attributes)](https://opentelemetry.io/docs/specs/semconv/registry/attributes/gen-ai/)
+- [OpenTelemetry semantic conventions v1.37.0: GenAI spans transition plan](https://github.com/open-telemetry/semantic-conventions/blob/v1.37.0/docs/gen-ai/gen-ai-spans.md)
+- [OpenTelemetry GenAI semantic conventions repository: client inference spans](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/client-inference.md)
+- [Semantic Kernel observability](https://learn.microsoft.com/en-us/semantic-kernel/concepts/enterprise-readiness/observability/)
+- [Model router in Microsoft Foundry: routing modes, pricing, limitations](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-router)
+- [Model router supported models, regions and versions](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-router-models)
+- [Call model router with Responses, Chat Completions or Messages](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/model-router-apis)
+- [ApiManagementGatewayLlmLog table reference](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/apimanagementgatewayllmlog)
+- [Log token usage, prompts and completions for LLM APIs in APIM](https://learn.microsoft.com/en-us/azure/api-management/api-management-howto-llm-logs)
+- [European Commission: AI Act regulatory framework and timeline](https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai)
+- [AI Act Service Desk: Article 113, entry into force and application](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-113)
+- [AI Act Service Desk: Annex III, high-risk AI systems](https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3)
+- [AI Act Service Desk: Article 6, classification rules for high-risk systems](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-6)
+- [AI Act Service Desk: Article 26, obligations of deployers](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-26)
+- [AI Act Service Desk: Article 86, right to explanation](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-86)
+- [EUR-Lex: Regulation (EU) 2026/1744, the Digital Omnibus on AI](https://eur-lex.europa.eu/eli/reg/2026/1744/oj?locale=en)
+- [EUR-Lex: Regulation (EU) 2016/679, GDPR (Article 22)](https://eur-lex.europa.eu/eli/reg/2016/679/oj)
+- [Agent Registry in Microsoft 365 admin center](https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-registry)
+- [Governing agent identities and access in Entra ID Governance](https://learn.microsoft.com/en-us/entra/id-governance/agent-id-governance-overview)
+- [Entra Agent ID owners, sponsors and managers](https://learn.microsoft.com/en-us/entra/agent-id/agent-owners-sponsors-managers)
+- [Power Platform inventory](https://learn.microsoft.com/en-us/power-platform/admin/power-platform-inventory)
+- [Manage agents at scale in Foundry Control Plane](https://learn.microsoft.com/en-us/azure/foundry/control-plane/how-to-manage-agents)
+- [Observability in generative AI: continuous evaluation and scheduled red teaming](https://learn.microsoft.com/en-us/azure/foundry/concepts/observability)
