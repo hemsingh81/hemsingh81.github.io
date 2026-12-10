@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 5 scenarios on sagas and compe
 
 This page holds the full answers to Module 5 of the [Solution Architect Interview Encyclopedia](#sa-index-1). The questions cover sagas, compensation and distributed transactions; the transactional outbox, inbox and idempotency; CQRS and event sourcing; service decomposition, data ownership, BFF and strangler fig migration; resilience with circuit breakers, bulkheads and retries; and consensus, leader election, clocks and ordering.
 
-**Answers so far: Q201–Q225.** Q226–Q245 follow in the next batch. You can see all the remaining titles in [Index Part 1](#sa-index-1/h-module-5-microservices-distributed-system-patterns-q201-q250). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid) and [Module 4 answers](#sa-m04) (edge, load balancing and API gateways).
+**Answers so far: Q201–Q245.** Q246–Q250 follow in the next batch. You can see all the remaining titles in [Index Part 1](#sa-index-1/h-module-5-microservices-distributed-system-patterns-q201-q250). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid) and [Module 4 answers](#sa-m04) (edge, load balancing and API gateways).
 
 Product behaviour, settings and limits were checked against Microsoft Learn in December 2026, and the pages relied on are listed under Sources. Anything that could not be confirmed is marked "check the current docs" or "shape only". All companies and numbers in the scenarios are invented.
 
@@ -1828,7 +1828,1409 @@ Even then, I'd event-source only the order aggregate.
 
 > 🔗 **Go deeper:** [Pattern: Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing) · [An audit trail regulators will trust](#fin-interview-tier3/h-q53-design-an-audit-trail-that-regulators-will-trust-admins-could-edit-the-old-audit-table) · [Event-sourcing a regulated domain](#dp-interview-principal/h-q43-himani-needs-a-tamper-evident-history-of-every-credit-limit-change-would-you-event-source-the-credit-domain-in-a-regulated-setting)
 
-> **Coming next:** Q226 finishes this section, then service decomposition, data ownership, BFF and strangler fig migration (Q227–Q235).
+### Q226. Monotonic reads across two lagging replicas
+
+> **Scenario.** A ride-hailing firm's "my trips" screen shows trips vanishing and reappearing during surge, because successive requests land on two read replicas with different lag. The team blames CQRS. Is it a CQRS problem at all, and how do you guarantee monotonic reads for one rider?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+CQRS only separates read and write models. A projection with a steady 2-second lag makes a new trip appear late; it never makes one *disappear*. Disappearing is time running backwards: one request reads a replica at position 1042, the next reads one still at 1017. That is a **monotonic-reads violation caused by replica routing**, and plain CRUD behind the same replicas would do it too.
+
+Learn describes exactly this:
+
+- On Azure SQL read scale-out, "different replicas can return data at slightly different points in time relative to the primary and each other". A reconnect can also land on a replica at a different point in time.
+- On Hyperscale, read-intent sessions are "distributed arbitrarily" across HA replicas, each with its own data latency. Surge widens the gap.
+
+[Q219](#sa-m05/h-q219-read-your-own-writes-for-seller-price-edits) covered the sibling guarantee, read-your-own-writes. Here the rider must simply never see an older state than one already seen.
+
+To prove it:
+
+- Stamp every response with the replica that served it and its watermark (the projector's checkpoint position).
+- Count rider sessions where the watermark went *down* between two consecutive reads.
+- Watch `redo_queue_size` and `redo_rate` in `sys.dm_database_replica_states` on each replica during surge.
+
+```mermaid
+sequenceDiagram
+  participant R as Rider app
+  participant API as Trips API
+  participant A as Replica A
+  participant B as Replica B
+  R->>API: GET my trips
+  API->>A: read, lag 0.3 s
+  A-->>API: 5 trips, watermark 1042
+  API-->>R: 5 trips, token 1042
+  R->>API: GET my trips, token 1042
+  API->>B: read, lag 6 s
+  B-->>API: 4 trips, watermark 1017
+  Note over API: 1017 is older than token 1042, reject
+  API->>A: retry on a fresher replica
+  A-->>API: 5 trips, watermark 1045
+  API-->>R: 5 trips, token 1045
+```
+
+**2. Production architectural fix**
+
+1. **Stop scattering one rider's reads.** Route each rider to the same replica by hashing `riderId`. Hyperscale named replicas have their own database names, so the app can target one deterministically. HA replicas behind `ApplicationIntent=ReadOnly` are picked by the service, so you can't pin to them. Stickiness removes most flicker but guarantees nothing: a failover or reconnect moves the rider.
+2. **Make the guarantee explicit with a client-carried token.** Each response returns its watermark; the app (or a BFF cookie) sends back the highest it has seen. The API serves from a replica at least that fresh, else tries the next, else falls back to the primary under a budget. Learn says read-only replicas always use snapshot isolation, so read the checkpoint row and the trips in one transaction and both describe the same moment.
+3. **If the read model is Azure Cosmos DB, use session consistency properly.**
+   - Tokens are partition-bound, so partition "my trips" by `riderId` and one token covers the screen.
+   - The SDK tracks tokens per client instance. Behind a round-robin balancer, Learn says to flow the token to the user, for example in a cookie, and pass it back.
+   - If a replica lacks the token's data, the client retries another replica, then other regions.
+   - A re-created client reads with eventual behaviour until it holds a token again.
+4. **Treat Azure SQL read scale-out as unordered.** Learn tells apps that need consistency across sessions to use the primary, and every geo-replica adds its own lag.
+5. **Add guardrails.**
+   - A "watermark regression" metric that must stay at zero.
+   - An alert on per-replica lag.
+   - Eject a replica from the pool when its lag passes a bound (say 3 seconds, illustrative).
+   - Keep watermarks in event-stream positions, so a [side-by-side rebuild](#sa-m05/h-q220-projection-rebuilds-inside-a-2-hour-window) can't reset them.
+
+```csharp
+// Shape only — check the current docs.
+public async Task<TripsPage> GetMyTripsAsync(string riderId, long seenWatermark)
+{
+    foreach (var replica in pool.PreferredOrder(riderId))        // stable: same replica first
+    {
+        var page = await replica.ReadTripsWithCheckpointAsync(riderId); // one snapshot transaction
+        if (page.Watermark >= seenWatermark) return page;               // monotonic: never older
+        metrics.Increment("trips.stale_replica_skipped");
+    }
+    return await primary.ReadTripsWithCheckpointAsync(riderId);   // bounded fallback
+}
+```
+
+**3. Key trade-offs**
+
+| Option | Gain | Cost |
+|---|---|---|
+| Sticky replica per rider | Cheap, removes most flicker | Breaks on failover, and load can skew |
+| Watermark token | A real guarantee on any node | Token plumbing, plus occasional retries |
+| Cosmos DB session tokens | Built in, per partition | Must flow across nodes, and cross-region retries add latency |
+| Primary fallback | Always correct | Surge load lands on the write node, so cap it |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just set a 30-second cache on "my trips" so it never changes between taps?
+>
+> **Quick answer:** A per-node cache doesn't help across nodes, and it hides the trip the rider just booked, breaking read-your-writes. Cache *on top of* the watermark check, keyed by rider and watermark, so it never serves anything older than the token.
+
+> 🔗 **Go deeper:** [Replication lag: three anomalies and how to fix them](#sd-replication-sharding/h-replication-lag-three-anomalies-and-how-to-fix-them) · [Session tokens across stateless servers](#sd-consistency/h-session-tokens-across-stateless-servers) · [Q220. Projection rebuilds inside a 2-hour window](#sa-m05/h-q220-projection-rebuilds-inside-a-2-hour-window)
+
+## Service decomposition, data ownership, BFF and strangler fig migration (Q227–Q235)
+
+### Q227. Untangling 22 services from one shared database
+
+> **Scenario.** A retail group split its monolith into 22 microservices that still share one Azure SQL database; a column rename in the customer table broke seven services in production, and releases are coordinated monthly again. How do you untangle data ownership step by step without a nine-month feature freeze?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The group split the code but not the data. With 22 services on the same tables, the schema is the real integration contract, and nobody versions it. Learn is plain: if a shared schema changes, "the change must be coordinated across every service that relies on that database". Hence the monthly release train: a distributed monolith at the data tier.
+
+Learn also says sharing a database *server* is fine; sharing schemas and tables is the problem. So fix ownership and access paths first, not by buying 22 databases.
+
+To prove it, build the access map before you argue about it:
+
+- Give every service its own login (managed identity) and a distinct `Application Name` in its connection string.
+- Turn on Azure SQL auditing to Log Analytics for two weeks, then summarise statements by principal and table. Shape only — check the current docs for the audit field names.
+- Add static evidence: grep each repo for table names, and query `sys.sql_expression_dependencies` for views and procedures.
+
+The output is a table × service matrix of reads and writes. The hard cases are the few tables, like customer, with several *writers*.
+
+**2. Production architectural fix**
+
+1. **Stop the bleeding this week.** Ban destructive DDL (rename, drop, type change) in a single release. Every schema change becomes expand/contract (parallel change):
+   - add the new column;
+   - have the owner write both, or use a computed column;
+   - backfill;
+   - move readers;
+   - drop the old column only when the access map shows no readers.
+
+   A pipeline check rejects `sp_rename`, `DROP COLUMN` and `ALTER COLUMN` unless the change is tagged as a contract step.
+2. **Assign one owner per table** by business capability. Other writers' changes move behind the owner's API.
+3. **Fence with schemas and permissions.** The cheapest real boundary, with no new infrastructure:
+   - Move each owner's tables into its own schema.
+   - Publish read contracts as versioned views in an `_api` schema.
+   - Grant other services `SELECT` on those views only.
+
+   Because both schemas are owned by `dbo`, ownership chaining lets the view read the table without granting the table. Leave a temporary synonym for old `dbo` names until the readers have moved.
+4. **Replace cross-service reads by consumer.** Start with the seven services that broke:
+   - Low-volume lookups call the owner's API.
+   - High-volume reads and joins use events published through an outbox (see [Q211](#sa-m05/h-q211-dual-writes-that-lose-and-invent-orders)) into a local read model. Learn recommends materialised views over avoiding duplication "at all costs".
+5. **Move data out one bounded context at a time.** Follow Learn's database strangler sequence: new domain database, ETL initial load, change data capture to keep it in sync, validate, cut over, then delete the legacy objects as a deliberate last step. Each context takes a few sprints alongside features, at around 20% of team capacity (illustrative), not a freeze.
+6. **Add guardrails.**
+   - Consumer-driven contract tests on every view, API and event, run in the owner's pipeline.
+   - A CI query on `sys.database_permissions` that fails if any principal gains rights outside its own schema and the published views.
+   - A "remaining cross-owner dependencies" burn-down. Each service leaves the release train when its count reaches zero.
+
+```sql
+-- Shape only — check the current docs.
+CREATE SCHEMA customer AUTHORIZATION dbo;          -- owner's private tables
+GO
+CREATE SCHEMA customer_api AUTHORIZATION dbo;      -- published read contract
+GO
+ALTER SCHEMA customer TRANSFER dbo.Customer;
+CREATE SYNONYM dbo.Customer FOR customer.Customer; -- temporary, removed in contract phase
+GO
+CREATE VIEW customer_api.CustomerSummary_v1 AS
+SELECT CustomerId, DisplayName, EmailAddress, LoyaltyTier
+FROM customer.Customer;
+GO
+CREATE USER [svc-orders] FROM EXTERNAL PROVIDER;   -- managed identity
+GRANT SELECT ON SCHEMA::customer_api TO [svc-orders];
+GRANT SELECT, INSERT, UPDATE ON SCHEMA::customer TO [svc-customer];
+```
+
+**3. Key trade-offs**
+
+| Step | Gain | Cost |
+|---|---|---|
+| Expand/contract rule | No more breaking renames | Every change ships in two or three releases |
+| Schemas plus views | A real fence in weeks, same database | Views are contracts that need versioning, and the database is still one blast radius |
+| APIs and events for reads | Teams deploy independently | Eventual consistency and duplicated data |
+| Separate databases | Full isolation and independent scaling | Migration effort, plus more to back up and monitor |
+
+Stop at the schema fence for low-change contexts. Separate databases pay off where a context changes often or scales differently.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Finance runs reports that join customer, orders and payments. Where do those go?
+>
+> **Quick answer:** Reporting becomes a consumer, not a co-owner. Feed a separate reporting store from change data capture or events, and let it join whatever it likes. No operational service may read it back.
+
+> 🔗 **Go deeper:** [Database per service vs schema per service vs shared database](#services-data/h-database-per-service-vs-schema-per-service-vs-shared-database) · [Migrating data out of the monolith safely](#services-data/h-migrating-data-out-of-the-monolith-safely) · [Q38. Zero-downtime schema changes](#services-interview-senior/h-q38-how-do-you-change-a-database-schema-with-zero-downtime)
+
+### Q228. Chatty course and enrolment services
+
+> **Scenario.** An edtech platform's course and enrolment services call each other synchronously 11 times to render one student dashboard; p99 is 2.4 s, and an outage of either takes down both. Were the boundaries wrong? How do you find the right seams, and what do you merge or split?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Yes, the boundary is almost certainly wrong. Learn's checklist for microservice boundaries says that if a split makes two services "overly chatty", the functions "might belong in the same service". Its data guidance adds: "Merge the two services or refactor their functionality."
+
+Eleven synchronous hops in both directions means each service needs the other's data to answer its own questions. The usual cause is splitting by noun ("course" and "enrolment") instead of by capability and actor. Course ends up holding schedules, deadlines and progress rules that only make sense for an enrolled student. Enrolment then has to call back for them.
+
+The costs compound:
+
+- **Latency.** Serial hops add up, and the slowest of 11 calls sets the tail, hence 2.4 s at p99.
+- **Availability.** It multiplies. Two services at 99.9% each (illustrative) give a dashboard at about 99.8% before retries. A cycle also means neither can start or degrade without the other.
+
+To prove it, find the seam from evidence, not opinions:
+
+- **Traces.** Use the Application Insights dependency map, plus the query below, to count calls and caller→callee edges per dashboard render, and spot A→B→A cycles.
+- **Change coupling from git.** How often a change in one repo needs a change in the other within the same sprint, and how often both deploy together.
+- **Event storming with product and instructors.** Map the events ("Course published", "Student enrolled", "Assignment submitted", "Deadline extended") and note *who* triggers each.
+
+```kusto
+// Shape only — check the current docs.
+dependencies
+| where timestamp > ago(1d) and type == "HTTP" and operation_Name == "GET /dashboard"
+| summarize calls = count() by operation_Id, edge = strcat(cloud_RoleName, " -> ", target)
+| summarize avgCallsPerRender = avg(calls), renders = dcount(operation_Id) by edge
+| order by avgCallsPerRender desc
+```
+
+**2. Production architectural fix**
+
+You have three moves:
+
+- **Merge.** Put both in one service and one database, so the joins become local.
+- **Move the data.** Each side keeps an event-fed copy of what it needs.
+- **Add a composition read model** for the dashboard.
+
+I would use all three, in this order.
+
+1. **Mitigate now with a dashboard read model.** A "student dashboard" projection subscribes to events from both services and stores one document per student. Rendering becomes one read: no hops, no cycle. It carries the usual CQRS lag concerns (see [Q219](#sa-m05/h-q219-read-your-own-writes-for-seller-price-edits)). A short-term alternative is parallel calls with timeouts in the BFF. That cuts latency but leaves the coupling.
+2. **Re-cut by actor.** In edtech the event storm usually shows two real contexts:
+   - **Catalogue.** Instructors author and publish courses. It changes slowly and is read-heavy.
+   - **Learning.** A student's enrolment, schedule, progress, deadlines and grades. It changes per student and is write-heavy.
+
+   Move schedule and progress out of "course" into a merged Learning service with the enrolment code. Most of the 11 calls were these two halves talking to each other.
+3. **Decouple the remaining edge with owned copies.** Learning keeps the course data it needs (title, module list, deadline rules) from `CoursePublished` and `CourseChanged` events, sent through an outbox (see [Q211](#sa-m05/h-q211-dual-writes-that-lose-and-invent-orders)). Catalogue keeps enrolment counts from `StudentEnrolled` events. Commands no longer call across. A Catalogue outage now only freezes new publishing, and students keep working.
+4. **Add guardrails.**
+   - A fitness test that fails the build on any new synchronous call cycle between services.
+   - An alert when calls per dashboard render exceed a budget (say 3, illustrative).
+   - Change-coupling reviewed each quarter.
+
+**3. Key trade-offs**
+
+| Move | Gain | Cost |
+|---|---|---|
+| Merge Learning | Local joins and one consistent transaction | Bigger service, one team owns more |
+| Event-fed copies | Runtime independence | Duplicated data, plus eventual consistency on course edits |
+| Dashboard read model | One fast read | Another projection to rebuild and keep in sync |
+| Parallel BFF calls only | Quick latency win | Coupling and shared outages stay |
+
+If change coupling is low and the teams differ, keep the services separate and rely on copies plus the read model. Merge when they change together.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** An instructor changes a deadline. Is it acceptable that a student sees the old deadline for a few seconds?
+>
+> **Quick answer:** Usually yes, if the rule that *enforces* the deadline runs in Learning against its own copy, which has the latest event it has processed. For extensions granted to one student, Learning owns the extension outright, so there is no lag at all.
+
+> 🔗 **Go deeper:** [Pattern: Bounded contexts and context mapping](#dp-modular-monolith-ddd/h-pattern-bounded-contexts-and-context-mapping) · [Event storming: how SwiftBite found its seams](#services-breaking-monolith/h-event-storming-how-swiftbite-found-its-seams) · [Q41. Diagnosing a distributed monolith](#services-interview-principal/h-q41-how-do-you-diagnose-a-distributed-monolith-and-when-would-you-merge-microservices-back-together)
+
+### Q229. Modular monolith before 30 microservices
+
+> **Scenario.** A 12-engineer insurance-broker start-up plans 30 microservices on AKS from day one for a product with 2,000 daily users. As the reviewing architect, what do you recommend instead, and which measurable signals would justify splitting a module into its own service later?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Microservices mainly solve organisational and scaling problems: many teams blocking each other, and parts of a system with very different load. This start-up has neither problem yet.
+
+Do the maths:
+
+- **Team.** Twelve engineers is two teams. Thirty services is 2.5 services per engineer, each with its own pipeline, schema, alerts, dependency upgrades and on-call runbook.
+- **Load.** 2,000 daily users, at an illustrative 200 requests each, is 400,000 requests a day, about 5 per second on average. One small app instance serves that.
+
+Learn lists the costs plainly:
+
+- the whole system is "more complex";
+- testing across service dependencies is hard;
+- chatty APIs add latency;
+- it needs "a mature DevOps culture";
+- teams should "carefully evaluate" whether they have the skills.
+
+Its boundary guidance adds: "When in doubt, start with more coarse-grained microservices." Its antipattern list warns against splitting before you understand the business domain. Day one is exactly when you understand it least. So the 30 boundaries will be wrong, and wrong boundaries across a network are expensive to move (see [Q228](#sa-m05/h-q228-chatty-course-and-enrolment-services)). AKS adds a platform to run: upgrades, node pools, ingress and policy.
+
+To prove it, ask for the context map and the user journeys. Count how many services one "quote to bind" journey touches, and price the platform's run-cost and toil against the team's capacity.
+
+**2. Production architectural fix**
+
+1. **Build a modular monolith.** One deployable with five to seven modules, aligned to bounded contexts. For a broker that might be:
+   - Clients
+   - Quotes
+   - Policies
+   - Carrier integration
+   - Billing
+   - Documents
+
+   Each module has a public contracts project (commands, queries, events). Everything else is internal.
+2. **Give each module its own data.** One Azure SQL database, one schema per module, and a module-scoped `DbContext`. There are no cross-schema joins. Modules call each other through contracts in process, and publish integration events through an outbox. That makes the [one-database decision](#sa-m05/h-q210-one-booking-database-or-a-saga-for-car-rental) real while keeping later extraction cheap.
+3. **Enforce boundaries with architecture tests in CI**, so the monolith stays modular when deadlines bite.
+4. **Deploy simply.** Use App Service with deployment slots, or Azure Container Apps with revisions, as one app plus a background worker. Around it: Service Bus for carrier integration, Key Vault, Application Insights and zone redundancy where the SLA needs it. If you outgrow that later, [Q100](#sa-m02/h-q100-outgrowing-container-apps-for-mtls-and-daemonsets) covers moving to AKS.
+5. **Write the extraction signals into an ADR**, and review them each quarter. Extract a module only when two signals hold for a sustained period (thresholds illustrative):
+   - **Independent scaling.** One module's resource profile diverges. For example, Documents uses more than half the app's CPU at month-end while everything else idles.
+   - **Deploy-frequency conflict.** One module ships daily but waits on others' tests or freezes. Measure lead time per module and how often a release is blocked by another module.
+   - **Team ownership.** A dedicated team of five or more owns the module, and most of its commits come from that team.
+   - **Fault isolation.** The module's failures, such as carrier timeouts or memory leaks, caused incidents that took down unrelated journeys.
+   - **Compliance scope.** It handles card data or special-category data. Isolating it shrinks the audit scope and network boundary.
+   - **Technology need.** It needs a different runtime, for example a Python pricing model.
+
+   When signals fire, extract with a [strangler facade](#dp-strangler-acl/h-pattern-strangler-fig).
+
+```csharp
+// Shape only — check the current docs (NetArchTest.Rules).
+[Fact]
+public void Policies_depends_on_other_modules_only_through_contracts()
+{
+    var result = Types.InAssembly(typeof(Policies.PoliciesModule).Assembly)
+        .ShouldNot()
+        .HaveDependencyOnAny("Broker.Quotes.Internal", "Broker.Billing.Internal",
+                             "Broker.Clients.Internal", "Broker.Documents.Internal")
+        .GetResult();
+
+    Assert.True(result.IsSuccessful,
+        "Illegal references: " + string.Join(", ", result.FailingTypeNames ?? []));
+}
+```
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+|---|---|---|
+| Modular monolith | One pipeline, local transactions, cheap refactoring | Shared deploy cadence and one runtime, so discipline is needed |
+| App Service or Container Apps | Little platform work | Less control than AKS over networking and DaemonSets |
+| Architecture tests | Boundaries survive deadlines | Test upkeep as modules evolve |
+| 30 microservices on AKS | Independent everything | Platform and coordination tax the team can't yet afford |
+
+Choose differently if several independent teams already exist, or one component's load or compliance needs are clearly different from day one.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The founders say investors and hires expect "microservices". How do you answer?
+>
+> **Quick answer:** Show the extraction ADR. Modules with owned schemas and contracts are services in waiting, and each can leave in weeks once a signal fires. Meanwhile the team ships features instead of running a platform.
+
+> 🔗 **Go deeper:** [Pattern: Modular monolith](#dp-modular-monolith-ddd/h-pattern-modular-monolith) · [Step 2: enforce the boundaries with architecture tests](#services-breaking-monolith/h-step-2-enforce-the-boundaries-with-architecture-tests) · [The tipping-point scorecard](#services-monolith/h-the-tipping-point-scorecard)
+
+### Q230. Per-experience BFFs for web, TV and mobile
+
+> **Scenario.** A streaming service runs one BFF for web, smart TV and mobile; a mobile-only release broke TV playback for 40 minutes, and the BFF team now gates six client teams. Do you split into per-client BFFs, adopt GraphQL federation, or something else, and how do you handle the duplicated logic?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+One BFF for three experiences is a general-purpose API in disguise. It has the two problems Learn's Backends for Frontends page describes:
+
+- **Competing demands** on "a single deployable resource".
+- **A separate backend team**, so that "changes requested by one frontend team must be validated with other frontend teams".
+
+Sam Newman, who named the pattern, warns that this model leads to "highly bloated code".
+
+The 40-minute outage shows the coupling at run time. A mobile change touched a shared playback path, for example the response shape or the selection of DRM licence and manifest. TV clients, which update slowly and tolerate little, broke. Nothing deployed per client, so nothing could roll back per client.
+
+The bigger smell is *why* splitting looks scary. If "duplicated logic" means entitlement checks, DRM rules or playback decisions, then domain logic is living in the BFF. That is what has to move.
+
+To prove it:
+
+- Classify each BFF code path as presentation, aggregation, domain or cross-cutting.
+- Count endpoints shared by more than one client.
+- Measure how long client-team requests wait in the BFF backlog.
+- Break down playback-start success by device class around the incident.
+
+**2. Production architectural fix**
+
+1. **Push domain logic down first.** A Playback service owns entitlement, licence and manifest selection, with device capabilities as input. The behaviour that broke TV then lives in one place, with its own tests, and no BFF can diverge on it.
+2. **Split into per-experience BFFs owned by the client teams.** Newman's rule is "one experience, one BFF", so three BFFs: web, TV and mobile. iOS and Android share mobile if one experience and one team own them. Each BFF only shapes, aggregates, paginates and caches for its client. Learn says to keep cross-cutting concerns out of BFFs and handle them with gateway routing and offloading. Here that means API Management in front, routing by host or path.
+3. **Strangle the shared BFF, TV first.** TV is the most fragile client with the slowest update cycle. Fork the current TV paths into a TV BFF, route TV traffic to it, then prune it. Mobile follows. Whatever remains becomes the web BFF. The old BFF team joins client teams, or becomes the platform team for the gateway and shared libraries.
+4. **Handle duplication deliberately.**
+   - **Presentation.** Duplicate freely.
+   - **Domain.** Move it into a service. Newman suggests abstracting when you are about to implement something for the third time.
+   - **Cross-cutting** (auth middleware, telemetry, resilience policies). Put it in small versioned libraries that hold no business rules.
+
+   Learn lists shared libraries among the microservices antipatterns. A shared "aggregation library" would just rebuild the monolith in package form.
+5. **Make deployment independent and canaried per BFF.**
+   - Separate pipelines and apps.
+   - Revision traffic splitting for each BFF (see [Q96](#sa-m02/h-q96-canary-revisions-for-exam-submissions)).
+   - Automatic rollback on per-device SLOs, such as playback-start success and time to first frame.
+   - TV BFFs must also serve older app versions, so keep [versions apart from revisions](#sa-m04/h-q200-revision-made-current-breaks-older-mobile-clients).
+
+```mermaid
+flowchart LR
+  web["Web app"] --> apim["API Management"]
+  tv["Smart TV app"] --> apim
+  mob["Mobile apps"] --> apim
+  apim --> bw["Web BFF<br/>owned by web team"]
+  apim --> bt["TV BFF<br/>owned by TV team"]
+  apim --> bm["Mobile BFF<br/>owned by mobile team"]
+  bw --> play["Playback service<br/>entitlement, licence, manifest"]
+  bt --> play
+  bm --> play
+  bw --> cat["Catalogue service"]
+  bt --> cat
+  bm --> cat
+```
+
+**3. Key trade-offs**
+
+| Option | Gain | Cost |
+|---|---|---|
+| Per-experience BFFs | Team autonomy and a smaller blast radius | Three services to run, plus some duplicated presentation code |
+| GraphQL federation | One graph, clients choose fields | Schema governance becomes the new gate, plus composition and query-cost controls |
+| Shared library plus thin BFFs | Less duplication | Library releases re-couple every team |
+
+Learn notes that GraphQL with frontend-specific resolvers can make BFFs unnecessary. Consider federation once many clients mostly *browse*, and a platform team can run the supergraph. Playback stays a focused API either way.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Won't three BFFs make the TV and mobile apps behave inconsistently?
+>
+> **Quick answer:** Rules that must agree, like entitlement, licence and rating locks, live in the Playback service, so they can't diverge. Presentation is *meant* to differ per device. Contract tests against Playback plus shared per-device dashboards keep both teams honest.
+
+> 🔗 **Go deeper:** [Pattern: Backends for Frontends](#dp-gateway-bff/h-pattern-backends-for-frontends) · [API gateway vs BFF vs service mesh](#dp-cheatsheet/h-api-gateway-vs-bff-vs-service-mesh) · [Q33. How would you design a BFF?](#services-interview-senior/h-q33-how-would-you-design-a-backend-for-frontend-bff)
+
+### Q231. Token theft from local storage and the BFF fix
+
+> **Scenario.** A bank's single-page app keeps OAuth access and refresh tokens in browser local storage; a compromised third-party marketing script exfiltrated tokens from 3,000 sessions. How does a BFF holding tokens server-side behind secure cookies change the threat model, and which new risks, such as CSRF, does it bring?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Local storage is readable by every script that runs in the page's origin. A marketing tag loaded on authenticated pages runs with the same privileges as the bank's own code, so one compromised vendor script could read and send both tokens. The refresh token is the worse loss: it outlives the tab and keeps minting access tokens from the attacker's machine. If the identity provider is Microsoft Entra, Learn says refresh tokens issued to a `spa` redirect URI last 24 hours, so the attacker's window was up to a day per session.
+
+RFC 10017 (BCP 212, August 2026) names this exact threat: persistent token theft. It ranks BFF, then token-mediating backend, then browser-only client, and "strongly recommends" a BFF for applications that handle personal data.
+
+How to prove it:
+
+- Inventory every script on authenticated pages and whether a Content Security Policy constrained it.
+- In the IdP sign-in logs, look for refresh-token redemptions for the 3,000 users from IP addresses and user agents that never signed in interactively.
+
+**2. Production architectural fix**
+
+1. **Contain the incident.** Remove the script from authenticated pages. Revoke the affected users' sessions; in Entra, "Revoke sessions" revokes all their refresh tokens. Review payments made from the stolen sessions.
+2. **Introduce the BFF as a confidential client.** The BFF runs the authorisation code flow with PKCE and authenticates to the IdP with a certificate or federated credential, never a shared secret in config. Tokens live server-side in a session store, such as Azure Managed Redis with encryption, keyed by an opaque session ID. The browser holds only a cookie. The BFF proxies API calls (YARP works) and attaches the access token. RFC 10017 also says the BFF must proxy only to an explicit allowlist of downstream APIs.
+3. **Set the cookie the way the RFC says:** `Secure` and `HttpOnly` (MUST), plus `SameSite=Strict`, `Path=/`, no `Domain`, and a `__Host-Http-` name prefix (SHOULD).
+4. **Defend against CSRF, because cookies are sent automatically.** `SameSite` is enough only if no other app shares your site, and a subdomain takeover breaks it. So also require a custom header, such as `X-CSRF: 1`, on every API call. That forces a CORS preflight, which a hostile origin can't pass, and the BFF rejects requests without it, including bodiless POSTs. ASP.NET Core antiforgery tokens are an acceptable alternative.
+5. **Harden the session.** Issue a new session ID at sign-in to prevent fixation, use idle and absolute timeouts, and delete server-side tokens at logout.
+6. **Close the gap the BFF leaves.** Malicious script can no longer *steal* tokens, but it can still ride the session through the user's open page, which RFC 10017 says only stopping the code prevents. So deploy a strict, nonce-based CSP, keep marketing tags off authenticated pages, and sign high-value payments.
+
+```csharp
+// Shape only — check the current ASP.NET Core docs
+builder.Services.AddAuthentication(o => { o.DefaultScheme = "cookie"; o.DefaultChallengeScheme = "oidc"; })
+  .AddCookie("cookie", o =>
+  {
+      o.Cookie.Name = "__Host-Http-session";
+      o.Cookie.HttpOnly = true;
+      o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+      o.Cookie.SameSite = SameSiteMode.Strict;
+      o.SessionStore = redisTicketStore;          // tokens stay server-side, cookie holds a key
+      o.ExpireTimeSpan = TimeSpan.FromMinutes(15);
+      o.SlidingExpiration = true;
+  })
+  .AddOpenIdConnect("oidc", o => { o.ResponseType = "code"; o.UsePkce = true; o.SaveTokens = true; });
+```
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant F as BFF
+    participant S as Session store
+    participant A as Accounts API
+    B->>F: GET /api/balance with cookie and X-CSRF header
+    F->>F: check custom header, session ID, allowlisted route
+    F->>S: load tokens for session ID
+    S-->>F: access token, refresh if expired
+    F->>A: GET /balance with Bearer token
+    A-->>F: 200 balance
+    F-->>B: 200 balance, no token in the response
+```
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+|---|---|---|
+| BFF holding tokens | Nothing in the browser to steal | A stateful, high-value tier: harden it, monitor it and patch it first |
+| Server-side session store | Small cookie, instant revocation | Redis capacity, zone redundancy, and a session outage becomes a sign-in outage |
+| `SameSite=Strict` | Strong CSRF baseline | Strict cookies aren't sent on cross-site navigations, so test deep links and the sign-in return |
+| Custom-header CSRF check | Simple, works for every API call | Every client call must set it, and CORS must stay tight |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not keep the SPA, hold tokens in memory only, and use short-lived access tokens?
+>
+> **Quick answer:** In-memory storage stops persistent theft, but malicious script can still request fresh tokens through a silent flow, so RFC 10017 ranks the browser-only client last. For a bank handling personal data, use the BFF.
+
+> 🔗 **Go deeper:** [The BFF and token-handler pattern](#sec-oauth-flows/h-the-bff-and-token-handler-pattern-tokens-never-reach-the-browser) · [CSRF and SameSite](#sec-owasp-web-api/h-6-csrf-and-samesite-requests-the-user-never-meant) · [Browser apps: the RFC 10017 ranking](#sec-cheatsheet/h-browser-apps-the-rfc-10017-ranking)
+
+### Q232. Mobile BFF fan-out with deadlines and partial responses
+
+> **Scenario.** A travel app's mobile BFF fans out to nine services per home-screen load; when recommendations slows to 3 s, home-screen p95 hits 3.2 s and BFF instances run out of outbound connections. How do you redesign aggregation with deadlines, parallel calls and partial responses so one slow dependency degrades gracefully?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The aggregator treats all nine calls as equally mandatory and waits for the slowest one. Home-screen latency becomes the maximum of nine latencies, or worse, their sum if some calls run in sequence. So 3.2 s is simply recommendations' 3 s plus everything else.
+
+Connection exhaustion follows from Little's law: connections in use = request rate × time each is held. Take an illustrative instance serving 300 home loads a second. At 100 ms, recommendations needs about 30 concurrent connections. At 3 s it needs about 900. Every one of them sits in the same process as the eight healthy dependencies. Nothing caps the slow one, so it eats sockets, threads and memory that the others need, and on App Service it can also exhaust SNAT ports (see [Q135](#sa-m03/h-q135-snat-exhaustion-on-app-service-payment-calls)). There is also no whole-request deadline. `HttpClient.Timeout` defaults to 100 seconds, and the standard resilience handler's total timeout defaults to 30 s, so nothing stops waiting at a time the user would accept.
+
+How to prove it:
+
+- In Application Insights, recommendations' dependency p95 tracks the home screen's.
+- The `System.Net.Http` metrics show open connections and connection queue time climbing for that host.
+
+**2. Production architectural fix**
+
+1. **Mitigate now.** Put a feature flag on the recommendations call that returns the home screen without that section. Give the call a tight attempt timeout.
+2. **Set a whole-request deadline with per-call budgets.** Give the home screen an illustrative 800 ms budget. Classify the sections:
+   - **Critical**, such as trips and profile: these fail the request if they fail.
+   - **Optional**, such as recommendations and offers: these get their own budget, for example 300 ms, and a fallback.
+
+   Start all nine calls in parallel. Create one `CancellationTokenSource` linked to `HttpContext.RequestAborted` and call `CancelAfter` with the budget.
+3. **Propagate cancellation.** Pass the token into every call, so a timed-out or abandoned request frees its connection at once rather than when the dependency answers. Send the remaining budget downstream in a header (gRPC has deadlines built in) so services stop work nobody will read.
+4. **Return partial responses with section-level fallbacks.** Each section carries a status of `ok`, `stale` or `omitted`. For recommendations, serve the user's last cached list from Azure Managed Redis, then a popular-destinations list, then omit the section.
+5. **Isolate each dependency in a bulkhead.** Give each one its own typed client from `IHttpClientFactory` with its own `SocketsHttpHandler`, so each has its own connection pool. Set `MaxConnectionsPerServer` explicitly rather than trusting the default. Add a concurrency limit with no queue, so excess calls fail fast into the fallback instead of piling up. Learn's HttpClient guidance covers pooling and `PooledConnectionLifetime` for DNS changes.
+6. **Cache what doesn't change per request,** and precompute recommendations offline so the BFF reads a result.
+7. **Let the client render sections independently.** Show the critical sections first and fill in optional sections from a second, lazy call. A slow recommendations call then never blocks the first paint.
+8. **Add guardrails.** Set a latency SLO per section, alert on fallback rate, and run load tests that inject 3 s of latency into each dependency in turn.
+
+```csharp
+// Shape only — check the current .NET resilience docs; numbers are illustrative
+builder.Services.AddHttpClient<RecsClient>(c => c.BaseAddress = recsUri)
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+    {
+        MaxConnectionsPerServer = 50,                    // bulkhead for this dependency only
+        PooledConnectionLifetime = TimeSpan.FromMinutes(2)
+    })
+    .AddStandardResilienceHandler(o =>
+    {
+        o.RateLimiter.DefaultRateLimiterOptions.PermitLimit = 50;   // fail fast, no queue
+        o.AttemptTimeout.Timeout = TimeSpan.FromMilliseconds(250);
+        o.TotalRequestTimeout.Timeout = TimeSpan.FromMilliseconds(300);
+        o.Retry.MaxRetryAttempts = 1;
+    });
+
+using var cts = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted);
+cts.CancelAfter(TimeSpan.FromMilliseconds(800));        // whole-screen deadline
+var recs = WithFallback(recsClient.GetAsync(userId, cts.Token), () => cache.LastRecs(userId));
+```
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+|---|---|---|
+| Hard deadline | Bounded p95 whatever a dependency does | Some users see stale or missing sections |
+| Partial responses | One slow service no longer fails the screen | Clients and contracts must handle section status |
+| Per-dependency pools | Blast radius limited to one section | More clients to configure and tune |
+| Cached fallbacks | Content the user still values | Staleness, and cache cost |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Product says recommendations drive 20% of bookings. Can you really drop them?
+>
+> **Quick answer:** You don't drop them; you stop letting them block the rest. Cached recommendations served within budget convert far better than live ones behind a 3-second spinner. Measure conversion by section status to prove it, and fix recommendations' own latency as a separate goal.
+
+> 🔗 **Go deeper:** [Partial responses and the fan-out failure problem](#dp-gateway-bff/h-partial-responses-and-the-fan-out-failure-problem) · [Timeouts and deadline propagation](#sd-resilience/h-timeouts-and-deadline-propagation) · [Pattern: Bulkhead](#dp-resilience/h-pattern-bulkhead)
+
+### Q233. Two writers on legacy inventory tables
+
+> **Scenario.** A manufacturer is strangling a 15-year-old .NET Framework ERP; after eight months 40% of traffic reaches new services, but old and new code both write the inventory tables, and nightly stock counts disagree by 2%. How should data ownership move during a strangler fig migration?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The team moved *behaviour* without moving *ownership*. Two codebases now apply their own rules to the same rows. A typical case: the new service reserves stock when an order is placed, while legacy decrements stock when the order is picked. Add a unit-of-measure conversion that rounds differently, or a legacy trigger the new code doesn't know about, and you get double decrements, lost updates and drift. A 2% gap is what two sets of invariants on one table look like.
+
+Learn's Strangler Fig pattern warns you to plan for data stores both systems use. Its database example has one rule at its core: at any moment, exactly one system is the system of record for a domain's data.
+
+How to prove it:
+
+- Tag every write with its origin. Use a dedicated SQL login per system, plus change data capture or SQL Server Audit.
+- Break the nightly discrepancy down by warehouse, SKU, movement type and the last writer. The drift will cluster where both writers touch the same SKU on the same day.
+
+**2. Production architectural fix**
+
+1. **Stop the bleeding.** Choose one writer for inventory *today*. Usually you send the new service's stock changes through legacy, via an anti-corruption layer that calls legacy's stored procedures or API. Correct the counts from a physical stock count.
+2. **Define the unit of ownership as an aggregate, not a table or column.** Here the aggregate is stock per warehouse and SKU, with stock movements as its ledger. Migrate ownership one warehouse at a time, not "the quantity column".
+3. **Phase A: the new service reads legacy.** It reads through the anti-corruption layer, which translates legacy codes and units. All writes still go through legacy.
+4. **Phase B: the new service owns writes.** For each migrated warehouse:
+   - The new service owns writes in its own database and publishes every change through a transactional outbox (see [Q211](#sa-m05/h-q211-dual-writes-that-lose-and-invent-orders)).
+   - A sync adapter applies those changes to the legacy tables for legacy *readers*, such as MRP and finance reports.
+   - An ownership registry records which system owns each warehouse.
+   - A write fence in the legacy database rejects any other writer for owned warehouses.
+5. **Phase C: legacy reads through the API.** Point legacy readers at the new service's API, switch off the sync, and drop the legacy tables. Learn advises treating removal of legacy objects as a deliberate final step, because rollback is easy until then and costly after.
+6. **Run reconciliation as a safety net,** not as the sync. Each night, and hourly during cutovers, compare per-warehouse and per-SKU totals between the two stores. Alert above an agreed tolerance and classify every break.
+
+```sql
+-- Shape only: the write fence on the legacy table
+CREATE TRIGGER trg_StockLevel_Fence ON dbo.StockLevel AFTER INSERT, UPDATE, DELETE AS
+BEGIN
+  IF SUSER_SNAME() <> 'svc_inventory_sync' AND EXISTS (
+       SELECT 1 FROM (SELECT WarehouseId FROM inserted
+                      UNION SELECT WarehouseId FROM deleted) c
+       JOIN dbo.OwnershipRegistry o ON o.WarehouseId = c.WarehouseId
+       WHERE o.Owner = 'inventory-service')
+    THROW 51000, 'Warehouse owned by inventory service: write through its API', 1;
+END
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> LegacyOwns
+  LegacyOwns --> NewReadsLegacy: ACL in place
+  NewReadsLegacy --> NewOwnsWrites: registry flipped for one warehouse
+  NewOwnsWrites --> NewReadsLegacy: rollback while sync and legacy tables exist
+  NewOwnsWrites --> LegacyReadsApi: reconciliation clean for agreed period
+  LegacyReadsApi --> Retired: sync off, legacy tables dropped
+  Retired --> [*]
+```
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+|---|---|---|
+| One writer per aggregate | Drift has one cause, and one owner fixes it | Cutovers are sequential and need a registry |
+| Per-warehouse cutover | Small blast radius, rollback per site | Cross-warehouse transfers span owners, so they need a saga or the ACL |
+| Sync back to legacy | Legacy readers keep working | Readers see changes late, so reports must tolerate lag |
+| Write fence | Turns silent drift into a loud error | Unknown legacy writers fail, which is the point, so find them in test first |
+| Reconciliation job | Catches what the design missed | Compute cost, and someone must own the breaks |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Couldn't you keep both writers and add optimistic concurrency with a `rowversion` column?
+>
+> **Quick answer:** That prevents lost updates on a single row, but not two different business rules for reserving and decrementing stock. You'd still have two owners, and you could never retire either one. Use `rowversion` as a stopgap during the freeze, not as the target design.
+
+> 🔗 **Go deeper:** [Q29. Routing and keeping data in sync during a strangler migration](#dp-interview-senior/h-q29-in-a-strangler-migration-how-do-you-route-traffic-and-keep-data-in-sync-between-legacy-and-new) · [Pattern: Anti-Corruption Layer](#dp-strangler-acl/h-pattern-anti-corruption-layer) · [Strangler fig vs branch by abstraction vs anti-corruption layer](#dp-cheatsheet/h-strangler-fig-vs-branch-by-abstraction-vs-anti-corruption-layer)
+
+### Q234. Legacy endpoint bypasses the strangler facade
+
+> **Scenario.** A public-sector licensing agency's strangler facade on APIM Standard v2 routes renewals to the new service, but a penetration test finds the legacy renewals endpoint still answers directly on its old hostname, without the new authorisation checks. What went wrong, and how do you close it for every migrated route?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A strangler facade controls only the traffic that passes through it. Migration changed *routing* but not *reachability*. The old hostname still resolves publicly, the legacy web tier still accepts internet traffic, and the new authorisation lives in the gateway's `validate-jwt` policy and the new service, so the legacy path never sees it. The team's definition of done was "the route points at the new service". It should have been "the old path is closed".
+
+If the new renewals service is also public and trusts the gateway to authorise, it is the next bypass.
+
+How to prove it, and how far it goes:
+
+- Build a route inventory: every migrated path and every hostname that ever served it, including old, internal and staging names.
+- Probe each one from outside the network.
+- In legacy access logs since cutover, any renewals request not from the gateway is a bypass or an attack. Treat that window as a possible incident.
+
+**2. Production architectural fix**
+
+1. **Close the hole today.** Add a deny rule for the renewals paths at the legacy web server or its WAF. Alternatively, point the old hostname's DNS at the facade's custom domain, so old clients pass the new checks.
+2. **Make the backends reachable only from the facade.** On Learn, Standard v2 supports **outbound VNet integration**, which reaches backends in one connected VNet or any peered VNet, and on-premises through them. It also supports an **inbound private endpoint**. Full VNet injection is Premium v2 (and classic Developer and Premium) only. Integration needs a dedicated subnet delegated to `Microsoft.Web/serverFarms`: /27 minimum, /24 recommended, with an NSG attached. Then:
+   - **Legacy or new service on App Service:** add a private endpoint in the integrated or peered VNet and disable public network access.
+   - **On VMs or on-premises:** allow 443 only from the integration subnet's prefix, using NSG or firewall rules reached over peering, ExpressRoute or VPN.
+3. **Authenticate the gateway to the backend.** The network is one control; identity is another.
+   - For legacy IIS, use `authentication-certificate` with a Key Vault certificate referenced by `certificate-id`, and have the site require that client certificate.
+   - For new services, Learn prefers `authentication-managed-identity`, which gets an Entra token for the backend's app registration. The backend then checks the audience and the caller's identity.
+4. **Authorise in the new backend too.** The gateway does coarse checks: a valid token, a scope, a rate limit. The renewals service must still validate the user's token itself and check resource-level rules, such as "this licence belongs to this caller".
+5. **Retire old hostnames properly.** Either repoint them at the facade or delete them. When you delete a backend, delete its CNAME too: a dangling record invites subdomain takeover.
+6. **Add the guardrail: a per-route check in the definition of done.** Each migrated route goes through three gates: routed through the facade, legacy path closed, check passing. Run the check in the pipeline and nightly from outside the network.
+
+```bash
+# Shape only: routes.csv lines are "path,old_host", one per migrated route
+fail=0
+while IFS=, read -r path host; do
+  direct=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "https://$host$path")
+  case "$direct" in 000|403|404) ;; *) echo "BYPASS $host$path answered $direct"; fail=1 ;; esac
+  facade=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "https://api.licensing.example$path")
+  [ "$facade" = "401" ] || { echo "FACADE $path without token answered $facade"; fail=1; }
+done < routes.csv
+exit $fail
+```
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+|---|---|---|
+| Private backends through VNet integration | Removes the bypass class, not one instance | Subnet planning, private DNS, and peering or VPN for on-premises |
+| Repoint the old hostname at the facade | Old clients keep working, securely | The facade now carries legacy names and certificates |
+| Managed identity to new services | No secrets to rotate | The backend must validate tokens, and policy editors can misuse the identity (Learn warns of this) |
+| External route scan | Catches regressions continuously | A route inventory someone must keep current |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** If the backend is fully private, why does it still need its own authorisation?
+>
+> **Quick answer:** Because "only the gateway can reach me" isn't the same as "this caller may renew this licence". A policy mistake, a new internal caller or a compromised peer VNet would all pass the network check. The gateway rejects obvious junk cheaply, and the service makes the decision that matters.
+
+> 🔗 **Go deeper:** [Strangler fig production guardrails](#dp-strangler-acl/h-production-guardrails) · [The gateway: APIM as a policy enforcement point](#sec-zero-trust/h-the-gateway-apim-as-a-policy-enforcement-point) · [Q155. Locking an App Service origin to one Front Door profile](#sa-m04/h-q155-locking-an-app-service-origin-to-one-front-door-profile)
+
+### Q235. Stalled strangler at 70 percent
+
+> **Scenario.** An airline's strangler migration has stalled at 70% for a year: the last 30% of the legacy reservations system hides deep coupling, the facade carries 60 routing rules, and running both estates costs £180,000 a month. How do you decide whether to finish, freeze or re-plan, and what does finishing look like?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The first 70% was the loosely coupled edge: read-heavy, well-bounded routes that strangled cleanly. The last 30% is the core, where booking records, inventory and fare rules share tables and call each other. Route-by-route strangling doesn't work there, because nothing in it can be cut at the facade without cutting the data. So "30% left" measures traffic, not effort, and the plan never said what happens at the core.
+
+The cost is concrete: £180,000 × 12 = £2.16 million a year to keep both estates alive. Much of it, such as legacy hosting, licences and support, doesn't fall until legacy is *fully* off. The 60 facade rules are a second tax: each one is a place for a bypass (see [Q234](#sa-m05/h-q234-legacy-endpoint-bypasses-the-strangler-facade)) or a routing bug.
+
+How to prove it:
+
+- Map every remaining legacy capability with four measures: traffic share, business value, change rate (tickets and commits a month) and coupling (shared tables and call-graph degree).
+- Split the £180,000 into costs that fall per capability migrated and costs that fall only at full retirement.
+
+**2. Production architectural fix**
+
+1. **Put the remaining 30% on a value-by-coupling grid.**
+   - High change and high value: these justify finishing.
+   - Low change and low value: freeze or delete. Some capabilities nobody uses any more can be retired rather than migrated.
+   - High coupling: needs a different technique, not more routing rules.
+2. **Use a different technique for the hard core.**
+   - **Data first.** Move ownership of the core aggregates (bookings, then inventory) with CDC, an outbox and an anti-corruption layer, one aggregate at a time, as in [Q233](#sa-m05/h-q233-two-writers-on-legacy-inventory-tables). Routes follow the data.
+   - **Buy.** If the core is undifferentiated, a commercial reservations product may beat a rewrite.
+   - **Re-host while finishing.** Moving the legacy core to cheaper hosting cuts part of the monthly cost without changing behaviour.
+3. **Make the decision explicit.**
+   - **Finish:** worth it if the one-off cost and risk are less than the falling costs over the payback period. Payback in months = finishing cost ÷ monthly saving at full retirement.
+   - **Freeze:** encapsulate legacy behind a stable API, stop all changes to it, and accept the run cost as a known line item. Learn notes you can keep a facade as an adapter, but it is transitional architecture whose cost you must weigh.
+   - **Re-plan:** shrink scope by deleting, buying or freezing, with a new end date.
+4. **Set an exit criterion and a retirement date.** Write them into the funding decision. Name one accountable owner. Report progress as legacy capabilities retired and the monthly cost removed, not as percentage of traffic.
+5. **Shrink the facade.** Delete rules that carried no traffic over an agreed window. Collapse per-endpoint rules into prefix routes. Give every remaining rule an owner and an expiry date. Fewer rules means fewer bypasses and faster reviews.
+6. **Define finished,** and audit against it:
+   - Legacy is switched off, not just idle, after zero traffic for an agreed period.
+   - Data is migrated or archived under retention rules, with a read path for auditors.
+   - Facade rules are removed. Learn's last phase removes the facade itself, or keeps it as the permanent gateway by deliberate choice.
+   - DNS records, certificates, firewall rules, service accounts and secrets are deleted, leaving no dangling names.
+   - Licences and support contracts are ended, and the cost line reads zero.
+   - The team is reassigned, and runbooks and the architecture records are updated.
+
+**3. Key trade-offs**
+
+| Option | When it wins | Cost |
+|---|---|---|
+| Finish (data first) | The core changes often or blocks the product roadmap | The highest one-off effort and risk, plus a long dual-write period |
+| Buy | The core is a commodity | Migration, licence lock-in and less control |
+| Freeze behind an API | The remaining 30% rarely changes | You keep paying a share of the £180,000 a month, and skills decay |
+| Re-plan scope | Some capabilities can be deleted | Hard conversations with their owners |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The board asks for one number to decide. What do you give them?
+>
+> **Quick answer:** The payback period: finishing cost divided by the monthly cost that disappears only at full retirement, alongside the risk of carrying on. If payback is shorter than the core's remaining life, finish. Otherwise freeze it behind an API and stop calling it a migration.
+
+> 🔗 **Go deeper:** [Pattern: Strangler Fig](#dp-strangler-acl/h-pattern-strangler-fig) · [Q34. Running a strangler-style modernisation at enterprise scale](#ea-interview-tier2/h-q34-how-would-you-run-a-strangler-style-modernisation-at-enterprise-scale) · [Composition 2: strangler fig, anti-corruption layer and branch by abstraction](#dp-selection-matrix/h-composition-2-strangler-fig-anti-corruption-layer-branch-by-abstraction)
+
+## Resilience: circuit breaker, bulkhead and retry with jitter (Q236–Q244)
+
+### Q236. Circuit breaker for a slow odds validator
+
+> **Scenario.** A sportsbook's bet-placement API calls a third-party odds validator; when it slows to 10 s responses for five minutes, bet p99 rises from 250 ms to 30 s and stays there 20 minutes after it heals. Where does the circuit breaker go, what are its thresholds, and what happens to bets while it is open?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A slow dependency is worse than a dead one. A dead one fails in milliseconds. A slow one holds a thread, a socket and a request slot for every call. By Little's law, in-flight work equals arrival rate × latency. Illustratively, at 400 bets/s, normal in-flight work is 400 × 0.25 s = 100 requests. At 10 s it is 4,000, and pools, queues and the validator's own backlog all fill.
+
+A p99 of exactly 30 s is a clue. It matches the defaults of .NET's standard resilience handler (10 s attempt timeout, three retries, 30 s total timeout), which suggests an untuned client. Every bet waited the full budget, and the retries multiplied load on a struggling validator.
+
+Learn's Circuit Breaker pattern warns that long dependency time-outs block threads before a breaker trips.
+
+The 20-minute tail after recovery is backlog, not the validator. Requests queued in Kestrel, the thread pool and the HTTP connection pool are still being served in arrival order. Most of those callers have already given up, so the API spends 20 minutes doing work nobody is waiting for.
+
+To prove it, chart in-flight requests, the thread-pool queue length (`dotnet-counters`) and the validator's dependency duration on one timeline, and count requests whose server duration exceeded the client's timeout.
+
+**2. Production architectural fix**
+
+1. **Shed the stale queue first.** Pass `HttpContext.RequestAborted` down every call, so cancelled requests stop. Put a small queue limit on the inbound concurrency limiter, so excess bets get a fast 503 instead of waiting.
+2. **Timeout before breaker.** Place the attempt timeout inside the breaker, so slow calls count as failures. Polly has no separate slow-call ratio. A timeout set just above the validator's normal p99.9 (for example, 800 ms) turns "slow" into a `TimeoutRejectedException`. The HTTP breaker treats that exception as a failure.
+3. **The breaker lives on the bet API's outbound client to the validator.** It does not go at the edge, because only this client knows the validator's health. Size the thresholds to your traffic. Polly's defaults are a 0.1 failure ratio, a minimum throughput of 100, a 30 s sampling window and a 5 s break. Shorten the window so a five-minute brownout trips it within seconds.
+4. **Don't retry bets here.** A placement isn't safe to repeat without an idempotency key, and odds move.
+5. **Add a bulkhead.** Cap concurrent validator calls, so the validator can never hold every request thread.
+6. **Decide what an open breaker means for a bet.** This is a trading and compliance decision, not a coding one:
+   - **In-play bets:** reject with a clear "odds can't be confirmed, please try again" message. Accepting a bet at stale in-play odds is the classic way to be picked off.
+   - **Pre-match bets under a stake limit:** optionally accept them as `PendingValidation`, queue them on Service Bus, and validate asynchronously when the breaker closes, then confirm or void with a notification. Confirm with compliance that your licence allows this.
+
+```csharp
+// Shape only — check the current Polly and Microsoft.Extensions.Http.Resilience docs
+services.AddHttpClient<OddsValidatorClient>()
+  .AddResilienceHandler("odds", static b =>
+  {
+      b.AddConcurrencyLimiter(permitLimit: 200, queueLimit: 0);     // bulkhead
+      b.AddCircuitBreaker(new HttpCircuitBreakerStrategyOptions
+      {
+          FailureRatio = 0.3,                                      // illustrative
+          MinimumThroughput = 40,
+          SamplingDuration = TimeSpan.FromSeconds(10),
+          BreakDuration = TimeSpan.FromSeconds(15)
+      });
+      b.AddTimeout(TimeSpan.FromMilliseconds(800));                // inner: slow = failure
+  });
+```
+
+```mermaid
+flowchart LR
+  BET["Bet API"] --> BH["Bulkhead<br/>200 concurrent calls"]
+  BH --> CB{"Breaker state"}
+  CB -->|"closed"| TO["Attempt timeout<br/>800 ms"]
+  TO --> VAL["Odds validator"]
+  CB -->|"open"| KIND{"Bet type"}
+  KIND -->|"in-play"| REJ["Reject fast<br/>clear message"]
+  KIND -->|"pre-match, under limit"| PEND["PendingValidation<br/>queued for async check"]
+```
+
+7. **Add a guardrail.** Alert on breaker state changes, and run a load test that injects 10 s validator latency and asserts p99 recovers within one sampling window.
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+|---|---|---|
+| Tight 800 ms timeout | Threads are freed fast | Some slow-but-valid calls fail, so tune it from real percentiles |
+| Reject when open | No exposure at stale odds | Lost turnover during incidents |
+| Accept as pending | Keeps pre-match revenue | Void-and-notify flow, regulatory review, customer annoyance |
+| Small inbound queue | No 20-minute tail | More visible 503s during spikes |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The validator vendor says their p99 is 2 s on match days. Doesn't an 800 ms timeout break you every Saturday?
+>
+> **Quick answer:** Then the timeout comes from match-day data, set per bet type or through dynamic reload. Better still, hedge to a second validator endpoint after the p95 delay. The non-negotiable part is a timeout inside the breaker, far shorter than 30 s.
+
+> 🔗 **Go deeper:** [Circuit breakers: the fuse box](#services-resilience/h-circuit-breakers-the-fuse-box) · [Timeouts and deadline propagation](#sd-resilience/h-timeouts-and-deadline-propagation) · [Load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control)
+
+### Q237. Synchronised half-open probes across a fleet
+
+> **Scenario.** A logistics company's 200 instances each run their own circuit breaker against a carrier-rates API; when the API recovers, every breaker goes half-open at once and the synchronised probe burst knocks it over again, three times in an hour. How do you fix half-open behaviour across a fleet?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The 200 breakers are independent but not uncorrelated. They all saw the same failure, so they opened within the same second. They all have the same fixed `BreakDuration`, so they all reached half-open together.
+
+In Polly v8 the transition is lazy: the first call after the break elapses becomes the probe. Polly's diagrams show one probe per breaker, but 200 breakers still means 200 probes. When those succeed, 200 instances close and release full traffic together, plus any retries their callers queued.
+
+Meanwhile the carrier API is at its weakest. Its caches are cold, and its autoscaler may have scaled in while traffic was zero. A step from 0% to 100% load knocks it over, every breaker reopens, and the cycle repeats.
+
+Learn's pattern describes half-open as letting "a limited number of requests" through so a recovering service isn't flooded. Here the limit is enforced per instance, never per fleet.
+
+To prove it, plot the `OnOpened`, `OnHalfOpened` and `OnClosed` events from Polly telemetry across all 200 instances, binned per second. The transitions line up in tight vertical stripes. The carrier's 5xx rate spikes within a second of each half-open stripe.
+
+**2. Production architectural fix**
+
+1. **Jitter the break duration.** Polly's `BreakDurationGenerator` computes the break at runtime, and it overrides `BreakDuration`. Return a base plus a random spread, so the fleet's half-open moments spread across tens of seconds instead of one instant:
+
+```csharp
+// Shape only — check the current Polly docs
+new HttpCircuitBreakerStrategyOptions
+{
+    FailureRatio = 0.5, MinimumThroughput = 20,
+    SamplingDuration = TimeSpan.FromSeconds(10),
+    BreakDurationGenerator = static _ => ValueTask.FromResult(
+        TimeSpan.FromSeconds(15 + Random.Shared.NextDouble() * 45)) // 15–60 s, illustrative
+};
+```
+
+2. **Ramp after closing.** Closing should not mean "100% now". Put a rate limiter in front of the breaker. Its permit rate starts at about 10% of normal when the circuit closes and rises over a minute or two, so the carrier warms up gradually. This is the slow-start idea from load balancers. Polly has no built-in slow start, so treat it as custom code: a token bucket whose refill rate you raise from the `OnClosed` callback.
+3. **Make the decision once, not 200 times.** Use one of two options:
+   - **A central egress point.** Route carrier calls through an API Management backend with a circuit-breaker rule plus `limit-concurrency`. Learn notes that gateway instances don't synchronise breaker state and that, after the trip duration, "traffic resumes" with no half-open ramp. So a handful of gateway units replaces 200 breakers, but you still need the concurrency cap.
+   - **A shared health signal.** One prober, such as a single scheduled job, checks the carrier's health endpoint and publishes the state (for example, a key in Azure App Configuration). Each instance drives its breaker with Polly's `ManualControl` (isolate or close). Learn's pattern suggests pinging a health endpoint instead of probing with real traffic.
+4. **Ask the carrier for back-pressure.** If you can influence the carrier, ask it to return `429` or `503` with `Retry-After` while it warms up, and honour it. API Management's breaker rule can accept `Retry-After` (`acceptRetryAfter`). If the carrier is third-party, write it into the integration contract.
+5. **Degrade while open.** Serve cached rates with an "estimated" flag, so an open breaker costs accuracy rather than bookings.
+6. **Add a guardrail.** Alert when more than a set share of instances change breaker state within the same 5 s bin. That stripe is the signature of fleet synchronisation.
+
+**3. Key trade-offs**
+
+- **Jitter** is one line of code but lengthens the average outage by half the spread. Keep the spread inside the business's tolerance for cached rates.
+- **Slow-start ramp** protects the carrier, but some requests are refused or served from cache while the ramp runs.
+- **A central gateway** gives fewer, coarser breakers and one place to cap concurrency. It adds a hop, a cost line and a shared failure domain.
+- **A shared health signal** gives the best fleet behaviour, but the prober becomes a dependency. If it dies, instances fall back to their local breaker, never to "always closed".
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just make every instance's half-open allow 1% of its traffic instead of one probe?
+>
+> **Quick answer:** Because 1% × 200 instances is still a synchronised 200 × 1% step, aligned by the identical break timer. Spreading the moment matters more than shrinking the size. Jitter the break, then ramp the rate. A percentage probe only helps once the probes are no longer all firing in the same second.
+
+> 🔗 **Go deeper:** [Q30. How do you tune a circuit breaker?](#services-interview-senior/h-q30-how-do-you-tune-a-circuit-breaker) · [Load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control) · [Q194. Cold gateway cache floods a fragile fare engine](#sa-m04/h-q194-cold-gateway-cache-floods-a-fragile-fare-engine)
+
+### Q238. Fail-open authorisation fallback exposes bookings
+
+> **Scenario.** A hospital-style appointment portal falls back to "allow" when the circuit breaker on its authorisation service opens, so during a 12-minute outage any signed-in user could view any booking. How should fallbacks differ for security-critical dependencies, and what should the portal have done instead?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The team applied an availability pattern without classifying the dependency. A fallback should answer "what is the safest useful thing to do without this?" For a recommendations service the answer is "show nothing". For an authorisation service it is "deny". "Allow" turned a 12-minute availability incident into a 12-minute confidentiality breach.
+
+This is the OWASP API Top 10's broken object-level authorisation, delivered by configuration. It usually comes from a generic wrapper (`catch → return true`) or a shared fallback policy copied from a non-security client.
+
+A second flaw sits underneath. A simple rule ("patients see their own bookings") needed a network call at all. The ownership check needs only the token's subject and the booking's owner column, which the booking service already holds.
+
+To prove the scope of exposure, join access logs to ownership for the outage window:
+
+```kusto
+// Shape only — table and column names depend on your logging
+AppRequests
+| where TimeGenerated between (datetime(2026-11-30 09:14) .. datetime(2026-11-30 09:26))
+| where Name has "GET /bookings/"
+| extend bookingId = tostring(Properties.bookingId), caller = tostring(Properties.userId)
+| join kind=inner (BookingOwners) on bookingId
+| where caller != ownerId and not(isStaff)
+| summarize records = dcount(bookingId), users = dcount(caller)
+```
+
+**2. Production architectural fix**
+
+1. **Fail closed now.** Change the fallback to deny. Return `503` with a plain page ("We can't show bookings right now. Your appointments are unchanged"), not `403`, so users aren't told they have lost access. Alert on every authorisation breaker opening.
+2. **Run the breach process in parallel.** Appointment data in a health setting is likely special-category personal data.
+   - Use the query above to list affected records and the users who viewed them.
+   - Involve the DPO. Under UK GDPR, a breach likely to risk individuals must be reported to the ICO within 72 hours of becoming aware, where feasible, and individuals must be told without undue delay if the risk is high.
+   - Record the breach either way, with the reasoning. Confirm duties for your jurisdiction with legal.
+3. **Move coarse rules local.** Ownership ("subject = booking.patientId") and role checks from token claims run in-process, with no dependency. The remote service handles only the hard cases, such as delegated carers, clinicians by care relationship, and break-glass access.
+4. **Embed the policy engine.** Run it as a library or sidecar that evaluates locally against a signed policy bundle synced from the central service. An outage of the central service then freezes policy updates. It doesn't stop decisions.
+5. **Cache decisions narrowly.** Cache only *allow* decisions previously returned for an exact (user, resource, action, policy version) tuple, with a short TTL (for example, 5 minutes, illustrative). Serve them while the service is down. Never synthesise a new allow, and evict on revocation events where you have them.
+6. **Make the authorisation service itself highly available.** Use zone-redundant replicas, a read-optimised policy store, and an SLO stricter than any caller's.
+7. **Add guardrails.**
+   - A chaos test (for example, Azure Chaos Studio, or a fault-injecting handler in staging) that kills the authorisation service and asserts other users' bookings return `503`, never `200`.
+   - A code-review rule or analyser that flags any fallback returning "allow".
+
+```csharp
+// Shape only: the fallback can narrow access, never widen it
+FallbackAction = args => Outcome.FromResultAsValueTask(
+    decisionCache.TryGetAllow(user, bookingId, "read", policyVersion)
+        ?? AuthzDecision.Deny("authz-unavailable"))
+```
+
+**3. Key trade-offs**
+
+| Option | Availability | Risk |
+|---|---|---|
+| Fail closed (deny) | Lowest: booking views stop | None beyond annoyance |
+| Local claim and ownership checks | High for common paths | Logic lives in two places, so test them together |
+| Embedded engine with synced policy | High | Policy staleness equals the sync lag |
+| Cached prior allows | Medium | A revoked grant lives until TTL expiry |
+| Fail open | Highest | A reportable breach. Never acceptable |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Clinicians in the emergency department say "deny" endangers patients. Do you make an exception?
+>
+> **Quick answer:** Yes, but as break-glass, not fail-open. It is an explicit, separately authenticated action, limited to the clinician role. It is logged with a reason, alerted to the privacy team and reviewed afterwards. It works locally without the authorisation service. That keeps access possible while keeping every access attributable.
+
+> 🔗 **Go deeper:** [Mitigation T25: fail closed on the risk check](#sec-threat-modeling/h-mitigation-t25-fail-closed-on-the-risk-check) · [4. A resource-based authorisation handler (the PDP)](#sec-entra-authz/h-4-a-resource-based-authorisation-handler-the-pdp) · [Q198. Token introspection on every call inflates p99](#sa-m04/h-q198-token-introspection-on-every-call-inflates-p99)
+
+### Q239. Retry amplification across five layers
+
+> **Scenario.** A payments gateway's 40-second Azure SQL Database failover turned into a 14-minute outage because the mobile app, APIM, the BFF, the service and the data client each retried three times, multiplying 2,000 RPS into hundreds of thousands of attempts. Where should retries live, and how do retry budgets fix this?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Retries multiply across layers. If each of 5 layers makes 1 attempt plus 3 retries, one tap can become 4^5 = 1,024 attempts at the database. If "three times" means three attempts in total, it is 3^5 = 243. Learn's transient-fault guidance gives the two-layer version: a retry count of three on both calls "adds up to nine".
+
+Most of that work is orphaned. An upper layer's timeout is shorter than the retry sequence below it, so it sends a fresh request while lower layers still retry the old one. When the 40 s failover ends, the database meets a wall of new connections and replayed work, not 2,000 RPS. It slows, timeouts fire again, and the storm sustains itself for 14 minutes.
+
+There is also a hidden sixth layer. `SqlConnection` has its own connection retry (`ConnectRetryCount`, default 1). Learn warns that combining it with application retries multiplies again, for example 4 × 3 = 12.
+
+To prove it, count SQL calls per end-user operation (numbers illustrative):
+
+```kusto
+AppDependencies
+| where TimeGenerated between (datetime(2026-11-12 14:02) .. 20m) and DependencyType == "SQL"
+| summarize sqlCalls = count() by OperationId
+| summarize p50 = percentile(sqlCalls, 50), p99 = percentile(sqlCalls, 99), maxCalls = max(sqlCalls)
+```
+
+A normal request makes 1–3 calls. During the storm, p99 runs into the dozens or hundreds.
+
+**2. Production architectural fix**
+
+1. **Retry at one layer per hop type.** For a database failover, that is the data client, which is closest to the fault and knows which errors are transient.
+   - Learn's Azure SQL guidance is to wait 5 s before the first retry, grow exponentially to at most 60 s, and open a fresh connection before retrying a command.
+   - Use SqlClient's configurable retry logic (off by default; the built-in providers add jitter) or the EF Core execution strategy. Pick one, not both.
+2. **Everyone else fails fast.**
+   - APIM: no `retry` policy on payment operations, which are POSTs.
+   - BFF and service: no retries. They pass the error and the deadline up.
+3. **Allow the mobile app one jittered retry at most.** It must reuse the same idempotency key and honour `Retry-After`. That one retry covers the user's network, which no server layer can see.
+4. **Propagate a deadline.** The edge stamps a header such as `x-deadline` (for example, now + 20 s, illustrative). Each layer subtracts its elapsed time, and the data client stops retrying when the remainder can't fit another attempt. Work for abandoned requests stops instead of piling up.
+5. **Add retry budgets.** Learn recommends a process-wide budget on top of per-request limits, giving the example of "no more than 60 retries per minute" against a dependency.
+   - A ratio form scales with traffic: each success earns 0.1 retry token, and each retry spends 1. Retries can then never exceed about 10% of load (illustrative).
+   - When the budget is empty, fail immediately.
+   - Polly has no built-in budget, so implement it in the retry's `ShouldHandle` against a shared counter.
+6. **Make retries safe.** Use idempotency keys on the payment command, so any surviving retry can't double-charge.
+7. **Add guardrails.** Run a failover drill under load in staging, and alert on the ratio of retries to requests per dependency.
+
+```mermaid
+flowchart TD
+  APP["Mobile app<br/>1 jittered retry, same idempotency key"] --> APIM["API Management<br/>no retry on payments"]
+  APIM --> BFF["BFF<br/>no retry, forwards deadline"]
+  BFF --> SVC["Payments service<br/>no retry, fails fast"]
+  SVC --> DC["Data client<br/>retries from 5 s, within deadline and budget"]
+  DC --> SQL["Azure SQL Database"]
+```
+
+**3. Key trade-offs**
+
+| Choice | Gain | Cost |
+|---|---|---|
+| Retry only at the data client | Bounded load, about 4 attempts per request at worst | Upper layers see more raw errors |
+| Deadline propagation | No orphaned work | Every hop must read and forward the header |
+| Retry budget | The storm is capped regardless of design mistakes | During big incidents, some retryable requests fail at once |
+| Learn's 5 s first wait | The database gets breathing room | Adds latency, so the user-facing deadline must allow it |
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** If the data client retries for up to 20 s, won't APIM's backend timeout cut it off anyway?
+>
+> **Quick answer:** It will, if the timeouts aren't ordered. Timeouts must shrink inwards, APIM's above the BFF's above the service's, with the data client's retry window inside them all. The deadline header makes that ordering explicit per request, instead of relying on five teams' config files agreeing.
+
+> 🔗 **Go deeper:** [Retry budgets: the multiplication nobody does](#messaging-failures/h-retry-budgets-the-multiplication-nobody-does) · [Q49. Design the resilience pipeline for checkout's call to ShipWise, with a retry budget across every layer.](#dp-interview-principal/h-q49-design-the-resilience-pipeline-for-checkout-s-call-to-shipwise-with-a-retry-budget-across-every-layer) · [Q215. Idempotency keys for a timed-out debit](#sa-m05/h-q215-idempotency-keys-for-a-timed-out-debit)
+
+### Q240. Jittered reconnects for 50,000 IoT gateways
+
+> **Scenario.** After a 2-minute regional network blip, 50,000 manufacturing IoT gateways reconnect with a fixed 5-second retry, and ingestion sees a perfectly synchronised spike every 5 seconds for 25 minutes. Why does exponential backoff alone not cure this, and which jitter strategy do you choose and why?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The blip ended for every gateway at the same instant, so every retry clock started together. A fixed 5 s interval keeps them in lockstep for ever: 50,000 connection attempts arrive in the same second, then nothing for 4 s.
+
+IoT Hub limits the *rate* of new device connections, not just the total. For Free, B1 and S1 hubs the limit is the higher of 100/s or 12/s per unit. Learn's own example says 100,000 devices on one S1 unit need about 16 minutes at best. On a one-unit S1 hub, 50,000 devices need at least 50,000 ÷ 100 = 500 s even if they arrive perfectly smoothly.
+
+Above the throttle, IoT Hub first queues ("traffic shaping"), then rejects with `429 ThrottlingException`. Rejected gateways retry on the next tick, still synchronised. Each tick wastes most of its attempts, and the herd drains slowly over 25 minutes.
+
+Exponential backoff alone doesn't fix this. The schedule t₀+1, +2, +4, +8 s is deterministic, so identical clients that failed together retry together. The spikes get rarer, but each spike is still the whole fleet. Only randomness breaks the correlation.
+
+Reconnection also releases each gateway's buffered telemetry at once, so ingestion takes a second surge.
+
+To prove it, look at the IoT Hub **Connected devices** and **Successful connects** metrics, plus the throttling-errors metric. They show a sawtooth with a 5 s period.
+
+**2. Production architectural fix**
+
+1. **Pick full jitter with a cap for the fleet.** The classic analysis is the AWS Architecture Blog's "Exponential Backoff and Jitter" (2015). It compares three strategies:
+   - **Full jitter:** sleep = random(0, min(cap, base × 2ⁿ)).
+   - **Equal jitter:** keep half of the backoff and randomise the other half. The post calls it "the loser", because it does more work and takes longer.
+   - **Decorrelated jitter:** sleep = min(cap, random(base, previous × 3)). It finishes slightly faster than full jitter but makes more calls.
+
+   For a fleet against a hard connection-rate limit, full jitter spreads load most evenly and needs no state. Polly's exponential jitter uses a decorrelated-jitter variant, which is fine for server-side clients.
+2. **Size the spread to the throttle.** Choose a cap that gives a spread window W of at least fleet ÷ admitted rate. Illustratively: 50,000 ÷ 100/s = 500 s, so a cap around 8–10 minutes. Alternatively, temporarily add units to raise the rate.
+3. **Jitter the first attempt too.** On detecting the drop, wait random(0, a few seconds) before attempt one, because the blip synchronised every gateway's start.
+4. **Use the SDK's policy, not a hand-rolled loop.** Learn says the IoT Hub device SDKs default to exponential backoff with jitter. The Python SDK is an exception: it retries dropped connections at a fixed 10 s interval by default. Audit the firmware for both cases. Reconnect to the hub rather than reprovision through DPS, which has its own quotas and a per-provisioning cost.
+5. **Rate-limit the backlog flush on the device.** Use a token bucket for buffered telemetry, sending newest or alarm data first.
+6. **Add server-side protection.** IoT Hub already throttles. For any ingestion tier you run yourself, add admission control, and return `Retry-After` that devices honour.
+
+```csharp
+// Full jitter with a cap (values illustrative)
+static TimeSpan NextDelay(int attempt, TimeSpan baseDelay, TimeSpan cap)
+{
+    double ceilingMs = Math.Min(cap.TotalMilliseconds,
+        baseDelay.TotalMilliseconds * Math.Pow(2, Math.Min(attempt, 20)));
+    return TimeSpan.FromMilliseconds(Random.Shared.NextDouble() * ceilingMs);
+}
+// e.g. NextDelay(n, TimeSpan.FromSeconds(2), TimeSpan.FromMinutes(10))
+```
+
+7. **Add a guardrail.** Run a staged-disconnect test on a few thousand simulated devices, and alert on reconnect sawtooth patterns.
+
+**3. Key trade-offs**
+
+- **Full jitter** is the smoothest and stateless, but some devices wait close to the cap, so the slowest reconnect takes longer than the average.
+- **Decorrelated jitter** is faster on average with more total attempts. Pick it where completion time matters more than hub load.
+- **A larger cap** is kinder to the hub but means longer data gaps. Agree the maximum acceptable gap with operations.
+- **Temporary extra units** buy rate quickly but cost money for every hour you keep them.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Plant managers want the alarm data from critical lines first. Does random jitter break that?
+>
+> **Quick answer:** Give priority, not luck. Critical gateways get a smaller jitter window or a separate hub, or a separate connection-rate share where a dedicated hub isn't justified. Every device sends alarm messages before backlog telemetry. Jitter spreads the herd, and prioritisation decides who goes first inside it.
+
+> 🔗 **Go deeper:** [Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets) · [Deep dive 6: the thundering herd at 18:00:00](#sd-case-flash-sale/h-deep-dive-6-the-thundering-herd-at-18-00-00) · [Q195. Top-of-minute bursts under a per-minute limit](#sa-m04/h-q195-top-of-minute-bursts-under-a-per-minute-limit)
+
+### Q241. Bulkheads between PDF exports and dashboards
+
+> **Scenario.** A SaaS reporting service shares one HTTP client pool and one worker pool between a slow PDF-export dependency and its fast dashboard API; at month-end, exports pile up and dashboards time out for every tenant. How do you apply bulkheads, using pools, queues or separate deployments, and how do you size them?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Two workloads with latencies two orders of magnitude apart share **one set of slots**. Little's law says in-flight work equals arrival rate × time in system. A PDF call that takes 40 seconds holds its slot 400 times longer than a 100 ms dashboard query, so a modest month-end export burst fills every slot and the dashboards queue behind it.
+
+The slots hide in three places:
+
+- **The HTTP pipeline.** If both dependencies sit behind one named client with `AddStandardResilienceHandler()`, they share its first stage, a concurrency limiter that defaults to 1,000 permits with a queue of 0. Slow export calls hold permits, and dashboard calls are rejected. If both go through one internal host, they also share that host's connection pool.
+- **The worker pool.** One `BackgroundService` with a fixed semaphore, or one queue, serves both exports and dashboard pre-computation.
+- **The thread pool,** if any export path blocks on async code.
+
+To prove it, plot in-flight requests per dependency, `RateLimiterRejectedException` counts, worker-slot occupancy by job type and `dotnet-counters` thread-pool queue length. All of them should climb with the export backlog while dashboard latency follows.
+
+**2. Production architectural fix**
+
+1. **Stop the bleeding.** Cap export concurrency at a small number now, and return 202 for new exports instead of rendering them inline.
+2. **Split the HTTP bulkheads.** Use one named client per dependency, each with its own handler, connection limit and concurrency limiter. Shape only — check the current docs:
+
+```csharp
+services.AddHttpClient("dashboard-data")
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { MaxConnectionsPerServer = 200 })
+    .AddStandardResilienceHandler();
+
+services.AddHttpClient("pdf-renderer")
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { MaxConnectionsPerServer = 16 })
+    .AddResilienceHandler("pdf", b => b
+        .AddConcurrencyLimiter(16, 0)          // reject, don't queue in memory
+        .AddTimeout(TimeSpan.FromSeconds(90)));
+```
+
+3. **Move exports out of the request path.** Use Asynchronous Request-Reply. The API accepts the export, writes it to a Service Bus queue and returns a status URL. An Azure Container Apps **event-driven job** with a KEDA queue scale rule processes the exports. Its `maxExecutions` is the export bulkhead, and the separate compute is a separate failure domain. A continuously running container app with a queue scale rule works too.
+4. **Size each bulkhead with Little's law.** Illustrative numbers:
+   - **Dashboards:** 600 RPS × 0.25 s p99 = 150 in flight. Add headroom and set 200.
+   - **Exports:** the month-end peak is 1,800 an hour, or 0.5 per second, × 40 s = 20 in flight needed. A load test shows the renderer degrades above 16 concurrent, so cap at 16. Throughput is then 16 / 40 = 0.4 per second, and the backlog grows by 0.1 per second, or 360 an hour. That's acceptable for an asynchronous job if you publish an ETA.
+5. **Keep tenants fair inside the export lane.** Before enqueueing, enforce a per-tenant cap of, say, 5 in flight (illustrative). A dispatcher round-robins across tenants, so one tenant's 3,000 statements can't delay everyone else's single report.
+6. **Add guardrails.**
+   - Alert on export queue age and dashboard p99.
+   - Track limiter rejections per client.
+   - Replay a month-end profile in Azure Load Testing before each close.
+
+```mermaid
+flowchart LR
+  U["Tenant users"] --> D["Dashboard API"]
+  U --> E["Export API<br/>returns 202 and status URL"]
+  D --> C1["dashboard-data client<br/>200 slots"]
+  C1 --> SQL["Azure SQL Database"]
+  E --> SB["Service Bus<br/>exports queue"]
+  SB --> J["Azure Container Apps<br/>export job, max 16"]
+  J --> P["PDF renderer"]
+```
+
+**3. Key trade-offs**
+
+- **More moving parts.** You now run a queue, a job, a status endpoint and storage for the files. In exchange, a slow renderer can only hurt exports.
+- **Hard caps reject work.** A full dashboard bulkhead fails fast instead of queuing. That is the point, but clients need a sensible 503 and `Retry-After`.
+- **Static sizes drift.** Revisit the numbers whenever latency or traffic changes, and derive them from measured p99, not guesses.
+- **Separate deployments** isolate CPU and memory as well as slots. In-process pools are cheaper but share the process's fate.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just autoscale the shared pool at month-end?
+>
+> **Quick answer:** Autoscale reacts in minutes, and it scales export concurrency along with everything else against a renderer that is already saturated. Bulkheads decide who can use the capacity; autoscale decides how much capacity there is. Use autoscale inside each bulkhead, not instead of them.
+
+> 🔗 **Go deeper:** [Pattern: Bulkhead](#dp-resilience/h-pattern-bulkhead) · [Bulkheads: isolate the blast radius](#sd-resilience/h-bulkheads-isolate-the-blast-radius) · [Backpressure](#sd-resilience/h-backpressure)
+
+### Q242. One tenant's import starves 2,000 small tenants
+
+> **Scenario.** On a multi-tenant analytics platform, one tenant's 400-RPS import job starves 2,000 small tenants of shared worker capacity, and the largest customer threatens to leave over missed latency SLAs. Do you bulkhead per tenant, per pricing tier or move to cells, and what does each option cost?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+This is Learn's Noisy Neighbor antipattern. The shared worker pool is **first come, first served**, so throughput goes to whoever sends most. A 400-RPS import fills the queue faster than workers drain it, and every small tenant's request waits behind the backlog. Nothing in the platform separates *interactive* work from *bulk* work, and nothing caps a single tenant's share. Learn calls the fix resource governance: quotas, throttling and placement, not just more capacity.
+
+The SLA risk is two-sided. The largest customer is also hurt, because its own interactive queries wait behind its own import.
+
+To prove it, log the tenant ID on every unit of work and chart worker-seconds by tenant, plus queue wait time by tenant. Shape only:
+
+```kusto
+requests
+| where timestamp > ago(1h)
+| summarize workerSec = sum(duration) / 1000, p95Ms = percentile(duration, 95)
+    by tenant = tostring(customDimensions.TenantId), lane = tostring(customDimensions.Lane)
+| top 20 by workerSec
+```
+
+One tenant holding most of the worker-seconds while small tenants' p95 climbs confirms it.
+
+**2. Production architectural fix**
+
+Do this in stages, cheapest first.
+
+1. **This week: per-tenant limits and two lanes.**
+   - Route imports to a **bulk lane** with its own queue and worker cap, apart from the **interactive lane**.
+   - Cap any single tenant's share of the bulk lane, for example 25% of bulk workers (illustrative). Excess work waits in that tenant's own queue, not in the shared one.
+   - Admit requests per tenant at the edge, with API Management `rate-limit-by-key` on the tenant claim (key choice as in [Q197](#sa-m04/h-q197-rate-limit-keys-behind-cgnat-and-rotating-proxies)), or ASP.NET Core's partitioned rate limiter.
+   - Dispatch with weighted fair queuing (round-robin across tenant sub-queues), so 2,000 small tenants each get a turn.
+2. **Next: per-tier pools.** Give enterprise tenants a pool with reserved capacity, and pool standard tenants together. That is a handful of bulkheads instead of 2,000, and it matches how you price.
+3. **For the largest customer: dedicated capacity.** Pin their bulk and interactive work to their own worker pool, or their own stamp, and charge for it. Learn suggests letting tenants buy pre-provisioned capacity. This is the [Q1](#sa-m01/h-q1-fourteen-apps-on-one-plan-with-a-noisy-neighbour) lesson at tenant level.
+4. **Later, if scale or blast radius demand it: cells.** With the Deployment Stamps pattern, each stamp serves a subset of tenants and fails independently. A routing layer, such as API Management with a tenant-to-stamp map in Azure Cosmos DB, sends each request to its stamp. Learn advises at least two stamps from the start.
+5. **Add guardrails.**
+   - Publish per-tenant SLOs.
+   - Alert on any tenant above X% of a lane (X is your call).
+   - Put the per-tenant usage dashboard in front of account managers too.
+
+**3. Key trade-offs**
+
+| Option | Cost | Ops complexity | Blast radius |
+|---|---|---|---|
+| Per-tenant limits and fair queuing | Lowest: software only | Low to medium: limit tuning, a fair dispatcher | Still shared: an infrastructure fault hits everyone |
+| Per-tier pools | Some idle reserved capacity | Medium: a few pools to size | Per tier |
+| Dedicated capacity for one tenant | Highest per tenant, recoverable through pricing | Medium: a special case to deploy and monitor | That tenant is isolated both ways |
+| Cells or stamps | Substantial: Learn says multiple copies "substantially" increase cost | High: routing, tenant moves, cross-stamp reporting, drift | Smallest: one stamp |
+
+Choose cells when one region or database can't hold the platform, when regulation demands separation, or when one bad deployment must not reach every tenant. Don't choose them to fix a queueing policy.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** The largest customer wants a contractual latency guarantee. What do you sell them?
+>
+> **Quick answer:** Dedicated, priced capacity, either a pinned pool or their own stamp, with an SLO measured per tenant from their own telemetry. On a shared pool you can promise fair share, not latency, because your guarantee depends on everyone else's behaviour.
+
+> 🔗 **Go deeper:** [Pattern: Deployment Stamps](#dp-geode-stamps/h-pattern-deployment-stamps) · [Q52. Tenant isolation and noisy-neighbour protection](#dp-interview-principal/h-q52-trisha-s-promotion-slows-down-every-other-buyer-design-tenant-isolation-and-noisy-neighbour-protection) · [What to limit by](#sd-resilience/h-what-to-limit-by)
+
+### Q243. Per-attempt timeouts that duplicate transfer POSTs
+
+> **Scenario.** A bank's .NET services use the standard HTTP resilience handler with default settings, and a non-idempotent core-banking "transfer" endpoint receives duplicate POSTs whenever the per-attempt timeout fires before the response arrives. What is the hidden interaction between timeouts and retries, and how do you configure resilience per operation?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+The defaults were built for reads. Learn lists the standard handler's pipeline, from outermost to innermost:
+
+| Stage | Default |
+|---|---|
+| Rate limiter | 1,000 permits, queue 0 |
+| Total timeout | 30 s |
+| Retry | 3 retries, exponential backoff, jitter, 2 s base delay |
+| Circuit breaker | 10% failure ratio, minimum throughput 100, 30 s sampling, 5 s break |
+| Attempt timeout | 10 s |
+
+Retry and the circuit breaker handle 5xx, 408, 429, `HttpRequestException` and Polly's `TimeoutRejectedException`. Learn is explicit that the handler retries **all HTTP methods** by default.
+
+The hidden interaction goes like this:
+
+1. A transfer takes 12 seconds on a busy core-banking host.
+2. At 10 seconds the attempt timeout cancels the *client's* wait. The server never hears about it and commits the transfer.
+3. The timeout surfaces as `TimeoutRejectedException`, which the retry stage treats as transient.
+4. About 2 seconds later, a second `POST` arrives with no idempotency key.
+
+Within the 30-second total budget, two or three attempts fit. A timeout is an **ambiguous outcome**, and retrying a non-idempotent request on an ambiguous outcome manufactures duplicates.
+
+To prove it, pair duplicate transfers by payer, payee and amount; they should be about 12 seconds apart. Then match the client logs, which show a retry attempt after a timeout, with server durations above 10 seconds on the first call.
+
+**2. Production architectural fix**
+
+1. **Stop duplicates today.** On the transfer client, disable retries for unsafe methods. Learn's `DisableForUnsafeHttpMethods()` turns them off for `POST`, `PATCH`, `PUT`, `DELETE` and `CONNECT`. Reconcile and reverse the existing duplicates.
+2. **Configure per operation, not per process.** If `ConfigureHttpClientDefaults` adds the standard handler everywhere, call `RemoveAllResilienceHandlers()` on the command client and add its own:
+
+```csharp
+services.AddHttpClient("core-banking-queries")
+    .AddStandardResilienceHandler();                  // GETs: defaults are fine
+
+services.AddHttpClient("core-banking-commands")
+    .AddStandardResilienceHandler(o =>
+    {
+        o.Retry.DisableForUnsafeHttpMethods();         // never replay a POST blindly
+        o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(25);       // above server p99.9
+        o.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(30);  // must be >= attempt
+        o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(60); // must be >= 2x attempt
+    });
+```
+
+   The library rejects a total timeout shorter than the attempt timeout, and a breaker sampling window shorter than twice the attempt timeout.
+3. **Make the transfer idempotent.** Generate one key per logical transfer, send it as `Idempotency-Key`, and store it in the same transaction as the ledger posting ([Q215](#sa-m05/h-q215-idempotency-keys-for-a-timed-out-debit)). Only then can you re-enable a narrow retry for this route, because a replay returns the stored result instead of moving money twice.
+4. **Treat a timeout as "unknown", not "failed".** Show the customer "pending". Query `GET /transfers/{key}` to settle the outcome, and let reconciliation resolve anything still in doubt ([Q202](#sa-m05/h-q202-crash-safe-payout-steps-and-idempotent-transfers)).
+5. **Size timeouts from the server's tail.** Set the attempt timeout above the core host's p99.9, and keep every caller further up above *this* client's total.
+6. **Add guardrails.**
+   - A `DelegatingHandler` on the command client rejects any unsafe request without an `Idempotency-Key`.
+   - An architecture test fails the build if a client used for unsafe methods has retries enabled.
+   - Dashboards show retry counts by HTTP method.
+
+**3. Key trade-offs**
+
+- **No retries on commands** means more user-visible "pending" states during blips. The idempotency key removes that cost later.
+- **Longer attempt timeouts** hold connections and threads longer, so put commands in their own bulkhead.
+- **Several named clients** mean more configuration. That's the price of not having one setting that is wrong for half your calls.
+- If the core system can't store idempotency keys, put a façade in front of it that can.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Why not just raise the attempt timeout to 60 seconds and keep the retries?
+>
+> **Quick answer:** That only narrows the window. A connection reset after commit, or a 502 from a proxy, still triggers a retry of a request that succeeded. Only an idempotency key makes the second attempt safe.
+
+> 🔗 **Go deeper:** [Polly v8 resilience with Microsoft.Extensions.Http.Resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience) · [The order inside one pipeline: Polly's rule](#dp-resilience/h-the-order-inside-one-pipeline-polly-s-rule) · [How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works)
+
+### Q244. Auditing a resilience estate after an IdP blip
+
+> **Scenario.** A telecom's customer-care platform has retries, timeouts, breakers and bulkheads in every service, yet a 2-minute identity-provider blip caused a 45-minute outage; review finds callers timing out before their callees and breakers keyed per host, not per operation. Walk me through auditing and fixing the resilience estate.
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+Each service is locally resilient, but the **system** isn't, because nobody designed the policies together. Four interactions turned 2 minutes into 45:
+
+- **Inverted timeouts.** A caller with a 5-second timeout calls a callee whose own budget is 3 × 4 s plus backoff. The caller gives up and retries while the callee is still working, so every layer multiplies the load it receives.
+- **Coarse breakers.** A breaker keyed on a host opens for *every* operation on it. One auth-dependent route failing takes out 40 healthy routes.
+- **The IdP on the hot path.** The blip should only have stopped new token *issuance*. It stopped request handling, which means some services introspect tokens or fetch signing metadata per request (the [Q198](#sa-m04/h-q198-token-introspection-on-every-call-inflates-p99) anti-pattern).
+- **A synchronised recovery.** When the IdP returned, every instance refreshed tokens and retried at once, hit throttling and extended the outage.
+
+To prove it:
+
+- In Application Insights end-to-end traces, look for caller spans that end before their callee spans.
+- Chart breaker state changes by key. You should see host-wide opens.
+- Count calls to the IdP's token and metadata endpoints per minute across the incident.
+
+**2. Production architectural fix**
+
+1. **Map the call graph.** Build it from OpenTelemetry traces or Application Map. For every edge, record the timeout, retry count, breaker key and bulkhead. This table is the audit.
+2. **Fix the timeout budget.** A callee's *total* time, including retries, must fit inside its caller's *attempt* timeout. Better still, propagate a deadline: pass the remaining budget in a header or as a gRPC deadline, and have each hop stop when it runs out.
+3. **Retry at one layer.** Retry next to the failing dependency only. Every layer above fails fast, under a retry budget.
+4. **Key breakers per dependency and operation.** Give each downstream operation class its own named client and pipeline, so `GET /balance` and `POST /sim-swap` don't share a fuse.
+5. **Take the IdP off the hot path.**
+   - **Validate JWTs locally.** `Microsoft.IdentityModel`'s `ConfigurationManager` refreshes signing metadata every 12 hours by default, throttles on-demand refreshes to every 5 minutes, and keeps a last-known-good configuration (`UseLastKnownGoodConfiguration` defaults to true). Use one shared instance per authority, never one per request.
+   - **Reuse acquired tokens.** MSAL caches them, and client credentials use an app token cache. Use Microsoft.Identity.Web's distributed cache across instances. Managed identities refresh before expiry.
+   - **Lean on the backup system where it applies.** If the IdP is Microsoft Entra ID, its backup authentication system covers managed identities but **not** ordinary service principals.
+   - **Back off politely.** On 429 or 5xx, honour `Retry-After`. Learn's daemon guidance says to wait at least 5 seconds before the first retry when there's no header.
+6. **Prove it with chaos.** In Azure Chaos Studio, run a DNS-outage or network Scenario against the IdP path in pre-production, then watch the recovery as well as the outage.
+7. **Enforce a standard.** Ship one shared resilience package with `ConfigureHttpClientDefaults`, named profiles (query, command, bulk), and a CI check that compares each caller's timeout with its callee's published budget.
+
+**3. Key trade-offs**
+
+- **Deadline propagation** needs every hop to cooperate. Third-party hops get a fixed timeout below the remaining budget.
+- **Fine-grained breakers** need more pipelines and more telemetry cardinality.
+- **Local JWT validation** means revocation waits for token expiry, unless you add continuous access evaluation or short lifetimes for high-risk scopes.
+- **Chaos game days** cost engineering time each quarter, and they are the only proof that a design that looks right on paper actually holds.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Half the estate is asynchronous through Service Bus. How does a deadline work there?
+>
+> **Quick answer:** The deadline becomes data. Set the message time-to-live, or an explicit `expiresAt`, from the caller's remaining budget, and have consumers drop expired work instead of processing it late. Stale work done after the user has gone is pure load during recovery.
+
+> 🔗 **Go deeper:** [Timeouts and deadline propagation](#sd-resilience/h-timeouts-and-deadline-propagation) · [JWKS: where the public keys live, and how they rotate](#sec-tokens/h-jwks-where-the-public-keys-live-and-how-they-rotate) · [Proving it: metrics, Azure Load Testing and Chaos Studio](#dp-resilience/h-proving-it-metrics-azure-load-testing-and-chaos-studio)
+
+## Consensus, leader election, clocks and ordering (Q245–Q250)
+
+### Q245. Fencing tokens for a paused settlement leader
+
+> **Scenario.** An energy-trading firm's settlement scheduler elects its leader with a blob lease; after a 45-second garbage-collection pause, the old leader wakes and submits a batch of settlement instructions the new leader has already sent. What is missing from the design, and how do fencing tokens fix it?
+
+#### Architectural answer
+
+**1. Root cause / core challenge**
+
+A lease gives **exclusion as seen by the lock service**, not as seen by the paused process. A blob lease lasts 15 to 60 seconds, or is infinite. A 45-second stop-the-world pause outlives a short lease. Storage expires the lease, a second instance acquires it, and the first wakes mid-loop, still believing it is leader. Even a "am I still leader?" check before sending is a check-then-act race, because the pause can land between the check and the send.
+
+The lease ID doesn't help either. It only guards writes to *that blob*: a write with a stale lease ID fails. The settlement endpoint knows nothing about blob leases. Learn's Leader Election pattern says this plainly: lease expiration doesn't stop the old process, so use resource-side ownership checks to reject stale-leader writes, and make replayed operations idempotent.
+
+What's missing is **fencing**: a monotonically increasing token issued with each leadership grant, checked by the resource that takes the side effect. That argument is set out in Martin Kleppmann's post on distributed locking.
+
+To prove it:
+
+- The submission log shows the same batch sent from two host names.
+- The new leader's acquisition sits between the two sends.
+- .NET runtime GC pause telemetry on the old host covers the gap.
+
+**2. Production architectural fix**
+
+1. **Contain the damage.** Reconcile with the counterparty and cancel the duplicates. Give each batch a deterministic ID, such as settlement date, cycle and sequence. If the downstream accepts a unique instruction reference, send the batch ID as that reference.
+2. **Issue an epoch on every acquisition.** When an instance wins the lease, it increments `Epoch` in a durable record with a conditional update, for example an Azure SQL row or the lease blob's metadata written with the lease ID. The new epoch is the fencing token.
+3. **Check the token at the resource.** Route every submission through a **submission gateway** that you own and that alone holds the settlement credentials. In one transaction it:
+   1. Advances `HighestEpoch` only `WHERE HighestEpoch <= @epoch`, and rejects anything lower.
+   2. Inserts the batch under a unique `BatchId`.
+   3. Only then sends the batch.
+
+   A stale leader's call fails with 409 and the leader stops. This is the same epoch idea that [Q214](#sa-m05/h-q214-three-relay-replicas-and-one-writer-per-subscriber) uses for an outbox relay. The unique batch ID adds idempotency, in the spirit of [Q215](#sa-m05/h-q215-idempotency-keys-for-a-timed-out-debit).
+4. **Close the last gap honestly.** The gateway can itself pause between its check and its send. Fencing is complete only where the final system checks the token. Where an external system can't, the idempotent instruction reference and daily reconciliation are the backstop.
+5. **Improve leader hygiene.**
+   - Use a short lease and renew well before expiry.
+   - Cancel leader work when a renewal fails.
+   - Tune the GC (Server GC, fewer large-object allocations) to make pauses rarer. That helps availability, not correctness.
+6. **Add guardrails.**
+   - Alert on any epoch rejection.
+   - Track leadership changes and leaderless time.
+   - In pre-production, freeze the leader process for longer than the lease and assert that no duplicate leaves.
+
+```mermaid
+sequenceDiagram
+  participant A as Leader A
+  participant L as Blob lease
+  participant B as Leader B
+  participant G as Submission gateway
+  A->>L: acquire, epoch 7
+  Note over A: GC pause 45 s
+  L-->>L: lease expires
+  B->>L: acquire, epoch 8
+  B->>G: submit batch 2026-12-09-C2, epoch 8
+  G-->>B: accepted, highest epoch now 8
+  A->>G: submit batch 2026-12-09-C2, epoch 7
+  G-->>A: 409 stale epoch, rejected
+```
+
+**3. Key trade-offs**
+
+- **An extra hop.** The gateway is a new component on the critical path, so run it highly available with its own single-writer rule per batch.
+- **A failover gap.** Learn notes a new leader may wait up to a minute after an unreleased lease expires. That is the price of never having two accepted writers.
+- **Managed coordinators** such as etcd or ZooKeeper give stronger elections, and their revision numbers make good tokens. The resource must still check them.
+
+#### Follow-up question and quick answer
+
+> **Follow-up:** Couldn't the gateway use the blob's ETag or lease ID as the fencing token?
+>
+> **Quick answer:** No. Both are opaque and unordered. The gateway can tell that a value is different, but not that it is *older*, and fencing depends on "reject anything lower than the highest seen". Use a counter that only goes up.
+
+> 🔗 **Go deeper:** [Leader election with a Blob lease, plus an epoch for fencing](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing) · [Q34. Distributed locks and fencing tokens](#sd-interview-tier2/h-q34-how-do-distributed-locks-work-and-what-are-fencing-tokens) · [Part C: leader election and split brain](#sd-coordination/h-part-c-leader-election-and-split-brain)
+
+> **Coming next:** Q246–Q250 finish this section and Module 5.
 
 ## Sources
 
@@ -1890,3 +3292,53 @@ Even then, I'd event-source only the order aggregate.
 - [Temporal tables](https://learn.microsoft.com/en-us/sql/relational-databases/tables/temporal/overview)
 - [Manage retention of historical data in temporal tables](https://learn.microsoft.com/en-us/sql/relational-databases/tables/temporal/manage-retention)
 - [Change data capture (SQL Server)](https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/about-change-data-capture-sql-server)
+- [Azure SQL: read queries on replicas (read scale-out)](https://learn.microsoft.com/en-us/azure/azure-sql/database/read-scale-out)
+- [Azure SQL: Hyperscale secondary replicas](https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tier-hyperscale-replicas)
+- [Azure Cosmos DB: manage consistency and session tokens](https://learn.microsoft.com/en-us/azure/cosmos-db/how-to-manage-consistency)
+- [Architecture Center: data considerations for microservices](https://learn.microsoft.com/en-us/azure/architecture/microservices/design/data-considerations)
+- [Architecture Center: Strangler Fig pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/strangler-fig)
+- [Martin Fowler: Parallel Change](https://martinfowler.com/bliki/ParallelChange.html)
+- [Architecture Center: identify microservice boundaries](https://learn.microsoft.com/en-us/azure/architecture/microservices/model/microservice-boundaries)
+- [Architecture Center: Backends for Frontends pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/backends-for-frontends)
+- [Sam Newman: Backends for Frontends](https://samnewman.io/patterns/architectural/bff/)
+- [RFC 10017: OAuth 2.0 for Browser-Based Applications (BCP 212)](https://www.rfc-editor.org/rfc/rfc10017.html)
+- [Use API Management to protect access tokens in SPAs](https://learn.microsoft.com/en-us/azure/architecture/guide/web/secure-single-page-application-authorization)
+- [Refresh tokens in the Microsoft identity platform](https://learn.microsoft.com/en-us/entra/identity-platform/refresh-tokens)
+- [Prevent CSRF attacks in ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery)
+- [HttpClient guidelines for .NET](https://learn.microsoft.com/en-us/dotnet/fundamentals/networking/http/httpclient-guidelines)
+- [Build resilient HTTP apps (standard resilience handler)](https://learn.microsoft.com/en-us/dotnet/core/resilience/http-resilience)
+- [SocketsHttpHandler.MaxConnectionsPerServer](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.socketshttphandler.maxconnectionsperserver)
+- [Anti-Corruption Layer pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/anti-corruption-layer)
+- [API Management with a virtual network](https://learn.microsoft.com/en-us/azure/api-management/virtual-network-concepts)
+- [Integrate API Management in a private network (Standard v2, Premium v2)](https://learn.microsoft.com/en-us/azure/api-management/integrate-vnet-outbound)
+- [App Service access restrictions](https://learn.microsoft.com/en-us/azure/app-service/app-service-ip-restrictions)
+- [APIM authentication-managed-identity policy](https://learn.microsoft.com/en-us/azure/api-management/authentication-managed-identity-policy)
+- [APIM authentication-certificate policy](https://learn.microsoft.com/en-us/azure/api-management/authentication-certificate-policy)
+- [Polly: circuit breaker strategy](https://www.pollydocs.org/strategies/circuit-breaker.html)
+- [Polly: retry strategy](https://www.pollydocs.org/strategies/retry.html)
+- [Circuit Breaker pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker)
+- [Retry Storm antipattern](https://learn.microsoft.com/en-us/azure/architecture/antipatterns/retry-storm/)
+- [Transient fault handling](https://learn.microsoft.com/en-us/azure/architecture/best-practices/transient-faults)
+- [Azure SQL Database: working with transient errors](https://learn.microsoft.com/en-us/azure/azure-sql/database/troubleshoot-common-connectivity-issues)
+- [Azure SQL Database: failover groups overview](https://learn.microsoft.com/en-us/azure/azure-sql/database/failover-group-sql-db)
+- [SqlClient configurable retry logic](https://learn.microsoft.com/en-us/sql/connect/ado-net/configurable-retry-logic)
+- [API Management retry policy](https://learn.microsoft.com/en-us/azure/api-management/retry-policy)
+- [API Management backends and circuit breaker](https://learn.microsoft.com/en-us/azure/api-management/backends)
+- [IoT Hub: manage device reconnections](https://learn.microsoft.com/en-us/azure/iot-hub/iot-hub-reliability-features-in-sdks)
+- [IoT Hub quotas and throttling](https://learn.microsoft.com/en-us/azure/iot-hub/iot-hub-devguide-quotas-throttling)
+- [AWS Architecture Blog: Exponential Backoff and Jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/)
+- [ICO: personal data breaches, a guide](https://ico.org.uk/for-organisations/report-a-breach/personal-data-breach/personal-data-breaches-a-guide/)
+- [HttpStandardResilienceOptions custom validator (source)](https://source.dot.net/Microsoft.Extensions.Http.Resilience/Resilience/Internal/Validators/HttpStandardResilienceOptionsCustomValidator.cs.html)
+- [Polly docs: rate limiter and concurrency limiter strategy](https://www.pollydocs.org/strategies/rate-limiter.html)
+- [Bulkhead pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/bulkhead)
+- [Asynchronous Request-Reply pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/async-request-reply)
+- [Jobs in Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/jobs)
+- [Noisy Neighbor antipattern](https://learn.microsoft.com/en-us/azure/architecture/antipatterns/noisy-neighbor/noisy-neighbor)
+- [Deployment Stamps pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/deployment-stamp)
+- [ConfigurationManager<T> class (refresh intervals, last known good)](https://learn.microsoft.com/en-us/dotnet/api/microsoft.identitymodel.protocols.configurationmanager-1)
+- [Acquire and cache tokens with MSAL](https://learn.microsoft.com/en-us/entra/identity-platform/msal-acquire-cache-tokens)
+- [Resilience of authentication in daemon applications](https://learn.microsoft.com/en-us/entra/architecture/resilience-daemon-app)
+- [Microsoft Entra backup authentication system](https://learn.microsoft.com/en-us/entra/architecture/backup-authentication-system)
+- [What is Azure Chaos Studio?](https://learn.microsoft.com/en-us/azure/chaos-studio/chaos-studio-overview)
+- [Leader Election pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/leader-election)
+- [How to do distributed locking (fencing tokens), Kleppmann 2016](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)
