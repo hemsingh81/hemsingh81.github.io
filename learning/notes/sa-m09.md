@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 9 scenarios on thread pool sta
 
 This page holds the full answers to Module 9 of the [Solution Architect Interview Encyclopedia](#sa-index-2). The questions cover what the .NET 10 runtime is really doing underneath an Azure service: thread pool starvation, sync-over-async and deadlocks; async correctness, cancellation and concurrency bugs; memory leaks, disposal and resource lifetime; GC modes, generations, the large and pinned object heaps and container memory limits; `Span<T>`, `Memory<T>` and `ArrayPool` on hot paths; and `Channel<T>`, `BackgroundService` and hosted-service lifetimes.
 
-**All 50 answers are here: Q401–Q450.** The titles are also listed in [Index Part 2](#sa-index-2/h-module-9-net-c-runtime-memory-concurrency-internals-q401-q450). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG) and [Module 8 answers](#sa-m08) (AI agents and Responsible AI).
+**All 50 answers are here: Q401–Q450.** The next module continues in [Module 10 answers](#sa-m10). The titles are also listed in [Index Part 2](#sa-index-2/h-module-9-net-c-runtime-memory-concurrency-internals-q401-q450). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG) and [Module 8 answers](#sa-m08) (AI agents and Responsible AI).
 
 Runtime behaviour, defaults and configuration names were checked against Microsoft Learn and official .NET documentation in December 2026, and the pages relied on are listed under Sources. Defaults change between .NET versions: anything that could not be confirmed is marked "check the current docs", and code snippets marked "shape only" show the idea rather than a tested API call. All companies and numbers in the scenarios are invented.
 
@@ -3404,7 +3404,7 @@ stateDiagram-v2
 > 🔗 **Go deeper:** [The Saga pattern](#services-resilience/h-the-saga-pattern) · [Step 10: reconciliation, the safety net](#services-resilience/h-step-10-reconciliation-the-safety-net)
 
 
-> **Module 9 is complete.** Module 10 (.NET web APIs, data access and high-throughput services, Q451–Q500) comes next; its titles are in [Index Part 2](#sa-index-2/h-module-10-net-web-apis-data-access-high-throughput-services-q451-q500).
+> **Module 9 is complete.** The answers continue in [Module 10 answers · .NET Web APIs, Data Access & High-Throughput Services](#sa-m10).
 
 ## Sources
 
