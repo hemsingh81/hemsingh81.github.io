@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 11 scenarios on moving to Azur
 
 This page holds the full answers to Module 11 of the [Solution Architect Interview Encyclopedia](#sa-index-3). The questions treat a cache as a fragile copy of the truth: moving from Azure Cache for Redis to Azure Managed Redis, clustering and persistence; memory pressure, eviction, hot keys and big keys; stampede, avalanche and penetration; write strategies, invalidation and in-process L1 caches; distributed locks, sessions and geo-replicated state; and edge caching with Front Door.
 
-**All 50 answers are here: Q501–Q550.** The titles are also listed in [Index Part 3](#sa-index-3/h-module-11-caching-and-distributed-state-management-q501-q550). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency) and [Module 10 answers](#sa-m10) (.NET web APIs and data access).
+**All 50 answers are here: Q501–Q550.** The next module continues in [Module 12 answers](#sa-m12). The titles are also listed in [Index Part 3](#sa-index-3/h-module-11-caching-and-distributed-state-management-q501-q550). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency) and [Module 10 answers](#sa-m10) (.NET web APIs and data access).
 
 Product behaviour, tiers, limits and retirement dates were checked against Microsoft Learn and the Redis documentation in December 2026, and the pages relied on are listed under Sources. Azure Managed Redis is still changing: anything that could not be confirmed is marked "check the current docs", and code snippets marked "shape only" show the idea rather than a tested API call. All companies and numbers in the scenarios are invented.
 
@@ -3624,7 +3624,7 @@ app.MapGet("/scores/{matchId}", async (string matchId, HybridCache cache, HttpCo
 > 🔗 **Go deeper:** [Real-time on Azure: Web PubSub vs SignalR Service](#sd-networking/h-real-time-on-azure-web-pubsub-vs-signalr-service) · [A caching stack that survives match night](#services-scale/h-2-a-caching-stack-that-survives-match-night) · [Q498. Choosing a one-way push transport for 200,000 browsers](#sa-m10/h-q498-choosing-a-one-way-push-transport-for-200-000-browsers)
 
 
-> **Module 11 is complete.** Module 12 (Azure SQL and SQL Server at scale, Q551–Q600) comes next; its titles are in [Index Part 3](#sa-index-3/h-module-12-relational-databases-azure-sql-sql-server-at-scale-q551-q600).
+> **Module 11 is complete.** The answers continue in [Module 12 answers · Azure SQL and SQL Server at Scale](#sa-m12).
 
 ## Sources
 
