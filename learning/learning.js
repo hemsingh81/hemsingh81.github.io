@@ -531,6 +531,7 @@ const TRACKS = [
       { group: "Answers", title: "Module 8 answers · AI agents and Responsible AI", desc: "Agent frameworks and platforms, multi-agent workflows and long-running agents, function calling and MCP, agent memory, prompt injection and agent identity, and AI FinOps and governance. All 50 answers: Q351–Q400.", status: "done", md: "sa-m08" },
       { group: "Answers", title: "Module 9 answers · .NET runtime and concurrency", desc: "Thread pool starvation and sync-over-async, async correctness and cancellation, memory leaks and disposal, GC modes and container memory limits, Span and ArrayPool on hot paths, and Channel and hosted-service lifetimes. All 50 answers: Q401–Q450.", status: "done", md: "sa-m09" },
       { group: "Answers", title: "Module 10 answers · .NET web APIs and data access", desc: "EF Core query shape and change tracking, connection pooling and DbContext lifetimes, outbound HttpClient, Dapper and EF Core 10 migrations, minimal APIs and Native AOT, versioning, output caching and rate limiting, gRPC and serialisation, and SignalR and long-running work. All 50 answers: Q451–Q500.", status: "done", md: "sa-m10" },
+      { group: "Answers", title: "Module 11 answers · Caching and distributed state", desc: "Moving to Azure Managed Redis, clustering and persistence, eviction, hot and big keys, stampede, avalanche and penetration, write strategies and invalidation, locks and sessions, geo-replicated state and edge caching with Front Door. All 50 answers: Q501–Q550.", status: "done", md: "sa-m11" },
     ],
   },
   {
@@ -566,7 +567,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261211b";
+  const V = "20261211c";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;

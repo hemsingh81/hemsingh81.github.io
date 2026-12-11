@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 10 scenarios on EF Core query 
 
 This page holds the full answers to Module 10 of the [Solution Architect Interview Encyclopedia](#sa-index-2). The questions test whether you can keep a .NET 10 API fast and correct under real load: how EF Core turns LINQ into round trips; how database connections, `DbContext` instances and sockets are pooled; how to choose and evolve the data layer with Dapper, EF Core 10 and migrations; minimal APIs, Native AOT, versioning, output caching and rate limiting; gRPC, REST and serialisation; and SignalR, real-time fan-out and long-running requests.
 
-**All 50 answers are here: Q451–Q500.** The titles are also listed in [Index Part 2](#sa-index-2/h-module-10-net-web-apis-data-access-high-throughput-services-q451-q500). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI) and [Module 9 answers](#sa-m09) (.NET runtime and concurrency).
+**All 50 answers are here: Q451–Q500.** The next module continues in [Module 11 answers](#sa-m11). The titles are also listed in [Index Part 2](#sa-index-2/h-module-10-net-web-apis-data-access-high-throughput-services-q451-q500). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI) and [Module 9 answers](#sa-m09) (.NET runtime and concurrency).
 
 Framework behaviour, defaults and API names were checked against Microsoft Learn and official .NET documentation in December 2026, and the pages relied on are listed under Sources. Defaults change between EF Core and ASP.NET Core versions: anything that could not be confirmed is marked "check the current docs", and code snippets marked "shape only" show the idea rather than a tested API call. All companies and numbers in the scenarios are invented.
 
@@ -3558,7 +3558,7 @@ Keep small files, illustratively under 10 MB, on the streaming endpoint.
 > 🔗 **Go deeper:** [Bulkheads, fallbacks and load shedding](#services-resilience/h-bulkheads-fallbacks-and-load-shedding) · [Worked estimate 2: video uploads, storage and egress](#sd-numbers/h-worked-estimate-2-video-uploads-storage-and-egress)
 
 
-> **Module 10 is complete, and so is Index Part 2.** Module 11 (caching and distributed state management, Q501–Q550) comes next; its titles are in [Index Part 3](#sa-index-3/h-module-11-caching-and-distributed-state-management-q501-q550).
+> **Module 10 is complete, and so is Index Part 2.** The answers continue in [Module 11 answers · Caching and Distributed State Management](#sa-m11).
 
 ## Sources
 
