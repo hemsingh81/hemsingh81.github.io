@@ -461,7 +461,7 @@ In 2024 "three platforms" meant three copies of the data and three pipelines to 
 The pieces, with what's confirmed:
 
 - **Databricks side.** Unity Catalog serves **UniForm** Delta tables and **managed Iceberg** tables (GA 2026-05-21) through its **Iceberg REST Catalog** with credential vending. External engines read UniForm tables; they can read and write managed Iceberg tables.
-- **Snowflake side.** Snowflake **Iceberg tables** have been GA since 2024-06-10, on Azure too. **Catalog-linked databases**, which sync automatically from an external Iceberg REST catalog, and writes to externally managed Iceberg tables went GA on 2025-10-17. **Iceberg v3** went GA on 2026-05-07. Snowflake's **Horizon Catalog** exposes its own Iceberg REST API, and since 2026-10-29 external engines can read and write externally managed Iceberg tables through it. External engines can read Snowflake-managed v3 tables through Horizon but can't yet write them.
+- **Snowflake side.** Snowflake **Iceberg tables** have been GA since 2024-06-10, on Azure too. **Catalog-linked databases**, which sync automatically from an external Iceberg REST catalog, and writes to externally managed Iceberg tables went GA on 2025-10-17. **Iceberg v3** went GA on 2026-05-07. Snowflake's **Horizon Catalog** exposes its own Iceberg REST API, and since 2026-10-29 external engines can read and write externally managed Iceberg tables through it. Since 2026-05-26 external engines can also read and write Snowflake-managed v2 and v3 tables through Horizon, with exceptions such as no CTAS, no equality deletes and no rollback from the external engine.
 - **Snowflake Open Catalog** (managed Apache Polaris) is **closed to first-time customers**; Snowflake points new customers to Horizon. **Apache Polaris** itself graduated to a top-level Apache project in February 2026 and is at 1.9.1.
 - **Fabric side.** Mirroring of **Azure Databricks** (metadata mirroring) and of **Snowflake** (database and metadata mirroring) is GA, as is OneLake–Snowflake interop. Mirroring and shortcuts expose those tables in OneLake without a copy pipeline. Unity Catalog can also use OneLake as an external location (Public Preview, November 2026) and publish a catalog to Fabric as a read-only mirrored catalog (Beta).
 
@@ -529,7 +529,7 @@ Which catalog for what:
 | Platform | Boundary or cost to plan for |
 |---|---|
 | Snowflake | Compute billed while warehouses run; clustering, Snowpipe and some services bill separately on Snowflake-managed compute; Time Travel and Fail-safe add storage for changed data; edition-dependent features. Check the current docs. |
-| Snowflake | Open Catalog closed to new customers; external engines can't yet write Snowflake-managed Iceberg v3 tables. |
+| Snowflake | Open Catalog closed to new customers; external-engine writes to Snowflake-managed Iceberg tables exclude CTAS, equality deletes and rollback. |
 | Databricks SQL | All-purpose vs jobs vs SQL compute priced differently; classic and pro warehouses start slowly; Photon has no gain under about 2 seconds and doesn't run UDFs. |
 | Databricks SQL | Pruning depends on Delta statistics and clustering; function-wrapped filters defeat it. |
 | Fabric | One capacity is shared by every workload on it; background work smoothed over 24 hours can throttle tomorrow morning's interactive users. |

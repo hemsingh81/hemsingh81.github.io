@@ -535,6 +535,7 @@ const TRACKS = [
       { group: "Answers", title: "Module 12 answers · Azure SQL and SQL Server", desc: "Service tiers, elastic pools and serverless, Hyperscale and named replicas, Query Store and plan stability, indexes, statistics and tempdb, locking, version stores and partitioning, Always On, failover groups and data-tier compliance. All 50 answers: Q551–Q600.", status: "done", md: "sa-m12" },
       { group: "Answers", title: "Module 13 answers · PostgreSQL at scale", desc: "MVCC, HOT updates and bloat, autovacuum and transaction ID wraparound, connections, PgBouncer and access control, schema change, lock queues and partitioning, HA, replicas and upgrades, logical replication, CDC and Elastic clusters. All 50 answers: Q601–Q650.", status: "done", md: "sa-m13" },
       { group: "Answers", title: "Module 14 answers · NoSQL and distributed databases", desc: "Cosmos DB partition keys and hierarchical keys, RU/s and capacity models, modelling, indexing and query cost, consistency and multi-region writes, change feed, TTL and backup, Azure DocumentDB and Table Storage. All 50 answers: Q651–Q700.", status: "done", md: "sa-m14" },
+      { group: "Answers", title: "Module 15 answers · Snowflake and analytics", desc: "Snowflake warehouses, concurrency and cost governance, clustering, Time Travel and cloning, Snowpipe, streams, tasks and Dynamic Tables, Private Link, Entra identity and sharing, Iceberg and OneLake interop, Synapse and the move to Fabric. All 50 answers: Q701–Q750.", status: "done", md: "sa-m15" },
     ],
   },
   {
@@ -570,7 +571,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261211f";
+  const V = "20261211g";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
