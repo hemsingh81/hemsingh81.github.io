@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 12 scenarios on Azure SQL Data
 
 This page holds the full answers to Module 12 of the [Solution Architect Interview Encyclopedia](#sa-index-3). The questions treat Azure SQL Database, SQL Managed Instance and SQL Server as an engine to understand rather than a black box: service tiers, elastic pools and serverless; where Hyperscale keeps its pages; Query Store, parameter sniffing and plan stability; indexes, statistics and tempdb; locking, version stores and partitioning; and Always On, failover groups and data-tier compliance.
 
-**All 50 answers are here: Q551–Q600.** The titles are also listed in [Index Part 3](#sa-index-3/h-module-12-relational-databases-azure-sql-sql-server-at-scale-q551-q600). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency), [Module 10 answers](#sa-m10) (.NET web APIs and data access) and [Module 11 answers](#sa-m11) (caching and distributed state).
+**All 50 answers are here: Q551–Q600.** The next module continues in [Module 13 answers](#sa-m13). The titles are also listed in [Index Part 3](#sa-index-3/h-module-12-relational-databases-azure-sql-sql-server-at-scale-q551-q600). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency), [Module 10 answers](#sa-m10) (.NET web APIs and data access) and [Module 11 answers](#sa-m11) (caching and distributed state).
 
 Product behaviour, tiers, limits, versions and retirement dates were checked against Microsoft Learn in December 2026, and the pages relied on are listed under Sources. Where a scenario assumes something Learn does not confirm, the answer says so. Anything that could not be confirmed is marked "check the current docs", and T-SQL or C# snippets marked "shape only" show the idea rather than a tested script. All companies and numbers in the scenarios are invented.
 
@@ -3697,7 +3697,7 @@ Choose tokenisation if the database must be MI, or if the threat model includes 
 > 🔗 **Go deeper:** [Key Vault: for the secrets that must exist](#sec-managed-identity/h-key-vault-for-the-secrets-that-must-exist) · [Least privilege and blast radius](#services-security/h-least-privilege-and-blast-radius)
 
 
-> **Module 12 is complete.** Module 13 (PostgreSQL at scale, Q601–Q650) comes next; its titles are in [Index Part 3](#sa-index-3/h-module-13-open-source-relational-databases-postgresql-at-scale-q601-q650).
+> **Module 12 is complete.** The answers continue in [Module 13 answers · PostgreSQL at Scale](#sa-m13).
 
 ## Sources
 
