@@ -658,7 +658,7 @@ The 500 tables in `etl.ingestion_control` each get a `load_pattern` column (`ful
 | Azure SQL behind private endpoints | **Managed VNet IR** with managed private endpoints | **VNet data gateway**; mirroring | Lakeflow Connect query-based or CDC connectors; serverless private connectivity | Debezium in a VNet-injected container |
 | Azure Database for PostgreSQL, low latency | Copy with watermark (no native slot reader) | Mirroring (GA); Eventstreams PostgreSQL CDC source | Lakeflow Connect PostgreSQL CDC (Beta, 2026-11-15) | **Debezium to Event Hubs** |
 | Want no pipeline at all | Not really | **Mirroring** | Lakeflow Connect managed connectors | Not really |
-| Need SCD2 history straight from the source | CDC plus your own MERGE | Copy job SCD Type 2 (GA September 2026) | Auto CDC flows in Lakeflow pipelines | Debezium plus your own MERGE |
+| Need SCD2 history straight from the source | CDC plus your own MERGE | Copy job SCD Type 2 (preview; net changes per run) | Auto CDC flows in Lakeflow pipelines | Debezium plus your own MERGE |
 
 *In Fabric, ADF's Change Data Capture items are replaced by Copy jobs, and Azure Synapse Link is replaced by mirroring.*
 

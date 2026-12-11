@@ -488,7 +488,7 @@ How ADF concepts map across, from Microsoft's comparison page:
 | Azure IR, auto-resolve IR | Not needed | Fabric runs it |
 | Self-Hosted IR | On-premises data gateway | Windows only, no containers, up to 10 nodes |
 | Managed VNet IR | Virtual network (VNet) data gateway, deployed in your VNet | Managed VNets and private endpoints in Fabric Data Factory are listed as "to be determined" |
-| Mapping Data Flows | Dataflow Gen2 with "MDF transforms" (run on Spark, GA) | Eligible pipelines upgrade automatically |
+| Mapping Data Flows | Dataflow Gen2 with "MDF transforms" (run on Spark, GA) | An upgrade tool converts eligible pipelines when you start it; check the upgrade guide |
 | ADF Change Data Capture items | Copy job | CDC mode |
 | Azure Synapse Link | Mirroring | |
 | SSIS | No equivalent yet | "To be determined" |
