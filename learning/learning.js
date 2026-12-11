@@ -566,7 +566,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261211a";
+  const V = "20261211b";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -625,7 +625,9 @@ const TRACKS = [
     tree.querySelectorAll(".grp").forEach((g) => {
       let n = 0;
       g.querySelectorAll("li:not(.sub)").forEach((li) => {
-        const hit = words.every((w) => li.firstElementChild.dataset.find.includes(w));
+        const a = li.firstElementChild;
+        // While search results are showing, the tree also lists every page that has a result
+        const hit = words.every((w) => a.dataset.find.includes(w)) || (!!hitPages && hitPages.q === q.value.trim() && hitPages.set.has(a.dataset.slug));
         li.hidden = !hit;
         if (hit) n++;
       });
@@ -650,8 +652,15 @@ const TRACKS = [
   q.addEventListener("input", filter);
   q.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
-      const first = tree.querySelector("li:not([hidden]) a");
-      if (first) { location.hash = first.dataset.slug; setSide(false); }
+      // Enter opens the top result once results for these words are showing, otherwise searches now
+      clearTimeout(typing);
+      const top = detail.querySelector(".hit-link");
+      const now = decodeURIComponent(location.hash.slice(8).replace(/\+/g, " "));
+      if (top && location.hash.startsWith("#search/") && now === q.value.trim()) { pendingQ = top.dataset.q; top.click(); setSide(false); }
+      else { goSearch(); setSide(false); }
+    } else if (e.key === "ArrowDown") {
+      const top = detail.querySelector(".hit-link");
+      if (top) { e.preventDefault(); top.focus(); }
     } else if (e.key === "Escape") { q.value = ""; filter(); q.blur(); }
   });
   document.addEventListener("keydown", (e) => {
@@ -901,11 +910,436 @@ const TRACKS = [
   window.addEventListener("pointerup", () => { drag = null; stage.classList.remove("drag"); });
   window.addEventListener("resize", () => { if (!viewer.hidden) fit(); });
 
+  let shown = null, hitPages = null;
+  /* ---------- Keyword search across every note ----------
+     search-index.json (built by build-search-index.py) holds every h2/h3 section of every
+     note: its heading, a short summary and the technical terms it uses. It loads the first
+     time someone searches. Results live at #search/<words>, so Back returns to them. */
+  const enc = (s) => encodeURIComponent(s).replace(/%20/g, "+");
+  const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const words = (s) => s.toLowerCase().replace(/[“”"]/g, " ").split(/\s+/).filter((w) => w.length > 1 || /\d/.test(w));
+  const qNum = (s) => { const m = s.trim().match(/^q\s*(\d{1,4})$/i); return m ? +m[1] : null; };
+  const markRe = (ws) => ws.length ? new RegExp(`(${ws.map(reEsc).sort((a, b) => b.length - a.length).join("|")})`, "gi") : null;
+  const marked_ = (text, re) => re ? esc(text).replace(re, "<mark>$1</mark>") : esc(text);
+  const shortHead = (h) => { const m = h.match(/^(Q\d+)\./); return m ? m[1] : (h.length > 34 ? h.slice(0, 32) + "…" : h); };
+
+  let IDX = null;
+  const loadIndex = () => IDX || (IDX = fetch(`search-index.json?v=${V}`).then((r) => {
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  }).then((d) => {
+    const rows = [];
+    // Each page itself is searchable by its title and description
+    all.forEach((x) => rows.push({ x, lvl: 1, h: x.title, sum: x.desc, terms: "", id: null }));
+    d.s.forEach(([pi, lvl, h, sum, terms]) => {
+      const x = bySlug.get(d.p[pi]);
+      if (x) rows.push({ x, lvl, h, sum, terms, id: "h-" + (kebab(h) || "section") });
+    });
+    rows.forEach((r) => {
+      r.lh = r.h.toLowerCase(); r.ls = r.sum.toLowerCase(); r.lt = r.terms.toLowerCase();
+      r.lp = (r.x.title + " " + (r.x.group || "") + " " + r.x.track.title).toLowerCase();
+    });
+    return rows;
+  }).catch((e) => { IDX = null; throw e; }));
+
+  const find = (rows, query) => {
+    const n = qNum(query);
+    if (n != null) return rows.filter((r) => r.lvl > 1 && r.h.startsWith(`Q${n}.`)).map((r) => ({ r, score: 100 }));
+    const ws = words(query);
+    if (!ws.length) return [];
+    const phrase = ws.length > 1 ? ws.join(" ") : null;
+    const out = [];
+    for (const r of rows) {
+      let score = 0, ok = true;
+      for (const w of ws) {
+        let s = 0;
+        if (r.lh.includes(w)) s += 10 + (new RegExp(`(^|[^a-z0-9])${reEsc(w)}`).test(r.lh) ? 4 : 0);
+        if (r.lt.includes(w)) s += 4;
+        if (r.ls.includes(w)) s += 3;
+        if (!s && r.lp.includes(w)) s = 1;
+        if (!s) { ok = false; break; }
+        score += s;
+      }
+      if (!ok) continue;
+      if (phrase && r.lh.includes(phrase)) score += 15;
+      else if (phrase && r.ls.includes(phrase)) score += 6;
+      if (r.lvl === 1) score += 3;
+      out.push({ r, score });
+    }
+    return out.sort((a, b) => b.score - a.score);
+  };
+
+  // Group hits by page, best page first
+  const groupHits = (hits) => {
+    const groups = new Map();
+    hits.forEach((h) => {
+      const k = h.r.x.slug;
+      if (!groups.has(k)) groups.set(k, { x: h.r.x, hits: [] });
+      groups.get(k).hits.push(h);
+    });
+    return [...groups.values()];
+  };
+
+  const hitHtml = (r, re, ws, q) => {
+    const href = r.id ? `#${r.x.slug}/${r.id}` : `#${r.x.slug}`;
+    const why = r.terms ? r.terms.split(" ").filter((t) => ws.some((w) => t.toLowerCase().includes(w))).slice(0, 5) : [];
+    return `<li><a class="hit-link" href="${href}" data-q="${esc(q)}">
+      <span class="r-h">${r.lvl === 1 ? icon("book") : ""}${marked_(r.h, re)}</span>
+      ${r.sum ? `<span class="r-s">${marked_(r.sum, re)}</span>` : ""}
+      ${why.length ? `<span class="r-t">Mentions ${why.map((t) => `<code>${marked_(t, re)}</code>`).join(" ")}</span>` : ""}</a></li>`;
+  };
+
+  const PER = 4, PAGES = 30;
+  const renderHits = (box, groups, q, limit) => {
+    const ws = qNum(q) != null ? [] : words(q);
+    const re = markRe(ws);
+    box.innerHTML = groups.slice(0, limit).map((g, gi) => `
+      <section class="rg">
+        <a class="rg-head" href="#${g.x.slug}">${icon(g.x.track.icon)}<span>${esc(g.x.track.title)}</span><b>${esc(g.x.title)}</b><em>${g.hits.length}</em></a>
+        <ol>${g.hits.slice(0, PER).map((h) => hitHtml(h.r, re, ws, q)).join("")}</ol>
+        ${g.hits.length > PER ? `<button type="button" class="rg-more" data-g="${gi}">Show ${g.hits.length - PER} more on this page</button>` : ""}
+      </section>`).join("")
+      + (groups.length > limit ? `<button type="button" class="more-pages">Show more pages (${groups.length - limit} left)</button>` : "");
+    box.querySelectorAll(".rg-more").forEach((b) => b.addEventListener("click", () => {
+      b.previousElementSibling.innerHTML = groups[+b.dataset.g].hits.map((h) => hitHtml(h.r, re, ws, q)).join("");
+      b.remove();
+    }));
+    const more = box.querySelector(".more-pages");
+    if (more) more.addEventListener("click", () => renderHits(box, groups, q, limit + PAGES));
+  };
+
+  // Full-text pass: reads every note (or one track's notes) and finds sections the index missed
+  const texts = new Map();
+  const sectionsOf = (src) => {
+    src = src.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "").replace(/```mermaid[\s\S]*?```/g, "");
+    const out = []; let cur = { h: null, lines: [] }, fence = false;
+    src.split("\n").forEach((line) => {
+      if (line.startsWith("```")) fence = !fence;
+      const m = !fence && line.match(/^#{2,3} (.+)$/);
+      if (m) { out.push(cur); cur = { h: m[1].replace(/`/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*/g, ""), lines: [] }; }
+      else cur.lines.push(line);
+    });
+    out.push(cur);
+    return out.map((s) => ({ h: s.h, text: s.lines.join(" ").replace(/`|\*\*|^>\s?/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\s+/g, " ").trim() }));
+  };
+  const deepSearch = async (q, track, seen, box, status) => {
+    const ws = words(q);
+    if (!ws.length) return;
+    const re = markRe(ws);
+    const pages = all.filter((x) => x.md && (!track || x.track.id === track));
+    let done = 0, found = 0;
+    const queue = [...pages];
+    const worker = async () => {
+      while (queue.length) {
+        const x = queue.shift();
+        let src = texts.get(x.md);
+        if (src == null) {
+          try { const r = await fetch(`notes/${x.md}.md`); src = r.ok ? await r.text() : ""; } catch (e) { src = ""; }
+          texts.set(x.md, src);
+        }
+        const hits = [];
+        sectionsOf(src).forEach((s) => {
+          const lt = s.text.toLowerCase();
+          if (!ws.every((w) => lt.includes(w) || (s.h || "").toLowerCase().includes(w))) return;
+          const id = s.h ? "h-" + (kebab(s.h) || "section") : null;
+          if (seen.has(`${x.slug}/${id}`) || (s.h && /^(sources|how each answer is built)$/i.test(s.h))) return;
+          const at = Math.max(0, lt.indexOf(ws[0]) - 80);
+          const snip = (at ? "…" : "") + s.text.slice(at, at + 220) + "…";
+          hits.push({ r: { x, lvl: s.h ? 3 : 1, h: s.h || x.title, sum: snip, terms: "", id } });
+        });
+        if (hits.length) {
+          found += hits.length;
+          box.insertAdjacentHTML("beforeend", `<section class="rg">
+            <a class="rg-head" href="#${x.slug}">${icon(x.track.icon)}<span>${esc(x.track.title)}</span><b>${esc(x.title)}</b><em>${hits.length}</em></a>
+            <ol>${hits.map((h) => hitHtml(h.r, re, ws, q)).join("")}</ol></section>`);
+        }
+        status.textContent = `Read ${++done} of ${pages.length} notes · ${found} more section${found === 1 ? "" : "s"} found`;
+      }
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
+    status.textContent = `Full text searched: ${pages.length} notes, ${found} more section${found === 1 ? "" : "s"} found.`;
+  };
+
+  const showSearch = async (query) => {
+    shown = null;
+    const st = history.state || {};
+    document.title = `${query ? `Search: ${query}` : "Search"} | Learning Lab`;
+    detail.innerHTML = `<div class="pane search-pane">
+      <p class="kicker">Search</p>
+      <h1>${query ? `Results for <span class="grad">${esc(query)}</span>` : "Search the Learning Lab"}</h1>
+      <p class="lead" id="s-sum">${query ? "Searching…" : "Type a word, a phrase, a product or a question number (for example <code>HttpClient</code>, <code>split queries</code> or <code>Q457</code>). Every heading, summary and technical term in every note is searched."}</p>
+      <div class="chips" id="s-chips"></div>
+      <div class="results" id="s-res"></div>
+      <div class="deep" id="s-deep" hidden><button type="button" class="deep-btn">Search the full text of every note</button><span class="deep-st"></span>
+        <p class="deep-hint">Slower: it reads each note, so use it when the quick results above don't have what you need.</p></div>
+      <div class="results" id="s-deep-res"></div>
+    </div>`;
+    if (!query) return;
+    let rows;
+    try { rows = await loadIndex(); } catch (e) {
+      detail.querySelector("#s-sum").textContent = "The search index couldn't load. Check your connection and try again.";
+      return;
+    }
+    if (location.hash.slice(1).split("/")[0] !== "search") return;
+    const hits = find(rows, query);
+    hitPages = { q: query, set: new Set(hits.map((h) => h.r.x.slug)) };
+    if (q.value.trim() === query) filter();
+    const sum = detail.querySelector("#s-sum"), chipsBox = detail.querySelector("#s-chips"), res = detail.querySelector("#s-res");
+    const byTrack = new Map();
+    hits.forEach((h) => byTrack.set(h.r.x.track.id, (byTrack.get(h.r.x.track.id) || 0) + 1));
+    let track = st.t && byTrack.has(st.t) ? st.t : null;
+    const draw = () => {
+      const shownHits = track ? hits.filter((h) => h.r.x.track.id === track) : hits;
+      const groups = groupHits(shownHits);
+      sum.innerHTML = hits.length
+        ? `${shownHits.length} section${shownHits.length === 1 ? "" : "s"} on ${groups.length} page${groups.length === 1 ? "" : "s"}. Open one, then use <b>Back to results</b> (or your browser's Back) to return here.`
+        : `Nothing in the headings, summaries or terms matches <b>${esc(query)}</b>. Try fewer or different words, or search the full text below.`;
+      chipsBox.innerHTML = byTrack.size > 1 ? [`<button type="button" data-t="" class="${track ? "" : "on"}">All <em>${hits.length}</em></button>`]
+        .concat(TRACKS.filter((t) => byTrack.has(t.id)).map((t) => `<button type="button" data-t="${t.id}" class="${track === t.id ? "on" : ""}">${esc(t.title)} <em>${byTrack.get(t.id)}</em></button>`)).join("") : "";
+      renderHits(res, groups, query, PAGES);
+      const deep = detail.querySelector("#s-deep");
+      deep.hidden = qNum(query) != null;
+      detail.querySelector("#s-deep-res").innerHTML = "";
+      deep.querySelector(".deep-st").textContent = "";
+      const btn = deep.querySelector(".deep-btn");
+      btn.disabled = false;
+      btn.onclick = () => {
+        btn.disabled = true;
+        const seen = new Set(shownHits.map((h) => `${h.r.x.slug}/${h.r.id}`));
+        deepSearch(query, track, seen, detail.querySelector("#s-deep-res"), deep.querySelector(".deep-st"));
+      };
+    };
+    chipsBox.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-t]");
+      if (!b) return;
+      track = b.dataset.t || null;
+      history.replaceState({ ...(history.state || {}), t: track, y: 0 }, "");
+      draw();
+    });
+    draw();
+    if (st.y != null) detail.scrollTop = st.y;
+  };
+
+  // Typing in the box shows results as you go; only the first keystroke adds a history entry
+  let typing;
+  const goSearch = () => {
+    const query = q.value.trim();
+    const onSearch = location.hash.startsWith("#search");
+    if (!query && !onSearch) return;
+    const hash = `#search/${enc(query)}`;
+    if (onSearch) { history.replaceState({ t: (history.state || {}).t }, "", hash); showSearch(query); }
+    else location.hash = hash;
+  };
+  q.addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(goSearch, 220); loadIndex().catch(() => {}); });
+  q.addEventListener("focus", () => { loadIndex().catch(() => {}); });
+
+  // Opening a result remembers the words, so the note can highlight them
+  let pendingQ = null;
+  detail.addEventListener("click", (e) => {
+    const a = e.target.closest("a.hit-link");
+    if (a) pendingQ = a.dataset.q;
+  });
+  // Arrow keys move through results
+  detail.addEventListener("keydown", (e) => {
+    if (!/Arrow(Down|Up)/.test(e.key) || !e.target.matches(".hit-link")) return;
+    const links = [...detail.querySelectorAll(".hit-link")];
+    const i = links.indexOf(e.target) + (e.key === "ArrowDown" ? 1 : -1);
+    if (i < 0) { q.focus(); e.preventDefault(); return; }
+    if (links[i]) { links[i].focus(); e.preventDefault(); }
+  });
+
+  /* ---------- Search words highlighted in the open note, with a bar back to the results ---------- */
+  const unmark = (root) => root.querySelectorAll("mark.hit").forEach((m) => m.replaceWith(...m.childNodes));
+  const highlight = (root, query, noPhrase) => {
+    const ws = qNum(query) != null ? [] : words(query);
+    let re = markRe(ws);
+    if (!re) return [];
+    // Several words that also appear together: highlight the phrase, not every single word
+    let usedPhrase = false;
+    if (ws.length > 1 && !noPhrase) {
+      const phrase = new RegExp(`(${ws.map(reEsc).join("\\s+")})`, "gi");
+      if (phrase.test(root.textContent)) { re = phrase; usedPhrase = true; }
+      phrase.lastIndex = 0;
+    }
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => n.parentElement.closest(".figure, .mermaid, .toc, mark, script, style") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((n) => {
+      if (!re.test(n.data)) return;
+      re.lastIndex = 0;
+      const frag = document.createDocumentFragment();
+      let last = 0;
+      n.data.replace(re, (m, g, at) => {
+        frag.append(n.data.slice(last, at));
+        const mk = document.createElement("mark");
+        mk.className = "hit";
+        mk.textContent = m;
+        frag.append(mk);
+        last = at + m.length;
+      });
+      frag.append(n.data.slice(last));
+      n.replaceWith(frag);
+    });
+    const marks = [...root.querySelectorAll("mark.hit")];
+    // The phrase may only occur split across formatting; fall back to the single words
+    return !marks.length && usedPhrase ? highlight(root, query, true) : marks;
+  };
+
+  const searchBar = (pane, prose, query, section) => {
+    pane.querySelector(".sbar")?.remove();
+    unmark(prose);
+    pane.dataset.q = query || "";
+    pane.classList.toggle("has-sbar", !!query);
+    if (!query) return;
+    const marks = highlight(prose, query);
+    const bar = document.createElement("div");
+    bar.className = "sbar";
+    bar.innerHTML = `<button type="button" class="sb-back">${icon("arrow-left")}<span>Back to results</span></button>
+      <span class="sb-q">“${esc(query)}”</span>
+      <span class="sb-n"></span>
+      <button type="button" class="sb-prev" aria-label="Previous match">‹</button>
+      <button type="button" class="sb-next" aria-label="Next match">›</button>
+      <button type="button" class="sb-x" aria-label="Clear highlights">✕</button>`;
+    pane.prepend(bar);
+    const n = bar.querySelector(".sb-n");
+    // Opened at a section: the first match from that heading on is the current one
+    let cur = -1;
+    const h = section && document.getElementById(section);
+    if (h) cur = marks.findIndex((m) => h.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING);
+    if (cur >= 0) marks[cur].classList.add("cur");
+    const show = () => {
+      n.textContent = !marks.length ? "no matches in the text" : cur >= 0 ? `${cur + 1} of ${marks.length}` : `${marks.length} match${marks.length === 1 ? "" : "es"}`;
+    };
+    const go = (d) => {
+      if (!marks.length) return;
+      marks[cur]?.classList.remove("cur");
+      cur = (cur + d + marks.length) % marks.length;
+      marks[cur].classList.add("cur");
+      marks[cur].scrollIntoView({ block: "center" });
+      show();
+    };
+    show();
+    if (!marks.length) bar.querySelectorAll(".sb-n, .sb-prev, .sb-next").forEach((el) => el.remove());
+    bar.querySelector(".sb-prev")?.addEventListener("click", () => go(-1));
+    bar.querySelector(".sb-next")?.addEventListener("click", () => go(1));
+    bar.querySelector(".sb-x").addEventListener("click", () => {
+      history.replaceState({ ...(history.state || {}), q: null }, "");
+      searchBar(pane, prose, null);
+    });
+    bar.querySelector(".sb-back").addEventListener("click", () => {
+      if ((history.state || {}).fromSearch) history.back();
+      else location.hash = `#search/${enc(query)}`;
+    });
+  };
+
+  /* ---------- Finding your way around a long note: contents, previous / next, page links ---------- */
+  const pageNav = (x, pane, prose) => {
+    const heads = [...prose.querySelectorAll("h2, h3")].filter((h) => !/^(sources|how each answer is built)$/i.test(h.textContent.trim()));
+    // Previous and next page in the same track (notes only)
+    const list = x.track.topics.filter((t) => t.md);
+    const i = list.indexOf(x);
+    const prev = list[i - 1], next = list[i + 1];
+    if (prev || next) pane.insertAdjacentHTML("beforeend", `<nav class="pager" aria-label="Previous and next note">
+      ${prev ? `<a class="pg-prev" href="#${prev.slug}"><small>Previous</small><span>${esc(prev.title)}</span></a>` : "<span></span>"}
+      ${next ? `<a class="pg-next" href="#${next.slug}"><small>Next</small><span>${esc(next.title)}</span></a>` : ""}</nav>`);
+    if (heads.length < 5) return;
+
+    // Contents: h2 sections, each opening to its h3 entries
+    const link = (h) => `<a href="#${x.slug}/${h.id}" data-id="${h.id}">${esc(h.textContent)}</a>`;
+    let html = "", open = false;
+    heads.forEach((h) => {
+      if (h.tagName === "H2") { if (open) html += "</ul></li>"; html += `<li>${link(h)}<ul>`; open = true; }
+      else html += open ? `<li>${link(h)}</li>` : `<li class="solo">${link(h)}</li>`;
+    });
+    if (open) html += "</ul></li>";
+    html = html.replace(/<ul><\/ul>/g, "");
+    const tocList = `<ul class="toc-list">${html}</ul>`;
+    const toc = document.createElement("details");
+    toc.className = "toc";
+    toc.innerHTML = `<summary>On this page <em>${heads.length} sections</em></summary>${tocList}`;
+    pane.querySelector(".note-head").after(toc);
+
+    // Floating dock: previous / current / next section, and back to top
+    const steps = heads.filter((h) => h.tagName === "H3").length >= 5 ? heads.filter((h) => h.tagName === "H3") : heads;
+    const dock = document.createElement("div");
+    dock.className = "dock";
+    dock.innerHTML = `<button type="button" class="dk-prev" aria-label="Previous section" title="Previous section (k)">‹</button>
+      <button type="button" class="dk-cur" aria-haspopup="true" aria-expanded="false" title="Contents (c)">${icon("layers")}<span>Contents</span></button>
+      <button type="button" class="dk-next" aria-label="Next section" title="Next section (j)">›</button>
+      <button type="button" class="dk-top" aria-label="Back to top" title="Back to top">↑</button>
+      <div class="toc-pop" hidden><p>On this page</p>${tocList}</div>`;
+    pane.append(dock);
+    const pop = dock.querySelector(".toc-pop"), cur = dock.querySelector(".dk-cur");
+    const curLabel = cur.querySelector("span");
+    const top = () => detail.getBoundingClientRect().top + (pane.classList.contains("has-sbar") ? 90 : 30);
+    const at = () => { let k = -1; steps.forEach((h, j) => { if (h.getBoundingClientRect().top <= top() + 4) k = j; }); return k; };
+    const setPop = (o) => {
+      pop.hidden = !o; cur.setAttribute("aria-expanded", o);
+      if (o) {
+        const k = at(), id = k >= 0 ? steps[k].id : null;
+        pop.querySelectorAll("a").forEach((a) => a.classList.toggle("on", a.dataset.id === id));
+        pop.querySelector("a.on")?.scrollIntoView({ block: "center" });
+      }
+    };
+    // Quick repeated clicks step from the last target, not from mid-scroll
+    let target = -1, targetAt = 0;
+    const step = (d) => {
+      const k = Date.now() - targetAt < 800 ? target : at();
+      target = Math.min(steps.length - 1, Math.max(0, k < 0 && d > 0 ? 0 : k + d));
+      targetAt = Date.now();
+      steps[target].scrollIntoView();
+    };
+    dock.querySelector(".dk-prev").addEventListener("click", () => step(-1));
+    dock.querySelector(".dk-next").addEventListener("click", () => step(1));
+    dock.querySelector(".dk-top").addEventListener("click", () => { detail.scrollTop = 0; });
+    cur.addEventListener("click", () => setPop(pop.hidden));
+    pop.addEventListener("click", (e) => { if (e.target.closest("a")) setPop(false); });
+    document.addEventListener("click", (e) => { if (!pop.hidden && !dock.contains(e.target)) setPop(false); });
+    let tick;
+    const onScroll = () => {
+      if (!dock.isConnected) return detail.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(tick);
+      tick = requestAnimationFrame(() => {
+        const k = at();
+        curLabel.textContent = k >= 0 ? shortHead(steps[k].textContent) : "Contents";
+        dock.classList.toggle("lifted", detail.scrollTop > 400);
+      });
+    };
+    detail.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    dockKeys = { step, setPop, pop };
+  };
+  let dockKeys = null;
+  document.addEventListener("keydown", (e) => {
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || e.metaKey || e.ctrlKey || e.altKey || !viewer.hidden) return;
+    if (!dockKeys || !dockKeys.pop.isConnected) return;
+    if (e.key === "j") dockKeys.step(1);
+    else if (e.key === "k") dockKeys.step(-1);
+    else if (e.key === "c") dockKeys.setPop(dockKeys.pop.hidden);
+    else if (e.key === "Escape" && !dockKeys.pop.hidden) dockKeys.setPop(false);
+  });
+
+  /* ---------- Back and Forward come back to where you were reading ---------- */
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  let saveT;
+  const saveY = () => { try { history.replaceState({ ...(history.state || {}), y: Math.round(detail.scrollTop) }, ""); } catch (e) { /* rate-limited */ } };
+  detail.addEventListener("scroll", () => { clearTimeout(saveT); saveT = setTimeout(saveY, 250); }, { passive: true });
+  document.addEventListener("click", (e) => { if (e.target.closest("a[href^='#']")) { clearTimeout(saveT); saveY(); } }, true);
+
   let loadId = 0;
-  const showTopic = async (x, section) => {
+  const showTopic = async (x, section, y, query) => {
     const id = ++loadId;
     // Deep links (#slug/h-section) scroll to that heading once the note has rendered
-    const jump = () => { const el = section && document.getElementById(section); if (el && id === loadId) el.scrollIntoView(); };
+    // Back/Forward restore the reading position (y); otherwise deep links scroll to their heading
+    const jump = () => {
+      if (id !== loadId) return;
+      if (y != null) { detail.scrollTop = y; return; }
+      const el = section && document.getElementById(section);
+      if (el) el.scrollIntoView();
+    };
+    shown = null;
     document.title = `${x.title} | Learning Lab`;
     const head = `
       <p class="crumb">${icon(x.track.icon)}${esc(x.track.title)}</p>
@@ -949,6 +1383,7 @@ const TRACKS = [
     const prose = detail.querySelector(".prose");
     prose.innerHTML = window.marked ? marked.parse(src, { gfm: true }) : `<pre>${esc(src)}</pre>`;
     prose.querySelectorAll("h2, h3").forEach((h) => { h.id = "h-" + (kebab(h.textContent) || "section"); });
+    shown = x.slug;
     jump();
     prose.querySelectorAll("a[href^='http']").forEach((a) => { a.target = "_blank"; a.rel = "noopener"; });
     if (window.hljs) prose.querySelectorAll("pre code:not(.language-mermaid)").forEach((c) => hljs.highlightElement(c));
@@ -961,7 +1396,6 @@ const TRACKS = [
 
     // Mermaid diagrams: loaded only when a note uses them, redrawn on theme change
     const blocks = [...prose.querySelectorAll("pre code.language-mermaid")];
-    if (!blocks.length) return;
     const diagrams = blocks.map((code) => {
       const div = document.createElement("div");
       div.className = "mermaid";
@@ -975,6 +1409,11 @@ const TRACKS = [
       fig.appendChild(div);
       return div;
     });
+    const pane = detail.querySelector(".pane");
+    pageNav(x, pane, prose);
+    searchBar(pane, prose, query, section);
+    jump();
+    if (!blocks.length) return;
     try {
       const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs");
       const draw = async () => {
@@ -992,11 +1431,31 @@ const TRACKS = [
 
   /* ---------- Routing: /learning/#<slug> ---------- */
   const route = () => {
-    const [slug, section] = decodeURIComponent(location.hash.slice(1)).split("/");
+    const raw = location.hash.slice(1);
+    const st = history.state || {};
+    if (raw === "search" || raw.startsWith("search/")) {
+      let query = "";
+      try { query = decodeURIComponent(raw.slice(7).replace(/\+/g, " ")); } catch (e) { /* keep empty */ }
+      if (document.activeElement !== q) { q.value = query; filter(); }
+      tree.querySelectorAll("a.on").forEach((a) => { a.classList.remove("on"); a.removeAttribute("aria-current"); });
+      showSearch(query);
+      setSide(false);
+      return;
+    }
+    let slug = raw, section;
+    try { [slug, section] = decodeURIComponent(raw).split("/"); } catch (e) { /* malformed link */ }
     // In-note heading links (#h-...) just scroll within the open note
     const target = slug.startsWith("h-") && document.getElementById(slug);
     if (target) { target.scrollIntoView(); return; }
     const x = bySlug.get(slug);
+    const pane = detail.querySelector(".pane");
+    // Words to highlight: from a result just opened, remembered on this history entry,
+    // or carried over while moving around the same note
+    let query = st.q || null, fromSearch = !!st.fromSearch;
+    if (pendingQ != null) { query = pendingQ; fromSearch = true; }
+    else if (!("q" in st) && x && shown === slug && pane) query = pane.dataset.q || null;
+    pendingQ = null;
+    if (x && (st.q !== query || !!st.fromSearch !== fromSearch)) history.replaceState({ ...st, q: query, fromSearch }, "");
     tree.querySelectorAll("a").forEach((a) => {
       const on = x ? a.dataset.slug === slug : a.classList.contains("home-link");
       a.classList.toggle("on", on);
@@ -1006,9 +1465,17 @@ const TRACKS = [
       tree.querySelector(`[data-track="${x.track.id}"]`).open = true;
       const sub = tree.querySelector(`a[data-slug="${slug}"]`).closest(".sub-grp");
       if (sub) sub.open = true;
-      detail.scrollTop = 0;
-      showTopic(x, section && section.startsWith("h-") ? section : null);
-    } else { overview(); detail.scrollTop = 0; }
+      const sec = section && section.startsWith("h-") ? section : null;
+      if (shown === slug && pane) {
+        // Same note already open: no reload, just move (and re-highlight if the words changed)
+        if ((pane.dataset.q || null) !== query) searchBar(pane, detail.querySelector(".prose"), query, sec);
+        const el = sec && document.getElementById(sec);
+        if (st.y != null) detail.scrollTop = st.y; else if (el) el.scrollIntoView(); else if (!sec) detail.scrollTop = 0;
+      } else {
+        detail.scrollTop = 0;
+        showTopic(x, sec, st.y, query);
+      }
+    } else { shown = null; overview(); detail.scrollTop = st.y || 0; }
     setSide(false);
   };
   window.addEventListener("hashchange", route);

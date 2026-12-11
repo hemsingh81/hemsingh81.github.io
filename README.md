@@ -29,4 +29,12 @@ Both build scripts use Google Chrome (headless); the OG script also needs Python
 
 Notes are Markdown files rendered in the browser. Copy `learning/notes/TEMPLATE.md` to start one; the template explains how to wire it into the topic list in `learning/learning.js`.
 
+After adding or changing any note, rebuild the search index (headings, summaries and technical terms of every section, loaded the first time someone searches):
+
+```bash
+python3 learning/build-search-index.py
+```
+
+Search results live at `learning/#search/<words>`, so a result can be opened and Back returns to the list.
+
 After changing any CSS or JS file, bump the `?v=` tag on its `<link>`/`<script>` in the HTML pages so visitors don't get a stale cached copy (GitHub Pages caches files for 10 minutes).
