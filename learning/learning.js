@@ -534,6 +534,7 @@ const TRACKS = [
       { group: "Answers", title: "Module 11 answers · Caching and distributed state", desc: "Moving to Azure Managed Redis, clustering and persistence, eviction, hot and big keys, stampede, avalanche and penetration, write strategies and invalidation, locks and sessions, geo-replicated state and edge caching with Front Door. All 50 answers: Q501–Q550.", status: "done", md: "sa-m11" },
       { group: "Answers", title: "Module 12 answers · Azure SQL and SQL Server", desc: "Service tiers, elastic pools and serverless, Hyperscale and named replicas, Query Store and plan stability, indexes, statistics and tempdb, locking, version stores and partitioning, Always On, failover groups and data-tier compliance. All 50 answers: Q551–Q600.", status: "done", md: "sa-m12" },
       { group: "Answers", title: "Module 13 answers · PostgreSQL at scale", desc: "MVCC, HOT updates and bloat, autovacuum and transaction ID wraparound, connections, PgBouncer and access control, schema change, lock queues and partitioning, HA, replicas and upgrades, logical replication, CDC and Elastic clusters. All 50 answers: Q601–Q650.", status: "done", md: "sa-m13" },
+      { group: "Answers", title: "Module 14 answers · NoSQL and distributed databases", desc: "Cosmos DB partition keys and hierarchical keys, RU/s and capacity models, modelling, indexing and query cost, consistency and multi-region writes, change feed, TTL and backup, Azure DocumentDB and Table Storage. All 50 answers: Q651–Q700.", status: "done", md: "sa-m14" },
     ],
   },
   {
@@ -569,7 +570,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261211e";
+  const V = "20261211f";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
