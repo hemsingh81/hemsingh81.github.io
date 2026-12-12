@@ -491,7 +491,7 @@ timeline
 
 **Safety as a platform feature**, not a per-experiment checklist: Chaos Mesh limited to annotated namespaces; Chaos Studio targets onboarded only through IaC with service-owner approval; one experiment identity per environment with least privilege; automatic abort from SLO alerts; an error-budget gate in the pipeline that refuses to start an experiment on a service whose budget is more than half spent; and annotations on every dashboard.
 
-**Tooling and its status.** Azure Chaos Studio handles Azure resource faults and drives Chaos Mesh for AKS. It's not retiring; its Workspaces and Scenarios model is in public preview, the `az chaos` CLI is in preview, and classic experiments get critical fixes only. So PulsePay keeps experiment definitions as Bicep and JSON in Git, starts and cancels them through stable ARM REST calls, and plans a migration once the new model's GA status is confirmed. For Azure Container Apps, which has no Chaos Studio target of its own at the time of writing (check the current docs), faults are injected at dependencies and in-app behind feature flags.
+**Tooling and its status.** Azure Chaos Studio handles Azure resource faults and drives Chaos Mesh for AKS. It's not retiring; its Workspaces and Scenarios model is now generally available (Learn, November 2026), and classic experiments get critical fixes only. So PulsePay keeps experiment definitions as Bicep and JSON in Git, starts and cancels them through stable ARM REST calls, and plans its migration to Workspaces. For Azure Container Apps, which has no Chaos Studio target of its own at the time of writing (check the current docs), faults are injected at dependencies and in-app behind feature flags.
 
 **Measuring the programme.** Count what matters:
 
@@ -1767,7 +1767,7 @@ That's the pattern the DORA research has reported across thousands of organisati
 | Dead man's switch? | An always-firing alert watched by something outside the pipeline |
 | Where should personal data be removed from telemetry first? | In the SDK, before it's ever exported |
 | Serial availability of 99.95% × 99.9%? | About 99.85% |
-| Chaos Studio status? | Not retiring; Workspaces and Scenarios in preview; classic gets critical fixes only |
+| Chaos Studio status? | Not retiring; Workspaces and Scenarios generally available (November 2026); classic gets critical fixes only |
 | Service-direct vs agent-based fault? | Control plane vs an agent inside the VM |
 | What must every chaos hypothesis include? | A "because" naming the mechanism under test |
 | Error-budget fraction at risk for a 20-minute experiment on 10% of traffic, 99.9%? | About 4.6% |

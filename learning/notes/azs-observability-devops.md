@@ -18,7 +18,7 @@ The facts that changed recently, and that interviewers now expect you to know:
 1. Log Analytics tables have **three plans**: Analytics, Basic and **Auxiliary / Lake** (the portal's new label for Auxiliary). **Data Collection Rules (DCRs)** decide what is collected and can transform it before you pay to store it.
 2. Application Insights is **workspace-based only**. Classic resources retired on 2024-02-29. For new .NET, Node.js and Python apps Microsoft now points to the **Microsoft OpenTelemetry Distro**. Java stays on the **Azure Monitor OpenTelemetry Distro**.
 3. Azure Managed Grafana's **Essential** tier is **deprecated**: you can't create new Essential workspaces, and it is fully deprecated by 2027-03-31. Use **Standard**.
-4. Chaos Studio is **not** retiring. Its new **workspaces and scenarios** model is in public preview, and classic experiments get critical fixes only.
+4. Chaos Studio is **not** retiring. Its newer **workspaces and scenarios** model, previewed in July 2026, is now generally available (Learn, November 2026), and classic experiments get critical fixes only.
 5. App Configuration has four tiers. **Private Link, customer-managed keys, soft delete and geo-replication** exist only on **Standard and Premium**.
 
 > **Aha!** Observability services are the only ones whose bill grows when things go *wrong*. An incident doubles your log volume at the exact moment nobody is watching the cost. That is why this chapter treats **cost controls as part of the production configuration**, not as a FinOps afterthought.
@@ -748,7 +748,7 @@ What's new and what's not, as of late 2026:
 | Item | Status |
 |---|---|
 | Chaos Studio as a service | **Not retiring.** |
-| **Workspaces and scenarios** | **Public preview** (announced July 2026). A newer way to organise chaos work: scenarios package fault sequences, and workspaces group them with their targets. Shape only — check the current docs for the resource model. |
+| **Workspaces and scenarios** | **Generally available** (preview from July 2026; GA per Learn, November 2026). The Chaos Studio extension for AKS is still in preview. A newer way to organise chaos work: scenarios package fault sequences, and workspaces group them with their targets. Shape only — check the current docs for the resource model. |
 | `az chaos` CLI | **Preview** (July 2026). |
 | Classic **experiments** | Still work, but get **critical fixes only**. |
 | GA of workspaces and scenarios | Reported for "late 2026" by secondary sources; unconfirmed, so check the current docs. |
@@ -1429,7 +1429,7 @@ A one-page summary of everything above, in the order Rasika's platform review wa
 2. **Application Insights is workspace-based only.** New .NET, Node.js and Python apps use the **Microsoft OpenTelemetry Distro**; Java and existing users stay on the **Azure Monitor OpenTelemetry Distro**; classic .NET 2.x moves to **SDK 3.x**. Never run two SDKs in one process.
 3. **Metrics go to an Azure Monitor workspace** through managed Prometheus, with 18-month retention. Labels with IDs in them are the cardinality trap.
 4. **Managed Grafana Essential is deprecated.** Standard (X1 or X2) is the only tier for new work.
-5. **Chaos Studio is alive**: workspaces and scenarios are in preview, classic experiments get critical fixes only. Blast radius is limited by onboarding and RBAC.
+5. **Chaos Studio is alive**: workspaces and scenarios are now generally available, classic experiments get critical fixes only. Blast radius is limited by onboarding and RBAC.
 6. **App Configuration** holds settings and flags, **points at** Key Vault for secrets, and needs **Standard or Premium** for Private Link, CMK, soft delete and geo-replication.
 7. **Azure DevOps vs GitHub Actions** is a question of where code and planning live. The security model is the same: **OIDC federation, environments and approvals**, one identity per environment.
 

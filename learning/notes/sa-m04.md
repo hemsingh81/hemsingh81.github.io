@@ -1865,7 +1865,7 @@ resources
 | project name, resourceGroup, zone = tostring(zones[0])
 ```
 
-6. **Prove it with a drill.** Chaos Studio's **Compute Zone Down** scenario shuts down VMs and scale set instances in one zone (check the Workspaces preview status). Run it under load and measure the client error window (roughly probe interval × unhealthy threshold), the surviving zones' CPU and latency, client retries of reset flows, and recovery.
+6. **Prove it with a drill.** Chaos Studio's **Compute Zone Down** scenario shuts down VMs and scale set instances in one zone (Workspaces is generally available as of November 2026). Run it under load and measure the client error window (roughly probe interval × unhealthy threshold), the surviving zones' CPU and latency, client retries of reset flows, and recovery.
 
    Know the limit: the drill fails *your VMs*, not the load balancer's zonal data path. The frontend half is proven by configuration (the query plus the deny policy), not by chaos.
 

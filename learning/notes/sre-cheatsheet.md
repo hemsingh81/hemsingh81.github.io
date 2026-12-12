@@ -1390,7 +1390,7 @@ Queries, graphs, trace IDs, chat log export.
 
 ## The chaos fault catalogue
 
-Azure Chaos Studio isn't retiring. At the time of writing, its new "Workspaces and Scenarios" experience is in public preview, the `az chaos` CLI is in preview, and classic experiments get critical fixes only. A GA date for the new experience wasn't confirmed. Fault names and supported targets change, so treat this table as shape only and check the current fault library.
+Azure Chaos Studio isn't retiring. Its newer "Workspaces and Scenarios" experience is now generally available (Learn, November 2026), and classic experiments get critical fixes only. The Chaos Studio extension for AKS is still in preview, and you should check the `az chaos` CLI's current status. Fault names and supported targets change, so treat this table as shape only and check the current fault library.
 
 | Fault | How in Azure | Target at PulsePay | Hypothesis | Abort when |
 |---|---|---|---|---|

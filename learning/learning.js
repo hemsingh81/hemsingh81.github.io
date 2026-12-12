@@ -540,6 +540,7 @@ const TRACKS = [
       { group: "Answers", title: "Module 17 answers · Data engineering and lakehouse pipelines", desc: "Data Factory runtimes, data flows and tumbling windows, Fabric Data Factory, OneLake and capacity, Delta Lake concurrency, clustering, deletion vectors and VACUUM, Spark at scale, CDC and streaming, governance and quality gates. All 50 answers: Q801–Q850.", status: "done", md: "sa-m17" },
       { group: "Answers", title: "Module 18 answers · Identity protocols", desc: "OAuth 2.0 and OIDC flows, PKCE, BFF and on-behalf-of, JWT validation, key rollover, caching and revocation, RBAC, ABAC and ReBAC, Conditional Access, token protection, consent and break-glass, SAML, External ID, B2B and SCIM, managed identities and workload identity federation. All 50 answers: Q851–Q900.", status: "done", md: "sa-m18" },
       { group: "Answers", title: "Module 19 answers · Zero Trust and DevSecOps", desc: "Key Vault, Managed HSM and secret rotation, customer-managed keys and confidential computing, WAF tuning and DDoS Protection, IaC drift and policy guardrails, supply chain, pipeline secrets and GitOps, canary, blue-green and expand-contract. All 50 answers: Q901–Q950.", status: "done", md: "sa-m19" },
+      { group: "Answers", title: "Module 20 answers · HA, observability and live debugging", desc: "Multi-region DR and chaos engineering, OpenTelemetry sampling and telemetry cost, SLOs, burn-rate alerts and KQL, crash, hang and memory dumps, CPU traces, packet captures and SNAT triage, blocking chains, races, incident command and blameless post-mortems. All 50 answers: Q951–Q1000.", status: "done", md: "sa-m20" },
     ],
   },
   {
@@ -575,7 +576,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261212b";
+  const V = "20261212c";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;

@@ -16,7 +16,7 @@ The core ideas of this chapter:
 3. **"Human error" is where the investigation starts, not where it ends.** Systemic fixes (guardrails, validation, canaries, safer defaults) beat procedural fixes (checklists, training, "be more careful") because they still work at three in the morning with a tired engineer.
 4. **Action items need their own SLO.** A postmortem with action items that never close is a ritual, not a learning system. PulsePay tracks closure times and repeat incidents as hard numbers.
 5. **Chaos engineering is the postmortem you run before the incident.** You state a hypothesis about **steady state**, inject a real-world fault (latency, a killed pod, a lost zone), keep the **blast radius** small, define **abort conditions** in advance, and watch your SLIs. **GameDays** turn this into a team exercise.
-6. **Azure Chaos Studio** runs those faults on Azure resources. It is not retiring. Its newer "Workspaces and Scenarios" model is in public preview, the `az chaos` CLI is in preview, and classic experiments now get critical fixes only. Plan for that change, and check the current docs before you build on either model.
+6. **Azure Chaos Studio** runs those faults on Azure resources. It is not retiring. Its newer "Workspaces and Scenarios" model is now generally available (Learn, November 2026), and classic experiments now get critical fixes only. Plan for that change, and check the current docs before you build on either model.
 
 This chapter closes PulsePay's story. In month 8, a blame-heavy draft nearly undoes eight months of work. You'll rewrite it, publish the blackout postmortem PulsePay never wrote, and then go looking for the next outage on purpose.
 
@@ -489,7 +489,7 @@ Anjali's quiet restart in month 8 became a published near-miss review, a reprodu
 **Azure Chaos Studio** is Azure's managed chaos engineering service. It injects faults into Azure resources, either by calling the resource's own control plane or through an agent on a virtual machine. Status, as of late 2026:
 
 - It is **not retiring**.
-- A newer model, **Workspaces and Scenarios**, is in **public preview**. It's designed to group the resources you test and run ready-made scenarios such as a zone outage. Check the current docs for exactly what a workspace and a scenario contain, because the preview may still change.
+- A newer model, **Workspaces and Scenarios**, is now **generally available** (Learn, November 2026). It's designed to group the resources you test and run ready-made scenarios such as a zone outage. Check the current docs for exactly what a workspace and a scenario contain.
 - The **`az chaos` CLI** is in **preview**.
 - **Experiments**, the original model (now "classic"), get **critical fixes only**.
 - A general availability target of "late 2026" for the new model has been reported, but isn't confirmed. Check the current docs.
@@ -649,7 +649,7 @@ Some details matter:
 
 - **Chaos Studio coverage is not universal.** Not every Azure service has a target type. Check the fault library and the list of supported resource types before you design an experiment around a service.
 - **Chaos Studio pricing** is based on target actions during experiment runs. No numbers here; check the pricing page.
-- **The model is changing.** Classic experiments get critical fixes only, and Workspaces and Scenarios is in preview. Keep experiment definitions in source control as data so you can move them, and avoid building deep automation on preview-only APIs.
+- **The model is changing.** Classic experiments get critical fixes only, and Workspaces and Scenarios is now generally available. Keep experiment definitions in source control as data so you can move them, and avoid building deep automation on preview-only APIs such as the Chaos Studio extension for AKS.
 - **Chaos Mesh is your software.** On AKS you install and upgrade Chaos Mesh yourself. It runs privileged components (its daemon needs host-level access to inject network and IO faults), so restrict which namespaces it may target and keep it patched.
 - **Zone-down simulation is an approximation.** Shutting down VMSS instances in one zone simulates compute loss in that zone. It doesn't simulate loss of zonal storage, networking or the platform services in that zone. Real zone outages can be messier.
 - **Region failover has real data consequences.** Forcing an Azure SQL failover group or Cosmos DB failover can lose recent writes if replication is asynchronous and you use a forced (not planned) failover. Use planned failovers for drills unless you're deliberately testing data-loss handling.
@@ -1591,7 +1591,7 @@ Service-direct faults act through the resource's control plane, with nothing ins
 5. **Follow-through has an SLO.** Owners, due dates, on-time closure by priority, and the repeat-incident rate.
 6. **Chaos engineering is a controlled experiment.** Steady state in user terms, a hypothesis with a "because", a small blast radius, written abort conditions, and an error-budget allowance worked out in advance.
 7. **GameDays test people and signals as well as systems.** Run them with roles, a scribe and a hot debrief.
-8. **Azure Chaos Studio isn't retiring, but it is changing.** Workspaces and Scenarios and the `az chaos` CLI are in preview; classic experiments get critical fixes only. Keep experiments as code.
+8. **Azure Chaos Studio isn't retiring, but it is changing.** Workspaces and Scenarios is now generally available; classic experiments get critical fixes only. Keep experiments as code.
 9. **Test zone and region failure for real,** including whether your telemetry survives the failover.
 10. **The best postmortem ends with an experiment** that proves the fix.
 
