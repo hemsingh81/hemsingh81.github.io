@@ -539,6 +539,7 @@ const TRACKS = [
       { group: "Answers", title: "Module 16 answers · Vector databases and hybrid search", desc: "HNSW, IVF-Flat, exhaustive KNN and DiskANN, quantisation, oversampling and memory sizing, BM25, vectors, RRF and semantic reranking, filtering and multi-tenancy, embedding migration and recall, choosing an engine. All 50 answers: Q751–Q800.", status: "done", md: "sa-m16" },
       { group: "Answers", title: "Module 17 answers · Data engineering and lakehouse pipelines", desc: "Data Factory runtimes, data flows and tumbling windows, Fabric Data Factory, OneLake and capacity, Delta Lake concurrency, clustering, deletion vectors and VACUUM, Spark at scale, CDC and streaming, governance and quality gates. All 50 answers: Q801–Q850.", status: "done", md: "sa-m17" },
       { group: "Answers", title: "Module 18 answers · Identity protocols", desc: "OAuth 2.0 and OIDC flows, PKCE, BFF and on-behalf-of, JWT validation, key rollover, caching and revocation, RBAC, ABAC and ReBAC, Conditional Access, token protection, consent and break-glass, SAML, External ID, B2B and SCIM, managed identities and workload identity federation. All 50 answers: Q851–Q900.", status: "done", md: "sa-m18" },
+      { group: "Answers", title: "Module 19 answers · Zero Trust and DevSecOps", desc: "Key Vault, Managed HSM and secret rotation, customer-managed keys and confidential computing, WAF tuning and DDoS Protection, IaC drift and policy guardrails, supply chain, pipeline secrets and GitOps, canary, blue-green and expand-contract. All 50 answers: Q901–Q950.", status: "done", md: "sa-m19" },
     ],
   },
   {
@@ -574,7 +575,7 @@ const TRACKS = [
 ];
 
 (() => {
-  const V = "20261212a";
+  const V = "20261212b";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;

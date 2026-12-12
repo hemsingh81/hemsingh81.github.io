@@ -287,7 +287,7 @@ The rules that keep this working:
 Both Front Door Premium and Application Gateway WAF_v2 run Microsoft's **Default Rule Set (DRS)**. As of 2026:
 
 - **DRS 2.2** is GA on Application Gateway (February 2026) and on Front Door (17 March 2026). It's based on **OWASP CRS 3.3.4** plus **Microsoft Threat Intelligence** rules, with paranoia level 1 by default.
-- The support policy is now **N, N-1 and N-2**. On Front Door, the **final support year for DRS 1.x ends on 2027-02-26**, so any Front Door policy still on DRS 1.x needs a migration plan now.
+- The support policy is now **N, N-1 and N-2**. On Front Door, DRS 1.x has accepted no new policies since 2026-06-01, and **existing DRS 1.x policies reach end of support on 2027-03-26**, so any Front Door policy still on DRS 1.x needs a migration plan now. (The 2027-02-26 date in the same table is for Application Gateway CRS 3.0 and 3.1.)
 - Application Gateway for Containers WAF supports **DRS 2.1 only** for now.
 
 DRS 2.x uses **anomaly scoring**. Each matching rule adds to a score, and the request is blocked only when the total crosses a threshold. This is why one tiny false positive no longer kills a request on its own, and why tuning is about **exclusions on specific request attributes** (a header, a cookie, a JSON field) rather than disabling whole rules.
@@ -437,7 +437,7 @@ Check current limits for every number here; they change.
 - **Application Gateway** needs a **dedicated subnet**; size it for maximum autoscale instance count plus private frontend IPs. Changing subnet size later is painful. There are documented restrictions on NSGs and UDRs for that subnet.
 - **Application Gateway** has per-gateway limits on listeners, backend pools, rules and certificates. Multi-tenant designs with hundreds of custom domains often belong on Front Door instead.
 - **Load Balancer**: a backend pool lives in a single VNet; a VM NIC can't be in a public and an internal Standard LB pool for the same purpose without care; health probes must be allowed from `AzureLoadBalancer`.
-- **SKU traps:** Basic Load Balancer and Basic public IP are retired (2025-09-30); Application Gateway v1 is retired (2026-04-28); Front Door classic retires 2027-03-31; Front Door DRS 1.x final support year ends 2027-02-26. Mixing SKUs (Standard LB with Basic public IP) was never allowed.
+- **SKU traps:** Basic Load Balancer and Basic public IP are retired (2025-09-30); Application Gateway v1 is retired (2026-04-28); Front Door classic retires 2027-03-31; Front Door DRS 1.x support for existing policies ends 2027-03-26. Mixing SKUs (Standard LB with Basic public IP) was never allowed.
 
 ```mermaid
 timeline
@@ -446,7 +446,7 @@ timeline
              : Basic SKU public IP retired
   2026-03-31 : Default outbound access ends for new VNets
   2026-04-28 : Application Gateway v1 retired
-  2027-02-26 : Front Door DRS 1.x final support year ends
+  2027-03-26 : Front Door DRS 1.x support ends
   2027-03-31 : Front Door classic retires
   2027-09-30 : Azure CDN Standard from Microsoft classic retires
 ```
@@ -1146,7 +1146,7 @@ Because Traffic Manager only changes a DNS answer. Failover time is probe interv
 The NSG on the backend subnet or NIC: it must allow the `AzureLoadBalancer` service tag (probes come from 168.63.129.16) on the probe port. Then check that the probe port and path actually respond on the VM's firewall. See [Interview bank · Tier 1](#az-interview-tier1).
 
 **Q5. Your Front Door WAF is on DRS 1.1. What's your plan?**
-DRS 1.x on Front Door reaches the end of its final support year on 2027-02-26, and DRS 2.2 has been GA on Front Door since 2026-03-17. Create a new policy on DRS 2.2 in Detection mode, attach it to a canary route or a staging endpoint, compare matched rules for two weeks, port only the exclusions that are still needed, then switch to Prevention and move the production routes. More scenario practice in [Interview bank · Tier 3](#az-interview-tier3).
+DRS 1.x on Front Door reaches end of support for existing policies on 2027-03-26, and DRS 2.2 has been GA on Front Door since 2026-03-17. Create a new policy on DRS 2.2 in Detection mode, attach it to a canary route or a staging endpoint, compare matched rules for two weeks, port only the exclusions that are still needed, then switch to Prevention and move the production routes. More scenario practice in [Interview bank · Tier 3](#az-interview-tier3).
 
 ## Key takeaways
 

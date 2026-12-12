@@ -637,7 +637,7 @@ The rollout Akhil ran:
 | 5 | Custom rules: rate limit on login, geo-filter for countries with no customers, block known bad bots |
 | Ongoing | Alert on spikes in blocked requests; review exclusions quarterly |
 
-Rule sets: **DRS 2.2** is GA on both Application Gateway (February 2026) and Front Door (March 2026), based on CRS 3.3.4 plus Microsoft Threat Intelligence rules at paranoia level 1 by default. The support policy is now **N, N-1 and N-2**, and the final support year for Front Door DRS 1.x ends on 26 February 2027. Application Gateway for Containers' WAF supports DRS 2.1 only. Check the ruleset support policy page for current dates.
+Rule sets: **DRS 2.2** is GA on both Application Gateway (February 2026) and Front Door (March 2026), based on CRS 3.3.4 plus Microsoft Threat Intelligence rules at paranoia level 1 by default. The support policy is now **N, N-1 and N-2**, and Front Door DRS 1.x support for existing policies ends on 26 March 2027 (no new DRS 1.x policies since 1 June 2026). Application Gateway for Containers' WAF supports DRS 2.1 only. Check the ruleset support policy page for current dates.
 
 ```bicep
 // Front Door WAF policy. Shape only — check the current API version and rule set names.

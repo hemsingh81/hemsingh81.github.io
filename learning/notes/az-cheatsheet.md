@@ -560,8 +560,9 @@ Checked December 2026. Dates in the past are included because older exam questio
 | 2026-12-31 | Blueprints: no edits to assignments | As above |
 | **2027-01-31** | **Blueprints API switched off**; remaining blueprint locks (deny assignments) removed | Deployment stacks with deny settings |
 | 2027-02-16 | ALZ-Bicep (Classic) repository archived | Bicep AVM |
-| 2027-02-26 | Final support year for Front Door WAF DRS 1.x ends | DRS 2.2, GA on Application Gateway and Front Door in 2026 |
+| 2027-02-26 | Application Gateway WAF CRS 3.0 and 3.1 reach end of support | DRS 2.2 (or CRS 3.2) |
 | 2027-02-27 | Key Vault control-plane API versions before 2026-02-01 retire (the data plane is unaffected) | API 2026-02-01 or later, Azure CLI 2.90+, Az PowerShell 16.3+; new vaults default to Azure RBAC |
+| 2027-03-26 | Front Door WAF DRS 1.x reaches end of support for existing policies (no new DRS 1.x policies since 2026-06-01) | DRS 2.2, GA on Application Gateway and Front Door in 2026 |
 | **2027-03-31** | **Front Door (classic)** retired | Front Door Standard or Premium |
 | 2027-09-30 | CDN Standard from Microsoft (classic) retired | Front Door Standard or Premium |
 
@@ -583,7 +584,7 @@ gantt
   AzureRM 5.0 GA :milestone, m4, 2026-07-28, 0d
   Blueprints phased retirement :bp, 2026-07-31, 2027-01-31
   section Security
-  Front Door WAF DRS 1.x support ends :milestone, m5, 2027-02-26, 0d
+  Front Door WAF DRS 1.x support ends :milestone, m5, 2027-03-26, 0d
   Key Vault old control-plane APIs retire :milestone, m6, 2027-02-27, 0d
 ```
 
