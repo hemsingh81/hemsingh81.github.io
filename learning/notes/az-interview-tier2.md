@@ -1413,7 +1413,7 @@ For Terraform, the AzureRM provider and the `azurerm` backend support OIDC (for 
 **What great candidates add:**
 - Separate identities per environment, and least privilege per identity: the dev pipeline identity has no role in prod.
 - **Managed identity as a federated identity credential** went GA in May 2025, which helps cross-tenant scenarios without secrets.
-- Flexible federated credentials (wildcard claim matching) have a conflicting GA/preview status between sources; check the current docs before relying on wildcards.
+- Flexible federated credentials (wildcard claim matching) are still in preview, per the Learn page (updated September 2026); keep production trust on exact-match subjects.
 - The workload-side view of keeping secrets out of pipelines is in [Services: no secrets in pipelines](#services-security/h-step-2-no-secrets-in-pipelines-or-kubernetes-either). Identity in depth is covered in the upcoming Security and Identity track.
 
 **Red flags:**

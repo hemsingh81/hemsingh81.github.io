@@ -330,7 +330,7 @@ A federated credential has three matching fields:
 | **Subject** | Which workload, exactly | `repo:vaultpay/settlement:environment:production` | `system:serviceaccount:settlement:settlement-api` |
 | **Audience** | Who the external token is for | `api://AzureADTokenExchange` | `api://AzureADTokenExchange` |
 
-Matching is **exact** for standard FICs. A subject for `environment:production` won't match a job on a feature branch. **Flexible federated identity credentials** (wildcard-style claim matching for GitHub, GitLab and Terraform Cloud) exist, but Microsoft's sources currently **conflict on whether they're GA or preview**, so check the current docs before relying on them. There's also a limit on how many FICs one identity can hold (documented as 20 at the time of writing; check the docs), which is one reason to have one identity per service and environment rather than one identity with dozens of subjects.
+Matching is **exact** for standard FICs. A subject for `environment:production` won't match a job on a feature branch. **Flexible federated identity credentials** (wildcard-style claim matching for GitHub, GitLab and Terraform Cloud) exist, but they are still in **preview** per the Learn page (updated September 2026), so keep production trust on exact-match subjects. There's also a limit on how many FICs one identity can hold (documented as 20 at the time of writing; check the docs), which is one reason to have one identity per service and environment rather than one identity with dozens of subjects.
 
 #### GitHub Actions
 

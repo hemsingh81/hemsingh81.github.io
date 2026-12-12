@@ -1136,7 +1136,7 @@ What the fact sheet confirms about federation in 2026:
 
 - **Federated identity credentials** work on **app registrations** and on **user-assigned managed identities**.
 - Using a **managed identity as a federated credential** went GA on 2025-05-08, for single-tenant and cross-tenant scenarios without secrets.
-- **Flexible federated identity credentials**, which allow wildcard claim matching for GitHub, GitLab and Terraform Cloud, have conflicting status: the Entra blog called it GA in January 2025, but the Learn page still says preview. Treat it as preview until the docs agree.
+- **Flexible federated identity credentials**, which allow wildcard claim matching for GitHub, GitLab and Terraform Cloud, are in preview: an early Entra blog post described them as GA, but the Learn page (updated September 2026) and Microsoft's February 2025 roundup both list them as preview.
 
 #### When to use it and when not
 

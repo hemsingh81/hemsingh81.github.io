@@ -925,7 +925,9 @@ Two source datasets (Azure SQL and SQL Server) and one sink dataset serve all 50
 The bronze folder layout is fixed by the framework, so every table lands the same way:
 
 ```text
-bronze/<target_path>/ingest_window_end=<yyyy-MM-ddTHH-mm>/part-<pipeline_run_id>.parquet
+bronze/<target_path>/
+  ingest_window_end=<yyyy-MM-ddTHH-mm>/
+    part-<pipeline_run_id>.parquet
 ```
 
 The window end in the path is what makes reruns **idempotent**: rerunning a window writes into the same folder, and the child pipeline deletes the folder's previous contents first (a Delete activity), so a retry replaces rather than duplicates. Downstream, Databricks reads each window folder once, as [Chapter 1](#de-elt-medallion) explains for the bronze layer.

@@ -295,9 +295,9 @@ erDiagram
 ### Repository structure
 
 ```text
-platform-lz/                          # Terraform, layers 0 to 4
+platform-lz/            # Terraform, layers 0 to 4
   modules/
-    spoke/                            # wraps AVM virtual network, adds route and NSG opinions
+    spoke/              # AVM VNet plus route and NSG rules
     subscription-vending/
   layers/
     10-governance/
@@ -306,13 +306,15 @@ platform-lz/                          # Terraform, layers 0 to 4
     20-connectivity/
       env/ uks.tfvars  weu.tfvars
     40-vending/
-      landing-zones/ shiptrack-prod.tfvars  shiptrack-dev.tfvars ...
+      landing-zones/
+        shiptrack-prod.tfvars
+        shiptrack-dev.tfvars ...
   tests/
   .github/workflows/
     layer-20-connectivity.yml
     drift-nightly.yml
 
-workload-shiptrack/                   # Bicep, layer 5
+workload-shiptrack/     # Bicep, layer 5
   infra/
     main.bicep
     modules/
@@ -391,7 +393,7 @@ The design rules:
 
 - **One identity per layer per environment, split by duty.** A **plan** identity has Reader on the scope plus data access to read state. An **apply** identity has the write role it needs (often a custom role narrower than Contributor) and is only usable from the protected environment.
 - **Bind the federated credential to the environment, not the branch**, so the subject only matches jobs that passed the environment's approval rules. A subject like `repo:org/platform-lz:environment:prod` can't be satisfied by a feature-branch job.
-- **Managed identities as federated credentials are GA** (May 2025), including cross-tenant use without secrets. Flexible federated credentials (wildcard claim matching) have **conflicting status** across Microsoft sources, so check the current docs before relying on wildcards.
+- **Managed identities as federated credentials are GA** (May 2025), including cross-tenant use without secrets. Flexible federated credentials (wildcard claim matching) are still in **preview** per the Learn page (updated September 2026), so keep production trust on exact-match subjects.
 - **Azure DevOps** supports workload identity federation on **service connections**. Convert existing secret-based connections and delete the secrets.
 - **Never print tokens**, and keep `ARM_*` environment variables out of debug logs.
 

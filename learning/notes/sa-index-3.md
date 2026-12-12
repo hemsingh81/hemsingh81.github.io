@@ -14,7 +14,7 @@ This part lists the **titles only** for Q501–Q750. Every title has a full answ
 All companies, workloads and numbers are invented for illustration. Product details are as of December 2026, so check the current docs before you rely on one. Several scenarios turn on recent changes:
 
 - Azure Cache for Redis is retiring, and Azure Managed Redis replaces it.
-- PostgreSQL 18 is GA on flexible server.
+- PostgreSQL 18 is the newest GA version on flexible server, and PostgreSQL 19 is in preview in a few regions.
 - Cosmos DB's "all versions and deletes" change feed is GA.
 - The classic Azure DMS and Azure Data Studio have been retired.
 - Synapse Spark is frozen at 3.5.

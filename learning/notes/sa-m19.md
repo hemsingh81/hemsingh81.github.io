@@ -1545,13 +1545,13 @@ flowchart TD
 
 ### Q921. Moving 60 Front Door WAF policies to DRS 2.2
 
-> **Scenario.** Front Door DRS 1.x support ends in February 2027, and a travel group runs 60 WAF policies on DRS 1.1, each with its own overrides. How do you move them to DRS 2.2 safely, measure the new false positives before enforcing, and stop 60 policies drifting apart again?
+> **Scenario.** Front Door DRS 1.x support ends in March 2027, and a travel group runs 60 WAF policies on DRS 1.1, each with its own overrides. How do you move them to DRS 2.2 safely, measure the new false positives before enforcing, and stop 60 policies drifting apart again?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-First, correct the date. Learn's ruleset support policy (updated 2026-11-24) says Front Door DRS 1.x stopped accepting **new** policies on 1 June 2026, and existing policies are supported until **26 March 2027**. The 26 February 2027 date belongs to Application Gateway CRS 3.0 and 3.1. In this final year, DRS 1.x gets **critical security updates only**, so the policies already run on a frozen rule set. Plan to finish by February anyway.
+Start with the exact date. Learn's ruleset support policy (updated 2026-11-24) says Front Door DRS 1.x stopped accepting **new** policies on 1 June 2026, and existing policies are supported until **26 March 2027**. The 26 February 2027 date in the same table belongs to Application Gateway CRS 3.0 and 3.1, so don't plan against the wrong row. In this final year, DRS 1.x gets **critical security updates only**, so the policies already run on a frozen rule set. Plan to finish by the end of February, leaving a month of margin.
 
 The hard part is not the version number. Three things change underneath you:
 
