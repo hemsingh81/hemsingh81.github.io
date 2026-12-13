@@ -31,7 +31,7 @@ This chapter takes AetherCorp from portal click-ops, a corrupted state file and 
 
 By month 5, AetherCorp has most of the pieces: management groups and policy (Chapters 1 and 2), a hub with Azure Firewall and Private DNS (Chapters 3 and 4), and Front Door with a single WAF (Chapter 5). Ishwar Batra, the cloud platform lead, built most of it in Terraform. Some of it, under pressure, he and others built in the portal. Then three things go wrong in two weeks.
 
-**Day 1: the hotfix that un-fixed itself.** During the Chapter 5 EDI incident, someone added a WAF exclusion **in the portal** to unblock the partner. It worked. Nine days later, Ishwar's pipeline ran a routine change to the same WAF policy. Terraform saw the exclusion as drift, removed it, and the EDI partner's uploads started failing again at 4 p.m. on a Thursday. Nobody had written the exclusion down anywhere except in a chat thread.
+**Day 1: the hotfix that un-fixed itself.** During the Chapter 5 EDI incident, someone added a WAF exclusion **in the portal** to unblock the partner. It worked. Nine days later, Ishwar's pipeline ran a routine change to the same WAF policy. Terraform saw the exclusion as drift, removed it, and the EDI partner's uploads started failing again at 4 p.m. on a Thursday. At 16:04 the partner's operations lead is on the phone to the service desk: "You told us this was fixed. Our files are bouncing again." The engineer who added the exclusion is on leave, and the chat thread that explains it is 900 messages up. Nobody had written the exclusion down anywhere except in a chat thread.
 
 **Day 6: two applies, one state.** Madhuri Sule's pipeline was applying a firewall rule change to the **connectivity** state when the hosted agent lost network for a few seconds. The pipeline retried, but the run hung. Meanwhile an engineer on the network team, unblocking an urgent ExpressRoute change from a laptop, saw "state blob is locked", assumed the lock was stale, ran `terraform force-unlock`, and applied. Both runs wrote the state file. The next `terraform plan` proposed to **destroy and recreate 41 resources**, including the hub firewall policy. Nobody pressed apply, but the hub was effectively frozen for two days while Madhuri and Ishwar rebuilt the state by hand.
 
@@ -58,6 +58,14 @@ You're asked for a design that makes the honest answer "always the same way".
 
 > **Aha!** None of the three incidents is about Bicep vs Terraform. A portal hotfix overwrites itself in either tool. Two people can corrupt a Bicep rollout just as easily by deploying the same template with different parameters. A client secret leaks the same way whatever tool consumes it. **The tool is the smallest decision in this chapter.** The operating model around it is the big one.
 
+> **Mini-challenge:** suppose the WAF policy had been deployed with Bicep instead of Terraform. The portal exclusion is added, and nine days later a routine Bicep deployment of the same WAF policy runs. Does the exclusion survive?
+
+<details><summary>Answer</summary>
+
+No. An incremental deployment leaves *other resources* alone, but for each resource it does declare, ARM sends a `PUT` with the properties in the template. The exclusion lives inside the WAF policy's properties, so the template's version (without the exclusion) replaces it. Same outcome, different tool. Only a process (codify or revert the hotfix by PR) fixes it.
+
+</details>
+
 ## How Azure does it under the hood
 
 ### Imperative, declarative and idempotent
@@ -70,9 +78,28 @@ Three words that interviewers love and people mix up:
 
 Declarative is not automatically idempotent. A Bicep file that uses `utcNow()` in a resource name, or a Terraform config that generates a random suffix without storing it, will change something every run. Idempotency is a property you design for.
 
+**A worked example: create a subnet twice.**
+
+| Approach | First run | Second run, nothing changed |
+|---|---|---|
+| `az network vnet subnet create` in a script | Creates `snet-app` | Fails or quietly updates, depending on the command; the script needs `if exists` checks |
+| Bicep, `snet-app` in the VNet's `subnets` array | Creates it | What-if shows no change; ARM's `PUT` is a no-op |
+| Terraform, `azurerm_subnet.app` | Plan: 1 to add | Plan: no changes |
+
+> **Boundary check:** idempotent doesn't mean harmless. A declarative tool will happily, and repeatedly, converge on a wrong desired state, and some property changes can only be made by deleting and recreating the resource. Read every plan for replacements, not just the count of changes.
+
+**Edge cases and exceptions:**
+
+- **Server-side defaults look like changes.** A provider that fills in a default your code doesn't declare can show a difference on every run. Declare the value explicitly, or the nightly drift report fills with noise.
+- **Order inside lists matters to some engines.** Reordering two rules in an array can plan as "change both" even though the meaning is identical. Keep lists sorted, or key them by name.
+
 ### ARM: the one front door to the control plane
 
 Every write to Azure goes through ARM, at `management.azure.com`. ARM authenticates you with Entra ID, checks RBAC, evaluates **Azure Policy** (the `deny`, `modify`, `append` and other effects from Chapter 2), and then hands the request to the **resource provider**, such as `Microsoft.Network`. The portal, the `az` CLI, PowerShell, Bicep and Terraform are all clients of the same API.
+
+**In plain English:** however you change Azure, the request ends up at the same desk. Your tool only decides how the request is written.
+
+**The everyday analogy:** one passport office, many ways to apply: online, by post, at a counter. The rules, checks and the record kept are the same whichever way you apply. A faster form doesn't get you a different passport.
 
 A **deployment** is itself an ARM resource. When you submit a template, ARM:
 
@@ -84,6 +111,14 @@ A **deployment** is itself an ARM resource. When you submit a template, ARM:
 ARM deployments run in **incremental mode** by default: resources in the template are created or updated, and resources *not* in the template are left alone. **Complete mode** deletes resources in the resource group that aren't in the template. It's powerful, rarely what you want, and Deployment Stacks are the modern replacement for "delete what I no longer declare".
 
 **What-if** asks ARM to predict the changes without making them. It's the Bicep equivalent of `terraform plan`, with one important difference: it's computed by ARM from the live resources, not from a state file. It's very useful, and it can be noisy (properties the provider normalises show up as changes) and incomplete (values that are only known at deploy time can't be predicted). Read it; don't worship it.
+
+> **Boundary check:** incremental mode protects resources you *didn't* declare, not the properties of the ones you did. Every declared resource is set to exactly what the template says, which is how portal hotfixes get erased.
+
+**Edge cases and exceptions:**
+
+- **Deployment names collide.** Two pipelines deploying with the same deployment name at the same scope overwrite each other's history entry and can interfere. Include the run ID in the deployment name.
+- **Inline children are authoritative.** Declaring subnets inside a VNet, or rules inside an NSG, means the template owns the whole list. Anything added elsewhere is removed on the next deployment (more in the side-by-side section below).
+- **Policy can change your request in flight.** A `modify` policy adds a tag after your template was written, so the deployed resource differs from the code. Expect it, and decide whether the code declares the same tag.
 
 ```mermaid
 sequenceDiagram
@@ -110,7 +145,7 @@ sequenceDiagram
 
 ### Bicep: a better pen for ARM
 
-Think of Bicep as **a better pen**. The paper is still ARM. Everything Bicep produces is ARM JSON, so anything ARM can deploy, Bicep can describe, usually on the day the resource provider ships it.
+Think of Bicep as **a better pen**. The paper is still ARM. Where the analogy breaks: a pen doesn't check your spelling, and Bicep does: the compiler and linter catch type errors and deprecated API versions before ARM sees anything. Everything Bicep produces is ARM JSON, so anything ARM can deploy, Bicep can describe, usually on the day the resource provider ships it.
 
 What makes Bicep a serious platform tool in 2026:
 
@@ -143,9 +178,21 @@ stateDiagram-v2
 
 *A Deployment Stack tracks each resource it manages. Deny settings stop out-of-band edits; actionOnUnmanage decides what happens when you stop declaring something.*
 
+**A worked example: the Day 1 hotfix under a stack.** ShipTrack's workload resources sit in `stack-shiptrack-prod` with `denyWriteAndDelete` and the apply identity excluded. During an incident, an engineer tries to add a WAF exclusion in the portal. ARM refuses with a deny-assignment error. The engineer raises an emergency PR instead; it's reviewed in 20 minutes (illustrative) and the pipeline applies it. The fix is now in code, so the next deployment keeps it.
+
+> **Boundary check:** deny settings protect the control plane of the stack's resources. They don't stop data-plane actions (reading blobs, changing secret values), they have documented exceptions for some resource types and operations, and anyone listed as an excluded principal can still change everything. Keep that list to pipeline identities.
+
+**Edge cases and exceptions:**
+
+- **`actionOnUnmanage` set to delete is a loaded tool.** Remove a resource from the template by mistake, perhaps in a bad merge, and the next stack update deletes it. Review what-if for deletions as carefully as a Terraform destroy.
+- **Policy remediation meets deny settings.** A `deployIfNotExists` remediation runs under the policy assignment's managed identity, which isn't the excluded pipeline identity. Check whether your deny settings block it, and exclude the remediation identity if they do.
+- **Registry tags can be overwritten.** A module published as `1.4.0` to a container registry can be pushed again with the same tag. Lock tags (or use immutable tags) so `1.4.0` always means the same code.
+
 ### Terraform: a plan, a state and a lock
 
 Think of Terraform as a **building contractor with a ledger**. You give it the drawings (your `.tf` files). It keeps a ledger (the **state file**) of what it has built and the IDs of every brick. Before any work, it walks the site (refresh), compares drawings, ledger and site, and writes a **plan**: "add 2, change 1, destroy 0". You approve the plan, and it builds exactly that.
+
+Where the analogy breaks: a real contractor would notice if the ledger said "no house here" while a house stood on the site. Terraform trusts its ledger for identity. If state loses a resource, Terraform plans to create a second one, or fails because the name is taken.
 
 Key mechanics:
 
@@ -181,7 +228,19 @@ sequenceDiagram
 
 The recovery was possible only because the storage account had **blob versioning** and **soft delete** turned on. Madhuri restored the pre-incident state version, then used `terraform import` blocks for the resources the laptop run had created, then ran plan until it showed zero changes. Two days of careful work, and it could have been much worse.
 
+**Why the plan proposed destroying 41 resources.** The pipeline wrote its stale copy of state last, so state no longer matched the ExpressRoute changes the laptop had made. Some resources now had attributes in state that differed from reality in ways the provider can only fix by **replacing** the resource (`-/+` in the plan). Others depended on those, so they were replaced too. A plan that suddenly wants to replace dozens of things is almost never a real change. It's a symptom of broken state.
+
+> **Boundary check:** a plan is a prediction from state plus a refresh. It can't see a policy that will deny the change, a quota you're about to hit, or a dependency outside the state. "Plan clean, apply failed" is normal; "plan clean, apply succeeded, and production broke" happens when the change was valid but wrong.
+
+**Edge cases and exceptions:**
+
+- **Renaming in code is a replace.** Change `azurerm_virtual_network.spoke` to `.this` during a refactor and Terraform plans a destroy and a create. Add a `moved` block, and the plan shows a move with no change to Azure.
+- **Some attributes force replacement.** Changing a VNet's location or a resource's name can't be done in place. Put `prevent_destroy` on the few resources (hub VNet, firewall, state account) where a replace would be an outage.
+- **A crashed run leaves a lock.** The lease is released when the run ends cleanly. After a hard crash, confirm the holder is truly dead (the pipeline run, the agent) before anyone breaks it, and get a second person to agree.
+
 ### State vs stateless, honestly compared
+
+**The everyday analogy:** two ways to run a shop's stockroom. One manager keeps a ledger of every item and checks it against the shelves (Terraform). The other just counts the shelves every time (Bicep). The ledger can tell you what's *missing*; it can also be wrong, lost or stolen. Counting shelves can't be wrong about what's there, but it can't tell you what used to be.
 
 | Question | Bicep (ARM is the state) | Terraform (state file) |
 |---|---|---|
@@ -194,13 +253,30 @@ The recovery was possible only because the storage account had **blob versioning
 | New Azure features | Day zero, from the resource provider's API | AzureRM when the provider adds them; AzAPI on day zero |
 | Non-Azure resources | Limited (extensions) | Thousands of providers |
 
+> **Boundary check:** "stateless" doesn't mean "no secrets in the record". Bicep's deployment history keeps parameter values that aren't marked `@secure()`, and outputs are visible to anyone who can read the deployment. Never output a secret from either tool.
+
 ### Azure Verified Modules
 
 **Azure Verified Modules (AVM)** is Microsoft's single, supported module library for **both** Bicep and Terraform. Each module follows the same specification: consistent inputs, Well-Architected defaults, diagnostic settings, locks, role assignments and private endpoints as standard parameters, tests, and semantic versions. There are **resource modules** (one resource and its satellites), **pattern modules** (several resources wired together) and **utility modules**.
 
+**The everyday analogy:** a car maker's approved parts catalogue. Every bolt has a part number, a spec and a test certificate, so designers stop machining their own. Where the analogy breaks: the catalogue gives you good parts, not a good car. AVM doesn't know your IP plan, your naming or your firewall.
+
 AVM also underpins the landing-zone accelerators. The **Terraform ALZ accelerator** defaults to *AVM for Platform Landing Zone*, and the **Bicep accelerator** defaults to the AVM-based "Bicep AVM" version, both GA. The older **ALZ-Bicep (Classic)** was removed from the accelerator on 2026-02-16, and its repo archives on **2027-02-16**. If your platform was built from ALZ-Bicep Classic, plan the move now.
 
 The rule AetherCorp adopts: **wrap, don't fork**. Platform modules call AVM modules and add AetherCorp's opinions (naming, tags, the route to the hub firewall). They never copy AVM source into the repo, so upgrades stay a version bump.
+
+**Edge cases and exceptions:**
+
+- **Major versions can change defaults.** An AVM upgrade can change a default (a diagnostic setting, a network access value) and your plan shows changes you didn't write. Read the release notes and the plan before merging a version bump.
+- **Telemetry is on by default.** AVM modules include a telemetry setting that is enabled unless you turn it off. Decide once, at the wrapper level, whether you want it.
+
+> **Mini-challenge:** Ishwar refactors the spoke module: `azurerm_subnet.app` and `azurerm_subnet.pe` become one `azurerm_subnet.this` with `for_each`. The plan for ShipTrack prod says "2 to add, 2 to destroy". Should he apply it, and what's the fix?
+
+<details><summary>Answer</summary>
+
+No. Destroying a subnet with a scale set and private endpoints in it either fails or, worse, takes the workload down. Nothing about the subnets changed; only their addresses in code did. Add `moved` blocks from `azurerm_subnet.app` to `azurerm_subnet.this["snet-app"]` and from `.pe` to `["snet-pe"]`, re-plan, and expect "0 to add, 0 to change, 0 to destroy".
+
+</details>
 
 ### Putting it together
 
@@ -263,6 +339,10 @@ mindmap
 
 ### Layers, state and environments
 
+**In plain English:** split the platform into pieces that change at different speeds and belong to different people, and give each piece its own record and its own lock.
+
+**The everyday analogy:** a ship's watertight compartments. A breach floods one compartment, not the whole hull. One giant state file is a ship with no bulkheads.
+
 The fix for the Day 6 incident isn't a better lock. It's **smaller locks**. AetherCorp splits the platform into **layers**, each with its own state file (or stack) per environment, its own pipeline, its own owner and its own identity:
 
 | Layer | Contains | Owner | Change rate |
@@ -275,6 +355,15 @@ The fix for the Day 6 incident isn't a better lock. It's **smaller locks**. Aeth
 | **5 · Workloads** | App Service, AKS, SQL inside each landing zone | Each app team | Daily |
 
 Layers 0 to 4 are **Terraform** with AVM (Ishwar's team already knows it, and they also manage GitHub teams and Entra groups from the same code). Layer 5 is **Bicep with Deployment Stacks** for most app teams, because they live inside one Azure subscription, want day-zero features and shouldn't have to look after state. A few teams that were already strong in Terraform keep it. The boundary is the **spoke VNet**: platform owns it and publishes its subnet IDs as outputs; workloads consume them and never modify the VNet.
+
+**A worked example: Day 6, replayed.** With the new layout, Madhuri's firewall change runs against `20-connectivity/uks-firewall` and the urgent ExpressRoute change against `20-connectivity/uks-hybrid`, the two halves of the old connectivity state. Different files, different leases: neither waits for the other, and nobody is tempted to break a lock. If one run did hang, the blast radius would be one half of one layer in one region.
+
+> **Boundary check:** smaller states trade one big problem for many small dependencies. A spoke needs the hub's firewall IP; the vending layer needs the governance layer's management groups. Pass values through published outputs, not by reaching into each other's state, and accept that a change to an output is a change to every consumer.
+
+**Edge cases and exceptions:**
+
+- **Reading another layer's state reads all of it.** Terraform's remote state data source returns the whole state, secrets included. Publish the few values consumers need (to a Key Vault, App Configuration or a small outputs file) or look resources up with data sources.
+- **The bootstrap layer has no home for its own state** until it creates one. Create the state storage with local state once, then migrate that state into the account it just built, and lock the layer down to break-glass use.
 
 ```mermaid
 erDiagram
@@ -330,6 +419,8 @@ Environments are **parameter files**, not copies of code. If `prod` needs differ
 
 Drift is any difference between what the code says and what exists. It arrives from four directions: portal hotfixes, other automation (including Azure Policy `modify` and `deployIfNotExists`), the platform itself (defaults added by a resource provider), and incidents.
 
+**The everyday analogy:** a recipe card and the dish. The chef adds a pinch of salt during service because a customer asked. Either the card gets updated tomorrow, or the next cook makes it the old way and the customer complains again.
+
 ```mermaid
 stateDiagram-v2
   [*] --> InSync: apply succeeds, plan shows no changes
@@ -352,7 +443,17 @@ The controls AetherCorp puts in place:
 - **Decide.** Every incident hotfix gets a follow-up PR within one working day: either codify it or revert it. The Day 1 WAF exclusion would have been codified the next morning.
 - **Live with policy.** Azure Policy `modify` (for example, adding a `costCentre` tag) creates permanent "drift" from Terraform's view. Either declare the tag in code too, or add a documented `ignore_changes` for that attribute. Never let the nightly drift report become noise that people stop reading.
 
+**Edge cases and exceptions:**
+
+- **`ignore_changes` is a blindfold.** Ignoring a whole block (all tags, all rules) to silence one policy-added value also hides real tampering. Ignore the narrowest attribute that's actually expected, with a comment saying why.
+- **Drift on a Friday night.** A Sev-1 hotfix at 23:00 is still drift. The codify-or-revert rule only works if the on-call engineer can open the PR from their phone; make the template easy to find.
+- **Deleted by hand.** If someone deletes a resource in the portal, Terraform plans to recreate it and Bicep recreates it on the next deployment. Recreation may be exactly wrong (a decommissioned VM) or exactly right; the nightly report must say "missing", not just "changes".
+
 ### Testing: a pyramid for infrastructure
+
+**In plain English:** check infrastructure code the way you check application code: cheap, fast checks on every change, and slower real deployments less often.
+
+**The everyday analogy:** getting a car road-ready. Spell-check the manual (lint), run the inspection checklist (static analysis), test the components on a bench (plan-level tests), and only then take it for a drive on a test track (integration). Most faults are caught cheaply, long before the road.
 
 | Level | Tool examples | Catches | Runs |
 |---|---|---|---|
@@ -364,11 +465,17 @@ The controls AetherCorp puts in place:
 
 Tool features move quickly. `terraform test`, its mocking support, PSRule's rule baselines and Checkov's Bicep coverage have all changed in recent releases, so check the current docs for exact syntax and coverage before you standardise.
 
+> **Boundary check:** a plan-level test with mock providers proves your module's logic, not Azure's behaviour. It can't see a policy denial, a quota, a name already taken, or a value only known after apply. That's what the nightly integration run in a sandbox subscription is for.
+
 > **Try this yourself:** Take any Bicep file that creates a Storage account with default settings and run PSRule for Azure against it. Count the findings. Then fix them one by one (`publicNetworkAccess`, `minimumTlsVersion`, `allowBlobPublicAccess`, soft delete) and watch Bhuvan Kini's week-1 storage account become impossible to recreate by accident.
 
 ### Secretless CI/CD with workload identity federation
 
+**In plain English:** instead of giving the pipeline a password, Azure trusts GitHub or Azure DevOps to vouch for which job is asking, one short-lived token at a time.
+
 The Day 11 fix is to stop having a secret at all. **Workload identity federation** lets a pipeline prove who it is with a short-lived **OIDC token** issued by GitHub or Azure DevOps. Entra ID trusts that issuer for a specific **subject** (for example, "this repo, this environment") through a **federated identity credential** on an app registration or a **user-assigned managed identity**. No secret is stored anywhere, and there's nothing to expire, rotate or leak.
+
+**The everyday analogy:** a day visitor's badge. Reception checks who you are each morning and prints a badge that stops working at 6 p.m. Compare a master key copied six times and lent out, which is what the Day 11 client secret was. Where the analogy breaks: the badge is only as good as reception's rule. A badge rule that says "anyone from this company" lets in more people than you meant.
 
 ```mermaid
 sequenceDiagram
@@ -397,6 +504,14 @@ The design rules:
 - **Azure DevOps** supports workload identity federation on **service connections**. Convert existing secret-based connections and delete the secrets.
 - **Never print tokens**, and keep `ARM_*` environment variables out of debug logs.
 
+> **Boundary check:** federation removes stored secrets, not privilege. Anyone who can run a job in the `prod` environment can get the apply identity's token. Protect that environment with required reviewers, branch rules and CODEOWNERS on the workflow files themselves.
+
+**Edge cases and exceptions:**
+
+- **The subject string has to match exactly.** Reusable workflows, customised subject claims and Azure DevOps service connections all produce different subject formats. When Entra says no matching federated credential was found, compare the token's real subject with the one you registered; it's nearly always a typo or a format change.
+- **Pull requests from forks get no OIDC token for your environments.** That's a feature. Run untrusted PRs through checks that need no Azure access.
+- **Identities have a cap on federated credentials.** Each identity supports a limited number (check the current limit). One identity per layer, environment and duty keeps you well clear of it.
+
 > 🔗 **Workload deep dive:** [Step 2: no secrets in pipelines or Kubernetes either](#services-security/h-step-2-no-secrets-in-pipelines-or-kubernetes-either) in the Services track covers the application side of the same principle. The identity model itself is covered in the [Security and Identity track](#sec-story).
 
 ### Approvals and the pipeline shape
@@ -418,6 +533,23 @@ flowchart LR
 *Every production change passes two human gates: code review on the PR and an environment approval on the exact plan.*
 
 For production, the plan that the approver reviewed is the plan that's applied. In Terraform, save the plan file as a pipeline artifact and apply that file. If the state changed between plan and apply, Terraform refuses the stale plan, which is exactly what you want. In Bicep, run what-if in the approval stage and deploy the same compiled template and parameters.
+
+**The everyday analogy:** a bank vault with two keys held by two people. Code review is the first key, environment approval of the exact plan is the second, and neither alone opens the door.
+
+> **Boundary check:** approvals catch what reviewers read. A 900-line plan approved in 40 seconds is a rubber stamp. Keep changes small, post a summary of replacements and deletions at the top of the plan comment, and require a second approver for any destroy in production.
+
+**Edge cases and exceptions:**
+
+- **The plan file holds secrets.** A saved Terraform plan can contain sensitive values in plain text. Keep plan artifacts short-lived, restricted to the pipeline, and never attach them to a PR.
+- **A plan approved on Monday applied on Wednesday** will be refused if the state changed in between. That's correct; re-plan and re-approve rather than forcing it.
+
+> **Mini-challenge:** at 10:00 the approver reviews a plan for the connectivity layer. At 10:30 an emergency hotfix goes through the same state. At 11:00 the approver clicks approve on the original run. What happens?
+
+<details><summary>Answer</summary>
+
+The apply fails safely. Terraform sees that the saved plan was made against an older state version and refuses it as stale. The pipeline must re-plan against the new state, and the approver approves the new plan, which now includes (or conflicts with) the hotfix. This is exactly why the pipeline applies the saved plan file rather than running a fresh plan at apply time.
+
+</details>
 
 > 🔗 **Workload deep dive:** when an AI coding agent writes the IaC, the same gates apply, plus a few more. The Agentic SDLC track covers it in [Part 1 · Infrastructure as code an agent can write but never apply](#agentic-deploy-sre/h-part-1-infrastructure-as-code-an-agent-can-write-but-never-apply), [What good agent-generated Bicep looks like](#agentic-deploy-sre/h-2-what-good-agent-generated-bicep-looks-like) and [The what-if step in CI](#agentic-deploy-sre/h-3-the-what-if-step-in-ci).
 
@@ -646,7 +778,7 @@ output vnetId string = vnet.id
 output subnetIds object = toObject(vnet.properties.subnets, s => s.name, s => s.id)
 ```
 
-`env/prod.bicepparam`, one parameter file per environment:
+`env/prod.bicepparam`, one parameter file per environment. The addresses here are a simplified example range for this chapter (spokes in 10.40.0.0/14, firewall at 10.10.0.4); [Chapter 3](#az-hub-spoke)'s IP plan is the full design, so swap in its ranges when you build it for real:
 
 ```bicep
 using '../modules/spoke/main.bicep'
@@ -702,7 +834,7 @@ variable "resource_group_name" { type = string }
 variable "address_space" {
   type = string
   validation {
-    condition     = can(cidrhost(var.address_space, 0)) && startswith(var.address_space, "10.40.")
+    condition     = can(cidrhost(var.address_space, 0)) && can(regex("^10\\.4[0-3]\\.", var.address_space))
     error_message = "Spokes must sit inside the 10.40.0.0/14 landing-zone range from IPAM."
   }
 }
@@ -906,6 +1038,11 @@ module "spoke" {
 
 One subtle row deserves a word. In Bicep, subnets declared **inside** the VNet's `subnets` array are authoritative for that VNet: a redeploy without a subnet will try to remove it (and fail if something is still attached). Subnets declared as **separate child resources** are not. Pick one style per VNet and stick to it, or you'll get subnet flapping between two deployments.
 
+**Edge cases and exceptions:**
+
+- **Renaming a subnet in the parameter file** is a delete and a create in both tools, and the delete fails while anything is attached. Treat subnet names as permanent; add new subnets instead.
+- **Keyed by name, not by position.** The Terraform module keys subnets by name with `for_each`, so inserting one in the middle of the list changes nothing else. A list indexed by position (`count`) would shift every subnet after it.
+
 ### Tests
 
 A plan-level `terraform test` for the module:
@@ -1052,6 +1189,14 @@ Three details carry most of the safety:
 - `concurrency` stops two runs of the same state overlapping, which is what the Day 6 lock-break was working around;
 - the plan and apply jobs use **different identities**, selected by **different environments**;
 - the apply job applies **the saved plan file**, not a fresh plan.
+
+> **Mini-challenge:** a developer suggests putting `environment: prod` on the plan job too, "so we only maintain one federated credential". What does that change?
+
+<details><summary>Answer</summary>
+
+The plan job would then get the **apply** identity's token, with write rights, on every pull request, and every PR plan would wait for the prod environment's reviewers. Reviewers would soon approve without reading, and PR code would run with write access to production. Keep two environments and two identities: `prod-plan` for read-only plans, `prod` for the reviewed apply.
+
+</details>
 
 ### Azure Pipelines: Bicep with what-if and a Deployment Stack
 
@@ -1235,6 +1380,56 @@ Use **workload identity federation**: a federated identity credential on a user-
 
 **Q5. A company wants to replace Azure Blueprints. What do you recommend, and by when?**
 **Template Specs** for versioned artifacts and **Deployment Stacks** for assignment, lifecycle and locks, with stacks preferred. Blueprints has been read-only for new assignments since 2026-10-31, assignments can't be edited from 2026-12-31, and the API is switched off on 2027-01-31, when remaining blueprint locks are removed. Plan the migration so protection doesn't silently vanish. Scenario practice is in [Interview bank · Tier 3](#az-interview-tier3).
+
+## Check your understanding
+
+1. You remove a Storage account from a Bicep template and redeploy normally. What happens to the account?
+
+<details><summary>Answer</summary>
+
+Nothing. Incremental mode leaves undeclared resources alone. Use a Deployment Stack with `actionOnUnmanage` to delete or detach it.
+
+</details>
+
+2. Someone added a WAF exclusion in the portal. The next pipeline run removed it. Was the pipeline wrong?
+
+<details><summary>Answer</summary>
+
+No. The code didn't contain the exclusion, so the pipeline converged on the code. The missing step was codifying the hotfix by PR.
+
+</details>
+
+3. A `terraform plan` after a refactor shows resources being destroyed and recreated, but nothing changed in Azure terms. What do you add?
+
+<details><summary>Answer</summary>
+
+`moved` blocks from the old resource addresses to the new ones, then re-plan until it shows no changes.
+
+</details>
+
+4. Which is the better fix for two teams queuing on one Terraform lock: a longer `-lock-timeout`, or splitting the state?
+
+<details><summary>Answer</summary>
+
+Splitting the state by layer and environment. A longer timeout only makes the queue longer and the blast radius stays the same.
+
+</details>
+
+5. A GitHub job on a feature branch tries to use the `prod` apply identity. Why does Entra refuse it?
+
+<details><summary>Answer</summary>
+
+The federated credential trusts the subject for the `prod` environment only. A feature-branch job without that environment presents a different subject, so no credential matches.
+
+</details>
+
+6. Why is the Terraform state storage account treated like a secret store?
+
+<details><summary>Answer</summary>
+
+State can hold secrets in plain text, and it maps every resource the platform owns. It needs private access, Entra-only auth, versioning, soft delete and tight RBAC.
+
+</details>
 
 ## Key takeaways
 

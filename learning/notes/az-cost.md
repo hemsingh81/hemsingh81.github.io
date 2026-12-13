@@ -29,6 +29,8 @@ The rules of thumb:
 
 ### Month 7, Thursday 08:15: the email from finance
 
+08:15, and you're halfway through your first coffee when Outlook pings. The subject line is just "Azure", followed by three question marks. The month-end close is on Monday, and the board pack goes out on Wednesday.
+
 Sunanda Ghai, AetherCorp's finance controller, doesn't send long emails. This one is three lines and a screenshot:
 
 > "Azure invoice for last month is **£180K above forecast**. Forecast was built from the month before. Nobody told me about a project. Who owns this, and will it happen again?"
@@ -56,7 +58,7 @@ By Wednesday you have this table on the wall. It shows the overrun against forec
 |---|---|---|
 | **Inter-region data transfer** | £71K | The data team's new analytics cluster was deployed to **West Europe**, because that was the default region in their subscription. It pulled nightly full extracts from Azure SQL and blob storage in **UK South**. A "scratch" staging storage account that's rewritten every night had also been set to GZRS during the Month 6 DR work, so every rewrite was also geo-replicated. |
 | **Internet egress** | £39K | Customers downloaded large CAD drawings and shipment PDFs straight from blob storage, with no edge caching. A log exporter also streamed verbose application logs to a third-party SaaS monitoring tool over the internet. |
-| **NAT Gateway data processing** | £16K | AKS nodes pulled public container images on every scale-out, and the log exporter's traffic went out the same way. Each gigabyte was billed *twice*: NAT processing, then internet egress. |
+| **NAT Gateway data processing** | £16K | AKS nodes pulled public container images on every scale-out, and the log exporter's traffic went out the same way. Every gigabyte paid NAT processing, and the exporter's outbound gigabytes paid internet egress as well: billed *twice*. |
 | **Azure Firewall and Private Link processing** | £9K | A backup job copied data spoke-to-spoke through the hub firewall (paying firewall processing plus peering both ways). The analytics extract went through private endpoints with per-GB processing. |
 | **Log Analytics ingestion** | £24K | Debug logging was left on after Month 6. Every diagnostic category was enabled on Azure Firewall and Application Gateway, and full container stdout logs went to the Analytics tier. |
 | **Orphaned resources** | £9K | About 140 unattached managed disks (many of them Premium SSD) from deleted VMs, Standard public IPs left over from the Basic SKU migration, months of migration snapshots, and two empty App Service plans. |
@@ -101,6 +103,10 @@ timeline
 
 ### How a meter becomes a bill
 
+**In plain English:** every resource ticks over one or more meters, such as hours running, gigabytes stored or gigabytes moved. Azure prices those ticks, takes off your discounts, and shows you the total a few hours later. The bill is just the sum of meters you chose when you designed the thing.
+
+**The everyday analogy:** a smart meter on every appliance, with an app that updates a few hours late. Each one ticks, and a tariff turns ticks into pounds. Where the analogy breaks: at home you can hear the washing machine running. In Azure, a meter like NAT processing ticks on traffic nobody is looking at.
+
 Every Azure resource emits **usage records** against one or more **meters**: VM hours, disk-months, GB processed, GB transferred, GB ingested. The commerce pipeline rates those records against your agreement's price sheet, applies discounts from **Reservations**, then **savings plans**, then credits, and surfaces the result in **Cost Management** at a scope: billing account, management group, subscription or resource group.
 
 Four under-the-hood details shape how you design cost controls:
@@ -109,6 +115,24 @@ Four under-the-hood details shape how you design cost controls:
 - **Budgets don't stop spend.** A budget evaluates cost against thresholds and notifies people or **action groups**. If you want something to *stop*, the action group must trigger automation that you write: shut down dev VMs, scale down, or disable a pipeline. Even that is after the fact.
 - **Actual vs amortised cost.** *Actual* cost shows a reservation as a big purchase on the day you buy it. *Amortised* cost spreads it across the term and allocates it to the resources that used it. Showback to teams should use **amortised** cost, or the team that happened to be running on purchase day "pays" for everyone.
 - **Tags only flow into cost data when they're on the resource** (or are inherited through Cost Management's tag inheritance setting). Tags on a resource group don't automatically appear on the resources inside it unless you inherit them, either by policy or through that setting. Check the current behaviour for your agreement type.
+
+#### Worked example: one dev VM, one day
+
+Follow `vm-dev-01`, a ShipTrack development VM on a production-sized SKU with a Premium SSD:
+
+| Meter | What ticks | Before the fix | After autoshutdown at 19:00 |
+|---|---|---|---|
+| Compute hours | Each hour the VM is allocated | 24 | 11 (08:00 to 19:00) |
+| Managed disk | The provisioned size and tier, every hour, attached or not | Premium, all day | Standard, all day: the disk never stops billing |
+| Data transfer | Outbound bytes | Small | Small |
+
+The dev subscription isn't in any reservation's scope, so every compute hour is rated at pay-as-you-go. The cost rows reach Cost Management some hours later, with `environment = nonprod` on them only if the tag is on the VM itself, not just on its resource group.
+
+> **Boundary check:** Cost Management tells you what happened, a few hours late. It can't stop spend, it can't see meters on resources outside the billing scope you're reading, and it prices nothing until the usage arrives. Treat it as a ledger, not a speedometer.
+
+**Edge cases and exceptions:**
+
+- **Prices you see may not be prices you pay.** Portal estimates often show retail rates. Your agreement's price sheet, and reservation or savings plan discounts, change the result. Use amortised cost from your own scope for decisions.
 
 ```mermaid
 sequenceDiagram
@@ -131,6 +155,10 @@ sequenceDiagram
 ```
 
 ### The data-transfer map: which arrows have meters
+
+**In plain English:** moving data inside one region and between its zones is generally free. Moving it between regions or out to the internet costs money, and so does passing it through certain boxes on the way. The map tells you which arrows on your diagram have a price.
+
+**The everyday analogy:** a city with free streets, tolled bridges out of town, and toll booths on certain roads that charge per car on top of any bridge toll. Driving around town costs nothing. Commuting across the river twice a day adds up. Where the analogy breaks: a driver sees the toll booth. A packet going through a NAT Gateway or a private endpoint pays without anyone noticing.
 
 This is the single most valuable diagram in the chapter. Learn which arrows cost money, because every one of them is an architecture decision.
 
@@ -173,9 +201,39 @@ flowchart LR
     st -->|"internet egress"| net
 ```
 
+#### Worked example: the meters on one nightly extract
+
+Follow the analytics extract that caused the biggest line, at an illustrative 1.5 TB a night, or about 45 TB a month:
+
+| Hop | Meter? | Fixed by |
+|---|---|---|
+| Azure SQL in UK South, out through its private endpoint | Yes: Private Link processing per GB | Smaller extracts, so fewer GB |
+| UK South to the cluster in West Europe | Yes: inter-region transfer | Moving the cluster to UK South |
+| Staging rewrite into the GZRS scratch account | Yes: geo-replication on every rewrite | Setting the scratch account to LRS |
+| Cluster to its own disks in the same zone | No | Nothing to fix |
+
+Two decisions removed two meters. The private endpoint stayed, charging per GB on a much smaller extract.
+
+> **Boundary check:** the map tells you which arrows are billed, not how much. Rates differ by region pair, by routing preference and by volume tier, and they change. Put the volumes in the ADR, and look up the current rates on the pricing pages when you price them.
+
+**Edge cases and exceptions:**
+
+- **Free zones, costly peering.** Inter-zone transfer is free, but VNet peering has its own per-GB meter (check the current pricing). Hub-and-spoke traffic crossing two peerings can pay twice even inside one region.
+- **Hidden cross-region reads.** A replica, a backup or a log export configured into another region makes a cross-region arrow that never appears on the application diagram. Ask where every copy and every export lands.
+
 > 🔗 **Workload deep dive:** The System Design track does egress arithmetic from first principles in [Worked estimate 2: video uploads, storage and egress](#sd-numbers/h-worked-estimate-2-video-uploads-storage-and-egress), and shows how to express cost as formulas instead of hard-coded prices in [Cost drivers (formulas, never hard-coded prices)](#sd-case-video/h-cost-drivers-formulas-never-hard-coded-prices).
 
+> **Mini-challenge:** Which of these flows are billed for transfer or processing? (a) App Service in zone 1 calls Azure SQL in zone 2, same region, no private endpoint. (b) SQL geo-replicates from UK South to UK West. (c) A customer uploads a 50 MB file to blob storage. (d) Spoke A talks to spoke B through the hub firewall.
+>
+> <details><summary>Answer</summary>
+>
+> (a) No transfer charge: inter-zone traffic has been free since May 2024. (b) Yes: inter-region transfer (check how the service bills its replication). (c) No: ingress is generally free. (d) Yes, several times over: firewall processing, plus the peering meter on each of the two peerings, in each direction it applies. That's why (d) deserves an ADR for bulk flows.
+>
+> </details>
+
 ### The processing meters architects forget
+
+**In plain English:** some network boxes charge for every gigabyte that passes through them, as well as an hourly fee for existing. They're often the right boxes to have. The cost comes from how many bytes you send through them, so design the bytes, not just the boxes.
 
 **NAT Gateway.** Since default outbound access for VMs was retired (on 2026-03-31; new VNets now default to private subnets), every workload that needs to reach the internet needs *explicit* egress: a NAT Gateway, load-balancer outbound rules, an instance-level public IP, or a firewall or NVA. NAT Gateway is the usual answer, and a good one. But it bills **per GB processed** on top of its hourly charge, and that's in addition to internet egress. Three things go through NAT that shouldn't:
 
@@ -194,6 +252,18 @@ flowchart LR
 - **Table plans.** Use cheaper plans for high-volume, rarely queried logs, with limits on query features and retention. Check the current names and capabilities of the Basic and Auxiliary plans.
 - **Commitment tiers** once ingestion is stable and high.
 - **A daily cap** on non-production workspaces only. Never cap a security workspace.
+
+#### Worked example: the AKS image pulls
+
+Before the fix, each AKS scale-out pulled public base images through the NAT Gateway. At an illustrative 60 new nodes a day and 4 GB of images each, that's 240 GB a day, or about 7 TB a month, of **NAT processing** for bytes that came *in*. Inbound transfer is free, but NAT processing isn't. The log exporter's outbound bytes went the same way and paid internet egress on top.
+
+Madhuri's fix: a Premium Azure Container Registry with a private endpoint and cached base images. Pulls left the NAT path, and their new private endpoint processing cost a fraction of the old meter.
+
+> **Boundary check:** processing meters are the price of controls you usually want: a fixed egress IP, inspection, private access. Reduce the *volume* first. Removing the control to save money is a security decision, so take it to Akhil's team as an ADR, not as a quiet change.
+
+**Edge cases and exceptions:**
+
+- **Cheaper log plans have trade-offs.** Basic and Auxiliary plans cut ingestion cost but limit queries and alerts, and may charge per query (check the current rules). Move a table only after checking no alert depends on it.
 
 ```mermaid
 mindmap
@@ -226,6 +296,10 @@ mindmap
 
 ### Orphans: how they're born
 
+**In plain English:** an orphan is something you pay for that nothing uses: a disk left after its VM was deleted, an IP address nobody points at, a snapshot from a change long finished. Azure doesn't clean them up, because it can't know you don't want them.
+
+**The everyday analogy:** the gym membership you forgot to cancel. Nothing went wrong on any single day. It just kept billing quietly, every month, because cancelling was nobody's job. Where the analogy breaks: the gym eventually emails you. Azure never will.
+
 Orphans aren't laziness. They're the default behaviour of the platform meeting the default behaviour of humans.
 
 - **Unattached managed disks.** Depending on how a VM was created, deleting it may leave its disks behind (check the `deleteOption` set on the OS and data disks). A disk bills for its provisioned size and tier whether or not anything is attached.
@@ -251,9 +325,39 @@ stateDiagram-v2
     Deleted --> [*]
 ```
 
+#### Worked example: triaging the 140 disks
+
+The first Resource Graph run finds about 140 unattached managed disks. You don't delete them. Payal sorts them (illustrative split):
+
+| Group | Count | Action |
+|---|---|---|
+| `owner` tag present | 96 | Owner gets a list and 30 days to claim or release |
+| No owner, older than 90 days | 38 | Snapshot to Standard storage, delete the disk, delete the snapshot after 30 more days |
+| Recently restored for Lalit's DR drill | 6 | Kept, and tagged `expires-on` |
+
+The last row is the lesson: **unattached isn't the same as unwanted**. A rule that deleted everything unattached would have deleted drill evidence.
+
+> **Boundary check:** deleting a disk, IP or snapshot is irreversible, and some orphans aren't yours to delete: backup data under immutability or soft delete can't be removed early. Make the hygiene job report and quarantine first, and delete only on a rule everyone agreed to.
+
+**Edge cases and exceptions:**
+
+- **Disks set to detach, by design.** A VM created with `deleteOption: Detach` leaves its disks behind on purpose. Set `Delete` in your IaC for ephemeral workloads, so the platform cleans up for you.
+
 > **Watch out!** "Stopped" in the portal and "stopped (deallocated)" are different states. A VM stopped from inside the guest OS is still allocated and still **billed for compute**. Autoshutdown and automation must *deallocate*.
 
+> **Mini-challenge:** The weekly report flags a Standard public IP that's associated with nothing. Madhuri's first instinct is to delete it. What should she check first?
+>
+> <details><summary>Answer</summary>
+>
+> Whether anyone outside Azure depends on that exact address. A spare Standard IP is often **reserved on purpose**: registered with an EDI partner's allowlist for the UK West DR firewall, or kept for a DNS record that a migration will reuse. Once deleted, the address is gone for good. Check the tags, DNS records and the DR runbook, and give reserved IPs a `reserved-for` tag so next week's report skips them.
+>
+> </details>
+
 ### The levers: commitments, licences, Spot and scale-to-zero
+
+**In plain English:** you can pay less for the same compute by promising to use it (commitments), by bringing licences you already own (Hybrid Benefit), by using spare capacity that can be taken back (Spot), or by not running it when nobody needs it (scale to zero).
+
+**The everyday analogy:** a season ticket, a loyalty card and a standby flight. A season ticket is cheap if you travel every day and wasted if you don't. Bringing your own railcard knocks off the part you've already paid for. A standby seat is a bargain, as long as you don't mind being bumped. Where the analogy breaks: an unused season ticket wastes the whole fare. An unused hour of a savings plan wastes only that hour's commitment, and then it's gone.
 
 **Reservations vs savings plans.** These are the facts this track verified:
 
@@ -284,6 +388,24 @@ Exchange, refund and cancellation terms for both have changed over time. Check t
 Check the current tier names and limits for each.
 
 **Right-sizing with Azure Advisor.** Advisor's cost recommendations flag underused VMs, idle resources and commitment opportunities, based on utilisation over a lookback window you can configure. Treat them as a *queue for owners*, not an auto-apply list. A "6% average CPU" VM might be a memory-bound cache.
+
+#### Worked example: sizing the savings plan on the new floor
+
+After the fixes, Sunanda and Ishwar chart 90 days of hourly compute spend in illustrative units. It runs at about 40 units an hour at night and at weekends, and 70 to 95 on weekday afternoons. The stable SQL vCores are reserved first, since reservations apply first and give the deepest discount. The savings plan is then sized on what's left:
+
+| Hourly commitment | Hours it's fully used | Waste |
+|---|---|---|
+| 40 units | Every hour | None |
+| 60 units | Weekdays, daytime only | Up to 20 units an hour, every night and weekend |
+
+They commit 40 units an hour. The peaks stay on pay-as-you-go, which is exactly what pay-as-you-go is for. Hybrid Benefit then removes the licence cost on the Windows and SQL Server workloads, on top of both commitments.
+
+> **Boundary check:** commitments reward stability and punish change. Sizing on the floor, after reservations, protects you from waste, but not from a roadmap that moves the floor. Ask the architecture roadmap before you sign a three-year term.
+
+**Edge cases and exceptions:**
+
+- **Reservation scope.** A reservation scoped to one subscription won't apply to identical VMs in the next one. Use shared or management-group scope where your agreement allows.
+- **Spot in AKS.** Spot nodes can be evicted at short notice, often several at once. Spread fault-tolerant work across a Spot pool *and* a small regular pool, so evictions slow jobs down rather than stopping them.
 
 > 🔗 **Workload deep dive:** For the operating model around all of this, read [Commitment-based discounts: Reservations and savings plans](#ea-finops/h-commitment-based-discounts-reservations-and-savings-plans) and [The architectural cost levers](#ea-finops/h-the-architectural-cost-levers) in the EA track. The Services track's [Total cost of ownership: the bill you don't see](#services-compute/h-total-cost-of-ownership-the-bill-you-don-t-see) covers compute-model choices.
 
@@ -325,7 +447,19 @@ quadrantChart
     Re-architect to serverless: [0.85, 0.45]
 ```
 
+> **Mini-challenge:** Bhuvan moves ShipTrack's CI build agents to Spot. At 17:55 on release day, the agents are evicted halfway through the release build. How should the design have handled it?
+>
+> <details><summary>Answer</summary>
+>
+> Spot is fine for CI, but not as the *only* pool for release builds. Keep a small regular agent pool for release and hotfix pipelines, and let ordinary PR builds run on Spot. Make jobs retryable, so an evicted build re-queues automatically. The savings stay, and a capacity crunch never blocks a release.
+>
+> </details>
+
 ### Budgets, anomaly alerts and tagging: making cost visible
+
+**In plain English:** budgets warn you when spend crosses a line you set, anomaly alerts warn you when spend changes shape, and tags tell you whose spend it was. None of them reduces the bill. Together, they make sure the right person hears about a change within days instead of at the invoice.
+
+**The everyday analogy:** your bank's text alerts. "You've spent 80% of your monthly limit" is a budget. "Unusual activity on your card" is an anomaly alert. Neither blocks the card. Where the analogy breaks: your bank knows who holds each card. Azure only knows who owns a resource if the tag is there.
 
 **Budgets** live at a scope: a management group, subscription or resource group, or a billing scope. They can be filtered, for example by tag, and they fire notifications at thresholds on **actual** or **forecasted** cost. Each notification can email people and call one or more **action groups**. AetherCorp's standard, deployed by subscription vending ([Chapter 6](#az-iac)) into every landing-zone subscription:
 
@@ -340,9 +474,9 @@ quadrantChart
 
 | Tag | Example | Enforced how |
 |---|---|---|
-| `cost-centre` | `CC-4102` | **Deny** on resource groups without it; **modify** to inherit it onto resources |
+| `costCentre` | `CC-4102` | **Deny** on resource groups without it; **modify** to inherit it onto resources |
 | `owner` | `team-shiptrack` | Deny on resource groups; inherit onto resources |
-| `env` | `prd`, `stg`, `dev` | Deny on resource groups; inherit; drives autoshutdown and budgets |
+| `environment` | `prod`, `nonprod`, `sandbox` | Deny on resource groups; inherit; drives autoshutdown and budgets |
 | `data-class` | `confidential` | Audit, owned by security |
 | `expires-on` | `2027-03-31` | Required on sandbox resource groups; a weekly job flags expired ones |
 
@@ -350,11 +484,11 @@ The EA track explains *why* the set should stay small and who owns it ([Tagging 
 
 ```mermaid
 flowchart LR
-    dev["Pipeline or portal<br/>creates a resource group"] --> pol["Azure Policy<br/>deny if cost-centre missing"]
-    pol -->|"compliant"| rg["Resource group<br/>cost-centre CC-4102"]
+    dev["Pipeline or portal<br/>creates a resource group"] --> pol["Azure Policy<br/>deny if costCentre missing"]
+    pol -->|"compliant"| rg["Resource group<br/>costCentre CC-4102"]
     rg --> res["New resources<br/>inside the group"]
     res --> mod["Azure Policy<br/>modify, inherit tags"]
-    mod --> tagged["Resources tagged<br/>cost-centre, owner, env"]
+    mod --> tagged["Resources tagged<br/>costCentre, owner, environment"]
     tagged --> cm["Cost Management<br/>cost by tag, amortised"]
     cm --> show["Showback per team<br/>monthly review"]
     old["Existing resources"] -.->|"remediation task"| mod
@@ -362,9 +496,40 @@ flowchart LR
 
 > **Aha!** Policy *modify* only acts on create and update, plus **remediation tasks** that you run for existing resources. Assign the policy, and the existing estate stays untagged until you remediate. That gap explains why so many "we enforce tagging" dashboards show 60% coverage.
 
+#### Worked example: Month 7 replayed with guardrails
+
+Say the analytics cluster had landed in West Europe on day 2 of a month, with today's guardrails in place (timings illustrative):
+
+| Day | Signal | Who hears |
+|---|---|---|
+| 3 to 4 | Anomaly alert: daily cost on the data subscription well above its pattern | Data team owner and FinOps channel |
+| 6 | Budget at 100% **forecast**: the action group fires | Owner, FinOps, and the non-production automation |
+| 9 | Budget at 50% actual | Owner |
+
+In reality, the first signal was Sunanda's email after the invoice. With guardrails, the same mistake costs about a week of transfer, not a month.
+
+> **Boundary check:** alerts only help if someone owns the reply. An anomaly alert to a shared mailbox nobody reads is a log entry. And tags allocate cost, they don't control it: a perfectly tagged runaway job is still a runaway job.
+
+**Edge cases and exceptions:**
+
+- **Tag values are case-sensitive.** Tag names aren't, but `ShipTrack` and `shiptrack` as values can show as two owners in cost views. Enforce allowed values with policy, not just presence.
+- **Shared resources.** The hub firewall and the ExpressRoute circuit serve every team, and no single tag is true. Agree an allocation rule (by traffic share, or as a platform overhead) and publish it.
+
 > 🔗 **Workload deep dive:** [Budgets, forecasts and anomaly alerts](#ea-finops/h-budgets-forecasts-and-anomaly-alerts) and [Showback vs chargeback, and the chargeback wars](#ea-finops/h-showback-vs-chargeback-and-the-chargeback-wars) cover the people side. The AI Playbook's [Budgets, monitoring and chargeback](#azure-tokens-cost/h-part-7-budgets-monitoring-and-chargeback) applies the same mechanics to token spend, and the Agentic SDLC track's [Budget caps: an Azure budget and a daily cost alert](#agentic-small-team/h-9-budget-caps-an-azure-budget-and-a-daily-cost-alert) shows a minimal version for a small team.
 
+> **Mini-challenge:** The tag policy denies resource groups without `costCentre`. A team keeps deploying into an old resource group created before the policy, which has no tags. What happens to their new resources, and how do you close the gap?
+>
+> <details><summary>Answer</summary>
+>
+> The new resources are created, because the deny applies to resource groups, and this one already exists. The inherit (modify) policy runs, but the group has no tag to inherit, so the resources arrive untagged. Close the gap in three steps: an **audit** on untagged resource groups, tagging the old groups (the owner tags it, or a remediation task with a known value), and then a remediation task so the inherit policy backfills the resources inside.
+>
+> </details>
+
 ### Architecture-level cost design
+
+**In plain English:** the cheapest time to save money is before something is built. A design review that asks "what will this cost every month, and which meter drives it?" prevents more spend than any clean-up job.
+
+**The everyday analogy:** insulating a house while it's being built costs a little. Retrofitting it after the walls are plastered costs a lot. Where the analogy breaks: a house's heating bill is roughly predictable. A cloud design's bill depends on traffic nobody has measured yet, so the estimate must be redone once real volumes arrive.
 
 Every fix above is reactive. The real job of a principal architect is to make the *next* design cheaper by default. AetherCorp adopted eight cost design principles, and added them to the architecture review checklist:
 
@@ -376,6 +541,21 @@ Every fix above is reactive. The real job of a principal architect is to make th
 6. **Size environments in IaC.** SKUs are parameters per environment. Development and test environments default to smaller SKUs, Standard disks, autoshutdown and no geo-redundancy. Production gets a different `.bicepparam` file, not a different template.
 7. **Scale to zero where users allow it.** For new internal APIs and jobs, choose serverless or scale-to-zero hosting unless there's a latency or steady-load reason not to.
 8. **Make cost a review artefact.** Every PR that changes infrastructure shows an estimated monthly cost delta. Open-source and commercial tools can estimate Terraform plan costs, and for Bicep you can script the Azure Retail Prices API. Any change over a threshold needs a FinOps reviewer.
+
+#### Worked example: the cost section of an ADR
+
+Bhuvan's next feature is proof-of-delivery photos in ShipTrack. His ADR now carries a cost section (all volumes illustrative):
+
+- **Uploads:** 30,000 photos a day at 2 MB each, so 60 GB a day in. Ingress is generally free.
+- **Views:** each photo viewed about twice, so 120 GB a day, or about 3.6 TB a month, out. Serving 200 KB thumbnails by default and the full image on request cuts that by roughly a factor of eight. Front Door caching cuts origin egress further (Front Door has its own transfer meters).
+- **Storage:** photos are customer evidence and must survive a region, so GZRS. They're written once and never rewritten, so the geo-replication meter is paid once per photo, not nightly.
+- **Logs:** no request-body logging. One workbook and one alert name their consumers.
+
+> **Boundary check:** an ADR cost estimate is a forecast built on guessed volumes. Revisit it after a month of real traffic, and don't let a precise-looking number in a document stand in for measuring the real one.
+
+**Edge cases and exceptions:**
+
+- **Cost per unit beats total cost.** A bill that doubles while shipments triple is good news. Report cost per shipment beside the total, or every growth spurt looks like waste.
 
 > 🔗 **Workload deep dive:** Unit economics, cost per shipment for AetherCorp, is the number that ends arguments about whether a bill is "high". See [Unit economics: the number that ends arguments](#ea-finops/h-unit-economics-the-number-that-ends-arguments), the Services track's [FinOps: cost per order is the number that matters](#services-scale/h-10-finops-cost-per-order-is-the-number-that-matters), and messaging-specific levers in [Cost operations](#messaging-operations/h-11-cost-operations).
 
@@ -431,6 +611,8 @@ Check the current limits for every item.
 
 ## AZ-305 decision matrix
 
+**How to read it:** look for the word that names the *shape* of the usage (steady, flexible, licensed, interruptible, idle at night, spiky) and the word that names the *signal* wanted (a threshold, an anomaly, an inventory). Shape picks the discount, and signal picks the tool.
+
 | If the requirement says… | Choose… | Why the alternative fails |
 |---|---|---|
 | "Steady VM workload, same SKU and region for 3 years, lowest cost" | **Reservation** (3-year) + **Azure Hybrid Benefit** if licensed | A savings plan gives a shallower discount for a workload that doesn't need flexibility. |
@@ -448,9 +630,23 @@ Check the current limits for every item.
 
 > **AZ-305 exam tip:** The exam distinguishes "reduce cost for a **predictable** workload" (reservation), "reduce cost with **flexibility** across services or regions" (savings plan), "**licences** already owned" (Hybrid Benefit) and "**interruptible**" (Spot). If two of those apply, the answer usually combines them, for example a reservation plus AHB.
 
+> **Mini-challenge:** Exam-style: a company runs 200 Windows Server VMs in UK South, all on one VM family, for the next three years, and owns Windows Server licences with Software Assurance. Which combination minimises cost?
+>
+> <details><summary>Answer</summary>
+>
+> A **3-year reservation** for that VM family in UK South, plus **Azure Hybrid Benefit** on the VMs. The reservation discounts the compute and is applied first. Hybrid Benefit removes the Windows licence cost, which no reservation or savings plan covers. A savings plan would add flexibility this workload doesn't need, at a shallower discount.
+>
+> </details>
+
 ## Infrastructure as code
 
 Everything here is **shape only — check the current API version and property names**. The Terraform examples target AzureRM **5.x**. Resource providers are no longer auto-registered, so register `Microsoft.Consumption`, `Microsoft.CostManagement` and `Microsoft.PolicyInsights` deliberately in your vending module.
+
+> **Boundary check:** code makes guardrails consistent, not correct. A budget amount copied from a template, or an action group pointing at a departed engineer's email, is deployed perfectly and helps nobody. Review the parameters per subscription.
+
+**Edge cases and exceptions:**
+
+- **Automation that's too eager.** The forecast-100 action group runs a runbook that deallocates VMs. Scope it by the `environment` tag, so a production subscription's budget can never switch off production.
 
 ### Bicep: an action group and a subscription budget
 
@@ -574,7 +770,7 @@ This uses **built-in** definitions, so you aren't maintaining your own policy ru
 // tag-policy.bicep: management group scope, shape only
 targetScope = 'managementGroup'
 
-param tagNames array = [ 'cost-centre', 'owner', 'env' ]
+param tagNames array = [ 'costCentre', 'owner', 'environment' ]
 param location string = 'uksouth'
 
 // Built-in: "Require a tag on resource groups" (deny). Verify the ID.
@@ -674,7 +870,7 @@ variable "finops_emails"     { type = list(string) }
 variable "management_group_id" { type = string }
 variable "tag_names" {
   type    = list(string)
-  default = ["cost-centre", "owner", "env"]
+  default = ["costCentre", "owner", "environment"]
 }
 
 resource "azurerm_resource_group" "ops" {
@@ -803,7 +999,7 @@ Resources
 | extend sizeGB = toint(properties.diskSizeGB), sku = tostring(sku.name)
 | extend created = todatetime(properties.timeCreated)
 | project subscriptionId, resourceGroup, name, sku, sizeGB, created,
-          owner = tostring(tags['owner']), costCentre = tostring(tags['cost-centre'])
+          owner = tostring(tags['owner']), costCentre = tostring(tags['costCentre'])
 | order by sizeGB desc
 ```
 
@@ -852,7 +1048,7 @@ Resources
 
 ```kusto
 Resources
-| where tags !has 'cost-centre' or tags !has 'owner' or tags !has 'env'
+| where tags !has 'costCentre' or tags !has 'owner' or tags !has 'environment'
 | summarize missing = count() by subscriptionId, type
 | order by missing desc
 ```
@@ -933,11 +1129,11 @@ done
 - [ ] **Commitments** are sized on a measured floor: reservations for stable SKUs, a savings plan for the flexible floor, and **Hybrid Benefit** wherever licences allow. Utilisation is reviewed monthly.
 - [ ] Storage redundancy **matches the data's value**: no GZRS for scratch data.
 - [ ] Infrastructure PRs show an **estimated cost delta**, and changes above a threshold need a FinOps reviewer.
-- [ ] Amortised cost **showback** by `cost-centre` goes to every team each month (see [EA track](#ea-finops)).
+- [ ] Amortised cost **showback** by `costCentre` goes to every team each month (see [EA track](#ea-finops)).
 
 ## War stories
 
-> **War story:** *The NAT Gateway that paid twice.* A platform team moved an AKS cluster to private subnets with a NAT Gateway, which was exactly right after the default outbound access retirement. Within a month, the NAT processing meter was larger than the cluster's node cost. The cause: every scale-out pulled several gigabytes of public base images, and a log shipper sent unfiltered stdout to a SaaS tool. Both flows paid NAT processing *and* internet egress. **Fix:** a Premium Azure Container Registry with a private endpoint and cached base images, plus DCR-style filtering at the shipper. The NAT meter dropped by an order of magnitude. **Lesson:** NAT Gateway is a meter on *all* your internet-bound bytes, so design to send fewer of them.
+> **War story:** *The NAT Gateway that paid twice.* A platform team moved an AKS cluster to private subnets with a NAT Gateway, which was exactly right after the default outbound access retirement. Within a month, the NAT processing meter was larger than the cluster's node cost. The cause: every scale-out pulled several gigabytes of public base images, and a log shipper sent unfiltered stdout to a SaaS tool. Both flows paid NAT processing, and the log shipper's outbound bytes paid internet egress on top. **Fix:** a Premium Azure Container Registry with a private endpoint and cached base images, plus DCR-style filtering at the shipper. The NAT meter dropped by an order of magnitude. **Lesson:** NAT Gateway is a meter on *all* your internet-bound bytes, so design to send fewer of them.
 
 > **War story:** *The reservation that reserved the past.* A team bought 3-year reservations for a VM family in month 1 of a modernisation programme. By month 9, half the workloads had moved to App Service and containers. The reservations kept being charged for VMs that no longer existed, and utilisation fell well below half. **Fix:** exchange what the current policy allows, and use a compute **savings plan** for the moving floor in future. **Lesson:** commit to what you *will* run, not what you *do* run. Ask the architecture roadmap before the invoice.
 
@@ -959,6 +1155,48 @@ Start with data gravity: compute lives with the data, and only aggregates cross 
 
 **5. Security insists on private endpoints and firewall inspection everywhere. Finance says networking is too expensive. What do you do?**
 Separate the *control* from the *volume*. Keep private endpoints, which are a security default and cheap per endpoint. Then reduce the bytes flowing through processing meters: co-locate workloads, stop full extracts, cache, and filter logs. Review firewall hairpinning for bulk, trusted, same-tier flows with security, as an ADR, not as a quiet change. Make the trade-off visible in pounds per month, and let the risk owner decide.
+
+## Check your understanding
+
+1. You enabled zone redundancy and the bill went up. Is inter-zone transfer the cause?
+
+<details><summary>Answer</summary>
+
+No. Inter-zone transfer has been free since May 2024. Look for extra instances needed to meet zone-redundancy minimums (compute), or for unrelated meters: inter-region, egress, NAT, firewall, Private Link or logs.
+
+</details>
+
+2. A budget's forecast crosses 100% on day 10. What actually happens to your resources?
+
+<details><summary>Answer</summary>
+
+Nothing, unless you wired it to an action group that runs your own automation. Budgets notify; they don't stop spend.
+
+</details>
+
+3. Your hourly compute spend never drops below 40 units and peaks at 95. Roughly where do you size a savings plan, and why?
+
+<details><summary>Answer</summary>
+
+At or just below the floor, about 40 units, after reservations. Commitment above the floor is wasted in every hour that usage dips below it.
+
+</details>
+
+4. Showback shows one team paying for a whole reservation on the day it was bought. What's the fix?
+
+<details><summary>Answer</summary>
+
+Use amortised cost, which spreads the purchase across the term and allocates it to the resources that used it.
+
+</details>
+
+5. Which would you choose for unpredictable cost spikes in a subscription with no sensible fixed threshold: a budget or an anomaly alert?
+
+<details><summary>Answer</summary>
+
+An anomaly alert. It learns the subscription's normal pattern and flags changes without a threshold you set. Keep the budget too, for the monthly ceiling.
+
+</details>
 
 ## Key takeaways
 

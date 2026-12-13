@@ -26,9 +26,13 @@ This track is the *how*. The *why* (who owns resilience decisions, risk appetite
 
 ### Month 6, Tuesday 06:40: the dashboard that wouldn't go green
 
-Payal Bakshi, AetherCorp's operations and SRE lead, is on call. ShipTrack, the B2B shipment-tracking portal that logistics customers in the UK and EU use to book collections, starts returning errors. Within ten minutes the error rate is at 40%. Azure Service Health shows an active incident in UK South affecting a platform dependency that ShipTrack's storage and messaging layers both rely on. The incident note promises updates every hour, with no estimate of when it will be resolved.
+06:40 on a grey Tuesday. Payal Bakshi's phone buzzes next to a half-made packed lunch: `ShipTrack booking: 5xx above 10%`. She opens her laptop and watches the dashboard tile turn from amber to red. Across the UK and the EU, warehouse dispatchers are starting their shifts, and the first thing each of them does is book the day's collections.
+
+Payal, AetherCorp's operations and SRE lead, is on call this week. ShipTrack, the B2B shipment-tracking portal that logistics customers in the UK and EU use to book collections, starts returning errors. Within ten minutes the error rate is at 40%. Azure Service Health shows an active incident in UK South affecting a platform dependency that ShipTrack's storage and messaging layers both rely on. The incident note promises updates every hour, with no estimate of when it will be resolved.
 
 Payal opens the DR plan. It's a 14-page document written for an audit a year ago. Page 3 says, in bold, **"RTO: 4 hours. RPO: 15 minutes. Secondary region: UK West."** She pages you, Ishwar Batra (platform lead) and Lalit Moorthy (DBA).
+
+"Is this a failover?" Ishwar asks, thirty seconds into the bridge call. Nobody answers. Everyone is waiting for someone else to say yes.
 
 By 07:30 you've all learnt the following, one painful fact at a time:
 
@@ -72,7 +76,13 @@ timeline
 
 ### Failure domains: rack, datacentre, zone, region, geography
 
-Every resilience feature on Azure is an answer to "which failure domain am I protecting against?" Picture a set of Russian dolls:
+**In plain English:** every resilience feature answers one question: what's the biggest thing that can break that you still want to survive? A server, a building, a region, or your own team's hands on the keyboard. Name the thing first, then pick the feature.
+
+Every resilience feature on Azure is an answer to "which failure domain am I protecting against?"
+
+**The everyday analogy:** picture a set of Russian dolls. The rack sits inside the datacentre, the datacentre inside the zone, the zone inside the region, and protecting a small doll does nothing for the big one around it. Where the analogy breaks: logical failure isn't a bigger doll. It's a crack in the mould every doll was cast from, so it appears in every copy at once.
+
+Here are the dolls, smallest first:
 
 | Failure domain | What fails | Azure answer | What it does NOT protect against |
 |---|---|---|---|
@@ -82,7 +92,27 @@ Every resilience feature on Azure is an answer to "which failure domain am I pro
 | Region | A regional dependency, a regional network or a control-plane problem | Multi-region DR: replication, ASR, failover groups, Front Door | Logical corruption, deletion and ransomware, because replication copies those too |
 | Logical | A bad deployment, `DROP TABLE`, ransomware or a malicious admin | Point-in-time backups, soft delete, immutable vaults, multi-user authorisation | Nothing. This is the last line. |
 
+#### Worked example: what ShipTrack really survived before Month 6
+
+You and Ishwar list each component and ask what failure domain it covers on paper, and what it covers as actually wired:
+
+| ShipTrack component | On paper | In practice |
+|---|---|---|
+| App Service plan, not zone-redundant | Host or rack | Host or rack |
+| Azure SQL, geo-replicated to UK West | Region | In-region only: with no listener, failover meant editing eleven apps |
+| Storage account, RA-GRS | Region, for reads | Rack: the app never read the `-secondary` endpoint |
+| Key Vault | Region, via the platform | Unknown |
+
+The weakest row sets the answer. As wired, ShipTrack survived the loss of a rack. Everything above that was paperwork.
+
 The Month 6 incident was a **region-scale dependency** failure. Zones wouldn't have saved ShipTrack, because the dependency was regional. But zones *would* have saved it from the zone-level hiccup two months earlier that everyone had forgotten.
+
+> **Boundary check:** each layer protects only its own doll. Zones don't help against a regional dependency, a second region doesn't help against a bad release pushed to both, and only backup helps against `DROP TABLE`. Each step up costs more every month and makes the switchover slower and riskier.
+
+**Edge cases and exceptions:**
+
+- **Global services sit above the region.** Entra ID, Front Door and public DNS are shared by both regions. You can't fail them over, so treat them as series components and call them less often (cached tokens, cached content).
+- **The control plane can be hurt too.** In a regional incident, creating or scaling resources there may fail while running workloads limp on. That's why the DR region is pre-deployed, not deployed on the day.
 
 ```mermaid
 flowchart TB
@@ -102,7 +132,19 @@ flowchart TB
     bk["Recovery Services vault<br/>point-in-time backups"] -.->|"protects against<br/>logical failure"| pri
 ```
 
+> **Mini-challenge:** Lalit asks: "If I make the SQL database zone-redundant, are we covered for another Month 6?" What do you tell him?
+>
+> <details><summary>Answer</summary>
+>
+> No, though it's still worth doing. Month 6 was **region-scale**, and all three zones share the region. Zone redundancy protects the data tier against losing a building, with no data loss and no failover step. For a regional event he still needs the listener, a pre-deployed UK West stack and a drill. Different doll, different answer.
+>
+> </details>
+
 ### Composite SLAs: the maths every architect must do by hand
+
+**In plain English:** a request needs every service on its path, so it's less available than any one of them. The composite SLA tells you how much less, before a customer contract tells you the hard way.
+
+**The everyday analogy:** old Christmas lights were wired in series: one dead bulb and the whole string went dark. Newer strings are wired in parallel, so one dead bulb leaves the rest shining. Where the analogy breaks: parallel bulbs still share one plug. Two Azure regions share Front Door, Entra ID and your deployment pipeline, so they're never fully independent.
 
 An SLA is a financial promise. If the service misses it, you get service credits. It is **not** an engineering guarantee, and credits never cover your customers' losses. But SLAs are still the best published input you have for estimating your own availability. The maths is simple, and it's the most-tested idea on AZ-305.
 
@@ -184,7 +226,14 @@ Here's a single regional stack, using the example figures:
 - With two stacks in parallel, the unavailability is 0.00025² ≈ 0.0000000625. The pair is at about 99.99999%.
 - Front Door and Entra (example 99.99% each) stay in series, which gives about **99.98%** in total.
 
-Two caveats keep this honest. First, failover takes time: health probes, DNS or anycast convergence, and the database failover itself. Each minute it takes is a minute of downtime that the formula ignores. Second, the regions share your deployment pipeline: one bad release deployed to both at once is a perfectly correlated failure. That's why safe deployment practices (ring-based rollout, one region at a time) are a resilience control, not just a release-management nicety.
+Two caveats keep this honest. First, failover takes time: health probes noticing the failure, DNS records and client caches catching up, and the database failover itself. Each minute it takes is a minute of downtime that the formula ignores. Second, the regions share your deployment pipeline: one bad release deployed to both at once is a perfectly correlated failure. That's why safe deployment practices (ring-based rollout, one region at a time) are a resilience control, not just a release-management nicety.
+
+> **Boundary check:** a composite SLA is a ceiling built from Microsoft's financial promises, not a forecast. It leaves out your code, your releases and the minutes a failover takes. Use it to find the weakest link and to reject impossible contracts, never as the number you promise.
+
+**Edge cases and exceptions:**
+
+- **Soft only on paper.** The Key Vault cache is off the critical path only if the code keeps serving the cached secret when a refresh fails. Block the dependency in a test to prove it.
+- **Months and years differ.** 99.9% a month allows about 43.8 minutes every month. 99.9% a year allows about 8.8 hours in one go. Check which window the contract measures.
 
 > **AZ-305 exam tip:** Expect a question that gives you three or four services with SLAs and asks for the composite. Multiply for series. For a two-region design, compute each region's composite first, combine them with `1 − (1 − a)(1 − b)`, then multiply by any global component in front, such as Front Door or Traffic Manager. The trap answer usually forgets that global component.
 
@@ -197,6 +246,10 @@ The App Service SLA applies to the service as a whole, not per instance, so it's
 </details>
 
 ### Availability sets vs availability zones
+
+**In plain English:** both stop one hardware failure taking out every copy of your app. Availability sets spread copies around one building. Zones spread them across separate buildings in the same region.
+
+**The everyday analogy:** an availability set seats a big party across several tables, so one wobbly table doesn't spill everyone's dinner. Zones are three branches of the restaurant on different streets: a kitchen fire closes one branch, not the evening. Where the analogy breaks: zone-redundant services keep every branch's bookings in sync for you, which only works because zones are close enough for synchronous replication.
 
 Both spread your VMs so that one failure doesn't take them all down. They differ in *what* they spread across.
 
@@ -239,9 +292,38 @@ Five under-the-hood details catch people out:
 - **Virtual Machine Scale Sets in Flexible orchestration** can spread instances across zones *and* fault domains. They're the modern replacement for availability sets in new designs.
 - **Cross-zone traffic is free.** Since May 2024, Microsoft no longer bills data transfer between availability zones, for traffic over either private or public IPs. Before that, "zone redundancy doubles the network bill" was a real objection. It isn't any more. Inter-region transfer and internet egress are still billed, and [Chapter 8](#az-cost) shows how much that matters.
 
+#### Worked example: moving WareFlow's VMs into zones
+
+WareFlow runs three 8-vCPU VMs in an availability set in UK South, and needs 12 vCPUs at peak (illustrative figures). Ishwar's plan:
+
+1. **Recreate, don't move.** Rebuild each VM from disk snapshots in zones 1, 2 and 3, behind a Standard Load Balancer with a zone-redundant frontend.
+2. **Size for losing one zone.** Two surviving zones must carry the peak, so each zone needs 6 vCPUs: 18 in total, down from 24.
+3. **Prove it.** A Chaos Studio zone-down experiment in staging. The two remaining VMs serve full peak.
+
+WareFlow now survives a building, on a smaller bill.
+
+> **Boundary check:** zones protect against losing a building, not a region, and not a release that reaches all three zones at once. Capacity in the surviving zones isn't reserved for you: in a real zone loss, everyone scales into the same two.
+
+**Edge cases and exceptions:**
+
+- **Zonal single points.** One NAT Gateway, one zonal public IP or one cache VM in zone 1 makes a zone-spread app zonal again. Deploy one per zone, or use a zone-redundant equivalent.
+- **Scaling out after the loss.** You compete with every other customer doing the same. For Tier 1, pre-provision N+1 across zones, or consider capacity reservations.
+
 > **Watch out!** A zone-redundant front end in front of a zonal database is a zonal system. Look at the *least* redundant tier on the path. AetherCorp's first attempt at zones put App Service in zone-redundant mode but left a self-managed VM-based Redis in zone 1. The composite was still zonal.
 
+> **Mini-challenge:** Bhuvan proposes two VMs, in zones 1 and 2, each sized for 60% of peak "to save money". Zone 2 fails at Monday's peak. What happens, and what are the honest options?
+>
+> <details><summary>Answer</summary>
+>
+> Zone 1 carries 100% of peak on a VM sized for 60%. It overloads and likely fails its probe too, so a zone failure becomes a full outage. The honest options are **two zones at 100% each** (200% of peak) or **three zones at 50% each** (150%). Three zones is cheaper *and* survives a zone loss at full capacity.
+>
+> </details>
+
 ### Region pairs and non-paired regions
+
+**In plain English:** most regions have a partner in the same geography. The partner receives geo-redundant storage copies and never gets Microsoft's maintenance at the same time. It's a default partnership, not a reserved spare.
+
+**The everyday analogy:** two hospitals in neighbouring towns agree to be each other's receiving hospital, never refurbish wards on the same weekend, and get one of the two running first if the county floods. Where the analogy breaks: the receiving hospital may be smaller, lack some wards (fewer SKUs, perhaps no zones) and keep no beds empty for you.
 
 Most Azure regions are **paired** with another region in the same geography. UK South pairs with UK West, and North Europe pairs with West Europe. A pair gives you three things:
 
@@ -270,9 +352,31 @@ flowchart LR
 
 For AetherCorp, residency settles the topology: **UK tenants live in UK South with DR to UK West, and EU tenants live in North Europe with DR to West Europe.** That's two geodes rather than one global active-active system. The Design Patterns track has the deep dive.
 
+#### Worked example: could UK tenants fail over to West Europe?
+
+Sunanda asks whether UK tenants could use West Europe for DR, because it's bigger. Follow one delivery note:
+
+| Design | Primary copies | Geo copy | Residency clause |
+|---|---|---|---|
+| Target: GZRS in UK South | Zones of UK South | UK West, fixed by the pair | Met: stays in the UK |
+| Proposal: object replication to West Europe | Zones of UK South | West Europe | Broken: UK data leaves the UK |
+
+GRS can't target West Europe at all, and the workaround breaks the contracts.
+
+> **Boundary check:** a pair gives you a fixed GRS target, staggered platform updates and recovery priority. It doesn't give you reserved capacity, a running copy of your app or a faster RTO.
+
+**Edge cases and exceptions:**
+
+- **Pairing binds storage, not everything.** Azure SQL geo-replication and Cosmos DB let you choose any secondary. Keep them aligned with the storage pair unless you have a reason, or one failover spreads data across three regions.
+- **Sequential updates cover Microsoft's changes only.** Your own pipeline can still ship a bad release to both regions in the same minute. Roll out one region at a time.
+
 > 🔗 **Workload deep dive:** For when to run a **geode** (any region serves anyone) versus **deployment stamps** (each tenant has a home), and what active-active really costs in conflict handling, read [Pattern: Geode](#dp-geode-stamps/h-pattern-geode) and [Pattern: Multi-region active-active](#dp-geode-stamps/h-pattern-multi-region-active-active).
 
 ### RPO and RTO: two numbers that design everything
+
+**In plain English:** after a disaster the business asks two things: how much work have we lost, and how long until we're working again? RPO answers the first, RTO the second, and together they set most of the DR bill.
+
+**The everyday analogy:** your laptop dies mid-report. RPO is the pages lost since your last save. RTO is how long until you're typing on a borrowed laptop. Autosave shrinks one, a spare laptop shrinks the other, and both cost something. Where the analogy breaks: lost writes in a system may be bookings customers were told had succeeded, so someone must find and reconcile them.
 
 - **RPO (recovery point objective)** is how much data, measured in time, you can afford to lose. "RPO 15 minutes" means that after recovery you may be missing up to the last 15 minutes of writes.
 - **RTO (recovery time objective)** is how long you can afford to be down, from the moment of failure (or of declaring a disaster; agree which in writing) until service is restored.
@@ -284,6 +388,20 @@ Two related numbers make these honest:
 
 > 🔗 **Workload deep dive:** [RPO and RTO: the two numbers that design everything](#sd-multi-region/h-rpo-and-rto-the-two-numbers-that-design-everything) in the System Design track covers the data-side reasoning, including why synchronous replication makes RPO zero but costs latency. The Services track covers the same idea for microservices in [Multi-region patterns, RTO and RPO](#services-scale/h-multi-region-patterns-rto-and-rpo).
 
+#### Worked example: an RTO is a budget
+
+Here's Tier 1's one-hour RTO as a budget, next to what Month 6 spent. The budget is illustrative.
+
+| Phase | Month 6 | Tier 1 budget |
+|---|---|---|
+| Detect | About 10 minutes | 5 minutes: alert on booking errors |
+| Decide | About 70 minutes of debate | 20 minutes: objective declare criteria |
+| Data failover | Blocked: no listener | 5 minutes: failover group switch |
+| Foundation, compute, traffic | About eleven hours, estimated | 25 minutes: pre-deployed hub, scale out, Front Door priority |
+| **Total** | **Never failed over** | **55 minutes** |
+
+Waiting 20 minutes to declare spends a third of the budget, on purpose: it stops a 10-minute blip triggering a failover that costs more than the blip.
+
 You don't set RPO and RTO once for "the company". You set them **per tier**, because the cost curve is steep:
 
 | Tier | AetherCorp examples | RPO | RTO | DR strategy |
@@ -294,6 +412,13 @@ You don't set RPO and RTO once for "the company". You set them **per tier**, bec
 | **Tier 3: deferrable** | Internal analytics, the wiki, dev and test | 24 hours | 72 hours | Backup and restore |
 
 All targets above are illustrative AetherCorp choices, not Azure figures.
+
+> **Boundary check:** RPO and RTO are objectives, not measurements, and replication only helps against failures it doesn't copy. If a bad release corrupts data and nobody notices for two days, your RPO for that event is the last *good* backup.
+
+**Edge cases and exceptions:**
+
+- **Different RPOs in one journey.** If SQL loses 5 seconds and blob storage loses 15 minutes, bookings will point at documents that don't exist. Design for the worst store, or have a reconciliation job ready.
+- **Corruption found late.** The clock runs from the last good point. Keep backup retention longer than your slowest detection.
 
 ```mermaid
 mindmap
@@ -321,9 +446,19 @@ mindmap
       Runbooks in Git
 ```
 
+> **Mini-challenge:** The Tier 2 EDI gateway has RPO 1 hour and RTO 8 hours. In review, you learn that every partner can resend the last 24 hours of files on request. Does that change the design?
+>
+> <details><summary>Answer</summary>
+>
+> Yes. Lost files can be fetched again, so the business RPO is far looser than the system RPO. The question becomes whether you can **rebuild the gateway inside 8 hours** and then ask for a resend. If a drill proves a scripted rebuild fits, you can drop from pilot light to backup and restore and stop paying for replicas. Put the resend procedure, and who triggers it, in the runbook.
+>
+> </details>
+
 ### The DR ladder: four strategies and what they cost
 
-Think of DR as insurance. The premium is what you pay every month for capacity you hope never to use. The excess is the downtime and data loss you accept when you claim.
+**In plain English:** there are four standard ways to prepare a second region, from "keep backups and rebuild" to "run everything twice". Each rung recovers faster and costs more every month. Pick the lowest rung that meets the tier's targets.
+
+**The everyday analogy:** think of DR as insurance. The premium is what you pay every month for capacity you hope never to use. The excess is the downtime and data loss you accept when you claim. Where the analogy breaks: an insurer pays out whether or not you've practised claiming. A DR plan pays nothing until you've rehearsed the claim.
 
 | Strategy | What's running in the secondary | Typical RPO | Typical RTO | Relative running cost (illustrative) |
 |---|---|---|---|---|
@@ -352,9 +487,40 @@ quadrantChart
 
 Notice the point at the bottom right: an **untested** warm standby costs as much as a real one and recovers about as slowly as a pilot light. That was AetherCorp in Month 6.
 
+#### Worked example: pricing the rungs for the EDI gateway
+
+Say the gateway's primary costs 100 units a month (an illustrative unit, not a price). Targets: RPO 1 hour, RTO 8 hours.
+
+| Rung | Extra per month | Realistic RTO | Meets 8 hours? |
+|---|---|---|---|
+| Backup and restore | About 5 units | 12 to 24 hours | No |
+| Pilot light | About 25 units | 2 to 3 hours with an ASR recovery plan | Yes, with margin |
+| Warm standby | About 45 units | About 30 minutes | Yes, paying for unneeded speed |
+
+Pilot light is the cheapest rung that meets the target with room to spare.
+
+> **Boundary check:** the ladder describes how ready your **compute** is. Data posture is a separate decision, and every typical RTO assumes automation you've tested. Even active-active does nothing for logical corruption.
+
+**Edge cases and exceptions:**
+
+- **Pilot light needs capacity on the day.** Deploying compute after a disaster means queueing with everyone else. Pre-approve quota and deploy the template on every release.
+- **A warm standby that's too cold.** One instance with empty caches collapses under the first wave. Scale out *before* switching traffic.
+
 > 🔗 **Workload deep dive:** [The DR ladder: five strategies from cheap to bulletproof](#sd-multi-region/h-the-dr-ladder-five-strategies-from-cheap-to-bulletproof) splits warm standby from "hot standby" and adds the data-shape decisions for each rung.
 
+> **Mini-challenge:** Jitendra asks for ShipTrack to go active-active "to be safe". Every booking takes a collection slot from a per-depot capacity count in Azure SQL. Which rung do you recommend?
+>
+> <details><summary>Answer</summary>
+>
+> Warm standby with a tested one-hour RTO. The slot count is a single source of truth: two regions writing to it means conflict handling or double-booked trucks, and with one writer, "active-active" would really be warm standby for writes at nearly double the cost. What Jitendra wants is a recovery he can trust, and that comes from drills, not the top rung.
+>
+> </details>
+
 ### Azure Backup vs Azure Site Recovery
+
+**In plain English:** Site Recovery keeps a ready-to-start copy of your servers in another region, minutes behind. Backup keeps dated snapshots going back days or years. One is for "the region has gone", the other for "we broke something, or someone broke it for us".
+
+**The everyday analogy:** Site Recovery is a live mirror that copies everything within minutes, including coffee spilt over the manuscript. Backup is last night's photocopy in a safe: older, but clean. Where the analogy breaks: ASR keeps a short window of recovery points, so the mirror has a few hours of memory.
 
 The two services sit next to each other in the portal, both live in a Recovery Services vault, and both are about "getting things back". People mix them up constantly. They answer different questions.
 
@@ -391,9 +557,32 @@ flowchart LR
     rsvp -.->|"cross-region restore"| dr
 ```
 
+#### Worked example: ransomware on a Tier 1 app server
+
+At 02:10, ransomware encrypts `vm-app01`. Payal's team confirms it at 07:30.
+
+| Tool | What it holds at 07:30 | Usable? |
+|---|---|---|
+| ASR to UK West | Encrypted disks, replicated within minutes | Only if a pre-02:10 point is still inside the short window |
+| Azure Backup, immutable, with MUA | The last recovery point before 02:10 | Yes: restore to a sandbox, scan, swap in |
+| Azure SQL point-in-time restore | The data as at 02:09 | Yes |
+
+Note the gap: the Enhanced policy below backs up every four hours in a 16-hour window from 06:00, so an attack at 2 a.m. falls back to the previous evening. Fine for a mostly stateless server whose data RPO comes from SQL, but know it before the auditor asks.
+
+> **Boundary check:** Backup isn't region DR unless the vault is GRS with cross-region restore, and even then restores are slow. ASR covers VMs and physical servers, not PaaS, and neither captures PaaS configuration. That comes from your IaC.
+
+**Edge cases and exceptions:**
+
+- **A restore can be a new resource.** New resource IDs mean role assignments, backup protection and monitoring may need reattaching. Script those steps (check the current restore options).
+- **One admin who can delete both.** If one compromised account can stop replication *and* delete backups, you have one control, not two. Multi-user authorisation with a Resource Guard owned by Akhil's team splits the power.
+
 > **Watch out!** By convention, the ASR vault lives in the **target** region (UK West), not the source. If you put it in the source region, the thing you need to orchestrate recovery may be down along with the region you're recovering from.
 
 ### Storage redundancy and what failover actually does
+
+**In plain English:** Azure Storage always keeps several copies. The redundancy option decides where they live (one building, three, or a second region too) and what you might lose when the first location fails.
+
+**The everyday analogy:** copies of your house deeds. LRS is three photocopies in one drawer. ZRS is a copy in each of three houses on your street. GRS adds a copy posted to a cousin in another city, and GZRS is the street plus the cousin. "RA-" means the cousin will read them out to you while your house is shut. Where the analogy breaks: the post is continuous, but you can't see inside the van. The Last Sync Time tells you what has definitely arrived.
 
 The facts below are from Microsoft's storage redundancy documentation as checked for this track. Re-check them before an exam or a design review, because the page changes.
 
@@ -438,9 +627,28 @@ stateDiagram-v2
     GeoHealthyReversed --> GeoHealthy: planned failback
 ```
 
+#### Worked example: the 06:45 decision with the Last Sync Time in hand
+
+Replay Month 6 with the target design. The document account is RA-GZRS. At 06:45 Payal reads the Last Sync Time: **06:31**. ShipTrack uploads about 40 documents a minute at that hour (illustrative).
+
+- **Fail over now** and up to about 14 minutes of writes, roughly 560 delivery notes, may be lost. The account is then LRS in UK West until geo-redundancy is re-enabled.
+- **Read from the secondary** and downloads keep working. New uploads wait in the app.
+- **The runbook's rule:** read from the secondary first, and fail over only if the outage passes the Tier 1 tolerance.
+
+> **Boundary check:** redundancy protects against hardware and site loss, not deletion or overwrites, which replicate like any other write. Soft delete, versioning and backup cover those. ZRS never leaves the region.
+
+**Edge cases and exceptions:**
+
+- **Stale secondary reads.** A document uploaded seconds ago may 404 on the `-secondary` endpoint. Fall back to the primary rather than showing an error.
+- **Changing redundancy is a conversion**, not a switch, and not every combination converts in place. Check the current options before promising a date.
+
 > **Try this yourself:** On a throwaway GZRS account, upload a few hundred blobs in a tight loop. Read `geoReplicationStats.lastSyncTime` (the CLI is in the IaC section) while you write. Then run a customer-managed failover on that test account, list the blobs, and count what's missing. Ten minutes of this teaches RPO better than any slide.
 
 ### Databases and messaging: DR is a data problem first
+
+**In plain English:** servers can be rebuilt from a template in minutes. Last Tuesday's bookings can't. Every DR plan starts with where the data is, how far behind its copy is, and how the app finds the copy.
+
+**The everyday analogy:** moving house in a hurry. You can buy another sofa, not another set of family photos, so plan the photos first. Where the analogy breaks: in DR the photos must also match each other. A booking without its document is worse than no booking.
 
 Compute is cattle: IaC can recreate it. **Data is the hard part of every DR plan.** The table summarises the Azure options. For depth, follow the links.
 
@@ -476,7 +684,32 @@ sequenceDiagram
     Ops->>Ops: Record measured RTO and RPO
 ```
 
+#### Worked example: Lalit's one-line change
+
+Before Month 6, eleven apps connected to `sql-shiptrack-prd-uks.database.windows.net`. Now they use the listener, `fog-shiptrack.database.windows.net`, whose DNS record follows the primary. In the first drill (illustrative figures), writes paused for about 2 minutes and nothing was redeployed. "Edit eleven apps" went from hours to zero.
+
+Messaging needs the same thought. Service Bus geo-disaster recovery copies **metadata**, not messages, so messages in UK South wait for the region to return. ShipTrack's outbox lives in SQL, so unsent events replicate with the database and can be published from UK West. Consumers must be idempotent, because some events will arrive twice.
+
+> **Boundary check:** a failover group has one writer, and replication is asynchronous, so a forced failover can lose recent writes. The listener hides the server name, not the write pause or an undersized secondary.
+
+**Edge cases and exceptions:**
+
+- **An undersized secondary** saves money until it becomes the primary and runs at 100% CPU. For Tier 1, match the sizes.
+- **Stores that fail over separately.** SQL, Cosmos DB and storage each switch on their own command and clock. Fix their order in the runbook and record each one's data-loss window.
+
+> **Mini-challenge:** In the drill, the failover group switch completes in 40 seconds, but ShipTrack's writes keep failing for 6 minutes. What's the likely cause?
+>
+> <details><summary>Answer</summary>
+>
+> Pooled connections, and possibly cached DNS answers, still point at the old primary, which no longer accepts writes. The fix is in the app: retry policies that treat failover errors as transient and reconnect, a sensible connection lifetime, and a drill step that measures **time to first successful write**, not "failover complete".
+>
+> </details>
+
 ### The hidden regional dependencies
+
+**In plain English:** a region-ready app needs more than its data and servers. Everything they depend on (network, DNS, secrets, quota, images, pipelines) must already be waiting in the other region.
+
+**The everyday analogy:** evacuating a hospital. The receiving hospital has beds and the patients' records, but nobody has the pharmacy keys and the staff badges don't open the doors. Every small thing you forgot is the thing that stops you.
 
 Month 6's real lesson was the list of things that *weren't* the database. Before you call any design "multi-region", walk this list. Each item is regional and needs a deliberate answer.
 
@@ -515,7 +748,37 @@ flowchart TB
     dns -.- sqlw
 ```
 
+#### Worked example: the dependency walk after Month 6
+
+You, Madhuri and Ishwar walk the list with the UK West subscription open. Each gap gets an owner and a fix the pipeline deploys on every release:
+
+| Dependency | Month 6 | Fix | Owner |
+|---|---|---|---|
+| Hub, firewall, DNS Private Resolver | None in UK West | A second hub, connected to Leeds | Madhuri |
+| Key Vault | One vault | A vault per region, filled by the pipeline | Akhil |
+| Quota | A fraction of the need | Pre-approved vCPU quota | Ishwar |
+| Pipeline agents | UK South only | Agent pools in both regions | Ishwar |
+
+> **Boundary check:** the list is a snapshot, and every feature can add a regional dependency. Re-walk it at design reviews and let drills find the rest. Global dependencies (Entra ID, Front Door, your Git host) stay shared whatever you duplicate.
+
+**Edge cases and exceptions:**
+
+- **Partner allowlists.** EDI partners often allowlist AetherCorp's outbound IPs. The UK West firewall's IPs differ, so register them in advance.
+- **One resource, two private endpoints.** Both want the same A record in the same Private DNS zone, and the last write wins. Decide which region owns it, and flip it in the runbook.
+
+> **Mini-challenge:** Step 3 of the runbook says "run the `dr-deploy` pipeline". Its self-hosted agents run on a scale set in UK South. Spot the problem.
+>
+> <details><summary>Answer</summary>
+>
+> In a UK South outage, the agents that run recovery are down with the region you're recovering from: the ASR-vault mistake in a new costume. Add an agent pool in UK West (or Microsoft-hosted agents, if network rules allow) and drill `dr-deploy` with the UK South agents switched off.
+>
+> </details>
+
 ### DR drills and runbooks
+
+**In plain English:** a DR plan is a guess until you've run it. Drills turn the guess into a measured number and find the missing piece on a quiet Thursday.
+
+**The everyday analogy:** a fire drill. Nobody learns the exits from a laminated sign, and the first drill always finds a fire door wedged open. Where the analogy breaks: a DR drill must also bring everyone back in (failback), often the riskier half.
 
 A DR plan becomes real in three steps: **write it as code, rehearse it on a calendar, and measure the result.**
 
@@ -545,6 +808,19 @@ A DR plan becomes real in three steps: **write it as code, rehearse it on a cale
 | Full region game day | Everything, including the people | Real | Twice a year |
 
 > 🔗 **Workload deep dive:** [DR drills and game days](#sd-multi-region/h-dr-drills-and-game-days), [Chaos engineering with Azure Chaos Studio](#services-scale/h-8-chaos-engineering-with-azure-chaos-studio) and [Proving it: metrics, Azure Load Testing and Chaos Studio](#dp-resilience/h-proving-it-metrics-azure-load-testing-and-chaos-studio) cover the experiment design.
+
+#### Worked example: the first planned failover drill
+
+Payal is incident commander. The `dr-drill` pipeline stamps each step (illustrative figures): declare 18 minutes, foundation check 4, failover group to first successful write 4, scale-out 12, Front Door switch 3, synthetic checks 9. **Total: 50 minutes against a 60-minute objective.**
+
+It "passes" and still raises three tickets (slow one-at-a-time scale-out, a check needing a manual login, a dashboard reading only UK South). Each is a minute saved in a real event.
+
+> **Boundary check:** a drill proves the path you drilled, at that scale, on that day. It doesn't reproduce peak load, cold caches or a region of customers failing over at once. One passing drill is evidence, not proof.
+
+**Edge cases and exceptions:**
+
+- **Passing because the primary is healthy.** If UK West quietly calls something in UK South, a drill with the primary up won't notice. Cut the primary off (a deny rule or a Chaos Studio fault) where you can.
+- **The author always runs it.** A runbook that only its author can run is a person, not a runbook. Let the newest on-call engineer drive the tabletop.
 
 Here's the lifecycle of an ASR-protected VM through a test failover and a real one:
 
@@ -627,6 +903,8 @@ Check the current limits for every number. They change.
 
 ## AZ-305 decision matrix
 
+**How to read it:** find the phrase naming the failure (a datacentre, a region, ransomware) and the phrase naming the constraint (no data loss, lowest cost, no connection-string change). The first picks the family of answers, the second picks the answer.
+
 | If the requirement says… | Choose… | Why the alternative fails |
 |---|---|---|
 | "Survive a datacentre failure with no data loss, in one region" | **Zone-redundant** services (ZRS, zone-redundant SQL, zone-redundant App Service) | Availability sets stay inside one datacentre. GRS is asynchronous, so failover loses data. |
@@ -643,6 +921,14 @@ Check the current limits for every number. They change.
 | "Composite SLA 99.99% for a web app" | Zone-redundant tiers, soft dependencies off the critical path, **two regions behind Front Door** | A single region rarely composes to four nines once you multiply every hard dependency. |
 
 > **AZ-305 exam tip:** When a question mentions "minimise cost" alongside an RTO in hours, the answer is almost never active-active. When it mentions "no data loss" and a regional outage in the same sentence, look for a synchronous option. Across regions, that usually doesn't exist for most services, so the honest answer accepts a small RPO or uses zones instead.
+
+> **Mini-challenge:** Exam-style: Tier 2 VMs must survive a region outage with RPO 1 hour and RTO 8 hours, at the lowest cost. Azure Backup to a GRS vault with cross-region restore, or Azure Site Recovery?
+>
+> <details><summary>Answer</summary>
+>
+> **Azure Site Recovery.** Backup's RPO is the backup interval, and the Enhanced policy's shortest interval (four hours in this chapter's template; check the current options) can't meet one hour. "Lowest cost" means the cheapest option *that meets the targets*.
+>
+> </details>
 
 ## Infrastructure as code
 
@@ -745,6 +1031,8 @@ resource policy 'Microsoft.RecoveryServices/vaults/backupPolicies@2024-04-01' = 
 ```
 
 ### Bicep: zone-redundant building blocks, parameterised by region
+
+**In plain English:** the DR region is just another deployment of the same template. Deployed on every release, it can't fall behind.
 
 The key design move is **one template and two parameter files**, `uksouth.bicepparam` and `ukwest.bicepparam`. The DR region is just another deployment, run by the same pipeline on every release, so it can never go eight months stale again.
 
@@ -898,6 +1186,13 @@ resource "azurerm_mssql_failover_group" "shiptrack" {
 
 Connection strings then use the **listener**, `<fog-name>.database.windows.net`, never the server name. That single change would have saved two hours in Month 6.
 
+> **Boundary check:** IaC rebuilds infrastructure, not data, quota or DNS ownership. Those live in the runbook and the drill.
+
+**Edge cases and exceptions:**
+
+- **Naming rules differ.** `'${namePrefix}docs'` must be 3 to 24 lowercase letters and digits. A prefix like `shiptrack-prd` suits the plan and breaks the storage account, so give storage a hyphen-free prefix.
+- **Locked means locked.** `immutability: 'Locked'` can't be undone. Keep it out of module defaults and set it per production vault after legal sign-off. Test with `Unlocked`, which enforces the same rules but stays reversible.
+
 ### CLI: zone mappings, Last Sync Time, failovers and test failover
 
 ```bash
@@ -988,6 +1283,48 @@ Start with the composite maths. Make every in-region tier zone-redundant, and ta
 
 **5. Your DR plan says "RTO 4 hours". How do you know it's true?**
 You don't, until you've measured it. Run a tabletop, then test failovers, then planned failovers, then a game day, and record start and end timestamps automatically. Include the detection and decision time, not just the technical steps.
+
+## Check your understanding
+
+1. Three services in series have example SLAs of 99.9%, 99.95% and 99.99%. Roughly what's the composite, and which change helps most?
+
+<details><summary>Answer</summary>
+
+About 99.84%. The 99.9% link costs the most, so make that dependency soft (asynchronous, cached or with a fallback) or raise its tier. Upgrading the 99.99% link barely moves the number.
+
+</details>
+
+2. What happens to writes made after the Last Sync Time in an unplanned failover of a GZRS account?
+
+<details><summary>Answer</summary>
+
+They may be lost. Afterwards the account is LRS in the new primary until geo-redundancy is re-enabled and the full copy completes.
+
+</details>
+
+3. Ransomware hit a VM protected by both ASR and an immutable Backup vault. Which do you restore from?
+
+<details><summary>Answer</summary>
+
+Backup, from a point before the attack. ASR replicated the encrypted disks within minutes, and its short window may not reach back far enough.
+
+</details>
+
+4. A Tier 2 workload has RTO 8 hours and must minimise cost. Which DR rung do you start with?
+
+<details><summary>Answer</summary>
+
+The cheapest rung a drill shows can meet 8 hours: usually pilot light, or backup and restore if a scripted rebuild reliably fits.
+
+</details>
+
+5. Your drill measured a 50-minute RTO. Why isn't that the contract number?
+
+<details><summary>Answer</summary>
+
+One drill is one sample, run in daylight with a healthy primary. Keep an objective with margin, and use the measurements as evidence.
+
+</details>
 
 ## Key takeaways
 

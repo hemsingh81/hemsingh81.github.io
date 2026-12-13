@@ -29,6 +29,8 @@ The *why* of governance (decision rights, principles, the operating model) lives
 
 You join AetherCorp on a Monday. By Tuesday lunchtime you have the first incident.
 
+It arrives at 12:40 as a forwarded email with the subject line "Publicly readable customer data". The attachment is a screenshot of a browser tab showing a plain XML list of blob names, one PDF per consignment, with customer names in the file names. No password, no token, no sign-in. Anyone with the URL could read them, and the URL had been sitting in a scanner's results for at least a week. You are on day two, you don't yet know where the coffee machine is, and two contract renewals now depend on what you say next.
+
 Bhuvan Kini, one of the application developers, had been building a proof of concept for the logistics team: a small Function App that turns carrier manifests into PDFs. He needed somewhere to drop the files, so he created a storage account in the portal, ticked the box that allowed anonymous blob access because the PDF viewer "wouldn't load otherwise", and moved on. The container held three weeks of real manifests: customer names, delivery addresses and consignment values for two large EU customers.
 
 A security researcher found it through a routine scan of public blob endpoints and emailed AetherCorp's generic support address. Akhil Dhar, the security architect, forwarded the email to you with one line: "How many more of these do we have?"
@@ -64,11 +66,33 @@ Akhil's first instinct is to assign the built-in policy that denies anonymous bl
 
 To have **different rules for different things**, you need **different places to hang the rules**. That is what a resource hierarchy, and a landing zone, gives you. The rest of this chapter is how you design those places.
 
+**The everyday analogy:** it's one light switch for a whole house. Switch it off and the kitchen goes dark mid-dinner; leave it on and nobody upstairs can sleep. The fix isn't a cleverer switch. It's one switch per room.
+
+**A worked example: what Akhil's policy would have done on Tuesday.** Here is the same built-in "deny anonymous blob access" policy, assigned at `AetherCorp-Prod` scope, applied to the estate as it is:
+
+| Resource | What happens | Outcome |
+|---|---|---|
+| A new public storage account from Bhuvan's next proof of concept | The `PUT` is denied before it reaches the storage provider | Good: prevented |
+| `aetherpoc`, the account already leaking | Marked non-compliant in the next scan. Nothing is changed or deleted | Still public until someone fixes it by hand |
+| The image accounts behind the three legacy apps in `rg-logistics-api` | Marked non-compliant. The next pipeline run that re-deploys them with public access on is **denied** | The next product-image release fails, probably on a busy day |
+
+> **Boundary check:** a deny policy is a gate on future control-plane writes. It doesn't fix what is already deployed, it doesn't revoke URLs or SAS tokens that are already out in the world, and with one subscription it can't tell the café from the flats upstairs.
+
+> **Mini-challenge:** Akhil suggests a quicker fix: put a `ReadOnly` resource lock on the whole `AetherCorp-Prod` subscription until the hierarchy exists. What does that stop, what does it not stop, and what breaks?
+
+<details><summary>Answer</summary>
+
+It stops control-plane writes and deletes, so nobody can create a new public storage account. It does **not** stop data-plane access: anyone who can already read `aetherpoc` anonymously still can, because the lock never sees blob reads. And it breaks almost everything else: no deployments, no scaling, and some operations that look like reads but are `POST`s (listing storage keys, for example) start failing too. It is a freeze, not a guardrail. The right first moves are to turn off anonymous access on `aetherpoc` by hand today and build the places to hang rules this week.
+
+</details>
+
 > **Watch out!** The real audit blocker is not the public storage account. You can fix that in five minutes. The blocker is that you cannot prove it won't happen again. Auditors ask for **preventive controls with evidence**, which means policy assignments at a scope that covers every subscription, including the ones that don't exist yet.
 
 ## How Azure does it under the hood
 
 ### The control plane: one front door for every change
+
+**In plain English:** there are two kinds of request in Azure. "Change the thing" (create, configure, delete) goes through one central service that checks the rules. "Use the thing" (read a file, run a query) goes straight to the thing. Governance lives almost entirely on the first path.
 
 Every management operation in Azure, whether you click in the portal, run `az`, deploy Bicep or apply Terraform, ends up as an HTTPS request to **Azure Resource Manager (ARM)** at `management.azure.com`. ARM is the **control plane**. It decides whether you may create, change or delete something, then forwards the request to the right **resource provider** (`Microsoft.Storage`, `Microsoft.Network` and so on), which does the actual work.
 
@@ -100,9 +124,20 @@ sequenceDiagram
 
 The order inside ARM (authorisation, locks, policy) is an implementation detail and Microsoft doesn't promise it. What matters is that **every gate looks at every scope above the target**: the resource group, the subscription, and every management group up to the root. That is inheritance.
 
+**The everyday analogy:** a bank branch. Opening a new safe-deposit box, changing who may open it or closing it all go through the manager's desk, where your ID and the bank's rules are checked. But once you hold the key, opening your box doesn't involve the manager at all. ARM is the manager's desk; the blob endpoint is the box. Where the analogy breaks: Azure's "keys" come in several kinds (Entra data roles, account keys, SAS tokens), and the last two skip Entra entirely, which a bank would never allow.
+
+> **Boundary check:** everything in this chapter governs the **front door**. It can stop someone creating or reconfiguring a resource. It can't see who reads a blob with a key they already hold. For the data plane you need data-plane controls: disabling shared-key access where the service supports it, Entra-only authentication, private endpoints, and logging.
+
+**Edge cases and exceptions:**
+
+- **Keys and SAS tokens outlive the fix.** Turning off anonymous access on `aetherpoc` doesn't revoke a SAS URL someone emailed last month. Rotate the account keys (which invalidates account-key SAS tokens), and prefer user-delegation SAS backed by Entra.
+- **Some "reads" are writes to ARM.** Listing storage keys is a `POST`, so a `ReadOnly` lock blocks it, and tools that fetch keys behind the scenes break in confusing ways.
+
 ### The four levels, and the tree above them
 
 Microsoft describes "four levels of management scope": **management groups, subscriptions, resource groups and resources**. Above them sits the tenant, and beside them sits billing.
+
+**In plain English:** the levels are nested boxes. A rule placed on a box applies to everything inside it, however deep. You choose which box each thing lives in, and that choice decides which rules it gets.
 
 ```mermaid
 erDiagram
@@ -136,9 +171,20 @@ Read the diagram as a set of rules:
 
 A useful analogy: the tenant is the **country** (it issues passports, meaning identities). Management groups are **states and counties**: they make laws that apply to everything inside them. Subscriptions are **properties with their own utility bill and their own fence**. Resource groups are **rooms** that you furnish and clear out together. Resources are the **furniture**. Laws pass down from state to county to property. The utility bills add up the other way, but the bill goes to whoever signed the utility contract, which is not necessarily the county.
 
+Where the analogy breaks: a real property can be sold to a neighbouring state with its furniture intact. Move a subscription to another **tenant** and its role assignments are removed, which is more like the new country cancelling every key to the house on arrival.
+
+> **Boundary check:** the tree is strict. One parent each, a documented depth limit, and management-group IDs that can't be renamed (only display names change). Design for the shape you'll want in five years, because moving things later is possible but never free.
+
+**Edge cases and exceptions:**
+
+- **A resource group's region matters more than it looks.** It stores the group's metadata. If that region has an outage, you may be unable to update resources in the group even if they live in a healthy region. Keep each resource group in the same region as its resources.
+- **Policy follows the move, not instantly.** After a move, compliance results take a while to re-evaluate. For a short window the dashboards show the old picture, so don't screenshot evidence for an auditor straight after a re-org.
+
 ### What inherits, and what doesn't
 
 This table is the one people get wrong in interviews and in production:
+
+**In plain English:** permissions, guardrails and locks are **pushed down** to everything below them. Labels (tags) and spending limits are **not**. Budgets just add up what is underneath them and send emails.
 
 | Thing | Set at | Flows down? | Notes |
 |---|---|---|---|
@@ -168,9 +214,40 @@ flowchart TB
 
 Every rule on the path from the root to the resource applies at once. That is why the *shape* of the tree is a governance decision, not a filing preference.
 
+**The everyday analogy:** a hospital. "Wash your hands on entry" is posted at the main door and applies on every ward (policy). A consultant's pass opens every ward below their department (RBAC). But the sign on the door of Ward 7 saying "Cardiology" doesn't stamp "Cardiology" onto every bed and drip stand inside (tags). If finance wants to charge equipment to cardiology, someone has to label the equipment.
+
+**A worked example: Sunanda's missing cost split.** The logistics team tags `rg-manifests` with `costCentre: CC-LOG-01`. At month end, Sunanda filters cost by `costCentre`:
+
+| What she sees | Why |
+|---|---|
+| The resource group's own tag is there | It was set on the resource group |
+| The storage account and the Function App show **untagged** | Tags on a resource group don't flow down |
+| After a `modify` policy ("inherit `costCentre` from the resource group") plus a remediation task | Every existing and new resource carries `CC-LOG-01` |
+| Alternatively, Cost Management tag inheritance turned on | The **cost data** shows the tag, but the resources themselves still don't carry it |
+
+Chapter 2 shows the `modify` policy in [tagging policies that give finance a split](#az-governance-policy/h-tagging-policies-that-give-finance-a-split).
+
+> **Boundary check:** inheritance is additive and one-way. A child can't remove a parent's grant or policy; it can only be **excluded** from a policy by the assignment's `notScopes` or an exemption. If someone holds Owner at a management group, the only real fix is at that management group.
+
+**Edge cases and exceptions:**
+
+- **Exemptions are powerful and easy to forget.** An exemption carries a category (Waiver or Mitigated) and can carry an expiry date. Always set the expiry, and review exemptions monthly, or "temporary" becomes permanent.
+- **A lock on a resource group blocks more than you think.** ARM prunes old deployment history automatically as a group nears its history limit. A `CanNotDelete` lock on the group makes that pruning fail, and deployments eventually start failing too. Check the current docs for the limit and the workaround.
+- **Deny assignments aren't something you write.** They come from deployment stacks, managed applications and (until it retires) Blueprints. If an Owner gets "denied" with no policy in sight, look for one of those.
+
+> **Mini-challenge:** The `corp` management group denies public IPs. The logistics team lead is Owner on `sub-logistics-prod`. She tries to create a public IP for a quick test. What happens, and what could she do next that should worry Akhil?
+
+<details><summary>Answer</summary>
+
+The create is denied. Policy applies whatever role you hold, Owner included. What should worry Akhil is the next step: Owner includes the right to create **policy exemptions**, so she could exempt her own subscription from the Corp assignment. That is why Chapter 2 removes standing Owner, puts it behind PIM, and alerts on new exemptions.
+
+</details>
+
 ### Three trees: identity, billing and management
 
 People mix up three structures that Azure keeps deliberately separate.
+
+**In plain English:** "who are you?", "who pays?" and "what are you allowed to do?" are answered by three different systems in Azure. Each can change without the others noticing.
 
 ```mermaid
 flowchart LR
@@ -200,11 +277,28 @@ flowchart LR
 
 The three can be rearranged independently. You can move a subscription between management groups without touching the invoice. You can move it between invoice sections without touching its policies. Under MCA, one billing account can create subscriptions that trust different tenants. Under EA, transferring subscriptions between enrollments or tenants has its own rules; check the current billing docs before you promise anything.
 
+**The everyday analogy:** your passport (identity), your bank card (billing) and your building's house rules (management). Switch banks and your passport and house rules don't change. Move to another building and you get new house rules but keep your bank card. Where the analogy breaks: changing a subscription's **tenant** isn't like renewing a passport. It wipes every role assignment inside it.
+
+**A worked example: three invoices, one rulebook.** Sunanda wants separate invoices for logistics, manufacturing and internal IT. Akhil wants one set of Corp rules for all three. Under AetherCorp's MCA:
+
+| Need | Tree | Change |
+|---|---|---|
+| Three invoices | Billing | Three billing profiles, or one profile with three invoice sections if one invoice with sections is enough |
+| One Corp rulebook | Management | All internal subscriptions stay under `corp`, whichever invoice they sit on |
+| Logistics developers can deploy only to logistics | Identity plus RBAC | An Entra group per team, assigned on that team's subscriptions |
+
+**Edge cases and exceptions:**
+
+- **Billing roles can create subscriptions.** An invoice section owner (or someone with the subscription creator role) can create a subscription without any Azure RBAC at all. It lands under the **default management group**, which is why that setting matters so much (see the war stories).
+- **Billing roles don't grant resource access**, and Azure Owner doesn't grant billing access. Finance can see the bill without seeing the data; an engineer can own the resources without seeing the invoice.
+
 > **AZ-305 exam tip:** When a question says "the finance team needs separate invoices per division", the answer is in the **billing** tree (MCA billing profiles or EA departments), not management groups. When it says "the security team needs one policy for all divisions", the answer is in the **management-group** tree. When it says "users from the acquired company must keep their identities", it is about the **tenant** (B2B collaboration, or a deliberate multitenant design).
 
 ### Why the subscription is the unit that matters
 
 Management groups organise rules. **Subscriptions do the real separating.** A subscription is the boundary for several things at once:
+
+**In plain English:** if management groups decide the rules, subscriptions are the walls. Separate subscriptions get separate quotas, separate bills, separate keys and separate damage when something goes wrong.
 
 1. **Billing.** It is the smallest unit that always appears as its own invoice line. Tags help inside a subscription, but only if every resource carries them.
 2. **Scale and quotas.** Many limits apply per subscription per region: vCPU quotas, public IP counts, and ARM request throttling. A busy batch platform in the same subscription as your APIs can throttle your deployments. Check the current subscription limits page for numbers; they move.
@@ -216,11 +310,34 @@ Management groups organise rules. **Subscriptions do the real separating.** A su
 
 This is why the ALZ answer to "how do I separate production from development?" is **different subscriptions**, not different resource groups and usually not different management groups. Production and non-production for the same workload sit under the **same** landing-zone management group, so dev is governed by the same rules as prod. That way a deployment that passes in dev doesn't fail on a policy it never met.
 
+**The everyday analogy:** flats in a block. Each flat has its own electricity meter, its own fuse box and its own front-door key. A tenant who overloads the kettle trips their own fuse, not the building's. The block's fire regulations (management groups) apply to every flat equally. Resource groups are the rooms inside one flat: tidy, but they share the meter and the fuse box.
+
+**A worked example: emptying the Wild West subscription.** Here is where each part of `AetherCorp-Prod` ends up:
+
+| Today, in `AetherCorp-Prod` | Tomorrow | Why |
+|---|---|---|
+| `rg-logistics-api` (production) | `sub-logistics-prod` under `corp`, plus `sub-logistics-nonprod` beside it | Own quotas and bill; same rules for prod and dev |
+| `rg-bhuvan-poc` | A Sandbox subscription with a budget and an expiry | Experiments can't reach the hub |
+| `rg-dw-test`, the forgotten SQL VM | Moved to a subscription under `decommissioned` | Nothing deleted until the data owner signs off |
+| `rg-network`, three overlapping VNets | Rebuilt as the hub in the Connectivity subscription | Chapter 3 |
+| `rg-shared`, one Key Vault with 140 secrets | Split into one vault per workload subscription | A leak of one team's access no longer exposes all 140 |
+
+> **Boundary check:** subscriptions separate, but they don't connect. Every new subscription needs networking, identity, monitoring and a budget wired in, which is why splitting only works once vending makes it cheap. Without vending, 45 subscriptions is 45 snowflakes.
+
+**Edge cases and exceptions:**
+
+- **New subscriptions start with default quotas.** A fresh `sub-logistics-prod` may not have the regional vCPUs the old shared subscription had built up. Request quota increases as part of vending, before the migration weekend.
+- **Not everything moves.** Resource moves between subscriptions work for many types but not all, and some must move together. Sometimes "rebuild in the new subscription" is faster than "move".
+
 > **Watch out!** "Separate management groups for prod and non-prod" sounds tidy and is a classic anti-pattern. It encourages different policies, so dev becomes the place where nothing fails and prod becomes the place where everything does. Use the same policies, and use parameter values or `enforcementMode` differences sparingly and deliberately.
 
 ### Management groups are for policy, not org charts
 
 Microsoft's guidance is blunt: keep the hierarchy **flat**, usually three or four levels, and create a management group only when a set of subscriptions needs **different policy or access** from its siblings. Don't mirror the org chart. Org charts change every year; policies shouldn't have to move with them. If "Manufacturing" and "Logistics" need identical rules, they belong in the same management group, with different subscriptions, different RBAC and different budgets.
+
+**The everyday analogy:** a town's planning rules are set by zone (residential, commercial, industrial), not by which family lives in each house. When a family moves, the house's rules stay put. When a department moves in the org chart, its subscriptions' policies should stay put too.
+
+> **Boundary check:** the rule is "different policy or access", not "never add a management group". A regulated business unit with different data-residency rules, or a subsidiary with its own platform team that needs delegated rights over a whole branch, can justify one. Ask "what rule is different here?" If the answer is "the name of the manager", add subscriptions.
 
 ### The Azure Landing Zone reference architecture
 
@@ -255,6 +372,8 @@ flowchart TB
 
 Each box has a job.
 
+**The everyday analogy:** an airport. The operator runs the runways, air traffic control and security screening (Platform). Airlines lease gates (landing zones): domestic gates with no passport desk (Corp) and international gates behind border control (Online). There is a training airfield where nobody carries passengers (Sandbox), and a boneyard where retired aircraft wait before scrapping (Decommissioned). Where the analogy breaks: an airline can use both kinds of gate, but a subscription sits in exactly one management group, so a mixed workload has to choose or split.
+
 **Intermediate root (`aether`).** Your company's top management group, directly under the Tenant Root Group. You assign the broadest guardrails here: allowed regions, Defender for Cloud plans, activity logs to the central Log Analytics workspace, and "no classic resources". You never assign to the Tenant Root Group itself if you can avoid it; you want a level you fully own and can recreate. In a test tenant you can also stand up a parallel "canary" intermediate root to try policy changes before production.
 
 **Platform.** Subscriptions run by the central platform team. Ishwar Batra owns these.
@@ -277,9 +396,30 @@ Each box has a job.
 
 > **Aha!** Sandbox and Decommissioned are siblings of Platform and Landing zones, not children. A sandbox inherits only the intermediate-root guardrails (allowed regions, logging), not the Corp rules, which is exactly what makes it a sandbox.
 
+**A worked example: placing AetherCorp's first workloads.**
+
+| Workload | Management group | Deciding question |
+|---|---|---|
+| ERP integration, data platform | `corp` | Internal only, needs Leeds |
+| Customer portal, carrier-tracking API | `online` | Internet-facing through Front Door or Application Gateway |
+| Bhuvan's next PDF proof of concept | `sandbox` | No real data, no hub, expires in 60 days (illustrative) |
+| The forgotten SQL VM | `decommissioned` | Waiting for the data owner's sign-off |
+| Microsoft Sentinel | `security` | Analysts need the SIEM, not the platform |
+
+> **Boundary check:** ALZ is a reference, not a law. The names `corp` and `online` are conventions, and the archetypes are starting points you tune. What you shouldn't change lightly is the shape: policy-driven groups, flat, with Sandbox and Decommissioned outside the landing zones.
+
+**Edge cases and exceptions:**
+
+- **A workload with a public front end and private back end** usually goes to `online` as one unit, with its back ends still on private endpoints. Splitting it into an Online and a Corp subscription also works; carving exceptions into Corp doesn't.
+- **Adopting the Security group in an existing estate** may mean relocating a Sentinel-enabled workspace, which has its own constraints. Check the current docs before you plan it as a simple move.
+
 ### Archetypes: the policy bundles behind each box
 
 ALZ calls the bundle of policies and role definitions attached to each management group an **archetype**. The Corp archetype is "connected, private-only"; the Online archetype is "connected, public ingress through approved services"; the Sandbox archetype is "isolated, cheap, temporary". When you need a genuinely different rule set (an `pci` management group under Landing zones for card-data workloads, say), you add an archetype and a management group. When you only need different people or a different budget, you add a **subscription**.
+
+**The everyday analogy:** a set menu. The kitchen offers three menus, not a different one for every table. A table with a nut allergy gets a variation of a menu (a parameter), not a new restaurant. 
+
+> **Boundary check:** every archetype is code you maintain forever. Before adding one, try a parameter on an existing assignment or a time-boxed exemption. Fifteen archetypes means management groups have become folders.
 
 ```mermaid
 mindmap
@@ -314,6 +454,8 @@ mindmap
 
 The Cloud Adoption Framework splits landing-zone decisions into **eight design areas**: Azure billing and Microsoft Entra tenant; identity and access management; resource organisation; network topology and connectivity; security; management; governance; and platform automation and DevOps. They are not a sequence; they are a checklist of decisions you must make on purpose, because Azure will make a default one for you if you don't. AetherCorp's Wild West subscription is what you get when all eight are left on default.
 
+**The everyday analogy:** wedding planning. Venue, guest list, catering, music: decide each on purpose, or the venue's defaults decide for you, and you find out on the day. AetherCorp's "defaults" were one subscription, 38 Owners, no IP plan and no central logs.
+
 You will meet each area in this track:
 
 | Design area | Where in this track |
@@ -329,7 +471,7 @@ You will meet each area in this track:
 
 ### Subscription vending: subscriptions as a product
 
-If subscriptions are the unit of separation, you'll need a lot of them, and you'll need them quickly. AetherCorp's first plan calls for about 45. A ticket queue where someone clicks through the portal for each one will either take weeks or skip steps. **Subscription vending** turns a subscription into a product that application teams order and a pipeline delivers.
+If subscriptions are the unit of separation, you'll need a lot of them, and you'll need them quickly. **In plain English:** vending means a team asks for a subscription by filling in a short form in Git, and a pipeline builds it fully wired and governed, the same way every time. AetherCorp's first plan calls for about 45. A ticket queue where someone clicks through the portal for each one will either take weeks or skip steps. **Subscription vending** turns a subscription into a product that application teams order and a pipeline delivers.
 
 ```mermaid
 sequenceDiagram
@@ -362,6 +504,23 @@ A vending request is a small, reviewable file that captures every decision once:
 
 The pipeline then calls the **subscription alias** API to create the subscription against the billing scope, moves it into the right management group, creates the spoke network and peering, assigns roles, creates the budget and applies tags. Because the management group carries the policies, the new subscription is governed from its first second. There is no window where it is ungoverned.
 
+**The everyday analogy:** a car-hire desk. You choose a class from a short menu and show your licence. The car you get is already insured, fuelled, tracked and registered; you never build one. Where the analogy breaks: hire cars come back on Friday. Subscriptions live for years, so every later change also goes through a pull request, or the fleet drifts.
+
+**A worked example: `logistics-tracking-prod`, start to finish** (timings illustrative). 09:10, the team lead opens a pull request with the request file. 10:30, Ishwar's team approves; Madhuri's IP plan has already reserved the spoke's range. 10:32, the pipeline creates the alias. 10:36, the subscription is under `corp` with policies applying. 10:50, the spoke is peered, groups assigned, budget and tags set. Before lunch the team deploys, and nobody opened a ticket.
+
+**Edge cases and exceptions:**
+
+- **A half-finished run.** If the pipeline dies after creating the alias but before placing it, the subscription sits under the default management group. That's why the default should be a locked-down quarantine group, not the Tenant Root Group.
+- **Two requests, one address range.** Two PRs merged minutes apart can claim the same CIDR. Allocate from one source of truth (an IPAM tool or a file that CI checks for overlaps), never by hand in each request.
+
+> **Mini-challenge:** the vending run for `logistics-tracking-prod` fails at peering. An engineer fixes the hub, and while they're at it renames the alias to `sub-logistics-tracking-prd`, then reruns. What does AetherCorp now have?
+
+<details><summary>Answer</summary>
+
+Two subscriptions. The alias name is what makes the create idempotent: rerunning with the **same** alias returns the existing subscription. A new alias name creates a second one, while the first sits half-configured, probably still billed for anything in it. Treat alias names as immutable keys, and have the pipeline report subscriptions that exist without a matching request file.
+
+</details>
+
 ```mermaid
 stateDiagram-v2
   [*] --> Requested
@@ -385,6 +544,10 @@ You don't write all of this from scratch. Microsoft publishes **ALZ accelerators
 - **Terraform**: the **Azure Verified Modules (AVM) for Platform Landing Zone** are generally available and are the **default** for the Terraform ALZ accelerator.
 - **Bicep**: the AVM-based **"Bicep AVM"** platform landing zone is generally available and is the **default** for the Bicep accelerator.
 - **ALZ-Bicep (Classic)** is **deprecated**. It was removed from the accelerator on **16 February 2026**, and its GitHub repository **archives on 16 February 2027**. If you deployed with Classic ALZ-Bicep, it keeps running (deployed resources don't disappear), but you'll get no fixes or new policies from that repo, so plan a migration to the AVM-based modules.
+
+**The everyday analogy:** a fitted kitchen from a supplier who has discontinued your range. The cupboards still close and the oven still works, but no new doors or hinges are coming. You can live with it for a while; you can't extend it.
+
+> **Boundary check:** an accelerator deploys the **platform**: hierarchy, archetype policies and platform subscriptions. It doesn't choose your IP plan, your regions or your exemptions, and it doesn't deploy your workloads. Pin the version of the policy library it uses and review each upgrade's diff like any other change, because a new library release can add a deny you didn't plan for.
 
 ```mermaid
 timeline
@@ -443,6 +606,14 @@ All numbers below are what the docs said when this page was written. **Check the
 - **Cross-tenant moves** remove role assignments, break managed identities and require Key Vault tenant updates. Treat a tenant move as a migration, not a drag-and-drop.
 - **Resource moves** between resource groups or subscriptions work for many but not all resource types, and some (for example, certain networking resources with dependencies) must move together. Check the per-type move support table first.
 - **Budgets alert; they don't stop spending.** Only credit-based subscriptions have a hard spending limit. Use action groups to trigger automation if you really must shut things down.
+
+> **Mini-challenge:** Sunanda asks for a hard cap: "Sandbox subscriptions must never spend more than their budget." You wire a budget at 100% to an action group that runs automation to stop everything. Why will she still sometimes see spend above the budget?
+
+<details><summary>Answer</summary>
+
+Cost data arrives with a delay (often hours), budget evaluation isn't continuous, and the automation itself takes time. Spend keeps accruing in the gap, and storage keeps costing money even after compute stops. Alert at 80% and act at 90% (illustrative), accept a small overrun, or use a credit-based offer where a real spending limit exists.
+
+</details>
 
 ### The Well-Architected view
 
@@ -594,14 +765,44 @@ module alias 'alias.bicep' = {           // alias.bicep has targetScope = 'tenan
   }
 }
 
-resource placement 'Microsoft.Management/managementGroups/subscriptions@2023-04-01' = {
-  name: '${targetMg}/${alias.outputs.subscriptionId}'
+// The new subscription ID only exists at run time. Bicep needs resource
+// names and module scopes it can work out at the start (error BCP120),
+// so hand the ID to a wrapper module as a parameter instead.
+module setup 'sub-setup.bicep' = {       // sub-setup.bicep has targetScope = 'tenant'
+  name: 'setup-${subName}'
   scope: tenant()
+  params: {
+    subscriptionId: alias.outputs.subscriptionId
+    targetMg: targetMg
+    subName: subName
+    contributorGroupId: contributorGroupId
+    monthlyBudgetGbp: monthlyBudgetGbp
+    budgetContacts: budgetContacts
+    tags: tags
+  }
+}
+```
+
+The wrapper places the subscription and applies the baseline. Inside it the ID is a parameter, so both uses are allowed (the Azure Verified Modules subscription-vending module uses the same trick):
+
+```bicep
+// sub-setup.bicep, shape only — check the current API version
+targetScope = 'tenant'
+param subscriptionId string
+param targetMg string
+param subName string
+param contributorGroupId string
+param monthlyBudgetGbp int
+param budgetContacts array
+param tags object
+
+resource placement 'Microsoft.Management/managementGroups/subscriptions@2023-04-01' = {
+  name: '${targetMg}/${subscriptionId}'
 }
 
 module baseline 'sub-baseline.bicep' = {  // targetScope = 'subscription'
   name: 'baseline-${subName}'
-  scope: subscription(alias.outputs.subscriptionId)
+  scope: subscription(subscriptionId)
   params: {
     contributorGroupId: contributorGroupId
     monthlyBudgetGbp: monthlyBudgetGbp
@@ -795,6 +996,14 @@ resource "azurerm_consumption_budget_subscription" "monthly" {
 
 Microsoft also publishes a Terraform landing-zone vending module (`lz-vending`) that wraps all of this, including the spoke network and hub peering. Check the Terraform Registry for its current name and inputs before you adopt it.
 
+> **Mini-challenge:** a team submits a request with `archetype = "sandbox"` to the Terraform vending code above. What does `terraform plan` say, and what's the cleanest fix?
+
+<details><summary>Answer</summary>
+
+It fails with an invalid-index error on the management-group association: `sandbox` lives in `azurerm_management_group.l2`, not in `l3`, so `l3["sandbox"]` doesn't exist. The code's own comment warns about it. The clean fix is a single local map from archetype to management-group ID, built from both `l2` and `l3`, and a `validation` block on the variable so a bad archetype fails at input, not halfway through a plan.
+
+</details>
+
 ### Azure CLI: the same moves by hand
 
 Useful for learning and for one-off fixes; never the system of record.
@@ -862,7 +1071,7 @@ timeline
   Month 3 : Policies switched from audit to deny : AetherCorp-Prod moved to decommissioned
 ```
 
-The order matters. You build the **empty** hierarchy first, because it costs nothing and governs new subscriptions immediately. You put policies in **audit** first so you can see what would break. Then you move workloads in waves, starting with the ones that have the fewest dependencies, and only then switch to **deny**. Bhuvan, incidentally, helped write the Sandbox archetype. Nobody knows better what a developer needs from a sandbox than the developer whose proof of concept caused the incident.
+The order matters. You build the **empty** hierarchy first, because it costs nothing and governs new subscriptions immediately. You put policies in **audit** first so you can see what would break. Then you move workloads in waves, starting with the ones that have the fewest dependencies, and only then switch to **deny**. Switching to deny doesn't touch what already exists: non-compliant resources stay where they are and only their next change is blocked, so the audit-mode findings list is your clean-up backlog, not something deny will do for you. Bhuvan, incidentally, helped write the Sandbox archetype. Nobody knows better what a developer needs from a sandbox than the developer whose proof of concept caused the incident.
 
 ## Interview corner
 
@@ -880,6 +1089,56 @@ Announced in July 2025, it sits under Platform alongside Identity, Management an
 
 **Q5. How does the billing account relate to the tenant and the management groups?**
 Three separate trees. The tenant authenticates, the management-group tree governs, and the billing account (EA enrollment, departments and accounts; or MCA billing profiles and invoice sections) pays. A subscription has one of each relationship, and you can change the MG or invoice section without touching the others. Moving tenants is the disruptive one.
+
+## Check your understanding
+
+1. A tag `costCentre: CC-LOG-01` is set on a resource group. Does the storage account inside carry it?
+
+<details><summary>Answer</summary>
+
+No. Tags don't inherit. Use a `modify` policy to copy it down, or Cost Management tag inheritance if you only need it in cost data.
+
+</details>
+
+2. Finance wants separate invoices per division; security wants one rulebook for all of them. Which trees do you change?
+
+<details><summary>Answer</summary>
+
+Billing (MCA billing profiles or invoice sections) for the invoices. Leave the management-group tree alone; all internal subscriptions stay under `corp`.
+
+</details>
+
+3. What happens to a subscription created by an invoice section owner if nobody changed the default management group?
+
+<details><summary>Answer</summary>
+
+It lands under the Tenant Root Group and misses every policy on the intermediate root. Set the default to a quarantine or sandbox group.
+
+</details>
+
+4. Production and development for the carrier-tracking API: separate resource groups, separate subscriptions, or separate management groups?
+
+<details><summary>Answer</summary>
+
+Separate subscriptions under the **same** management group: isolated quotas, access and blast radius, identical rules.
+
+</details>
+
+5. A `CanNotDelete` lock sits on a storage account. Can someone delete the blobs inside?
+
+<details><summary>Answer</summary>
+
+Yes, if they have data-plane rights. Locks only guard control-plane operations. Protect the data with soft delete, versioning or immutability.
+
+</details>
+
+6. You're starting a new landing zone in Bicep today. Classic ALZ-Bicep or the AVM-based accelerator?
+
+<details><summary>Answer</summary>
+
+The AVM-based accelerator. Classic ALZ-Bicep left the accelerator on 16 February 2026 and its repository archives on 16 February 2027.
+
+</details>
 
 ## Key takeaways
 

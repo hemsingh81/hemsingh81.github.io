@@ -11,7 +11,7 @@ Azure gives you four load balancers, and they split along two questions. **Where
 
 | | **Layer 7 (HTTP/HTTPS)** | **Layer 4 or DNS (any protocol)** |
 |---|---|---|
-| **Global** | **Azure Front Door** Standard or Premium: anycast edge, WAF, caching, Private Link origins | **Traffic Manager** (DNS answers only, no proxy) and the **cross-region Load Balancer** (anycast L4) |
+| **Global** | **Azure Front Door** Standard or Premium: global edge where DNS steers each user to a nearby point of presence, WAF, caching, Private Link origins | **Traffic Manager** (DNS answers only, no proxy) and the **cross-region Load Balancer** (anycast L4) |
 | **Regional** | **Application Gateway v2**: regional reverse proxy, WAF, path routing, plus **Application Gateway for Containers** for AKS | **Load Balancer Standard**: zone-redundant L4 for TCP and UDP, HA ports, outbound rules |
 
 The mistakes are predictable:
@@ -29,6 +29,8 @@ This chapter takes AetherCorp's EU customers from "slow and flaky" to a single, 
 
 ### Month 4: "The portal is slow in Rotterdam"
 
+At 08:40 on a wet Tuesday in Rotterdam, a planner at AetherCorp's newest customer opens ShipTrack to find forty containers bound for Duisburg. The map draws one pin, then a spinner. She counts to four and types the ticket that will be copied forty times that month: "Works fine when your people demo it in Manchester." Her company's first contract review is six weeks away.
+
 By month 4, AetherCorp's landing zone is taking shape. Ishwar Batra has management groups and policy in place from Chapters 1 and 2. Madhuri Sule has the hub, Azure Firewall and the Private DNS fix from Chapters 3 and 4. The customer-facing logistics portal, **ShipTrack**, still runs in one region, **UK South**, on AKS behind an Application Gateway v2 with WAF.
 
 Then the sales team signs three large Dutch and German shippers. Within two weeks the support queue fills with the same complaint: the portal is slow from Rotterdam, Hamburg and Lyon. Page loads that take under a second in Manchester take three or four seconds in the EU. The shipment-tracking map, which makes dozens of small API calls, is the worst.
@@ -45,6 +47,8 @@ What actually happens:
 - **Failover is "eventually".** When the UK South gateway is restarted during a patch window, Traffic Manager notices within its probe interval and changes its DNS answer. But corporate resolvers at two customers cache the old answer well past the TTL. Their users see errors for many minutes after Traffic Manager has "failed over".
 - **The probe lies.** The Traffic Manager endpoint monitor checks `/` on each Application Gateway. `/` is the single-page app's static `index.html`, served happily by the web container even while the tracking API returns 500s. Traffic Manager reports both endpoints healthy throughout a real API outage.
 - **The data-transfer line grows.** Cross-region database traffic is billed. Sunanda Ghai, the finance controller, will meet this line again in Chapter 8.
+
+**The everyday analogy:** it's like opening a bank branch in Rotterdam whose vault is still in Manchester. The counter is closer, but every withdrawal is now a phone call across the North Sea. With illustrative numbers: 40 sequential queries at 15 ms extra each add 600 ms per map refresh, to save one 15 ms browser round trip.
 
 ### The quick fix, step 2: double-WAF everything
 
@@ -79,9 +83,21 @@ You're asked to untangle it before the quarterly review.
 
 > **Aha!** Traffic Manager never sees a single HTTP request. It only answers DNS queries. Everything after the DNS answer, including TLS, retries and the actual bytes, goes straight from the client to the endpoint. If the requirement mentions paths, headers, caching, WAF or "instant" failover, Traffic Manager alone cannot meet it.
 
+> **Mini-challenge:** In the month-4 design, a user in Hamburg and a user in Leeds both enter Front Door at the same point of presence. Traffic Manager uses Performance routing. Which region does each reach?
+
+<details><summary>Answer</summary>
+
+The **same** region. Traffic Manager never sees either user: it answers one DNS query from Front Door's side, and that answer is cached for the TTL. "Performance" now means "closest to the PoP's resolver", shared by everyone entering there. Front Door's own origin group makes that choice per request, with live health and no DNS cache in the way.
+
+</details>
+
 ## How Azure does it under the hood
 
 ### The control plane and the data plane
+
+**In plain English:** there's the part you configure and the part that carries traffic. They fail separately, and changes take time to travel from one to the other.
+
+**The everyday analogy:** a railway's timetable office and its trains. A new timetable reaches each signal box in turn, and if the office's computers go down, the trains keep running; you just can't change where they go.
 
 Every load balancer in Azure has two halves, and confusing them causes half the outages in this chapter.
 
@@ -93,13 +109,26 @@ Two consequences matter for architects:
 1. **Configuration changes are not instant.** A Front Door route or WAF change has to propagate to every edge location. An Application Gateway change can take minutes to apply. Plan WAF tuning as a deployment, not a live edit.
 2. **Data-plane resilience is separate from control-plane resilience.** If ARM in a region has a bad day, your existing Load Balancer keeps forwarding packets. You just can't change it. This is why DR runbooks that say "create the Front Door route during the outage" are fragile; pre-create everything.
 
+**Worked example:** at 14:00 Akhil Dhar merges a narrow WAF exclusion for the EDI partner. The pipeline says "Succeeded" at 14:02, because ARM has accepted it. The partner's upload at 14:03 is still blocked; the one at 14:09 succeeds. The change was still reaching the points of presence (timings illustrative). Akhil's runbook line: "Succeeded means ARM has it, not every edge. Wait, then test from more than one place."
+
+> **Boundary check:** the split protects running traffic from control-plane trouble, not from your own bad change. A wrong route or over-broad WAF rule is faithfully pushed to every edge. Staged rollouts, Detection mode and a tested rollback are the protection there.
+
+**Edge cases and exceptions:**
+
+- **Portal edits create drift.** An incident fix clicked into the portal is overwritten by the next pipeline run. Record it as a pull request before the incident closes.
+- **Some data-plane features need the control plane.** Autoscale and certificate rotation both depend on it. Set minimum instance counts that survive without autoscale.
+
 ### Azure Front Door: the anycast edge
 
-Think of Front Door as a chain of **airport check-in desks** in every major city. You check in at the desk nearest your home (the closest point of presence), and from there your luggage travels on the airline's private network (the Microsoft global network) to the destination. You never drive the motorway yourself.
+*The heading's name is historical. Since May 2026 Front Door uses unicast routing: DNS answers each lookup with the address of one nearby point of presence (PoP), chosen from the client's IP, or the resolver's IP when the query carries no client subnet. The only anycast address left in this chapter belongs to the cross-region Load Balancer.*
+
+**In plain English:** users connect to a Microsoft building near them, not to your app. That building checks the request, then carries it over Microsoft's private network to wherever your app lives.
+
+Think of Front Door as a chain of **airport check-in desks** in every major city. You check in at the desk nearest your home (the closest point of presence), and from there your luggage travels on the airline's private network (the Microsoft global network) to the destination. You never drive the motorway yourself. Where the analogy breaks: you don't choose the desk. DNS does, from where your request appears to come from, so a traveller in Rotterdam whose DNS resolver sits in London is handed a London desk.
 
 Under the hood:
 
-- **Anycast.** Your Front Door endpoint hostname resolves to IP addresses announced from many edge locations at once. Internet routing (BGP) takes the user to the nearest healthy one. No DNS trickery is involved in picking the POP.
+- **DNS picks the POP (unicast routing).** Your endpoint hostname, and any custom domain CNAMEd to it, resolves through Front Door's DNS to the address of one nearby, healthy POP, picked from the client's IP, or the resolver's IP when no client subnet is sent. Until May 2026 every POP announced the same addresses (anycast) and BGP picked; now DNS picks.
 - **Split TCP and TLS at the edge.** The TCP and TLS handshakes complete at the POP, a few milliseconds from the user. The POP keeps warm, long-lived connections to your origins over the Microsoft backbone. For chatty apps such as ShipTrack's map, this alone removes most of the EU latency.
 - **WAF at the edge.** The WAF policy runs in the POP, so attacks are dropped before they cross the backbone.
 - **Caching and compression.** Static assets can be cached at the POP. Dynamic API calls are proxied, not cached.
@@ -109,12 +138,15 @@ Under the hood:
 ```mermaid
 sequenceDiagram
   participant U as User in Rotterdam
+  participant D as Front Door DNS
   participant POP as Front Door POP Amsterdam
   participant WAF as WAF policy DRS 2.2
   participant BB as Microsoft backbone
   participant PL as Private Link connection
   participant O as Origin West Europe
-  U->>POP: TCP and TLS handshake to anycast IP
+  U->>D: resolve the endpoint hostname
+  D-->>U: address of the Amsterdam POP
+  U->>POP: TCP and TLS handshake to that POP address
   POP-->>U: handshake done in a few ms
   U->>POP: GET /api/shipments/123
   POP->>WAF: inspect request
@@ -127,13 +159,40 @@ sequenceDiagram
 
 *Front Door terminates the user's connection at the nearest POP and carries the request over Microsoft's network, privately, to the origin.*
 
+#### Worked example: one new connection from Rotterdam
+
+TCP takes one round trip, TLS 1.2 two more, the request one. Round-trip times are illustrative.
+
+| Step | Direct to UK South (40 ms) | Via the Amsterdam POP (5 ms) |
+|---|---|---|
+| TCP and TLS handshakes | 120 ms | 15 ms |
+| Request and response | 40 ms | 5 ms, plus the backbone leg on a warm connection |
+
+The backbone leg remains; what disappears is handshake chatter over a long public path, repeated for every connection the map opens. Chatty apps gain most.
+
+> **Boundary check:** Front Door shortens the **network** part of a request. It does nothing for a slow query or a database in the wrong region, which is why the West Europe read replica mattered as much as the edge. It carries only HTTP and HTTPS, and protects only an origin that can't be reached another way.
+
+**Edge cases and exceptions:**
+
+- **Users behind a distant resolver** (a VPN, or a public resolver that sends no client subnet) get a POP near the resolver. Measure real-user latency by country before blaming the edge.
+- **"Give us your IP" for an allow-list.** With unicast routing the address depends on which POP DNS picked, so there's no single answer. Offer the hostname, or the cross-region Load Balancer's static IP for non-HTTP partners; check the current docs for published ranges.
+- **Long uploads.** Front Door waits a limited time for the origin to respond. Check the EDI partner's large uploads against the configurable timeout in the current docs, or make them asynchronous.
+
+> **Mini-challenge:** A Hamburg shipper routes all staff web traffic and DNS through a head-office proxy in London. Which POP do they reach, and is that a problem?
+
+<details><summary>Answer</summary>
+
+A **London** POP, and that's correct: their traffic enters the internet in London, so that's the nearest place Front Door can meet it. The slow leg, Hamburg to London, is the customer's network design. "Nearest" always means nearest to where traffic enters the internet.
+
+</details>
+
 > **Watch out!** **Front Door (classic)** retires on **2027-03-31**, and since 2025-08-15 it accepts no new profiles or domains. **Azure CDN Standard from Microsoft (classic)** retires on **2027-09-30**. If you find a classic profile in an inventory, the migration to Front Door Standard or Premium is a planned project, not a rename. Treat it as a backlog item with a date.
 
 ### Front Door Standard vs Premium
 
 | Capability | Standard | Premium |
 |---|---|---|
-| Global anycast L7, routing rules, rules engine | Yes | Yes |
+| Global L7 edge, routing rules, rules engine | Yes | Yes |
 | Caching and compression | Yes | Yes |
 | WAF custom rules (IP, geo, rate limit) | Yes | Yes |
 | WAF **managed rule sets** (DRS) and bot protection | No | Yes |
@@ -142,9 +201,13 @@ sequenceDiagram
 
 Check the current Front Door tier comparison page before signing off a design; the feature split has moved over time. For AetherCorp, the two Premium-only rows (managed rule sets and Private Link origins) are exactly the two things the pen-test asked for, so Premium is the answer.
 
+> **Boundary check:** Premium makes a private origin **possible**, not automatic. The origin still needs public network access switched off and the Private Link connection approved. Premium in front of a public App Service has the same bypass as Standard. Microsoft documents an upgrade path from Standard to Premium; check the current docs before counting on switching later.
+
 ### Traffic Manager: the phone book
 
-Traffic Manager is a **phone book that changes its answers**. You ask "where is `shiptrack.trafficmanager.net`?" and it answers with the hostname or IP of one endpoint, picked by a routing method. Then it steps out of the conversation completely.
+**In plain English:** Traffic Manager carries no traffic. It answers "which address should I use?" based on health and a rule you choose, then gets out of the way.
+
+Traffic Manager is a **phone book that changes its answers**. You ask "where is `shiptrack.trafficmanager.net`?" and it answers with the hostname or IP of one endpoint, picked by a routing method. Then it steps out of the conversation completely. Where the analogy breaks: people copy numbers out of phone books and keep using them, and so do DNS resolvers and connection pools. A changed answer only helps whoever looks it up again.
 
 ```mermaid
 sequenceDiagram
@@ -162,6 +225,10 @@ sequenceDiagram
 ```
 
 *Traffic Manager only answers DNS. Failover speed depends on TTL and on resolvers that respect it.*
+
+#### Worked example: how long does failover really take?
+
+With illustrative settings (30-second probes, 3 tolerated failures, 60-second TTL), UK South fails at 10:00:00. Traffic Manager switches its answer at about 10:01:30 to 10:02:00. Resolvers that respect the TTL catch up by 10:03. Two customers' corporate resolvers catch up after 10:10. Clients holding an open connection to UK South keep using it until it breaks. "Two to three minutes for well-behaved clients" is fine for SFTP, not for a portal.
 
 The routing methods are worth knowing by name for AZ-305:
 
@@ -182,9 +249,19 @@ Traffic Manager is still the right tool in three cases:
 - **Mixed endpoints**, for example Azure plus an on-premises site in Leeds, or plus another cloud.
 - A **last-resort fallback layer** in front of Front Door for organisations that want a DNS-level escape hatch (see [Traffic Manager as a fallback layer](#sd-multi-region/h-traffic-manager-as-a-fallback-layer) in System Design).
 
+> **Boundary check:** Traffic Manager changes only **new lookups**. It can't move a connection, retry a request or read a header. Its failover time has a floor you set (interval, threshold, TTL) and a ceiling you don't (everyone else's caches).
+
+**Edge cases and exceptions:**
+
+- **Pooled connections don't re-resolve.** Callers you own need a pooled-connection lifetime; see [HttpClient connection pooling that respects DNS](#sd-networking/h-code-httpclient-connection-pooling-that-respects-dns).
+- **Locked-down endpoints fail probes.** Allow the `AzureTrafficManager` service tag, or every endpoint looks dead.
+- **Weighted routing is lumpy.** Weights apply per DNS query. One big customer behind one resolver can land wholly on the 10% side of a 90/10 split for a whole TTL; use Subnet routing for a precise per-customer split.
+
 ### Application Gateway v2: the regional reverse proxy
 
-Application Gateway is a **regional hotel reception desk**. It sits inside your virtual network, in its own dedicated subnet, and does everything a good L7 proxy does: TLS termination, path-based routing, header rewrites, cookie affinity, mutual TLS, connection draining and WAF.
+**In plain English:** a web proxy that lives in one region and inside your own network, reading each HTTP request and passing it to the right app.
+
+Application Gateway is a **regional hotel reception desk**. It sits inside your virtual network, in its own dedicated subnet, and does everything a good L7 proxy does: TLS termination, path-based routing, header rewrites, cookie affinity, mutual TLS, connection draining and WAF. Where the analogy breaks: behind the desk are several instances, and when it needs more staff it hires them in minutes, not seconds.
 
 What matters under the hood:
 
@@ -193,9 +270,22 @@ What matters under the hood:
 - **It reaches backends privately** over the VNet: AKS pods, App Service via Private Endpoint, VMs, internal load balancers.
 - **v1 is gone.** Application Gateway v1 retired on **2026-04-28**. Any v1 gateway still running has no SLA and no support, and can be stopped and deleted. If your estate scan finds one, that's a Sev-2, not a backlog item.
 
+**Worked example:** a Leeds dispatcher opens `ops.aethercorp.internal`. Corporate DNS returns the gateway's private frontend IP; the request crosses ExpressRoute; TLS ends at the listener with a Key Vault certificate; `/consignments/*` matches the AKS pool and a new TLS session opens to the ingress, with `X-Forwarded-For` carrying the dispatcher's IP. The request never touched the internet.
+
+> **Boundary check:** Application Gateway is **one region**. Zones protect it inside UK South; surviving a regional loss needs a second gateway and something global in front. Scale-out takes minutes, so a spike above the minimum instance count can queue briefly.
+
+**Edge cases and exceptions:**
+
+- **A UDR forcing all traffic to the firewall** breaks the gateway's management traffic unless you follow the documented exceptions. Check the subnet rules first.
+- **A backend with an internal-CA certificate** shows unhealthy until its trusted root is added to the backend settings.
+
 **Application Gateway for Containers** is a separate product for AKS. It is a Kubernetes-native load balancer, configured through the **Gateway API** or Ingress resources by a controller in the cluster, and it runs outside your VNet's gateway subnet model. It went GA in 2024, and its **WAF went GA in November 2025**, supporting **DRS 2.1 only** and no HTTP DDoS ruleset. It is the obvious candidate now that the AKS app routing add-on's managed NGINX stopped receiving patches on **2026-11-30**. The cluster side of that story is covered in the [Kubernetes and AKS track](#k8s-story).
 
 ### Load Balancer Standard: the SDN at line rate
+
+**In plain English:** Load Balancer spreads TCP and UDP connections across machines without reading what's inside them, which is why it's so fast.
+
+**The everyday analogy:** a sorting machine that reads only the postcode, never the letter. Where the analogy breaks: Load Balancer keeps every packet of one connection on the same server, which is what "flow" means below.
 
 Azure Load Balancer is not a box at all. It's a **rule pushed into the SDN** on every host. When a packet arrives at the frontend IP, the host's virtual switch picks a backend by hashing the flow and rewrites the destination. There is no proxy, no TLS termination, and no extra hop you can see.
 
@@ -206,9 +296,23 @@ Azure Load Balancer is not a box at all. It's a **rule pushed into the SDN** on 
 - **Outbound rules** give explicit, predictable SNAT for egress. Since **2026-03-31**, new VNets default to private subnets with no default outbound access, so egress must be explicit: a NAT Gateway, Load Balancer outbound rules, an instance-level public IP, or a firewall.
 - **Basic is retired.** Basic Load Balancer and Basic SKU public IPs both retired on **2025-09-30**. Standard is the only SKU for new designs.
 
-The **cross-region Load Balancer** (the "Global" tier of Standard) gives you a **static anycast IP** in front of regional Standard Load Balancers. It's the L4 answer to Front Door: global, instant failover by BGP rather than DNS, for TCP and UDP. Check the current list of supported "home regions" and limitations before you design around it.
+The **cross-region Load Balancer** (the "Global" tier of Standard) gives you a **static anycast IP** in front of regional Standard Load Balancers. It's the L4 answer to Front Door: global, instant failover by BGP rather than DNS, for TCP and UDP. Check the current list of supported "home regions" and limitations before you design around it. For the idea itself, see [Anycast vs unicast: one address, many doors](#sd-networking/h-anycast-vs-unicast-one-address-many-doors).
+
+**Worked example:** the largest shipper connects 60 SFTP clients through one NAT address. The default 5-tuple hash still spreads them across all three VMs, because their source ports differ. Switch to source IP affinity and all 60 land on one VM. Behind a NAT, affinity is a hotspot generator.
+
+> **Boundary check:** Load Balancer can't route by path, terminate TLS, retry a request or tell a `500` from a `200`. An established flow stays on its backend until it ends, so it can't rebalance long-lived connections quickly.
+
+**Edge cases and exceptions:**
+
+- **Idle flows vanish** after the idle timeout (four minutes by default; check the current maximum). Paused SFTP transfers need keepalives or a longer timeout, as in this chapter's `idle_timeout_in_minutes = 15`.
+- **A backend calling its own internal frontend** can hang when the hash sends the flow back to itself. Call the service directly.
+- **SNAT port exhaustion** on busy outbound rules shows up as intermittent connection failures. A NAT Gateway is the usual fix.
 
 ### Health probes: four different doctors
+
+**In plain English:** a probe is a tiny test request sent over and over; a backend that stops answering correctly stops getting users until it recovers.
+
+**The everyday analogy:** a ward nurse checks each patient's own pulse. She doesn't mark every patient "critical" because the pharmacy is closed. A probe should check the instance in front of it, not everything it depends on.
 
 Each service checks health in a different way, from a different place, and means something different by "healthy".
 
@@ -219,7 +323,7 @@ Each service checks health in a different way, from a different place, and means
 | Application Gateway | Gateway instances | HTTP or HTTPS, custom path, host and status match | Backend server removed from the pool |
 | Load Balancer | 168.63.129.16 on each host | TCP, HTTP or HTTPS | New flows go elsewhere; existing flows may continue |
 
-Front Door's probes deserve a special mention. Because every POP probes independently, your origin may receive a large volume of probe requests. Make the health endpoint **cheap**, use **HEAD**, and pick a sensible interval.
+Front Door's probes deserve a special mention. Because every POP probes independently, your origin may receive a large volume of probe requests. Make the health endpoint **cheap**, use **HEAD**, and pick a sensible interval. Illustratively, 150 probing locations at a 60-second interval send 2.5 probes a second to each origin, all day; at 5 seconds it's 30. A probe that runs a database query turns that into 30 queries a second for a green tick.
 
 ```mermaid
 stateDiagram-v2
@@ -242,6 +346,22 @@ The real lesson of ShipTrack's probe is about **what the probe checks**, not how
 - does **not** check shared dependencies such as the database. If the shared database is down, every instance fails together, the balancer removes all of them, and you've turned a degraded service into a total outage;
 - returns quickly, with no authentication, and no side effects.
 
+> **Boundary check:** a passing probe proves the probe path works from where the probe stands. It can't see a broken checkout button or a query slow for one tenant. Pair probes with alerts on real error rates and latency.
+
+**Edge cases and exceptions:**
+
+- **Every member fails at once.** Balancers differ, from returning errors to routing anyway; check each service's all-unhealthy behaviour in the current docs.
+- **Probes behind a login** get `401` and mark the backend unhealthy. Exclude the health path from authentication and from bot challenges.
+- **Slow starters** pass a shallow probe before caches are warm. Report ready only when the instance really is.
+
+> **Mini-challenge:** Lalit proposes adding "can I reach Azure SQL?" to `/healthz/ready`. What happens during a 90-second database failover?
+
+<details><summary>Answer</summary>
+
+Every pod in both regions fails at once, Front Door marks every origin unhealthy, and a database blip becomes a full outage with a recovery tail while probes cross their success threshold. Keep the database out of the probe, return fast errors for database-dependent calls, and alert on the database separately.
+
+</details>
+
 > 🔗 **Workload deep dive:** System Design walks through readiness vs liveness and the "readiness that takes everyone down" trap in [Health checks, draining and slow start](#sd-load-balancing/h-health-checks-draining-and-slow-start) and [Code: readiness that doesn't take everyone down](#sd-load-balancing/h-code-readiness-that-doesn-t-take-everyone-down).
 
 ### Session affinity: avoid it, then do it properly
@@ -253,11 +373,21 @@ The real lesson of ShipTrack's probe is about **what the probe checks**, not how
 | Load Balancer | Source IP affinity (2-tuple or 3-tuple) |
 | Traffic Manager | None; DNS caching gives accidental, unreliable stickiness |
 
+**In plain English:** affinity means "send this user back to the same server", because some apps remember things in one server's memory.
+
+**The everyday analogy:** a regular who always waits for the same barber, because only he remembers how she likes it. It works until he's off sick, or twenty regulars want him on Saturday.
+
 Affinity is a crutch for server-side session state. The architecturally clean answer is to make the app stateless and keep session data in a shared store such as Azure Managed Redis. ShipTrack's old .NET components still keep some session state in memory, so for now affinity stays on at Front Door, and the platform backlog has a story to remove it. Note that cookie affinity breaks the moment a cookie-less client (an EDI integration, a mobile app with its own cookie jar) talks to you, and source-IP affinity piles every user behind one corporate NAT onto one backend.
+
+> **Boundary check:** affinity is a preference, not a promise. Scale-in, deployments, failover and failed probes all move users, and in-memory state goes with the old instance. If losing a session loses money, move the state out. Turn affinity on at one layer only, never at both Front Door and a regional gateway.
 
 > 🔗 **Workload deep dive:** [Session persistence ("sticky sessions")](#sd-load-balancing/h-session-persistence-sticky-sessions) and [The long-lived connection problem](#sd-load-balancing/h-the-long-lived-connection-problem-pulsestream-s-month-8) explain why sticky sessions and WebSockets distort load.
 
 ### TLS from end to end
+
+**In plain English:** the request is encrypted on every leg of its journey, and decrypted only at places you chose on purpose.
+
+**The everyday analogy:** a confidential parcel through three sorting offices, each opening the outer box to read the label and resealing it in a fresh one. Where the analogy breaks: a TLS proxy reads the whole contents, not just the label, so each termination point is somewhere your data lives.
 
 "TLS end to end" means the request is encrypted on **every hop**, not just from the browser to the edge. In a chained design, there are up to four hops, and each one has a certificate, a trust decision and an owner.
 
@@ -280,9 +410,22 @@ The rules that keep this working:
 3. **Pick termination points on purpose.** Each termination point can see plaintext. That's the point of a WAF. But it also means each one is in your PCI or data-protection scope.
 4. **Set a minimum TLS version** on every listener and check the current cipher-suite policy options. Old predefined policies get deprecated.
 
+**Worked example:** the West Europe team changes their origin host header from `shiptrack-weu.azurewebsites.net` to `shiptrack-eu.aethercorp.example`, "to look nicer". The origin still presents the `*.azurewebsites.net` certificate, the name check fails, and every EU request returns `502`. The UK works, so the first theory is a regional outage. The fix: bind a certificate for the new name first, then change the header.
+
+> **Boundary check:** TLS on every hop isn't strict end-to-end encryption: each proxy decrypts and can read the request. If no intermediary may read the payload, you need passthrough or application-layer encryption, and you lose the WAF on that traffic.
+
+**Edge cases and exceptions:**
+
+- **Incomplete chains** work in browsers that fetch the missing intermediate but fail at proxies that don't. Serve the full chain.
+- **Managed certificates** renew only while domain validation still works. Moving DNS without the validation records can let one lapse months later.
+
 > 🔗 **Workload deep dive:** [TLS at the balancer: termination, passthrough, re-encryption](#sd-load-balancing/h-tls-at-the-balancer-termination-passthrough-re-encryption) covers the three modes and their trade-offs.
 
 ### WAF rule sets: DRS 2.2 and the anomaly score
+
+**In plain English:** a WAF reads every request and blocks ones shaped like attacks; the Default Rule Set is Microsoft's maintained list of those shapes.
+
+**The everyday analogy:** a customs officer with a points card. Loose tea earns a point, a heavy bag another; enough points together get you searched. Where the analogy breaks: some items, like a weapon on the X-ray, stop you on their own, and so do some WAF rules.
 
 Both Front Door Premium and Application Gateway WAF_v2 run Microsoft's **Default Rule Set (DRS)**. As of 2026:
 
@@ -290,7 +433,7 @@ Both Front Door Premium and Application Gateway WAF_v2 run Microsoft's **Default
 - The support policy is now **N, N-1 and N-2**. On Front Door, DRS 1.x has accepted no new policies since 2026-06-01, and **existing DRS 1.x policies reach end of support on 2027-03-26**, so any Front Door policy still on DRS 1.x needs a migration plan now. (The 2027-02-26 date in the same table is for Application Gateway CRS 3.0 and 3.1.)
 - Application Gateway for Containers WAF supports **DRS 2.1 only** for now.
 
-DRS 2.x uses **anomaly scoring**. Each matching rule adds to a score, and the request is blocked only when the total crosses a threshold. This is why one tiny false positive no longer kills a request on its own, and why tuning is about **exclusions on specific request attributes** (a header, a cookie, a JSON field) rather than disabling whole rules.
+DRS 2.x uses **anomaly scoring**. Each matching rule adds to a score, and the request is blocked only when the total crosses a threshold. This is why one low-severity false positive no longer kills a request on its own (a single Critical-severity match can still reach the threshold by itself), and why tuning is about **exclusions on specific request attributes** (a header, a cookie, a JSON field) rather than disabling whole rules.
 
 The practical WAF lifecycle that AetherCorp adopts:
 
@@ -306,6 +449,23 @@ stateDiagram-v2
 ```
 
 *Start every new policy or rule-set upgrade in Detection mode, tune with narrow exclusions, then switch to Prevention.*
+
+**Worked example:** the partner's XML has a free-text remarks element reading `Fragile -- do not stack; pallets 1 OR 2`. In Detection, the log shows an SQL comment rule and an SQL keyword rule matching on `manifestXml`. Their scores add and cross the threshold (check the current docs for severities). Akhil excludes those two rule IDs on `manifestXml` only; every other field, and every other rule on that field, is still inspected. That's "narrow".
+
+> **Boundary check:** a WAF catches known attack **shapes**. It can't see broken access control, business-logic abuse or payloads it can't parse, and it inspects bodies only up to a size limit (check the current limits and what happens above them).
+
+**Edge cases and exceptions:**
+
+- **Too-wide exclusions** (a whole rule, a whole body) switch off protection everywhere. Scope to one rule and one named field.
+- **Detection that never ends** logs attacks and blocks none. Alert on production policies left in Detection.
+
+> **Mini-challenge:** A partner's JSON calls fail with an SQL injection match on a free-text field called `query`. A teammate proposes disabling the SQL injection group on that route. What instead?
+
+<details><summary>Answer</summary>
+
+Exclude only the matched rule IDs on the `query` field, through Detection first, and keep the group active for every other field. Then make sure the app treats `query` as data with parameterised queries, because the WAF no longer protects that one field.
+
+</details>
 
 > 🔗 **Workload deep dive:** a Front Door WAF rate-limit custom rule is built step by step in [Edge: Front Door WAF rate-limit rule](#sd-resilience/h-edge-front-door-waf-rate-limit-rule).
 
@@ -339,6 +499,8 @@ mindmap
 
 *The four families. Most production designs use one global entry point plus at most one regional layer.*
 
+AetherCorp's flows on that map: ShipTrack for customers is global HTTP (Front Door Premium); the Leeds operations console is regional, private HTTP (Application Gateway v2); SFTP and EDI need one static IP and global failover (cross-region Load Balancer); a legacy reporting tool's SQL Server VMs need internal TCP (internal Load Balancer Standard). Four flows, four answers, none with more than two layers.
+
 ## Boundaries and the Well-Architected lens
 
 ### When to use each one
@@ -360,6 +522,10 @@ mindmap
 - **Don't use Load Balancer for HTTP routing.** It can't see paths or hosts. You'll end up building a reverse proxy on VMs behind it.
 
 ### Chaining: when Front Door to Application Gateway is right, and when it's waste
+
+**In plain English:** chaining sends a request through a global balancer, then a regional one. It pays when each layer has its own job.
+
+**The everyday analogy:** a club with a door policy at the street and a guest list at the VIP room makes sense; two bouncers at the same door with slightly different lists just lengthen the queue.
 
 Chaining **Azure Front Door → Application Gateway → AKS or App Service** is a common reference pattern, and it's often justified. But it's also the most common source of double-WAF waste.
 
@@ -395,9 +561,23 @@ The chain is **waste** when:
 
 If you must keep a WAF at both layers (some regulators like to see a regional control), make the split explicit: **managed rule set and bot protection at the edge**, and at the regional layer either no WAF or a narrow custom-rule policy for the internal path only. One team owns both policies, in one repo, with one set of exclusions reviewed together.
 
+**Worked example:** a customer in Lyon enters a Paris POP, passes the Front Door WAF and reaches the UK South gateway over Private Link. A dispatcher in Leeds reaches the same gateway's private frontend over ExpressRoute. One gateway, two entrances, one managed rule set. Take away the Leeds path and Front Door straight to an internal Load Balancer would do.
+
+> **Boundary check:** each layer adds a hop, a bill line and a timeout. Outer timeouts must be longer than inner ones, or the edge gives up while the gateway is still working. A "just in case" public frontend on the gateway undoes the chain's security.
+
+> **Mini-challenge:** An auditor asks for proof that internet traffic can't reach the Leeds console without passing the Front Door WAF. The gateway has only a private frontend. Enough?
+
+<details><summary>Answer</summary>
+
+Not yet. Also show that nothing else publishes the console (no public IP on the AKS ingress), that Front Door reaches the gateway only through its approved Private Link connection, and that an Azure Policy denies public IPs in that landing zone so it stays true. Evidence is the policy assignment and a Resource Graph query, not a diagram.
+
+</details>
+
 > **Watch out!** Front Door in front of a public origin is **not** a security boundary by itself. Without Private Link, lock the origin to your profile: allow only the `AzureFrontDoor.Backend` service tag at the network layer **and** check the `X-Azure-FDID` header equals your profile's ID at the app or gateway layer. The service tag alone admits every Front Door customer on the planet.
 
 ### Non-HTTP workloads
+
+**In plain English:** file transfers and old partner protocols need a balancer that just moves TCP connections, and partners often need one fixed address for their firewall.
 
 AetherCorp has two non-HTTP flows that the month-4 design simply ignored:
 
@@ -425,6 +605,12 @@ flowchart LR
 ```
 
 *Non-HTTP global failover: one anycast IP for the carrier to allow-list, regional Standard Load Balancers, and explicit egress through NAT Gateways.*
+
+**The everyday analogy:** one national phone number that rings in the nearest open call centre. Where the analogy breaks: a TCP session in a failed region is gone, and the client must reconnect.
+
+**Worked example:** a carrier's allow-list takes three weeks to change. With the cross-region Load Balancer they allow one static IP, and after a UK South failure new connections to it land in West Europe with no change on their side. But connections AetherCorp **starts** leave through whichever region's NAT Gateway is serving, so their outbound allow-list needs **both** NAT IPs on day one, or the first real failover fails every outbound call.
+
+> **Boundary check:** the cross-region Load Balancer fixes the inbound address and failover only. It doesn't carry sessions across regions, give one outbound IP, or front on-premises endpoints (that's Traffic Manager). A half-uploaded file from a cut SFTP session must be detected and discarded, not processed.
 
 ### Hard boundaries, quotas and limits
 
@@ -461,7 +647,7 @@ timeline
 | **Security** | One WAF at the edge on DRS 2.2; Private Link origins with no public access; certificates in Key Vault; TLS on every hop |
 | **Cost Optimisation** | No double WAF; Standard tier where Premium features aren't used; caching static content at the edge; avoid cross-region chatty calls |
 | **Operational Excellence** | All routes and WAF policies as code; WAF changes through Detection first; one team owns the edge |
-| **Performance Efficiency** | Anycast and split TCP for distant users; data close to compute; latency-sensitivity tuning on origin groups |
+| **Performance Efficiency** | Nearby POPs (chosen by DNS) and split TCP for distant users; data close to compute; latency-sensitivity tuning on origin groups |
 
 ```mermaid
 quadrantChart
@@ -508,6 +694,8 @@ quadrantChart
 | Internet only, App Service backend | Front Door Premium → Private Link → **App Service** directly | An Application Gateway adds nothing here |
 | Internet only, AKS backend | Front Door Premium → Private Link service on **internal Load Balancer** → cluster ingress | A public AKS ingress is a bypass |
 | Regulator demands two independent inspection points | Edge managed rules + regional narrow custom rules, **one owner** | Two independently tuned managed rule sets cause region-specific false positives |
+
+> **Boundary check:** these tables give the default answer for a clean requirement. Real ones arrive mixed ("global HTTP, but one partner needs a fixed IP"), and the design is often two rows at once. Split the requirement by flow first.
 
 > **AZ-305 exam tip:** The exam loves "global + HTTP + WAF + lowest latency" (Front Door), "global + non-HTTP" (Traffic Manager or cross-region Load Balancer), "regional + HTTP + WAF" (Application Gateway) and "regional + TCP/UDP" (Load Balancer). When an option includes Traffic Manager for an HTTP app that needs path-based routing or SSL offload, it's a distractor.
 
@@ -699,7 +887,10 @@ az webapp show -g rg-shiptrack-weu -n app-shiptrack-weu \
 ```hcl
 # Shape only: check the AzureRM 5.x docs for current argument names.
 variable "workload"            { type = string }
-variable "env"                 { type = string  default = "prod" }
+variable "env" {
+  type    = string
+  default = "prod"
+}
 variable "resource_group_name" { type = string }
 variable "origins" {
   description = "Regional origins reached over Private Link"
@@ -816,6 +1007,14 @@ resource "azurerm_cdn_frontdoor_security_policy" "waf" {
 ```
 
 > **Try this yourself:** Deploy the module with `waf_mode = "Detection"` against a sandbox App Service. Send a request with `?id=1' OR '1'='1` and find the matched rule in the `AzureDiagnostics` or the Front Door WAF log table in Log Analytics. Then add an exclusion that targets only the query parameter you control, not the whole rule.
+
+> **Mini-challenge:** Six weeks after go-live, the Front Door WAF log shows dozens of SQL injection matches a day and no blocked requests. Nobody changed the WAF. Using only the code above, what's the likely cause?
+
+<details><summary>Answer</summary>
+
+Both modules default to **Detection** (`wafMode` and `waf_mode`), and nobody passed `Prevention` for production. Set the mode explicitly in the production parameters, and fail the pipeline or alert when a production policy stays in Detection past the tuning window.
+
+</details>
 
 ### Application Gateway v2 with a WAF policy (Bicep)
 
@@ -1134,7 +1333,7 @@ az network application-gateway show-backend-health -g rg-ops-uks -n agw-ops-uks 
 ## Interview corner
 
 **Q1. A global HTTP app needs a WAF, the lowest latency for users in Europe and Asia, and origins with no public access. What do you choose?**
-Azure Front Door **Premium**. Anycast and split TCP give low latency, Premium includes managed WAF rule sets (DRS 2.2), and Private Link origins let you disable public access on the origin. Traffic Manager can't proxy or inspect; Application Gateway is regional. More in [Interview bank · Tier 2](#az-interview-tier2).
+Azure Front Door **Premium**. Nearby points of presence (chosen by DNS since Front Door moved to unicast routing) and split TCP give low latency, Premium includes managed WAF rule sets (DRS 2.2), and Private Link origins let you disable public access on the origin. Traffic Manager can't proxy or inspect; Application Gateway is regional. More in [Interview bank · Tier 2](#az-interview-tier2).
 
 **Q2. When is it right to chain Front Door and Application Gateway?**
 When the regional gateway has a job Front Door can't do: private access for internal users over ExpressRoute, regional mTLS, complex per-region routing, or VNet-integrated ingress for AKS. Keep the managed WAF at one layer only, reach the gateway over Private Link, and remove its public frontend. Otherwise go straight from Front Door to the origin over Private Link.
@@ -1147,6 +1346,56 @@ The NSG on the backend subnet or NIC: it must allow the `AzureLoadBalancer` serv
 
 **Q5. Your Front Door WAF is on DRS 1.1. What's your plan?**
 DRS 1.x on Front Door reaches end of support for existing policies on 2027-03-26, and DRS 2.2 has been GA on Front Door since 2026-03-17. Create a new policy on DRS 2.2 in Detection mode, attach it to a canary route or a staging endpoint, compare matched rules for two weeks, port only the exclusions that are still needed, then switch to Prevention and move the production routes. More scenario practice in [Interview bank · Tier 3](#az-interview-tier3).
+
+## Check your understanding
+
+**1. "Global HTTP app, managed WAF, no public origin endpoint." Which service and tier?**
+
+<details><summary>Answer</summary>
+
+Front Door **Premium**: Standard lacks managed rule sets and Private Link origins, Traffic Manager can't inspect HTTP, and Application Gateway is regional.
+
+</details>
+
+**2. Since May 2026, how does a user reach a particular Front Door POP?**
+
+<details><summary>Answer</summary>
+
+Through DNS: unicast routing returns a nearby POP's address, chosen from the client's IP or the resolver's. Only the cross-region Load Balancer still uses a static anycast IP.
+
+</details>
+
+**3. The Traffic Manager TTL is 60 seconds. Why do some users wait ten minutes?**
+
+<details><summary>Answer</summary>
+
+Detection takes interval times threshold, some resolvers hold answers past the TTL, and open or pooled connections never look the name up again.
+
+</details>
+
+**4. What happens if the readiness probe checks the shared database and the database fails over?**
+
+<details><summary>Answer</summary>
+
+Every instance fails together, the balancer removes them all, and a blip becomes an outage.
+
+</details>
+
+**5. A carrier needs one fixed inbound IP for TCP and fast failover. Traffic Manager or cross-region Load Balancer?**
+
+<details><summary>Answer</summary>
+
+Cross-region Load Balancer: one static anycast IP and routing-layer failover. Outbound still needs both regions' NAT IPs on the carrier's list.
+
+</details>
+
+**6. When is Front Door in front of Application Gateway justified?**
+
+<details><summary>Answer</summary>
+
+When the gateway has its own job (internal users over ExpressRoute, regional mTLS, VNet-integrated AKS ingress). Keep the managed WAF at the edge and give the gateway no public frontend.
+
+</details>
 
 ## Key takeaways
 

@@ -34,7 +34,9 @@ The *why* (who decides what the baseline is, and how it is funded) lives in the 
 
 A critical remote-code-execution vulnerability is published overnight for a widely used OS component. At 08:40 Akhil Dhar, the security architect, posts in the platform channel: *"How many of our servers are exposed, and when will they be patched?"*
 
-Payal Bakshi, the operations and SRE lead, starts counting. It takes **nine days** to produce a number she trusts, because AetherCorp patches in four different ways:
+Payal Bakshi, the operations and SRE lead, reads it on her phone in the lift. Her honest first answer, which she doesn't send, is "somewhere between forty and four hundred". By 09:15 the CIO has replied to the thread with one word: "Today?"
+
+Payal starts counting. It takes **nine days** to produce a number she trusts, because AetherCorp patches in four different ways:
 
 | Estate | How it was patched | What Payal found |
 |---|---|---|
@@ -54,6 +56,14 @@ Every quarter, AetherCorp proves to its largest customer that it can restore a p
 - A Resource Graph query shows **23 production VMs with no backup at all**. They were all built by Terraform after month 5. Before that, people clicked "Enable backup" in the portal when they created a VM. The pipelines never learned that habit.
 
 > **Aha!** Click-ops had been doing a governance job by accident. When chapter 6 replaced the portal with pipelines, it removed the click, and with it the backup. **Every manual habit you automate away must be replaced by a rule.** Otherwise automation quietly deletes your controls.
+
+> **Mini-challenge:** The portal's "create VM" flow did more than offer backup. Name two other controls that clicking through it might have been applying by accident, which AetherCorp's pipelines may have quietly dropped too.
+
+<details><summary>Answer</summary>
+
+Good candidates: **monitoring** (the "enable insights" or diagnostics tick-box that installed an agent), **boot diagnostics**, **auto-shutdown** on dev VMs, **guest patching settings**, and **tags** the portal form prompted for. Each one needs a rule now: a DINE or Modify policy, or a required parameter in the IaC module. The exercise is the point: list what the old click-path did, then make each item a rule or a deliberate "no".
+
+</details>
 
 ### Month 8, Thursday 11:00: the auditor's question
 
@@ -102,6 +112,8 @@ You write the goal on the whiteboard in one sentence: **"Every server and cluste
 
 ### The operations baseline in one picture
 
+**In plain English:** the operations baseline is the list of things every server gets without anyone asking: monitoring, patching, backup and security checks. The platform switches them on automatically, everywhere, and can prove it.
+
 Here's the destination. The **Management subscription** (under the Platform management group from [chapter 1](#az-hierarchy-alz)) holds the shared operations resources. The **Security subscription** (under the Security management group that Azure Landing Zones added in 2025) holds Microsoft Sentinel and security tooling. Azure Policy, assigned at management-group scope, makes every subscription and every Arc-connected machine join the baseline automatically.
 
 ```mermaid
@@ -137,6 +149,8 @@ flowchart LR
 
 The trick is that **almost everything in that picture is a control-plane object**: a DCR, a maintenance configuration, a backup policy, a policy assignment. They are small JSON documents in ARM. The heavy lifting (collecting logs, installing patches, taking snapshots) happens in the **data plane**, on the machine, done by agents and extensions that read their instructions from those documents.
 
+> **Boundary check:** the baseline is a **floor**, not a ceiling. It guarantees every machine is watched, patched and backed up to a minimum standard. It doesn't decide an app's alerts, its restore order or its error budget; those stay with the team that owns the app.
+
 ### Control plane vs data plane for operations
 
 You already met this split for networking and storage. It matters even more for operations, because the two planes fail differently.
@@ -153,7 +167,28 @@ You already met this split for networking and storage. It matters even more for 
 
 Most operations incidents are "rota correct, cleaner locked out": the DCR is associated, but the agent can't reach the ingestion endpoint because the firewall from [chapter 3](#az-hub-spoke) doesn't allow it, or the private endpoint DNS from [chapter 4](#az-private-endpoints-dns) points somewhere wrong.
 
+#### Worked example: the Leeds server that was "compliant" and silent
+
+A week after Arc onboarding, `LDS-APP-14` shows as compliant for "AMA installed and DCR associated". The control plane is green. But the workspace has no heartbeat from it. Payal works from rota to cleaner:
+
+1. **Rota:** Resource Graph confirms the DCR association exists. Fine.
+2. **Cleaner's key:** the extension status says AMA installed. Fine.
+3. **Cleaner's route:** on the server, the agent's log shows TLS failures to the ingestion endpoint. The Leeds proxy is inspecting TLS and presenting its own certificate, which the agent doesn't trust.
+
+Madhuri adds the Azure Monitor endpoints to the proxy's bypass list, and heartbeats appear within minutes. Nothing in the policy dashboard could have shown this.
+
+> **Boundary check:** policy compliance proves the **instructions** exist, never that the work happened. Every baseline item needs a data-plane signal too: a heartbeat for monitoring, an assessment timestamp for patching, a last successful job for backup.
+
+**Edge cases and exceptions:**
+
+- **Stale but present.** A machine that stopped heartbeating last month still has its DCR association and stays "compliant". Alert on missing heartbeats, not just on non-compliance.
+- **Half-installed extensions.** An extension can report "provisioning succeeded" and still fail at runtime (out of disk, a blocked endpoint). Check the agent's own health signals, not only the extension's provisioning state.
+
 ### Azure Monitor: one agent, one rule, one destination
+
+**In plain English:** an agent on each machine reads a rule saying what to collect and where to send it. The rule lives in Azure, so you change collection for a thousand machines by editing one rule.
+
+**The everyday analogy:** a meter reader with a job sheet. The reader (the agent) visits every house, but the job sheet (the DCR) says which meters to read, which numbers to skip, and which office gets the readings. Change the sheet and every reader does something different tomorrow. Where the analogy breaks: one house can have several job sheets at once, and the reader follows all of them, which is how teams add their own collection without touching the platform's.
 
 Azure Monitor's modern pipeline has three parts:
 
@@ -188,9 +223,23 @@ Two details in that sequence matter for an architect:
 - **The agent authenticates with the machine's managed identity.** There are no workspace keys to leak. On Arc-enabled servers, the Connected Machine agent provides an equivalent identity, so the same model works in Leeds.
 - **Transformations run on the way in.** A DCR can include a KQL transform that drops columns or rows *before* they're ingested. That's the most powerful cost lever you have: ingestion is what you pay for, so filtering at the source beats deleting later. Akhil's team uses it to drop noisy informational Windows events that no detection rule reads.
 
+**Worked example:** event ID 7036 ("a service entered the running state") fires constantly on busy Windows servers. With illustrative numbers, 300 Windows machines each sending 5,000 of these a day at about 500 bytes each comes to roughly 0.75 GB a day, every day, read by no detection rule and no dashboard. The one-line transform in this chapter's DCR (`source | where EventID != 7036`) stops it at the door. Deleting it after ingestion would save nothing, because ingestion is what's billed.
+
 > **Aha!** With the old agent, "what a machine collects" was a property of the **workspace**: every agent connected to a workspace got the same configuration. With AMA, it's a property of the **DCR**, and you attach DCRs to machines. That's what makes one central workspace practical: the platform DCR collects the baseline for everyone, and a team can add its own DCR for its own app logs without touching anyone else.
 
+> **Boundary check:** a transform drops data **for ever**. If a future investigation needs an event you filtered out, it isn't anywhere. Only drop what you can name a reason to drop, review the transform list with the security team, and prefer a cheaper table plan over deletion for data that's rarely but genuinely useful.
+
+**Edge cases and exceptions:**
+
+- **Two DCRs, one stream, double bill.** If the platform DCR and a team DCR both collect `System` errors into the same workspace, every event is ingested twice. Give the platform DCR clear ownership of the baseline streams and review team DCRs for overlap.
+- **The old agent still running.** A machine with both the legacy agent and AMA reporting to the same workspace sends duplicates. Remove the old agent as part of migration, and check for it with a Resource Graph query.
+- **Custom text logs.** These need the file path, a table and often a DCE. A wrong path collects nothing and reports no error, so test with a known line.
+
 ### Log Analytics workspace design: central vs per team
+
+**In plain English:** a Log Analytics workspace is where logs are stored and queried. You can have one or many. Fewer is simpler and cheaper; you split only when a law or a security rule forces you to.
+
+**The everyday analogy:** one city library with access cards, versus every department building its own library. With one library, a researcher can follow a story across every shelf in an afternoon. With fourteen, they spend the afternoon applying for fourteen cards. Where the analogy breaks: in Log Analytics, the access card can be cut so precisely (per resource, per table) that one building really can keep departments out of each other's shelves.
 
 This is the decision Payal and Ishwar argue about for a week. Fourteen workspaces happened by accident. What's the right number *on purpose*?
 
@@ -226,9 +275,30 @@ flowchart TB
 
 The fourteen old workspaces become three. Within two months, after DCR transforms remove the duplicated security events, ingestion drops by about **a third** (illustrative), which Sunanda notices before anyone tells her.
 
+Here's what the merge bought in an incident. Before, tracing a failed warehouse order meant querying the app team's workspace for the API error, the platform's workspace for the firewall deny, and a third workspace for the VM's event log, then lining up timestamps by hand. After, it's one KQL query over one workspace with a `join` on time and host, which an on-call engineer can run at 03:00.
+
+> **Boundary check:** resource-context access works only for rows that carry the resource ID of the Azure or Arc resource that sent them. Logs sent by an app directly, or custom tables without that ID, aren't covered, so for those you need table-level RBAC or a different design. And a workspace's region can't be changed later; residency decisions are made once.
+
+**Edge cases and exceptions:**
+
+- **Sentinel on a shared workspace.** Possible, but every table in that workspace is then subject to Sentinel's pricing and the SOC's access model. That's one reason AetherCorp keeps security data in `law-sec-uks`.
+- **A team that wants "their own" for privacy.** Ask what data they're protecting from whom. If it's another team, resource-context access does it; if it's the platform admins, a separate workspace doesn't help either, because platform admins can usually grant themselves access to it.
+
+> **Mini-challenge:** The West Europe app team says, "Our logs contain EU customer IDs, so we need our own workspace." Ishwar says, "Use `law-ops-weu`." Who's right?
+
+<details><summary>Answer</summary>
+
+Ishwar. The requirement is **residency** (EU data stays in the EU), not **separation** from other teams. `law-ops-weu` is already in West Europe and already exists for exactly this. The team gets resource-context access to their own logs, and no extra workspace to run, pay for or join against during incidents. A separate workspace would be right only if a different, stricter access or retention rule applied to that data alone.
+
+</details>
+
 > **Watch out!** Log Analytics has several **table plans**: Analytics (full query and alerting), Basic (cheaper ingestion, limited query) and Auxiliary (cheapest, for rarely queried data). Their exact features, query charges and retention rules have changed more than once. Check the current docs before you promise a team "put it in Basic, it's free to query". It isn't.
 
 ### Azure Policy: the delivery truck for the baseline
+
+**In plain English:** a DeployIfNotExists policy says "every VM must have X; if it doesn't, deploy X". It turns a checklist into something that happens by itself.
+
+**The everyday analogy:** a council building inspector who, finding a new house with no smoke alarm, doesn't just write a report; she sends an electrician round to fit one. Where the analogy breaks: the inspector visits new and altered houses automatically, but the houses built before the rule only get a visit when you ask for a sweep, which is the remediation task.
 
 How does every VM get AMA, a DCR association, backup and Defender without anyone remembering? **DeployIfNotExists (DINE)** and **Modify** policies, assigned at management-group scope, from [chapter 2](#az-governance-policy).
 
@@ -257,9 +327,22 @@ stateDiagram-v2
 
 > **AZ-305 exam tip:** if a question asks how to *ensure* every new VM gets monitoring, backup or an extension "with minimal administrative effort", the answer is almost always **Azure Policy with DeployIfNotExists**, assigned at management-group scope, with a **remediation task** for existing resources. "Ask teams to add it to their templates" is the distractor.
 
+**Worked example:** Ishwar assigns the backup policy on a Monday. By Tuesday, the 6 VMs created since are protected. The 23 forgotten VMs are still unprotected, because nothing about them changed. He runs a remediation task: 21 succeed, 2 fail with "vault not found", because they're in Sweden Central, where AetherCorp has no vault. The fix isn't a policy tweak; it's a decision about whether Sweden Central is an approved region at all.
+
+> **Boundary check:** DINE deploys **resources**; it can't make them work. It installs the backup item but can't make the first job succeed, and it installs AMA but can't open the firewall. It also can't stop someone disabling the thing afterwards unless you pair it with deny settings or locks.
+
+**Edge cases and exceptions:**
+
+- **Tags added later.** A VM tagged `backup: tier1` a week after creation is an update, so the policy evaluates it, but give the evaluation cycle time before calling it a failure.
+- **Exemptions that never expire.** An exemption without an expiry date becomes a permanent hole. Require an expiry and an owner on every one.
+
 The ALZ accelerators ship a large set of these policies ready to assign, including the Azure Monitor Baseline Alerts (AMBA) initiative for platform alerts such as Service Health, Resource Health and key metric thresholds. Check the current ALZ policy library for exact names: they change between releases.
 
 ### Azure Update Manager: assessment, schedules and scopes
+
+**In plain English:** Update Manager checks every machine for missing updates and installs them on a schedule you set, for Azure VMs and Leeds servers alike.
+
+**The everyday analogy:** a council bin-collection calendar organised by street. You don't list every house; you say "Elm Street, second Tuesday", and a house built on Elm Street next year is collected automatically. A dynamic scope is the street; the tag is the address. Where the analogy breaks: bin lorries never knock two houses down at once, but a careless scope can reboot both halves of a cluster together.
 
 Azure Update Manager is the native service for patching Windows and Linux machines in Azure **and** on Arc-enabled servers. It replaced Azure Automation Update Management. It's built from a few control-plane pieces:
 
@@ -295,7 +378,31 @@ Each ring is a maintenance configuration with a dynamic scope on the tag `patch-
 
 > **Watch out!** Put **both nodes of a cluster in different waves**. A dynamic scope that matches `app: wms, env: prod` will happily reboot both SQL Server nodes in the same window. Use a second tag (`patch-wave: a` or `b`) or zone-based scopes so that redundancy survives patching.
 
+#### Worked example: Akhil's question, asked again in month 10
+
+Another critical vulnerability lands overnight. At 08:40 Akhil asks the same question as in month 8. Payal runs the Resource Graph query from this chapter's CLI section: 412 machines assessed in the last 24 hours, 57 missing the critical update (illustrative figures). She starts a one-off "patch now" run against rings 0 and 1 at 10:00, rings 2a and 2b that evening, and ring 3 the next night, with the app teams told by the existing ring channels. By Thursday morning the count is 2: both Leeds servers whose Arc agents had been offline. The answer took nine minutes instead of nine days, and the two exceptions have names.
+
+> **Boundary check:** Update Manager installs what the machine's update source offers. A Linux server pointed at an internal mirror that stopped syncing reports "nothing missing" with total confidence. It also can't test your app; a patched machine running a broken service is the app team's job to catch, as the RACI says.
+
+**Edge cases and exceptions:**
+
+- **Offline at window time.** An Arc server that's disconnected when its window opens is simply skipped. Alert on disconnected agents before patch week, not after.
+- **The window overruns.** Updates that haven't started when the window is nearly over aren't started, so a big cumulative update on a slow server can be postponed month after month. Watch for machines missing the same update twice.
+- **Pending reboots.** With `IfRequired`, a reboot that the OS defers can leave a machine "installed, not effective". Report on pending reboots as their own state.
+
+> **Mini-challenge:** A Leeds Linux server has shown "0 missing updates" for three months, yet a scanner finds a known-vulnerable package version on it. Give two likely causes.
+
+<details><summary>Answer</summary>
+
+First, its **update source is stale**: the internal package mirror stopped syncing, so the OS honestly sees nothing newer. Second, **periodic assessment isn't running** on it (not enforced, or the agent is disconnected), so "0" is an old result, not a fresh one. A third possibility is a package installed outside the package manager, which no patch tool sees. Check the assessment timestamp first, then the mirror's last sync.
+
+</details>
+
 ### Azure Backup: vaults, policies and the four locks
+
+**In plain English:** a backup vault stores copies of your data and the rules for keeping them. The design problem isn't taking backups; it's making sure nobody, including an attacker with admin rights, can quietly stop or delete them.
+
+**The everyday analogy:** a bank's safe-deposit room. Boxes sit behind a time lock (immutability), deleted boxes go to a holding room for a fortnight before they're destroyed (soft delete), and opening the holding room needs a second key held by a different department (multi-user authorisation). Where the analogy breaks: the bank also keeps a copy of every box in another city (cross-region restore), which no real bank does.
 
 Azure Backup has two vault types:
 
@@ -332,9 +439,41 @@ AetherCorp's vault design follows a simple rule: **one vault per region, per env
 
 > **Aha!** The Resource Guard is what makes backup governance *central* without making it *slow*. Teams can still restore their own data whenever they like. What they can't do, without a second person from the security team approving, is weaken the protection. That's exactly the line an auditor or a ransomware attacker cares about.
 
+#### Worked example: an attacker with Owner on the subscription
+
+Suppose, in a tabletop exercise, an attacker has phished credentials with Owner on the warehouse subscription. They try, in order:
+
+| Attempt | What stops it |
+|---|---|
+| Delete the backup items for the SQL Server VM | Soft delete always on: the data stays recoverable for the retention period |
+| Turn soft delete off | It's set to always on, and the change needs MUA approval through the Resource Guard |
+| Cut retention from 35 days to 1 | Locked immutability forbids reducing retention; MUA also protects it |
+| Approve their own MUA request | The Resource Guard lives in the Security subscription, where this account has no role |
+| Delete the whole vault | A vault with protected or soft-deleted items can't be deleted |
+
+Each layer covers a hole in the one before. Akhil's team runs this table as a game day once a year.
+
+> **Boundary check:** backup protects against **loss**, not against **downtime**. Restoring 40 VMs one by one is slow and unordered, which is why a 1-hour RTO needs Site Recovery, not backup. And a perfect backup of encrypted ransomware output is still useless; restore tests must check that the restored data is good, not just that a job succeeded.
+
+**Edge cases and exceptions:**
+
+- **Redundancy is decided early.** A vault's storage redundancy generally can't be changed once items are protected in it. Choose GRS for tier 1 before the first backup; check the current docs for exceptions.
+- **Locking is permanent.** A locked immutable vault can't be unlocked, and its retention can't be shortened, even when legal later asks for a shorter period. Lock only after sign-off, as the chapter says.
+- **Soft-deleted data isn't free.** Data held in soft delete may still be charged for part of its retention period; check the current pricing before choosing a long soft-delete period.
+
+> **Mini-challenge:** A team tags a new VM `backup: none-approved` with no exception ID tag, to "sort out later". What should happen, and which part of the baseline makes it happen?
+
+<details><summary>Answer</summary>
+
+The VM should be **refused or flagged**, not silently left unprotected. A deny (or audit, then deny) policy requires an `exception-id` tag whenever `backup` is `none-approved`, so the deployment fails with a clear message. If the team genuinely needs no backup, they get an exception ID through the agreed process, which records who signed it and when it expires. "No backup" stays possible, but only as a decision with a name on it.
+
+</details>
+
 Microsoft's single view across vaults and regions has been renamed more than once (Backup center, then a broader business continuity centre). Check the current portal naming, but the capability is the same: one place to see what's protected, what isn't, and which jobs failed.
 
 ### Azure Arc: bringing Leeds into ARM
+
+**In plain English:** Azure Arc gives a server or cluster outside Azure an identity in Azure, so Azure's management tools can see it and manage it where it stands.
 
 Here's the key idea of this chapter. Azure Policy, RBAC, tags, Defender, Update Manager and Azure Monitor all work on **ARM resources**. So if you can give a Leeds server an ARM resource ID, all of those tools reach it.
 
@@ -343,7 +482,7 @@ That's what **Azure Arc** does. It installs an agent on the machine (or in the c
 - An Arc-enabled server becomes `Microsoft.HybridCompute/machines`.
 - An Arc-enabled Kubernetes cluster becomes `Microsoft.Kubernetes/connectedClusters`.
 
-> **Analogy:** Arc is an **embassy**. The building (the server) stays on its own soil in Leeds, and AetherCorp's own staff still run it. But it's registered with Azure, it carries an Azure passport (a resource ID and a managed identity), and Azure's rules (policy, RBAC, Defender) apply to it. Azure doesn't run the building. It just gets to inspect it and send it instructions.
+> **Analogy:** Arc is an **embassy**. The building (the server) stays on its own soil in Leeds, and AetherCorp's own staff still run it. But it's registered with Azure, it carries an Azure passport (a resource ID and a managed identity), and Azure's rules (policy, RBAC, Defender) apply to it. Azure doesn't run the building. It just gets to inspect it and send it instructions. Where the analogy breaks: an embassy can't be closed by the host country's caretaker, but a local administrator on the server can stop or disconnect the agent, and Azure only notices that it went quiet.
 
 **What's in the agent?** The **Azure Connected Machine agent** (`azcmagent`) runs a few services on the server:
 
@@ -394,9 +533,32 @@ The onboarding service principal only needs the **Azure Connected Machine Onboar
 
 An Argo CD extension also exists for AKS and Arc-enabled Kubernetes; its GA status was unclear at the time of writing, so check the current docs before standardising on it. Deep Kubernetes design is covered in the [Kubernetes and AKS track](#k8s-story).
 
+#### Worked example: onboarding wave 1 in Leeds
+
+Ishwar's first wave is 30 test and staging servers. The existing configuration tool runs `azcmagent check`, then `azcmagent connect`. Twenty-seven appear in `rg-arc-leeds-servers` within an hour, tagged `patch-ring: ring1`. Within the next policy cycle, DINE installs AMA, associates the platform DCR, enables periodic assessment and turns on Defender for Servers coverage. Three servers fail the endpoint check: they sit in a network segment the proxy rule doesn't cover. Madhuri fixes the rule, and they join the next afternoon. The auditor's dashboard now shows 27, then 30, Leeds machines alongside the Azure VMs.
+
+> **Boundary check:** Arc is a management channel, not a security boundary. It can't stop a local administrator changing the OS, and machine configuration mostly **reports** drift rather than preventing it. Arc gives the auditor a view of Leeds; it doesn't make Leeds as controlled as a locked-down Azure subscription.
+
+**Edge cases and exceptions:**
+
+- **Extensions you didn't intend.** Anyone with the right Azure role can push an extension, such as a custom script, to every Arc server, which is effectively remote code execution. Restrict those roles, and use the agent's local extension allowlist on sensitive servers (check the current `azcmagent config` options).
+- **Long disconnections.** A machine that stays disconnected past the documented period goes "Expired" and must be reconnected. Alert on disconnected status after hours, not weeks.
+
+> **Mini-challenge:** Akhil asks, "If a Leeds administrator stops the Arc agent, can they hide a non-compliant server from the auditor?" What's the honest answer, and what do you put in place?
+
+<details><summary>Answer</summary>
+
+Partly yes: a stopped agent can't report new compliance results or receive new configuration, so the last-known state goes stale. But the resource doesn't vanish; its status turns **Disconnected**, which is itself evidence. Put an alert on disconnected Arc machines, treat "disconnected for more than a few hours" as a security event in the RACI, and restrict who holds local admin on in-scope servers. The auditor's question becomes "show me every disconnected period and what you did about it", which you can answer.
+
+</details>
+
 > **Watch out!** Arc doesn't **migrate** anything and doesn't **run** anything. The servers still run on Leeds hardware, with Leeds power, Leeds backups and Leeds people. Arc gives you a **single control plane** over them. If someone in a design review says "we'll move Leeds to Azure with Arc", they've confused it with Azure Migrate.
 
 ### Defender for Cloud at the platform level
+
+**In plain English:** Defender for Cloud does two jobs: it grades how securely things are set up (posture), and it watches running resources for attacks (protection plans, paid per resource).
+
+**The everyday analogy:** a building inspector's report card for every floor, plus security guards you hire per floor. The report card is cheap and tells you which doors are unlocked; the guards cost money and catch someone actually breaking in. Where the analogy breaks: the guards don't lock the doors for you, and neither does Defender; fixing findings is still somebody's job.
 
 Defender for Cloud has two layers:
 
@@ -415,6 +577,15 @@ The platform decision is **which plans are mandatory everywhere** and which are 
 | Defender for App Service, APIs | Team choice, platform-recommended | Depends on the workload |
 
 All of it is enabled by **policy** at the Landing Zones and Platform management groups (the ALZ library ships initiatives for this), with **continuous export** of alerts and recommendations to `law-sec-uks`, where Sentinel picks them up. Akhil's team owns the security workspace. Deeper detection and response design is covered in the [Security and Identity track](#sec-story).
+
+**Worked example:** the build team runs a pool of short-lived build agent VMs, about 400 created and destroyed each day. Defender for Servers Plan 2 is billed per protected server per hour, so the cost follows the churn. Akhil and Sunanda compare it with the risk: the agents hold no customer data but do hold signing credentials. The decision is Plan 1 for the build pool, Plan 2 everywhere else, written as a documented per-resource exclusion with an owner and a review date.
+
+> **Boundary check:** a high secure score isn't compliance, and an alert isn't a response. Defender tells you what's wrong and what's happening; the RACI decides who acts, and the controls in the rest of this chapter decide how much damage an attacker can do before they do.
+
+**Edge cases and exceptions:**
+
+- **New subscriptions start bare.** A subscription vended after the plans were set by hand has no plans at all. That's why the platform sets them by policy at management-group scope.
+- **Leeds machines need the agent connected.** Arc servers are covered only while connected; a disconnected server quietly drops out of detection as well as patching.
 
 > 🔗 **Workload deep dive:** the service-level half of the same story (managed identities, Key Vault and getting data stores off the internet) is in [Services Ch 10 · Step 9: guardrails at scale with governance](#services-security/h-step-9-guardrails-at-scale-with-governance).
 
@@ -522,6 +693,10 @@ quadrantChart
 
 ### The operations RACI: who owns what
 
+**In plain English:** a RACI is a table that says, for each job, who does it, who answers for it, who's asked first and who's told after. It removes the gap where everyone assumes someone else has it.
+
+**The everyday analogy:** planning a wedding. Lots of people help with the cake, but exactly one person answers for it turning up on the day. If nobody is that person, the cake arrives on the wrong day and everyone is sure they mentioned it to someone.
+
 The deepest cause of the month-8 week wasn't a missing feature. It was that "operations" belonged to everyone and therefore to no one. The fix is a **RACI** that Jitendra signs and that lives next to the landing-zone code.
 
 The rule behind it is the same split as the rest of the landing zone: **the platform team owns the paved road and the guardrails; app teams own what they build on it.**
@@ -550,6 +725,8 @@ The rule behind it is the same split as the rest of the landing zone: **the plat
 | Log and Defender cost reporting | C | I | C | C | I | **A**, R |
 
 > **Aha!** Notice that **Payal is accountable for patching and backup outcomes**, but **app teams are responsible for choosing a ring and testing their app**. That split is what makes the 9-day question a 9-minute query. The platform can patch everything; only the app team knows whether their app still works afterwards.
+
+> **Boundary check:** a RACI on a wiki changes nothing at 02:00. It only works when it's wired into alert routing, on-call rotas and access rights, so the person marked **R** actually gets the page and has the permissions to act. Review it whenever a team or service is created or retired.
 
 > **Mini-challenge:** A Defender for SQL alert fires at 02:00 on the order database owned by the logistics team. Using the RACI, who gets paged, and who decides whether to isolate the server?
 
@@ -708,6 +885,7 @@ variable "workspace_name" {
 }
 variable "platform_mg_id"  { type = string } # e.g. /providers/Microsoft.Management/managementGroups/aether-landingzones
 variable "ama_initiative_id" { type = string } # ALZ or built-in "enable AMA with DCR" initiative
+variable "ama_dcr_reference_id" { type = string } # reference ID of the DINE policy inside that initiative
 
 resource "azurerm_resource_group" "ops" {
   name     = "rg-ops-${var.location}"
@@ -775,6 +953,8 @@ resource "azurerm_management_group_policy_remediation" "ama" {
   name                 = "remediate-ama-dcr"
   management_group_id  = var.platform_mg_id
   policy_assignment_id = azurerm_management_group_policy_assignment.ama.id
+  # An initiative assignment needs the policy to remediate; add one remediation per DINE policy in it
+  policy_definition_reference_id = var.ama_dcr_reference_id
 }
 ```
 
@@ -971,6 +1151,14 @@ az policy state trigger-scan --no-wait
 
 > **Try this yourself:** in a sandbox subscription, create one VM *without* backup, then assign the built-in "configure backup by tag" policy with a test vault. Tag the VM. Watch the compliance state: it stays non-compliant until you run a remediation task. Now remove the role assignment from the policy's identity and try again. Read the failed deployment in the remediation task. That error message is the one you'll see in production at 2 a.m.
 
+> **Mini-challenge:** In the Terraform backup module above, the policy assignment and its roles deploy cleanly, but the 23 old VMs stay unprotected for a week. What's missing from that module, compared with the monitoring module before it?
+
+<details><summary>Answer</summary>
+
+A **remediation**. The monitoring module ends with `azurerm_management_group_policy_remediation`; the backup module doesn't, so DINE only acts on VMs created or updated after the assignment. The CLI section runs `az policy remediation create` by hand, which works once but isn't repeatable. Add a remediation resource for `vm_backup_tier1` to the module, and alert on failed remediation deployments, as the war story below says.
+
+</details>
+
 ### Guardrails checklist
 
 - [ ] **Three workspaces by purpose**, not by team: regional operations workspaces and one security workspace. New workspaces need an ADR.
@@ -1014,6 +1202,56 @@ Arc **manages servers where they are**: it projects them into ARM for policy, RB
 
 **Q: Who owns an alert that fires because a VM's disk is full?**
 It depends on whose disk. A platform-owned VM (a jump host, a DNS forwarder) belongs to the platform on-call. An application VM belongs to the app team that built it. The platform owns the *baseline alert rule* and the routing; the app team owns the *response*. That's exactly what the RACI is for. More on alert design will come in the [Observability and SRE track](#sre-story); the agent-assisted on-call model is in [Agentic SDLC Ch 7](#agentic-deploy-sre/h-part-3-the-on-call-sre-agent).
+
+## Check your understanding
+
+**1. A DCR is associated with a Leeds server, but no data arrives. Which plane do you check, and where first?**
+
+<details><summary>Answer</summary>
+
+The data plane: the agent's heartbeat and logs on the machine, then network reachability (proxy, firewall, private endpoint DNS). The control plane already says the instructions exist.
+
+</details>
+
+**2. Why does filtering with a DCR transform save more than shortening retention?**
+
+<details><summary>Answer</summary>
+
+Ingestion is the main charge. A transform stops data before it's ingested; shorter retention only deletes data you've already paid to ingest.
+
+</details>
+
+**3. You assign a DINE backup policy. Which VMs are protected the next day without further action?**
+
+<details><summary>Answer</summary>
+
+Only VMs created or updated after the assignment (and only if the policy's identity has the right roles). Existing VMs need a remediation task.
+
+</details>
+
+**4. What happens if one dynamic scope matches both nodes of a SQL Server cluster?**
+
+<details><summary>Answer</summary>
+
+Both nodes can patch and reboot in the same window, and the service goes down. Put redundant nodes in different waves with a second tag or zone-based scopes.
+
+</details>
+
+**5. An attacker has Owner on a subscription. Which combination stops them destroying backups?**
+
+<details><summary>Answer</summary>
+
+Soft delete always on, a locked immutable vault, and multi-user authorisation through a Resource Guard in another subscription owned by another team.
+
+</details>
+
+**6. "Move the Leeds servers to Azure with Arc." What's wrong with that sentence?**
+
+<details><summary>Answer</summary>
+
+Arc manages servers where they are; it moves nothing. Moving them is Azure Migrate. Arc may still help first, by giving you an inventory and governance before the move.
+
+</details>
 
 ## Key takeaways
 

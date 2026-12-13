@@ -30,6 +30,8 @@ The *why* of governance (who decides, how exceptions are granted, how you keep i
 
 ### Month 1, Thursday, 16:40: the resource group that vanished
 
+16:40 on a Thursday, twenty minutes before the end of a long week. A support engineer pastes eleven resource group names from a ticket called "Pre-migration tidy-up" into a terminal, presses Enter and goes to make a cup of tea. By the time the kettle boils, carriers across the UK are getting errors every time they post a delivery event.
+
 The landing-zone hierarchy from Chapter 1 is live and empty. Most of AetherCorp still runs in the old `AetherCorp-Prod` subscription while the migration waves are planned. The resource groups there are named by whoever created them: `rg-tracking`, `rg-tracking-test`, `rg-tracking2`, `rg-tracking-new`.
 
 A support engineer has been asked to clean up test resources ahead of the migration, to save money. He holds **Owner** on the subscription (as do 37 others), and he runs a short script that deletes resource groups matching a list someone pasted into a ticket. One line in the list reads `rg-tracking`, not `rg-tracking-test`.
@@ -77,6 +79,8 @@ Jitendra Kaul, the CIO, sums it up: "I asked for a platform where people can't d
 
 ### Four gates on every control-plane request
 
+**In plain English:** whenever anyone asks Azure to create, change or delete something, four separate checks can say no, each overridable by different people. Knowing which gate stops what is most of governance.
+
 You met ARM in Chapter 1. Here are the four separate mechanisms that can stop a control-plane request, and what each is for.
 
 ```mermaid
@@ -103,16 +107,41 @@ The drawing shows them in a line, but Microsoft doesn't document the internal or
 | **Resource lock** | Is there a `CanNotDelete` or `ReadOnly` lock here or above? | Anyone with `Microsoft.Authorization/locks/*`, which includes **Owner** and User Access Administrator. |
 | **Azure Policy** | Does any assigned policy deny this resource shape or this action? | Anyone who can change the assignment, or grant an exemption, at the assignment's scope. |
 
-The analogy that works for most people:
+**The everyday analogy:** the one that works for most people is a block of flats:
 
 - **RBAC** is your **keycard**. It opens doors.
 - **Azure Policy** is the **building regulations**. It doesn't matter whose flat it is, you can't remove a load-bearing wall.
 - A **lock** is a **"do not remove" sticker**. It stops accidents, but the flat's owner can peel it off.
 - A **deny assignment** from a deployment stack is a **sealed cabinet** with a list of named key-holders. Even the building owner isn't on the list unless someone put them there.
 
+Where the analogy breaks: building regulations are checked once, by an inspector. Azure Policy checks every single request, instantly, and a `modify` policy can even alter your plans before the inspector reads them.
+
+#### Worked example: the 16:40 DELETE, replayed against the target design
+
+Here's the same `DELETE resourceGroups/rg-tracking`, sent by the same engineer once Chapter 2's controls are in place:
+
+| Gate | Month 1 | Target design |
+|---|---|---|
+| RBAC | Standing Owner: allowed | Contributor day to day. Contributor *can* delete resource groups, so still allowed |
+| Deny assignment | None | None: `rg-tracking` is application, not platform, so no stack protects it |
+| Lock | None | `CanNotDelete` on the stateful resources, created by IaC: **denied** |
+| Policy | Nothing about deletes | `denyAction` on resources tagged `protection: critical`, with resource-group cascade blocked: **denied** |
+
+Two gates now say no, and neither depends on the engineer reading the list carefully. Notice the RBAC row: least privilege alone wouldn't have stopped this, because ordinary Contributor can delete.
+
+> **Boundary check:** the four gates cover the **control plane** only. None of them sees a blob being deleted, a row being dropped or a message being purged. Those need data-plane RBAC, soft delete and backups. And every gate can be opened by someone, so ask who that someone is.
+
+**Edge cases and exceptions:**
+
+- **Deny wins over allow, but only deny assignments.** A deny assignment beats any role. `NotActions` in a role doesn't deny anything (see below).
+
 > **Aha!** "Why is Owner blocked by a deny policy?" Because Owner is an RBAC concept and Policy doesn't consult RBAC when it evaluates the resource. Owner can still *change the policy assignment* if it's assigned at a scope where they're Owner. That's why you assign guardrails at **management-group** scope, above where application Owners have rights. A subscription Owner can't edit, delete or exempt an assignment made at the `corp` management group. Exemptions require permission on the assignment itself; check the current docs for the exact action.
 
 ### RBAC in one page
+
+**In plain English:** RBAC answers "who can do what, where". A role is a list of allowed actions, and an assignment hands that list to a person, group or identity at a particular level of the hierarchy. Everything below that level inherits it.
+
+**The everyday analogy:** a job description pinned to a department. "Ward nurse, Ward 7" lets you do nurse things on Ward 7 and every room in it, but nothing in the pharmacy. Where the analogy breaks: in a hospital, two job descriptions don't combine. In Azure, roles add up, so a person in two groups holds both roles' actions at once.
 
 A **role definition** is a list of permissions:
 
@@ -135,6 +164,17 @@ The built-in roles you'll use most:
 
 That last one is how you stop needing Owner "because we keep needing to assign roles". Give the team lead **Contributor** plus **Role Based Access Control Administrator** with a condition that says "may only assign Reader, Storage Blob Data Reader or Key Vault Secrets User, and only to groups or managed identities". They can wire up their app's managed identities without being able to make themselves Owner.
 
+#### Worked example: giving ShipTrack's team lead what they need, and no more
+
+ShipTrack's team lead needs to deploy the app and give its managed identity access to Key Vault and blob storage. Before Chapter 2, the answer was Owner. Now:
+
+1. **Contributor** on the ShipTrack landing-zone subscription, through the team's group.
+2. **Role Based Access Control Administrator** on the same subscription, with a condition that allows only Key Vault Secrets User and Storage Blob Data Reader, and only to managed identities.
+3. The lead assigns Key Vault Secrets User to `id-shiptrack-api`: **allowed**.
+4. The lead tries to assign Owner to their own account: **denied** by the condition.
+
+The team ships without a ticket, and nobody gained the power to make themselves Owner.
+
 **Custom roles** fill the gaps. AetherCorp creates two:
 
 - **Landing Zone Application Owner**: Contributor's actions, minus creating public IPs and peering, plus reading the platform's Private DNS Zones.
@@ -142,9 +182,19 @@ That last one is how you stop needing Owner "because we keep needing to assign r
 
 Custom roles have their own limits (roughly 5,000 per tenant, some restrictions when assignable at management-group scope, such as no `DataActions` there). Check the current docs before you design a role catalogue around those edges.
 
+> **Boundary check:** RBAC says who may act, not what the result may look like. It can't say "only in UK South" or "never with a public IP"; that's policy's job. And it gates the control plane: Reader at the subscription gives no blob data at all.
+
+**Edge cases and exceptions:**
+
+- **Keys are a back door to data.** Contributor can list a storage account's keys, and a key grants full data access, whatever the data-plane roles say. Disable shared key access where you can, so data access goes through Entra ID and data-plane roles.
+
 > **Watch out!** `NotActions` is the most misunderstood field in Azure RBAC. If you give someone a custom role with `NotActions: Microsoft.Network/publicIPAddresses/write` **and** they're also in a group with Contributor, they can create public IPs. To truly block an action for everyone, use **Azure Policy** (deny the resource) or a **deny assignment** (via a deployment stack).
 
 ### PIM: Owner on request, not on payroll
+
+**In plain English:** instead of holding powerful roles all the time, people are *eligible* for them. When they need one, they ask, prove who they are, say why, and get it for an hour or two. Then it disappears on its own, and the log remembers.
+
+**The everyday analogy:** the controlled-drugs cupboard on a hospital ward. Nurses don't carry the key around. They sign it out, a second person witnesses, and the register records who, when and why. Where the analogy breaks: the cupboard key goes back on a hook. A PIM role expires by itself, so nobody has to remember to return it.
 
 **Privileged Identity Management (PIM)** turns standing roles into **eligible** ones. An eligible user activates the role when they need it: they pass MFA, give a justification (often a ticket number), optionally wait for approval, and get the role for a limited time, after which it expires on its own. Every activation is logged. PIM also runs **access reviews**, so eligibility doesn't quietly pile up. It works for Azure resource roles and for Entra roles, and through **PIM for Groups** you can make membership of a privileged group just-in-time. PIM requires Microsoft Entra ID P2 or Microsoft Entra ID Governance licensing; check current licensing.
 
@@ -166,9 +216,23 @@ sequenceDiagram
 
 At AetherCorp, the 38 standing Owners become **four** eligible platform Owners at management-group scope, plus eligible Owner per landing-zone subscription for each application team's two leads. Day to day, everyone works as Contributor (or the custom application role). Two **break-glass** accounts hold permanent Global Administrator, are excluded from normal Conditional Access, are monitored by alerts, and are tested quarterly. The deep identity design (Conditional Access, break-glass procedure, workload identities) belongs in the [Security and Identity track](#sec-story); here you need only to know that **PIM is what makes "nobody has standing Owner" realistic**.
 
+#### Worked example: would PIM alone have saved `rg-tracking`?
+
+No, and this surprises people. With PIM, the support engineer works as Contributor, and **Contributor can delete resource groups**. PIM shrinks the number of people who can rewrite roles, remove locks or change policy from 38 to a handful. It does nothing about destructive actions that ordinary roles already include. That's why the target design pairs PIM with `CanNotDelete` locks and `denyAction`.
+
+> **Boundary check:** PIM limits standing access. It doesn't judge what someone does while a role is active, and an approver who approves everything at 2 a.m. is a rubber stamp. Keep activation windows short and approvals for management-group scope, and review the activation log.
+
+**Edge cases and exceptions:**
+
+- **Approvers asleep.** An incident at 3 a.m. needs Owner and the only approver is on holiday. Name at least two approvers per role, and test the break-glass path quarterly, as AetherCorp does.
+
 > 🔗 **Workload deep dive:** For the application side of least privilege (managed identities per service, no secrets in pipelines), see the Services track's [managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service) and [guardrails at scale with governance](#services-security/h-step-9-guardrails-at-scale-with-governance).
 
 ### Anatomy of a policy definition
+
+**In plain English:** a policy definition is an "if this, then that" rule about what resources may look like. The "if" inspects the properties of a create or update request. The "then" says what to do about a match: block it, flag it, fix it or ignore it.
+
+**The everyday analogy:** a clause in the building regulations: "if the wall is load-bearing, then it may not be removed". It doesn't care who the builder is, only what the plan says. Where the analogy breaks: Azure Policy can only read properties that have an **alias**. A property with no alias is invisible to it, like a regulation that can't see inside the walls.
 
 A policy definition is a JSON document with a rule and an effect. Here's AetherCorp's custom version of "no anonymous blob access":
 
@@ -232,7 +296,34 @@ The parts that matter:
 - **Conditions**: `field`, `value`, `count` (for arrays like NSG rules), with `equals`, `in`, `like`, `contains`, `exists` and friends, combined with `allOf`, `anyOf` and `not`.
 - **`effect` as a parameter**: almost every good policy takes its effect as a parameter, so the same definition can run as `Audit` in the first wave and `Deny` later, without a new definition.
 
+#### Worked example: three requests against the custom definition
+
+| Request | `allowBlobPublicAccess` in the payload | Result |
+|---|---|---|
+| Bhuvan's new module | `false` | Condition doesn't match: **allowed** |
+| An old template copied from the wiki | `true` | Matches: **denied**, with the non-compliance message |
+| A Key Vault | Not a storage account | The `type` condition fails, so the rule isn't relevant |
+
+> **Boundary check:** a definition sees the ARM request and its aliases, nothing else. It can't see data, the network path, or settings a service fills in by default after the request. And the definition does nothing until it's **assigned**.
+
+**Edge cases and exceptions:**
+
+- **A missing property.** If a template leaves `allowBlobPublicAccess` out, the field can evaluate as missing, and `notEquals: false` then matches, so a perfectly safe deployment can be denied. Set guarded properties explicitly in your modules, and test with `what-if`.
+- **Array properties.** A rule on `securityRules[*]` behaves differently from one that uses `count`. For "no NSG rule may allow port 3389 from the internet", use `count` with a `where` clause, so one bad rule in a list of twenty is caught.
+
+> **Mini-challenge:** A colleague writes a location policy with `mode: All` and `deny` for anything outside UK South and UK West. The next day, several deployments fail for resources that have no real location. What went wrong?
+>
+> <details><summary>Answer</summary>
+>
+> Some resources report their location as `global` (Front Door profiles and DNS zones, for example), and `mode: All` also evaluates types where location means little. The rule denies them all. The built-in allowed-locations policy uses **`Indexed`** mode and skips `global` explicitly, so start from the built-in. And roll out in `Audit` first, so false positives show up in a report rather than in failed pipelines.
+>
+> </details>
+
 ### All eleven effects
+
+**In plain English:** an effect is what a policy does when its rule matches. It can block a request, let it through with a note, change it, deploy something next to it, ask a human to vouch for it, or stop a delete. Picking the effect is picking how strict and how helpful the rule is.
+
+**The everyday analogy:** staff on a building site. One inspector refuses the plan (`deny`), another notes it (`audit`), a fixer adds the missing handrail (`modify`, `deployIfNotExists`), the foreman signs a form (`manual`), and a guard stands by the demolition crane (`denyAction`). Where the analogy breaks: on site, people argue. In Azure, the order is fixed (next section).
 
 Microsoft's effect documentation lists **eleven** effects. Here they are, grouped by what they do.
 
@@ -250,9 +341,31 @@ Microsoft's effect documentation lists **eleven** effects. Here they are, groupe
 | `mutate` | Mutates objects in resource-provider mode, used with Kubernetes policies through the Azure Policy add-on. | Rarely at platform level; check the current docs. | No |
 | `addToNetworkGroup` | Adds matching virtual networks to an **Azure Virtual Network Manager** dynamic network group (`Microsoft.Network.Data` mode). | Every spoke tagged `archetype: corp` joins the Corp network group automatically. | No |
 
+#### Worked example: turning wiki rules into effects
+
+Akhil and Ishwar go through the 23-page wiki one rule at a time:
+
+| Wiki rule | Effect | Why that effect |
+|---|---|---|
+| "No public storage" | `deny` | It must never exist, and the fix is one property |
+| "Diagnostics on everything" | `deployIfNotExists` | The platform can add it better than a person |
+| "Mandatory tags" | `deny` on resource groups, `modify` on resources | Developers type nothing |
+| "Backups on production VMs" | `auditIfNotExists` first | Report before you start deploying vault protection |
+| "An incident response plan exists" | `manual` | No property to check, so someone attests it |
+
+> **Boundary check:** an effect only acts at the moment Azure evaluates the rule. `deny` and `modify` act on requests, the "IfNotExists" effects act after creation, and none of them changes existing resources without a remediation task. Picking the strongest effect doesn't make a rule retroactive.
+
+**Edge cases and exceptions:**
+
+- **`denyAction` covers deletes only, today.** It won't stop someone *changing* a critical resource. Pair it with stacks or locks where changes matter too.
+
 > **Watch out!** You'll see "addToNetworkSecurityGroup" in some blogs and practice tests. It doesn't exist. The real effect is **`addToNetworkGroup`**, and it's about AVNM network groups, not NSGs.
 
 ### The order Azure evaluates effects in
+
+**In plain English:** when several policies apply to one request, Azure doesn't run them in the order you assigned them. It runs them by type of effect, in a fixed order. Changes happen first, then the checks, so the checks see the changed request.
+
+**The everyday analogy:** a wedding with a dress code. The tailor at the door alters your suit (`modify`) before the bouncer checks it (`deny`), and the photographer notes anyone who still looks scruffy (`audit`). Where the analogy breaks: the tailor can only alter what the policy says it may, such as tags and a few modifiable properties, not anything at all.
 
 When a create or update request arrives, Azure doesn't evaluate assignments in the order you created them. It evaluates **effects** in a documented order:
 
@@ -279,7 +392,35 @@ Three consequences that come up in design reviews:
 2. **`deny` sees the modified request.** If `modify` forces `minimumTlsVersion` to `TLS1_2`, a `deny` on TLS versions below 1.2 never fires for that request.
 3. **`deployIfNotExists` can't block anything.** It runs after the fact. If something *must not exist* without its companion, you need `deny` (or design so the companion comes in the same template).
 
+#### Worked example: one storage account request, step by step
+
+A pipeline creates `stshiptrackdocs` with `minimumTlsVersion: TLS1_0`, no tags, in a resource group tagged `costCentre: CC-LOG-01`:
+
+1. **`modify`** sets `minimumTlsVersion` to `TLS1_2` and adds `costCentre: CC-LOG-01`.
+2. **`deny`** checks the modified request: TLS is 1.2 and the tag is present, so it passes.
+3. **`audit`** finds nothing to flag.
+4. The resource provider creates the account.
+5. **`deployIfNotExists`** sees no diagnostic setting and deploys one.
+
+> **Boundary check:** the order is about effects on one request, not about assignments. You can't make one assignment "win" over another of the same effect. And post-creation effects can't stop anything: by the time they run, the resource exists.
+
+**Edge cases and exceptions:**
+
+- **Two `modify` policies disagree.** If two assignments set the same tag to different values, the result is confusing at best. Give each tag or property one owning policy.
+
+> **Mini-challenge:** Rules: `modify` inherits `costCentre` from the resource group, and `deny` requires `costCentre` on every resource. A developer creates a resource, in a correctly tagged group, *with* `costCentre: CC-WRONG`. What happens?
+>
+> <details><summary>Answer</summary>
+>
+> It depends on the `modify` operation. The built-in "inherit a tag from the resource group **if missing**" only adds the tag when it's absent, so `CC-WRONG` stays, `deny` sees a tag, and the request passes with the wrong cost centre. To force the right value, use an operation that replaces the tag (the built-in "inherit a tag from the resource group", without "if missing"), or `deny` values outside an allowed list. Choose deliberately, because forcing overrides legitimate exceptions too.
+>
+> </details>
+
 ### deployIfNotExists and modify: remediation with a managed identity
+
+**In plain English:** some policies fix things rather than block them. To fix things they need permissions, so the assignment gets its own identity, and you grant that identity exactly the roles it needs. New resources are fixed automatically. Existing ones wait for a remediation task.
+
+**The everyday analogy:** a caretaker who fixes broken handrails on the rounds. The caretaker needs a key to every floor (role assignments), and only visits new flats automatically. Older flats need a work order (a remediation task). Where the analogy breaks: a caretaker without a key would tell you. A policy identity without roles just fails quietly, unless you alert on it.
 
 `deployIfNotExists` (DINE) and `modify` change resources, so they need an identity to do it. The **policy assignment** gets a **managed identity** (system-assigned or user-assigned), and that identity needs **role assignments** granting the roles listed in the definition's `roleDefinitionIds`.
 
@@ -308,7 +449,27 @@ Two traps, both common:
 - **The portal grants the identity its roles for you; IaC doesn't.** If you assign a DINE policy in Bicep or Terraform, you must also create the role assignments for the assignment's identity, at a scope that covers both the target resources *and* anything the template touches (such as the central Log Analytics workspace in the Management subscription). Otherwise every remediation fails with an authorisation error that's easy to miss.
 - **Assignment location.** An assignment with a managed identity needs a `location`. It doesn't restrict where the policy applies; it's where the identity's metadata lives. Pick your primary region and be consistent.
 
+#### Worked example: Key Vault diagnostics, estate-wide
+
+The diagnostics assignment goes live on a Monday. By Tuesday, compliance shows 212 existing Key Vaults without diagnostics (illustrative). A remediation task is created for all 212:
+
+- 190 succeed within the hour.
+- 22 fail with authorisation errors: they're in subscriptions where the identity's role assignment hadn't propagated, or the target workspace's role was missing.
+- After the role is granted on the workspace in the Management subscription, a rerun fixes the rest.
+
+The real deliverable is the new alert on failed remediation tasks. Without it, the 22 would have waited for the auditor.
+
+> **Boundary check:** DINE fixes a related resource after the fact, with a delay. It can't guarantee something exists before first use, and it can't fix what its template doesn't cover. If the app needs diagnostics from its first request, put them in the app's template.
+
+**Edge cases and exceptions:**
+
+- **Two writers, one setting.** If the app's own template also deploys a diagnostic setting with different categories, DINE and the app can fight. Agree who owns it: platform for the central copy, the app for its own extra destination.
+
 ### Initiatives, assignments, parameters and exemptions
+
+**In plain English:** an initiative bundles related policies so you assign and track them as one. An assignment applies a policy or initiative at a scope, with settings for that scope. An exemption says "not here, for now, for this reason", and it stays visible.
+
+**The everyday analogy:** a school's rulebook, given to every class. An exemption is a signed note from the head, saying which rule, for whom and until when. `notScopes` is tearing the page out of one class's copy: nobody can see it was ever there. Where the analogy breaks: a note can be forgotten in a drawer. An exemption with `expiresOn` takes itself away on the day.
 
 ```mermaid
 erDiagram
@@ -345,7 +506,25 @@ erDiagram
 
 **Exemptions** are the right way to say "not here". An exemption targets an assignment at a scope (a subscription, a resource group or a single resource), optionally for specific definitions within an initiative, with a **category** (`Waiver` meaning "we accept the risk" or `Mitigated` meaning "we handle it another way") and an **expiry date**. Exemptions show as **Exempt** in compliance, so auditors can see them, unlike `notScopes`, which silently removes the scope from the picture. AetherCorp's rule: every exemption has an expiry no more than 90 days out, a linked risk record, and an approver from Akhil's team.
 
+#### Worked example: the legacy product-image container
+
+A legacy container of product images still needs anonymous read while it moves behind Front Door:
+
+1. The team raises risk record RSK-114. Akhil approves a `Waiver` for the `noPublicBlob` member only, expiring in 90 days.
+2. The exemption deploys from the team's pipeline (the Bicep is in the IaC section). Compliance shows **Exempt**, not Compliant, so the auditor sees it.
+3. Day 88: the migration finishes and public access is switched off. Day 90: the exemption expires. Had the migration slipped, the account would have shown Non-compliant again, which is the point.
+
+> **Boundary check:** an exemption waives evaluation. It doesn't make the risk go away, and an exemption on a `deny` lets the risky change through. Keep the category honest: `Mitigated` only when another control really handles the risk.
+
+**Edge cases and exceptions:**
+
+- **Exempting the whole initiative.** An exemption without `policyDefinitionReferenceIds` waives every member, not just the one rule. Always name the members.
+
 ### Compliance states and how long they take
+
+**In plain English:** blocking happens instantly, but the compliance report is a picture painted later. New assignments and new resources show up after a delay, and the full picture refreshes about once a day.
+
+**The everyday analogy:** a bouncer and a register. The bouncer stops people at the door in real time (`deny`). The register is taken once a day, so it can miss someone who just walked in. Where the analogy breaks: you can call an extra register (an on-demand scan), but it still takes a while.
 
 ```mermaid
 stateDiagram-v2
@@ -370,9 +549,17 @@ Compliance is **eventually consistent**. A `deny` happens instantly, at request 
 
 Other states exist (`Conflicting`, `Error`, `Unknown` for manual policies, and a protected state for `denyAction`); check the current docs for the full list.
 
+> **Boundary check:** the compliance percentage is a count of evaluated resources, not a measure of risk. 98% compliant can still mean one public storage account with customer data. Read the non-compliant list by severity, not just the number.
+
+**Edge cases and exceptions:**
+
+- **Not started isn't non-compliant.** A brand-new assignment can show resources with no state yet. Don't page anyone until the first evaluation has finished.
+
 > **Watch out!** "I assigned the policy and the dashboard still says 0% compliant, so it's broken" is the most common governance ticket in the first week. Usually it hasn't finished evaluating. Run a scan, wait, and check the **activity log** for the assignment before you debug the rule.
 
 ### Resource locks and their traps
+
+**In plain English:** a lock is a simple flag on a resource, a resource group or a subscription that says "don't delete" or "don't change". It stops accidents. It doesn't stop anyone with permission to remove the lock.
 
 Locks come in two levels:
 
@@ -391,9 +578,26 @@ Locks inherit from subscription and resource group to everything below. They're 
 | **IaC that replaces resources fails.** | A Terraform plan that needs to destroy and recreate a locked resource fails halfway, sometimes leaving a half-applied state. |
 | **Locks on a resource group block some child operations** | Creating or deleting resources that the platform manages for you (deployment history cleanup, for example) can fail in surprising places. |
 
+#### Worked example: which lock where
+
+| Resource | Lock | Why |
+|---|---|---|
+| ShipTrack's Azure SQL server | `CanNotDelete` | Stateful; changes must still flow |
+| The tracking App Service plan | None | Stateless, rebuildable in 20 minutes from IaC, and must autoscale |
+| The resource group holding VM backups | None | `CanNotDelete` there breaks restore point clean-up |
+| Hub firewall and DNS | Not a lock: a stack with `denyWriteAndDelete` | Needs protection that Owners can't peel off |
+
+> **Boundary check:** locks are control-plane only, and anyone with `Microsoft.Authorization/locks/*` can remove them. Treat a lock as a seatbelt, not a vault.
+
+**Edge cases and exceptions:**
+
+- **Locks deployed outside IaC.** A lock added by hand disappears after the next rebuild, and nobody notices. Create locks in the same template as the resource.
+
 The rule AetherCorp settles on: `CanNotDelete` on stateful production resources and on the platform's connectivity resources, almost never `ReadOnly`, locks created by IaC (so they come back after any rebuild), and **deployment stack deny settings** for platform resources that need stronger protection than Owners can peel off.
 
 ### Blueprints: what is retiring and when
+
+**In plain English:** Azure Blueprints packaged templates, policies, roles and locks into one versioned thing you could assign. It's being switched off in stages, and when it goes, its locks go with it. The replacement splits its jobs across three tools you probably already use.
 
 Azure Blueprints bundled three things: **artifacts** (ARM templates, policy assignments, role assignments, resource groups), **versioned definitions** you could publish and assign, and **blueprint locks**, which were deny assignments that even Owners couldn't bypass. It never left preview in its original form, and it's now retiring on a phased timetable:
 
@@ -430,7 +634,17 @@ flowchart LR
   block --> ds
 ```
 
+> **Boundary check:** the retirement removes blueprint **locks** silently on 31 January 2027, but the resources the blueprint deployed stay. So do policy and role assignments it created, which then need an owner. Inventory them before the date.
+
+**Edge cases and exceptions:**
+
+- **Order matters.** Unassigning a blueprint removes its locks immediately. Build and verify the replacement stack first (the third war story shows why).
+
 ### Deployment stacks: lifecycle plus deny settings
+
+**In plain English:** a deployment stack is a deployment that keeps a list of what it created. It can then protect those resources from everyone except named identities, and clean up anything you remove from the template.
+
+**The everyday analogy:** a museum display case with an alarm. Only the named curators can open it, and the inventory card lists every object inside. Where the analogy breaks: the case only protects what's on the card. A resource someone added by hand outside the stack has no protection at all.
 
 A **deployment stack** is a deployment that remembers what it created. You deploy a template as a stack at resource-group, subscription or management-group scope, and the stack keeps a list of its **managed resources**. Stacks have been generally available since **May 2024**.
 
@@ -461,9 +675,21 @@ flowchart TB
 
 That's what the hub network needs. When the blueprint lock disappears on 31 January 2027, a stack with `denyWriteAndDelete` and the pipeline as the excluded principal gives **stronger** protection than the blueprint did, plus orphan clean-up the blueprint never had.
 
+#### Worked example: a 2 a.m. firewall change
+
+During an incident, a network engineer activates Owner on the connectivity subscription through PIM and tries to add a firewall rule in the portal. The stack's deny assignment refuses it: Owner isn't an excluded principal. The engineer raises an emergency PR instead. The pipeline, which is excluded, deploys the rule in minutes, and it's in code, reviewed and repeatable. If the pipeline itself were down, the break-glass group, also excluded, is the documented last resort.
+
+> **Boundary check:** deny settings protect only the resources the stack manages, on the control plane. Deleting the stack, or changing its deny settings, removes the protection, so guard who can manage stacks as carefully as who can manage Owner.
+
+**Edge cases and exceptions:**
+
+- **Emergency paths must exist before the emergency.** If the only excluded principal is the pipeline, a broken pipeline locks everyone out. Keep a break-glass group excluded and tested.
+
 > **AZ-305 exam tip:** If a question asks how to "prevent even subscription Owners from modifying the core network, while allowing the deployment pipeline", the modern answer is a **deployment stack with deny settings** and the pipeline as an excluded principal. Locks fail because Owners can remove them; Blueprints fail because they're retiring; RBAC alone fails because Owner already has every action.
 
 ### Tagging policies that give finance a split
+
+**In plain English:** tags only help finance if every resource carries them and the values are spelled the same way. Policy makes both happen automatically, so developers don't have to remember.
 
 Sunanda's cost split needs tags on every billable resource. Tags don't inherit (Chapter 1), so AetherCorp uses three built-in patterns:
 
@@ -472,6 +698,8 @@ Sunanda's cost split needs tags on every billable resource. Tags don't inherit (
 3. **Allowed values** (`deny` with a parameter list). `environment` must be one of `prod`, `nonprod`, `sandbox`, so cost reports don't split across `Prod`, `PROD` and `production`.
 
 Cost Management also has a **tag inheritance** setting that applies subscription and resource-group tags to **cost data** only. It's useful for reporting, but it doesn't put tags on the resources, so policies that check tags won't see them. AetherCorp uses both. The FinOps *why* (showback, unit economics, which tags are worth mandating) is in the Enterprise Architecture track's [FinOps chapter](#ea-finops); the cost architecture is in [Chapter 8](#az-cost).
+
+> **Boundary check:** policy makes tags present and consistent, not true. A resource group tagged with the wrong cost centre passes every check and sends its cost to the wrong team. Owners still need to review their showback each month.
 
 > **Mini-challenge:** A developer's Bicep creates a storage account with no tags in a resource group tagged `costCentre: CC-LOG-01`. The `corp` MG has a `deny` policy "resources must have `costCentre`" and a `modify` policy "inherit `costCentre` from the resource group". Does the deployment succeed?
 
@@ -550,6 +778,8 @@ quadrantChart
 
 ## AZ-305 decision matrix
 
+**How to read it:** look for the verb. "Prevent" means `deny`, `denyAction` or stack deny settings. "Ensure" or "automatically" means `modify` or DINE, plus a remediation task if existing resources are mentioned. "Report" means audit. "Who can" means RBAC or PIM.
+
 ### Choosing the control
 
 | If the requirement says… | Choose… | Why the alternative fails |
@@ -584,11 +814,21 @@ quadrantChart
 
 > **AZ-305 exam tip:** Watch for questions that mix "prevent" and "remediate existing". `deny` prevents new violations but leaves existing ones alone. `modify` and DINE fix existing resources **only** through a remediation task. If the scenario needs both, the answer is usually an **initiative** that contains both effects.
 
+> **Mini-challenge:** Exam-style: "All new and existing virtual machines must send logs to a central workspace. Developers must not be blocked from deploying." Which effect, and what else does the answer need?
+>
+> <details><summary>Answer</summary>
+>
+> **`deployIfNotExists`**, with a managed identity holding the roles in the definition's `roleDefinitionIds` (including on the central workspace), plus a **remediation task** for the existing VMs. `deny` would block developers. `auditIfNotExists` only reports. DINE without remediation fixes only new and updated VMs.
+>
+> </details>
+
 ## Infrastructure as code
 
 AetherCorp's governance lives in one repository, `platform-governance`, owned by Ishwar's team with Akhil as a required reviewer on anything under `policies/`. Below are **shapes**: property names and API versions are **shape only — check the current API version** in the Bicep, AzureRM and Azure CLI docs.
 
 ### The policy-as-code pipeline
+
+**In plain English:** guardrails are code, so they get pull requests, tests, a canary and rings. The pipeline turns "we changed a rule and broke three apps" into "we changed a rule and read a report".
 
 ```mermaid
 flowchart LR
@@ -608,6 +848,12 @@ flowchart LR
 4. **Audit in production.** Assign at production scope with `DoNotEnforce` or the effect parameter set to `Audit`.
 5. **Review.** A week of compliance data. Fix the violations, or raise exemptions with expiry.
 6. **Enforce.** Flip the parameter to `Deny` or the enforcement mode to `Default` in a one-line PR.
+
+> **Boundary check:** a pipeline tests what your canary contains. A rule that only bites on a resource type the canary doesn't have will pass every ring and still surprise production. Keep representative resources in the canary, and keep the audit week in production.
+
+**Edge cases and exceptions:**
+
+- **Manual drift.** Someone edits an assignment in the portal during an incident, and the next pipeline run silently reverts it. Make the pipeline report differences before it overwrites them.
 
 Some teams use the open-source **Enterprise Policy as Code (EPAC)** tooling, others the ALZ policy library through the AVM modules, others plain Bicep or Terraform. The tool matters less than the loop above. Check each project's current docs before adopting one.
 
@@ -809,7 +1055,10 @@ resource netOp 'Microsoft.Authorization/roleDefinitions@2022-04-01' = {
 # policy.tf, shape only — check the AzureRM provider docs
 variable "corp_mg_id"    { type = string }   # /providers/Microsoft.Management/managementGroups/aether-corp
 variable "workspace_id"  { type = string }
-variable "effect"        { type = string, default = "Audit" }
+variable "effect" {
+  type    = string
+  default = "Audit"
+}
 
 resource "azurerm_policy_definition" "no_public_blob" {
   name                = "aether-deny-public-blob"
@@ -973,6 +1222,14 @@ resource "azapi_resource" "hub_stack" {
 }
 ```
 
+> **Mini-challenge:** A pipeline assigns a DINE initiative with a system-assigned identity, grants the roles, and immediately starts a remediation task. The task fails with an authorisation error, but the same task succeeds when rerun ten minutes later. Why, and how do you fix the pipeline?
+>
+> <details><summary>Answer</summary>
+>
+> The role assignments hadn't finished propagating when the remediation started. The `depends_on` in the Terraform example orders the resources, but it can't wait for propagation. Add a short wait or a retry with backoff before the remediation task, and alert on remediation tasks that end in failure.
+>
+> </details>
+
 ### Guardrails checklist
 
 - [ ] Every rule on the security wiki maps to a policy definition (built-in where possible) or is explicitly marked "process control" with a `manual` policy.
@@ -1024,6 +1281,56 @@ Template Specs for versioned artifacts, deployment stacks (preferred) for lifecy
 
 **Q5. Locks or deployment stack deny settings?**
 Locks are cheap, per scope, and stop accidents, but Owners can remove them and `ReadOnly` breaks POST operations. Stack deny settings create deny assignments that Owners can't bypass unless excluded, cover only the resources the stack manages, and come with lifecycle management. Use locks for stateful app resources, stacks for platform resources, and `denyAction` for estate-wide "don't delete the critical stuff".
+
+## Check your understanding
+
+1. A Contributor deletes a production resource group. Which controls in this chapter could have stopped it?
+
+<details><summary>Answer</summary>
+
+A `CanNotDelete` lock on the stateful resources, a `denyAction` policy on resources tagged critical with resource-group cascade blocked, or a deployment stack with deny settings for platform resources. RBAC alone doesn't help, because Contributor can delete.
+
+</details>
+
+2. `modify` adds a tag and `deny` requires it. Which runs first, and why does it matter?
+
+<details><summary>Answer</summary>
+
+`modify` runs before `deny`, so the deny check sees the tag that `modify` added, and the request passes without the developer typing it.
+
+</details>
+
+3. You assign a DINE policy in Bicep, and 400 existing resources stay non-compliant. Name two likely causes.
+
+<details><summary>Answer</summary>
+
+No remediation task has been run, or the assignment's identity lacks the roles in `roleDefinitionIds` at every scope the template touches. A first evaluation that hasn't finished is a third.
+
+</details>
+
+4. Which would you choose for a 30-day exception with risk sign-off: an exemption or `notScopes`?
+
+<details><summary>Answer</summary>
+
+An exemption with `expiresOn` and a category. `notScopes` is permanent and hides the scope from compliance.
+
+</details>
+
+5. What happens to blueprint locks on 31 January 2027, and what do you build first?
+
+<details><summary>Answer</summary>
+
+They're removed when the API switches off. Build and verify a deployment stack with deny settings before unassigning the blueprint.
+
+</details>
+
+6. Why can't a role with `NotActions` on public IP writes stop someone in a Contributor group from creating a public IP?
+
+<details><summary>Answer</summary>
+
+`NotActions` subtracts actions within that role only. Roles add up, so Contributor still grants the action. True denial needs policy or a deny assignment.
+
+</details>
 
 ## Key takeaways
 

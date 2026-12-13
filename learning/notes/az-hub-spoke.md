@@ -27,7 +27,7 @@ Month 2 is when the network sends the bill for that.
 
 ### Tuesday, 02:10: the VPN that dropped during the backup window
 
-Payal Bakshi's pager fires at 02:10. The nightly job that copies the Leeds file-server backups into an Azure storage account has stalled. So has everything else that crosses the Site-to-Site VPN: the warehouse scanners in Leeds can't reach the shipment-tracking API in Azure, and the overnight EDI feeds to two retail customers are queuing.
+Payal Bakshi's pager fires at 02:10. The alert reads "Leeds backup copy: no progress for 15 minutes". Half awake, she opens the monitoring dashboard on her phone and sees a saw-tooth graph: tunnel up, tunnel down, tunnel up. The nightly job that copies the Leeds file-server backups into an Azure storage account has stalled. So has everything else that crosses the Site-to-Site VPN: the warehouse scanners in Leeds can't reach the shipment-tracking API in Azure, and the overnight EDI feeds to two retail customers are queuing.
 
 Madhuri Sule, the network engineer, logs in from home. The VPN gateway's tunnel is flapping: up for four minutes, down for two. The gateway is a single-instance, entry-level SKU somebody picked in week 1 because it was the cheapest option on the page. The backup job is pushing as many bytes as it can into one tunnel, the gateway is saturated, dead-peer detection gives up, and the tunnel renegotiates, over and over, until the backup window ends at 05:00.
 
@@ -85,11 +85,23 @@ You are AetherCorp's new principal Azure architect, and Jitendra Kaul, the CIO, 
 
 The rest of this chapter is how you turn those four lines into a design and the code that builds it.
 
+> **Mini-challenge:** Jitendra asks which of the four problems you can fix with configuration this week, and which need something rebuilt. Sort them.
+
+<details><summary>Answer</summary>
+
+**This week, by configuration:** the backup's saturation of the VPN (a bandwidth cap and an off-peak schedule) and the "peered but unreachable" ticket (a temporary direct peering, with a note to replace it with the firewall route). **Rebuild:** the overlap with Leeds (new VNets from a non-overlapping plan, then migrate), the full main VNet (new spokes sized properly) and the missing hub. A proper fix for the single point of failure (ExpressRoute plus an active-active VPN) is a project, not a setting.
+
+</details>
+
 ## How Azure does it under the hood
 
 ### The VNet is a policy, not a wire
 
+**In plain English:** a VNet is a set of rules about which addresses may talk to which, written into Azure and enforced on every server your VMs run on. There's no physical network of yours to plug into.
+
 Picture a large international post office. Letters don't travel along a cable from your house to your friend's; they go into a sorting system that reads the address, applies the rules for that route, and hands the letter on. Your "street" is a label the sorting office understands.
+
+Where the analogy breaks: a real sorting office returns undeliverable post to the sender. Azure doesn't. A packet with no route is dropped silently, with no "address unknown" note.
 
 An Azure VNet works the same way. When you create one, you are not provisioning switches. You are writing configuration into Azure's **control plane** (Azure Resource Manager and the network resource provider), which then programs the **data plane**: a virtual switch and filtering platform on every physical host where your VMs run. When a VM sends a packet, the host's virtual switch:
 
@@ -113,9 +125,19 @@ Azure also gives every VNet a few special addresses that are not yours:
 - **168.63.129.16** is the platform's virtual public IP. It provides Azure-provided DNS, DHCP and health-probe sources. Never block it with an NSG unless you know exactly why. [Chapter 4](#az-private-endpoints-dns) leans on it heavily.
 - **169.254.169.254** is the Instance Metadata Service, reachable only from inside a VM.
 
+> **Boundary check:** the software-defined model gives you speed and isolation, not a LAN. Anything that relies on broadcast, multicast or layer-2 adjacency (some cluster heartbeats, some legacy licence servers) needs a platform-supported alternative or a redesign before it moves.
+
+**Edge cases and exceptions:**
+
+- **An NSG that blocks 168.63.129.16** breaks Azure-provided DNS, DHCP renewal and load-balancer health probes at once, and the symptoms look like three unrelated outages. If someone writes a "deny all outbound" rule, check the effective rules for this address first.
+- **A change you just made isn't live yet.** Route and peering changes take seconds to a minute or so to reach every host. Wait, then read the effective routes; don't stack a second change on top of the first.
+- **IP addresses aren't the identity of a VM.** A deallocated VM can come back with a different dynamic private IP. Anything that firewalls by IP (Leeds rules, SaaS allow-lists) needs static allocation or, better, names and tags.
+
 ### CIDR planning and IPAM: the decision you can't undo
 
 You can add address space to a VNet, and you can resize an *empty* subnet. What you can't do is make two overlapping networks route to each other, or shrink a busy subnet. So the IP plan is the most important hour of networking work you'll ever spend.
+
+**The everyday analogy:** numbering the houses in a new town. If two streets share a name and a number, the post can't be delivered to either reliably. You can add new streets later, but once families live in the houses you can't renumber them without everyone moving out. Leave gaps between the numbers, too, because someone will always want to build an extension.
 
 **Rule 1: Azure keeps five addresses in every subnet.** In `10.100.0.64/26`:
 
@@ -185,6 +207,25 @@ The concrete allocation:
 
 > **AZ-305 exam tip:** When a scenario mentions "future connectivity to on-premises" and an existing on-premises range, the right answer always includes non-overlapping address space. Peering and gateways require it; there is no NAT inside peering.
 
+**A worked example: sizing the RoutePlan prod spoke.** The plan gives RoutePlan prod `10.110.0.0/20`, 4,096 addresses. Madhuri lays it out for peak load rather than for today:
+
+| Subnet | CIDR | Usable | What it holds at peak |
+|---|---|---|---|
+| `snet-app` | `10.110.0.0/24` | 251 | Scale set at 40 instances plus 40 surge during upgrades, internal load balancer |
+| `snet-data` | `10.110.1.0/24` | 251 | SQL VMs and their listeners |
+| `snet-pe` | `10.110.4.0/24` | 251 | One IP per private endpoint: storage, Key Vault, SQL, Service Bus and future ones |
+| Spare | `10.110.8.0/21` | Not allocated | An AKS cluster, App Service integration, or room to grow |
+
+Compare Wednesday's `/27`: 27 usable addresses for a scale set, a load balancer, two private endpoints and surge capacity. The new plan wastes addresses on purpose, because `10.96.0.0/11` has more than two million of them and running out costs a migration.
+
+> **Boundary check:** IPAM prevents overlap only among the networks it knows about. A partner VPN, a supplier's network or a future acquisition can still collide. Reserve the supernet with the enterprise network team, not just the cloud team, and write down which ranges partners use.
+
+**Edge cases and exceptions:**
+
+- **Adding space to a peered VNet** is allowed, but the peering then needs re-syncing, and the remote side doesn't see the new prefix until it is. Check `peeringSyncLevel` after every address change.
+- **AKS with a flat network model** gives every pod a VNet IP. A 50-node cluster at 30 pods each is 1,500 addresses before you count nodes. Overlay networking avoids that, and AetherCorp's plan assumes overlay unless a team asks otherwise.
+- **Acquisitions arrive with their own `10.x`.** If the acquired company overlaps the supernet, you can't fix it with routing. Connect through a NAT boundary for the transition and plan a renumber, as the war story below shows.
+
 Where does the plan *live*? A spreadsheet is fine on day one and wrong by day ninety. The options, in increasing order of automation:
 
 - a version-controlled file that the IaC reads, so a spoke can only be deployed with an allocated range;
@@ -205,6 +246,10 @@ The hub contains the shared, expensive, centrally governed things:
 - the **DNS Private Resolver**, the subject of [Chapter 4](#az-private-endpoints-dns).
 
 Spokes contain workloads and nothing that needs to forward traffic.
+
+**In plain English:** put the shared, expensive and security-sensitive network kit in one central network, and give every workload its own small network that connects only to the centre.
+
+**The everyday analogy:** a hub airport. Regional airports don't run flights to every other regional airport; they fly to the hub, where passengers change planes and pass through one security and passport check. Where the analogy breaks: passengers choose to change at the hub, but packets don't. Without routes pointing at the firewall, spokes would happily ignore it.
 
 ```mermaid
 flowchart TB
@@ -235,11 +280,25 @@ flowchart TB
 
 > **Aha!** The hub is a *governance* boundary as much as a network one. Putting the gateways and firewall in a separate subscription, owned by Madhuri's team, means a workload team with Owner on its spoke still can't change how traffic leaves the company. That's the [landing-zone design from Chapter 1](#az-hierarchy-alz) doing network work.
 
+**A worked example: twelve spokes.** AetherCorp plans twelve spokes in UK South by month 6. A full mesh needs 12 × 11 / 2 = 66 peerings, each with its own rules, and nothing inspects the traffic. Hub-and-spoke needs 12 peerings (24 peering resources, one per side), one firewall policy, one place to look in an incident, and one team that can change it.
+
+> **Boundary check:** the hub is a shared dependency. Its firewall throughput, its gateway capacity and its change process now sit in front of every workload. If Madhuri's team takes two weeks to approve a firewall rule, the hub becomes the reason teams try to route around it. Make firewall rules a pull request with a fast review, not a ticket.
+
+**Edge cases and exceptions:**
+
+- **Spoke to spoke across regions** goes spoke, hub firewall, global peering between the hubs, other hub's firewall, other spoke. Both firewalls need rules and both hubs need UDRs for the remote region's blocks. Plan it once in the IP plan, not per request.
+- **The peering limit per VNet** eventually caps a big hub. Before you get close, add a second hub in the region or move to AVNM or Virtual WAN; check the current limit.
+- **Hub maintenance is everyone's maintenance.** A firewall policy change that fails to deploy, or a gateway upgrade, affects every spoke. Use deployment rings for firewall rules, as Chapter 6 does for code.
+
 ### Peering is non-transitive, and that's a feature
 
 A VNet peering is a pair of resources, one in each VNet, that tells each side "this other address space is reachable directly". Once both halves are connected, the hosts on each side get a system route for the remote VNet's address space with next hop **VNet peering**. Traffic goes host to host across the Microsoft backbone. No gateway, no firewall, no extra hop.
 
 What peering does *not* do is pass on routes it learned from elsewhere. Spoke A learns the hub's prefix. It does not learn spoke B's prefix just because the hub has a peering with B.
+
+**In plain English:** a peering joins two networks and only those two. It's a private corridor between two buildings, not a door into everything the other building is connected to.
+
+**The everyday analogy:** you have your two neighbours' phone numbers; they don't automatically have each other's. Being friends with the same person doesn't make two people friends.
 
 ```mermaid
 flowchart LR
@@ -268,6 +327,14 @@ Peering settings matter more than people expect. Each half has flags:
 - **Allow gateway transit** (hub side): let the peer use this VNet's VPN or ExpressRoute gateway.
 - **Use remote gateways** (spoke side): learn on-premises routes from the hub's gateway and send hybrid traffic through it.
 
+> **Boundary check:** peering moves packets; it doesn't decide whether they should move. It never filters, inspects or logs anything, and it refuses to connect networks whose address spaces overlap. Treat every direct peering between spokes as a hole in your inspection story, and audit for them with policy.
+
+**Edge cases and exceptions:**
+
+- **Peering across subscriptions or tenants** needs rights on both VNets. Across tenants, each side's identity must be authorised on the other; this is why the hub half is created by the platform pipeline, not the spoke owner.
+- **One half connected, the other missing** shows `Initiated` on one side and nothing works. Always check both halves report `Connected`.
+- **"Allow forwarded traffic" off on the spoke side** is the classic half-working hub: spoke-to-hub works, but anything the firewall forwards from another spoke or from Leeds is dropped.
+
 > **Watch out!** Peering is billed per GB in each direction, and cross-region ("global") peering costs more than same-region peering. Inter-availability-zone transfer became free in May 2024, but inter-region transfer and internet egress are still billed. Chatty services in two regions, joined by global peering, were one ingredient in Sunanda Ghai's £180K surprise in [Chapter 8](#az-cost). Check current pricing before you design for high-volume cross-region traffic. The FinOps reasoning behind this, data transfer as an architectural cost lever, is in the Enterprise Architecture track's [architectural cost levers](#ea-finops/h-the-architectural-cost-levers).
 
 ### How a packet really flows: system routes, UDRs and effective routes
@@ -284,6 +351,19 @@ The selection rule has two steps, and getting the order wrong is the most common
 2. **Only when prefixes are equal** does the source decide: UDR beats BGP beats system route.
 
 So a UDR for `0.0.0.0/0` does *not* override the system route for the VNet's own `/20`. It only catches what nothing more specific catches.
+
+**The everyday analogy:** a satnav with several overlapping instructions: "anywhere in Britain, take the M1", "anywhere in Leeds, take the A64", and "for this postcode, turn left now". The most specific instruction wins. Only if two are equally specific does the satnav care who wrote them. Where the analogy breaks: a satnav recalculates when you miss a turn. A misrouted packet is just gone.
+
+**A worked example: one NIC, four destinations.** A VM in RoutePlan prod (`10.110.0.10`), after AetherCorp's fixes, has these effective routes:
+
+| Destination | Longest matching route | Source | Next hop |
+|---|---|---|---|
+| `10.110.1.5`, SQL in the same spoke | `10.110.0.0/20` | Default | Virtual network (direct) |
+| `10.100.1.4`, resolver in the hub | `10.100.0.0/22` | Default | VNet peering (direct, no firewall) |
+| `10.0.12.5`, Leeds SIEM | `10.0.0.0/16` | User | Firewall `10.100.0.68` |
+| `10.111.0.20`, WareFlow spoke | `0.0.0.0/0` | User | Firewall `10.100.0.68` |
+
+Two of the four flows never touch the firewall, by design. If the security policy says hub traffic must be inspected too, that's a deliberate UDR for the hub's prefixes, and a decision to write down.
 
 ```mermaid
 flowchart TD
@@ -323,6 +403,22 @@ sequenceDiagram
 
 Intra-spoke traffic is the last subtlety. Two VMs in the same spoke reach each other through the system route for the VNet, which beats `0.0.0.0/0`. If policy says traffic between the app subnet and the data subnet must be inspected, add a UDR for the destination subnet's prefix pointing at the firewall. Usually NSGs are the better tool for that job; we'll get to them.
 
+> **Boundary check:** UDRs steer packets; they don't guarantee anything is listening at the next hop. Point a route at a firewall IP that has moved, or at an NVA that is down, and the traffic is black-holed. UDRs also can't override a more specific system route, such as a private endpoint's `/32`, unless your route is at least as broad as the VNet prefix ([Chapter 4](#az-private-endpoints-dns)).
+
+**Edge cases and exceptions:**
+
+- **The firewall's private IP is a dependency.** Rebuild the firewall in a different subnet layout and every spoke's UDR points at nothing. Output the IP from the hub module and feed it to spokes; never hard-code it.
+- **New on-premises prefixes appear silently.** If Leeds starts advertising `192.168.50.0/24`, spokes with propagation disabled won't learn it, and `0.0.0.0/0` sends it to the firewall, which is what you want. Spokes with propagation enabled would bypass the firewall for it.
+- **Asymmetry hides in the return path.** Every time you add a spoke, the `GatewaySubnet` route table needs its prefix too. Generate that table from the IP plan.
+
+> **Mini-challenge:** Akhil says: "Our policy says all traffic leaving a spoke is inspected." From the worked example above, give one flow that proves him wrong, and the one-line fix if he really wants it.
+
+<details><summary>Answer</summary>
+
+The VM's DNS query to the resolver at `10.100.1.4` (or any hub address) goes over the peering directly, because the hub's `/22` system route beats `0.0.0.0/0`. If inspection is truly required, add a UDR for the hub's resolver subnet (or the whole hub prefix, minus the firewall's own subnet) with the firewall as next hop. Most teams instead reword the policy to "all traffic leaving a spoke for another spoke, on-premises or the internet".
+
+</details>
+
 > **Try this yourself:** In a lab subscription, build a hub and two spokes, peer them, and deploy one small Linux VM in each spoke. From VM A, `ping` VM B. It fails. Now run the effective-routes command from the [CLI section](#az-hub-spoke/h-az-cli-read-the-effective-routes) and confirm there is no route to spoke B at all. Add the `0.0.0.0/0` UDR and a firewall network rule, and try again.
 
 ### Azure Firewall: the hub's traffic cop
@@ -337,6 +433,16 @@ Rules are evaluated in a fixed order:
 
 If a network rule matches, application rules are not evaluated for that flow. Within each type, rule collection groups and collections run in priority order.
 
+**In plain English:** the firewall is the single checkpoint every routed packet passes through. It checks the addresses and ports first, then, for web traffic, the name of the site being visited.
+
+**The everyday analogy:** a customs hall with three desks in a fixed order. The first redirects arrivals to the right gate (DNAT). The second checks passports by country of origin (network rules). The third opens bags and checks what's inside (application rules). Wave someone through at the passport desk and nobody opens their bag.
+
+**Edge cases and exceptions:**
+
+- **A broad network rule disables your FQDN rules.** "Allow spokes to any on 443" at the network-rule stage means the application rules that restrict sites are never reached. Keep web egress in application rules only.
+- **No SNAT for private destinations, on network rules.** The firewall doesn't translate network-rule traffic to private IP ranges by default, so Leeds sees the spoke's real source IP (application-rule traffic is always translated). That's helpful for logging, and it's why Leeds needs return routes for every spoke block.
+- **TLS inspection needs a certificate authority your clients trust.** Premium decrypts with an intermediate CA you supply from Key Vault. Apps that pin certificates, and some update services, break under inspection; exempt them deliberately.
+
 The SKU choice is where teams overspend or under-protect:
 
 | SKU | What you get | Throughput and scale | Choose it when |
@@ -349,11 +455,15 @@ Throughput figures are Microsoft's published guidance and can fall when you swit
 
 AetherCorp's decision: **Premium in the production hubs**, because Akhil's regulated retail customers require IDPS and outbound URL filtering, and **Standard in the non-production hub**. IDPS starts in alert mode for two weeks, then moves to alert-and-deny once the false positives have been tuned out.
 
+> **Boundary check:** Azure Firewall is the hub's egress and east-west control. It isn't a web application firewall for inbound HTTP, which belongs on Front Door or Application Gateway ([Chapter 5](#az-load-balancing)), and its throughput is a shared ceiling for every spoke behind it.
+
 > **Aha!** Turn on **DNS proxy** on the firewall and point spokes' DNS at it, or at the DNS Private Resolver as in [Chapter 4](#az-private-endpoints-dns). FQDN-based network rules only work reliably when the firewall resolves names the same way the clients do. Otherwise the client and the firewall can get different answers for the same name.
 
 ### Forced tunnelling: when the internet must go through Leeds
 
 Some organisations require *all* internet-bound traffic to leave through an on-premises security stack. **Forced tunnelling** sends `0.0.0.0/0` from Azure to on-premises instead of straight out.
+
+**The everyday analogy:** a company rule that every parcel, even one going next door, must go through the head-office post room to be logged. It's thorough, and it's slow, and if the post room closes, nothing ships.
 
 With Azure Firewall, you do it like this:
 
@@ -362,9 +472,15 @@ With Azure Firewall, you do it like this:
 
 AetherCorp considered it and said **no**. Hairpinning every package download and SaaS call through Leeds would double latency, put the Leeds internet link in the critical path of Azure production, and push a lot of egress into a datacentre they plan to shrink. Instead, internet egress leaves from the hub firewall in each region, under one firewall policy that matches the Leeds proxy's rules. Forced tunnelling is the right answer when a regulator or a contract demands one egress point. It is the wrong answer when it's just a habit from the datacentre era.
 
+> **Boundary check:** forced tunnelling makes the hybrid link part of every internet call. A circuit failure then means no package updates, no SaaS calls and no certificate revocation checks from Azure, not just "Leeds is unreachable". If you must do it, size and drill the hybrid link as a production dependency.
+
 ### Egress: NAT Gateway, SNAT and the end of default outbound access
 
 For years, a VM with no public IP could still reach the internet. Azure quietly gave it **default outbound access** through a shared, Microsoft-owned IP that you didn't control, couldn't allow-list and couldn't log. That convenience is gone for new networks. **Default outbound access was retired on 31 March 2026.** New VNets now create **private subnets** by default (`defaultOutboundAccess` set to `false`). VMs in them have no internet path until you give them an explicit one. Existing VMs and VNets keep working, which is why the old estate looks fine right up to the day someone recreates a subnet.
+
+**In plain English:** a VM with no public address needs a translator to talk to the internet: something that swaps its private address for a public one on the way out and back on the way in. Since 2026 you must choose that translator yourself.
+
+**The everyday analogy:** a hotel switchboard. Guests' rooms have internal extensions; outside calls go through a fixed number of external lines. Callers outside see the hotel's number, not the room's. Run out of free lines and the next guest hears nothing, even though the phones work.
 
 The explicit options:
 
@@ -383,6 +499,16 @@ Basic SKU public IPs and the Basic Load Balancer were both retired on 30 Septemb
 - **Add public IPs.** Each one adds a batch of ports. NAT Gateway supports a large number of ports per IP and multiple IPs or a prefix; check current limits.
 - **Associate a NAT Gateway with the `AzureFirewallSubnet`.** The firewall then SNATs through NAT Gateway's IPs and port pool instead of only its own. Microsoft documents this pattern for high-volume egress through a firewall; check the current docs for zone constraints.
 
+**A worked example: the carrier API at peak** (numbers illustrative). RoutePlan calls one carrier's API, one destination IP on port 443. At the Monday peak it opens 200 new connections a second because a developer creates a fresh `HttpClient` per request. If each closed connection's port stays reserved for about two minutes before reuse, the service holds around 24,000 ports for that single destination. Behind one public IP with a fraction of that pool, the failures start well before CPU moves. With pooled connections the same traffic needs a few hundred long-lived connections, and the problem disappears without buying a single IP. Check the current docs for real port counts and reuse timers.
+
+> **Boundary check:** NAT Gateway gives you capacity and stable IPs, not control. It doesn't filter, log at the application layer or inspect anything. Put it behind the firewall (on the firewall subnet) when you need both, not instead of it.
+
+**Edge cases and exceptions:**
+
+- **The subnet you recreate is no longer the subnet you had.** An old subnet with default outbound access keeps it. Delete and redeploy it from code, and it comes back private: the VMs lose internet access with no change to the VM. Make egress explicit everywhere before anyone "just recreates" a subnet.
+- **NAT Gateway is a zonal resource.** One gateway serves one zone (or no zone). For zone-resilient egress, check the current docs on zone-redundant options or a gateway per zone.
+- **Partner allow-lists outlive your IPs.** Customers allow-list the NAT prefix. Changing the prefix is a coordinated change with every partner, so reserve a prefix bigger than today's need.
+
 > 🔗 **Workload deep dive:** the application side of SNAT exhaustion, meaning one `HttpClient` and connection pooling that still respects DNS changes, is in the System Design track's [HttpClient connection pooling code](#sd-networking/h-code-httpclient-connection-pooling-that-respects-dns).
 
 AetherCorp's pattern: spoke subnets are private. `0.0.0.0/0` goes to the hub firewall. The firewall subnet has a NAT Gateway with a public IP prefix, which gives a small, stable set of egress IPs that customers can allow-list. A Cost Management view tracks NAT data-processing charges, because NAT Gateway charges per GB processed as well as per hour. That second line item will matter in [Chapter 8](#az-cost).
@@ -391,11 +517,17 @@ AetherCorp's pattern: spoke subnets are private. `0.0.0.0/0` goes to the hub fir
 
 Before month 2, administrators reached VMs by giving them public IPs and opening RDP and SSH to "the office IP", which became "any" during the first remote-working week. **Azure Bastion** removes that pattern. It's a managed jump service in `AzureBastionSubnet` in the hub. Admins connect over TLS through the Azure portal or the native client. Bastion reaches VMs in peered spokes by private IP, so no VM needs a public IP and no NSG allows RDP or SSH from the internet.
 
+**The everyday analogy:** a staffed reception desk. Visitors sign in, get escorted to the room they need, and the building has no side doors left on the latch for the regulars.
+
+> **Boundary check:** Bastion removes exposed management ports. It doesn't decide who may connect; that's Entra sign-in, RBAC on the VM and PIM. A Contributor on a spoke with Bastion access can still log in to every VM in it.
+
 Bastion comes in several SKUs: Developer, Basic, Standard and Premium. The higher tiers add native-client support, IP-based connections, shareable links, scaling and session recording. Check the current docs for which features sit in which tier. For a hub serving many spokes, you want at least Standard. Combine it with **Microsoft Entra ID** sign-in to VMs and Privileged Identity Management, covered in the [Security and Identity track](#sec-story). The principle is "no standing admin access, no open management ports".
 
 ### NSGs and ASGs: segmentation inside the spoke
 
 The firewall controls traffic *between* zones. **Network security groups** control traffic *within* them, at the subnet and NIC level. They're stateful, rule-ordered by priority (lower number first), and free.
+
+**The everyday analogy:** the firewall is the security desk in the lobby; NSGs are the locks on the doors of each room upstairs. Get past the lobby, and every door still decides for itself.
 
 Every NSG comes with default rules you can't delete, only override with lower-numbered rules. The trap is in the defaults:
 
@@ -411,6 +543,32 @@ So a fresh NSG with no custom rules lets every peered spoke and the whole of Lee
 
 **Application security groups** let you write rules against roles instead of IPs. You tag NICs as `asg-web`, `asg-api` and `asg-sql`, then write "`asg-api` may reach `asg-sql` on 1433". When a scale set adds instances, the NICs join the ASG and the rule follows. ASGs work within a VNet, so for cross-spoke rules use firewall IP groups instead.
 
+**A worked example: the RoutePlan app subnet's NSG.**
+
+| Priority | Name | Source | Destination | Port | Action |
+|---|---|---|---|---|---|
+| 200 | allow-api-to-sql | `asg-api` | `asg-sql` | 1433 | Allow |
+| 300 | allow-bastion-ssh | `10.100.0.192/26`, the hub's Bastion subnet | `asg-api` | 22 | Allow |
+| 400 | allow-lb-probes | `AzureLoadBalancer` | Any | Any | Allow |
+| 4000 | deny-vnet-inbound-by-default | `VirtualNetwork` | Any | Any | Deny |
+| 65000 and up | Platform defaults | | | | Only reached by traffic nothing above matched |
+
+Everything a peered spoke or Leeds might try, beyond these three flows, stops at 4000.
+
+**Edge cases and exceptions:**
+
+- **Subnet and NIC NSGs both apply.** Inbound, the subnet NSG is checked first, then the NIC's; both must allow. Two teams editing two NSGs is a reliable source of "it's allowed, but it doesn't work". Pick one level per spoke.
+- **A custom deny-all with source `*`** also blocks the load balancer's health probes, and every back end goes unhealthy at once. Allow `AzureLoadBalancer` explicitly above it, as in the table.
+- **Augmented rules hide their size.** One rule can hold many prefixes and service tags, which is convenient until an audit needs to explain it. Prefer ASGs and IP groups with clear names.
+
+> **Mini-challenge:** after the NSG above goes live, the on-call engineer can't reach a SQL VM through Bastion on port 3389. The Bastion connection opens, then times out. Why?
+
+<details><summary>Answer</summary>
+
+The SQL VMs are in `asg-sql`, and the only Bastion rule allows port 22 to `asg-api`. Bastion's traffic comes from the hub's `AzureBastionSubnet`, which is inside the `VirtualNetwork` tag, so it hits the deny at 4000. Add an allow from the Bastion subnet prefix to `asg-sql` on 3389 (or 22 for Linux), above 4000.
+
+</details>
+
 At scale, the platform team doesn't want to rely on every workload team getting NSGs right. Two tools from [Chapter 2](#az-governance-policy) help:
 
 - **Azure Policy** to require an NSG on every subnet and deny inbound rules from `Internet` on management ports.
@@ -423,6 +581,7 @@ Flow logging belongs here too. Microsoft is moving from NSG flow logs to **VNet 
 ### Hybrid connectivity: Site-to-Site VPN vs ExpressRoute
 
 This is the part of the network that Jitendra will be asked about by auditors, so you explain it to him with a road analogy. A **Site-to-Site VPN** is an armoured van on the public motorway: encrypted, cheap, available anywhere, but stuck in the same traffic as everyone else. **ExpressRoute** is a private road from your depot to Microsoft's: a dedicated circuit through a connectivity provider, with predictable latency and a contractual SLA, that never touches the public internet.
+Where the analogy breaks: the private road isn't armoured. ExpressRoute traffic isn't encrypted by default; if a regulator needs encryption in transit, add MACsec (on ExpressRoute Direct) or IPsec over the circuit.
 
 **Site-to-Site VPN** in more detail:
 
@@ -454,11 +613,22 @@ The resilience ladder, from weakest to strongest:
 
 Microsoft's guidance for critical workloads is to aim for circuits in more than one peering location. Check the current ExpressRoute resiliency docs for the exact recommendations and the SLA that applies to each design.
 
+**A worked example: what Leeds actually needs.** The nightly backups move a few terabytes (illustrative). The warehouse scanners and EDI feeds are small but can't stall. Akhil's retail customers want "not over the public internet" in the contract. Each line points somewhere: volume and latency say ExpressRoute; the contract wording rules out VPN as the primary; the cost constraint says level 3, one circuit plus a VPN backup, with level 4 when the budget allows.
+
+> **Boundary check:** ExpressRoute is a private path to Microsoft, not to the internet, and not to every region by default. A standard circuit reaches regions in its geopolitical area; reaching further needs the Premium add-on. It also brings provider lead times measured in weeks, so it can't be your answer to this week's outage.
+
+**Edge cases and exceptions:**
+
+- **Too many routes drop the session.** Private peering accepts a limited number of prefixes from you. If Leeds advertises every `/24` instead of summaries, the BGP session can go down. Summarise, and check the current limit.
+- **Both links in one circuit can share a duct.** The circuit's two connections may run through the same building or provider path. Ask the provider for path diversity, or choose Metro or a second location.
+
 ### VPN as ExpressRoute backup: how the failover really works
 
 AetherCorp's month-2 design is level 3, with a plan to reach level 4 in month 9. One ExpressRoute circuit from Leeds through a provider at a London peering location, private peering only. The existing VPN is kept as a backup, but rebuilt as an active-active, zone-redundant gateway with BGP. Both gateways sit in the hub's `GatewaySubnet`.
 
 The failover is BGP doing its job, with two rules you must get right:
+
+**The everyday analogy:** a space-saver spare tyre. It gets you home, but at reduced speed, and only if you checked its pressure before you needed it.
 
 - **Azure's side:** when the same prefix is learned over both ExpressRoute and VPN, Azure prefers ExpressRoute. If the circuit fails, the ExpressRoute routes are withdrawn and the VPN routes take over.
 - **Leeds's side:** your on-premises routers must also prefer ExpressRoute, typically with a higher local preference on ExpressRoute-learned routes or AS-path prepending on the VPN. If Leeds prefers the VPN while Azure prefers ExpressRoute, traffic goes out one path and back the other, and stateful devices drop it.
@@ -486,6 +656,10 @@ Two things make or break this in real life:
 1. **The backup must be able to carry the critical load.** If the VPN can carry 1 Gbps and the backup job alone pushes more, Tuesday's outage comes back the first time the circuit drops. Payal's backup copies now run with a bandwidth cap and move to off-peak schedules. QoS on the Leeds edge marks interactive and EDI traffic above bulk.
 2. **Test the failover.** AetherCorp schedules a quarterly drill: Madhuri shuts the ExpressRoute BGP session from the Leeds side and the team measures how long flows take to recover. A backup path that has never carried traffic is a hope, not a design.
 
+**A worked example: the first drill, month 5** (timings illustrative). 14:00, Madhuri shuts the ExpressRoute BGP session from Leeds. Azure withdraws the routes after the hold timer expires, or within seconds if BFD is enabled on both sides. Flows shift to the VPN. The EDI feeds recover in under a minute; the backup copy slows to the capped rate, as planned. 14:20, the session comes back and traffic returns. The finding: one warehouse scanner app held its TCP sessions open and needed a restart, which went into the runbook.
+
+> **Boundary check:** the VPN backup covers a circuit or peering-location failure. It does nothing for a failure of the Leeds edge itself, and it carries only what the VPN gateway's throughput allows. Write down which traffic gets to use the backup and which waits.
+
 > **Mini-challenge:** After the ExpressRoute circuit goes live, Madhuri sees that traffic from Azure to Leeds uses ExpressRoute, but replies from Leeds come back over the VPN. Nothing is down, but the firewall logs show dropped sessions. What's wrong, and which side do you fix?
 
 <details><summary>Answer</summary>
@@ -499,6 +673,8 @@ It's asymmetric routing. Azure prefers ExpressRoute for `172.16.0.0/16`, but the
 Everything so far is a **customer-managed hub**. You build the hub VNet, the gateways, the firewall and every route table. That gives you full control and full responsibility.
 
 **Azure Virtual WAN** is the Microsoft-managed alternative. A Virtual WAN resource contains one or more **virtual hubs**, one per region, which Microsoft runs as a managed VNet with a built-in router. Spokes connect to the hub with **VNet connections**. Branches connect with Site-to-Site VPN or SD-WAN partners, users connect with Point-to-Site VPN, and datacentres connect with ExpressRoute. The hubs in one Virtual WAN are meshed automatically, so any-to-any routing across regions and branches comes built in. That's the transitivity that plain peering doesn't give you.
+
+**The everyday analogy:** a motorway network run by a national agency versus building your own junctions. On the motorway you get the routes, signs and interchanges ready-made. You can't add your own roundabout in the middle of it.
 
 A **secured virtual hub** is a virtual hub with Azure Firewall (or a supported third-party security provider) deployed inside it and managed through **Azure Firewall Manager**. **Routing intent** is how you tell the hub what to inspect:
 
@@ -544,6 +720,13 @@ Reasons to stay customer-managed include:
 
 Check the current Virtual WAN docs for hub routing-unit sizing and supported NVA partners.
 
+> **Boundary check:** Virtual WAN trades control for convenience. You can't put your own VMs in a virtual hub, third-party appliances must be supported partner offerings, and you see the hub's routing through effective routes and logs, not by editing route tables freely. If your design needs any of those, stay customer-managed.
+
+**Edge cases and exceptions:**
+
+- **Migrations are a rebuild.** You can't convert a customer-managed hub into a virtual hub. Spokes are re-connected, gateways re-created and circuits re-attached, usually in a planned window per region.
+- **Routing intent changes everything at once.** Turning it on reprograms routes for all connections in the hub. Test it in a non-production Virtual WAN first.
+
 AetherCorp's decision in month 2 is **customer-managed hub-and-spoke**, one hub in UK South and one in UK West, built with code. They record the graduation triggers in an ADR: "revisit when West Europe goes live with more than 10 spokes, or when the EU sales offices move to SD-WAN". The [Enterprise Architecture track's ADR chapter](#ea-adr-rfc) explains why writing the triggers down matters as much as the decision.
 
 ### The whole picture in one map
@@ -584,7 +767,7 @@ mindmap
 
 ### How AetherCorp got there: the migration waves
 
-You can't renumber a running VNet, so moving off the overlapping ranges means building new spokes from the IP plan and moving workloads into them. The team runs it in waves, smallest blast radius first:
+You can't renumber a running VNet, so moving off the overlapping ranges means building new spokes from the IP plan and moving workloads into them. Every move is also a hunt for hard-coded addresses: connection strings with IPs, Leeds firewall rules, partner allow-lists and DNS records with long TTLs. Lower the TTLs a week before each wave. The team runs it in waves, smallest blast radius first:
 
 ```mermaid
 timeline
@@ -626,6 +809,16 @@ Use **Virtual WAN** when:
 - **Premium Firewall "just in case".** If you don't need TLS inspection or IDPS, Standard does the same routing and filtering for less. Basic is for small, low-throughput environments and is not an enterprise hub.
 - **Forced tunnelling out of habit.** It costs latency and puts on-premises in Azure's critical path. Do it when a requirement demands it.
 - **A mesh of peerings.** It works for three VNets. With twenty it's a few hundred peerings, and nobody can reason about it.
+
+**A worked example: three requests in one week.** A data-science team wants two VNets in UK South to share a feature store: one peering, both spokes' NSGs, done. A new EU sales office of six people needs to reach the ERP: an active-active Site-to-Site VPN to the West Europe hub, not ExpressRoute. A team building a public marketing site with no back end in Azure asks to "join the hub": it doesn't need to, so it gets an Online subscription with no peering at all.
+
+> **Mini-challenge:** Sunanda asks why the non-production hub runs Firewall Standard but the production hubs run Premium, "since it's the same rules". What do you tell her, and what would make you change the non-production choice?
+
+<details><summary>Answer</summary>
+
+The routing and filtering rules are the same, but Premium adds TLS inspection, signature IDPS and URL filtering, which Akhil's regulated customers require for production traffic only. Non-production carries no customer data, so the extra cost buys nothing. You'd change it if non-production started holding real customer data, or if you needed to test IDPS tuning before promoting rules to production, in which case a short-lived Premium test hub is cheaper than running one permanently.
+
+</details>
 
 ### Hard boundaries, quotas and limits
 
@@ -908,6 +1101,19 @@ resource toHub 'Microsoft.Network/virtualNetworks/virtualNetworkPeerings@2024-05
 
 > **Watch out!** `useRemoteGateways: true` fails if the hub has no gateway yet, and the hub half must set `allowGatewayTransit: true`. Deploy the hub gateway first, or flip the flag in a second pass.
 
+**Edge cases and exceptions:**
+
+- **`cidrSubnet` is index arithmetic, not allocation.** Change the size or the index of one subnet in the hub module and a later subnet can move, which means delete and recreate. Treat the hub's subnet layout as fixed once deployed and append new subnets at the end.
+- **Peering halves deployed by two pipelines** can race. If the spoke pipeline runs before the platform pipeline creates the hub half, the peering sits in `Initiated`. Make the spoke deployment wait for, or trigger, the hub half.
+
+> **Mini-challenge:** the `siem-syslog` rule in the hub module allows only `10.110.0.0/20`, RoutePlan prod. WareFlow prod now needs to send syslog to Leeds too. Lalit opens a pull request that adds `10.111.0.0/20` to the rule by hand. What's the better long-term fix?
+
+<details><summary>Answer</summary>
+
+Generate the rule's sources from the IP plan, or reference a firewall **IP group** per product or environment that the vending pipeline maintains. Then a new spoke is added to the right IP groups when it's vended, and the firewall policy doesn't need a hand edit for every workload. Hand-edited rule sources drift, and nobody removes them when a spoke is retired.
+
+</details>
+
 ### Terraform: the same hub, spoke, peering and UDR
 
 AzureRM 5.x is the current major, GA since 28 July 2026. It no longer auto-registers resource providers by default, so register `Microsoft.Network` in your subscription-vending step. It also offers opt-in preflight validation during `plan`. Shape only; check the provider docs for exact argument names.
@@ -968,6 +1174,29 @@ resource "azurerm_route" "onprem" {
 resource "azurerm_subnet_route_table_association" "app" {
   subnet_id      = azurerm_subnet.app.id
   route_table_id = azurerm_route_table.spoke.id
+}
+
+resource "azurerm_network_security_group" "app" {
+  name                = "nsg-${var.spoke_name}-app"
+  location            = var.location
+  resource_group_name = var.resource_group_name
+
+  security_rule {
+    name                       = "deny-vnet-inbound-by-default"
+    priority                   = 4000
+    direction                  = "Inbound"
+    access                     = "Deny"
+    protocol                   = "*"
+    source_address_prefix      = "VirtualNetwork"
+    source_port_range          = "*"
+    destination_address_prefix = "*"
+    destination_port_range     = "*"
+  }
+}
+
+resource "azurerm_subnet_network_security_group_association" "app" {
+  subnet_id                 = azurerm_subnet.app.id
+  network_security_group_id = azurerm_network_security_group.app.id
 }
 
 resource "azurerm_virtual_network_peering" "spoke_to_hub" {
@@ -1128,6 +1357,56 @@ ExpressRoute private peering as primary, on a zone-redundant gateway, with an ac
 
 **Q5. A service gets intermittent outbound timeouts at peak, but CPU and bandwidth are fine. What do you check?**
 SNAT port exhaustion. Check the NAT Gateway or firewall SNAT metrics. Fix the client first with connection pooling, then add public IPs or a prefix, or put a NAT Gateway on the firewall subnet. Remember that new subnets are private since default outbound access was retired, so confirm which egress path the workload actually uses.
+
+## Check your understanding
+
+1. How many usable addresses does a `/26` subnet give you in Azure?
+
+<details><summary>Answer</summary>
+
+59. A `/26` has 64 addresses and Azure reserves five.
+
+</details>
+
+2. Spoke A and spoke B are both peered to the hub, and the hub has no firewall yet. Can A reach B?
+
+<details><summary>Answer</summary>
+
+No. Peering is non-transitive, and nothing in the hub forwards traffic. You need a forwarding hop with UDRs, a direct peering, AVNM or Virtual WAN.
+
+</details>
+
+3. A spoke has a `0.0.0.0/0` UDR to the firewall and gateway route propagation **enabled**. Where does traffic to Leeds go?
+
+<details><summary>Answer</summary>
+
+Straight to the gateway, skipping the firewall, because the BGP-learned Leeds prefixes are more specific than `/0`.
+
+</details>
+
+4. Someone recreates an old subnet from code in 2026, and its VMs lose internet access. What changed?
+
+<details><summary>Answer</summary>
+
+The recreated subnet is private by default, because default outbound access was retired for new subnets on 31 March 2026. Give it explicit egress through the firewall or a NAT Gateway.
+
+</details>
+
+5. You need TLS inspection and IDPS on egress. Which Azure Firewall SKU?
+
+<details><summary>Answer</summary>
+
+Premium. Standard has no TLS inspection or signature IDPS, and Basic's threat intelligence only alerts.
+
+</details>
+
+6. AetherCorp's ExpressRoute circuit fails. Azure fails over to the VPN, but sessions keep dropping. What's the first thing you check?
+
+<details><summary>Answer</summary>
+
+Whether Leeds also prefers ExpressRoute and fails over symmetrically. If Leeds keeps sending replies over a different path, the stateful firewall drops them. Then check the VPN isn't saturated by bulk traffic.
+
+</details>
 
 ## Key takeaways
 
