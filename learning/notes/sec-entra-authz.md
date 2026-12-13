@@ -24,7 +24,7 @@ Authentication tells you **who** is calling. Everything interesting after that i
 
 **Usha Raman**, VaultPay's compliance and audit manager, is three weeks into SOC 2 readiness. She asks a simple question in the weekly security review: "Can you give me the list of everyone who can sign in to our Microsoft 365 tenant?"
 
-**Aniket Pawar**, the identity engineer, runs the export. It has 41,300 rows. VaultPay has 380 employees.
+**Aniket Pawar**, the identity engineer, runs the export while she waits. The CSV takes a while to open. He scrolls, frowns, scrolls again, then turns his laptop round so everyone can see the row count in the corner: 41,300. VaultPay has 380 employees.
 
 The other 40,900 are **merchant users**. Four years ago, when the merchant portal needed a login, the quickest path was to create every merchant's staff as **member users** in the company's own Entra tenant, and later as **B2B guests**, with a custom attribute holding their merchant ID. It worked. It also meant:
 
@@ -44,6 +44,14 @@ The API validates the signature, the audience and the issuer. All three are fine
 The tester reads that merchant's invoice list.
 
 > **Attacker's view:** "Multi-tenant" means the identity provider vouches for *who the user is in their own tenant*. It doesn't vouch that the tenant is your customer, and it doesn't vouch that a mutable, unverified attribute like `email` belongs to a person in some *other* organisation. Key on `tid` plus `oid`, check the tenant against your own list, and never authorise from email.
+
+> **Mini-challenge:** The tester's attack needed two mistakes at once. Name them, and say which one, fixed alone, would still have let a stranger's tenant read *something*.
+
+<details><summary>Answer</summary>
+
+Mistake one: the API accepted any Entra tenant, with no check that `tid` belonged to a customer. Mistake two: it found the merchant by the `email` claim. Fixing only the email lookup (keying on `tid` plus `oid`) means the tester's user maps to no merchant, but the API still accepts their token, so any endpoint that doesn't need a merchant (reference data, a health endpoint that leaks versions, a "create merchant" path) is open to every tenant in the world. Fix both: the registry check closes the door, the stable key stops impersonation behind it.
+
+</details>
 
 ### Wednesday: 212 app roles
 
@@ -96,7 +104,31 @@ Three facts matter for architecture:
 2. **Azure subscriptions trust exactly one tenant.** Your Azure RBAC role assignments are for principals in that tenant. The relationship between tenants, billing and management groups is covered in [Billing, tenant and identity](#az-hierarchy-alz/h-billing-tenant-and-identity) in the Azure Infrastructure track.
 3. **Members see more than guests.** By default, member users can read a lot of the directory; guests are more restricted. Customer accounts should be neither in your workforce tenant.
 
+Where the walled city breaks: real cities share roads and trade freely. Entra tenants share nothing by default. Every bridge between them (a guest invitation, a multi-tenant consent, a cross-tenant access setting) is an explicit, auditable decision, and that's exactly what you want an auditor to see.
+
+#### Worked example: Usha's export, after the split
+
+| Question | Month 1, one tenant | After the split, three tenants |
+|---|---|---|
+| Rows in the workforce export | 41,300 | About 400: staff, contractors, a handful of guests |
+| Can a merchant's bookkeeper see staff names? | Yes, as a member | No: they're in another directory |
+| People in Conditional Access exclusions | 6,000-plus, owner unknown | 2 break-glass accounts |
+| What the auditor samples for CC6.1 | Nothing meaningful | 25 joiners and leavers, every one traceable to HR |
+
+The policy work didn't change. The population did, and that made every control testable.
+
+> **Boundary check:** a tenant boundary isolates identities and policies, not data. A merchant user in the external tenant can still reach staff data if your API lets them. Tenants also aren't free: each needs its own admins, break-glass accounts, logging and Conditional Access baseline.
+
+**Edge cases and exceptions:**
+
+- **Guests are visitors with a passport, not citizens.** A B2B guest signs in with their home tenant's credentials and MFA, unless your cross-tenant access settings trust or override them. Decide deliberately whether you trust a partner's MFA claims.
+- **Azure resources follow their subscription's tenant.** Splitting identities doesn't move subscriptions. If an Azure subscription trusts the wrong tenant, moving it detaches every role assignment, so plan that as a migration.
+
 ### Workforce vs customers: Entra ID and Entra External ID
+
+**In plain English:** staff and customers have different relationships with you, so they get different directories. Staff are managed by HR and held to company policy; customers sign themselves up, bring their own email or social account, and must never see inside the company.
+
+**The everyday analogy:** a department store has a staff entrance with ID badges and a shop door anyone can walk through. Nobody gives the shoppers staff badges because it's quicker than building a door. That's what VaultPay did in year one.
 
 Microsoft now ships two **tenant configurations**:
 
@@ -139,9 +171,34 @@ flowchart TB
 
 The **app publisher tenant** is a design choice, not a requirement. Many ISVs register multi-tenant apps in their workforce tenant. VaultPay chose a separate tenant because the people who can edit a multi-tenant app's redirect URIs and credentials can affect *every customer tenant* that consented to it; Aniket wanted that set of people to be five named engineers behind PIM, not anyone with the Application Developer role in a 380-person directory.
 
+#### Worked example: a café owner signs up after the split
+
+1. The owner opens the merchant portal and chooses "Create account". The page is VaultPay-branded and served by the external tenant's user flow.
+2. They enter their email, receive a one-time passcode, set a password and register an authenticator.
+3. The external tenant creates their user, and VaultPay's onboarding API links that user (`tid` plus `oid` of the external tenant) to a new merchant record.
+4. Nothing appears in the workforce tenant. No staff licence is consumed and no staff policy applies.
+
+> **Boundary check:** an external tenant removes customers from your workforce directory; it doesn't remove customer-identity work. Fraudulent sign-ups, account recovery, data deletion requests and migrating 40,900 existing users remain your projects.
+
+**Edge cases and exceptions:**
+
+- **Same person, both cities.** A VaultPay employee who also runs a small shop is a staff user *and* a merchant user. That's correct: two identities, two sets of rights, never linked by email.
+- **A different issuer and host.** External tenant tokens come from a `ciamlogin.com` authority, so an API that only trusts the workforce issuer rejects them. Configure each authentication scheme with its own authority.
+- **B2C custom policies with no direct equivalent.** Some Identity Experience Framework journeys don't map one-to-one. Inventory them before promising a migration date.
+
+> **Mini-challenge:** Shobha asks whether the 40,900 merchant users could just be converted from members to guests in the workforce tenant, "since guests see less". What do you say?
+
+<details><summary>Answer</summary>
+
+It shrinks one symptom and keeps the disease. Guests still live in the staff directory, still appear in access reviews and licence counts, still get swept into staff Conditional Access and its exclusions, and still need the staff tenant's admins to manage them. And B2B collaboration is designed for partners working inside your tools, not self-service customers. Move them to an external tenant.
+
+</details>
+
 > 🔗 **Deep dive:** whether to build customer identity yourself or buy it is an architecture decision with a scorecard in [Template 2: weighted build-vs-buy scorecard, customer identity](#ea-build-buy/h-template-2-weighted-build-vs-buy-scorecard-customer-identity) in the Enterprise Architecture track.
 
 ### App registrations vs enterprise apps
+
+**In plain English:** an app has one master definition, kept by whoever built it, and a local copy in every organisation that uses it. The master says what the app *can* ask for; each local copy records what that organisation *allowed*.
 
 When you "register an app" in Entra, two objects come into existence:
 
@@ -171,7 +228,23 @@ Two practical consequences:
 - **To block an app in your tenant, disable or delete its service principal**, not the application object (which you may not own).
 - **App role assignments are per tenant.** Assigning Revati the `Invoices.Approver` role in the workforce tenant gives her nothing in a customer's tenant, and vice versa.
 
+#### Worked example: a garden-centre chain onboards, then pauses
+
+The chain's Entra admin approves the merchant API through admin consent. Entra creates a service principal for `api://vaultpay-merchant-api` in the chain's tenant and records the grant there. Six months later the chain pauses its contract. Its admin disables that service principal: staff in the chain can no longer get tokens for VaultPay, and nothing changes for any other merchant. VaultPay, for its part, marks the tenant suspended in its registry. Two independent switches, one on each side.
+
+> **Boundary check:** you control the application object; each customer controls its own service principal. You can't see or change a customer's assignments, consent or Conditional Access. If you delete the application object, existing service principals elsewhere stop working, but you can't clean them up for the customer.
+
+**Edge cases and exceptions:**
+
+- **"Assignment required" is off by default.** With it off, any user in the tenant can sign in, and those with no app role simply get no `roles` claim. Turn it on for internal apps, so access starts from an explicit list.
+- **Credentials belong on the application object.** Secrets and certificates added there work in every tenant. That's why the publisher tenant has five PIM-only owners.
+- **New permissions need new consent.** Adding a permission to the registration doesn't update grants already given. Customers must consent again, so plan permission changes like a release.
+
 ### Single-tenant vs multi-tenant, and why `tid` matters
+
+**In plain English:** a multi-tenant app lets people from other organisations sign in with their own company accounts. Entra proves who they are *in their own organisation*. Whether that organisation is one of your customers is a question only your records can answer.
+
+**The everyday analogy:** a members' club accepts any government-issued photo ID at the door. A genuine passport proves the holder's name; it doesn't put them on the members' list. The `tid` registry check is the members' list.
 
 The **sign-in audience** of an app registration decides which tenants can get tokens for it:
 
@@ -223,7 +296,31 @@ The second half of the Tuesday bug was the **user key**. Rules for identifying a
 
 > **Watch out!** A user from tenant A and a user from tenant B can have the same `oid` value only by astronomical coincidence, but they *can* have the same email address. The pair (`tid`, `oid`) is the identity. Anything else is a label.
 
+#### Worked example: Tuesday's token, checked properly
+
+| Check | The tester's token | Result |
+|---|---|---|
+| Signature against Entra's keys | Genuine | Pass |
+| `aud` is the merchant API | Yes | Pass |
+| `iss` consistent with `tid` | Yes, the tester's own tenant | Pass |
+| `tid` in the tenant registry, status active | Unknown tenant | **Fail: 401** |
+| User key | (`tid`, `oid`) of the tester; `email` ignored | Never reached |
+
+Three green checks and one red is the normal shape of an attack on a multi-tenant API: everything the library verifies is genuinely fine.
+
+> **Boundary check:** the registry check proves the tenant is a customer, not that this user may see this invoice. Object-level authorisation still runs after the resource is loaded. And a cached registry answer is stale for as long as the cache lives, so offboarding must evict the entry, not wait.
+
+**Edge cases and exceptions:**
+
+- **Guests inside a customer's tenant.** A B2B guest of the garden-centre chain signs in to the chain's tenant, so the token's `tid` is the chain's. That's correct: the customer's admin invited them. Your registry treats them as the chain's user.
+- **Personal Microsoft accounts.** An app on the `common` audience also accepts consumer accounts, which all share one fixed tenant ID. Never register that tenant ID as a customer.
+- **A customer moves to a new tenant.** After a merger the merchant's users arrive with a new `tid` and new `oid` values. Treat it as re-onboarding plus a mapping exercise, never as "match them by email".
+
 ### Consent: user consent, admin consent and the consent phish
+
+**In plain English:** consent is the moment someone says "yes, this app may act for me" or, for an admin, "for everyone here". Whatever is approved is recorded in that tenant and stays until someone removes it.
+
+**The everyday analogy:** giving a valet your car key. The valet key starts the car and opens the door, but not the boot or the glovebox. Consent is you handing over a key, and the scopes are which locks it opens. Admin consent is the building manager handing a key to every resident's flat at once, which is why it needs a manager.
 
 Before an app can call an API on a user's behalf, someone must **consent** to the permissions it requests. Consent is recorded on the service principal in that tenant.
 
@@ -261,7 +358,25 @@ The consent model has a well-known abuse: **illicit consent grants** (consent ph
 - review existing grants regularly (there are scripts and Defender for Cloud Apps policies for this; check the current tooling);
 - for VaultPay's own multi-tenant app, become a **verified publisher** so customers' users see the blue badge and policies can allow it.
 
+#### Worked example: the consent phish, before and after
+
+An email reaches a VaultPay finance analyst: "Your invoice viewer needs reauthorising." The link opens a genuine Microsoft consent screen for "VaultPay Invoice Viewer", an attacker's multi-tenant app asking for `Mail.Read` and `Files.Read.All`.
+
+- **Month 1:** user consent is open. The analyst clicks Accept. The attacker's app now reads their mailbox with a refresh token, and MFA never came into it.
+- **After the fix:** user consent is limited to verified publishers and low-risk permissions. The screen says "Need admin approval" and offers a request form. The request reaches Aniket's team, who see an unverified publisher asking for mail access and decline it.
+
+> **Boundary check:** restricting consent stops *new* grants. It does nothing about grants already given, and it doesn't stop an admin from approving something harmful. Review existing grants, and treat the admin consent queue as a security control with an owner.
+
+**Edge cases and exceptions:**
+
+- **`.default` asks for everything.** A request for the `.default` scope asks for every permission configured on the registration. That suits admin consent onboarding; for interactive users, request specific scopes so the consent screen is honest.
+- **Removing consent doesn't kill issued tokens.** Revoking a grant stops new tokens, but an access token already issued lives until it expires. Revoke the user's sessions too if the app is hostile.
+
 ### Scopes, app roles and groups: three different questions
+
+**In plain English:** a token can carry three kinds of permission-looking strings. One limits the app the user is using, one says what the user is in your application, and one just lists directory groups. Confusing them is how "the app may read invoices" turns into "this user may read every invoice".
+
+**The everyday analogy:** a hotel. The valet key you hand over limits what the *valet* may do with your car (scope). Your room key says what *you* may open (app role). Your loyalty tier is a fact about you that the hotel may or may not use (group). A valet with a key isn't a guest, and a gold-tier member doesn't get every room.
 
 This is where most Entra designs go wrong, because all three end up as strings in the token and all three can drive an `[Authorize]` attribute.
 
@@ -300,7 +415,35 @@ flowchart TD
 
 > **Aha!** A scope is about the *app*, not the user. If the VaultPay mobile app is granted `invoices.read` and a junior bookkeeper signs in, the token carries `scp: invoices.read` because the *app* may read invoices for users. Whether *this user* may read *this invoice* is still your API's job. Treating `scp` as user authorisation is the most common Entra mistake in code review.
 
+#### Worked example: three tokens arrive at the merchant API
+
+| Caller | `scp` | `roles` | What the API decides |
+|---|---|---|---|
+| A bookkeeper in the mobile app | `invoices.read` | `Merchant.Viewer` | Read: allowed at the door, then the object check runs |
+| The same bookkeeper trying to approve | `invoices.read` | `Merchant.Viewer` | Approve: 403, no `invoices.write` scope and no approver role |
+| The nightly reconciliation job | none | `Invoices.Reconcile.All` | Reconcile endpoint only; user endpoints reject it |
+
+> **Boundary check:** app roles are coarse by design. They can't say "only invoices under the user's limit" or "only this merchant's ledger"; that's ABAC and ReBAC. Roles also change only when someone reassigns them, so they're poor at short-lived access such as a four-hour support case.
+
+**Edge cases and exceptions:**
+
+- **Nested groups don't pass on app roles.** Assigning a role to a group covers its direct members only. Members of a group *inside* that group get nothing. Flatten the groups you assign, or use dynamic groups.
+- **No assignment, no claim.** A user with no role assignment gets a token with no `roles` claim at all, so `roles` being absent is normal and must mean "no role", never an error to ignore.
+- **Role values are API contracts.** Renaming `Invoices.Approver` silently locks out every approver whose code still checks the old string. Add the new value, migrate, then retire the old one.
+
+> **Mini-challenge:** A developer writes `[Authorize(Roles = "invoices.read")]` on an endpoint. In testing it always returns 403, even for viewers. What's wrong, and what did they mean?
+
+<details><summary>Answer</summary>
+
+`invoices.read` is a scope, carried in `scp`, not in `roles`, so the role check never matches. They meant two separate checks: the scope `invoices.read` (the client may read invoices) and a role such as `Merchant.Viewer` (this user may). The `Invoices.Read` policy in the implementation section does exactly that.
+
+</details>
+
 ### Group overage and token bloat
+
+**In plain English:** a token can only carry so many group IDs. Past the limit it carries none, just a note saying "ask Microsoft Graph", and code that doesn't read the note gets the wrong answer.
+
+**The everyday analogy:** checking in a suitcase that's over the weight limit. The airline doesn't quietly remove some of your clothes; it hands you a ticket saying "collect the rest at the desk". An overage token is that ticket, and code that never goes to the desk travels with an empty case.
 
 If you configure an app to emit group claims, Entra puts the user's group object IDs in the token. Tokens travel in HTTP headers, and headers have limits, so Entra caps them. For JWTs the documented limit is **200 groups**; for SAML it's 150 (check the current docs, the numbers have been stable for years). Past the limit, the token doesn't contain a truncated list. It contains **no groups**, plus an **overage indicator**: a `_claim_names` and `_claim_sources` pair pointing at Microsoft Graph.
 
@@ -328,9 +471,20 @@ The better fixes, in order:
 
 Token bloat has a cost beyond overage: a 12 KB token on every API call, through every gateway and log line, adds latency and storage and occasionally hits a proxy's header-size limit with a confusing 431 or 400 error.
 
+Wednesday's support engineer, replayed: 260 groups, so their token arrives with no `groups` claim and an overage pointer. The admin app read "no groups" as "no permissions" for three months, which failed closed by luck. Had the code granted something to users *without* a group (a "default" tier, say), the same bug would have failed open. After the move to app roles, the same engineer's token carries two roles and is a fraction of the size.
+
+> **Boundary check:** handling overage with a Graph call adds latency, a dependency and a permission your API must hold. It fixes correctness, not design. App roles are the real fix.
+
+**Edge cases and exceptions:**
+
+- **SAML apps overflow sooner.** The limit for SAML tokens is lower than for JWTs, so a user can work in one app and lose groups in another.
+- **Overage appears suddenly.** A reorganisation that adds everyone to ten new groups can push hundreds of users over the limit on one Monday. Alert on tokens carrying the overage indicator.
+
 ### Conditional Access: the sign-in policy engine
 
 **Conditional Access (CA)** is Entra's policy engine for token issuance. Every time Entra is about to issue a token, it evaluates the policies that apply and returns one of three answers: **block**, **grant** (perhaps after extra requirements are met), or **grant with session controls**. Think of it as an airport security lane that looks at the passenger, the ticket, the bag and the threat level before deciding which checks to run.
+
+**In plain English:** Conditional Access is a set of if-then rules Entra runs every time it's about to hand out a token: if this person, for this app, from this device and place, at this risk level, then block, allow, or allow only after an extra check.
 
 A policy has three parts:
 
@@ -363,6 +517,16 @@ sequenceDiagram
 
 That last point is the important limit. Once a one-hour access token is issued, a normal resource API has no idea that the user's device fell out of compliance ten minutes later. That's the gap **CAE** narrows, for resources that support it.
 
+#### Worked example: three sign-ins to the admin app on one morning
+
+| Who and where | What CA evaluates | Outcome |
+|---|---|---|
+| Revati, compliant laptop, passkey | Phishing-resistant strength met, device compliant | Token issued, no prompt |
+| A contractor, personal laptop | Device not compliant | Blocked; told to use Windows 365 |
+| An attacker with a phished password, unfamiliar country | High sign-in risk, no passkey | Blocked before MFA is even offered |
+
+> **Boundary check:** Conditional Access decides at token issuance. It doesn't inspect each API call, it can't see what the user does with a valid token, and policies for workload identities need separate licensing. A policy that's misconfigured fails silently; the sign-in logs and report-only mode are the only way to know what it really does.
+
 VaultPay's staff CA baseline (the full table is in the templates section):
 
 1. Block legacy authentication for everyone.
@@ -372,6 +536,12 @@ VaultPay's staff CA baseline (the full table is in the templates section):
 5. Block sign-in at high sign-in risk; require secure password change at high user risk (needs ID Protection licensing).
 6. Separate, narrowly scoped policies for **workload identities** (service principals), for example allowing them only from known IP ranges (needs Workload Identities Premium; check the current licensing).
 7. Two **break-glass accounts**, excluded from every policy, using FIDO2 keys kept in a safe, with an alert on any sign-in.
+
+**Edge cases and exceptions:**
+
+- **Break-glass accounts must be excluded everywhere.** A new policy built for "all users" includes them unless excluded. Reference one exclusion group in every policy and alert when a policy omits it.
+- **Policies combine; they don't override.** When several policies apply, all their grant controls must be met, and any block wins. A narrowly scoped "allow" policy can't undo a broad block.
+- **Report-only can still affect users.** On some platforms a report-only device-compliance policy can prompt for a certificate. Warn the pilot group first.
 
 > **Watch out!** Exclusions are where CA policies go to die. The Month 1 "6,000 merchants" exclusion group also contained two contractors, who were therefore exempt from the legacy-auth block. Every exclusion should be a named group with an owner, an expiry and an access review. And the real fix for that one was moving customers out of the tenant.
 
@@ -384,6 +554,8 @@ VaultPay's staff CA baseline (the full table is in the templates section):
 - **Passkeys (FIDO2)**: hardware security keys, and device-bound passkeys in Microsoft Authenticator (check the current docs for synced-passkey support and policy options);
 - **Windows Hello for Business**;
 - **Certificate-based authentication** configured as multi-factor (smart cards, derived credentials).
+
+**The everyday analogy:** an SMS code is a password you whisper to the person at the door. If the door is a fake, they whisper it to the real door a second later. A passkey is a key cut for one lock only; it doesn't even turn in the fake one.
 
 **Authentication strengths** let a CA policy require a *class* of methods rather than "any MFA". Entra has built-in strengths for MFA, passwordless MFA and phishing-resistant MFA, and you can define custom ones.
 
@@ -409,9 +581,33 @@ quadrantChart
 
 For **merchants** in the external tenant, VaultPay can't mandate hardware keys for a café owner. The external tenant gets email one-time passcodes or passwords plus MFA as the floor, passkeys offered and encouraged, and risk-based step-up for sensitive actions (adding a payout bank account always triggers a fresh MFA). Check the current External ID docs for which MFA and passkey options external tenants support; it has been expanding.
 
+#### Worked example: one phishing email, two outcomes
+
+Usha receives a convincing "your evidence portal session expired" email linking to a proxy that mirrors the Entra sign-in page.
+
+- **With SMS MFA:** she types her password; the proxy relays it. She types the SMS code; the proxy relays that too, and keeps the session cookie. The attacker is signed in as Usha.
+- **With a passkey:** she types her username. Her browser asks the authenticator for a passkey for the proxy's domain. There isn't one, so nothing is signed and the proxy has nothing to relay. The page simply fails.
+
+> **Boundary check:** phishing-resistant sign-in protects the sign-in, not what happens after. A stolen session cookie or token from malware on the device is still a stolen session. And the strongest method is only as strong as the weakest way to *register* or *recover* one.
+
+**Edge cases and exceptions:**
+
+- **Registration is the soft spot.** If anyone can add a new passkey after signing in with only a password and SMS, an attacker phishes that weaker sign-in and registers their own key. Require a strong method, or a Temporary Access Pass issued by the service desk, to register.
+- **Lost keys at 08:00 on fieldwork day.** Plan recovery: a second registered key, a verified service-desk process and a short-lived Temporary Access Pass, never "turn MFA off for today".
+
+> **Mini-challenge:** A support engineer says, "We already have MFA with number matching on push, so we're phishing-resistant." Are they right?
+
+<details><summary>Answer</summary>
+
+No. Number matching defeats MFA fatigue (blindly approving pushes), but an adversary-in-the-middle proxy can show the user the number from the real sign-in, and the user approves it believing they're signing in normally. It's better than plain push, but Entra doesn't count it as phishing-resistant. Passkeys, Windows Hello for Business and certificate-based authentication are bound to the real origin.
+
+</details>
+
 > 🔗 **Deep dive:** NIST SP 800-63B rev 4 sets the password rules VaultPay uses where passwords remain (15 characters minimum when used alone, 8 as part of MFA, no composition rules, no forced rotation). The details, and how to store passwords you can't avoid holding, are in [Chapter 7 · OWASP Top 10 for web and APIs](#sec-owasp-web-api).
 
 ### Continuous Access Evaluation
+
+**The everyday analogy:** a day ticket at a theme park is valid until closing. Without CAE, a cancelled ticket still works at every ride until the end of the day. With CAE, the rides that subscribe to the park's cancellation list check it and turn you away within minutes. Rides that don't subscribe still let you on.
 
 Access tokens are bearer tokens with a lifetime. Revoking them early is hard because the resource never calls home. **Continuous Access Evaluation (CAE)** is Microsoft's answer: the resource subscribes to **critical events** from Entra and re-checks policy on its side, so it can reject a still-valid token.
 
@@ -460,9 +656,40 @@ stateDiagram-v2
 
 *With CAE, a token's life can end in three ways: natural expiry, a claims challenge the user satisfies, or revocation. Without CAE, only the first exists until expiry.*
 
+#### Worked example: a leaver at 17:00
+
+A contractor's engagement ends; their account is disabled at 17:00 (illustrative times).
+
+| Resource | Without CAE | With CAE |
+|---|---|---|
+| Microsoft Graph and Teams | Access token works until it expires, up to about an hour | Rejected after the critical event propagates (Microsoft documents up to 15 minutes) |
+| VaultPay's admin API | Works until token expiry | Still works until expiry: VaultPay's API doesn't receive Entra's critical events |
+| Any refresh after 17:00 | Fails: the account is disabled | Fails |
+
+That middle row is why VaultPay keeps high-risk admin tokens short-lived and holds sessions in a BFF it can kill.
+
+> **Boundary check:** CAE shortens the revocation gap only on resources that implement it, only for the listed critical events, and not for guests. It also gives *longer* tokens to CAE-capable clients, so a resource that doesn't enforce CAE but receives such a token gets the long lifetime without the revocation.
+
+**Edge cases and exceptions:**
+
+- **Split-tunnel VPNs and different egress IPs.** If Entra and the resource see a user coming from different IP addresses, location enforcement can reject a legitimate user. Check the current docs on IP address variation before enforcing location policies with CAE.
+- **Clients must say they can cope.** Only clients that declare the `cp1` capability receive CAE tokens and handle claims challenges. Older clients get ordinary short tokens.
+
+> **Mini-challenge:** Mukund wants staff access to Microsoft 365 cut "within minutes" when a laptop is reported stolen. With CAE on, which action should the runbook trigger: disabling the device in Intune, or revoking the user's sessions?
+
+<details><summary>Answer</summary>
+
+Revoking the user's refresh tokens (sessions) is one of CAE's listed critical events, so CAE-capable resources such as Exchange Online, SharePoint Online and Teams act on it in near real time. A device compliance change isn't in the critical-event list, so it takes effect when tokens are next issued. Do both, but revoke sessions first, and remember the user then has to sign in again on their other devices.
+
+</details>
+
 ### Authorisation models: RBAC, ABAC and ReBAC
 
 Authentication and Conditional Access got the right person, on a healthy device, to the API with a valid token. Now the API must decide whether **this user** may do **this action** on **this invoice**. There are three families of model, and the clearest way to compare them is to model one question three ways.
+
+**In plain English:** RBAC asks "what job do you have?", ABAC asks "do the facts about you, the thing and the moment satisfy the rule?", and ReBAC asks "how are you connected to this thing?".
+
+**The everyday analogy:** a gym. "Members may use the pool" is RBAC. "Off-peak members may use it only before 16:00" is ABAC. "A member's guest may use it while the member is signed in" is ReBAC: the access exists only because of a relationship.
 
 **The question:** can user U see invoice INV-88231?
 
@@ -561,9 +788,19 @@ VaultPay's answer is all three, layered: **app roles** for capabilities (`Invoic
 > A role (`Support.Agent`) grants the *capability*, but it shouldn't grant standing access to every merchant's invoices. Model it as a time-boxed **relationship**: the ticket creates a `support_case` tuple linking the agent to merchant M-1042 for 4 hours, ideally after the merchant approves ("customer lockbox" style). Add ABAC conditions (agent's region, working hours) and log every access with the ticket ID. Standing "support can see everything" is exactly what an auditor will sample.
 > </details>
 
+> **Boundary check:** no model fixes a missing check. RBAC, ABAC and ReBAC all fail the same way if an endpoint never asks the question. And each adds a source of truth to keep correct: role assignments, attribute freshness or relationship tuples.
+
+**Edge cases and exceptions:**
+
+- **Stale attributes.** An approver's limit cut from £50,000 to £5,000 this morning still reads £50,000 if the limit was copied into a token claim at sign-in. Fetch fast-changing attributes at decision time, from a PIP.
+- **Lists, not just single objects.** "Show me every invoice I can see" is a different query from "can I see this one". Checking each row against ReBAC is slow; use your ReBAC system's list API or a pre-filtered SQL query.
+- **Revocation must win races.** An engagement that ends at 17:00 must stop access at 17:00, even if a replica is a few seconds behind. Use the consistency options for revocation-sensitive checks, as the code below does.
+
 ### Where decisions are made: PEP, PDP, PIP and PAP
 
 The vocabulary comes from XACML, and it's useful even if you never touch XACML:
+
+**The everyday analogy:** a nightclub. The bouncer at the door enforces (PEP). The manager's rulebook decides (PDP). The guest list and the ID scanner supply facts (PIP). The office where the owner writes the rules is the PAP.
 
 - **Policy Enforcement Point (PEP)**: the place that intercepts the request and enforces the answer. In VaultPay: Azure API Management at the edge, ASP.NET Core authorisation middleware in each service.
 - **Policy Decision Point (PDP)**: the component that evaluates policy and returns permit or deny. It can be in-process (an `IAuthorizationHandler`), a sidecar (Open Policy Agent), or a service (an OpenFGA-style check API).
@@ -594,6 +831,21 @@ sequenceDiagram
 *Coarse checks at the edge, fine checks next to the data. The gateway can't do object-level checks because it doesn't know which merchant owns INV-88231.*
 
 > **Aha!** BOLA (OWASP API1) exists because the PEP at the gateway can't see the object. Only code that has *loaded the invoice* knows its owner. That's why the fix for Revati's bug lives in a resource-based handler inside the service, and why "we validate tokens at APIM" is never a complete answer to "how do you prevent BOLA?". The exploit and the pen-test finding are walked through in [Chapter 7](#sec-owasp-web-api).
+
+> **Boundary check:** splitting PEP and PDP adds a network call to every decision when the PDP is a service. That costs latency and creates a dependency that must fail closed, and caching decisions brings back the stale-answer problem. Keep the PDP in-process unless relationships really need a shared service.
+
+**Edge cases and exceptions:**
+
+- **The PDP is down.** Fail closed for reads of sensitive data, and show a clear "try again" rather than an empty list that looks like "you have no invoices".
+- **Two PEPs disagree.** If APIM's issuer allow list says yes and the service's registry says no, the service wins. The gateway is a filter, never the final decision.
+
+> **Mini-challenge:** To save a call, a developer moves the ReBAC check to APIM, passing the invoice ID from the URL. What breaks?
+
+<details><summary>Answer</summary>
+
+APIM sees the invoice ID the caller *typed*, not the invoice the service *loads*. Any endpoint that reaches an invoice another way (by a payment reference, through a batch, inside a ledger export) skips the check, and the gateway can't apply ABAC conditions such as amount or region because it never loads the row. Object-level decisions belong next to the data.
+
+</details>
 
 > 🔗 **Deep dive:** the gateway side (what APIM should and shouldn't do, and how tokens flow to each service) is in [Who are you, and what may you do? Security across services](#services-gateways/h-who-are-you-and-what-may-you-do-security-across-services) and [Tokens in every service](#services-gateways/h-tokens-in-every-service) in the Services track, and the pattern itself in [Pattern: Gatekeeper](#dp-ops-security/h-pattern-gatekeeper) and [Pattern: Federated Identity](#dp-ops-security/h-pattern-federated-identity) in Design Patterns.
 
@@ -666,6 +918,14 @@ mindmap
 - **ReBAC "new enemy" problem.** If a share is revoked and a stale replica still says yes, you've leaked. Use the consistency tokens your ReBAC system offers (Zanzibar's "zookies", or the equivalent; check your product's docs) for revocation-sensitive checks.
 
 > **How to choose:** put people in the tenant that matches their relationship to you (staff in the workforce tenant, customers in an external tenant). Check the scope or app role at the door, then the conditions with ABAC, and add ReBAC only when access really flows through sharing or organisational relationships. And in a multi-tenant API, never let a valid signature stand in for "this is a customer": always check `tid` and key every user on `tid` plus `oid`.
+
+> **Mini-challenge:** A new feature lets a merchant admin give one employee read access to a single payout report for a week. Role, attribute or relationship?
+
+<details><summary>Answer</summary>
+
+A relationship: a direct share from the admin to one user on one object, with an expiry. A role would grant every payout report; an attribute could express the expiry but not "this report, shared by that admin". Model it as a ReBAC tuple with a condition on the end date, and log who shared it.
+
+</details>
 
 ## Templates, policies and threat models
 
@@ -869,7 +1129,8 @@ builder.Services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSch
 
 builder.Services.AddSingleton<ITenantRegistry, CachedTenantRegistry>();
 builder.Services.AddScoped<IAuthorizationHandler, InvoiceAuthorizationHandler>();
-builder.Services.AddSingleton<IRelationshipChecker, FgaRelationshipChecker>();
+builder.Services.AddHttpClient<IRelationshipChecker, FgaRelationshipChecker>(client =>
+    client.BaseAddress = new Uri(builder.Configuration["Fga:BaseUrl"]!));   // typed client: DI supplies the HttpClient
 
 builder.Services.AddAuthorizationBuilder()
     // Default: every endpoint needs an authenticated caller with SOME permission for this API.
@@ -901,7 +1162,8 @@ Notes on the code:
 - `GetTenantId()` and `GetObjectId()` are Microsoft.Identity.Web extension methods on `ClaimsPrincipal`; they handle both the short and long claim-type forms.
 - `RequireScope` and `RequireScopeOrAppPermission` are Microsoft.Identity.Web policy-builder extensions. Check the exact overloads for your version.
 - The **fallback policy** means a new endpoint someone forgets to annotate still requires a valid permission for *this* API. That's the default-deny the auditor will ask about.
-- The registry lookup must be **cached** (a few minutes) and must **fail closed** if the registry is unavailable.
+- The registry lookup must be **cached** (a few minutes) and must **fail closed** if the registry is unavailable. Offboarding a tenant must evict its cache entry, or a suspended customer keeps working until the entry ages out.
+- `FgaRelationshipChecker` takes an `HttpClient`, so it's registered as a **typed client** with `AddHttpClient`. Registering it as a plain singleton would fail at startup, because nothing else provides an `HttpClient`.
 - For the external tenant's tokens (SME merchants) the API adds a **second authentication scheme** with that tenant's authority; each scheme validates its own issuer. Shape only — check the External ID docs for the current authority format (it uses a `ciamlogin.com` host).
 
 ### 3. Endpoints that declare their policies
@@ -1026,7 +1288,7 @@ Why this shape works:
 
 An authorisation model in the OpenFGA DSL style. It's a sketch to show the shape; check the OpenFGA docs for the current syntax and features (conditions, for example, are how you'd express "engagement is active until a date").
 
-```text
+```plaintext
 model
   schema 1.1
 
@@ -1184,7 +1446,7 @@ Azure API Management is the first PEP. For the multi-tenant merchant API, it val
 </inbound>
 ```
 
-For single-tenant internal APIs, the simpler `validate-azure-ad-token` policy (with `tenant-id`, `client-application-ids` and `audiences`) is the better choice.
+For single-tenant internal APIs, the simpler `validate-azure-ad-token` policy (with `tenant-id`, `client-application-ids` and `audiences`) is the better choice. One timing trap: the issuer list is generated from the registry, so a newly onboarded merchant is rejected at the gateway until the policy is republished. Make onboarding publish the policy and wait for it, or the merchant's first sign-in fails.
 
 ### 8. Lock down consent and add a Conditional Access policy (az CLI and Graph)
 
@@ -1274,6 +1536,56 @@ Usually a combination. RBAC answers the capability ("is this person an invoice v
 **Q5. A user's account is disabled. How quickly do they lose access, and how would you make it faster?**
 
 Without CAE, they keep any access token until it expires (typically around an hour) and can't refresh, so the window is up to the token lifetime. With CAE on supporting resources (Exchange Online, SharePoint Online, Teams, Microsoft Graph), disabling the user is a critical event: the resource rejects the token with a claims challenge, typically within minutes (Microsoft documents up to 15 minutes for event propagation). For your own APIs, shorten token lifetimes for sensitive operations, use authentication-context step-up, hold sessions server-side in a BFF so you can kill them, and check a revocation or account-status list for the highest-risk actions.
+
+## Check your understanding
+
+1. **Microsoft.Identity.Web has validated a multi-tenant token. Which check is still missing?**
+
+<details><summary>Answer</summary>
+
+That `tid` belongs to an onboarded, active customer, against your own registry. The library only proves `iss` is consistent with `tid`.
+
+</details>
+
+2. **What happens to a user in 260 groups if your app reads only the `groups` claim?**
+
+<details><summary>Answer</summary>
+
+Their token has no `groups` claim, just an overage pointer to Graph, so the app sees no groups at all. Use app roles assigned to groups instead.
+
+</details>
+
+3. **A user is disabled at 09:00. Until when can they use an ordinary one-hour access token against your own API?**
+
+<details><summary>Answer</summary>
+
+Until it expires, up to an hour. Your API doesn't receive Entra's critical events; CAE helps only on resources that implement it.
+
+</details>
+
+4. **Which would you choose for "approver may approve invoices up to their limit, but not their own": RBAC, ABAC or ReBAC?**
+
+<details><summary>Answer</summary>
+
+ABAC: a role grants the capability, and the amount and separation-of-duties conditions are attribute rules.
+
+</details>
+
+5. **Why return 404 rather than 403 when a user asks for another merchant's invoice?**
+
+<details><summary>Answer</summary>
+
+A 403 confirms the invoice exists. Return 404 consistently and log the real reason.
+
+</details>
+
+6. **Where do you block a third-party app in your tenant?**
+
+<details><summary>Answer</summary>
+
+On its service principal (the enterprise application), which your tenant owns. The application object belongs to the publisher.
+
+</details>
 
 ## Key takeaways
 

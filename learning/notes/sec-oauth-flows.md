@@ -24,6 +24,8 @@ VaultPay's outcome in this chapter: the mobile app moves from ROPC to Authorizat
 
 ### Week 2, Monday, 09:15: MFA breaks the mobile app
 
+09:14. One click on **Save**, one green tick in the Entra admin centre, and the kettle goes on. By the time it clicks, the support dashboard on the wall has turned from a calm column of green to a wall of red.
+
 Aniket Pawar, the identity engineer, turns on a Conditional Access policy requiring MFA for every merchant admin. It's the first item on Mukund Saran's audit plan, and it has been tested with the web portal all of last week.
 
 At 09:15, the mobile support queue explodes. Every merchant admin on iOS and Android gets "Incorrect username or password". Sonal Gokhale, the mobile lead, pulls a failing request from the app's logs:
@@ -46,6 +48,8 @@ Content-Type: application/json
 The mobile app had been built three years ago with its own native sign-in screen. It took the username and password, posted them straight to the token endpoint with `grant_type=password`, and got tokens back. That's the **Resource Owner Password Credentials** grant, ROPC. It worked because nothing in the flow ever asked the user anything beyond a password. Now Entra ID wants a second factor, and ROPC has no way to show one.
 
 Within an hour, someone suggests excluding the mobile app's client ID from the MFA policy "just until the next release". Mukund says no before Aniket can.
+
+"An exclusion for one app is an MFA exemption for every attacker who finds it," Mukund says. "Fix the flow, not the policy." Sonal looks at the sprint board and starts counting.
 
 > **Attacker's view:** "An app that collects passwords trains users to type their password into anything that looks like your app. It also gives me a token endpoint that accepts a password with no MFA, no risk check and no lockout UI. That's where I spray passwords."
 
@@ -120,7 +124,9 @@ timeline
 
 ### OAuth in one picture: four roles and two kinds of client
 
-Imagine a hotel valet key. You give the valet a key that starts the car and opens the driver's door, but not the boot or the glovebox. The valet never gets your house keys. That's OAuth: **delegated, limited access**, instead of handing over your master key, your password.
+**In plain English:** OAuth lets an app act for you with a limited key, instead of borrowing your password. The identity provider hands out the key, the API checks it, and you can take it back at any time.
+
+Imagine a hotel valet key. You give the valet a key that starts the car and opens the driver's door, but not the boot or the glovebox. The valet never gets your house keys. That's OAuth: **delegated, limited access**, instead of handing over your master key, your password. Where the analogy breaks: a valet key is the same piece of metal for every valet, but an OAuth token is minted for one app, one API and one user, and it expires on its own within the hour.
 
 OAuth has four roles:
 
@@ -160,7 +166,37 @@ flowchart TD
 
 > **Aha!** Notice what's missing from the diagram: implicit and password. RFC 9700 retired them. Every human sign-in now goes through the authorisation server's own pages, where MFA, Conditional Access and passkeys live. Your app never touches the password.
 
+**A real-life example: one café owner, four roles.** At 08:30 the Corner Café owner opens VaultPay on her laptop to check last week's invoices. Here's who plays which part:
+
+| Role | Who it is in this request | What it holds |
+|---|---|---|
+| Resource owner | The café owner | Her password, her passkey, her right to see her café's invoices |
+| Client | The merchant BFF, acting for her | A session for her, and tokens it will never show her browser |
+| Authorisation server | Microsoft Entra ID | Her account, MFA, Conditional Access, the record of consent |
+| Resource server | The invoices API | Invoices for 18,000 merchants, of which she may see one café's |
+
+One box can play two roles: when the invoices API calls the ledger for her, it's a resource server to the BFF and a client to the ledger. Assign roles per request, not per box.
+
+> **Boundary check:** OAuth answers "may this app call this API for this user?" It doesn't answer "may this user see invoice 10442?" That's your API's own authorisation code, and it's where the worst bugs live ([Chapter 7](#sec-owasp-web-api)). OAuth also doesn't tell you who the user is; that's OpenID Connect, later in this section.
+
+**Edge cases and exceptions:**
+
+- **A "confidential" client shipped to a device is public.** A client secret baked into a mobile app or an Electron build can be pulled out in minutes. Register it as a public client and use PKCE.
+- **A server can still be a public client.** A CLI running on a shared jump box has nowhere safe to keep a secret either. Treat "can keep a secret" as a property of where the code runs, not of what language it's written in.
+
+> **Mini-challenge:** Classify each of VaultPay's clients as public or confidential: the `vpctl` support CLI, the nightly export job, the merchant BFF and the iOS app.
+
+<details><summary>Answer</summary>
+
+Public: the `vpctl` CLI and the iOS app, which run on devices VaultPay doesn't control. Confidential: the export job and the merchant BFF, which run on VaultPay's Azure compute and prove who they are with a managed identity.
+
+</details>
+
 ### Authorization Code with PKCE, step by step
+
+**In plain English:** the app sends you to the identity provider to sign in, and gets back a one-time code. It swaps the code for tokens in a separate, direct call. PKCE makes sure only the app that started the sign-in can do that swap.
+
+**The everyday analogy:** a parcel collection slip comes through your letterbox, where a nosy neighbour could photograph it. But when you booked the delivery, you gave the counter a sealed fingerprint of a secret phrase, and at the counter you must say the phrase itself. The neighbour has the slip, not the phrase. Where the analogy breaks: the counter only ever holds the SHA-256 fingerprint, which can't be turned back into the phrase.
 
 This is the flow you'll use most. Here it is for a browser-only SPA, as RFC 10017 calls it, with every HTTP message. Later sections move the same flow into a BFF.
 
@@ -262,7 +298,38 @@ sequenceDiagram
 
 **Exact redirect URI matching.** RFC 9700 also requires the authorisation server to compare redirect URIs exactly, with no wildcards. Open redirects and wildcard subdomains have been the cause of many real account takeovers, because they let an attacker steer the code to a page they control. In Entra ID, register exact URIs and audit them, as [Chapter 3](#sec-entra-authz) shows.
 
+**A real-life example: the stolen code that bought nothing.** In the pen test's second week, the tester plants a harmless "analytics" browser extension on a test laptop. It logs every URL the browser visits, including the callback `https://app.vaultpay.example/auth/callback?code=0.AVYA...&state=Zq3nX8...`. Here's what each party can do with what it holds:
+
+| Who | Holds | Calls the token endpoint with | Result |
+|---|---|---|---|
+| The SPA in the café owner's tab | Code and verifier | `code` and `code_verifier=dBjft...` | 200, tokens issued |
+| The extension, 20 seconds later | Code only | `code`, no verifier | 400 `invalid_grant`: PKCE verification failed |
+| The extension, guessing | Code and a made-up verifier | `code` and a random string | 400 `invalid_grant`: hash doesn't match the challenge |
+| The extension, replaying | The code, after the SPA used it | `code` again | 400 `invalid_grant`: code already redeemed |
+
+The verifier is 32 random bytes: a 256-bit guess. The code also expires within minutes and works once; check the current docs for Entra ID's exact lifetime.
+
+> **Boundary check:** PKCE protects the **code on its way back**. It does nothing for the tokens once they're issued. If an attacker's script runs inside the SPA's own page, it doesn't need to steal the code: it can call the token endpoint itself, or read tokens from memory. That's why the BFF section exists.
+
+**Edge cases and exceptions:**
+
+- **`code_challenge_method=plain`.** It sends the verifier itself as the challenge, so anyone who sees the front channel sees the secret. Always use `S256`.
+- **Two tabs signing in at once.** If the verifier sits under one fixed storage key, the second tab overwrites the first, and the first tab's redemption fails. Key the stored verifier by `state`. MSAL does this for you.
+- **A slow user, or another browser.** The code expires, or the callback opens in a browser profile that doesn't hold the verifier. Treat `invalid_grant` on redemption as "start again", never as "retry the same code".
+
+> **Mini-challenge:** A developer writes the SPA's own PKCE helper and stores the verifier in `localStorage` under the key `pkce_verifier`, "so it survives the redirect". Name two things wrong with that.
+
+<details><summary>Answer</summary>
+
+First, it's persisted in `localStorage`, where any script on the page can read it for as long as it stays there, and nothing cleans it up after use. `sessionStorage`, keyed by `state` and deleted on redemption, is the minimum. Second, a single fixed key means two tabs signing in at the same time overwrite each other's verifier, so one of them always fails. The real fix is not to write your own: MSAL, or a BFF where the verifier never reaches the browser at all.
+
+</details>
+
 ### Why the implicit grant is dead
+
+**In plain English:** the implicit grant handed the access token straight back in the browser's address bar. It was a workaround for old browsers, and it leaks tokens to anything that can see a URL.
+
+**The everyday analogy:** it's like a locksmith posting your new front-door key through the letterbox in a clear envelope, instead of asking you to collect it at the counter with ID. Quick, and it usually arrives. But everyone who passes the door can see it, and nobody checks who picks it up.
 
 The implicit grant (`response_type=token`) was designed in 2012 for browsers that couldn't make cross-origin `POST` requests. It skipped the code and returned the access token directly in the URL fragment:
 
@@ -294,7 +361,19 @@ RFC 9700 says clients SHOULD NOT use it, and the reasons are all in that diagram
 
 In Entra ID, implicit grant is a per-app checkbox. VaultPay's audit found it ticked on four app registrations that no longer needed it. Aniket unticks them in week 2, and an Azure Policy-style check in the identity pipeline keeps them unticked.
 
+**A real-life example: unticking four boxes safely.** Aniket checks which library each app ships before unticking. Three use MSAL.js 2 or later, which uses the code flow, so the boxes go. The fourth is a legacy server-rendered page using `response_type=code id_token` with `form_post`: it loses the access token box at once, and keeps the ID token box on the risk register, with an owner and a date, until its sign-in moves to the plain code flow.
+
+> **Boundary check:** "Implicit is dead" is about **access tokens in the URL**. An ID token returned by `form_post` in a hybrid flow travels in a form body, not a fragment, and some older server-side libraries still rely on it. Migrate those deliberately; don't break them by surprise.
+
+**Edge cases and exceptions:**
+
+- **MSAL.js 1.x uses implicit.** If an SPA still ships it, unticking the box breaks sign-in. Upgrade the library first, then untick.
+
 ### Mobile apps: the system browser, claimed links and the broker
+
+**In plain English:** a mobile app shouldn't draw its own sign-in page. It should open the phone's real browser, or Microsoft's broker app, let the user sign in there, and get a one-time code back through a link only it can receive.
+
+**The everyday analogy:** paying in a restaurant. An embedded web view is the waiter taking your card into the back room. The system browser is the card machine brought to your table, with the bank's name on the screen and your hand over the keypad. Where the analogy breaks: users don't always read the domain on the system sheet, so the protection is technical (the app truly can't see the page), not just a reassuring look.
 
 Native apps follow RFC 8252, *OAuth 2.0 for Native Apps*. The rules are simple:
 
@@ -327,9 +406,37 @@ sequenceDiagram
 
 Sonal's team rebuilds sign-in in two sprints. The native username and password screen goes. In its place: a "Sign in with VaultPay" button that opens the system sheet, Entra ID's own page, then back to the app. MFA works on day one, and so do passkeys, which merchants turn out to prefer.
 
+**A real-life example: one tap, traced.** A merchant admin on Android taps **Sign in with VaultPay** in version 5.0 of the app:
+
+1. MSAL makes a PKCE pair and checks for a broker. Authenticator is installed, so the broker handles the sign-in.
+2. The broker already has her work session, so she approves with a fingerprint. No password is typed anywhere.
+3. Entra ID evaluates Conditional Access, including MFA, and returns a code to the broker.
+4. The broker hands the code back to the VaultPay app, which redeems it with the verifier and stores the refresh token through MSAL in the Android Keystore.
+5. On a second phone with no broker installed, step 1 falls back to Custom Tabs, and the code comes back through the verified App Link instead.
+
+> **Boundary check:** the system browser stops the **app** from seeing credentials. It doesn't make a malicious app safe: a fake "VaultPay" app can still open the real sign-in page and ask for its own tokens.
+
+**Edge cases and exceptions:**
+
+- **MSAL's broker redirect URIs are custom schemes.** MSAL's own `msauth...` redirect URIs aren't HTTPS links. The broker protects them by checking the app's signing certificate hash on Android and its bundle ID on iOS. Follow the MSAL docs for these exactly; check the current docs for the format.
+- **The App Link file disappears.** Claimed links need `apple-app-site-association` or `assetlinks.json` under `/.well-known/` on the domain. A website redeploy that drops it silently sends redirects to the browser instead of the app. Check it in the web pipeline.
+- **No broker, but a device-based policy.** A policy requiring a compliant device can only be satisfied through the broker. Without it, sign-in fails. Tell users to install Authenticator or the Company Portal, or scope the policy deliberately.
+
+> **Mini-challenge:** To keep the "native feel", a developer proposes showing Entra ID's real sign-in page inside a styled embedded web view. "It's Microsoft's page, so it's safe." Is it?
+
+<details><summary>Answer</summary>
+
+No. An embedded web view runs inside the app's process, so the app can read every keystroke and inject script into the page, which is exactly what RFC 8252 forbids. It also loses the system browser's session and saved passkeys, so single sign-on breaks. Use the system browser or the broker.
+
+</details>
+
 > **Try this yourself:** On your phone, sign in to any app that uses `ASWebAuthenticationSession`. Notice the system sheet saying the app "wants to use" a domain to sign in. That prompt is the OS telling the user the app *can't* see the page. An embedded web view gives no such promise.
 
 ### OpenID Connect: who signed in
+
+**In plain English:** OpenID Connect adds a signed note to the OAuth exchange that says who signed in, when and how. The app reads the note; the API never should.
+
+**The everyday analogy:** at a hotel, reception checks your passport and hands you two things: a **receipt** saying "Guest: the Corner Café owner, checked in 09:02, passport verified" and a **keycard**. The receipt is for you (the client). The keycard is for the door (the API). Showing the receipt at the door is pointless, and a door that accepted receipts would let in anyone who ever stayed at any hotel.
 
 OAuth answers "may this app call this API?". It says nothing about *who* the user is. OIDC adds that, with four pieces.
 
@@ -355,9 +462,28 @@ sequenceDiagram
     G-->>C: 200 JSON sub, name, email
 ```
 
+**A real-life example: what the BFF reads, and what it ignores.** The café owner signs in at 09:02 with a passkey. The BFF receives an ID token and keeps the user key and the sign-in facts, nothing more:
+
+| Claim | Value (illustrative) | What the BFF does with it |
+|---|---|---|
+| `aud` | The BFF's own client ID | Rejects the token if it's anything else |
+| `nonce` | The value it sent at 09:01 | Rejects a token from any other sign-in attempt |
+| `tid` and `oid` | The tenant and the user's object ID | Uses the pair as the session's user key |
+| `amr` | `["fido"]` | Shows "signed in with a passkey" on the security page |
+| `email` | `owner@corner-cafe.example` | Displays it; never uses it as a key |
+
+> **Boundary check:** an ID token describes **one sign-in event**. It isn't a session, and it isn't kept fresh. If an admin disables the user at 10:00, the ID token from 09:02 still validates. Session revocation is the BFF's job, through short sessions, refresh failures and Entra ID's sign-out signals.
+
+**Edge cases and exceptions:**
+
+- **`email` and `preferred_username` can change**, and they're not verified for every account type. Key users on `oid` with `tid`, or on `sub`. In Entra ID, `sub` is pairwise per application, so the same user has a different `sub` in each app; `oid` is the same across apps in a tenant.
+- **No `nonce` after a refresh.** ID tokens returned from a refresh token grant may not carry the nonce. The libraries know this; a hand-written validator that always demands it will log users out.
+
 > **Watch out!** The ID token proves who signed in *to the client*. It is never a credential for an API. If VaultPay's SPA sends the ID token to the invoices API "because it has the user's name in it", every app the user ever signed in to has a token the API would accept. Chapter 1 covers why.
 
 ### The BFF and token-handler pattern: tokens never reach the browser
+
+**In plain English:** a small server next to the web app does the signing in and keeps the tokens. The browser only gets a cookie that scripts can't read.
 
 Here's the core idea. The browser is the most hostile place your code runs: it executes third-party scripts, extensions and whatever an XSS bug injects. So don't keep credentials there. Put a small server, the **Backend for Frontend**, on the same site as the SPA. The BFF is a **confidential client**. It runs the Authorization Code + PKCE flow, keeps the tokens in a server-side cache, and gives the browser only a session cookie that JavaScript can't read. When the SPA calls `/api/invoices`, the BFF looks up the session, attaches the right access token and forwards the call. That forwarding part is the **token handler**.
 
@@ -367,7 +493,7 @@ RFC 10017 (BCP 212, August 2026) ranks the three browser architectures in this o
 2. **Token-mediating backend.** The backend runs the flow and keeps the refresh token, but hands *access tokens* to the browser, which calls APIs directly. Better than browser-only, because the long-lived credential stays on the server, but an XSS attacker can still steal short-lived access tokens.
 3. **Browser-based OAuth client.** The SPA does everything itself, as in the previous section. Acceptable only when the risk is low, and with every mitigation turned on.
 
-The analogy: the BFF is a cloakroom. You hand over your coat, which is your tokens, and get a numbered ticket, which is the cookie. The ticket is useless outside this cloakroom, and nobody can pick your pocket for the coat, because you're not carrying it.
+The analogy: the BFF is a cloakroom. You hand over your coat, which is your tokens, and get a numbered ticket, which is the cookie. The ticket is useless outside this cloakroom, and nobody can pick your pocket for the coat, because you're not carrying it. Where the analogy breaks: a cloakroom ticket gets your coat back. The BFF's cookie never returns the tokens to you; it only lets the attendant use them for you, on this site, while you're standing at the counter.
 
 ```mermaid
 sequenceDiagram
@@ -448,6 +574,31 @@ flowchart LR
     MI["Managed Identity"] -.->|"client assertion"| BFF
 ```
 
+**A real-life example: three clicks, one hour apart.** The café owner signs in at 09:00 and gets an access token that lasts about an hour (illustrative).
+
+| Time | Browser sends | BFF does | Calls to Entra ID |
+|---|---|---|---|
+| 09:01 | `GET /api/invoices` with the cookie and `X-CSRF: 1` | Finds the session, token in cache, forwards | 0 |
+| 09:40 | `GET /api/invoices/10442` | Same token, 20 minutes left | 0 |
+| 10:05 | `POST /api/payouts/approve` | Token expired: redeems the refresh token once, caches the new pair, asks for `Payouts.Approve` | 1 |
+
+> **Boundary check:** the BFF only works when the SPA and the BFF are on the **same site**. Put the SPA on a CDN domain and the BFF on another, and the session cookie becomes third-party, which browsers increasingly block. And the BFF doesn't stop an attacker's script in an open tab from using the session; it stops them from taking it away.
+
+**Edge cases and exceptions:**
+
+- **The cookie is valid but the cache is empty.** Redis was flushed or an entry was evicted. The session looks signed in, but token acquisition throws. Catch it and return `401` so the SPA sends the user to `/bff/login`, rather than a `500`.
+- **Scaling out signs everyone out.** The cookie is encrypted with ASP.NET Core Data Protection keys. If each instance has its own keys, a cookie made by one is rubbish to another. Store the key ring centrally and protect it with Key Vault.
+- **Downloads and the CSRF header.** A plain `<a href="/api/invoices/10442/pdf">` can't send `X-CSRF: 1`, so the guard returns `403`. Download with `fetch` and a blob, or give safe, read-only downloads their own route with an `Origin` and `Sec-Fetch-Site` check.
+- **A compromised sibling subdomain is same-site.** `SameSite` works on the registrable domain, so `blog.vaultpay.example` is the same site as `app.vaultpay.example`. The `__Host-` prefix and the exact `Origin` check keep a hacked marketing site out.
+
+> **Mini-challenge:** Brijesh clicks a link in an email to `https://app.vaultpay.example/invoices/10442`. The cookie is `SameSite=Strict`. Does he land signed in?
+
+<details><summary>Answer</summary>
+
+Yes. The top-level navigation from the email is cross-site, so that one request arrives without the cookie, but it only fetches `index.html`, which needs no session. The SPA then calls `GET /bff/user` from the page itself, which is a same-site request, so the browser attaches the cookie and the BFF returns his name and roles. `Strict` only bites when the first request needs the session, such as a server-rendered page; that's when you choose `Lax`.
+
+</details>
+
 #### The BFF session lifecycle
 
 ```mermaid
@@ -471,6 +622,10 @@ stateDiagram-v2
 Back to Thursday's demo. The SPA uses PKCE correctly, and keeps the access token in memory, because Tuesday's fix took it out of `localStorage`. But memory is wiped on every page load. On F5, the SPA starts with nothing, so MSAL sends Brijesh to sign in again. A new tab is a new page, with new, empty memory.
 
 There are really only four ways out, and each has a cost.
+
+**In plain English:** a token kept only in the page's memory vanishes on every reload. Each option below either moves it somewhere that survives, or fetches a new one quickly.
+
+**The everyday analogy:** memory storage is writing the door code on your hand in washable ink. Nobody can read it from your coat pocket, but every time you wash your hands (press F5), it's gone and you have to ask reception again.
 
 **Option A: the BFF.** Move the tokens to the server. The `HttpOnly` cookie survives refreshes and new tabs, because the browser stores it, and JavaScript still can't read it. On F5, the SPA calls `GET /bff/user`, gets the user's name and roles from the session, and carries on. Nothing about the user's tokens is in the browser at all. This is RFC 10017's first choice, and it's what VaultPay ships for the merchant portal and the admin tools.
 
@@ -550,7 +705,17 @@ Yes, the BFF concentrates risk, so you defend it like the credential store it is
 
 </details>
 
+> **Boundary check:** every browser-only option (B, B2 and C) leaves access tokens readable by an attacker's script, and all of them ride on Entra ID's own session cookie. When that session ends, or Conditional Access sign-in frequency demands a fresh sign-in, every option, the BFF included, sends the user back to sign in. That's policy working, not a bug.
+
+**Edge cases and exceptions:**
+
+- **Deep links on a bounce.** Option B2 leaves the page. Save the intended route (in MSAL's `state`, or `sessionStorage`) before redirecting, or users land on the home page every time.
+
 ### Refresh tokens: rotation and reuse detection
+
+**In plain English:** a refresh token is a longer-lived ticket that buys new access tokens. Each time you use it, you get a fresh one back, and the old one should never be seen again.
+
+**The everyday analogy:** a library card that's swapped at every visit. You hand in the old card and walk out with a new one. If someone turns up with a card already handed in, the library knows a copy exists and cancels every card in that chain, yours included. Where the analogy breaks: the library can't tell which of the two people is the real member, so both are sent back to the desk.
 
 Access tokens are short-lived on purpose. A **refresh token** lets the client get new ones without asking the user again:
 
@@ -592,7 +757,35 @@ Entra ID issues a new refresh token on every redemption. How strictly it detects
 - **Store the newest token atomically.** In a distributed cache, a race between two BFF instances can write the older token last.
 - **Never log refresh tokens**, and never send them anywhere except the token endpoint.
 
+**A real-life example: two BFF instances, one session.** At 10:05 two requests from the café owner's tab land on two BFF instances, A and B, at the same moment. Both see an expired access token, and both hold refresh token RT5.
+
+| Without coordination | With a per-session lock |
+|---|---|
+| A redeems RT5, gets RT6, writes it to Redis | A takes the lock for her session and redeems RT5 |
+| B redeems RT5 a few milliseconds later | B waits for the lock |
+| A strict server sees RT5 reused and revokes the family | A writes RT6 and releases the lock |
+| Even without reuse detection, B may write its result last and overwrite the newer token | B reads RT6's access token from the cache: no second call |
+| She's signed out at 10:05 | She never notices |
+
+> **Boundary check:** rotation only detects theft when **both** the thief and the real client use the chain. If the thief refreshes first while her laptop is closed for the weekend, the thief has access until she comes back on Monday and trips reuse detection. Rotation limits how long a stolen token lives; sender-constrained tokens ([DPoP and mTLS](#sec-tokens/h-sender-constrained-tokens-dpop-and-mtls)) stop it working on another machine at all.
+
+**Edge cases and exceptions:**
+
+- **The response that never arrived.** A phone in a tunnel sends RT1, the server rotates it, and the reply is lost. The app still holds RT1, so its retry looks exactly like reuse. Some servers allow a short grace window for this; check your provider's behaviour and handle `invalid_grant` by signing the user in again.
+
+> **Mini-challenge:** The admin tools, before the BFF, open a dashboard that fires 14 API calls at once just after the access token expired. Rotation with reuse detection is on. Predict what happens with and without single-flight refresh.
+
+<details><summary>Answer</summary>
+
+Without single-flight, all 14 calls refresh with the same token. The first rotates it; the other 13 look like replays, and the server may revoke the whole family, signing the user out mid-click. With single-flight, one call refreshes while the other 13 wait on its promise and retry with the new token: one token-endpoint call, no sign-out.
+
+</details>
+
 ### Client credentials: when there's no user
+
+**In plain English:** when no person is involved, the app signs in as itself. On Azure, the platform can vouch for the app, so there's no password for it to keep.
+
+**The everyday analogy:** a company van whose engine only starts inside the company's own depot. There's no key to copy, lose or leave in a drawer. Where the analogy breaks: anyone who gets into the depot, meaning anyone who can run code on that VM, can drive the van. A managed identity is only as safe as the compute it's attached to.
 
 The nightly export job, the payout scheduler and the reconciliation worker run with nobody signed in. They use the **client credentials** grant: the app authenticates as itself and gets an **app-only** token. That token carries `roles` (application permissions), no `scp`, and no user.
 
@@ -639,11 +832,30 @@ sequenceDiagram
 
 For a managed identity to receive `roles` for *your* API, an admin assigns the app role to the managed identity's service principal. There's no portal button for this at the time of writing, so it's a Microsoft Graph call, shown later in the implementation section.
 
+> **Boundary check:** `.default` gives the token **every** application permission granted to the app, so you can't narrow it per call; narrow it by granting less. And app-only tokens bypass every user check: if the export job's role is `Invoices.Export.All`, a bug in the job exports every merchant's invoices.
+
+**Edge cases and exceptions:**
+
+- **System-assigned identities die with their resource.** Rebuild the VM and you get a new principal with no role assignments. Use a user-assigned identity when the identity must outlive the box.
+- **SSRF turns into identity theft.** Any bug that makes the VM fetch a URL of the attacker's choosing can be pointed at the token endpoint. The `Metadata: true` header check helps, and [Chapter 7](#sec-owasp-web-api) shows the rest of the defence.
+
+> **Mini-challenge:** To save admin, someone proposes that the export job and the payout scheduler share one user-assigned identity. What do you say?
+
+<details><summary>Answer</summary>
+
+No. Shared identity means shared permissions: the export job could schedule payouts, and the scheduler could export every invoice. And the logs show one principal for two jobs, so you can't tell which acted. One identity per workload costs almost nothing.
+
+</details>
+
 > 🔗 **Deep dive:** Managed identities, workload identity federation and Key Vault get the full treatment in [Chapter 4](#sec-managed-identity). SwiftBite's version is in [a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service) and [services prove who they are to each other](#services-security/h-step-5-services-prove-who-they-are-to-each-other). The federation pattern itself is in [Federated Identity](#dp-ops-security/h-pattern-federated-identity).
 
 ### On-Behalf-Of: APIs calling APIs for a user
 
 Wednesday's problem: the invoices API needs the ledger API's data *for this user*, and the ledger must still be able to check the user's permissions. Forwarding the token forces the ledger to accept tokens meant for someone else. Using client credentials would lose the user: the ledger would see "the invoices API" and nothing more.
+
+**In plain English:** the middle API hands the user's token to Entra ID and gets a new one for the next API, still naming the user, but with a narrower permission and the next API as its audience.
+
+**The everyday analogy:** a solicitor handling your house sale goes to the land registry with your signed letter of authority. The registry doesn't let the solicitor use your passport. It issues a pass in the solicitor's name, marked "acting for" you, valid only at that counter.
 
 **On-Behalf-Of** (OBO) solves it. The invoices API sends the user's incoming token to Entra ID as an **assertion** and asks for a *new* token, issued to the invoices API, for the **ledger's** audience, with the ledger scope it needs, still carrying the user's identity.
 
@@ -699,9 +911,38 @@ The rules for OBO:
 
 > **Auditor's view:** "Show me that a payout approval can be traced to a person." With pass-through tokens, the ledger log says "user X" but can't prove which service sent it. With OBO, every hop's token names the user (`oid`) and the immediate caller (`azp`), and each hop's log records both. That's the evidence chain a SOC 2 auditor samples.
 
+**A real-life example: the two tokens side by side.**
+
+| Claim | T1, arriving at the invoices API | T2, sent to the ledger |
+|---|---|---|
+| `aud` | Invoices API | Ledger API |
+| `azp` | Merchant BFF | Invoices API |
+| `oid` | The café owner | The café owner |
+| `scp` | `Invoices.Read` | `Ledger.Read` |
+| Lifetime | About an hour (illustrative) | About an hour, cached per user |
+
+> **Boundary check:** OBO carries the user's **identity**, not the user's **authorisation**. The ledger must still check that this user may read payment `p-4471`. And OBO needs a live incoming token, so it only works while a request is in flight.
+
+**Edge cases and exceptions:**
+
+- **Queued work.** The invoices API puts a "regenerate PDF" message on Service Bus, and a worker picks it up two hours later. The user's token has expired, and putting tokens in messages leaks them anyway. Carry the user's `oid` and `tid` as data, act with the worker's own app permission, and re-check the user's rights in code.
+- **Claims challenges downstream.** If the ledger's resource demands a stronger sign-in, the exchange fails with a challenge that must travel back to the client unchanged, or the user is stuck in a loop.
+
+> **Mini-challenge:** A developer proposes that the ledger simply accept tokens with `aud` = invoices API, "as long as we also check `azp`". Why is OBO still better?
+
+<details><summary>Answer</summary>
+
+Because then any invoices-API token, including one stolen from a browser, works at the ledger, carrying invoice scopes the ledger can't interpret. With OBO, the ledger accepts only tokens minted for the ledger, with ledger scopes, which only Entra ID can mint after checking consent.
+
+</details>
+
 > 🔗 **Deep dive:** How SwiftBite propagates identity through its gateway is in [who are you, and what may you do](#services-gateways/h-who-are-you-and-what-may-you-do-security-across-services).
 
 ### Device code: sign in on another device
+
+**In plain English:** the device shows a short code, you type it into a browser on your phone or laptop and sign in there, and the device collects the tokens once you're done.
+
+**The everyday analogy:** pairing a TV streaming app: the screen shows a code, and you enter it on your phone. Now picture a stranger handing you a code with the words "pop this in for me, would you?". The streaming app can't tell the difference, and neither can the identity provider.
 
 Some clients have no browser, or no keyboard: a CLI on a jump box, a counter display in a shop, a smart TV. The **device authorisation grant** (RFC 8628) lets the user finish sign-in on their phone or laptop instead.
 
@@ -733,7 +974,27 @@ The weakness is obvious once you see it: **the user signs in on a different devi
 
 VaultPay allows device code for exactly one app, the `vpctl` support CLI, only for the support group, and only from managed devices. That replaces Chapter 1's habit of copying tokens out of browser developer tools into tickets.
 
+**A real-life example: one `vpctl login`, timed.** At 14:00 a support engineer runs `vpctl login` in an SSH session on the jump box. The code expires in 900 seconds and the CLI polls every 5, so at most 180 polls. She signs in on her laptop at 14:01; Conditional Access checks the support group and a managed device, and the next poll gets a narrow support-only token.
+
+> **Boundary check:** Conditional Access evaluates the sign-in on the device where the user **types the code**. The device that receives the tokens is never asked to prove anything; check the current docs for how your policies treat device code sign-ins. That's why the flow itself must be restricted, not just the sign-in.
+
+**Edge cases and exceptions:**
+
+- **Device code in CI pipelines.** A pipeline can't type a code. Use workload identity federation for pipelines ([Chapter 4](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else)).
+
+> **Mini-challenge:** Shobha notices `vpctl` also runs on engineers' laptops, which have a browser. Should it still use device code there?
+
+<details><summary>Answer</summary>
+
+No. When the CLI runs where a browser exists, the better flow is Authorization Code with PKCE and a loopback redirect to `http://localhost` on a random port, as RFC 8252 describes. That keeps sign-in on the same device as the tokens. Device code should be the fallback for SSH sessions on the jump box, where there is no browser, and the Conditional Access exception can then be narrowed to that use.
+
+</details>
+
 ### Why ROPC is forbidden
+
+**In plain English:** the password grant makes the app collect your password and pass it on. That's the one thing OAuth was invented to avoid.
+
+**The everyday analogy:** giving the window cleaner your house keys so he can let himself into the back garden. It works, until you add an alarm or wonder who else has copied them.
 
 Back to Monday's mobile app. The ROPC grant sends the user's actual password to the client, which forwards it to the token endpoint:
 
@@ -762,9 +1023,17 @@ RFC 9700 says the password grant MUST NOT be used. The reasons:
 
 Microsoft's own documentation discourages ROPC with Entra ID for the same reasons, and it doesn't work for accounts with MFA, personal accounts or federated accounts. The answer for a native app is always Authorization Code + PKCE through the system browser or a broker, as Sonal's team now does.
 
+**A real-life example: switching ROPC off without stranding users.** Version 4.x of the app still posts passwords. Sonal ships a minimum-version check; Aniket watches ROPC sign-ins fall in the sign-in logs, and switches off public client flows on the old registration only when they reach zero.
+
+> **Boundary check:** ROPC still "works" in Entra ID for accounts with no MFA and no federation, which is exactly why it's dangerous: it works best for your weakest accounts. "MUST NOT" in RFC 9700 has no exception for internal apps.
+
 > **Watch out!** "We'll use ROPC just for automated tests" is how ROPC survives. Test accounts with ROPC need MFA disabled, so they become the weakest accounts in the tenant. For tests, use a test-only tenant, or drive the real sign-in page with a browser automation tool and a test account protected by Conditional Access to the CI network.
 
 ### Scopes, roles and consent
+
+**In plain English:** a scope is what an app may do for you. A role is what you, or an app, are allowed to be. Consent is the signed record that someone agreed to the scope.
+
+**The everyday analogy:** a power of attorney that lets your accountant file one tax return for you (scope), the "finance manager" badge on your lanyard (role), and the signed form in the office filing cabinet (consent). The accountant's power never exceeds yours: if you can't sign for the company, neither can they.
 
 Three ideas that get confused constantly.
 
@@ -801,6 +1070,23 @@ erDiagram
 **`.default`.** Requesting `api://vaultpay-invoices/.default` means "all permissions already consented for this API". It's required for client credentials, and useful for OBO and for apps whose permissions are pre-consented by an admin.
 
 **Consent phishing.** An attacker registers a multi-tenant app called "VaultPay Invoice Helper", requests `Mail.Read` and `offline_access`, and sends merchants a link. One click on "Accept" gives the attacker a long-lived refresh token for the user's mailbox, with no password stolen and MFA passed. Defences: restrict user consent to verified publishers and low-risk permissions, turn on the **admin consent workflow** so users can request rather than grant, and review grants regularly. [Chapter 3](#sec-entra-authz) sets these tenant-wide.
+
+**A real-life example: the intersection in action.** The café's part-time bookkeeper has no `Merchant.Admin` role. She opens the admin screens, whose app has admin consent for `Payouts.Approve`, and presses **Approve**:
+
+| Check | Bookkeeper | Café owner |
+|---|---|---|
+| Token has `scp` `Payouts.Approve` | Yes | Yes |
+| Token has `roles` `Merchant.Admin` | No | Yes |
+| The payouts API's decision | `403` | Approved |
+
+The scope lets the app act **for** a user; only the role says this user may approve at all.
+
+> **Boundary check:** scopes are coarse. `Invoices.Read` says nothing about **which** invoices, so object-level checks stay in your API. And roles in a token are a snapshot from when it was issued: remove a role and it lingers until the next token.
+
+**Edge cases and exceptions:**
+
+- **A new scope after admin consent.** Admin consent covers the permissions that existed when it was granted. Add one later and users hit a consent prompt, or a failure if user consent is off. Re-grant as part of the release.
+- **The API forgets to check the role.** If the payouts API only checks the scope, the bookkeeper's approval goes through. Check both.
 
 > 🔗 **Deep dive:** Fine-grained "can this user see this invoice?" logic, app roles at scale, and multi-tenant `tid` validation are [Chapter 3](#sec-entra-authz). The OWASP view of broken object-level authorisation is [Chapter 7](#sec-owasp-web-api).
 
@@ -1128,6 +1414,7 @@ builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddTransforms(ctx =>
     {
+        ctx.AddRequestHeaderRemove("Cookie");                                 // never forward the session, on any route
         if (ctx.Route.Metadata is null || !ctx.Route.Metadata.TryGetValue("Scopes", out var scopeList)) return;
         var scopes = scopeList.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
@@ -1135,7 +1422,6 @@ builder.Services.AddReverseProxy()
         {
             var tokens = t.HttpContext.RequestServices.GetRequiredService<ITokenAcquisition>();
             var accessToken = await tokens.GetAccessTokenForUserAsync(scopes, user: t.HttpContext.User);
-            t.ProxyRequest.Headers.Remove("Cookie");                          // never forward the session
             t.ProxyRequest.Headers.Authorization = new("Bearer", accessToken);
         });
     });
@@ -1176,7 +1462,7 @@ app.MapPost("/bff/logout", () =>
    .RequireAuthorization();
 
 app.MapGet("/bff/user", (HttpContext ctx) => ctx.User.Identity?.IsAuthenticated == true
-    ? Results.Ok(new { name = ctx.User.FindFirst("name")?.Value, roles = ctx.User.FindAll("roles").Select(c => c.Value) })
+    ? Results.Ok(new { name = ctx.User.FindFirst("name")?.Value, roles = ctx.User.FindAll(c => c.Type is "roles" or ClaimTypes.Role).Select(c => c.Value) })
     : Results.Unauthorized());
 
 app.MapReverseProxy().RequireAuthorization();
@@ -1195,6 +1481,8 @@ What each block buys you:
 3. Each route gets an access token for **its own scopes only**, and the browser's cookie never leaves the BFF.
 4. CSRF is blocked by a custom header and an `Origin` check, on top of `SameSite=Strict`.
 5. `/bff/user` answers "who am I?" after F5, which solves Thursday's demo problem without a single token in the browser.
+
+> **Boundary check:** notice that the `Cookie` header is removed **before** the early return. YARP forwards request headers by default, so a route added later without `Scopes` metadata would otherwise send the merchant's session cookie to a downstream API. Strip it on every route, then attach a token only where one is configured.
 
 If you'd rather not build this yourself, commercial and open-source BFF frameworks exist, Duende's BFF library being a well-known one. Evaluate the licence and support model as you would any security dependency.
 
@@ -1225,7 +1513,12 @@ The invoices API, calling the ledger as the user. Configuration:
 ```csharp
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection("AzureAd"))
+    .AddMicrosoftIdentityWebApi(options =>
+    {
+        builder.Configuration.Bind("AzureAd", options);
+        options.MapInboundClaims = false;   // keep "scp" and "roles" as-is, so the checks below match
+    },
+    options => builder.Configuration.Bind("AzureAd", options))
     .EnableTokenAcquisitionToCallDownstreamApi()                         // enables OBO
     .AddDownstreamApi("Ledger", builder.Configuration.GetSection("Ledger"))
     .AddDistributedTokenCaches();                                         // OBO tokens cached per user
@@ -1373,6 +1666,56 @@ RFC 9700 says MUST NOT: the client sees the password, it can't do MFA, passkeys,
 
 **Q5. What are the risks of the device code flow, and how do you contain them?**
 The user signs in on one device and the tokens go to another, so an attacker can start a flow and phish the victim into entering the code. Contain it by allowing it only for clients with no browser, blocking it elsewhere with Conditional Access's authentication flows condition, limiting the scopes those clients request, and restricting it to managed devices or named locations where possible.
+
+## Check your understanding
+
+1. An intercepted authorisation code reaches an attacker 10 seconds after the redirect. With PKCE on, what stops them redeeming it?
+
+<details><summary>Answer</summary>
+
+They don't have the code verifier. The token endpoint hashes whatever verifier is presented and compares it with the challenge from the authorise request. Without the original verifier, the redemption fails with `invalid_grant`.
+
+</details>
+
+2. What happens if the merchant SPA sends its ID token to the invoices API as a bearer token?
+
+<details><summary>Answer</summary>
+
+A correctly configured API rejects it, because the ID token's audience is the client, not the API. If the API accepts it anyway, any app the user ever signed in to holds a token the API would trust.
+
+</details>
+
+3. The BFF scales from one instance to three, and merchants start being signed out at random. What's the most likely cause?
+
+<details><summary>Answer</summary>
+
+The instances don't share ASP.NET Core Data Protection keys, so a cookie encrypted by one can't be read by the others. Store the key ring centrally, protected by Key Vault.
+
+</details>
+
+4. A report worker needs to act for a user two hours after the request arrived. OBO or client credentials?
+
+<details><summary>Answer</summary>
+
+Client credentials. OBO needs a live incoming user token, which has expired by then. Carry the user's `oid` and `tid` as data, use the worker's own narrow app permission, and check the user's rights in code.
+
+</details>
+
+5. Which is the stronger protection against a stolen refresh token: rotation or sender-constraining?
+
+<details><summary>Answer</summary>
+
+Sender-constraining. Rotation only detects theft once both the thief and the real client have used the chain. A sender-constrained token (DPoP or mTLS) doesn't work from the thief's machine at all.
+
+</details>
+
+6. A team wants device code for a CLI that only ever runs on developers' laptops. What do you recommend?
+
+<details><summary>Answer</summary>
+
+Authorization Code with PKCE and a loopback redirect, because a browser is available. Device code is for devices without one, and it should stay blocked by Conditional Access everywhere else.
+
+</details>
 
 ## Key takeaways
 

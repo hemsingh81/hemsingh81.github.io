@@ -26,6 +26,8 @@ This chapter is the single source of truth for pipeline security and incident re
 
 ### Month 7, Monday 10:12: the package that phoned home
 
+At 10:12 on a grey Monday the admin console's build log scrolled the way it always did: `added 1,412 packages in 41s`, three deprecation warnings, a green tick. Nobody was watching it, because nobody ever watched it. Somewhere inside those 41 seconds, a script nobody at VaultPay had heard of read the build agent's environment and posted it to a server registered nine days earlier.
+
 VaultPay's merchant admin console is a React app. Its build runs on a self-hosted Azure Pipelines agent, a VM in the shared tooling subscription, because "the Microsoft-hosted agents were too slow for the monorepo" back in year one.
 
 The build step was one line:
@@ -96,6 +98,14 @@ Wednesday is the day the CEO, **Brijesh Talwar**, later called "the longest of m
 - **The comms went out wrong.** A customer success manager, asked by a large merchant "are you affected by the npm thing?", replied "no, we don't use that package". That was false, it went out in writing, and legal hadn't seen it.
 - **Nobody knew the notification rules.** Usha asked "do we have to tell the regulator, the card schemes or our acquirer, and by when?" The room went quiet.
 
+> **Mini-challenge:** Four of Wednesday's five failures are expensive but repairable. One destroyed something that can never be recovered. Which one, and what does that tell you about the order of a runbook?
+
+<details><summary>Answer</summary>
+
+Deleting the build VM. A late incident commander can still be appointed, a premature rotation can be followed by a complete one, a wrong customer message can be corrected and legal can catch up on notification. A deleted disk can't be undeleted: the malicious tarball, the process list and the agent's logs were gone, which is why scoping had to be rebuilt from cloud logs and took until Thursday evening. Irreversible actions go last, so "preserve before you change" sits before any containment that touches the machine.
+
+</details>
+
 By Thursday evening, the team had established (slowly, from Sentinel logs and storage access logs) that the attacker had read build artefacts but had **not** pushed an image or published to the private npm feed. VaultPay got lucky. No cardholder data was involved, no customer data left the building and the build artefacts contained no secrets beyond the ones already rotated.
 
 ### Friday: the review
@@ -139,6 +149,8 @@ timeline
 
 ### The software factory as a chain of custody
 
+**In plain English:** your code passes through many hands before it runs: a laptop, a Git server, package registries, a build machine, a container registry and a cluster. Supply-chain security means that for every artefact in production you can say where each piece came from and who touched it, and you refuse anything you can't vouch for.
+
 Think about how a supermarket knows the chicken on its shelf is safe. It doesn't test every chicken. Instead:
 
 - every supplier is **approved** (dependency policy);
@@ -163,9 +175,32 @@ flowchart LR
 
 The SLSA framework (Supply-chain Levels for Software Artifacts) uses almost exactly this picture: threats to the **source**, threats to the **build**, threats to **dependencies** and threats to **distribution**. VaultPay's incident hit three of them: a dependency (the hijacked package), the build (secrets exposed to install scripts) and potentially distribution (an unsigned registry anyone with a key could push to).
 
+Where the supermarket analogy breaks: a supermarket has a few hundred suppliers under contract. VaultPay's 1,400 npm packages come from thousands of strangers, any of whom can publish at 2 a.m. Your chain of custody has to work *without* knowing the suppliers.
+
+#### Worked example: following `fmt-currency-lite` through the factory
+
+| Stage | What happened in month 7 | The control that breaks the chain there |
+|---|---|---|
+| Package registry | `3.4.2` published by the attacker in the small hours | An age gate: a nine-hour-old version is invisible to builds |
+| Build pipeline | `npm install` resolved `3.4.2` and ran its `postinstall` with secrets loaded | `npm ci` from the lockfile, `ignore-scripts`, no secrets in the job |
+| Artefact | An image built with no record of what went in | An SBOM generated from the image |
+| Registry | Anyone holding the admin credentials could push | Admin user off, a federated push identity, signatures |
+| Runtime | Pods ran whatever `:main` pointed to on restart | Deploy by digest, verify the signature at admission |
+
+Either of the first two rows alone would have made Monday a non-event. The later rows make Tuesday's question a lookup and stop forged images. Never bet the company on one row.
+
+> **Boundary check:** chain of custody tells you where something came from, not whether it's good. A fully documented, signed image can still contain a malicious package that was in the lockfile before anyone knew. Custody shrinks the attack to a few doors you watch closely; it doesn't brick them up.
+
+**Edge cases and exceptions:**
+
+- **Base images start someone else's chain.** `FROM` a public image inherits its builder's choices. Pin base images by digest, mirror them into your own registry, and rebuild on a schedule so fixes arrive deliberately.
+- **Build-only tools never ship, but they still run.** Bundlers, test runners and linters aren't in the final image, so the image's SBOM won't list them, yet they execute with whatever the build can reach. Count them in the attack surface.
+
 ### The secure SDLC gates, and what each one actually catches
 
 A secure software development life cycle (secure SDLC) is a set of checks placed where they're cheapest to act on. The rule of thumb is the same as in testing: the earlier, the cheaper. A threat found on a whiteboard costs a conversation. The same flaw found by a pen tester costs a sprint. Found by an attacker, it costs an incident.
+
+**The everyday analogy:** an airport has a passport desk, a bag scanner, a body scanner, a sniffer dog and a gate agent. Each looks for something the others can't see, and none of them stops a passenger whose papers are genuine. Where the analogy breaks: an airport can make everyone queue. A gate that slows engineers down or cries wolf gets bypassed.
 
 | Gate | When it runs | What it catches | What it misses | VaultPay tool |
 |---|---|---|---|---|
@@ -201,7 +236,38 @@ VaultPay's blocking rules, agreed with Shobha so that the gates don't drown the 
 - **Block after a grace period:** high CVEs in transitive dependencies (14 days to fix), new SAST "high" findings in changed code.
 - **Report, don't block:** medium and low findings, DAST findings (triaged weekly), licence warnings.
 
+#### Worked example: one pull request through the gates
+
+Revati's team opens a pull request adding a CSV export endpoint to the invoices API. Here is what each gate does with it (findings illustrative):
+
+| Gate | What it reports | Blocks? |
+|---|---|---|
+| Threat model | New data export, so a design review asks "who can export whose invoices?" | Yes, until the export is scoped to the caller's merchant |
+| Push protection | Nothing | No |
+| SAST | A file name built from the query string flows into a file write: path traversal | Yes, a new high in changed code |
+| SCA | A medium CVE in a transitive dependency of the new CSV library | No, reported with an owner |
+| IaC scan | No infrastructure changed | Skipped |
+| DAST (nightly) | A stack trace returned for a malformed date | No, triaged in the weekly review |
+
+The most valuable finding, the cross-tenant export, came from the cheapest gate: a conversation before any code existed.
+
 > **Watch out!** A gate that blocks on every finding gets disabled within a month. A gate that blocks on nothing is decoration. The skill is choosing a small set of **non-negotiable** blocks and making everything else a visible, owned backlog.
+
+> **Boundary check:** a gate finds what it was built to find, in what it was shown. A clean run means "no known pattern matched", not "secure". And a gate any team can skip with one click is a recommendation, not a control.
+
+**Edge cases and exceptions:**
+
+- **"New findings only" hides old ones.** Diff-based blocking never fails on a high finding in code nobody touched this sprint. Keep existing findings in a separate, owned backlog with an SLA, or they live forever.
+- **Generated and vendored code.** Scanning it drowns teams in noise, so folders get excluded. Review the exclusion list quarterly: real code has a way of ending up in a folder called `generated`.
+- **The 02:00 hotfix.** Gates still run on an emergency fix. Give it an expedited path (same checks, one named approver), never a "skip CI" switch.
+
+> **Mini-challenge:** After month 7, Shobha suggests making DAST block every pull request "to be safe". Predict what happens within a month.
+
+<details><summary>Answer</summary>
+
+DAST needs a deployed, running environment, so every pull request now waits for a deployment and a scan, adding a long delay and failing whenever staging is unhealthy rather than when the code is wrong. Teams learn to press "rerun" until it's green, and the gate becomes noise. Most pull requests don't change runtime behaviour anyway. Run DAST nightly and on release candidates, triage weekly, and block a release only on a confirmed high finding.
+
+</details>
 
 ### Secret scanning and push protection
 
@@ -209,6 +275,8 @@ Secret scanning looks for strings that match known credential formats: Azure Sto
 
 - **Scanning after the fact.** It finds secrets already in the repository, including in history. By then the secret is exposed to everyone with read access and possibly to anyone who cloned the repo. You must **rotate**, not just delete the commit.
 - **Push protection.** It checks the push *before* the server accepts it, and rejects it. The secret never lands. This is what would have stopped Keshav's week-1 leak.
+
+**The everyday analogy:** scanning after the fact is CCTV: it shows you who walked out with the laptop, once it's gone. Push protection is the guard at the door who checks bags on the way out. You want both, but only the guard keeps the laptop in the building.
 
 Here is what push protection looks like on the wire. The Git client sends the pack over HTTPS. The server scans it and refuses.
 
@@ -238,11 +306,35 @@ sequenceDiagram
 
 The real fix for secrets, of course, is having fewer of them: managed identities and workload identity federation, from [Chapter 4](#sec-managed-identity). Secret scanning is the smoke detector. Eliminating secrets is removing the fuel.
 
+#### Worked example: week 1, replayed with push protection on
+
+Keshav's push is rejected within seconds, with the file, the line and the secret type. He moves the value to his local user secrets and a Key Vault reference, amends the commit and pushes again. Total cost: about five minutes and a mildly embarrassing error message. The original cost was fourteen months of exposure, a rotation, a disclosure email and an incident review. Same person, same keystroke; the only difference is where the system caught it.
+
+Now suppose he picks the bypass reason "used in tests". The push lands, and the security team gets an alert with his name, the reason and the secret type. VaultPay's rule: every bypass gets a human reply within one working day, and a real production key marked "test" is rotated anyway.
+
+> **Boundary check:** push protection only recognises formats it knows, mostly provider tokens with a distinctive prefix or structure. A password in a config file, a partner's home-grown API key or a connection string to your own database may sail through. It's a net for well-known fish, not a filter for everything sensitive.
+
+**Edge cases and exceptions:**
+
+- **Partner keys need custom patterns.** Add the formats you care about as custom patterns, and test them against history first so you don't launch with a flood of false positives. Check the current docs for which custom patterns push protection can block.
+- **Turning it on doesn't clean history.** Push protection guards future pushes only. Run a history scan once and rotate everything it finds.
+- **Forks and clones keep copies.** As week 1 proved, deleting a file or rewriting history doesn't reach copies others already took. Rotation is the only remedy.
+
+> **Mini-challenge:** A developer finds last year's storage key in the history of a private repository and force-pushes a rewritten history that removes it. Is the incident closed?
+
+<details><summary>Answer</summary>
+
+No. Everyone who cloned the repository still has the key, and it stays valid until it's rotated. Rewriting history is hygiene; rotation is the remedy. Then check the storage account's logs for use of the key during the exposure window, remembering that you can only see as far back as your log retention goes.
+
+</details>
+
 > **Try this yourself:** Turn on push protection in a test repository, then try to commit a fake key in a well-known format from the provider's documentation (many providers publish deliberately invalid sample keys for exactly this). Watch the push fail. Then check where the bypass alert goes. If the answer is "nowhere", fix that before you roll it out.
 
 ### SAST, SCA, IaC scanning and DAST: who sees what
 
 Each scanner looks at a different thing, so none of them replaces the others.
+
+**The everyday analogy:** a hospital doesn't diagnose with one test. A blood test, an X-ray, a stethoscope and a conversation each see something different. SAST reads your code the way an X-ray reads bones, SCA checks your ingredients against a recall list, IaC scanning checks the building plans and DAST taps the patient's knee to see what happens. Where the analogy breaks: a doctor interprets the results for you. Scanners hand you raw findings, and someone on your team has to decide which ones matter.
 
 ```mermaid
 mindmap
@@ -281,7 +373,28 @@ A few things a principal architect says out loud in design reviews:
 - **IaC scanning is the cheapest win.** A rule that fails the pull request when `publicNetworkAccess` is `Enabled` on a SQL server would have prevented the month-3 public endpoint from [Chapter 5](#sec-zero-trust). Pair it with Azure Policy `deny` at the management group, as in the Azure Infrastructure track's [policy chapter](#az-governance-policy/h-all-eleven-effects), so the portal can't bypass the pipeline.
 - **DAST needs an authenticated session to be useful.** A DAST scan that only sees the login page finds missing headers and little else. Give it a test merchant account in staging, and give it two, so it can try cross-tenant access.
 
+#### Worked example: VaultPay's own bugs, and which check could have seen them
+
+| Bug from this track | Best-placed check | Why the others miss it |
+|---|---|---|
+| Storage key in a public commit (week 1) | Push protection | SAST and SCA don't look for credentials |
+| BOLA on the invoices API ([Chapter 3](#sec-entra-authz), [Chapter 7](#sec-owasp-web-api)) | Authorisation tests, threat model, authenticated DAST with two merchants | It's business logic: the code is "correct", just for the wrong tenant |
+| Public SQL endpoint ([Chapter 5](#sec-zero-trust)) | IaC scanning plus Azure Policy `deny` | It's configuration, invisible to code scanners |
+| `fmt-currency-lite 3.4.2` (month 7) | Lockfile, age gate, no install scripts | SCA had no advisory to match until Tuesday |
+
+> **Boundary check:** scanner coverage is uneven. CodeQL's C# and TypeScript support is strong, but a niche templating language or a home-grown data layer can be a blind spot. A green dashboard means "no matches in what we could parse", and you should know what it couldn't.
+
+**Edge cases and exceptions:**
+
+- **"Not reachable" can be wrong.** Reachability analysis can miss calls made through dependency injection, reflection or configuration. Use it to order the queue, not to close findings.
+- **IaC scanning sees the template, not the estate.** A setting changed by hand in the portal never passes through a pull request. Azure Policy and Defender's posture checks cover what's actually deployed.
+- **Never point DAST at production.** It submits forms and fuzzes inputs. Use staging, test merchants and a data reset after each run.
+
 ### Dependencies: lockfiles, pinning, install scripts and age gates
+
+**In plain English:** a range like `^4.2.0` means "any compatible newer version will do", so a stranger can change what you build without touching your repository. The controls below make every build use exactly the versions you reviewed, ignore versions too new to trust, and stop downloaded code from running while it's being installed.
+
+**The everyday analogy:** a recipe that says "any brand of curry paste" lets the shop choose for you. A lockfile is the recipe that names the brand, the jar size and the batch number, and the integrity hash is the tamper seal on the lid. Turning off install scripts is the rule that nobody opens a jar in the delivery van.
 
 Here is exactly what happened on Monday at 10:12, and what would have happened with the controls VaultPay adopted afterwards.
 
@@ -318,6 +431,28 @@ The four controls, in order of value:
 
 > **Watch out!** "Pin everything to exact versions" is half the answer. Pinning stops *surprise* upgrades. It doesn't stop you *deliberately* upgrading to a malicious version when a bot opens a pull request titled "bump fmt-currency-lite from 3.4.1 to 3.4.2" and someone clicks merge. Pinning, age gates and human review of new transitive dependencies work together.
 
+#### Worked example: the age gate against Monday's clock
+
+Using the times from the diagram above, with a three-day gate in place:
+
+| When | What happened | With a 3-day age gate |
+|---|---|---|
+| Monday, about 01:00 | `3.4.2` published | Invisible to the internal feed and the bots |
+| Monday 10:12 | Admin console build | Resolves `3.4.1` from the lockfile anyway |
+| Tuesday 09:00 | Advisory published, version pulled from the registry | `3.4.2` was never eligible; block it in the feed for good measure |
+| Thursday, about 01:00 | `3.4.2` would have become eligible | Already blocked |
+
+The gate didn't need to recognise the malware. It only needed the rest of the world to notice before VaultPay's clock ran out.
+
+> **Boundary check:** an age gate only beats attacks that are noticed quickly. A patient attacker who publishes a clean version, waits a month and then triggers bad behaviour at runtime walks straight through it, and so does a malicious version nobody spots for weeks. It also delays urgent security fixes, so you need a documented fast lane.
+
+**Edge cases and exceptions:**
+
+- **Packages that genuinely need install scripts.** Some native modules compile code or download a platform binary on install. Allow-list them by name and version, run their step explicitly, and re-review whenever the version changes.
+- **The critical fix published this morning.** The fast lane is a named approver who checks the publisher and the diff, then records the exception in the risk register. It's an exception with an owner, not a setting someone forgot to restore.
+- **Lockfiles made on another operating system.** Known npm issues have left platform-specific optional packages out of a lockfile generated on a Mac, so CI fails only on Linux. Regenerate the lockfile on the runner's platform; don't "fix" it by switching CI back to `npm install`.
+- **The internal feed remembers.** Once Azure Artifacts has saved a version from upstream, it keeps serving it even after the public registry removes it. That's great for availability and bad for a malicious version: block or delete it in the feed explicitly.
+
 **Dependabot and Renovate, safely.** Both open pull requests to update dependencies. That's good: staying current is how you get security fixes. The trap is **auto-merge**. VaultPay's policy:
 
 | Update type | Auto-merge? | Conditions |
@@ -352,6 +487,8 @@ A **software bill of materials** (SBOM) is a machine-readable list of every comp
 
 Either works. Pick one, generate it **at build time** from the real resolved dependency graph (not from `package.json` guesses), store it **next to the image**, and make it searchable. VaultPay picked SPDX JSON for .NET (Microsoft's `sbom-tool` produces it) and CycloneDX for npm, and normalises both into one search index.
 
+**The everyday analogy:** when a flour mill recalls one batch, a bakery that kept batch records pulls forty loaves in ten minutes. A bakery that didn't bins the whole week's stock. Where the analogy breaks: a loaf's ingredients never change after baking, and neither do an image's, but what's *known to be bad* about those ingredients changes every day. That's why you keep the SBOM and search it again, rather than scanning once.
+
 The relationships are what make an SBOM useful in an incident. Here's the model VaultPay stores:
 
 ```mermaid
@@ -381,11 +518,43 @@ erDiagram
 
 With that model, Tuesday's question "which images contain `fmt-currency-lite` 3.4.2, and where are they running?" becomes one query: component, then SBOM, then image digest, then deployment. Next time it takes **minutes**, not 30 hours.
 
+#### Worked example: Tuesday's question, asked again in month 9
+
+An advisory lands for a logging library at 09:05 (an illustrative drill). The on-call engineer searches the SBOM index by package URL at 09:09:
+
+| Result | Count |
+|---|---|
+| Images whose SBOM lists an affected version | 4 |
+| Distinct digests running in production | 3, across 2 clusters |
+| Payment services affected | 1 |
+| Already covered by a VEX "not affected" statement | 2 |
+
+By 09:15 the owners of the two images that matter have been paged, against 30 hours in month 7.
+
 > **Aha!** An SBOM is not a vulnerability scan. It's an *inventory*. Its value is that when a new advisory lands, you search the inventory instead of rebuilding or re-scanning everything. Pair it with **VEX** (Vulnerability Exploitability eXchange) statements, which let you record "we contain this component but we're not affected, because the vulnerable function isn't reachable", so auditors and customers don't chase false alarms.
+
+> **Boundary check:** an SBOM is only as complete as the tool that made it. Binaries copied in with `COPY`, tools downloaded with `curl` during the build and statically linked code often don't appear. And an SBOM can't say whether a component is exploitable in your use. That's a VEX statement, and it needs a person's judgement.
+
+**Edge cases and exceptions:**
+
+- **Lockfile SBOM vs image SBOM.** Development dependencies appear in the lockfile but not in the image. The image SBOM is the truth for what runs; the lockfile SBOM is the truth for what ran during the build. Month 7 was a build-time attack, so keep both for npm projects.
+- **Operating-system packages.** An SBOM from the app's manifest misses the OpenSSL in the base layer. Generating it from the built image includes OS packages.
+
+> **Mini-challenge:** To save build time, a team generates its SBOMs from `package.json` instead of the lockfile. A new advisory names a transitive package. What does their SBOM search return?
+
+<details><summary>Answer</summary>
+
+Nothing. `package.json` lists only direct dependencies, and only as ranges, not the versions actually installed. The search confidently says "not affected", which is worse than having no SBOM, because nobody goes and checks. Generate from the lockfile or, better, from the built image.
+
+</details>
 
 > **Auditor's view:** Large customers increasingly ask suppliers for SBOMs, and public-sector buyers in several countries have started requiring them. PCI DSS v4.0.1 requirement 6.3.2 asks for an inventory of bespoke and third-party software components. An SBOM per release is the cleanest evidence you can hand Usha. Check the current wording of any regulation or contract that applies to you.
 
 ### SLSA: how much can you trust the build?
+
+**In plain English:** when someone hands you an artefact, SLSA asks how hard it would be to fake the story of how it was made. Each level makes the story harder to forge.
+
+**The everyday analogy:** a cake on your doorstep. With no note, that's L0. A handwritten note saying which bakery made it is L1, though anyone could write it. A note printed and stamped by the bakery's till, not by the baker, is L2. At L3 the stamp is locked in the manager's office, so even a rogue baker can't stamp a cake they made at home.
 
 **SLSA** (pronounced "salsa") is a framework of levels that describe how trustworthy a build's **provenance** is. Provenance is a signed statement: "this artefact, with this digest, was built from this source commit, by this build platform, with these parameters". The SLSA v1.0 specification defines a **Build track** with four levels:
 
@@ -402,7 +571,16 @@ Mapping SLSA to VaultPay's incident is instructive. The self-hosted, long-lived 
 
 > **Watch out!** SLSA provenance proves **where and how** something was built. It does not prove the source was good. If an attacker gets a malicious commit merged, the pipeline will faithfully build, sign and attest it. Source controls (branch protection, required reviews, signed commits for sensitive repos) are a separate layer.
 
+> **Boundary check:** the Build track is about the build, not the dependencies it consumed. An L3 build of a lockfile containing `3.4.2` produces genuine, unforgeable provenance for a compromised artefact. Dependency controls stay your job at every level.
+
+**Edge cases and exceptions:**
+
+- **Hosted doesn't mean L3.** Platform-signed provenance from hosted runners gives you L2. L3 depends on isolation between builds and keeping signing material away from build steps; GitHub documents a reusable-workflow route towards it. Check the current docs before claiming a level to an auditor.
+- **Copy-pasted pipelines weaken verification.** If every repo has its own build YAML, the verifier must trust dozens of build definitions. One central, reusable build workflow gives it one builder identity to trust.
+
 ### Signing and verifying images
+
+**The everyday analogy:** a wax seal on a royal letter says who sent it and that nobody opened it on the way. It says nothing about whether the letter is wise. Where the analogy breaks: a seal is stuck to one physical letter, but a tag is a label that can be moved to a different letter tomorrow. That's why you sign the digest, the letter's fingerprint, and never the tag.
 
 A signature on a container image says: "the holder of this identity vouches for the image with this exact digest". Combined with an admission check at deploy time, it means **nothing runs unless your pipeline signed it**.
 
@@ -454,7 +632,36 @@ Three rules make signing actually mean something:
 - **Separate the signing identity from the build steps.** If the same environment that runs `npm ci` can call Key Vault's `sign` operation, a malicious install script can sign its own payload. VaultPay signs in a **separate job** with its own federated identity that holds the **Key Vault Crypto User** role on one key, and nothing else.
 - **Enforce at admission, in audit mode first.** Run the verifier in audit mode for two weeks, fix the unsigned images it finds (VaultPay found nine, including two base images pulled straight from Docker Hub), then switch to deny.
 
+#### Worked example: the forged image, month 7 versus month 9
+
+Suppose the attacker had used the stolen credentials to push a backdoored `payments-api:main`.
+
+| Step | Month 7 | Month 9 |
+|---|---|---|
+| Push | Admin credentials accepted | Admin user disabled; no stored secret left to steal |
+| Detection | Nothing looked | The KQL hunt below flags a push from an identity that isn't a pipeline |
+| Next pod start | Pulls `:main` and runs the backdoor | Manifests name a digest, so `:main` isn't used at all |
+| Admission | No check | Any pod naming the forged digest is refused: no VaultPay signature |
+
+> **Boundary check:** a signature proves origin and integrity, not quality. Admission protects only the path it sits on: an image started on a VM, on a platform with no verifier wired in, or with a developer's `docker run` is never checked. And the signature is only as trustworthy as the access control on the key.
+
+**Edge cases and exceptions:**
+
+- **Certificates expire; images live on.** If the signing certificate expires, verifying an old image can fail unless the signature was timestamped. Notation supports timestamping; check the current docs and test verification after a certificate rollover.
+- **Images you didn't build.** AKS system components and vendor sidecars aren't signed by VaultPay. Scope trust-policy exceptions to named registries or namespaces, keep the list short, and review it.
+- **Multi-architecture images.** The index digest and each platform's manifest digest differ. Sign what you deploy and confirm which digest your verifier checks.
+
+> **Mini-challenge:** A deployment still references `payments-api:main` with `imagePullPolicy: Always`. The verifier checked the signature when the pod was admitted. Later someone pushes an unsigned image under `:main`, and the container crashes and restarts on the same node. What runs?
+
+<details><summary>Answer</summary>
+
+Quite possibly the unsigned image. Admission webhooks review API requests such as creating a pod; a container restart inside an existing pod is the kubelet re-pulling the tag, with no new admission review. That's why "deploy by digest" is rule one, and why some verifiers rewrite tags to digests at admission.
+
+</details>
+
 ### GitHub Advanced Security, its Azure DevOps sibling, and Defender for Cloud
+
+**In plain English:** the scanners need somewhere to run and somewhere to report. These products are those places; the real design decision is where findings land and who owns each one.
 
 VaultPay has code in both GitHub (newer services) and Azure Repos (older ones). The tooling story is:
 
@@ -463,6 +670,8 @@ VaultPay has code in both GitHub (newer services) and Azure Repos (older ones). 
 - **Defender for Cloud DevOps security** connects GitHub, Azure DevOps and GitLab organisations to Defender for Cloud, pulls findings from those scanners into one place, adds IaC and pipeline-configuration checks through the Microsoft Security DevOps tooling, and links code findings to the cloud resources they deploy to ("code-to-cloud"). Some of these capabilities need the Defender CSPM plan. Check the current feature matrix.
 
 The architectural point is more durable than the product names: **one pane for findings, one owner per finding, one SLA per severity.** Scanners that write to 15 different dashboards produce findings nobody fixes.
+
+> **Boundary check:** a single pane collects findings; it doesn't fix them or set priorities. The same CVE often arrives twice, from Dependabot and from Defender, so deduplicate before counting.
 
 ```mermaid
 flowchart LR
@@ -475,6 +684,10 @@ flowchart LR
 ```
 
 ### Build isolation: the control that would have made Monday boring
+
+**In plain English:** each build step can reach only what that step needs. Downloaded code runs somewhere with nothing worth stealing and nowhere to send it.
+
+**The everyday analogy:** an operating theatre. Instruments are sterile and single-use, the door stays shut during surgery, and the drugs cabinet is unlocked by a different person from the one holding the scalpel. Ephemeral runners are the single-use instruments, egress control is the shut door and the separate signing job is the locked cabinet.
 
 All the signing in the world doesn't help if the build machine leaks its keys. VaultPay's new build rules:
 
@@ -497,7 +710,27 @@ flowchart TB
 
 > **Attacker's view:** "On the old VM, one `postinstall` gave me the subscription. On the new setup, my script runs in a throwaway container with no secrets, no route to the internet except the package feed, and no way to reach the signing key. I'd need to compromise the source *and* get it reviewed and merged. That's a much harder day."
 
+#### Worked example: Monday 10:12, replayed on the new pipeline
+
+1. Job 1 runs `npm ci --ignore-scripts`. The lockfile says `3.4.1`, so `3.4.2` is never downloaded.
+2. Suppose a bot had merged `3.4.2` before the advisory. Scripts are off, so `postinstall` never runs.
+3. Suppose an allow-listed package's script was the malicious one. The job has no Azure identity, no publish token and no mapped `System.AccessToken`. There's nothing to steal.
+4. It tries to post to its collector anyway. Azure Firewall denies the connection and logs it, and the alert reaches the on-call rota.
+5. The honest limit: if the malicious code had changed the compiled output instead, Job 3 would sign whatever Job 2 built. That's where provenance and source review carry the weight.
+
+> **Boundary check:** isolation limits what a malicious step can reach, not what it can change in the artefact it's building. It turns "they stole our subscription" into "they could tamper with one build", which is a much smaller incident, but still an incident.
+
+**Edge cases and exceptions:**
+
+- **Caches outlive ephemeral runners.** A poisoned npm or Docker layer cache survives the runner that wrote it. Key caches on the lockfile hash, and never share caches between pull-request workflows and `main` builds.
+- **Fork pull requests with secrets.** A workflow that runs with the base repository's secrets and then builds a fork's code hands a stranger your secrets. Never build untrusted fork code in a job that has them.
+- **Private resources need private runners.** With ACR's public access disabled, a public hosted runner can't push. Use runners with private networking, still one job per runner.
+
 ### Security incident response: the lifecycle
+
+**In plain English:** incident response is a rehearsed way to get from "something looks wrong" to "it's over and we've learned from it" without making things worse on the way.
+
+**The everyday analogy:** an outage is a burst pipe: nobody is trying to keep the water running. A security incident is a burglary where the burglar may still be on the stairs, listening. You don't switch on every light and shout "I'm calling the police!" before you know which rooms they're in.
 
 A security incident is not an outage with a different label. In an outage, the system is broken and nobody is trying to keep it broken. In a security incident, **there may be an adversary who is watching you respond**, who may still have access, and who will change tactics when they notice you. That changes three things: you protect evidence, you sequence containment carefully, and you control who knows what.
 
@@ -529,9 +762,16 @@ stateDiagram-v2
 
 Notice the loops. Real incidents go back and forth between scoping and containment several times. VaultPay's Wednesday failed because containment (rotating one secret) happened before scoping (listing every secret on the box), and evidence was destroyed before analysis.
 
+> **Boundary check:** the lifecycle is a map, not a script. It won't tell you what to contain or when to call legal; your playbooks and severity matrix do. It also assumes you can detect the incident at all: a missing log is a preparation failure that you only discover during detection.
+
+**Edge cases and exceptions:**
+
+- **Data is leaving right now.** The one exception to "scope before you contain": stop active exfiltration first, then scope.
+- **The compromise is months old.** Scoping can only reach as far back as your log retention. Retention is a preparation decision.
+
 ### Roles: who does what
 
-The single most effective change VaultPay made was appointing an **incident commander** (IC) on every declared incident. The IC doesn't investigate. The IC runs the room.
+The single most effective change VaultPay made was appointing an **incident commander** (IC) on every declared incident. The IC doesn't investigate. The IC runs the room. Like a hospital trauma team leader, the IC stands at the foot of the bed and never holds the scalpel.
 
 | Role | Does | Doesn't | VaultPay default |
 |---|---|---|---|
@@ -544,7 +784,24 @@ The single most effective change VaultPay made was appointing an **incident comm
 
 A security incident channel should be **private and invite-only**. If the attacker has a foothold in your collaboration tools (and compromised identities often do), an open channel is a live feed of your response. For a severe incident, VaultPay switches to an out-of-band channel on separate accounts.
 
+Replay Wednesday with roles in place. At 10:25 the platform engineer asks in the channel, "Can I rebuild the build VM?" The IC answers: "Isolate it and snapshot it first. Rebuilding is my call, after scoping." The customer success manager's question goes to the comms lead, who replies with the approved holding statement. 
+
+**Edge cases and exceptions:**
+
+- **Three people at 03:00.** One person can hold two roles for the first hour, but avoid pairing IC with technical lead: debugging swallows whoever should watch the clock.
+- **The suspect is a responder.** If a compromised account belongs to someone on the response team, keep them out of the channel until it's cleared, and involve legal and HR quietly.
+
+> **Mini-challenge:** At 11:00 Brijesh joins the incident channel and starts asking engineers directly for status. What does the IC do?
+
+<details><summary>Answer</summary>
+
+Thank him and redirect him, politely and immediately, to the executive liaison (Mukund) and the scheduled updates. Every direct question pulls an engineer off the investigation, and side conversations bypass the decision log. Rank doesn't change the roles.
+
+</details>
+
 ### Severity: how big is this?
+
+**In plain English:** severity is a shared label for how bad this could get, so everyone responds at the same speed without arguing about it each time. Like a hospital's triage colours, it rates urgency on arrival and can change as the picture changes.
 
 | Severity | Definition at VaultPay | Examples | Response |
 |---|---|---|---|
@@ -555,9 +812,11 @@ A security incident channel should be **private and invite-only**. If the attack
 
 > **Watch out!** Severity can go **up** as you learn more. Month 7 started as "a weird alert" (SEV4), should have been SEV2 by Monday 16:05 when the service principal was used from abroad, and could have become SEV1 if the attacker had pushed an image. Re-rate at every update.
 
+> **Boundary check:** severity rates the plausible worst case on what you know *now*, not the final damage. "We don't know whether data was accessed" is rated as if it was, until evidence says otherwise.
+
 ### The first hour of a supply-chain incident
 
-Here's the sequence VaultPay now runs when a dependency advisory or a suspicious build alert lands. It's the same skeleton for most incidents.
+Here's the sequence VaultPay now runs when a dependency advisory or a suspicious build alert lands. It's the same skeleton for most incidents. The order is the point.
 
 ```mermaid
 sequenceDiagram
@@ -594,9 +853,19 @@ The first-hour checklist, in order:
 6. **Control the message.** One approved holding statement. Everyone else says "we're looking into it and will update you".
 7. **Start the notification clock assessment.** Legal decides; engineering supplies facts.
 
+> **Boundary check:** this skeleton assumes your tools are trustworthy. If the identity plane itself may be compromised, your single sign-on, chat and even the IC's laptop are suspect. That's what the out-of-band channel and tested break-glass accounts are for.
+
+> **Mini-challenge:** The SBOM search for a bad package returns zero hits, but Defender has raised an alert on a build agent that ran an affected build. Declare an incident or close the ticket?
+
+<details><summary>Answer</summary>
+
+Declare. Zero SBOM hits means no shipped image contains the package. It says nothing about whether the package *ran* during a build, as a development dependency or an install script. The alert is evidence of execution, and month 7 was exactly a build-time attack. Scope the agent's credentials.
+
+</details>
+
 ### Communication and notification: who must be told, and when
 
-This is the part engineers most often get wrong, because it isn't engineering. You don't need to be a lawyer, but a principal architect must know **that** clocks exist and **who** decides.
+This is the part engineers most often get wrong, because it isn't engineering. You don't need to be a lawyer, but a principal architect must know **that** clocks exist and **who** decides. Think of an insurance policy that says "tell us promptly": miss the window and a perfectly genuine claim can be refused.
 
 Duties depend on where you operate, what data was involved and what contracts you've signed. General examples, all of which need checking against current law and your own legal advice:
 
@@ -623,11 +892,25 @@ flowchart TB
   CUST --> SECTOR
 ```
 
+Month 7 through that flowchart: personal data? Build artefacts only, no customer data, so no regulator notice, with the reasoning recorded. Cardholder data? No, recorded. Contract clauses? No merchant's data was affected, recorded. Sector rules? Legal checked them and recorded the outcome. Four lines, each with a name and a time, are the whole evidence.
+
+> **Boundary check:** this section is orientation, not legal advice. Thresholds, deadlines and who counts as "aware" differ by country, licence and contract, and they change. Where VaultPay processes data on a merchant's behalf, its duty may be to tell the merchant, who then decides on the regulator.
+
+> **Mini-challenge:** The customer success manager's written "no, we don't use that package" has already gone to a large merchant. What now?
+
+<details><summary>Answer</summary>
+
+Correct it, promptly, through the comms lead with legal's approval. A known-false written statement left standing does more damage than the correction, especially if that merchant's contract has a notice clause. Record the correction in the decision log, and make "only the comms lead replies in writing" part of the holding statement.
+
+</details>
+
 > **Auditor's view:** "Show me the decision record." Usha's favourite artefact after this incident is a one-page **notification decision log**: for each regime, was it considered, by whom, when, what was decided and why. Even when the answer is "no notification required", the documented reasoning is the evidence.
 
 ### Forensics basics: don't wipe the crime scene
 
 You won't usually do deep forensics yourself; for a SEV1 you'll bring in a specialist firm, often through legal counsel so their work is privileged. But engineers are always first on the scene, and the first hour decides whether there's anything left to analyse.
+
+The first police officer at a crime scene puts tape around it; they don't tidy up. Where the analogy breaks: digital evidence also disappears on its own, as memory clears and logs age out, so waiting is a kind of destruction too.
 
 - **Order of volatility.** Collect the most short-lived evidence first: memory and running processes, then network connections, then disk, then logs, then backups. RFC 3227 (Guidelines for Evidence Collection and Archiving) is old but still the clearest statement of this.
 - **Isolate, don't delete.** For an Azure VM, apply a network security group that blocks all traffic except your forensic workstation, take **disk snapshots**, and only then decide whether to rebuild. Deleting the VM, as happened on Wednesday, destroys the disk, the npm cache with the malicious tarball and the local agent logs.
@@ -659,9 +942,19 @@ sequenceDiagram
 
 > **War story:** At a previous company, a team "cleaned up" a compromised web server by restoring last night's backup over it within 20 minutes. They were proud of the speed. Three weeks later the attacker was back, through the same unpatched plugin, and nobody could tell how they'd first got in, what they'd taken or whether the backup itself was clean. Speed of restore is good. Speed of restore *before you know what happened* just resets the clock for the attacker.
 
+> **Boundary check:** platform services such as App Service, Functions and Container Apps give you no disk to snapshot. Your evidence there is the logs you were already shipping. And snapshots and memory images contain secrets and personal data, so the evidence store needs tighter access than the systems it came from.
+
+> **Mini-challenge:** VaultPay's new ephemeral runners are destroyed after every job. A malicious dependency ran in one last Tuesday. What evidence still exists?
+
+<details><summary>Answer</summary>
+
+Not the machine. What's left is what you exported: the pipeline job log (within its retention), Azure Firewall logs of the blocked outbound call, the internal feed's download record, Sentinel sign-in data, the SBOM and provenance of what was built, and the cached package itself in the feed. Ephemeral runners trade disk forensics for logging, so egress and feed logs are part of preparation.
+
+</details>
+
 ### Post-incident review: fix the system, not the person
 
-Within five working days of closing, VaultPay holds a **blameless post-incident review**. "Blameless" doesn't mean "nobody is accountable". It means you assume people acted reasonably given what they knew, what the system allowed and the pressure they were under, and you ask why the system made the wrong action easy.
+Within five working days of closing, VaultPay holds a **blameless post-incident review**. "Blameless" doesn't mean "nobody is accountable". Aviation is the model: pilots report near misses without fear, which is a big part of why flying is so safe. It means you assume people acted reasonably given what they knew, what the system allowed and the pressure they were under, and you ask why the system made the wrong action easy.
 
 The platform engineer who deleted the build VM wasn't careless. The runbook said "rebuild compromised agents", nobody had written "snapshot first", and 43 people were asking for the bleeding to stop. The fix is the runbook, the training and an Azure resource lock on build agents during an incident, not a reprimand.
 
@@ -672,6 +965,10 @@ A useful review answers five questions:
 3. **What made it worse?** (No SBOM, no IC, deleted evidence, uncontrolled comms.)
 4. **Where did we get lucky?** This is the most important question. VaultPay got lucky that the attacker didn't push an image. Luck is a finding.
 5. **What will we change?** Every action has **one owner**, a **date** and a **way to verify** it's done.
+
+One action from VaultPay's review, written properly: "Add 'isolate and snapshot first' to the build-agent runbook. Owner: platform lead. Due: two weeks. Verified when: in the next quarterly drill, a participant follows the runbook and the snapshot exists."
+
+> **Boundary check:** blameless covers honest mistakes made inside a system, not deliberate malice or repeated, wilful bypass of a control. Those go through HR, separately. For a SEV1, ask legal how the review should be worded and stored.
 
 ```mermaid
 quadrantChart
@@ -727,6 +1024,14 @@ quadrantChart
 
 > **Control the inputs, seal the outputs, practise the response.** Pin and age-gate what comes in, build it where install scripts can't reach your keys, label and sign what comes out, refuse anything unsigned at the door, and rehearse the incident before you need it. If you can only do one thing this month, take secrets out of your builds with workload identity federation: it turns the worst supply-chain day into a much smaller one.
 
+> **Mini-challenge:** Brijesh offers budget for one control this month: SBOMs, image signing or workload identity federation for pipelines. Which do you pick, and what do you say about the other two?
+
+<details><summary>Answer</summary>
+
+Federation. It removes the thing month 7's attacker actually took, so the next malicious install script finds nothing worth stealing. SBOMs make the *next* scoping fast and signing stops forged images; both are next quarter, in that order, because signing without isolated signing identities gives false comfort.
+
+</details>
+
 ## Templates, policies and threat models
 
 Copy these, then fill them in for your own estate. Each is filled in for VaultPay.
@@ -763,28 +1068,39 @@ This is the pipeline itself as the system under analysis, using the method from 
 ### Template 3: Dependency policy (one page)
 
 ```text
-VaultPay dependency policy, version 1.2, owner: Platform team, review: every 6 months
+VaultPay dependency policy, version 1.2
+Owner: Platform team. Review: every 6 months.
 
 1. Sources
-   - All builds resolve packages only from the internal Azure Artifacts feeds.
-   - Private packages use the @vaultpay scope (npm) or VaultPay.* prefix (NuGet),
-     and those names resolve only from the internal feed.
+   - All builds resolve packages only from the
+     internal Azure Artifacts feeds.
+   - Private packages use the @vaultpay scope (npm)
+     or VaultPay.* prefix (NuGet), and those names
+     resolve only from the internal feed.
 2. Lockfiles
    - npm: package-lock.json committed, CI uses npm ci.
-   - .NET: packages.lock.json committed, CI uses dotnet restore --locked-mode.
+   - .NET: packages.lock.json committed, CI uses
+     dotnet restore --locked-mode.
 3. Install scripts
-   - .npmrc sets ignore-scripts=true. Allow-listed packages run their build step explicitly.
+   - .npmrc sets ignore-scripts=true. Allow-listed
+     packages run their build step explicitly.
 4. Age gate
-   - Bots do not propose versions younger than 3 days (7 days for packages in payment services).
+   - Bots do not propose versions younger than 3 days
+     (7 days for packages in payment services).
 5. New packages
-   - A new direct dependency needs a short justification in the PR: maintainer activity,
-     download trend, licence, install scripts, and whether we could avoid it.
+   - A new direct dependency needs a short
+     justification in the PR: maintainer activity,
+     download trend, licence, install scripts, and
+     whether we could avoid it.
 6. Updates
-   - Security patches: auto-merge allowed when all checks pass and no new transitive packages.
+   - Security patches: auto-merge allowed when all
+     checks pass and no new transitive packages.
    - Routine updates: grouped weekly, human-approved.
-   - Majors and CI actions: never auto-merged. Actions pinned to full commit SHA.
+   - Majors and CI actions: never auto-merged.
+     Actions pinned to full commit SHA.
 7. Removal
-   - Unused dependencies are removed quarterly (a fewer-packages target per repo).
+   - Unused dependencies are removed quarterly
+     (a fewer-packages target per repo).
 ```
 
 ### Template 4: Incident severity and response matrix
@@ -802,22 +1118,39 @@ VaultPay dependency policy, version 1.2, owner: Platform team, review: every 6 m
 ### Template 5: First-hour runbook for a compromised dependency
 
 ```text
-Trigger: advisory for a package we might use, or an alert on a build agent
+Trigger: advisory for a package we might use,
+or an alert on a build agent
 
-[ ] 0-15 min   On-call triages. Query the SBOM index for the package and versions.
-[ ] 15 min     If any hit, or any build agent alert: declare SEV2 or higher. Page the IC.
-[ ] 20 min     IC opens a private channel, names technical lead and scribe.
-[ ] 25 min     Block the bad versions in the internal feed (upstream filter).
-[ ] 30 min     Pause pipelines that consumed the bad versions. Do NOT delete agents.
-[ ] 30 min     For each affected agent: isolate with an NSG, snapshot disks, capture process list.
-[ ] 45 min     List every credential the affected jobs could reach (variables, service
-               connections, mapped tokens, files on disk). Owner per credential.
-[ ] 50 min     Export sign-in, audit, ACR, Key Vault and storage logs for the window.
-[ ] 60 min     IC approves a coordinated rotation of every listed credential.
-[ ] 60 min     Legal briefed. Comms lead issues one approved holding statement.
-[ ] Then       Hunt: any use of those credentials from unknown IPs? Any registry pushes
-               or feed publishes not from a known pipeline run? Any unsigned images?
-[ ] Then       Rebuild affected images from known-good lockfiles. Redeploy by digest.
+[ ] 0-15 min  On-call triages. Query the SBOM index
+              for the package and versions.
+[ ] 15 min    If any hit, or any build agent alert:
+              declare SEV2 or higher. Page the IC.
+[ ] 20 min    IC opens a private channel, names
+              technical lead and scribe.
+[ ] 25 min    Block the bad versions in the internal
+              feed (upstream filter).
+[ ] 30 min    Pause pipelines that consumed the bad
+              versions. Do NOT delete agents.
+[ ] 30 min    For each affected agent: isolate with
+              an NSG, snapshot disks, capture the
+              process list.
+[ ] 45 min    List every credential the affected
+              jobs could reach (variables, service
+              connections, mapped tokens, files on
+              disk). Owner per credential.
+[ ] 50 min    Export sign-in, audit, ACR, Key Vault
+              and storage logs for the window.
+[ ] 60 min    IC approves a coordinated rotation of
+              every listed credential.
+[ ] 60 min    Legal briefed. Comms lead issues one
+              approved holding statement.
+[ ] Then      Hunt: any use of those credentials
+              from unknown IPs? Any registry pushes
+              or feed publishes not from a known
+              pipeline run? Any unsigned images?
+[ ] Then      Rebuild affected images from
+              known-good lockfiles. Redeploy by
+              digest.
 ```
 
 ### Template 6: Post-incident review
@@ -885,9 +1218,21 @@ az role assignment create --assignee-object-id "$PRINCIPAL_ID" --assignee-princi
 az role assignment create --assignee-object-id "$PRINCIPAL_ID" --assignee-principal-type ServicePrincipal \
   --role "Key Vault Crypto User" \
   --scope "$(az keyvault show -n kv-vaultpay-signing --query id -o tsv)/keys/notation-signing"
+
+# The Notation plugin also reads the signing certificate (and its chain),
+# so it needs certificate read on that one certificate. Check the current
+# Notation docs for the exact roles your setup needs.
+az role assignment create --assignee-object-id "$PRINCIPAL_ID" --assignee-principal-type ServicePrincipal \
+  --role "Key Vault Certificate User" \
+  --scope "$(az keyvault show -n kv-vaultpay-signing --query id -o tsv)/certificates/notation-signing"
 ```
 
 > **Watch out!** The `subject` claim is the whole security boundary of a federated credential. `repo:vaultpay/payments-api:environment:sign` trusts only jobs that run in the protected `sign` environment of that repo. A subject like `repo:vaultpay/payments-api:pull_request` would trust jobs triggered by pull requests, including from forks in some configurations. Match the narrowest subject you can, and protect the environment with required reviewers.
+
+**Edge cases and exceptions:**
+
+- **Subjects match exactly.** Rename the repository or the environment and sign-in fails with an error saying no matching federated identity record was found. Update the credential in the same change. (Wildcard matching for GitHub subjects exists as a preview; check its status.)
+- **Federation moves trust; it doesn't remove it.** Whoever can run a job in the `sign` environment can now act as the identity, so environment protection rules are part of your identity security.
 
 ### 2. The GitHub Actions workflow, split into isolated jobs
 
@@ -926,7 +1271,7 @@ jobs:
 
   push-and-sign:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: vaultpay-private-linux    # hosted runner with private networking: ACR and Key Vault have no public access
     environment: sign                # protected environment, required reviewers
     permissions:
       id-token: write                # needed for the OIDC token, only in this job
@@ -960,7 +1305,7 @@ jobs:
           push-to-registry: true
 ```
 
-The `<full-commit-sha>` placeholders are deliberate: look up the current commit for each action and pin it. Renovate and Dependabot can keep SHA pins updated for you.
+The `<full-commit-sha>` placeholders are deliberate: look up the current commit for each action and pin it. Renovate and Dependabot can keep SHA pins updated for you. The push-and-sign job runs on a runner with private networking, because the registry in section 5 has public access disabled and a public runner couldn't reach it. The runner label is VaultPay's own; check the current docs for how your platform provides privately networked hosted runners.
 
 ### 3. npm and NuGet configuration
 
@@ -972,6 +1317,8 @@ registry=https://pkgs.dev.azure.com/vaultpay/_packaging/npm-internal/npm/registr
 ignore-scripts=true
 audit-level=high
 ```
+
+One side effect: with `ignore-scripts=true`, `npm run build` still runs the `build` script you named, but its `prebuild` and `postbuild` hooks are skipped. If a project relies on them, call them explicitly.
 
 `Directory.Build.props` for the .NET services:
 
@@ -1105,7 +1452,7 @@ gh attestation verify oci://vaultpayprod.azurecr.io/payments-api@sha256:3f1c... 
 
 ### 7. Hunting with KQL in Microsoft Sentinel
 
-Was the stolen service principal used from anywhere unusual? This is the query that found Monday 16:05. Table and column names are as commonly documented; check them in your workspace.
+Was the stolen service principal used from anywhere unusual? This is the query that found Monday 16:05. Table and column names are as commonly documented; check them in your workspace. Two traps: service principal sign-ins only reach the workspace if that log category is switched on in Entra's diagnostic settings, and managed identity sign-ins land in a separate table (`AADManagedIdentitySignInLogs`), so a hunt over one table misses the other.
 
 ```kusto
 AADServicePrincipalSignInLogs
@@ -1243,6 +1590,56 @@ They're half right: pinning without automated updates is how you end up running 
 **Q5. How do you run a blameless post-incident review without letting people off the hook?**
 
 Blameless means you treat human actions as reasonable given the information, tools and pressure at the time, and you ask why the system made the harmful action easy. It doesn't mean no accountability: accountability moves to the **actions**, each with one owner, a date and a verification. VaultPay's engineer who deleted the build VM followed a runbook that said "rebuild compromised agents". The finding is the runbook, and the actions are "add snapshot-first to the runbook", "train the IC rota" and "lock build agents during incidents". Ask "where did we get lucky?" explicitly, because luck hides the next incident.
+
+## Check your understanding
+
+1. **Why didn't SCA catch `fmt-currency-lite 3.4.2` on Monday?**
+
+<details><summary>Answer</summary>
+
+SCA matches dependencies against known advisories, and the advisory didn't exist until Tuesday. Brand-new malicious versions need lockfiles, an age gate, no install scripts and build isolation.
+
+</details>
+
+2. **What happens if a signed image is referenced by tag, and the tag is later moved to an unsigned image?**
+
+<details><summary>Answer</summary>
+
+New pods are refused at admission, but a container restart that re-pulls the tag can run the unsigned image without any admission check. Deploy by digest.
+
+</details>
+
+3. **For a small startup with no PCI scope: keyless Sigstore signing or Notation with a Key Vault certificate?**
+
+<details><summary>Answer</summary>
+
+Keyless, tied to the CI identity, usually suffices and avoids running a PKI.
+
+</details>
+
+4. **A build agent shows signs of compromise. Name the first thing you do to the machine.**
+
+<details><summary>Answer</summary>
+
+Isolate it with a network rule and snapshot it. Don't delete or rebuild it until the evidence is preserved and scoping is done.
+
+</details>
+
+5. **Why rotate every credential the agent could reach in one batch rather than one at a time?**
+
+<details><summary>Answer</summary>
+
+Rotating one tells a watching attacker you've noticed, and they switch to a credential you haven't listed yet. List everything first, then rotate together, unless data is actively leaving.
+
+</details>
+
+6. **What does SLSA Build L3 add over L2?**
+
+<details><summary>Answer</summary>
+
+Builds isolated from each other, and signing material out of reach of the build steps, so a compromised step can't forge provenance. Neither level vouches for the dependencies the build consumed.
+
+</details>
 
 ## Key takeaways
 
