@@ -21,6 +21,8 @@ Earlier that month, to make the Drop page fast in both regions, an engineer had 
 
 **19:58.** 4.1 million people are watching Anushka's live stream. The counter reads 5,000 in both regions.
 
+Nikhil has the war-room dashboard on the big screen: two green regions, two identical counters, one countdown. Ishaan is on the stream's chat, typing "Two minutes!" in capitals. Nobody in the room has ever asked what happens to that counter if Mumbai and Singapore stop talking.
+
 **20:00:00.** The Drop opens. Orders pour in at 30,000 per second.
 
 **20:00:41.** A network provider has a routing problem between Singapore and Mumbai. Packets between the regions start dropping. Inside each region, everything is healthy. Health checks pass and both apps keep serving.
@@ -66,6 +68,17 @@ A **network partition** is any situation where some nodes can't communicate with
 
 In a single data centre, partitions are rare. Across zones and regions they're a matter of when, not if. **If your data is replicated, you will face partitions.** So "partition tolerance" isn't really optional. The real question is what you do while one is happening.
 
+**The everyday analogy:** a wedding party split across two banks of a river when the only bridge closes. Both halves keep celebrating, and each half can only guess what the other is doing. Where the analogy breaks: wedding guests can shout across the water; replicas can't tell a closed bridge from an empty far bank.
+
+**A worked example:** at 20:00:41 the Southeast Asia API sends a replication message to Central India and waits. Its timeout is 2 seconds (illustrative). After 2 seconds it knows only "no reply". Central India might be down, slow, or perfectly healthy and selling sneakers. Every choice it makes from here (keep selling, stop selling, wait) is a CAP choice, made with no new information.
+
+> **Boundary check:** partitions aren't always clean cuts. They can be **partial** (A reaches B, B reaches C, A can't reach C) or **asymmetric** (A's messages reach B, but not the replies). Designs that assume "two clean halves" break in exactly these shapes, so test with fault injection, not just by switching a region off.
+
+**Edge cases and exceptions:**
+
+- **The paused node wakes up.** After a 10-second GC pause, a former leader may still believe it's in charge and write. Fencing tokens stop it ([Chapter 9: fencing](#sd-coordination/h-part-b-distributed-locks-and-why-they-re-harder-than-they-look)).
+- **Healthy health checks.** Each region's own probes passed throughout the incident. Health checks that never cross the partition can't see it; alert on replication lag too.
+
 ### CAP, stated correctly
 
 Eric Brewer's **CAP theorem** (a conjecture in 2000, proved by Gilbert and Lynch in 2002) is often taught as "pick two of Consistency, Availability and Partition tolerance". That framing is misleading. Here's the accurate version:
@@ -79,6 +92,10 @@ The definitions matter:
 - **P (partition tolerance)** means the system keeps working, in some defined way, when messages between nodes are lost.
 
 Since partitions will happen, the choice is really **C or A, during a partition**:
+
+**In plain English:** when copies of your data can't reach each other, each copy either stops answering (so it can't be wrong) or keeps answering (so it might be wrong). There's no third option that is both always right and always open.
+
+**The everyday analogy:** two branches of a bank share one ledger by phone, and the line goes dead. Branch B can refuse withdrawals until the line is back (consistent), or pay out and sort it out later (available). If a customer drains the account at both branches at once, only the first choice protects the bank.
 
 ```mermaid
 flowchart TB
@@ -97,6 +114,16 @@ Two clarifications save a lot of confusion in interviews:
 
 1. **CAP says nothing about the system when the network is healthy.** A "CP" system can be perfectly available 99.99% of the time.
 2. **CAP is about one piece of data, not a whole product.** PulseStream can be CP for stock and AP for likes. Most real products mix both.
+
+> **Boundary check:** CAP's "availability" is strict: **every** non-failing node must answer. Very few real systems meet it, and CAP says nothing about latency, multi-object transactions or partial failures. Use CAP to name the choice during a partition; use PACELC and the consistency models below to design the rest.
+
+> **Mini-challenge:** Ira says, "We'll be CA: we run in one region, so partitions can't happen." What's wrong with that?
+
+<details><summary>Answer</summary>
+
+Partitions still happen inside one region: between zones, between an app and its database, during a GC pause or a VM live migration. Once data is replicated, you don't get to drop P. A single-node database avoids the choice only by having no replicas, and it pays in availability when that node dies.
+
+</details>
 
 > **Aha!** The PulseStream stock counter was **AP**: both regions stayed available and both accepted writes. An AP stock counter **must** oversell during a partition. That's not a bug in Redis; it's the definition of AP.
 
@@ -119,6 +146,23 @@ Two clarifications save a lot of confusion in interviews:
 
 > **Watch out!** A system can be **neither** C nor A. Many real databases, during some failures, both return errors *and* serve stale data. "CP" and "AP" are labels for a design intention, not guarantees printed on the box. Kleppmann's essay "Please stop calling databases CP or AP" is worth reading for exactly this reason.
 
+**A worked example: the same 89 seconds, replayed as CP.** Stock lives in one write authority in Central India. At 20:00:41, Southeast Asia's checkout calls can't reach it, so for 89 seconds those buyers see "Checkout temporarily unavailable, retrying…". Central India keeps selling. At 20:02:10 the link heals, the waiting Southeast Asia buyers retry, and stock reaches **exactly 0**. The cost: 89 seconds of frustration in one region. The saving: 340 refunds, 340 vouchers and one very public thread.
+
+> **Boundary check:** "CP" doesn't mean everyone gets errors. Only the side that can't reach the write authority, or the majority, refuses. And with only **two** replicas there's no majority, so someone must be designated in advance as the side that keeps working. That's why consensus systems run three or five nodes.
+
+**Edge cases and exceptions:**
+
+- **Reads on the cut-off side.** CP for writes doesn't force CP for reads. Southeast Asia can still show a slightly stale "Only 12 left!" banner while refusing checkout.
+- **Retries after the heal.** The refused buyers all retry at once when the link returns. Use jittered backoff and the waiting room from the [flash-sale case study](#sd-case-flash-sale/h-deep-dive-2-the-virtual-waiting-room-and-the-lottery), or the heal itself becomes a stampede.
+
+> **Mini-challenge:** PulseStream has two regions and wants CP stock with automatic failover. During a partition, how does each region know whether it should keep selling?
+
+<details><summary>Answer</summary>
+
+With two regions, neither can tell "the other is dead" from "the link is cut", so automatic failover risks both selling. Either keep a single write authority with **manual** failover, or add a third tie-breaker (a witness or third replica) so a majority of two out of three decides who keeps writing.
+
+</details>
+
 ### PACELC: the trade-off you pay every single day
 
 Partitions are rare. **Latency is constant.** Daniel Abadi's **PACELC** extends CAP to cover the normal case:
@@ -126,6 +170,12 @@ Partitions are rare. **Latency is constant.** Daniel Abadi's **PACELC** extends 
 > **If there is a Partition (P), choose Availability (A) or Consistency (C); Else (E), when the system is running normally, choose Latency (L) or Consistency (C).**
 
 Why is there a latency-consistency trade-off with no partition at all? Because **strong consistency requires coordination**. Before confirming a write, the leader must hear back from other replicas. Before answering a read, it must be sure no newer write exists elsewhere. Coordination means waiting for messages, and messages between regions travel at the speed of light in fibre, about **5 ms per 1,000 km one way**. Mumbai to Singapore is roughly 3,900 km of straight-line distance, and real fibre routes are longer. That's tens of milliseconds per round trip, **on every strongly consistent operation**.
+
+**In plain English:** CAP is about the bad day. PACELC adds the ordinary day: even with a perfect network, guaranteeing freshness means waiting for other copies to agree, and that wait costs time on every request.
+
+**The everyday analogy:** agreeing to text your partner before any purchase. When the phone network is down, you either buy nothing or buy and explain later (PAC). On a normal day, every coffee still waits for a reply (ELC).
+
+**A worked example:** Kunal likes a post: the like goes to the nearest replica and returns in about 2 ms (EL). Two seconds later he buys a pair of sneakers from Pune: checkout waits for the one write authority to confirm (EC). From Singapore, the same purchase pays a cross-region round trip, tens of milliseconds, before "Order placed" appears.
 
 ```mermaid
 flowchart TB
@@ -159,6 +209,8 @@ A careful classification of well-known systems in their **default** configuratio
 
 > **Aha!** Cosmos DB appears twice because **you choose**. That's the modern pattern: one database, tunable consistency, and the architect picks per account and even per request. The question "is Cosmos DB CP or AP?" has no single answer. The answer is "which consistency level did you configure?"
 
+> **Boundary check:** PACELC labels describe **defaults**. A PA/EL store can be configured into EC for some operations, and the reverse. Ask what each **operation** pays, not what the product page says.
+
 ### The consistency spectrum
 
 "Consistent" isn't a yes/no property. There's a whole spectrum of guarantees, from "behaves exactly like one copy" to "will agree… someday". Stronger guarantees cost more latency and availability. Weaker ones are cheaper and faster but push complexity into your application.
@@ -177,6 +229,18 @@ flowchart TB
 ```
 
 The arrows go from stronger to weaker. Let's walk through each, with a timeline and a PulseStream example.
+
+**In plain English:** each model is a promise about which values a read is allowed to return. Stronger promises rule out more surprises and cost more waiting.
+
+**A worked example: one thread, six promises.** Kunal, in Pune, posts "Where can I buy these?" and, a second later, "Never mind, found the link". His cousin in Singapore reads the thread 300 ms after the reply.
+
+| Model | What the cousin may see |
+|---|---|
+| Linearizable | Both messages, in order |
+| Causal | Nothing, the question alone, or both; **never** the reply alone |
+| Kunal's session guarantees | Only Kunal is promised anything; the cousin may see any mix |
+| Consistent prefix | A prefix in write order: nothing, the question, or both |
+| Eventual | Anything, including the reply alone, until it converges |
 
 #### 1. Linearizability (strong consistency)
 
@@ -291,9 +355,28 @@ sequenceDiagram
 
 > **Try this yourself:** take your current product and list ten pieces of data. For each, ask: "What's the worst thing that happens if a user sees a value that's 5 seconds old? What if two regions accept conflicting writes?" You'll usually find two or three items that need strong consistency and seven or eight that don't.
 
+> **Boundary check:** these models describe what reads may **return**, not whether data survives. An eventually consistent store can be very durable, and a linearizable one can lose data if its single copy dies before replicating. Durability and consistency are separate questions.
+
+**Edge cases and exceptions:**
+
+- **One user, two devices.** Session guarantees belong to a **session**, usually one SDK client or token. Kunal's phone and laptop are different sessions unless you share the token server-side.
+- **Guarantees per key.** Many stores give ordering per partition key only. Two comments stored under different keys can still appear in either order.
+
+> **Mini-challenge:** Name the missing guarantee for each bug. (a) Kunal likes a post, refreshes, and the like is gone. (b) An order shows `Shipped`, then `Paid`. (c) Viewers see "found the link" with no question above it.
+
+<details><summary>Answer</summary>
+
+(a) Read-your-writes (or monotonic reads if he had already seen it). (b) Consistent prefix. (c) Causal consistency: the reply depends on the question, so nobody may see it first.
+
+</details>
+
 ### Isolation levels are not consistency models
 
 This trips up even senior engineers. **Consistency models** (above) describe how **replicas** agree with each other. **Isolation levels** describe how **concurrent transactions** on the same data interact. They're different axes. A single-node database has no replicas but still has isolation levels.
+
+**In plain English:** isolation is about two people editing at the **same time**; consistency is about copies being **in different places**. You can have perfect replicas and still lose an update, or one replica and still see weird interleavings.
+
+**The everyday analogy:** a shared family calendar. Consistency asks whether everyone's phone shows the same calendar. Isolation asks what happens when two people book the last free Saturday at the same moment.
 
 | Isolation level | Prevents | Still allows |
 |---|---|---|
@@ -311,9 +394,28 @@ Three anomalies worth knowing by name, with PulseStream examples:
 
 > **Aha!** "Serializable" (an isolation level) and "linearizable" (a consistency model) sound alike and are often confused. Serializable is about **transactions** looking as if they ran one at a time, in *some* order. Linearizable is about **single objects** looking like one copy in *real-time* order. A system can have one without the other; Spanner advertises both, which is called **strict serializability**.
 
+> **Boundary check:** isolation level names aren't portable. PostgreSQL's `REPEATABLE READ` is snapshot isolation, and Oracle's `SERIALIZABLE` has historically been snapshot isolation too, so it allows write skew. Check which anomalies your engine actually prevents ([isolation levels and the anomalies they allow](#db-concurrency/h-isolation-levels-and-the-anomalies-they-allow)).
+
+**Edge cases and exceptions:**
+
+- **Serializable can still fail.** It prevents anomalies by blocking or aborting one transaction. Your code must retry serialization failures and deadlock victims.
+- **Invariants spanning two stores** (a SQL row and a Cosmos DB item) get no isolation at all. Keep each invariant inside one store.
+
+> **Mini-challenge:** Each 21:00 live slot allows three creators. Two creators book at 20:59:59. Each transaction counts "2 booked", sees room, and inserts its **own** booking row. Under snapshot isolation, what happens, and name two fixes.
+
+<details><summary>Answer</summary>
+
+Both commit and the slot has four creators: write skew, because the transactions wrote different rows. Fix it with serializable isolation (or `UPDLOCK` on the rows read), or by materialising the conflict: a `SlotCapacity` row both must conditionally decrement, exactly like Drop stock.
+
+</details>
+
 ### Quorums: N, R and W
 
 How do leaderless (Dynamo-style) systems give you a dial between consistency and speed? With **quorums**.
+
+**In plain English:** write to a few copies, read from a few copies, and make sure the two groups always share at least one member. That shared member carries the latest value.
+
+**The everyday analogy:** three friends were at a party. If you always tell two of them the news and always ask two of them later, at least one person you ask heard it.
 
 - **N** = the number of replicas that store each piece of data (say, 3).
 - **W** = how many replicas must acknowledge a **write** before it's confirmed.
@@ -350,6 +452,21 @@ Common settings and their character:
 
 > **Watch out!** R + W > N gives you a **much stronger** read, but it's **not** automatically linearizable. Concurrent writes, failed writes that landed on fewer than W replicas, clock-based conflict resolution and sloppy quorums can all break it. Dynamo-style quorums are best described as "usually fresh", not "strong".
 
+**A worked example: a failed write that appears and disappears.** N = 3, W = 2, R = 2. A write of version 2 reaches replica A, but B and C time out, so the client is told "failed". Reader 1 asks A and B, gets versions 2 and 1, and returns 2. A moment later, before read repair reaches B, Reader 2 asks B and C and gets version 1. A "failed" write was visible, then invisible: fine for likes, unacceptable for stock.
+
+**Edge cases and exceptions:**
+
+- **Last-writer-wins by clock.** Two concurrent writes are resolved by timestamp, and clock skew picks the loser, silently. Use version vectors or CRDTs where both writes matter ([Chapter 9: clocks](#sd-coordination/h-part-e-clocks-you-can-t-trust)).
+- **Tail latency.** A quorum waits for the R-th or W-th reply, so one slow replica in every quorum sets your p99.
+
+> **Mini-challenge:** With N = 5, which W and R let reads and writes both survive two dead replicas while still overlapping?
+
+<details><summary>Answer</summary>
+
+W = 3 and R = 3: 3 + 3 = 6 > 5, and each needs only three of five live replicas.
+
+</details>
+
 #### Sloppy quorums and hinted handoff
 
 What if two of the three "home" replicas for a key are unreachable? A **strict** quorum refuses the write. A **sloppy quorum** accepts it on **other** healthy nodes that aren't the key's usual home, so the system stays available. Those stand-in nodes keep a **hint**: "this really belongs to replica B". When B comes back, the hint is **handed off** to it (**hinted handoff**).
@@ -379,6 +496,8 @@ flowchart TB
 ### Tunable consistency
 
 Systems like Cassandra let you choose per query: `ONE`, `QUORUM`, `LOCAL_QUORUM` (a quorum within the local region only), `ALL`. Cosmos DB offers five named levels per account, which you can weaken per request. This is the modern reality: **consistency is a per-operation decision**, made by the architect, written down, and enforced in code.
+
+> **Boundary check:** `LOCAL_QUORUM` is strong only **within** a region. Across regions it's asynchronous, so two regions can still accept conflicting writes. Tunable consistency is a dial per operation, not a guarantee for the whole system.
 
 ## Trade-offs and alternatives
 
@@ -445,6 +564,14 @@ Systems like Cassandra let you choose per query: `ONE`, `QUORUM`, `LOCAL_QUORUM`
 
 > **Aha!** Notice "Only 12 left!" is weak, while checkout is strong. **Display** and **decision** can use different consistency for the same data. Show the cheap, slightly stale number; enforce the invariant with a strongly consistent conditional write at the moment of purchase.
 
+> **Mini-challenge:** Pick a level for each new feature: (a) gift-card balances, (b) the "typing…" indicator in DMs, (c) whether **you** follow a creator, on your own screen, (d) a creator's weekly earnings chart.
+
+<details><summary>Answer</summary>
+
+(a) Strong, with a conditional write: it's money. (b) Eventual: it's gone in seconds anyway. (c) Session: you must see your own follow. (d) Eventual or bounded staleness with a "last updated" time; the payout itself is strong and separate.
+
+</details>
+
 ## The Azure blueprint and code
 
 ### The PulseStream consistency map on Azure
@@ -478,6 +605,8 @@ flowchart TB
 
 Cosmos DB sets a **default consistency level on the account** and lets each request **weaken** (never strengthen) it. Here's what each level means in practice. Check Microsoft Learn for the current details, especially for multi-region accounts.
 
+**In plain English:** you pick one default for the whole account, and each request may ask for **less** consistency, never more. The five levels are the spectrum above, packaged as settings.
+
 | Level | Guarantee for readers | Typical cost and constraints | Good for |
 |---|---|---|---|
 | **Strong** | Linearizable: reads see the latest committed write | Writes coordinate across regions; reads cost about twice the RUs; not available with multi-region writes; restrictions for regions very far apart (check the docs) | Single-item invariants when you can't use SQL |
@@ -487,6 +616,21 @@ Cosmos DB sets a **default consistency level on the account** and lets each requ
 | **Eventual** | Converges eventually; may read out of order | Lowest latency and cost | Counters, non-critical reads |
 
 > **Watch out!** **Strong** and **multi-region writes** don't mix in Cosmos DB. If you enable writes in several regions, you're choosing availability and low write latency, and you must handle conflicts (last-writer-wins on a property, or a custom merge procedure). That's [Chapter 11](#sd-multi-region) territory.
+
+> **Boundary check:** bounded staleness keeps its promise by slowing writers: when replicas fall too far behind, Cosmos DB throttles writes rather than break the bound (check the docs for current behaviour). That's PACELC in a setting: you bought freshness with availability.
+
+**Edge cases and exceptions:**
+
+- **Session without a token.** A request that carries no session token gets no read-your-writes, even on a Session account. It quietly behaves like a weaker level.
+- **Changing the default.** Weakening the account default changes every client that doesn't override it. Treat it as a migration, not a setting tweak.
+
+> **Mini-challenge:** Ira asks for Strong consistency **and** multi-region writes, "so we get both". What do you tell her?
+
+<details><summary>Answer</summary>
+
+Cosmos DB doesn't allow it: multi-region writes and Strong don't mix. Keep Strong-style invariants in one write region (or in Azure SQL), and use multi-region writes only for data whose conflicts you're happy to merge.
+
+</details>
 
 Bicep for the PulseStream account (shape only; check the current API version):
 
@@ -517,6 +661,8 @@ resource cosmos 'Microsoft.DocumentDB/databaseAccounts@2024-05-15' = {
 ### Session tokens across stateless servers
 
 The Cosmos DB SDK tracks the session token **per client instance**. That's fine on a single server. But PulseStream's API runs on dozens of stateless replicas ([Chapter 3](#sd-scaling)). Kunal's write might hit replica 7 and his next read replica 23, whose SDK client has never seen his session. The fix: **return the session token to the client and send it back on the next request**.
+
+**The everyday analogy:** a cloakroom ticket. Any attendant can find your coat if you show the ticket. Lose it and you wait with everyone else, hoping someone remembers you.
 
 The algorithm in plain words:
 
@@ -601,9 +747,26 @@ app.MapGet("/me/profile", async (ProfileStore store, HttpContext http, Cancellat
 
 > **Watch out!** Session tokens are **per partition key range**, and a combined token can grow. Store or forward the token for the data the user actually touches; don't concatenate tokens for the whole database into a giant cookie.
 
+> **Boundary check:** the token guarantees reads for **whoever carries it**. It does nothing for other users, and nothing for Kunal's laptop if only his phone has the token.
+
+**Edge cases and exceptions:**
+
+- **The replica hasn't caught up.** If the nearest replica is behind the token, Cosmos DB reports the session as not yet available there (a 404 with a specific substatus; check the docs) and the SDK retries elsewhere. Expect a little extra latency, not an error.
+- **A missing or mangled header.** Treat the token as opaque. If it's absent, fall back to a normal Session read and accept that it might be stale.
+
+> **Mini-challenge:** Kunal changes his photo on his phone, then opens PulseStream on his laptop and sees the old one. Suggest two fixes.
+
+<details><summary>Answer</summary>
+
+Store the latest session token per **user** server-side (say in Redis for a minute), so any device's next read can use it. Or, for a short window after a write, read that user's own profile from the write region. Both turn "my device" guarantees into "me" guarantees.
+
+</details>
+
 ### Optimistic concurrency with ETags: no lost updates
 
 Two moderators editing the same creator profile is a **lost update** waiting to happen. Cosmos DB gives every item an **ETag** (a version stamp) and lets you write **only if it hasn't changed**.
+
+**The everyday analogy:** a shared document that refuses your save with "someone edited this since you opened it, reload?" You lose nothing; you just redo your change on top of theirs.
 
 The algorithm in plain words:
 
@@ -661,9 +824,28 @@ public sealed record CreatorProfile(string id, string Name, string[] Badges);
 
 > **Aha!** Optimistic concurrency is **linearizable for one item** in practice: every successful write was based on the latest version. It's the cheapest way to get a correct check-then-act on a single document without any locks.
 
+**A worked example:** two moderators add badges to Anushka's profile at once. Both read ETag `e1` with badges `[]`. Moderator A saves `[Verified]`; the ETag becomes `e2`. Moderator B's replace, still carrying `e1`, gets **412**. B re-reads `[Verified]`, appends `Top seller` and saves. Both badges survive.
+
+> **Boundary check:** an ETag protects **one item**. An invariant across two items needs a transactional batch within one logical partition, or a store with multi-row transactions.
+
+**Edge cases and exceptions:**
+
+- **A hot item** turns into a stream of 412s and retries. Add jittered backoff, or use a partial-document patch for simple changes such as adding to an array or incrementing (check which operations are atomic).
+- **Bounded attempts.** The five-attempt limit matters: an unbounded loop under contention is a retry storm aimed at one document.
+
+> **Mini-challenge:** A developer sees too many 412s in the logs and "fixes" them by retrying the replace **without** `IfMatchEtag`. What comes back?
+
+<details><summary>Answer</summary>
+
+The lost update. The unconditional write overwrites whatever the other moderator saved. The 412s were the system working; the fix is to re-read and re-apply, or reduce contention.
+
+</details>
+
 ### Drop stock: a strongly consistent conditional decrement in Azure SQL
 
 After the incident, PulseStream moved Drop stock out of the active-active Redis counter and into **Azure SQL Hyperscale**, which has a **single primary** (zone-redundant replicas for high availability). Every decrement is a conditional write on that one primary.
+
+**The everyday analogy:** one box office with one roll of tickets. Stalls across town may advertise the show, but every sale is torn from the same roll, so the roll can't sell seat 501 of 500.
 
 The algorithm in plain words:
 
@@ -700,10 +882,29 @@ What about the "Only 12 left!" banner shown to 4 million viewers? **Not** from t
 
 > **Watch out!** One hot row for a Drop with 30,000 purchases per second will become a **contention bottleneck** (every update locks the same row). At that scale you split stock into **buckets** (for example 50 rows of 100 pairs each, chosen at random by each buyer) so updates spread out, still each one strongly consistent. That's a trick you'll see again in the flash-sale case study.
 
+**A worked example:** one pair is left. Two buyers' `UPDATE`s arrive within a microsecond. SQL takes an update lock on the row, so they run one after the other. The first sees `Remaining = 1`, decrements to 0, and gets `@@ROWCOUNT = 1`. The second finds `Remaining >= 1` false and gets 0: "Sold out". No negative stock is possible, whatever the timing.
+
+> **Boundary check:** this is strong **within** the primary. Geo-replication is asynchronous, so a forced failover can lose the last few seconds of reservations. After any failover, reconcile orders against stock ([reconciliation after the Drop](#sd-case-flash-sale/h-deep-dive-9-reconciliation-after-the-drop)).
+
+**Edge cases and exceptions:**
+
+- **The timeout after commit.** The `UPDATE` commits but the reply is lost, and the client retries: two pairs for one buyer. Record the reservation with a unique order ID in the same transaction, so the retry finds it.
+- **Buckets that run dry.** With bucketed stock, one empty bucket doesn't mean sold out. Try another bucket before telling the buyer.
+
+> **Mini-challenge:** `TryReserveAsync` times out after 3 seconds; the app retries twice. Under load, how many pairs can one buyer end up with, and what's the fix?
+
+<details><summary>Answer</summary>
+
+Up to three, if each attempt committed but its reply was slow. Make the reservation idempotent: insert a reservation row keyed by order ID and decrement stock in one transaction, so a retry with the same order ID reserves nothing new.
+
+</details>
+
 ### Azure SQL: isolation and replication
 
 - **Isolation:** Azure SQL Database enables **read committed snapshot isolation (RCSI)** by default, so readers don't block writers. **Snapshot isolation** is also available per transaction. Neither prevents **write skew**: for invariants across rows (like "at least one moderator on duty"), use `SERIALIZABLE`, or lock the rows you read with `UPDLOCK`.
 - **Replication:** within a region, the high-availability replicas keep committed data safe. **Active geo-replication and failover groups replicate asynchronously** to other regions. Readable geo-secondaries are **eventually consistent** with the primary, and a forced failover can lose the last few seconds of writes (your RPO). Read from geo-secondaries only for data that tolerates lag.
+
+> **Boundary check:** reading "my orders" from a geo-secondary right after checkout breaks read-your-writes: the new order may not have arrived yet. Route a user's own recent writes to the primary.
 
 ```csharp
 // Write skew protection: lock the rows we read so the invariant can't be broken concurrently.
@@ -718,6 +919,8 @@ await tx.CommitAsync(ct);
 - **Replication is asynchronous.** A write acknowledged by the primary can be lost if the primary fails before replicating. The `WAIT` command reduces the window but doesn't make Redis strongly consistent.
 - **Active geo-replication** (multi-region writes) merges concurrent writes using conflict-free replicated data types. For counters, increments and decrements from both sides are **added together**. That's perfect for likes and **exactly wrong for stock**, as the opening crisis proved.
 - **Use it for:** like and view counters, caches, rate-limit counters, presence. **Don't** use it as the system of record for anything with an invariant.
+
+> **Boundary check:** a failover can lose acknowledged writes, and active geo-replication always merges rather than refuses. That's fine for anything you'd be relaxed about being off by a few: likes, presence, rate-limit windows.
 
 ### Production guardrails
 
@@ -776,6 +979,16 @@ At 30,000 writes per second, the difference between 2 ms and 60 ms per write isn
 
 Thirty times the concurrency, for the same traffic. That's why PulseStream keeps strong consistency for the **few** operations that need it, and nothing else.
 
+> **Boundary check:** "W = 2 costs 20 ms" holds only while South India is healthy. Lose it and every majority write waits for Southeast Asia's 60 ms; lose both and majority writes stop. Latency and availability are the same trade, measured on different days.
+
+> **Mini-challenge:** South India goes down for maintenance during a Drop at 30,000 writes per second with W = 2. Estimate the write latency and concurrent writes.
+
+<details><summary>Answer</summary>
+
+Every write now waits for Southeast Asia: about 60 ms, so 30,000 × 0.06 ≈ 1,800 concurrent writes, thirty times the usual 60. Check that connection pools and the database can hold that before you schedule maintenance during a Drop.
+
+</details>
+
 ### What does it cost in Cosmos DB request units?
 
 Strong and bounded staleness reads cost about **2×** the RUs of session or eventual reads. If PulseStream serves **200,000 profile reads per second** at about 1 RU each:
@@ -786,6 +999,8 @@ Strong:   200,000 x 2 RU = 400,000 RU/s
 ```
 
 Doubling provisioned throughput for data that doesn't need it is real money every month. Check the current pricing page; the ratio, not the price, is the point.
+
+> **Boundary check:** "1 RU per read" assumes a point read of a small (about 1 KB) item. Bigger items and queries cost more at every level, so measure your own request charges before you multiply.
 
 ## Production war stories
 
@@ -813,6 +1028,56 @@ A: It guarantees the read and write sets overlap, so reads usually see the lates
 A: Read-your-writes. Use session consistency and carry the session token across stateless servers, or route the user's reads to the leader for a short window after a write.
 
 More practice: [Tier 1](#sd-interview-tier1) covers CAP basics, [Tier 2](#sd-interview-tier2) quorums and session guarantees, and [Tier 3](#sd-interview-tier3) multi-region consistency design.
+
+## Check your understanding
+
+1. In one sentence, what does CAP say?
+
+<details><summary>Answer</summary>
+
+During a network partition, a replicated system must choose, per piece of data, between refusing some requests (consistency) and answering with possibly stale or conflicting data (availability).
+
+</details>
+
+2. Why did the geo-replicated Redis counter oversell, even though nothing crashed?
+
+<details><summary>Answer</summary>
+
+It was AP: both regions kept decrementing their own copies during the 89-second partition, and the CRDT merge added the decrements together. Overselling is what an AP stock counter does by definition.
+
+</details>
+
+3. Is R + W > N strong consistency?
+
+<details><summary>Answer</summary>
+
+No. It guarantees overlap, but partial writes, concurrent writes, clock-based conflict resolution and sloppy quorums can still return stale or flip-flopping values.
+
+</details>
+
+4. What happens if a Session-level Cosmos DB read arrives without a session token?
+
+<details><summary>Answer</summary>
+
+It gets no read-your-writes guarantee for that user and may return stale data. Carry the token across stateless servers.
+
+</details>
+
+5. Which anomaly does snapshot isolation still allow, and how do you stop it?
+
+<details><summary>Answer</summary>
+
+Write skew. Use serializable isolation, lock the rows you read with `UPDLOCK`, or materialise the conflict into one row that both transactions must update.
+
+</details>
+
+6. The "Only 12 left!" banner and checkout read the same stock. Should they use the same consistency?
+
+<details><summary>Answer</summary>
+
+No. The banner can be a second stale for millions of viewers; checkout enforces the invariant with a strong conditional write. Display can be stale; decisions must be strong.
+
+</details>
 
 ## Key takeaways
 

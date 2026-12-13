@@ -19,6 +19,8 @@ After [Chapter 5](#sd-storage-engines), PulseStream's data lives in the right st
 
 Then came Thursday.
 
+**19:58.** The big screen in the Pune office shows the Redis dashboard: hit ratio **97.1%**, Cosmos DB idling at a fifth of its throughput. Ishaan, from the doorway: "She posts at eight. Push goes to eight million phones." Sid doesn't look up. "Cache is warm. We're fine." Ira, who has heard that before, pulls her chair closer.
+
 **20:00:00.** Anushka Rathore, now at 8 million followers, posts the trailer for her biggest Drop. Push notifications go out. Within ten seconds, her post page is being requested **180,000 times a second**.
 
 **20:00:01.** The first request misses; the post isn't cached yet. It reads Cosmos DB (about 15 ms) and caches the result. In those 15 ms, about 2,700 other requests also missed and also went to the database. Ugly, but survivable.
@@ -49,6 +51,10 @@ Then came Thursday.
 
 ### 1. Why cache: the numbers
 
+**In plain English:** a cache is a small, fast copy of data that lives somewhere slow. You pay for the slow trip once and reuse the answer many times.
+
+**The everyday analogy:** a chef keeps chopped onions and stock within arm's reach of the stove instead of walking to the cold store for every dish. Where the analogy breaks: the cold store never refuses a chef. A database does, the moment every chef runs there at once.
+
 From [Numbers every engineer should know](#sd-numbers), roughly:
 
 | Read from | Typical latency |
@@ -65,18 +71,28 @@ The maths of a cache in front of a database:
 h  = hit ratio (fraction of reads served by the cache)
 Tc = cache latency,  Td = database latency
 
-average read latency = Tc + (1 - h) × Td
-database read load   = total reads × (1 - h)
+average read latency = Tc + (1 - h) x Td
+database read load   = total reads x (1 - h)
 
 With Tc = 1 ms, Td = 20 ms, 200,000 reads/s:
-  h = 0.90 → avg 3.0 ms, database sees 20,000 reads/s
-  h = 0.99 → avg 1.2 ms, database sees  2,000 reads/s
-  h = 0.999 → avg 1.02 ms, database sees   200 reads/s
+  h = 0.90 -> avg 3.0 ms, database sees 20,000 reads/s
+  h = 0.99 -> avg 1.2 ms, database sees  2,000 reads/s
+  h = 0.999 -> avg 1.02 ms, database sees   200 reads/s
 ```
 
 > **Aha!** Every extra "nine" of hit ratio cuts database load by **ten times**. That's why caches are addictive, and why a cache that suddenly drops from 99% to 0% multiplies database load by **100**.
 
+**Worked example: Thursday in numbers.** At 200,000 reads a second and 97% hits, Cosmos DB sees 6,000 reads a second. For the one key that expired at 20:01:01, the hit ratio was briefly **0%**. The fleet-wide dashboard barely moved while one partition took 180,000 requests a second.
+
+> **Boundary check:** a cache only helps reads that **repeat** within the TTL. Data read once gets nothing but an extra hop. And the average hides the danger: 97% across the fleet says nothing about the one key that matters right now.
+
+**Edge cases and exceptions:**
+
+- **Cold start.** After a deploy, restart or failover, `h` is 0 and the database takes everything. Warm the hottest keys before taking traffic.
+
 ### 2. Where to cache: the layers
+
+**The everyday analogy:** milk in your fridge, at the corner shop, at the wholesale market and at the dairy. The fridge is fastest, but if the dairy recalls a batch, you hear last. Where the analogy breaks: your fridge holds only your milk. A shared edge cache holds everyone's, which is why personalised data must never land there.
 
 A request can be answered at many points on its way to the database. The earlier, the cheaper.
 
@@ -104,7 +120,20 @@ The rule: **cache as close to the user as the data's privacy and freshness allow
 
 > **Watch out!** Caching a **personalised** response at a shared layer is a classic data leak: one user's page served to another. Never cache responses that depend on the caller at the edge or gateway unless the cache key includes the identity (and even then, prefer not to).
 
+**Worked example: Kunal opens Anushka's post.** The thumbnail comes from the Front Door edge near Pune. The post JSON comes from his API instance's L1 in microseconds. The comment count comes from Redis in about a millisecond. Only "have I liked this?", which is his alone, reaches Cosmos DB.
+
+> **Boundary check:** staleness **adds up** across layers. With 60 seconds at the edge, 60 in Redis and 5 in L1, a caption edit can take about 125 seconds to reach everyone unless invalidation reaches every layer. Each layer is one more place to purge.
+
+**Edge cases and exceptions:**
+
+- **A response with `Set-Cookie`** cached at the edge hands one user's cookie to the next. Strip it, or don't cache that route.
+- **`Vary: User-Agent`** splits one page into thousands of entries. Vary only on what really changes the response.
+
 ### 3. The five caching patterns
+
+**In plain English:** the five patterns answer two questions. Who loads the cache on a miss? And on a write, which copy changes first?
+
+**The everyday analogy:** a restaurant pass. In **cache-aside**, the waiter checks the pass and, if the dish isn't there, walks to the kitchen. In **read-through**, the waiter only talks to the pass, and the pass orders from the kitchen. **Write-through** is the chef updating the menu board and the recipe book before saying "done". **Write-behind** is orders jotted on a notepad and taken to the kitchen in batches: lose the notepad, lose the orders. **Refresh-ahead** is the baker starting the next tray before this one empties.
 
 #### Cache-aside (lazy loading)
 
@@ -196,7 +225,26 @@ sequenceDiagram
 
 PulseStream's mix: **cache-aside** for most reads, **refresh-ahead** for the hottest keys, **write-behind** only for counters.
 
+**Worked example: write-behind on Anushka's likes.** Likes arrive at an illustrative 50,000 a second. Redis absorbs each `INCR`, and a worker flushes every 2 seconds: one database write per post instead of 100,000. If the Redis primary dies 1.5 seconds after a flush, before the replica caught up, up to about 75,000 likes vanish. For likes, a shrug. For money, a disaster.
+
+> **Boundary check:** write-through makes the cache warmer, not **consistent**: step 2 can still fail after step 1. Write-behind isn't durable until the flush. Refresh-ahead pays only when you can predict which keys will be read again.
+
+**Edge cases and exceptions:**
+
+- **Two write-behind flushers racing** can land the older total last. Flush with "set if newer", or give each key range one flusher.
+- **Refresh-ahead on a deleted item** keeps reloading a 404. Stop refreshing when the loader says "not found".
+
+> **Mini-challenge:** pick a pattern for each: (a) Drop stock shown on the product page, (b) Kunal's home feed, (c) the like counter, (d) a payment's status.
+
+<details><summary>Answer</summary>
+
+(a) Cache-aside with a 1–5 second TTL, or no cache: the real check happens at checkout. (b) Cache-aside with a 30–120 second TTL, refresh-ahead for very active users. (c) Write-behind: a huge write rate, and losing a second of likes is fine. (d) No cache: the user acts on the answer.
+
+</details>
+
 ### 4. TTLs: how long is "fresh enough"?
+
+**The everyday analogy:** a use-by date on milk. Nobody tests the bottle; it's binned on the date. Cheap and predictable, and sometimes you bin good milk or drink yesterday's.
 
 A **TTL (time to live)** is the simplest invalidation strategy there is: the entry deletes itself after N seconds. Choose N by asking, **"How stale can this be before a user notices or something breaks?"**
 
@@ -212,12 +260,25 @@ A **TTL (time to live)** is the simplest invalidation strategy there is: the ent
 **TTL jitter.** Never give a whole batch of keys the same TTL. Add a random spread:
 
 ```text
-ttl = base_ttl × (1 + random(-0.1, +0.1))      // ±10%
+ttl = base_ttl x (1 + random(-0.1, +0.1))      // +/-10%
 ```
 
 That one line would have prevented the midnight avalanche: 2 million keys would have expired spread over about 4.8 hours instead of in one second.
 
+**Worked example: the arithmetic of jitter.** 4.8 hours is 17,280 seconds. 2,000,000 ÷ 17,280 ≈ **116 expiries a second**, instead of 2 million in one. The database never notices.
+
+> **Boundary check:** a TTL caps the age of the **copy**, not of the data. Load from a replica 5 seconds behind, and a "fresh" 60-second entry can show data 65 seconds old. For "I must see my own edit", delete on write as well.
+
+**Edge cases and exceptions:**
+
+- **A jitter spread of 1.0 or more** can produce a zero or negative TTL. Clamp to a sensible minimum.
+- **Sliding expiration** (reset the TTL on every read) keeps a hot, stale entry alive forever. Use absolute expiry for anything that changes.
+
 ### 5. Invalidation: the hard part
+
+**In plain English:** invalidation is telling every copy "you're out of date". It's hard because you must find every copy, reach it after the write is durable, and cope when the message is late or lost.
+
+**The everyday analogy:** a product recall. The use-by date is the TTL. The shop pulling the item is an explicit delete. A new edition with a new barcode is a versioned key. The manufacturer's letter to every shop is event-driven invalidation. Where the analogy breaks: a shop that misses the letter finds out next week; a cache that misses the event serves the old value until its TTL.
 
 Phil Karlton's famous joke says there are only two hard things in computer science: cache invalidation and naming things. Here are the tools, from simplest to strongest.
 
@@ -231,11 +292,21 @@ Phil Karlton's famous joke says there are only two hard things in computer scien
 
 Event-driven invalidation is how PulseStream keeps several services' caches honest: Cosmos DB's **change feed** (or a transactional outbox, from [Messaging Chapter 3](#messaging-outbox)) publishes "post 42 changed", and every service that caches post 42 deletes its copy.
 
+**Worked example: Anushka fixes a typo at 20:15.** Cosmos DB commits the caption. The change feed delivers "post 42 changed" to the invalidation worker within a second or so (illustrative). The worker deletes `post:42` in Redis and publishes a pub/sub message so every instance drops its L1 copy. Visible staleness: about a second, not a 60-second TTL.
+
+> **Boundary check:** event-driven invalidation is **at least once and a little late**, never instant. Deletes must be idempotent, and the TTL stays as the safety net for the day the worker is down.
+
+**Edge cases and exceptions:**
+
+- **Deleting before the commit.** If the transaction commits 50 ms after the delete, a reader can cache the old value in between. Delete after commit, or from the change feed.
+- **Denormalised copies.** If Anushka's display name is baked into 10,000 cached feed pages, one rename means 10,000 deletes. Cache IDs in feeds and resolve names from a profile cache.
+
 ### 6. Failure mode 1: the cache stampede (thundering herd)
 
 What happened at 20:01: a hot key expires, and **every concurrent request** discovers the miss and goes to rebuild it at the same time.
 
 Analogy: a popular bakery puts out one tray of bread at a time. When the tray runs out, instead of one baker making the next batch while customers wait, **every customer in the queue walks into the kitchen and starts baking**.
+Where the analogy breaks: customers would see the crowd and hang back. Requests can't see each other, so you build the "someone's already baking" sign yourself.
 
 Five fixes, which stack well together:
 
@@ -268,14 +339,40 @@ stateDiagram-v2
 
 ```text
 delta  = how long the last recompute took (seconds)
-beta   = tuning knob, 1.0 by default (higher = refresh earlier)
+beta   = tuning knob, 1.0 by default
+         (higher = refresh earlier)
 expiry = when the entry expires
-recompute early if:  now - delta × beta × ln(random(0, 1]) >= expiry
+recompute early if:
+  now - delta * beta * ln(random(0, 1]) >= expiry
 ```
 
 Because `ln` of a number between 0 and 1 is negative, the left side is "now plus a random head start". This comes from Vattani, Chierichetti and Lowenstein's paper on optimal stampede prevention (see Sources).
 
 **Fix 5: never let the hottest keys expire.** For a handful of predictable superstars (Anushka's Drop page during the Drop), use refresh-ahead with no hard TTL, and invalidate by event when the content actually changes.
+
+**Worked example: the fixes stacked, at 20:01:01.**
+
+| Protection in place | Cosmos DB reads when `post:42` expires |
+|---|---|
+| None (Thursday) | ~2,700 in the first 15 ms, then retries on top |
+| Request coalescing, 60 instances | 60 |
+| Coalescing plus a Redis lock | 1, while the others serve the stale value |
+| Stale-while-revalidate or XFetch | 1, **before** the expiry, so nobody waits |
+
+> **Boundary check:** coalescing works **inside one instance**: 400 instances mean 400 rebuilds. A lock is a moving part that can expire mid-rebuild. Stale-while-revalidate only helps where a slightly old value is acceptable, which stock and payment status are not.
+
+**Edge cases and exceptions:**
+
+- **The loader throws.** With coalescing, every waiter gets the exception at once. Serve stale if you can, and cache the failure for a second so the next wave doesn't retry in lockstep.
+- **The lock expires before the rebuild finishes** (5-second lock, 7-second rebuild), and a second rebuilder starts. Size the lock above the slowest rebuild, and use the versioned set from section 12.
+
+> **Mini-challenge:** Sid ships request coalescing only. During the next Drop, autoscale takes the API from 60 to 400 instances just as Anushka's post expires. How many database reads does the expiry cause, and what else does the scale-out do?
+
+<details><summary>Answer</summary>
+
+Up to 400, one per instance: probably survivable. The hidden cost is that the **340 new instances start with empty L1 caches**, so every hot key misses L1 on each of them at once, and that load lands on Redis's busiest shard. Add a lock or stale-while-revalidate for the hottest keys, and warm L1 before a new instance takes traffic.
+
+</details>
 
 ### 7. Failure mode 2: cache penetration
 
@@ -308,6 +405,15 @@ flowchart TB
 
 > **Watch out!** Caching "not found" for too long creates a different bug: a creator publishes a post and their followers keep getting 404s for minutes. Short TTLs, and delete the tombstone when the item is created.
 
+**Worked example: Gauri's 30,000 bogus requests a second.** Say a third are malformed like `abc123`: validation drops 10,000 a second for free. A Bloom filter tuned for 1% false positives rejects about 19,800 of the remaining 20,000. The 200 that slip through hit a tombstone after their first lookup. (Illustrative split.)
+
+> **Boundary check:** a Bloom filter must know an ID **before** anyone can request it. If a new post goes live before the filter is updated, followers get a 404 for a real post. Add the ID as part of creating the post.
+
+**Edge cases and exceptions:**
+
+- **Deleted posts** stay in a standard Bloom filter, because bits can't be removed. They fall through to the tombstone cache. Rebuild the filter periodically.
+- **Tombstones cost memory.** 30,000 **unique** bogus IDs a second with a 60-second TTL is 1.8 million tombstones, roughly 180 MB at 100 bytes each (illustrative). Keep the TTL short and let the edge limit do most of the work.
+
 ### 8. Failure mode 3: cache avalanche
 
 What happened at midnight: **many keys expire at the same moment**, or the **cache itself goes down**, so a large share of all traffic hits the database at once.
@@ -323,7 +429,18 @@ Fixes:
 5. **Protect the database when the cache is down.** A **circuit breaker** around the cache, plus **load shedding** and **request coalescing** in front of the database, so a cold cache degrades service instead of destroying it ([Chapter 8](#sd-resilience)).
 6. **Serve stale on cache-miss errors.** If the database is overloaded, a two-minute-old feed is far better than an error page.
 
+**Worked example: one shard fails over.** PulseStream's Redis has three shards. One primary dies, and for the few seconds it takes to promote the replica, a third of the keys are unreachable. At 200,000 reads a second and a 99% hit ratio, Cosmos DB jumps from about 2,000 to about **68,000** reads a second: 34 times normal. With L1 absorbing the hottest keys and a breaker serving stale data, users see a slightly older feed, not an error page.
+
+> **Boundary check:** replicas protect you from a **node** dying, not from the cache being **emptied**. A `FLUSHALL`, a serialisation change (see the war stories) or a restart with persistence off leaves every replica just as empty.
+
+**Edge cases and exceptions:**
+
+- **The warm-up job is an avalanche too.** Loading 2 million keys in a minute hammers the database on the way **in**. Throttle it and jitter its TTLs.
+- **Autoscaling the database** takes minutes; an avalanche takes seconds. Protect with shedding and coalescing, not scaling.
+
 ### 9. Failure mode 4: hot keys
+
+**The everyday analogy:** a stadium with twenty turnstiles, and every fan queuing at Gate 7 because that's what the ticket says. You fix it by printing more gates on the tickets, not by building a bigger Gate 7.
 
 Even with no expiry at all, one key can be too popular. In a Redis cluster, every key lives on **one** shard. If Anushka's post gets 180,000 reads a second, that one shard (and its network card) carries all of them, while the other shards sit idle. That's the caching version of the celebrity problem from [Chapter 4](#sd-replication-sharding).
 
@@ -334,7 +451,17 @@ Fixes:
 3. **Read from replicas.** If your Redis setup allows reads from replica nodes, hot keys spread across primary and replicas (accepting slightly stale reads).
 4. **Detect hot keys.** Measure per-key request rates in your client (Redis also has tooling for spotting hot keys); you can't fix a hot key you haven't found.
 
+**Worked example: spreading 180,000 reads a second.** With a 5-second L1 on 60 instances, Redis sees about 60 reads per 5 seconds for `post:42`: **12 a second**. Eight replicated copies without L1 still leave each shard about 22,500 a second. L1 wins by a mile; replication is the backstop.
+
+> **Boundary check:** every fix trades freshness for spread. L1 can be a TTL out of date on each instance, and updating eight copies isn't atomic, so two readers can briefly disagree.
+
+**Edge cases and exceptions:**
+
+- **Hash tags that backfire.** Prefixing every key of a creator with `{creator:anushka}` puts them all in one slot on one shard: a hot shard built on purpose. Use hash tags only for keys read together.
+
 ### 10. Eviction: what to throw away when memory is full
+
+**The everyday analogy:** a small office fridge. LRU bins whatever nobody has touched longest. LFU keeps the milk everyone uses daily. `noeviction` is a note on the door: "full, take your lunch home".
 
 A cache has finite memory. When it's full and a new entry arrives, something must go.
 
@@ -349,6 +476,18 @@ A cache has finite memory. When it's full and a new entry arrives, something mus
 Redis's `maxmemory-policy` setting names these choices: `noeviction` (refuse writes when full), `allkeys-lru`, `allkeys-lfu`, `allkeys-random`, `volatile-lru`, `volatile-lfu`, `volatile-random` and `volatile-ttl` (the `volatile-` ones only evict keys that have a TTL). Redis implements LRU and LFU **approximately**, by sampling a few keys rather than tracking every access exactly, which is fast and close enough.
 
 > **Aha!** For a pure cache, `allkeys-lru` or `allkeys-lfu` is usually right. If the same Redis also holds data that **must not** be evicted (sessions, rate-limit counters, locks), either give those keys no TTL and use a `volatile-*` policy, or, much better, **use a separate Redis database or instance** for them.
+
+**Worked example: the analytics scan.** A nightly job reads a million cold posts through the cache. Under `allkeys-lru`, each becomes "recently used" and pushes out Anushka's hot keys, and the morning hit ratio dips while they reload. Under `allkeys-lfu`, one-off reads never build enough frequency to displace the hot set. Better still, the job skips the cache.
+
+> **Boundary check:** eviction only starts at `maxmemory`. Under `noeviction`, a full cache **rejects writes**, so an app that doesn't handle a failed `SET` starts throwing. A `volatile-*` policy with no TTLs on the keys has nothing to evict and behaves the same way.
+
+> **Mini-challenge:** a Redis running `allkeys-lru` holds both cached posts and the per-IP rate-limit counters from [Chapter 8](#sd-resilience). It's at 98% memory during a bot attack. What happens to an attacker's counter?
+
+<details><summary>Answer</summary>
+
+An attacker who pauses briefly has an "old" counter, so LRU may evict it, and the next request starts a fresh window: the limit quietly resets. Move the counters to their own Redis with `noeviction`, as the sessions war story below did.
+
+</details>
 
 **An LRU cache in C#, the classic way: a dictionary plus a doubly linked list.**
 
@@ -401,6 +540,8 @@ public sealed class LruCache<TKey, TValue>(int capacity) where TKey : notnull
 
 ### 11. Distributed cache topology
 
+**The everyday analogy:** a city library split across three buildings by call number, with a photocopied archive of each across town. Two books from different buildings means two trips. Where the analogy breaks: the copies are made a little after each book arrives, so a fire can lose the newest titles.
+
 One Redis node has a ceiling on memory, CPU and network. Beyond it, you need more nodes, which means choosing how keys are spread and copied.
 
 **Replication (copies).** Each shard has a **primary** and one or more **replicas**. Writes go to the primary and are copied asynchronously; replicas take over if the primary fails, and may serve reads. Replication gives availability and read capacity, not more memory.
@@ -410,6 +551,14 @@ One Redis node has a ceiling on memory, CPU and network. Beyond it, you need mor
 **Consistent hashing.** Before Redis Cluster, many teams (and memcached clients) spread keys with **consistent hashing**: nodes and keys sit on a ring, and each key belongs to the next node clockwise. Adding a node moves only about 1/N of the keys. You met the ring in [Chapter 4](#sd-replication-sharding); fixed hash slots are a close cousin that's easier to manage.
 
 **Client-side caching.** Newer Redis versions can *track* which keys a client has read and push an **invalidation message** when they change, so clients can keep a local L1 copy safely. It's powerful and still not universally supported by client libraries, so check yours before relying on it.
+
+**Worked example: three shards to four.** Each shard owns about 5,461 slots. Adding a fourth moves about 4,096 slots, a quarter of the keyspace, while the cluster stays online; clients follow the redirects. Meanwhile `MGET post:41 post:42` fails with a `CROSSSLOT` error in cluster mode unless the keys share a hash tag or the client splits the call.
+
+> **Boundary check:** replication is asynchronous, so a failover can lose the last writes the old primary acknowledged. For a cache, a few missing keys. For a lock or a counter, a correctness gap ([Chapter 9](#sd-coordination)).
+
+**Edge cases and exceptions:**
+
+- **Lua scripts and transactions** must touch keys in one slot. Design key names before writing the script.
 
 ```mermaid
 flowchart TB
@@ -431,6 +580,8 @@ flowchart TB
 ```
 
 ### 12. Keeping the cache consistent with the database
+
+**The everyday analogy:** a reporter photographs the noticeboard, gets stuck in traffic, and pins the photo up in the newsroom after the notice was corrected. The newsroom now trusts the old notice. Where the analogy breaks: the cache's reporter is a few milliseconds late, thousands of times a day.
 
 Cache-aside has a famous race. Here it is with Kunal editing his bio while someone views his profile:
 
@@ -469,6 +620,23 @@ How to shrink or close the race:
 
 PulseStream uses short TTLs everywhere, versioned sets for posts and profiles (Cosmos DB documents already carry an `_etag` and a timestamp), and change-feed invalidation across services.
 
+**Worked example: the race on a stopwatch.** The reader reads the old bio at 0 ms. Kunal's write commits at 3 ms and deletes the key at 4 ms. The reader, held up by a garbage-collection pause, sets the old bio at 9 ms. With only a 60-second TTL, the stale bio lives 60 seconds; with a delayed double delete at 500 ms, about half a second. A versioned set alone doesn't help here: the key is empty after the delete, so the script accepts version 6. It only stops a stale value replacing a **newer cached** one. Leases close this exact gap, because Kunal's delete invalidates the reader's lease.
+
+> **Boundary check:** none of these make a cache **linearisable**. When a user must see their own write at once (Kunal checking his new bio), read that one thing from the database for a few seconds after the edit.
+
+**Edge cases and exceptions:**
+
+- **Loading from a lagging replica** stores a stale value even without a race. Load hot, often-edited keys from the primary.
+- **The delete fails** (a Redis timeout) after the commit. Retry it, and let the change-feed worker delete again; deletes are idempotent.
+
+> **Mini-challenge:** spot the bug. A new service saves a profile by `SET profile:42` with the new bio, then `UPDATE` in the database. The `UPDATE` fails validation and rolls back.
+
+<details><summary>Answer</summary>
+
+The cache now shows a bio that **never existed** in the database, until the TTL ends. Write the database first, then delete the key.
+
+</details>
+
 ### 13. Sizing: how big should the cache be?
 
 You don't need to cache everything. Access patterns are usually skewed: a small share of keys gets most of the traffic (the **80/20 rule** is a rule of thumb, and social platforms are often even more skewed).
@@ -482,6 +650,8 @@ You don't need to cache everything. Access patterns are usually skewed: a small 
 5. Multiply by the number of copies (primary plus replicas, plus geo-replicas).
 
 You'll do this for real in the back-of-the-envelope section below.
+
+> **Boundary check:** skew changes under load. On a normal day the top 20% of posts may cover 90% of reads; during a Drop one creator can be half of all reads. Size for the normal day, then check the hottest shard for the Drop.
 
 ## Trade-offs and alternatives
 
@@ -516,6 +686,14 @@ You'll do this for real in the back-of-the-envelope section below.
 
 **How to choose, in one rule:** *Cache the data whose staleness you can describe in seconds, at the layer closest to the user that its privacy allows, and design for the moment the cache is empty.*
 
+> **Mini-challenge:** choose the layer: (a) the public Drop countdown page, (b) Kunal's unread-notification count, (c) the country codes used at checkout.
+
+<details><summary>Answer</summary>
+
+(a) The edge, short TTL, versioned assets: millions of identical reads. (b) Redis, keyed by user, deleted on each new notification; never a shared edge cache. (c) API Management caching or L1 with a long TTL: tiny, public, almost never changes.
+
+</details>
+
 ## The Azure blueprint and code
 
 ### PulseStream's caching architecture
@@ -543,6 +721,8 @@ flowchart TB
 - **Persistence**, using snapshot and append-only file options, for data you'd rather not lose on a restart. Check tier support.
 - **Modules** such as JSON, search, time-series and Bloom filters, depending on tier. Check before designing around them.
 - **Microsoft Entra ID authentication**, so apps connect with managed identities instead of access keys.
+
+> **Boundary check:** "managed" doesn't mean "never interrupted". Maintenance and zone failovers still drop connections briefly, and your client's reconnect settings decide whether users notice.
 
 A Bicep sketch. This is shape only: Azure Managed Redis uses the `Microsoft.Cache/redisEnterprise` resource provider, and SKU names, API versions and property names change, so check them before deploying.
 
@@ -609,7 +789,7 @@ app.MapGet("/posts/{id:long}", async (long id, HybridCache cache, IPostStore sto
     var post = await cache.GetOrCreateAsync(
         $"post:{id}",
         async token => await store.GetAsync(id, token),
-        tags: [$"creator:{id >> 22}"],                   // example tag for bulk invalidation
+        tags: ["posts"],                                 // example tag: RemoveByTagAsync("posts") drops them all
         cancellationToken: ct);
 
     return post is null ? Results.NotFound() : Results.Ok(post);
@@ -630,6 +810,11 @@ public async Task UpdateCaptionAsync(long postId, string caption, HybridCache ca
 ```
 
 > **Watch out!** HybridCache's L1 lives in **each** instance. Removing a key clears your local L1 and the shared L2, but other instances keep their L1 copy until its (short) local expiry. That's why the L1 lifetime is 5 seconds, not 5 minutes. For faster cross-instance invalidation, broadcast a message (Redis pub/sub or a Service Bus topic) that tells every instance to drop the key.
+
+**Edge cases and exceptions:**
+
+- **A factory that returns `null`** is cached like any value, which is what makes the "not found" tombstone work. To skip caching misses, check the entry flags in your package version.
+- **A factory that throws** isn't cached, and concurrent waiters share the failure. Wrap the database call in the resilience patterns from [Chapter 8](#sd-resilience).
 
 Here's that caveat with two instances and one edit:
 
@@ -740,7 +925,7 @@ public async Task<Post?> GetPostAsync(string rawId, CancellationToken ct)
 
     // 2) Bloom filter of every post ID that exists: "definitely not" skips everything.
     //    (Kept in memory per instance and rebuilt periodically, or in Redis if the module is available.)
-    if (!_existingPostIds.MightContain(rawId)) return null;
+    if (!_existingPostIds.MightContain(id)) return null;      // the parsed ID: "042" and "42" are the same post
 
     // 3) Cache-aside, caching "not found" as a short-lived tombstone.
     return await _cache.GetOrCreateAsync<Post?>(
@@ -791,6 +976,14 @@ az afd endpoint purge \
 ```
 
 > **Aha!** The best invalidation is **no invalidation**. Put a content hash in the URL (`/media/42/thumb.a7f3c2.webp`) and cache it "forever". A new thumbnail gets a new URL, so there's nothing to purge.
+
+> **Mini-challenge:** a creator uploads a new avatar at `/media/avatars/anushka.webp` with `Cache-Control: max-age=3600`, and followers see the old one for an hour. Quick fix and real fix?
+
+<details><summary>Answer</summary>
+
+Quick fix: purge the path in Front Door, though browsers that already cached it keep it for up to an hour. Real fix: a content-hashed URL cached "forever", with the profile pointing at the new URL. Nothing to purge, anywhere.
+
+</details>
 
 ### API Management response caching
 
@@ -859,13 +1052,13 @@ post ID size:                          8 bytes (64-bit)
 **Option 1: a Redis sorted set per user** (post ID scored by time). Sorted sets are convenient, but each member carries data-structure overhead. A rough planning figure is tens of bytes per member; use 60 bytes:
 
 ```text
-4,000,000 users × 200 entries × 60 B ≈ 48 GB
+4,000,000 users x 200 entries x 60 B ~ 48 GB
 ```
 
 **Option 2: one packed string per user** (200 × 8-byte IDs = 1,600 bytes, plus about 100 bytes of key and overhead):
 
 ```text
-4,000,000 × 1.7 KB ≈ 6.8 GB
+4,000,000 x 1.7 KB ~ 6.8 GB
 ```
 
 Same information, **seven times less memory**, because the data structure was chosen for how the feed is actually read (all at once, newest first).
@@ -875,18 +1068,26 @@ Same information, **seven times less memory**, because the data structure was ch
 ```text
 hot posts (seen in feeds today):       5,000,000
 average serialised post (JSON):        1.5 KB
-5,000,000 × 1.5 KB                     ≈ 7.5 GB
+5,000,000 x 1.5 KB                     ~ 7.5 GB
 ```
 
 **Total, with headroom and copies:**
 
 ```text
-feed + posts                     ≈ 14.3 GB
-+ 30% headroom (growth, fragmentation, buffers)  ≈ 18.6 GB
-× 2 (primary + replica for availability)         ≈ 37 GB of provisioned memory
+feed + posts                     ~ 14.3 GB
++ 30% headroom (growth, fragmentation, buffers)  ~ 18.6 GB
+x 2 (primary + replica)   ~ 37 GB of provisioned memory
 ```
 
 **Hit ratio check:** 200,000 feed and post reads a second at a 99% hit ratio leaves 2,000 a second for Cosmos DB, which is easy. At 90% it's 20,000 a second, which needs ten times the database throughput. That's why the next 10 GB of cache is often cheaper than the database capacity it saves. (Price both on the Azure pricing calculator; never guess.)
+
+> **Mini-challenge:** product wants 500 feed entries per user, and DAU rises to 50% of 10 million. Redo the packed-string feed estimate.
+
+<details><summary>Answer</summary>
+
+5,000,000 × (500 × 8 B + about 100 B) ≈ **20.5 GB**, three times the old 6.8 GB. With 7.5 GB of posts, 30% headroom and a replica: (20.5 + 7.5) × 1.3 × 2 ≈ 73 GB.
+
+</details>
 
 ## Production war stories
 
@@ -912,6 +1113,48 @@ Add a short-lived in-process L1 cache, replicate the key across shards, read fro
 
 **Q: How do you choose a TTL?**
 From the business answer to "how stale can this be?", then add jitter. Payments: no cache. Like counts: tens of seconds. Content-hashed media: effectively forever.
+
+## Check your understanding
+
+**1. The hit ratio falls from 99% to 98%. What happens to database read load?**
+
+<details><summary>Answer</summary>
+
+It doubles, from 1% of reads to 2%.
+
+</details>
+
+**2. 2 million keys loaded at once with the same TTL: stampede, penetration or avalanche?**
+
+<details><summary>Answer</summary>
+
+Avalanche. Jitter the TTLs and throttle the warm-up.
+
+</details>
+
+**3. In cache-aside, why delete the key on a write rather than update it?**
+
+<details><summary>Answer</summary>
+
+Concurrent updates can land out of order and leave the older value cached. A delete is idempotent; the next reader loads what's current.
+
+</details>
+
+**4. Sessions and cache share one Redis with `allkeys-lru`. What goes wrong under memory pressure?**
+
+<details><summary>Answer</summary>
+
+Idle users' sessions are evicted like any other key, and they're logged out. Separate them, with `noeviction` for sessions.
+
+</details>
+
+**5. One post gets 200,000 reads a second. Bigger Redis, L1 cache or key replication first?**
+
+<details><summary>Answer</summary>
+
+L1 with a short TTL. A bigger Redis doesn't help: one key still lives on one shard.
+
+</details>
 
 ## Key takeaways
 

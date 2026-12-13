@@ -11,6 +11,8 @@ Chat looks simple: a box, a send button, a bubble. Underneath, it's one of the h
 
 ## The story
 
+21:40 on a Tuesday, on a crowded local train out of Pune. Kunal types "Yes, I'll take it" to a seller and presses send as the train dives into a cutting. The bubble shows a clock, then a red "!". He taps retry. Twice. The next morning three identical parcels sit on his doorstep, and a refund dispute sits in Ira's inbox with the subject line "Your chat sold me three sneakers".
+
 Year 5. PulseStream launched DMs as a "small feature" in year 2. Sid Nair built it in a sprint: messages were HTTP POSTs into SQL, and the app polled every 3 seconds for new ones. It worked for 50,000 people. Now 40 million people use chat every day, and creators want group chats with their fans.
 
 The last month was rough:
@@ -44,6 +46,25 @@ Gauri Patil, the network and edge engineer, is already sketching load balancers 
 10. Search your own chat history (basic).
 11. Block, report, message requests from strangers, and spam controls.
 
+**In plain English:** requirements are promises. Each line above quietly decides a piece of the design, so write them down before drawing a single box.
+
+**The everyday analogy:** a wedding planner asks for the guest count, the menu and the venue size before booking anything. A dinner for eight and a reception for 800 are different events, even if both are "a meal". Small groups and creator channels are the same trap.
+
+**Worked example: what three requirements force.**
+
+| Requirement | What it forces in the design |
+|---|---|
+| Multi-device (8) | Per-**device** cursors, not per-user; every send also syncs to the sender's other devices |
+| Groups up to 256 (2) | Write fan-out is affordable; past that you need a second model |
+| Offline delivery (9) | Storage, not the socket, is the source of truth |
+
+> **Boundary check:** nothing here promises delivery **to a phone that's switched off**, or that a recipient **reads** a message. "Delivered" is a device acknowledgement, never a human one.
+
+**Edge cases and exceptions:**
+
+- **Someone is removed from a group.** Their devices keep the history they already synced; the server stops sending new messages. Say so in the product, not just the code.
+- **A blocked user is in the same group.** Blocking usually applies to 1:1 messages; in a group, hide their messages for the blocker, but don't promise they can't see yours.
+
 ### Non-functional requirements
 
 | Requirement | Target |
@@ -56,6 +77,21 @@ Gauri Patil, the network and edge engineer, is already sketching load balancers 
 | Concurrent connections | ~10 million at peak, ~100 million at 10× |
 | History | Kept indefinitely for 1:1 and groups (user can delete); creator channels per policy |
 
+**The everyday analogy:** "exactly-once as seen by the user" is a deli counter ticket. If you accidentally pull two tickets, the server still calls your number once, because it recognises you. The machine (the network) may duplicate; the counter (the service) deduplicates.
+
+**Worked example: spending the 300 ms budget** (illustrative):
+
+| Hop | Budget |
+|---|---|
+| Sender's phone to gateway | ~60 ms on mobile |
+| Gateway to Message service, dedup, sequence, Cosmos DB write | ~30 ms |
+| Delivery router, registry lookup, Redis pub/sub | ~10 ms |
+| Recipient's gateway to recipient's phone | ~60–150 ms on mobile |
+
+The mobile hops eat most of it. The server side has about 50 ms, which is why heartbeats and receipts must never share the send path's database.
+
+> **Boundary check:** 99.99% for sending allows about 4.3 minutes of failure in a 30-day month. That's only achievable because presence and typing are allowed to degrade **first**: shed them, and keep sends flowing.
+
 ### Out of scope
 
 - Voice and video calls (a different real-time media stack).
@@ -66,11 +102,15 @@ Gauri Patil, the network and edge engineer, is already sketching load balancers 
 
 Assumptions first, then maths. Method in [Numbers every engineer should know](#sd-numbers).
 
+**The everyday analogy:** a caterer counting for a wedding. Plates are obvious; it's the cups, the napkins and the trips to the bin that overflow. In chat, messages are the plates. Connections, heartbeats and receipts are the napkins.
+
 ### Users and connections
 
 - 100M DAU; **40% use chat** daily = **40M chat DAU**.
 - Peak concurrency: about **25%** of chat DAU are connected at the busiest hour = **10M concurrent WebSocket connections**.
 - Each user has on average **1.5 connected devices** when online, so device connections ≈ **15M** at peak. We'll plan for 15M.
+
+> **Boundary check:** the dangerous number is the **connection rate**, not the connection count. If one region blips and 5 million devices reconnect within 60 seconds, that's about **83,000 new connections a second**, each with a TLS handshake, a token check and a catch-up sync. Size the gateways and the auth path for that, not for the steady state.
 
 ### Messages
 
@@ -78,6 +118,7 @@ Assumptions first, then maths. Method in [Numbers every engineer should know](#s
 - Messages per day = 40M × 40 = **1.6 billion**.
 - Average send rate = 1,600,000,000 ÷ 86,400 ≈ **18,500 messages per second**.
 - Peak ≈ 3× = **55,000 messages per second**.
+- **Edge case: New Year's Eve.** A 3× peak factor is an assumption. At midnight, message rates can spike far higher for a few minutes. Plan a shed order (typing, then presence, then receipts) for the moments the assumption breaks.
 - **Deliveries** (fan-out to recipients' devices): 1:1 messages go to ~2 devices for the recipient plus the sender's other devices for sync. Groups multiply. Assume an average of **4 deliveries per message** → **220,000 deliveries per second** at peak.
 
 ### Receipts, presence and typing (the hidden load)
@@ -93,6 +134,7 @@ Assumptions first, then maths. Method in [Numbers every engineer should know](#s
 - Per year ≈ 320 GB × 365 ≈ **117 TB**; five years ≈ **584 TB**, before replicas and indexes.
 - Keep the **last 90 days hot** in Cosmos DB ≈ 320 GB × 90 ≈ **29 TB** (plus indexes); older history is moved to compressed Blob Storage and fetched on demand.
 - **Media:** 5% of messages carry an image or short video, averaging 300 KB after compression: 80M × 300 KB = **24 TB a day** into Blob Storage, served through the CDN with lifecycle tiering. Media dominates storage cost, not text.
+- **Edge case: forwarded media.** A viral meme forwarded a million times needn't be stored a million times. Deduplicate by content hash when the server can see the bytes (not with E2EE, where each copy is encrypted differently).
 
 ### Gateways
 
@@ -115,29 +157,51 @@ Assumptions first, then maths. Method in [Numbers every engineer should know](#s
 
 > **Aha!** The message rate (55k/s) is not the scary number. The scary numbers are **connections** (15M) and **heartbeats** (500k/s). Chat systems are connection systems first and message systems second.
 
+> **Mini-challenge:** Ishaan wants the heartbeat every 10 seconds instead of 30, "so presence is snappier". What happens to the numbers, and what would you offer instead?
+
+<details><summary>Answer</summary>
+
+Heartbeats triple to 15,000,000 ÷ 10 = **1.5 million a second**, and every phone's radio wakes three times as often, draining batteries. Presence doesn't need it: node liveness and the grace period (Deep dive 6) already flip a crashed gateway's users within 30 seconds. Offer a shorter grace period instead, which costs nothing.
+
+</details>
+
 ## Step 3 · API design
 
 Chat uses **two interfaces**: a WebSocket for real-time traffic, and plain HTTPS for history, setup and media.
+
+**The everyday analogy:** a phone line you keep open with a friend for small, quick remarks, and the post for parcels and old letters. You wouldn't read your friend a 300-page book down the phone, and you wouldn't post "lol".
 
 ### WebSocket (real-time)
 
 ```text
 wss://chat.pulsestream.app/v1/connect?deviceId=d_42
-Authorization: Bearer <access token>           (validated once at connect, refreshed in-band)
+Authorization: Bearer <access token>
+  (validated once at connect, refreshed in-band)
 
-Client → server frames
-  { "t": "send",   "clientMsgId": "c_7f3a…", "conv": "dm_kunal_seller", "body": {...} }
-  { "t": "ack",    "conv": "dm_kunal_seller", "deliveredUpTo": 182 }          // delivered receipt
-  { "t": "read",   "conv": "dm_kunal_seller", "readUpTo": 182 }               // read receipt
-  { "t": "typing", "conv": "dm_kunal_seller", "state": "start" }
+Client -> server frames
+  { "t": "send", "clientMsgId": "c_7f3a...",
+    "conv": "dm_kunal_seller", "body": {...} }
+  { "t": "ack", "conv": "dm_kunal_seller",
+    "deliveredUpTo": 182 }        // delivered receipt
+  { "t": "read", "conv": "dm_kunal_seller",
+    "readUpTo": 182 }             // read receipt
+  { "t": "typing", "conv": "dm_kunal_seller",
+    "state": "start" }
   { "t": "ping" }
 
-Server → client frames
-  { "t": "sent",   "clientMsgId": "c_7f3a…", "conv": "…", "seq": 183, "ts": "…" }   // server accepted
-  { "t": "msg",    "conv": "…", "seq": 184, "from": "u_seller", "body": {...}, "ts": "…" }
-  { "t": "receipt","conv": "…", "user": "u_seller", "deliveredUpTo": 183, "readUpTo": 183 }
-  { "t": "typing", "conv": "…", "user": "u_seller", "state": "start" }
-  { "t": "presence","user": "u_friend", "status": "online" | "away" | "offline", "lastSeen": "…" }
+Server -> client frames
+  { "t": "sent", "clientMsgId": "c_7f3a...",
+    "conv": "...", "seq": 183,
+    "ts": "..." }                 // server accepted
+  { "t": "msg", "conv": "...", "seq": 184,
+    "from": "u_seller", "body": {...}, "ts": "..." }
+  { "t": "receipt", "conv": "...", "user": "u_seller",
+    "deliveredUpTo": 183, "readUpTo": 183 }
+  { "t": "typing", "conv": "...", "user": "u_seller",
+    "state": "start" }
+  { "t": "presence", "user": "u_friend",
+    "status": "online" | "away" | "offline",
+    "lastSeen": "..." }
   { "t": "pong" }
 ```
 
@@ -159,12 +223,31 @@ Design notes:
 - Receipts are **cumulative** ("read up to 183"), so one frame covers many messages.
 - Catch-up sync uses `afterSeq`, the same cursor idea as the feed ([Case study 3](#sd-case-news-feed)).
 
+> **Boundary check:** the token is validated **once**, at connect. A user banned at 14:00 stays connected until the token is refreshed or the socket closes. Keep a server-side "kill this user's connections" command that every gateway listens for.
+
+**Edge cases and exceptions:**
+
+- **A client reuses someone else's `clientMsgId`** in the same conversation. If the dedup key is only `clientMsgId`, the server answers "already stored" and silently drops the attacker's message, or worse, leaks the victim's `seq`. Scope the key by sender: `{senderId}:{clientMsgId}`.
+- **Frames are ordered on one socket, not across reconnects.** A `sent` frame lost in a reconnect is recovered by resending the same `clientMsgId`, never by guessing.
+- **A huge `body`** (a 2 MB pasted text) blocks the socket for everyone behind it. Cap the frame size and send long content as media.
+
+> **Mini-challenge:** spot the bug. A new web client generates `clientMsgId` inside its retry loop, "so each attempt is traceable".
+
+<details><summary>Answer</summary>
+
+Every retry now carries a **new** idempotency key, so the server can't tell a retry from a new message. That's exactly the triple "Yes, I'll take it". Generate the ID once, before the first attempt, and store it with the pending bubble.
+
+</details>
+
 ## Step 4 · Data model
+
+**The everyday analogy:** a filing cabinet with one drawer per conversation and one folder per month in each drawer. Reading the latest page means opening one drawer and the front folder, never searching the whole cabinet.
 
 | Store | Data | Partition / key | Notes |
 |---|---|---|---|
 | Cosmos DB `messages` | Message documents: `conv`, `seq`, `from`, `clientMsgId`, `body` or `mediaId`, `ts`, `deleted` | Hierarchical: `/conv` then `/bucket` (month) | All messages of a conversation in order; buckets stop a busy channel's partition from exceeding the logical partition size limit (check current limits). TTL moves old buckets out. |
-| Cosmos DB `conversations` | Conversation doc: type, members (small groups), `lastSeq`, settings | `/conv` | `lastSeq` is the counter used to assign sequences (Deep dive 2) |
+| Cosmos DB `messages` (counter doc) | One small `type: "counter"` document per conversation and bucket, holding `lastSeq` | Same keys as the messages, `/conv` then `/bucket` | Lives beside the messages so one transactional batch can write the message and bump `lastSeq` together (Deep dive 2). The first message of a new month seeds the new bucket's counter from the old one. |
+| Cosmos DB `conversations` | Conversation doc: type, members (small groups), settings | `/conv` | Read on open and on membership changes; not on the send path |
 | Cosmos DB `inbox` | Per-user conversation list: last message preview, `lastSeq`, unread hint, muted, pinned | `/userId` | One partition read draws the chat list |
 | Cosmos DB `cursors` | Per-device read and delivered cursors per conversation | `/userId` | Drives sync and receipts |
 | Cosmos DB `members` | Large channel membership (creator channels) | `/conv` + `/bucket` | Hundreds of thousands of members, bucketed |
@@ -174,6 +257,15 @@ Design notes:
 | Blob Storage | Media files, cold message archives (compressed, per conversation per month) | Container per tier | Lifecycle to cool/cold/archive tiers |
 
 > **Watch out!** Don't put "all messages of all chats" in one container partitioned by `messageId`. Every conversation read would become a cross-partition query. **Partition by the thing you read together**: the conversation. Then add time buckets so no single conversation partition grows without bound ([Chapter 4](#sd-replication-sharding)).
+
+**Worked example: how big does one bucket get?** A busy group of 256 sends an illustrative 5,000 messages a day: 5,000 × 200 B × 30 ≈ **30 MB a month**. Anushka's creator channel at 2 million replies a month: about **400 MB**. Both are far below the 20 GB logical partition cap documented in [Databases · Cosmos DB partitioning — Logical partitions](#db-cosmos-partitioning/h-logical-partitions) (check the current docs). Buckets are there for the channel that runs for years, and to keep the hot month small.
+
+> **Boundary check:** hierarchical keys make "all months of this conversation" a query across several partitions. That's fine for rare deep scrolls, and wrong for anything on the hot path. The hot path reads one bucket.
+
+**Edge cases and exceptions:**
+
+- **Inbox write amplification.** Every message in a 256-member group updates up to 256 `inbox` documents. That's the hidden cost of small-group write fan-out; channels skip it.
+- **Cursor sprawl.** 300 conversations × 3 devices is 900 cursors per user. Store them per user per device in one document, not one document each.
 
 Here's how the Cosmos DB containers relate:
 
@@ -246,6 +338,8 @@ flowchart TB
   DEV -.->|"SAS upload"| BLOB
 ```
 
+**The everyday analogy:** a telephone exchange with a records office. The gateways are switchboard operators holding open lines. The Message service is the records office that stamps each letter with the next number and files it. The Delivery router is the runner who knows which operator holds which line.
+
 **The send path, end to end:**
 1. Kunal's phone sends `{ t: "send", clientMsgId, conv, body }` over its WebSocket to the gateway it's connected to.
 2. The gateway authenticates the frame against the connection's user, applies **per-sender rate limits**, and forwards it to the **Message service**.
@@ -255,11 +349,24 @@ flowchart TB
 6. Recipients' apps reply `{ t: "ack", deliveredUpTo }`. Receipts are batched back to the sender (double tick).
 7. If a recipient has **no live device**, the router asks the push service to send a notification. When the device reconnects, it syncs with `afterSeq`.
 
+**Worked example: one send, on the clock** (illustrative): Kunal sends at 0 ms; the gateway receives it at 60 ms; the Message service stores seq 183 at 90 ms; the single tick appears on Kunal's phone at about 150 ms; the seller's phone shows the message at about 220 ms and acks; the double tick reaches Kunal a second or two later, because receipts are coalesced.
+
+> **Boundary check:** the single tick means **stored**, not delivered. Everything after step 3 may fail and be repaired by sync. Everything up to step 3 must succeed or be retried with the same `clientMsgId`.
+
+> **Mini-challenge:** step 3 succeeds (seq 183 is stored), then Kunal's gateway crashes before step 4. What does Kunal see, and what happens next?
+
+<details><summary>Answer</summary>
+
+A clock on the bubble. His app reconnects to another gateway and resends the **same** `clientMsgId`. The Message service finds the message already stored and returns seq 183. One message, one tick, no duplicate. The seller may already have it, because delivery doesn't wait for the `sent` frame.
+
+</details>
+
 ## Step 6 · Deep dives
 
 ### Deep dive 1 · Connection management at 15 million sockets
 
 A WebSocket is a phone call that stays open. HTTP is a letter: send, reply, done. Chat needs the phone call, so the server can speak first ([Chapter 1](#sd-networking) compares WebSockets, SSE and long polling).
+Where the analogy breaks: a dropped phone call is obvious to both people. A dropped WebSocket can look open to the server for minutes, which is why heartbeats exist.
 
 **What a gateway does, in plain English:**
 1. Terminates the WebSocket (after TLS at the load balancer or on the gateway).
@@ -299,6 +406,24 @@ PulseStream uses **Redis pub/sub per gateway** for live delivery. Losing a live 
 
 > **Watch out!** If 50,000 clients all reconnect in the same second, each doing token validation and a catch-up sync, you've created a self-inflicted DDoS. **Jittered reconnect backoff** in the client (with exponential backoff on repeated failures) is not optional. See [Chapter 8](#sd-resilience).
 
+**Worked example: Kunal's train enters a tunnel.** His phone loses signal at 21:40:00. The socket on `gw-17` still looks open. At 21:40:20 the seller replies; the router publishes to `gw:17`, which writes to a dead socket. At 21:41:15, 75 seconds after the last ping, `gw-17` closes the connection and cleans up the registry. At 21:41:30 the train leaves the tunnel, the app reconnects to `gw-88`, sends cursor 182, and fetches seq 183. The live frame was lost; the message wasn't.
+
+> **Boundary check:** least connections balances only **at connect time**. Draining relies on clients obeying the reconnect hint; an old app version that ignores it stays until the hard close. Keep the hard timeout, and track how many connections still run old app versions. More in [Load balancers · The long-lived connection problem](#sd-load-balancing/h-the-long-lived-connection-problem-pulsestream-s-month-8).
+
+**Edge cases and exceptions:**
+
+- **An idle timeout shorter than the ping interval.** If any proxy, NAT or load balancer in the path closes idle connections sooner than every 30 seconds, sockets die silently. Check every hop's idle timeout (check the current docs) and keep the ping well inside the shortest.
+- **Networks that block WebSockets.** Some corporate proxies strip the upgrade. Fall back to long polling or SSE for those clients ([Chapter 1](#sd-networking/h-real-time-polling-long-polling-sse-websockets-and-webtransport)).
+- **A user with 40 devices.** An unbounded `conn:{userId}` set makes every delivery fan out 40 ways. Cap devices per user and expire stale entries.
+
+> **Mini-challenge:** Gauri deploys the 300 gateways 10% at a time, each wave telling its clients to reconnect at a random moment within 60 seconds. What connection rate do the other gateways absorb?
+
+<details><summary>Answer</summary>
+
+30 gateways × 50,000 connections = 1.5 million connections spread over 60 seconds: **25,000 new connections a second**, each with a token check and a sync. Spread over 270 remaining gateways, that's about 93 a second each: fine. Without the jitter, it's 1.5 million in one second.
+
+</details>
+
 ```csharp
 // Shape only — an ASP.NET Core WebSocket gateway loop.
 app.Map("/v1/connect", async (HttpContext ctx, IGatewayHub hub, CancellationToken ct) =>
@@ -334,6 +459,8 @@ app.Map("/v1/connect", async (HttpContext ctx, IGatewayHub hub, CancellationToke
 ### Deep dive 2 · Message flow, sequence numbers and exactly-once as the user sees it
 
 Remember the triple "Yes, I'll take it". The network is unreliable, so the client **must** retry. Retries mean duplicates. Duplicates must be invisible.
+
+**The everyday analogy:** the ticket machine at a deli counter. Each customer takes the next number, and the number, not the wall clock, decides who's served first. If someone pulls two tickets by accident, the assistant recognises the face and serves them once. `seq` is the ticket number; `clientMsgId` is the face.
 
 **Two IDs, two jobs:**
 - **`clientMsgId`** (made by the client, reused on every retry): answers "have I seen this send before?" It's the idempotency key.
@@ -381,7 +508,9 @@ public async Task<SendResult> AppendAsync(string conv, string clientMsgId, Messa
 
     for (int attempt = 0; attempt < 5; attempt++)
     {
-        var convDoc = await _conversations.ReadItemAsync<ConversationDoc>(conv, pk, cancellationToken: ct);
+        // The counter doc lives in the messages container, in this bucket's partition:
+        // a transactional batch can't span containers or logical partitions.
+        var convDoc = await _container.ReadItemAsync<ConversationDoc>(conv, pk, cancellationToken: ct);
         long seq = convDoc.Resource.LastSeq + 1;
 
         var message = new MessageDoc(msgDocId, conv, seq, senderId, clientMsgId, body, DateTimeOffset.UtcNow);
@@ -428,6 +557,22 @@ For 1:1 and small groups, contention is rare (two people rarely send in the same
 
 This is **at-least-once on the wire** and **exactly-once as the user sees it**. It's the same pattern as idempotent consumers in [Messaging Chapter 2](#messaging-delivery).
 
+> **Boundary check:** `seq` orders messages **within one conversation** only. A reply in a group and a DM sent a second later have no defined order between them, and they don't need one. And a transactional batch works only inside **one container and one logical partition**, which is why the counter document sits with the current month's messages rather than in `conversations`.
+
+**Edge cases and exceptions:**
+
+- **Five lost races in a row** throw `ContentionException`. The client still shows "pending" and retries with the same `clientMsgId`, so nothing is lost. If it happens often, the conversation belongs on the single-writer path.
+- **Gaps with a Redis counter.** If you choose `INCR`, a crash between the increment and the write leaves seq 191 forever missing. Clients that fetch gaps must give up after one empty fetch, or they wait forever.
+- **A message edit** is not a new position. Store edits as events with their own `seq` that reference the original, so every device applies them in the same order.
+
+> **Mini-challenge:** the Message service stores message 183, but the response times out. Kunal's app retries with the same `clientMsgId` 40 seconds later, after the month bucket rolled over at midnight. What could go wrong?
+
+<details><summary>Answer</summary>
+
+The retry builds its document ID in the **new** month's partition, where `m_{clientMsgId}` doesn't exist yet, so the dedup check passes and the message is stored again as seq 184. Dedup must look where the original was written: check the previous bucket for retries near a rollover, or keep a short-lived dedup record keyed by `{senderId}:{clientMsgId}` that spans buckets.
+
+</details>
+
 ### Deep dive 3 · Receipts: sent, delivered, read
 
 | Tick | Meaning | Who produces it |
@@ -436,6 +581,8 @@ This is **at-least-once on the wire** and **exactly-once as the user sees it**. 
 | One tick: **sent** | The server stored it with a `seq` | Message service |
 | Two ticks: **delivered** | At least one recipient device has it | Recipient's device ack |
 | Two blue ticks: **read** | The recipient opened the conversation past that `seq` | Recipient's device |
+
+**The everyday analogy:** a bookmark. You don't write "read page 181", "read page 182", "read page 183" on separate notes; the bookmark at page 183 says it all.
 
 **Cumulative receipts, in plain English:**
 1. A device doesn't ack each message. It sends `deliveredUpTo: 183` meaning "I have everything up to 183".
@@ -449,9 +596,20 @@ Cumulative receipts work **because** of per-conversation sequence numbers. Witho
 
 > **Aha!** Batching receipts turns ~400,000 receipt events per second into ~30,000. Same user experience, 90% less traffic, because "read up to N" carries the same information as N separate "read" events.
 
+**Worked example: a group of 50, ten messages.** Per-message, per-member read receipts: 10 × 49 = **490 events**, each pushed to the sender. Cumulative and coalesced: each member sends one `readUpTo` when they open the chat, at most 49 events, and the sender gets one batched "Read by 12" update every couple of seconds.
+
+> **Boundary check:** "delivered" means **one** of the recipient's devices has it, not all of them. And cursors only move forward: store `max(current, incoming)`, or a slow tablet that reports `readUpTo: 180` after the phone said 183 makes the blue ticks go grey again.
+
+**Edge cases and exceptions:**
+
+- **Users who turn read receipts off.** Store the cursor anyway (sync needs it), but don't send `receipt` frames to others. Many products make it reciprocal: you don't see theirs either.
+- **Receipts leak metadata** even under E2EE: they reveal when someone reads. That's a product choice to state openly.
+
 ### Deep dive 4 · Offline delivery and multi-device sync
 
 Kunal's tablet has been off for two days. He opens it. What happens?
+
+**The everyday analogy:** coming home from holiday to a post office that held your mail. You show the slip with your last collected number, and they hand over everything after it, newest bundles first.
 
 **Sync, in plain English:**
 1. The app connects and sends its **per-device cursors**: for each conversation it knows, the highest `seq` it has.
@@ -484,6 +642,15 @@ sequenceDiagram
 
 **Detecting gaps live:** if a device receives `seq 190` while its cursor is `186`, it knows it missed 187–189 (a lost live frame) and fetches them with `afterSeq=186`. Sequence numbers make missing messages **visible**, which is why lossy live delivery is acceptable.
 
+**Worked example: the numbers behind the tablet's return.** 40 conversations have gaps. 39 are small and need one `afterSeq` page each. One busy group has 3,000 new messages: the app fetches only the newest 200 and loads older pages as Kunal scrolls. Total: about 41 requests and a few hundred KB, instead of 3,000+ messages downloaded at once.
+
+> **Boundary check:** push notifications are **best effort**. Platforms may delay, collapse or drop them, and users can turn them off. Never use a push as the delivery path; it's only a nudge to open the app and sync.
+
+**Edge cases and exceptions:**
+
+- **The app is killed mid-sync.** Advance the device's cursor only **after** the messages are saved in the local database. Ack first and crash, and those messages are skipped forever on that device.
+- **A brand-new device under E2EE** has no keys for old messages. History needs an encrypted backup or a transfer from an existing device (Deep dive 11).
+
 **Push notifications when offline:**
 1. The Delivery router finds no live connection for a recipient (or none that acked within a few seconds).
 2. It sends a push via **Notification Hubs** with a small payload: sender name, a preview (unless the user hides previews), and `conv` and `seq`.
@@ -495,6 +662,8 @@ sequenceDiagram
 ### Deep dive 5 · Group chats and large creator channels
 
 A group of 8 friends and Anushka's fan channel with 100,000 members are different systems wearing the same UI.
+
+**The everyday analogy:** a dinner party and a stadium concert. At dinner, you pass every dish to every guest. At the concert, the band plays once and whoever is in the stadium hears it; nobody posts the setlist to 100,000 homes.
 
 | Type | Size | Delivery model | Receipts | Typing | Who can post |
 |---|---|---|---|---|---|
@@ -512,11 +681,26 @@ A group of 8 friends and Anushka's fan channel with 100,000 members are differen
 4. Fan replies go through **slow mode** (one reply per member per 30 seconds), **rate limits**, and **automated moderation** before being stored.
 5. Sequencing for the hot channel uses a **single writer per channel** (all sends for the channel route to one Message service partition, by consistent hashing on `conv`), because optimistic concurrency would fight constantly at hundreds of replies per second.
 
+> **Boundary check:** fan-out on read makes unread counts **approximate** for channels ("new posts" rather than "1,284 unread"), and a single writer caps one channel's write rate at what one partition owner can do. Slow mode exists to keep fans under that cap.
+
+**Edge cases and exceptions:**
+
+- **A group that grows past the threshold.** Migrate it to the channel model as an explicit, one-way change, with a system message, not silently mid-conversation.
+- **A fan in 500 channels.** Computing 500 badges on app open is expensive. Compute badges only for channels the user opened recently, and show the rest on demand.
+
 > **Mini-challenge:** At what group size would you switch a group from fan-out on write to fan-out on read? Write down the cost formula: members × average devices × messages per minute, and compare it to your delivery budget. (Many real products put the line somewhere in the hundreds to low thousands.)
+
+<details><summary>Answer</summary>
+
+Worked through with illustrative numbers: a 256-member group × 2 devices × 20 messages a minute = 10,240 deliveries a minute, about **170 a second**: cheap. A 5,000-member group at the same pace is about **3,300 a second** for one chat, plus 5,000 inbox updates per message. If your delivery budget per conversation is, say, 1,000 a second, the line sits between those two. Pick it from your own numbers, and switch at creation time or at a member-count threshold, never mid-burst.
+
+</details>
 
 ### Deep dive 6 · Presence without storms
 
 Presence looks trivial ("is she online?") and causes more outages than messages do.
+
+**The everyday analogy:** a fire warden on each floor of an office. Instead of every employee shouting "still here!" every 30 seconds to reception, each warden confirms "my floor is in" every 10 seconds. If a warden goes silent, the whole floor is treated as out. Where the analogy breaks: real employees don't instantly reappear on another floor. Users do, within seconds, on another gateway.
 
 **Naive presence:** write `presence:{user} = online` on every heartbeat, and broadcast every change to all friends. With 15M connections pinging every 30 s, that's 500,000 writes per second, and a gateway crash produces a storm of offline and online broadcasts.
 
@@ -570,6 +754,15 @@ public async Task<PresenceStatus> GetPresenceAsync(string userId)
 
 > **Production war story:** A second presence storm, separate from the gateway crash in the opening, was caused by a perfectly reasonable "mark everyone offline when the gateway disconnects them" handler. A rolling deploy of 30 gateways produced 30 waves of 50,000 offline-then-online events. **Lesson:** presence changes must be **debounced**, and liveness should hang off the **gateway**, not off every user.
 
+**Worked example: `gw-17` crashes with 50,000 users.** Naive design: 50,000 "offline" broadcasts, then 50,000 "online" ones as users reconnect, each to every watching friend. PulseStream's design: zero writes at the crash. Within 30 seconds the `node:gw-17` key expires; most users have already reconnected elsewhere and written a fresh `presence:` entry, so friends looking at the chat list see no flicker at all.
+
+> **Boundary check:** presence can be wrong for up to the node TTL (30 seconds) after a crash, and "offline" shows up 20 seconds late after a normal disconnect. That's the price of no storms, and it's the right price for a status dot.
+
+**Edge cases and exceptions:**
+
+- **A user on two gateways.** `presence:{user}` stores one node. If that node dies while the user's tablet is still connected to another gateway, the read says "offline" wrongly. Check `conn:{userId}` for **any** live node before answering "offline".
+- **Hidden status changes mid-session.** When a user hides their presence, push an "offline" to current viewers at once; don't wait for their next batch.
+
 ### Deep dive 7 · Typing indicators
 
 Typing indicators are pure ephemera, so treat them that way:
@@ -581,9 +774,13 @@ Typing indicators are pure ephemera, so treat them that way:
 
 > **Aha!** Knowing what **not** to make reliable is part of the design. Spending durability, retries and storage on typing indicators would cost real money for zero user value.
 
+> **Boundary check:** a typing indicator can lie for up to 6 seconds (a lost `stop`) and can arrive **after** the message it announced. Clients should clear it as soon as a message from that user arrives.
+
 ### Deep dive 8 · Media messages
 
 Media never travels through the WebSocket or the Message service.
+
+**The everyday analogy:** you don't hand a sofa to the postman. You send it by courier straight to a depot, then post a note: "your sofa is at depot 7, collect with this slip".
 
 1. The client asks `POST /v1/media/upload-url` with the content type and size.
 2. The Media service checks limits (size, type, sender's rate), creates a `mediaId`, and returns a **short-lived, write-only user delegation SAS URL** for a new blob ([Chapter 10](#sd-data-pipelines)).
@@ -611,6 +808,12 @@ flowchart LR
 | Upload through the chat API | Simple | Gateways and APIs carry gigabytes; terrible for scale |
 | **Direct-to-Blob with SAS + async processing** | API stays small; uploads resumable; CDN delivery | More steps; must check membership on download |
 
+**Edge cases and exceptions:**
+
+- **Upload succeeds, message never sent** (the app crashed). The blob is an orphan. Mark uploads "unattached" and delete them with a lifecycle rule after a day.
+- **Message arrives before processing finishes.** Show a "processing" placeholder and push the thumbnail when the scan passes. Never show unscanned media.
+- **A leaked SAS URL.** It's write-only, for one blob, and expires in minutes. Keep it that way: never hand out a container-wide or read-write SAS.
+
 ### Deep dive 9 · Message storage and tiering
 
 **Hot storage:** Cosmos DB `messages`, hierarchical partition key `/conv` + `/bucket` (month). Reads are almost always "latest page of one conversation", which is one partition and an index range on `seq`.
@@ -632,13 +835,21 @@ flowchart LR
 
 > **Real-world note:** large chat products have publicly described moving message storage between wide-column databases as they grew from billions to trillions of messages. The pattern is the same everywhere: **partition by conversation, order by a sequence or time-sortable ID, keep hot data small**.
 
+**Worked example: Kunal scrolls back a year.** The first 90 days come from Cosmos DB in tens of milliseconds per page. Then the History service fetches the archive file for that month from Blob Storage, perhaps a few hundred KB compressed, decompresses it and caches it. The first older page takes noticeably longer; the rest of that month is instant.
+
+> **Boundary check:** archiving changes **where** data lives, not who may see it. Deletes, blocks and legal holds must apply to the archive too, which is why the tombstone index exists.
+
 ### Deep dive 10 · Search in chat (brief)
 
 - **Server-side search** (when messages are not end-to-end encrypted): stream new messages through the change feed into a **per-user** search index in Azure AI Search, with security filters on conversation membership ([Semantic search and vector stores](#azure-semantic-search)). Index only text, never media.
 - **On-device search** (when they are encrypted): the app indexes messages locally. The server can't search what it can't read.
 - Either way, search is **eventually consistent**: a just-sent message may take a few seconds to become searchable. That's acceptable.
 
+> **Boundary check:** a per-user index duplicates a group message once per member. For a 256-member group that's 256 index entries per message, so many teams index per **conversation** and filter by membership at query time instead.
+
 ### Deep dive 11 · End-to-end encryption, and what it costs
+
+**The everyday analogy:** a locked box that only the recipient's key opens. The post office carries it, stores it and knows who sent it to whom, but can't open it.
 
 With **end-to-end encryption (E2EE)**, only the participants' devices can read messages. The server stores and forwards ciphertext. The widely used **Signal protocol** works roughly like this:
 
@@ -662,6 +873,11 @@ With **end-to-end encryption (E2EE)**, only the participants' devices can read m
 
 > **Watch out!** Even with E2EE, the server sees **metadata**: who talks to whom, when, how often. Minimise what you log and how long you keep it. Privacy isn't only about content.
 
+**Edge cases and exceptions:**
+
+- **Lost phone, no backup.** The history is gone, by design. Offer encrypted backups and make the trade-off clear at setup.
+- **Someone leaves a group.** Group keys must be rotated so the leaver can't read future messages. In big groups, that rotation is real work on every membership change.
+
 ### Deep dive 12 · Abuse and spam controls
 
 Buyer–seller chats around Drops are a magnet for scams. Controls, cheapest first:
@@ -671,6 +887,10 @@ Buyer–seller chats around Drops are a magnet for scams. Controls, cheapest fir
 4. **Behavioural signals:** many first messages to strangers in a short time, identical text to many users, or high block rates trigger throttling and review.
 5. **Content checks** (non-E2EE channels): automated text and image safety classification before storage in creator channels.
 6. **Block and report:** a block is enforced server-side in the Message service (the blocked user's sends to you are dropped silently).
+
+**The everyday analogy:** a good nightclub door. Regulars walk in, newcomers get a look, troublemakers are turned away quietly, and the bouncer never needs to read anyone's diary.
+
+> **Boundary check:** behavioural signals catch honest sellers too. During a Drop, a real seller sends many first messages to buyers in minutes, which looks exactly like a scammer. Give verified sellers higher limits rather than loosening the rules for everyone.
 
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
@@ -684,6 +904,14 @@ Buyer–seller chats around Drops are a magnet for scams. Controls, cheapest fir
 | Push provider outage | Offline users not notified | Messages are safe; users see them on next open; retries with backoff |
 | Cross-region conversation | Higher latency | Home region per conversation; gateways forward to the home region ([Chapter 11](#sd-multi-region)) |
 | Clock skew | Out-of-order display (the Pune bug) | Order by `seq`; timestamps are display-only |
+
+> **Mini-challenge:** the Redis shard holding the connection registry fails over and is unavailable for 20 seconds. Do sends fail? What does Kunal notice?
+
+<details><summary>Answer</summary>
+
+Sends still succeed: the send path writes to Cosmos DB, not the registry. The Delivery router can't find live connections, so it falls back to push (or holds and retries briefly). Kunal sees messages arrive a little late, or via a notification, and sync fills any gaps. That's persist-first paying off.
+
+</details>
 
 ### Multi-region
 
@@ -715,6 +943,8 @@ Each conversation has a **home region** (where its sequence is assigned), usuall
 - **In-app notifications and feed hints: Azure Web PubSub** ([Case study 3](#sd-case-news-feed)), where a managed service is simpler and the scale per resource is manageable.
 
 A smaller company (under a few million concurrent connections) should usually **start with Web PubSub or SignalR Service** and move only if cost, protocol or routing needs force it.
+
+> **Boundary check:** "self-managed" isn't only servers. It's on-call for drains, kernel limits, load tests and reconnect storms, forever. PulseStream pays that because Gauri's team already exists for the edge. A team of five shouldn't.
 
 | Need | Azure service | Why |
 |---|---|---|
@@ -833,6 +1063,56 @@ The conversation's home region is where it was created (say Central India). Kuna
 
 **Follow-up 8: "What would you change if the requirement were 'chat inside a live stream with 2 million viewers'?"**
 That's a broadcast problem, not a chat problem. Use read fan-out to a pub/sub group per stream, **sample** which messages are shown (you can't display 50,000 messages a second to a human), heavy rate limits and slow mode, aggregate reactions, no receipts, no presence, short retention, and aggressive automated moderation. Store messages for moderation and replay, but don't promise every viewer sees every message.
+
+## Check your understanding
+
+**1. Why can live delivery through Redis pub/sub be lossy?**
+
+<details><summary>Answer</summary>
+
+Because every message is persisted before it's pushed, and devices sync by `seq`. A lost live frame shows up as a gap and is fetched.
+
+</details>
+
+**2. What do `clientMsgId` and `seq` each do?**
+
+<details><summary>Answer</summary>
+
+`clientMsgId` is the idempotency key, made by the client and reused on retries. `seq` is the order, assigned by the server per conversation.
+
+</details>
+
+**3. A gateway crashes. Why is there no presence storm?**
+
+<details><summary>Answer</summary>
+
+Nothing is written at the crash. The gateway's `node:` key expires, presence reads check it, and the grace period hides users who reconnect quickly.
+
+</details>
+
+**4. Creator channel with 100,000 members: fan-out on write or on read?**
+
+<details><summary>Answer</summary>
+
+On read. Write fan-out would mean up to 250,000 device deliveries per message.
+
+</details>
+
+**5. Two users send in the same millisecond. Who gets 183?**
+
+<details><summary>Answer</summary>
+
+Whichever batch commits first. The other fails its ETag check, re-reads and gets 184. Everyone sees the same order.
+
+</details>
+
+**6. 200,000 concurrent connections, a team of six. Web PubSub or self-managed gateways?**
+
+<details><summary>Answer</summary>
+
+Web PubSub (or SignalR Service). Move only when cost, protocol or routing forces it.
+
+</details>
 
 ## Key takeaways
 

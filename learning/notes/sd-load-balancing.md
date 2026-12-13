@@ -13,11 +13,11 @@ The moment you have two servers, something has to decide **which one gets each r
 
 ## The scaling crisis
 
-**Month 6. 4,000 users.**
+**Month 3. 4,000 users.**
 
 PulseStream now sits behind Front Door ([Chapter 1](#sd-networking)), but behind Front Door there is still **one** VM in Central India.
 
-**Saturday, 19:58 IST.** Anushka Rathore is two minutes from her biggest live stream yet: a live "Drop" of 300 limited-edition hoodies. 2,600 viewers are waiting.
+**Saturday, 19:58 IST.** Anushka Rathore is two minutes from her biggest live stream yet: a live "Drop" of 300 limited-edition hoodies. 2,600 viewers are waiting. Her phone is propped on a paint tin, and the countdown on screen reads 00:02:00. In Pune, Sid has the dashboard open on his laptop and a samosa in the other hand. "Two thousand six hundred," he says. "Biggest crowd we've ever had." Nobody in the room is looking at the disk graph.
 
 **19:59:40.** The VM's disk fills up. The video-processing job Sid wrote has been writing temporary files and never deleting them. PostgreSQL can't write its log. The app returns errors. Then Azure's planned maintenance reboots the host, which had been scheduled for that night, and nobody noticed the email.
 
@@ -49,12 +49,16 @@ You write three problems on the board:
 
 ### Why a load balancer?
 
+**In plain English:** once you have more than one server, something must stand in front of them, give the world one address, hand each request to a server that can take it, and quietly stop using a server that's broken. That's all a load balancer is. Everything else is detail about *how* it chooses.
+
 A load balancer is a **traffic officer at a junction**: cars (requests) arrive on one road and the officer waves each one into one of several lanes (servers). Its four jobs:
 
 1. **Spread the load**, so no single server is overwhelmed.
 2. **Hide failures**: check each server's health and stop sending traffic to the sick ones.
 3. **Give you one stable address** while servers come and go (deploys, autoscaling, failures).
 4. **Offload shared work**: TLS, compression, request limits, routing rules.
+
+Where the analogy breaks: a traffic officer can *see* the queue in each lane. A load balancer usually can't. It knows only what its probes and its own connection counts tell it, which is why the algorithm and the health check matter so much in the sections below.
 
 ```mermaid
 flowchart TB
@@ -69,14 +73,36 @@ flowchart TB
 
 > **Aha!** A load balancer doesn't make your servers faster. It makes your **system survive** one server being slow, sick or gone, and that's what Anushka's Drop needed.
 
+#### Saturday 19:59, replayed with three servers
+
+Same night, same full disk, but with a balancer in front of app-1, app-2 and app-3 (numbers illustrative):
+
+| Time | What happens |
+|---|---|
+| 19:59:40 | app-1's disk fills; it starts returning errors |
+| 19:59:45 | First failed probe on `/health/ready` |
+| 19:59:50 | Second failed probe: app-1 is marked unhealthy and gets no new requests |
+| 19:59:50 onwards | app-2 and app-3 carry everything. The Drop starts on time |
+
+About ten seconds of errors for a third of the requests, instead of 41 minutes for everyone. Kunal gets his hoodie.
+
+> **Boundary check:** a load balancer only hides failures that are **different on each server**. If all three run the same bad build, share the same full disk or call the same dead database, it faithfully spreads requests across three broken servers. It also adds no capacity: losing one of three means the other two each take 50% more.
+
+**Edge cases and exceptions:**
+
+- **N+1 that isn't.** Three servers at 70% CPU lose one, and the survivors need 105%. Size so that **N − 1** servers can carry the peak, or the "redundancy" fails at the exact moment it's needed.
+- **The detection window.** Between the first error and the balancer acting, requests still reach the sick server. Probe interval × failure threshold is your floor; passive health checks (below) shorten it.
+
 ### L4 vs L7: what the balancer can see
+
+**In plain English:** the difference is how much of the conversation the balancer reads. An L4 balancer reads the outside of the envelope and forwards the whole connection. An L7 balancer reads each HTTP request, so it can make a fresh, smarter decision for every one.
 
 Networking is described in layers. Two matter here:
 
 - **Layer 4 (transport)**: TCP and UDP. The balancer sees **source and destination IP and port**. It doesn't open the envelope.
 - **Layer 7 (application)**: HTTP. The balancer **reads the request**: method, path, headers, cookies, even the body.
 
-Think of a postal sorting office. An **L4** sorter looks only at the postcode on the envelope and drops it into a bin: very fast, and it never reads your letter. An **L7** sorter opens the envelope, reads it and decides: "This is a complaint, send it to the complaints team; this is an order, send it to sales."
+Think of a postal sorting office. An **L4** sorter looks only at the postcode on the envelope and drops it into a bin: very fast, and it never reads your letter. An **L7** sorter opens the envelope, reads it and decides: "This is a complaint, send it to the complaints team; this is an order, send it to sales." Where the analogy breaks: to open the envelope, the L7 sorter must hold the key. Reading HTTPS means terminating TLS at the balancer, which puts certificates and plaintext in one more place.
 
 | | L4 load balancer | L7 load balancer |
 |---|---|---|
@@ -91,9 +117,18 @@ Think of a postal sorting office. An **L4** sorter looks only at the postcode on
 
 > **Watch out!** An L4 balancer spreads **connections**, not requests. If one HTTP/2 or gRPC client sends thousands of requests down **one** connection, all of them land on **one** server. For gRPC and HTTP/2 between services, use an L7 balancer (or client-side balancing) so requests, not connections, are spread.
 
+> **Boundary check:** L7 features cost CPU and latency on every request, and an L7 balancer understands only the protocols it speaks. Put a database, MQTT or a game server behind one and it either can't route the traffic or quietly treats it as opaque TCP.
+
+**Edge cases and exceptions:**
+
+- **Who is the client?** An L7 proxy opens its own connection to the server, so the server sees the proxy's IP. The real client IP arrives in a header such as `X-Forwarded-For`, which anyone can forge: trust only the value your own proxy added. Azure Load Balancer, being pass-through, keeps the original source IP.
+- **Idle connections vanish.** L4 balancers drop flows that go quiet. Azure Load Balancer's idle timeout defaults to 4 minutes (configurable; check the current range), so a silent WebSocket or database connection can be cut without either end noticing. Send keep-alives more often than the timeout, and turn on TCP reset so clients learn about it.
+
 ### Forward proxy vs reverse proxy
 
 Both sit in the middle; they face opposite directions.
+
+**The everyday analogy:** a personal assistant and a company receptionist. Your assistant (forward proxy) makes calls **on your behalf**, and the people you call talk to the assistant, not you. A receptionist (reverse proxy) answers calls **for the company**, and callers never learn which desk actually picked up.
 
 | | Forward proxy | Reverse proxy |
 |---|---|---|
@@ -107,6 +142,8 @@ A load balancer that reads HTTP **is** a reverse proxy with a balancing algorith
 ### The balancing algorithms
 
 Here's every common algorithm, with the plain-English steps.
+
+**The everyday analogy:** supermarket tills. **Round robin** is a member of staff pointing each shopper to the next till in turn. **Least connections** is joining the shortest queue. **Power of two choices** is glancing at two tills and picking the shorter. **Consistent hashing** is always going to the cashier who knows you. Where the analogy breaks: you can see how full each trolley is. A balancer counting connections can't tell a quick health check from a 4K upload.
 
 **1. Round robin.** Take turns.
 
@@ -125,6 +162,20 @@ Here's every common algorithm, with the plain-English steps.
    3. Subtract the total of all weights from the picked server's score.
 
 - For weights A=5, B=1, C=1 this produces `A A B A C A A`, never `A A A A A B C`. Useful during canary releases (send 5% to the new version) and with mixed server sizes.
+
+Here's that sequence worked by hand. Each step adds the weights, picks the highest score (the first one on a tie), and subtracts the total, 7, from the winner:
+
+| Step | Scores after adding weights (A, B, C) | Pick | Scores after subtracting 7 |
+|---|---|---|---|
+| 1 | 5, 1, 1 | A | −2, 1, 1 |
+| 2 | 3, 2, 2 | A | −4, 2, 2 |
+| 3 | 1, 3, 3 | B | 1, −4, 3 |
+| 4 | 6, −3, 4 | A | −1, −3, 4 |
+| 5 | 4, −2, 5 | C | 4, −2, −2 |
+| 6 | 9, −1, −1 | A | 2, −1, −1 |
+| 7 | 7, 0, 0 | A | 0, 0, 0 |
+
+After seven picks every score is back to zero, so the pattern repeats exactly: five As, one B, one C, never clumped.
 
 **3. Least connections.** Send work to whoever is least busy **right now**.
 
@@ -166,6 +217,22 @@ Here's every common algorithm, with the plain-English steps.
 
 - Used when **the same key should keep reaching the same server**: cache nodes, sharded in-memory state, chat rooms. Deep dive in [Chapter 4](#sd-replication-sharding).
 
+> **Boundary check:** every algorithm decides **where**, none decides **how much**. If the whole pool is overloaded, the cleverest algorithm just spreads the pain evenly. Shedding load is a different job ([Chapter 8](#sd-resilience/h-load-shedding-and-admission-control)).
+
+**Edge cases and exceptions:**
+
+- **Least connections floods the newcomer.** A server that has just started has zero connections, so every new connection goes to it at once, while its caches are cold. Pair least connections with slow start.
+- **Many balancers, many counts.** Front Door and Application Gateway run as many instances, each counting only its own connections. "Least connections" is least **as this instance sees it**, which is approximate.
+- **Mobile carrier NAT.** Thousands of phones can share one public IP. IP hash sends all of them to one server; it's not "one user per IP" on mobile networks.
+
+> **Mini-challenge:** PulseStream's internal ranking service has only **two** instances, and ten YARP instances call it, all using power of two choices. Ishaan asks why one ranking instance is sometimes at 90% CPU while the other idles. What has the algorithm turned into, and what would you change?
+
+<details><summary>Answer</summary>
+
+With two healthy backends, "pick two at random" always picks both, so it becomes "always pick the less loaded", the very algorithm that herds. Each YARP instance sees only its own in-flight counts, so they all lean the same way at the same moment. Add a third instance (which also gives you N+1), or use round robin for such a tiny pool.
+
+</details>
+
 **When to use which:**
 
 | Algorithm | Best for | Avoid when | PulseStream use |
@@ -181,6 +248,8 @@ Here's every common algorithm, with the plain-English steps.
 ### The long-lived connection problem (PulseStream's month 8)
 
 Round robin and even least connections only decide where a connection goes **when it opens**. A WebSocket lives for hours. So:
+
+**The everyday analogy:** a restaurant host seats diners evenly as they arrive. That works when people eat in 30 minutes. When some diners stay for three hours, the tables seated first stay full all evening, however fair the host was at the door.
 
 - After a **rolling restart**, the last server restarted dumps all its sockets onto the others, and the earliest restarted servers end up overloaded.
 - When autoscaling **adds** a server, it starts with **zero** sockets and gets only new ones. The old servers stay hot.
@@ -214,7 +283,26 @@ sequenceDiagram
 4. **Drain gently** on deploys: stop accepting new sockets, then close existing ones over a few minutes rather than all at once, so you avoid a reconnect stampede.
 5. Clients reconnect with **exponential backoff and jitter** ([Chapter 8](#sd-resilience)) so a mass disconnect doesn't become a synchronised mass reconnect.
 
+> **Boundary check:** a maximum connection age rebalances slowly, over one connection lifetime, and every reconnect costs a TLS handshake, re-authentication and resubscription. Messages sent during the gap are lost unless the client can resume from a sequence number. Rebalancing is a trade, not a free lunch.
+
+**Edge cases and exceptions:**
+
+- **Scale-out doesn't help sockets.** A new instance gets only **new** connections, so autoscaling a socket tier under load barely moves the hot servers. Scale on connection count early, or let the managed service scale.
+- **Silent sockets die.** Mobile networks and L4 balancers drop idle flows. Ping every 20 to 30 seconds (below any idle timeout in the path), and treat a missed pong as a disconnect.
+
+> **Mini-challenge:** after the month-8 deploy, app-1 holds 3,900 sockets, app-2 1,500 and app-3 100. Sid ships a maximum connection age of 45 minutes with up to 15 minutes of random jitter, and switches new connections to least connections. Roughly how long until the three are close to even, and why does the jitter matter?
+
+<details><summary>Answer</summary>
+
+About one maximum lifetime: within 45 to 60 minutes almost every socket has reconnected once, and least connections steered each reconnect to the emptiest server. Without jitter, all 3,900 sockets opened in the same minute would expire in the same minute, reconnect together, and recreate the stampede you were trying to fix.
+
+</details>
+
 ### Health checks, draining and slow start
+
+**In plain English:** a balancer is only as good as its knowledge of which servers are fit to work. Health checks are how it finds out; draining and slow start are how it adds and removes servers without hurting anyone.
+
+**The everyday analogy:** a hospital ward. **Active** checks are the nurse doing rounds every few minutes, whether or not anyone called. **Passive** checks are noticing that one patient keeps pressing the call button. Draining is not admitting new patients to a ward that's closing while those already there finish treatment. Where the analogy breaks: a nurse can tell "tired" from "critical". A probe gets one status code, and only for the path it checks.
 
 **Active health checks.** The balancer sends a **probe** to every server every few seconds (`GET /health/ready`). After N failures in a row the server is marked **unhealthy** and gets no new traffic; after M successes it's healthy again.
 
@@ -229,6 +317,8 @@ sequenceDiagram
 | Used by | Container platforms (Kubernetes, Container Apps) | Load balancers, Front Door, App Service health check |
 
 > **Watch out!** Don't make the readiness check **depend on a shared dependency** like the database. If the database blips, **every** server fails its check at once, the balancer removes them all, and a 10-second database hiccup becomes a total outage. Check what's **local** to the server (it's started, its caches are warm, its thread pool isn't starved), and let request-level timeouts and circuit breakers ([Chapter 8](#sd-resilience)) handle dependencies. Many balancers have a "fail open" rule: if **all** servers look unhealthy, send traffic anyway.
+
+> 🔗 **Deep dive:** How each Azure service probes, and how their probes differ, is in [Azure Infrastructure · Ch 5 · Global and regional load balancing — Health probes: four different doctors](#az-load-balancing/h-health-probes-four-different-doctors).
 
 **Connection draining (deregistration delay).** When a server is being removed (a deploy, scale-in), the balancer stops sending it **new** requests but lets **in-flight** requests finish, for up to a configured time (say 30 seconds). Without draining, every deploy drops a few requests mid-flight.
 
@@ -249,11 +339,34 @@ stateDiagram-v2
   Draining --> [*]: in-flight requests finish or the drain time runs out
 ```
 
+#### How long does a dead server keep getting traffic?
+
+Take the Application Gateway probe later in this chapter: every 10 seconds, a 5-second timeout, unhealthy after 3 failures. A server that dies just after a successful probe is caught after about 3 × 10 = 30 seconds, plus up to one timeout. At 200 requests a second shared by three servers, the dead one is still offered about 67 a second, so roughly **2,000 requests fail** before probes alone remove it (illustrative). Passive checks, or a client that retries a failed idempotent request on another server, close most of that gap.
+
+> **Boundary check:** a health check proves the **probe path** works, nothing more. A server can answer `/health/ready` with 200 while `/api/checkout` fails on a broken config value. Probes find dead and stuck servers; only per-endpoint error metrics and passive checks find the half-broken ones.
+
+**Edge cases and exceptions:**
+
+- **Probe storms.** Front Door probes each origin from many edge locations, so a 30-second interval can still mean many probes a second hitting your origin (check the current guidance). Keep the probe endpoint cheap and stop it touching the database.
+- **Drains shorter than the work.** A 30-second drain cuts a 4-minute upload or an hour-long socket. Move long work off the request path, or give those pools a longer drain.
+
+> **Mini-challenge:** in month 9, one in three API calls failed with a TLS error for nine hours. Why one in three, not all? And if Application Gateway had been re-encrypting to the servers and checking their certificates, what would users have seen instead?
+
+<details><summary>Answer</summary>
+
+Round robin across three VMs: only app-2's certificate had expired, so every third request hit it. With re-encryption, Application Gateway's HTTPS probe to app-2 would have failed the TLS handshake, marked it unhealthy and sent everything to app-1 and app-3. Users would have seen nothing; the on-call engineer would have seen an unhealthy backend alert at 00:01 instead of a flood of complaints at 9 a.m.
+
+</details>
+
 ### Session persistence ("sticky sessions")
 
 Some balancers can pin a user to one server, using a cookie (L7) or an IP hash (L4). It's tempting when the server keeps a user's session **in memory**. [Chapter 3](#sd-scaling) explains why that hurts (uneven load, lost sessions on restart, and autoscaling that doesn't help). The short version: **make servers stateless** and turn stickiness off.
 
 ### TLS at the balancer: termination, passthrough, re-encryption
+
+**In plain English:** encryption has to end somewhere for anyone to read the request. The three modes are just three answers to "where does the balancer open the envelope, and does it seal a new one before passing it on?"
+
+**The everyday analogy:** a company mailroom. **Termination** opens every letter and walks it to the right desk unsealed. **Passthrough** never opens anything; it reads only the building and floor on the outside. **Re-encryption** opens, reads, then puts the letter in a fresh sealed internal envelope for the desk.
 
 | Mode | What happens | Pros | Cons | Use when |
 |---|---|---|---|---|
@@ -285,6 +398,12 @@ flowchart TB
 - Alert on **days to expiry** for every certificate, including internal ones.
 - Never hand-install certificates on individual servers.
 
+**Edge cases and exceptions:**
+
+- **Name mismatches.** In re-encryption, the balancer checks the server's certificate against the host name it uses for the backend. A certificate for `api.pulsestream.com` on a backend addressed as `10.1.2.4` fails, and the backend shows as unhealthy. This is the most common "502 after enabling end-to-end TLS".
+- **Renewal isn't instant.** Application Gateway picks up a renewed certificate from Key Vault on a polling schedule (every few hours; check the current docs), so renew well before expiry, not on the day.
+- **Managed certificates have limits.** Front Door's managed certificates don't cover every case (wildcard domains, for example, need your own certificate; check the current docs). Those few custom certificates are exactly the ones to alert on.
+
 ### Who balances the balancer?
 
 A single load balancer box is itself a single point of failure. The answers:
@@ -292,6 +411,8 @@ A single load balancer box is itself a single point of failure. The answers:
 - **Active-passive pair** with a floating IP (classic on-premises): one handles traffic, the other takes over the IP if it dies.
 - **Active-active with DNS or anycast**: several balancer instances all serve; routing or DNS spreads clients among them.
 - **Managed, zone-redundant services** (Azure Load Balancer Standard, Application Gateway v2, Front Door): the provider runs a distributed fleet behind one address, spread across availability zones. This is why you rarely think about it on Azure, but **choose the zone-redundant option** explicitly where it's a choice.
+
+> **Boundary check:** a managed, zone-redundant balancer removes the **box** as a single point of failure, not the **configuration**. One bad WAF rule or routing change is deployed to every instance at once. And zone-redundant isn't region-redundant: if the region is unavailable, so is the regional balancer ([Chapter 11](#sd-multi-region)).
 
 ### Global vs regional load balancing
 
@@ -324,6 +445,14 @@ A single load balancer box is itself a single point of failure. The answers:
 | **Advantages** | Millions of connections, tiny overhead | Path/host routing, WAF, rewrites, retries, header-based canaries |
 | **Disadvantages** | Blind to requests; connection-level imbalance with HTTP/2 | More CPU, more cost, TLS work |
 | **Hidden costs** | Debugging "why is server 3 hot?" with no request visibility | Certificate management; per-request pricing at high volume |
+
+> **Mini-challenge:** the feed service calls the ranking service over gRPC, about 3,000 calls a second, through an internal Azure Load Balancer in front of four ranking instances. Gauri sees one instance at 85% CPU and three at 10%. Nothing is broken. What's happening, and which two fixes would you consider?
+
+<details><summary>Answer</summary>
+
+gRPC uses long-lived HTTP/2 connections, and each feed instance multiplexes its calls down one connection. The L4 balancer balanced the **connections** once, and most of the busy ones happened to land on one instance. Fix with request-level balancing: an L7 proxy that speaks HTTP/2 (YARP, a mesh sidecar or the platform's ingress), or gRPC client-side balancing across the instance addresses.
+
+</details>
 
 ### Algorithm choice
 
@@ -372,6 +501,11 @@ flowchart TB
 - **HA ports** (internal Standard LB): balance all ports and protocols at once, typically for network virtual appliances.
 - **Outbound rules / NAT Gateway**: control and scale outbound connections (prefer **NAT Gateway** for predictable outbound IPs and to avoid running out of source ports).
 - **Cross-region (global) Load Balancer**: one global L4 frontend over regional load balancers, for non-HTTP global failover.
+
+**Edge cases and exceptions:**
+
+- **Probes come from a platform address.** Azure Load Balancer's probes come from `168.63.129.16` (the `AzureLoadBalancer` service tag). A network security group that blocks it marks every backend unhealthy, and the pool goes dark.
+- **No hairpin.** A backend in an internal load balancer's pool that calls the balancer's own frontend can fail when the flow is sent back to itself (check the current docs). Call the service directly, or put callers and backends in different pools.
 
 ```bicep
 // Shape only — check the API version and property names for your deployment.
@@ -616,22 +750,27 @@ app.MapHealthChecks("/health/ready", new() { Predicate = r => r.Tags.Contains("r
 **1. How many app instances for 10,000 users?**
 
 ```text
-Peak concurrent users  ≈ 10% of 10,000          = 1,000
-Requests per user/min  ≈ 12 (feed scrolls, likes, profile views)
-Peak RPS               = 1,000 × 12 / 60         = 200 req/s
-One instance handles   ≈ 150 req/s at 60% CPU (measure with a load test!)
-Instances needed       = ceil(200 / 150)         = 2
-Add N+1 for a zone failure and for deploys      → 3 instances across 3 zones
+Peak concurrent users = 10% of 10,000   = about 1,000
+Requests per user/min = about 12
+  (feed scrolls, likes, profile views)
+Peak RPS              = 1,000 x 12 / 60 = 200 req/s
+One instance handles  = about 150 req/s at 60% CPU
+  (measure with a load test!)
+Instances needed      = ceil(200 / 150) = 2
+Add N+1 for a zone failure and for deploys
+  -> 3 instances across 3 zones
 ```
 
 **2. How many WebSocket connections per socket server?** Memory is usually the first limit.
 
 ```text
-Memory per idle socket (buffers + app state) ≈ tens of KB in a typical .NET app (measure yours)
-Say 50 KB × 40,000 sockets ≈ 2 GB just for connections
-CPU depends on messages per second, not on idle sockets
-A 5,500-viewer live stream with 10 comments/s fanned out to everyone:
-  outbound messages/s = 10 × 5,500 = 55,000 msg/s   ← fan-out, not connections, is the real load
+Memory per idle socket (buffers + app state):
+  tens of KB in a typical .NET app (measure yours)
+Say 50 KB x 40,000 sockets = about 2 GB, just for sockets
+CPU depends on messages per second, not idle sockets
+A 5,500-viewer stream, 10 comments/s fanned out to all:
+  outbound messages/s = 10 x 5,500 = 55,000 msg/s
+  <- fan-out, not connections, is the real load
 ```
 
 That last line is why PulseStream moved sockets to **Web PubSub**: fan-out at that rate is exactly what a managed service is built for.
@@ -681,6 +820,48 @@ Local readiness only. A shared dependency in the probe turns a dependency blip i
 
 **Q: Who load-balances the load balancer?**
 Managed, zone-redundant services (a distributed fleet behind one address), active-active with anycast or DNS, or active-passive pairs with a floating IP.
+
+## Check your understanding
+
+1. Three servers run at 75% CPU each at peak. One fails. What happens next?
+
+<details><summary>Answer</summary>
+
+The other two need about 112% each, so they slow down, time out, perhaps fail their own probes, and the "redundant" pool collapses. Size the pool so N − 1 servers can carry the peak.
+
+</details>
+
+2. Why does an L4 balancer leave one gRPC server hot while others idle?
+
+<details><summary>Answer</summary>
+
+It balances connections, and gRPC multiplexes many requests over one long-lived HTTP/2 connection. Use an L7 balancer or client-side balancing so requests are spread.
+
+</details>
+
+3. A brand-new instance joins a least-connections pool during a live stream. What goes wrong without slow start?
+
+<details><summary>Answer</summary>
+
+It has zero connections, so it wins every new connection at once, while its caches and runtime are cold. Slow start ramps its share up over a minute or two.
+
+</details>
+
+4. Should `/health/ready` check the database? What's the alternative?
+
+<details><summary>Answer</summary>
+
+No. A database blip would fail every instance at once and empty the pool (month 11). Check local readiness, and let timeouts, retries and circuit breakers handle the database.
+
+</details>
+
+5. Termination, passthrough or re-encryption for the public API behind Application Gateway?
+
+<details><summary>Answer</summary>
+
+Re-encryption: the gateway needs to read requests for routing and WAF, and every hop stays encrypted. Passthrough only if the gateway must never see plaintext or the protocol isn't HTTP.
+
+</details>
 
 ## Key takeaways
 

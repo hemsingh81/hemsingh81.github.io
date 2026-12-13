@@ -25,7 +25,7 @@ Then **Anushka Rathore** joins. She's a sneaker creator with a big following on 
 
 **19:18.** Six new instances join the pool. The dashboard turns green. Sid (Siddharth Nair, backend engineer #1) puts both hands in the air.
 
-**19:20.** The support inbox explodes.
+**19:20.** The support inbox explodes. Sid's phone buzzes, then buzzes again, then doesn't stop. Ishaan forwards a screenshot from Anushka herself: her own cart, empty.
 
 > "I keep getting logged out!"
 > "My cart was empty after I refreshed."
@@ -86,6 +86,8 @@ You run a delivery business, and you have more parcels than your truck can carry
 - **Vertical scaling (scale up):** buy a **bigger truck**. Same driver, same route, more capacity. Simple. But trucks only get so big, the biggest ones are disproportionately expensive, and while you swap trucks, nothing gets delivered.
 - **Horizontal scaling (scale out):** buy **more trucks**. Each one is ordinary and cheap. If one breaks down, the others keep going. But now you need a dispatcher (the load balancer), and every driver must be able to deliver any parcel, so **no parcel can be locked inside one particular truck.**
 
+Where the analogy breaks: trucks don't share a warehouse door. Your servers do: every one of them talks to the same database, so ten trucks can still queue at one loading bay.
+
 | | Vertical (scale up) | Horizontal (scale out) |
 |---|---|---|
 | **How** | Bigger machine: more CPU, memory, faster disk | More machines of the same size |
@@ -97,6 +99,24 @@ You run a delivery business, and you have more parcels than your truck can carry
 | **Best for** | Databases, early-stage apps, quick relief | Web and API tiers, workers, anything that must survive failure |
 
 > **Aha!** Most real systems do **both**. You scale the **web tier out** (cheap, stateless, resilient) and you scale the **database up** for as long as you can, because scaling a database out is much harder. That's [Chapter 4](#sd-replication-sharding).
+
+**A worked example: PulseStream at month 11 (illustrative).** Ira has two options for tonight.
+
+| | Scale up: four servers, one size bigger | Scale out: ten servers of today's size |
+|---|---|---|
+| Capacity gain | About 2x, if CPU is the limit | About 2.5x |
+| Work tonight | Resize each server: four short restarts | None, if the app were stateless |
+| What breaks | Nothing new | Sessions, uploads, timers and counters: the whole crisis |
+| Next time | One more size up, then the ceiling | Add more servers |
+
+Scale-up is the honest quick fix. Scale-out is the real fix, and it only works after the design changes this chapter covers.
+
+> **Boundary check:** scaling out the web tier does nothing for a bottleneck that sits behind it. If the database is at 100% CPU, ten more web servers just open more connections to it.
+
+**Edge cases and exceptions:**
+
+- **Licences priced per core** can make the big machine cheaper than many small ones, or the reverse. Price both before you choose.
+- **Memory-bound work** (a big in-memory index, a model) may not split at all. Scale up, or redesign the data so it can be partitioned.
 
 #### Amdahl's law: why 10 servers don't give you 10 times the speed
 
@@ -120,15 +140,31 @@ If **95%** of the work runs in parallel:
 
 That 5% serial part caps you at 20× forever. In real systems the serial part is usually **a shared database, a shared lock, or a single hot key**. Adding web servers doesn't touch it.
 
+> **Boundary check:** Amdahl assumes the job stays the same size. Gustafson's law is the friendlier twin: when the **workload grows** with the servers (more users, not one user faster), the parallel part grows too and the ceiling rises. Web traffic is usually Gustafson's world, until it hits a shared row.
+
+> **Mini-challenge:** Tanvi measures that 10% of each request's time is spent waiting on one shared counter row. What's the most speed-up any number of web servers can buy, and what do ten servers give?
+
+<details><summary>Answer</summary>
+
+The ceiling is 1 / 0.1 = 10x. With ten servers: 1 / (0.1 + 0.9 / 10) = 1 / 0.19, about 5.3x. Half your new servers' value is lost to one row. Fix the row (shard the counter, or batch the updates) before buying more servers.
+
+</details>
+
 > **Watch out!** The **Universal Scalability Law** goes further: past a certain point, adding servers makes things **slower**, because they spend more time coordinating (contention for locks, keeping caches in sync). If throughput goes *down* when you add instances, look for a shared lock or a chatty coordination step.
 
 ### What "stateless" really means
+
+**In plain English:** a stateless server has no memory you'd miss. Switch it off mid-sentence, and the next server carries on as if nothing happened.
 
 A **stateless** server keeps nothing between requests that a user would miss if the server vanished. **Any instance can serve any request, and any instance can die at any moment without losing anything that matters.**
 
 The state doesn't disappear. It moves somewhere **shared and durable**: a cache, a database, blob storage, or a signed token the client carries.
 
 Think of a hotel front desk. Any receptionist can help any guest, because the **booking ledger** is shared. If the ledger lived in one receptionist's head, every guest would have to queue for that one person, and if they went home sick, every booking would be lost. Stateless servers are receptionists; the shared store is the ledger.
+
+Where the analogy breaks: a ledger on the desk is free to read. A shared store is a network hop away, and if it goes down, **every** receptionist is stuck at once. You've traded many small single points of failure for one shared one, so that one must be highly available.
+
+> **Boundary check:** stateless doesn't mean "no warm-up". An instance's local cache is allowed state (safe to lose), but a fleet of brand-new instances with empty caches will all hit the database together. Plan for cold starts after every big deploy.
 
 ### Where state hides
 
@@ -148,6 +184,29 @@ State is sneaky. Here's where PulseStream found it, and where you'll find it too
 | **Locks** | `lock (_gate)` around "only one at a time" logic | Only protects one instance; the others run the same code at the same time |
 
 > **Try this yourself:** pick any service you work on and search its code for `IMemoryCache`, `Session`, `Path.GetTempPath`, `File.WriteAll`, `Timer`, `static Dictionary` and `lock (`. Each hit is a question: *what happens when there are ten of me?*
+
+**Edge cases and exceptions:** three more hiding places that don't look like state.
+
+- **In-memory output caching.** Ten instances, ten caches: a post edited on instance 2 still shows the old text from instance 9. Use a shared output cache store, or a short expiry.
+- **An in-memory idempotency store.** "Have I seen this payment key?" answered from local memory lets a retry that lands on another instance charge twice. Keep keys in Redis or the database.
+- **Chunked uploads to temp files.** Chunk 1 lands on instance A, chunk 2 on instance B. Upload chunks straight to Blob Storage, where the blocks are assembled.
+
+> **Mini-challenge:** spot the bug before the next Drop.
+
+```csharp
+public sealed class CommentLimiter
+{
+    private static readonly ConcurrentDictionary<string, int> _counts = new();
+    public bool Allow(string userId) =>
+        _counts.AddOrUpdate(userId, 1, (_, n) => n + 1) <= 5;   // reset by a timer each minute
+}
+```
+
+<details><summary>Answer</summary>
+
+Three bugs, one root. The dictionary is per instance, so with 10 instances a bot gets 50 comments a minute. The reset timer runs on every instance at a different moment. And the counts vanish on scale-in. Move the counter to Redis with an atomic script ([Chapter 8](#sd-resilience/h-distributed-rate-limiting-with-redis)).
+
+</details>
 
 ### Moving state out: the four standard moves
 
@@ -169,6 +228,15 @@ Here's what a stateless request looks like, step by step:
 3. It does the work, reading and writing the **database** and **blob storage**.
 4. It writes any session changes back to **Redis**.
 5. It responds. Nothing it learned stays in its own memory except **caches that are safe to lose**.
+
+**A worked example: Kunal's cart, after the fix.**
+
+| Request | Lands on | What happens |
+|---|---|---|
+| Log in, add sneakers | Instance 2 | Signed auth cookie issued; cart written to Redis under his session ID |
+| Refresh | Instance 7 (brand new) | Validates the cookie, loads the cart from Redis: sneakers still there |
+| Instance 2 is scaled in | - | Nothing is lost; Kunal never touched it again |
+| Checkout | Instance 4 | Reads the cart from Redis, writes the order to the database |
 
 ```mermaid
 flowchart TB
@@ -194,9 +262,20 @@ flowchart TB
 
 > **Aha!** "Stateless" doesn't mean "no state". It means **the state isn't trapped in the instance.** The instance becomes a disposable worker: you can kill it, clone it or replace it, and nobody notices.
 
+> **Boundary check:** every move adds a network hop (usually about a millisecond in-region) and a dependency. A Redis outage now logs everyone out at once instead of some people some of the time. Run the shared store zone-redundant, and decide what the app does without it.
+
+**Edge cases and exceptions:**
+
+- **Two tabs, one session.** ASP.NET Core session state doesn't lock: two concurrent requests both load the cart, both write, and the last write wins. Kunal adds socks in one tab and they vanish. Keep carts as server-side records with per-item updates, not one session blob.
+- **Eviction logs people out.** If Redis runs low on memory with an eviction policy that removes any key, sessions disappear. Size it with headroom, and keep caches and sessions in separate instances or databases.
+- **Signed tokens can't be recalled.** A stolen JWT works until it expires. Keep lifetimes short and pair them with a refresh token you **can** revoke.
+
 ### Sticky sessions: how they work, and why they hurt
 
 **Sticky sessions** (also called **session affinity**) make the load balancer send a user back to the **same instance** every time. There are two common ways:
+
+**The everyday analogy:** a bank where you must always see the same teller, because your file sits in their drawer. It works until that teller is off sick, or until the bank opens six new counters that only strangers ever use.
+
 
 - **Cookie affinity (L7):** on the first response, the load balancer adds a cookie (App Service calls it `ARRAffinity`; Application Gateway has *cookie-based affinity*). Later requests carrying that cookie go to the same instance.
 - **IP affinity (L4):** a hash of the client's IP address picks the instance. Simple, but everyone behind one office or mobile carrier NAT lands on the same server.
@@ -216,6 +295,8 @@ flowchart TB
 1. **Uneven load.** Users don't arrive evenly, and their sessions don't last the same time. One instance ends up with all the heavy users.
 2. **Autoscale stops working.** New instances only get **new** users. Your existing traffic stays on the hot instances, so the new capacity sits idle while you pay for it.
 3. **Failover loses data.** When a sticky instance dies, everything it held dies too, and its users all retry at once somewhere else.
+
+   That's what happened at 19:38: one restart, twelve thousand logouts, and a login stampede onto the instances that were already hottest.
 4. **Deployments get slow.** To drain an instance, you must wait for all its sessions to expire, or log those users out.
 5. **Hidden bugs.** Code that only works because a user always hits the same instance will break the day affinity is off.
 
@@ -225,11 +306,26 @@ flowchart TB
 - **As a performance hint, not a requirement.** If an instance keeps a warm per-user cache, affinity can raise the hit rate. Correctness must never depend on it.
 - **Temporarily, during a migration.** Turn it on to stop the bleeding (as Sid did), then remove the hidden state and turn it off again.
 
+**Edge cases and exceptions:**
+
+- **IP affinity breaks on the move.** Kunal walks out of the café; his phone switches from Wi-Fi to mobile data, his IP changes, and he lands on a new instance. Sticky by IP is sticky until someone moves.
+- **The pinned instance disappears.** When the instance in the affinity cookie is gone, the gateway picks a new one and re-pins. Affinity never protected the session; it only delayed the loss.
+
+> **Mini-challenge:** sessions expire after 30 minutes idle. At 19:24 Sid turns affinity on with 4 old and 6 new instances. Roughly when do the new instances carry their fair share, if traffic stays steady?
+
+<details><summary>Answer</summary>
+
+Not until most old sessions have ended, so at least 30 minutes, and longer for active users whose sessions keep refreshing. Heavy users, the ones who cause the load, stay glued the longest. Affinity turns a 90-second scale-out into an hour-long one.
+
+</details>
+
 > **Watch out!** App Service turns **ARR affinity on by default**. For a stateless app, switch it off (`clientAffinityEnabled: false`), or new instances will get far less traffic than you expect.
 
 ### Scaling WebSockets: the connection is state
 
 Live comments during Anushka's streams use WebSockets. A WebSocket is a **long-lived connection to one specific server**. That creates two problems.
+
+**In plain English:** an HTTP request is a letter: it arrives, gets answered, and any clerk can handle the next one. A WebSocket is a phone call that stays open. The call is tied to whoever picked up.
 
 **Problem 1: fan-out across servers.** Kunal is connected to server 1. Anushka's stream has viewers connected to servers 1 to 10. When Kunal posts a comment, server 1 receives it, but servers 2 to 10 have no idea it happened.
 
@@ -257,15 +353,28 @@ flowchart TB
 
 **One more trap: the reconnect storm.** When a server or a region blips, every client reconnects **at the same instant**. Always reconnect with **exponential backoff plus random jitter** (wait 1s, 2s, 4s… each with a random extra), so 300,000 clients spread out over a minute instead of arriving in the same second.
 
+**A worked example (illustrative):** 300,000 viewers spread over 10 instances is 30,000 connections each. A deploy restarts instance 3. Without jitter, 30,000 clients reconnect within a second, and the surviving nine instances each take an extra 3,300 handshakes at once, on top of their own traffic. With jitter over 60 seconds, that's 500 reconnects a second across the fleet: noise.
+
+> **Boundary check:** a Redis pub/sub backplane is fire-and-forget. A message published while an instance is briefly disconnected is simply lost for its viewers. Fine for live comments (history comes from the database on reconnect); not fine for anything a user must receive, like a payment confirmation.
+
+**Edge cases and exceptions:**
+
+- **SignalR across several servers needs sticky sessions,** unless every client uses WebSockets only and skips negotiation, or you use Azure SignalR Service. The negotiate call and the connection must reach the same server.
+- **Fan-out, not connections, is the real cost.** One comment to a 300,000-viewer stream is 300,000 messages. Throttle or batch comments on huge streams before you size anything.
+
 ### Autoscaling: a thermostat for servers
 
 Autoscaling is a **control loop**, like a thermostat: measure, compare with a target, adjust, wait, repeat.
+
+Where the analogy breaks: a room warms gradually, so a thermostat can afford to be lazy. Traffic can triple in five minutes, and a new instance takes 30 to 90 seconds before it's useful. Autoscale is a thermostat in a room where someone keeps opening the oven door.
 
 1. **Measure** a metric every interval (say, every minute).
 2. **Compare** it with a threshold, averaged over a time window (say, average CPU over the last 5 minutes).
 3. **Act:** if it's above the scale-out threshold, add instances; if it's below the scale-in threshold, remove some.
 4. **Cool down:** wait before acting again, so new instances have time to start and the metric has time to settle.
 5. Repeat.
+
+**A worked example: why 19:14 became 19:18.** The rule was "add instances when 5-minute average CPU is above 70%" (illustrative). CPU crossed 85% at 19:14, but the 5-minute average only crossed 70% a couple of minutes later. Then instances took about 90 seconds to start and pass readiness. Four minutes from "on fire" to "help arrives" is normal for reactive autoscale, which is why it's a safety net and not a plan.
 
 ```mermaid
 flowchart TB
@@ -289,6 +398,13 @@ flowchart TB
 | **Predictive** | Learns daily and weekly patterns and scales before them | Regular cycles | Can't predict a viral post |
 
 PulseStream needs **all three**: scheduled for Drops, predictive (or a simple schedule) for the 20:00 daily peak, and reactive as the safety net for surprises like Anushka's first video.
+
+> **Boundary check:** autoscale adds compute, nothing else. It can't scale the database, a partner's rate limit or a single hot key, and it's always capped by the maximum you set. If the bottleneck isn't the tier being scaled, more instances make things worse.
+
+**Edge cases and exceptions:**
+
+- **Averages hide hot spots.** With sticky sessions, four instances at 96% and six at 8% average 43%: autoscale sees a calm fleet while users suffer. Watch the maximum per instance, not just the mean.
+- **Metrics arrive late.** Platform metrics can lag by a minute or more (check the current docs for your platform). Add that to the evaluation window when you estimate reaction time.
 
 #### Which metric?
 
@@ -314,6 +430,16 @@ The cures:
 - **Longer windows for scale-in.** Scale out on a 5-minute average, scale in only after 15 minutes of low load.
 - **Cooldowns** after every action.
 
+Azure Monitor autoscale also guards against flapping by estimating the metric **after** a scale-in and skipping it if that would trigger a scale-out (check the current docs for the exact behaviour).
+
+> **Mini-challenge:** scale-out is "CPU above 50%", scale-in "CPU below 45%". Five instances average 44%. What happens next?
+
+<details><summary>Answer</summary>
+
+Scale-in removes one. The same load on four instances is 44 x 5 / 4 = 55%, which is above 50%, so scale-out adds one back. Repeat all night. The rule of thumb: after removing one of n instances, CPU becomes old x n / (n - 1), and that must stay well below the scale-out threshold.
+
+</details>
+
 And the golden rule:
 
 > **Scale out fast and in big steps. Scale in slowly and in small steps.**
@@ -328,6 +454,9 @@ Being briefly over-provisioned costs a few rupees. Being under-provisioned durin
 ### Graceful shutdown: leaving without slamming the door
 
 Scale-in, deployments and node maintenance all **stop instances on purpose**. A graceful shutdown means no user notices:
+
+**The everyday analogy:** a shop at closing time. Flip the sign to "Closed", serve the customers already inside, then lock the door. The mistake is locking the door with customers still at the till.
+
 
 1. The platform sends a stop signal (SIGTERM, or App Service's shutdown).
 2. The instance **marks itself not ready**: its readiness check starts returning 503.
@@ -351,6 +480,23 @@ sequenceDiagram
   I->>Q: Abandon unfinished messages
   I->>P: Exit cleanly within the grace period
 ```
+
+**A worked example (illustrative timings):** the platform gives 30 seconds. The readiness probe runs every 5 seconds and needs 2 failures, so the gateway stops routing after about 10 seconds. The app waits 12 seconds before it stops accepting requests, finishes in-flight work within the next 10, and exits at about second 22. Eight seconds of margin.
+
+> **Boundary check:** graceful shutdown only helps when the platform asks politely. Crashes, out-of-memory kills and host failures give you no warning at all, so the design must survive a sudden kill anyway. Graceful shutdown makes planned stops invisible; durable queues and idempotency make unplanned ones safe.
+
+**Edge cases and exceptions:**
+
+- **Liveness must not fail while draining.** If `/health/live` returns 503 during shutdown, the platform may restart the instance mid-drain. Only readiness flips.
+- **Long uploads and streams outlive any grace period.** Send big uploads straight to Blob Storage, and close streams with a reconnect hint early in the drain.
+
+> **Mini-challenge:** the shutdown code later in this chapter sleeps 8 seconds after marking itself not ready. Suppose the gateway probes every 5 seconds and marks an instance unhealthy after 3 failures. What goes wrong?
+
+<details><summary>Answer</summary>
+
+The gateway needs up to about 15 seconds to stop routing, but the app starts shutting down after 8. For roughly 7 seconds, new requests reach an instance that's closing, and some users see errors. The wait must exceed probe interval x failure threshold, plus a margin, and still fit inside the grace period.
+
+</details>
 
 ### Immutable servers: cattle, not pets
 
@@ -378,6 +524,15 @@ flowchart TB
 
 If instance 4 is different from instance 3, autoscale will one day create a copy of the wrong one, and you'll spend a night finding out why "it works on some servers". Servers are **cattle** (numbered, identical, replaceable), not **pets** (named, unique, nursed back to health).
 
+**A worked example (illustrative):** during a late-night incident, someone raises a timeout in the config file on instance 4 by hand. It fixes the problem. A week later autoscale removes instance 4, every new instance comes from the image with the old timeout, and the incident comes back with no change in any commit. With immutable servers, the fix would have been a new image or an App Configuration value, and every instance would agree.
+
+> **Boundary check:** immutable applies to stateless compute. Databases, caches and message brokers hold data, so they're managed services or carefully run pets. And runtime configuration still changes; keep it versioned and audited, or flags become the new drift.
+
+**Edge cases and exceptions:**
+
+- **Mutable image tags.** If instances pull `feed-api:latest`, two instances started an hour apart may run different code. Pin a version (as `feed-api:1.42.0` does below) or an image digest.
+- **The emergency hotfix.** The temptation to patch one box is strongest at 2 a.m. Make the pipeline fast enough that a new image is the quickest fix.
+
 ## Trade-offs and alternatives
 
 ### Vertical vs horizontal scaling
@@ -401,6 +556,14 @@ If instance 4 is different from instance 3, autoscale will one day create a copy
 | **Signed token (JWT or encrypted cookie)** | Identity and a few claims | Large or fast-changing data; anything you must revoke instantly | No server storage at all; scales perfectly | Cookie size limits; hard to revoke before expiry | Key management and rotation; every request carries the data |
 
 **How to choose:** identity goes in a **signed token**, short-lived working state (carts, drafts) goes in **Redis**, and anything that represents money or a promise goes in the **database**.
+
+> **Mini-challenge:** where does each go? (a) Kunal's user id and display name. (b) A half-written post draft. (c) "Anushka's Drop: Kunal has reserved one pair until 21:05". (d) Which tab of the settings page Kunal last opened.
+
+<details><summary>Answer</summary>
+
+(a) Signed token. (b) Redis (or the database if drafts must survive anything). (c) Database: a reservation is a promise about stock. (d) The client itself (local storage); the server doesn't need it at all.
+
+</details>
 
 The same rule as a decision:
 
@@ -824,7 +987,9 @@ public sealed class ThumbnailWorker(Channel<ThumbnailJob> jobs, ILogger<Thumbnai
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await foreach (var job in jobs.Reader.ReadAllAsync(stoppingToken))
+        // No stoppingToken here: it is cancelled at shutdown, which would abandon queued jobs.
+        // The loop ends on its own once StopAsync completes the writer and the channel is empty.
+        await foreach (var job in jobs.Reader.ReadAllAsync())
         {
             await ProcessAsync(job, CancellationToken.None);   // finish the job we already started
         }
@@ -898,26 +1063,28 @@ public sealed class LiveHub : Hub
 **Step 1: peak load.**
 
 ```text
-Last viral spike peak        ≈ 2,400 requests/s
-Expected (3×)                ≈ 7,200 requests/s
-Safety margin (+30%)         ≈ 9,400 requests/s
+Last viral spike peak    ~ 2,400 requests/s
+Expected (3x)            ~ 7,200 requests/s
+Safety margin (+30%)     ~ 9,400 requests/s
 ```
 
 **Step 2: capacity per instance.** The load test says one instance handles **250 requests/s** while staying at a 60% CPU target. Never plan for 100%: queueing makes latency explode near saturation.
 
 ```text
-Instances needed = 9,400 / 250 ≈ 38
-+ 1 spare per availability zone (N+1 across 3 zones) → ~41
+Instances needed = 9,400 / 250 ~ 38
++ 1 spare per availability zone
+  (N+1 across 3 zones) -> ~41
 ```
 
 **Step 3: can reactive autoscale get there in time?**
 
 ```text
-Evaluation window              5 min average
-Instance start + warm-up       ~90 s
-Cooldown between steps         3 min, adding 3 instances per step
-From 4 to 41 instances         ≈ 12 steps × 3 min ≈ 36 minutes
-The crowd arrives in           ~5 minutes
+Evaluation window         5 min average
+Instance start + warm-up  ~90 s
+Cooldown between steps    3 min, adding 3 instances
+From 4 to 41 instances    ~ 12 steps x 3 min
+                          ~ 36 minutes
+The crowd arrives in      ~5 minutes
 ```
 
 **Conclusion:** reactive autoscale alone **can't** save a known event. A **scheduled profile** starts 40 instances 30 minutes early, and reactive rules stay underneath for surprises.
@@ -936,20 +1103,31 @@ timeline
 **Step 4: in-flight requests (Little's Law).**
 
 ```text
-Concurrent requests = arrival rate × time in system
-                    = 9,400 req/s × 0.12 s ≈ 1,130 requests in flight
-Per instance (41)   ≈ 28 in flight
+Concurrent requests = arrival rate x time in system
+                    = 9,400 req/s x 0.12 s
+                    ~ 1,130 requests in flight
+Per instance (41)   ~ 28 in flight
 ```
 
 That's comfortable for Kestrel, but every one of them may hold a **database connection**. 41 instances × a pool of 100 = up to 4,100 connections, which is more than many database tiers allow. Cap the pool size per instance, or the database becomes the next crisis. ([Chapter 4](#sd-replication-sharding) picks up exactly there.)
 
+> **Mini-challenge:** the next load test shows one instance handles only 150 requests per second at 60% CPU, not 250. What changes in the plan?
+
+<details><summary>Answer</summary>
+
+9,400 / 150 is about 63 instances, plus 3 spares: about 66. That's above the Drop profile's maximum of 60, so raise it, and recheck the database: 66 instances x a pool of 100 is 6,600 possible connections. Also ask why the instance got slower, because the cheapest capacity is the capacity you get back by fixing a regression.
+
+</details>
+
 **Step 5: Redis for sessions.**
 
 ```text
-Concurrent sessions   ≈ 400,000 viewers × 1 session each
-Session size          ≈ 2 KB
-Memory                ≈ 800 MB, plus overhead → plan ~2 GB
-Operations            ≈ 9,400 req/s × 2 (read + write) ≈ 19,000 ops/s
+Concurrent sessions ~ 400,000 viewers x 1 session each
+Session size        ~ 2 KB
+Memory              ~ 800 MB, plus overhead
+                    -> plan ~2 GB
+Operations          ~ 9,400 req/s x 2 (read + write)
+                    ~ 19,000 ops/s
 ```
 
 That's comfortably within a mid-sized Redis tier. Size it by memory **and** operations, and check the current tier limits.
@@ -977,6 +1155,56 @@ A: Don't rely on reactive autoscale: it's minutes late. Pre-scale with a schedul
 A: If the database is the bottleneck, rising latency adds web instances, which add database connections, which raise latency further: a death spiral. Scale on the tier's own saturation (CPU, concurrency) and protect the database with connection caps.
 
 More scaling questions with follow-ups: [Tier 1](#sd-interview-tier1) and [Tier 2](#sd-interview-tier2).
+
+## Check your understanding
+
+1. What does "stateless" mean for a web instance?
+
+<details><summary>Answer</summary>
+
+The instance keeps nothing a user would miss if it vanished. State lives in shared stores or in signed tokens, so any instance can serve any request.
+
+</details>
+
+2. Ten instances each run a nightly digest timer. What happens, and what's the fix?
+
+<details><summary>Answer</summary>
+
+Users get ten emails. Move the job to a single runner (a Container Apps job or a Functions timer), or take a lease so only one instance runs it.
+
+</details>
+
+3. Autoscale added six instances, but they sit at 8% CPU while the old four are at 96%. What's the likely cause?
+
+<details><summary>Answer</summary>
+
+Sticky sessions. Existing users stay glued to the old instances; only new users reach the new ones.
+
+</details>
+
+4. Your scheduled Drop profile has `rules: []`. What happens if the Drop is twice as big as planned?
+
+<details><summary>Answer</summary>
+
+Nothing scales. Only the active profile's rules apply, so copy the scale-out rule into every profile.
+
+</details>
+
+5. Which would you choose for 300,000 live viewers: your own servers with a Redis backplane, or Azure SignalR Service?
+
+<details><summary>Answer</summary>
+
+Azure SignalR Service (or Web PubSub). It holds the connections, so deploys and scale-in don't drop them and your app tier stays stateless.
+
+</details>
+
+6. Why should readiness and liveness be separate endpoints?
+
+<details><summary>Answer</summary>
+
+Readiness flips to 503 while draining so traffic stops; liveness stays healthy so the platform doesn't restart the instance mid-drain.
+
+</details>
 
 ## Key takeaways
 

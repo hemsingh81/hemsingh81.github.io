@@ -21,6 +21,8 @@ This week, **Tanvi Reddy** joins PulseStream as its database and data engineer. 
 **20:06.** 94%. The feed query ("latest posts from people I follow") takes 1.8 seconds instead of 40 ms.
 **20:09.** 100%. The connection pool fills. Requests start timing out. Upgrading the database to a bigger size last month bought six weeks.
 
+Sid refreshes the query store. The same feed query sits at the top, run 9,000 times in the last minute. "Every one of those," Tanvi says, pointing, "asks a question we answered thirty seconds ago."
+
 "We can't keep buying a bigger database," Tanvi says. "Ninety percent of these queries are **reads**. Let's give the reads their own copies."
 
 ### Fix 1: read replicas, and a new kind of bug
@@ -67,17 +69,23 @@ That's this chapter.
 
 **Replication** keeps **copies of the same data** on several machines. You do it for three reasons:
 
+**In plain English:** don't keep your only copy of anything precious on one machine, and don't make every reader queue for that one copy. Replication is the habit of keeping several copies, and the discipline of keeping them in step.
+
+The reasons, more precisely:
+
 1. **Availability:** if one machine dies, another copy can take over.
 2. **Read scaling:** many copies can serve many reads at once.
 3. **Latency:** put a copy close to your users (a replica in Europe for European users).
 
-Think of a popular recipe book in a cookery school. One copy means a queue, and if someone spills coffee on it, nobody cooks today. Ten photocopies mean ten students can read at once. But when the head chef **changes** a recipe, every photocopy is out of date until someone updates it. That update delay is the whole story of replication.
+Think of a popular recipe book in a cookery school. One copy means a queue, and if someone spills coffee on it, nobody cooks today. Ten photocopies mean ten students can read at once. But when the head chef **changes** a recipe, every photocopy is out of date until someone updates it. That update delay is the whole story of replication. Where the analogy breaks: photocopies don't help when the queue is for **changing** the recipe. Copies spread reads; they never spread writes, which is why this chapter needs sharding as well.
 
 There are three ways to organise the copies.
 
 ### Single-leader replication
 
 One copy is the **leader** (also called primary). **All writes go to the leader.** The other copies are **followers** (replicas, secondaries) that copy the leader's changes and serve reads.
+
+**The everyday analogy:** a restaurant pass. Only the head chef calls orders; the line cooks copy each call onto their own tickets, in the order they heard it. Anyone can read a ticket, but only the head chef can change the order.
 
 How it works, step by step:
 
@@ -99,6 +107,15 @@ flowchart TB
 
 It's the default almost everywhere: Azure SQL, PostgreSQL, MySQL and most managed databases work this way. It's simple, and there are never write conflicts, because only one place accepts writes.
 
+**Worked example: Kunal's comment through the log.** At 20:03:11.000 the leader commits Kunal's comment at log position 9001. The zone replica applies it at 20:03:11.004. The feed replica, busy with a heavy query, applies it at 20:03:18. For seven seconds, two honest copies of PulseStream disagree about whether the comment exists. Nothing is broken; that's asynchronous replication working as designed.
+
+> **Boundary check:** single-leader scales **reads**, never writes: every write still lands on one machine. And a replica is a copy, not a backup; a bad `DELETE` replicates faithfully to every follower within seconds.
+
+**Edge cases and exceptions:**
+
+- **Long queries on a replica.** A report running for minutes can conflict with incoming changes; depending on the engine, the replica either cancels the query or delays applying the log, and lag grows. Send heavy reads to a replica sized and configured for them.
+- **Big migrations.** An index rebuild or bulk update on the leader is replayed on every follower, often as a lag spike. Run them off-peak and watch the lag graph while they replay.
+
 #### Synchronous, asynchronous or semi-synchronous?
 
 When the leader says "done" to the app, have the followers got the change yet?
@@ -111,9 +128,15 @@ When the leader says "done" to the app, have the followers got the change yet?
 
 Real systems mix them. Azure SQL keeps its **high-availability** replicas in step for local failover (so a failover within the region doesn't lose committed data), while **geo-replication** to another region is **asynchronous** (fast, but a regional failover can lose the last few seconds). Check the exact guarantees for each Azure SQL tier you use.
 
+In numbers: a synchronous replica in another zone adds about 1–2 ms to every commit. A synchronous replica in a region 30 ms away adds 30 ms, which caps a single serial writer at about 33 commits a second ([Numbers · latency numbers](#sd-numbers/h-latency-numbers-every-engineer-should-know)). That's why synchronous copies stay close and distant copies are asynchronous.
+
 ### Multi-leader replication
 
 Several copies accept writes (usually one leader per region). Each leader replicates its writes to the others.
+
+**In plain English:** let each region write locally and swap changes afterwards. Fast and resilient, but sometimes two regions change the same thing, and somebody has to decide who wins.
+
+**The everyday analogy:** two branches of a bank that each keep a copy of the customer ledger and post their changes to each other overnight. If a customer updates her address in Pune in the morning and in London in the afternoon, the overnight post brings two different answers, and the bank needs a rule.
 
 ```mermaid
 flowchart TB
@@ -132,9 +155,20 @@ flowchart TB
 
 **The price is conflicts.** If Kunal edits his bio in India while the same account edits it in Europe, both writes succeed locally. When they replicate, which one wins? You need a rule: last-write-wins, merge, or ask the user. [Chapter 11](#sd-multi-region) covers conflict resolution and CRDTs in depth.
 
+**Worked example: last-write-wins loses a bio.** Kunal changes his bio in India at 10:00:00.200 (by India's clock). Someone using the same account in Europe changes it at 10:00:00.100 (by Europe's clock, which runs 300 ms fast). In real time Europe wrote **last**, but its timestamp is earlier, so last-write-wins keeps India's version, and Europe's edit vanishes without an error.
+
+> **Boundary check:** multi-leader only works for data where a conflict rule is **acceptable**. Bios, drafts and likes can merge or lose a write; stock levels and account balances can't. Keep those single-leader.
+
+**Edge cases and exceptions:**
+
+- **Clock skew decides "last".** Last-write-wins trusts timestamps from different machines. Use logical versions, or accept that some writes will be silently dropped.
+- **Deletes come back.** A delete in one region and an update in the other can resurrect the row. Replicate deletes as tombstones and keep them long enough to reach everyone.
+
 ### Leaderless replication
 
 **Any** copy accepts reads and writes. This is the **Dynamo** style, used by Cassandra and similar systems.
+
+**The everyday analogy:** asking three friends who watched the match for the score. If you insist on two answers, and at least two of them saw the latest goal, one of your two is bound to know it; take the newest.
 
 1. The client (or a coordinator) sends each write to **all N** replicas, and waits for **W** of them to confirm.
 2. Reads ask **R** replicas and take the newest version.
@@ -156,9 +190,15 @@ flowchart TB
 
 **Why:** no single leader to fail, and writes keep working even if some replicas are down. **The price:** tuning N, R and W, handling concurrent writes to the same key, and accepting that "consistent" depends on your quorum settings.
 
+**Worked example: when the sums don't add up.** With N = 3, W = 1 and R = 1 (fast, tempting), Kunal's like lands on replica A only. His next read asks replica C, which hasn't heard. R + W = 2, not more than 3, so the read and the write can miss each other entirely. Move to W = 2, R = 2 and every read set overlaps every write set in at least one replica ([Ch 7 · Quorums: N, R and W](#sd-consistency/h-quorums-n-r-and-w)).
+
+> **Boundary check:** R + W > N makes the latest write **reachable**, not linearisable: concurrent writes, sloppy quorums during failures and in-flight repairs can still return surprising results. It's a probability-shaped promise, not a transaction.
+
 ### Replication lag: three anomalies and how to fix them
 
 With asynchronous replicas, followers are always **slightly behind**. Usually by milliseconds, sometimes by seconds. That creates three classic anomalies.
+
+**The everyday analogy:** newspaper editions. The morning edition is accurate as of when it was printed, and it can't know about the afternoon's news. A replica is always some edition behind; the anomalies below are what happens when a reader picks up an older edition than the one they've already read.
 
 #### 1. Read-your-writes: "I posted but can't see my post"
 
@@ -203,9 +243,27 @@ On a partitioned system, Kunal sees a reply ("Yes, restocking Friday!") **before
 
 > **Aha!** Replication lag isn't a bug you remove. It's a **property you design around**. The question for every screen is: "does this user need to see their own latest write, or is a second-old view fine?" The feed of other people's posts can be a few seconds stale. Your own comment must never vanish.
 
+> **Boundary check:** every fix here costs something. Reading from the leader puts load back on the machine you were trying to protect; session tokens make some reads wait; sticky replicas break when that replica fails. Apply them per screen, only where the user would notice.
+
+**Edge cases and exceptions:**
+
+- **Two devices.** Kunal posts from his phone and refreshes on his laptop. A per-session token won't follow him; a per-user marker in a shared cache (like the code below) will.
+- **A cache re-creates lag.** If the API caches comments for 30 seconds, read-your-writes from the leader is undone one layer up. Invalidate or bypass the cache for the writer.
+- **Lag spikes outlast the window.** A fix that routes to the leader for 5 seconds fails when evening lag hits 8.
+
+> **Mini-challenge:** Sid ships read-your-writes with a 5-second window, because "lag is under a second". At 20:05 the evening lag is 7 seconds. Kunal posts a comment at 20:05:00 and refreshes at 20:05:03 and again at 20:05:06. What does he see each time?
+
+<details><summary>Answer</summary>
+
+At 20:05:03 he's inside the window, so his read goes to the leader and the comment is there. At 20:05:06 the window has closed, his read goes to a replica that's only up to 20:04:59, and the comment **disappears**. Then at about 20:05:07 it comes back. Worse than no fix: now it flickers. The window must cover the **worst** realistic lag (the code below uses 15 seconds), or use log-position tokens that don't depend on guessing.
+
+</details>
+
 ### Failover and split brain, in brief
 
 When the leader dies, single-leader systems must **fail over**:
+
+**The everyday analogy:** a cricket captain goes off injured, and the vice-captain takes over. Fine, unless the captain was only fetching a drink and walks back on still setting fields: now the team has two captains. Fencing is the umpire who accepts orders only from the armband with the highest number.
 
 1. **Detect** that the leader is gone (usually: missed heartbeats for some seconds).
 2. **Choose** a new leader (the most up-to-date follower, chosen by a consensus process or a control plane).
@@ -219,9 +277,13 @@ What can go wrong:
 
 On managed Azure databases the platform handles detection and election for you. Your job is to **understand what it guarantees** (how much data a geo-failover can lose, how long it takes) and to make your app **reconnect gracefully**.
 
+> **Boundary check:** automatic failover trades **availability** for **possible data loss**: with asynchronous replication, the faster you promote, the more unreplicated writes you abandon. Decide that trade-off per database, in advance ([Ch 11 · RPO and RTO](#sd-multi-region/h-rpo-and-rto-the-two-numbers-that-design-everything)).
+
 ### Partitioning: vertical vs horizontal
 
 Replication copies data. **Partitioning splits it.**
+
+**The everyday analogy:** a library that runs out of room. It can move whole subjects to other floors (vertical: by feature), or split the fiction shelves A–M on one floor and N–Z on another (horizontal: by row). The second scales further, but a reader wanting "every novel set in Pune" now visits both floors.
 
 **Vertical partitioning** splits by **columns or features**:
 - Move the big `video_description` and `transcript` columns into a separate table, so the hot `posts` table stays small.
@@ -236,9 +298,15 @@ Replication copies data. **Partitioning splits it.**
 | **Limit** | Each feature still lives on one machine | Cross-shard queries and transactions get hard |
 | **PulseStream example** | Payments in its own database | Engagement data split across 8, then 16 shards |
 
+> **Boundary check:** vertical partitioning buys time, not scale: each feature still lives on one machine, and a feature that outgrows it needs sharding anyway. Do it first because it's cheap, but don't mistake it for the destination.
+
 ### Choosing a shard key
 
 The **shard key** decides which shard each row lives on. It's the most important and the hardest-to-change decision in this chapter.
+
+**In plain English:** the shard key is the label that decides which machine each row lives on. Choose it well and load spreads by itself; choose it badly and you'll spend a year moving data.
+
+**The everyday analogy:** assigning exam halls by the first letter of the surname. In a class where a third of students are called Sharma, Shah or Singh, hall "S" overflows while hall "Q" sits empty. Assigning by roll number spreads them evenly, until the invigilator wants "all the Sharmas" in one place.
 
 | Strategy | How it works | Good at | Bad at |
 |---|---|---|---|
@@ -254,9 +322,32 @@ The **shard key** decides which shard each row lives on. It's the most important
 3. **Present in most queries,** so a query can go to **one** shard instead of all of them.
 4. **Stable:** a row should never need to change its shard key.
 
+**Worked example: Tanvi scores the candidates for engagement data.**
+
+| Candidate | Cardinality | Load spread | In most queries? | Stable? | Verdict |
+|---|---|---|---|---|---|
+| `country` | ~150 values | Terrible: India dominates | Rarely | Users move | No |
+| `created_at` (range) | High | All new writes hit one shard | For time ranges only | Yes | No |
+| `creatorId` (hash) | Millions | Even, **except** celebrities | Yes: "comments on this creator's posts" | Yes | Yes, plus hot-key handling |
+| `commentId` (hash) | Billions | Perfect | No: every "comments on post X" read scatters | Yes | No |
+
+`creatorId` wins on three of four rules and fails on load for a handful of keys. That's the deal PulseStream took, and the next section is the bill.
+
+> **Boundary check:** no key is good for every query. A key that serves the hot path makes some other query (admin search, analytics) scatter across every shard. Choose for the hot path and send the rest to a copy built for it: an index, a search service or an analytics store.
+
+> **Mini-challenge:** an intern proposes sharding direct messages by `senderId`, "because senders are high-cardinality and stable". Kunal opens a conversation with a friend. Which rule does the key break, and what would you use?
+
+<details><summary>Answer</summary>
+
+"Present in most queries." Opening a conversation reads messages **both** people sent, so with `senderId` it touches two shards, and the inbox touches many. Shard by **conversation ID** instead: every message in a thread lives together, reads hit one shard, and ordering within the thread stays simple.
+
+</details>
+
 ### Hotspots and the celebrity problem
 
 Hashing spreads **keys** evenly. It does nothing about **heavy keys**. Anushka is one key that carries 40% of the load, and no hash function can split one key across shards.
+
+**The everyday analogy:** a book signing with one queue per author. Spreading authors evenly across tables doesn't help when one of them is a film star: her queue is out of the door while the others chat. You don't fix it by reshuffling tables; you give her a different system (wristbands, timed slots, more signing desks).
 
 Ways to fix it, from simplest to most involved:
 
@@ -268,20 +359,28 @@ Ways to fix it, from simplest to most involved:
 
 ```text
 Before                         After salting the hot key
-shard 6: anushka  ████████     shard 1: anushka#0  █
-         others   █            shard 2: anushka#1  █
-shard 1..5,7,8:   █            ...
-                               shard 8: anushka#15 █
-                               reads: fan out to 16 sub-keys, merge
+shard 6: anushka  ========     shard 1: anushka#0  =
+         others   =            shard 2: anushka#1  =
+shard 1..5,7,8:   =            ...
+                               shard 8: anushka#15 =
+                               reads: fan out to 16
+                               sub-keys, then merge
 ```
 
 > **Watch out!** Salting makes **writes** cheap and **reads** expensive (16 lookups instead of 1). Do it only for keys you **know** are hot, and decide salting per key with a small "hot keys" table, so ordinary creators keep their fast single-shard reads.
+
+**Edge cases and exceptions:**
+
+- **Hot keys appear without warning.** An unknown creator's video goes viral at 2 a.m. A registry maintained by hand misses it. Detect per-key load continuously and turn on salting automatically above a threshold.
+- **Salting is hard to undo.** Once a key is spread over 16 sub-keys, its data lives in 16 places. Keep reading all 16 until a background job folds them back, or leave a salted key salted.
 
 ### Consistent hashing, step by step
 
 Why not just `shard = hash(key) % N`? Because when **N changes**, almost **every key moves**. Going from 8 to 9 shards with `% N` moves about **8 out of 9 keys**. Every cache misses at once, and you're copying nearly the whole dataset.
 
 **Consistent hashing** moves only about **1/N** of the keys when a node joins or leaves.
+
+**The everyday analogy:** a round table where every guest sits in the next free chair clockwise from their name card. Add a chair, and only the guests between it and the previous chair move. Remove a chair, and only its guest moves on.
 
 **The idea: a ring.** Imagine the full range of hash values (say 0 to 2⁶⁴ − 1) bent into a circle.
 
@@ -306,6 +405,10 @@ flowchart TB
 
 **Lookup algorithm in code terms:** keep node positions in a **sorted array**; binary-search for the first position ≥ the key's hash; if none, take the first position (wrap around). That's O(log V), where V is the number of points on the ring.
 
+**Worked example: PulseStream's cache grows from 8 to 9 nodes.** With `% N`, about 8 in 9 keys (89%) change node, so the hit rate collapses for minutes. With a ring of 160 virtual nodes per server, about 1 in 9 keys (11%) move, all of them **to** the new node; the other eight keep every key they had.
+
+> **Boundary check:** consistent hashing minimises **movement**; it doesn't balance **load**. A hot key is still one key on one node, and every client must hold the same ring, or two clients will send the same key to different nodes.
+
 #### Virtual nodes: why each node appears many times
 
 With only one point per node, the gaps on the ring are random, so one node might own 45% of the ring and another 10%. And when a node leaves, **all** its load lands on **one** neighbour.
@@ -327,6 +430,8 @@ With only one point per node, the gaps on the ring are random, so one node might
 
 ### Rebalancing strategies
 
+**The everyday analogy:** moving house. Repacking every item into new boxes (`% N`) takes weeks. Packing into many small labelled boxes from the start (fixed partitions) means moving is just carrying boxes into new rooms and updating the list of which box is where.
+
 | Strategy | How it works | Used by |
 |---|---|---|
 | **Hash mod N** | `hash(key) % N` | Nothing that ever changes N. Avoid. |
@@ -336,9 +441,15 @@ With only one point per node, the gaps on the ring are random, so one node might
 
 > **Aha!** "Fixed number of partitions" is the most practical choice for most teams. PulseStream picked **1,024 logical shards** mapped onto 8 physical databases. Moving to 16 databases meant moving whole logical shards with a directory change, not rehashing a single key.
 
+**Worked example: 8 to 16 databases.** Each of the 8 databases holds 128 of the 1,024 logical shards. To reach 16, move 64 from each to a new database: 512 moves, each a copy, a catch-up and a one-row directory change. Tanvi moves 20 a night, off-peak, and finishes in under a month without a single key being rehashed.
+
+> **Boundary check:** you can't split finer than your logical shard count. With 1,024 logical shards, 1,024 machines is the ceiling, and one hot logical shard can't be split without a key change. Pick a number generously above any machine count you can imagine.
+
 ### Cross-shard queries and transactions
 
 Once data is split, some questions span shards.
+
+**The everyday analogy:** a question for a company with 16 branch offices. "How many customers does the Pune office have?" is one phone call. "Which customers bought sneakers anywhere this week?" is sixteen calls, and you can't answer until the slowest office calls back.
 
 - **Scatter-gather:** send the query to every shard, merge the results. Works, but the slowest shard decides your latency, and N shards means N times the work. Fine for rare admin queries, bad on the hot path.
 - **Local vs global secondary indexes:**
@@ -347,9 +458,15 @@ Once data is split, some questions span shards.
 - **Denormalise:** store the data the way it's read. The feed is precomputed per user ([Case study 3](#sd-case-news-feed)), so reading it never needs a cross-shard join.
 - **Cross-shard transactions:** avoid them on the hot path. Two-phase commit across shards is slow and fragile. Prefer designs where one business operation touches **one shard**, and use **sagas** for the rare multi-shard workflow ([Services, Chapter 5](#services-resilience)).
 
+**Worked example: the tail of a scatter.** Each shard answers within 50 ms 99% of the time. A hashtag query fans out to all 16 shards and waits for every one. The chance that at least one is slower than 50 ms is 1 − 0.99¹⁶ ≈ **15%**. The shard's p99 has become the query's p85, purely through fan-out.
+
+> **Boundary check:** scatter-gather gets worse as you add shards, the exact opposite of what sharding is for. If a query must scatter on the hot path, the data model is telling you to build another index or a precomputed view.
+
 ### Resharding without downtime
 
 Sooner or later you change the sharding: more shards, a different key, or moving a hot tenant. Two main approaches:
+
+**The everyday analogy:** moving a shop to new premises without closing. Copy the stock across, forward every new delivery to both addresses, and when the new shop is fully stocked, close the doors for five minutes, swap the sign and reopen.
 
 **A. Double writes, then switch reads**
 1. Deploy code that writes to **both** the old and new layout.
@@ -379,6 +496,23 @@ flowchart TB
 ```
 
 The **directory** (shard map) is what makes this possible: routing is a lookup, so moving data is just "copy, catch up, flip one entry".
+
+**Worked example: moving Anushka to her own shard.** Her comments and likes (about 300 GB, illustrative) are snapshotted to the new shard overnight. Change capture streams new writes, and lag falls to a few seconds by 10:00. At 10:02, writes for `creatorId = anushka` pause; the stream drains in 4 seconds; counts and checksums match; the directory flips; writes resume. Her viewers see a 4-second blip on new comments. The 600,000 other creators who shared shard 6 with her see nothing.
+
+> **Boundary check:** the cutover pause is per key, but it's still a pause. Do it when the key is quiet (never during her live stream), and rehearse the rollback: flipping the directory back must be as easy as flipping it forward.
+
+**Edge cases and exceptions:**
+
+- **Writers that skip the directory.** A batch job with a hard-coded connection string keeps writing to the old shard after the flip. Inventory every writer before you move anything.
+- **Cached routes.** Clients that cache the shard map write to the old location until their cache expires. Validate ownership at connection time (the `ConnectionOptions.Validate` option below does exactly this).
+
+> **Mini-challenge:** Sid proposes resharding engagement data with double writes, because "it's simpler". The new layout's database times out on 0.1% of writes during the first evening peak. What has happened to the data, and why does Tanvi prefer change capture?
+
+<details><summary>Answer</summary>
+
+0.1% of writes succeeded in the old layout and failed in the new one, so the two now **disagree**, and nothing says which rows. Only a full comparison finds them. With change capture, the old layout stays the single source of truth; the new one replays its log, so a timeout just means "retry from the last position", and the copies converge by construction.
+
+</details>
 
 ## Trade-offs and alternatives
 
@@ -430,6 +564,14 @@ The **directory** (shard map) is what makes this possible: routing is a lookup, 
 
 **How to choose:** for a **database**, use a **fixed number of logical partitions** plus a directory. For a **cache cluster** or client-side routing, use **consistent hashing with virtual nodes**. For picking **a few replicas from a small set**, rendezvous hashing is elegant. Never use `% N` for anything that will grow.
 
+> **Mini-challenge:** PulseStream Local stores pop-up events. Most reads are "events near me this weekend" and most writes come from a few hundred organisers. Ishaan wants it live in every region, with writes allowed everywhere. Using the tables above, which replication topology and which shard key would you start with?
+
+<details><summary>Answer</summary>
+
+Single-leader per region's data, not multi-leader: organisers edit their own events, so writes can go to the home region of the event without conflicts, and other regions read replicas. Shard (or partition) by a **geographic cell** of the event's location, so "near me" reads hit one or a few partitions, with care for dense cities that become hot cells. Multi-leader would buy little here and add conflict rules for no gain.
+
+</details>
+
 ### Resharding approaches
 
 | | Double writes | Snapshot + change capture + cutover |
@@ -457,7 +599,6 @@ flowchart TB
   COS --- P3["Physical partition N"]
   APP --> RED["Azure Managed Redis<br/>sharded like counters for celebrities"]
 ```
-
 
 ### PulseStream's data tier after this chapter
 
@@ -494,11 +635,21 @@ flowchart TB
 Two connection strings, one database:
 
 ```text
-# Writes, and reads that must see the user's latest write
-Server=tcp:sql-pulse.database.windows.net;Database=pulse;Authentication=Active Directory Managed Identity;Encrypt=True;
+# Shown wrapped; each is ONE line in real config.
 
-# Reads that can be slightly stale (another user's feed, public profiles)
-Server=tcp:sql-pulse.database.windows.net;Database=pulse;Authentication=Active Directory Managed Identity;Encrypt=True;ApplicationIntent=ReadOnly;
+# Writes, and reads that must see the user's latest write
+Server=tcp:sql-pulse.database.windows.net;
+Database=pulse;
+Authentication=Active Directory Managed Identity;
+Encrypt=True;
+
+# Reads that can be slightly stale
+# (another user's feed, public profiles)
+Server=tcp:sql-pulse.database.windows.net;
+Database=pulse;
+Authentication=Active Directory Managed Identity;
+Encrypt=True;
+ApplicationIntent=ReadOnly;
 ```
 
 With a failover group, use the listener names instead (`<group>.database.windows.net` for read-write, `<group>.secondary.database.windows.net` for read-only), so a regional failover doesn't need a config change.
@@ -665,6 +816,16 @@ var query = new QueryDefinition("SELECT * FROM c WHERE c.creatorId = @c AND c.po
 
 **Spotting hot partitions:** in Azure Monitor, look at **Normalized RU Consumption** split by **PartitionKeyRangeId** (one bar per physical partition). One bar near 100% while the others idle means a hot partition. Diagnostic logs (the partition key statistics and RU consumption per key) tell you **which key** is the culprit.
 
+> **Boundary check:** hierarchical keys let a giant **creator** span partitions, but a giant **post** (one viral video's comments) is still one value at the last level. If a single post can outgrow a logical partition's limits, add a bucket as a third level, or salt that post's key.
+
+> **Mini-challenge:** the comments container uses `/creatorId` only. Anushka's comments reach 19 GB, and her stream tonight is expected to add 2 GB. What happens, and what's the least risky fix before tonight?
+
+<details><summary>Answer</summary>
+
+Her logical partition hits the 20 GB limit (check the current number) and writes with her `creatorId` start failing mid-stream. A container's partition key can't be changed in place (check the docs for current migration options), so there's no quick switch to hierarchical keys. Before tonight: send her new comments to a **new container** with the hierarchical key (`/creatorId`, `/postId`), read from both, and migrate the old data afterwards with the change feed.
+
+</details>
+
 ### C#: a sharded like counter
 
 Instead of one hot row for Anushka's post, keep 32 sub-counters. Shape only.
@@ -806,37 +967,42 @@ public static TNode PickRendezvous<TNode>(string key, IReadOnlyList<TNode> nodes
 Likes          100 million / day
 Comments        10 million / day
 Follows          2 million / day
-Total          ≈ 112 million writes / day
+Total          ~ 112 million writes / day
 
-Average        112,000,000 / 86,400 s ≈ 1,300 writes/s
-Peak (×5)      ≈ 6,500 writes/s
-Growth to 20M users in 3 years (×4) → peak ≈ 26,000 writes/s
+Average        112,000,000 / 86,400 s ~ 1,300 writes/s
+Peak (x5)      ~ 6,500 writes/s
+Growth to 20M users in 3 years (x4)
+               -> peak ~ 26,000 writes/s
 ```
 
 **Step 2: storage.**
 
 ```text
-Comment        ≈ 500 bytes with indexes and overhead
-Like           ≈ 100 bytes
-Per day        10M × 500 B + 100M × 100 B ≈ 5 GB + 10 GB = 15 GB/day
-Per year       ≈ 5.5 TB; three years with growth ≈ 30 TB+
+Comment        ~ 500 bytes with indexes and overhead
+Like           ~ 100 bytes
+Per day        10M x 500 B + 100M x 100 B
+               ~ 5 GB + 10 GB = 15 GB/day
+Per year       ~ 5.5 TB; three years with growth ~ 30 TB+
 ```
 
 **Step 3: shards.** Suppose a load test shows one shard handles **3,000 writes/s** comfortably and you want to keep each shard under **2 TB**:
 
 ```text
-For writes     26,000 / 3,000 ≈ 9 shards
+For writes     26,000 / 3,000 ~ 9 shards
 For storage    30 TB / 2 TB    = 15 shards
-Take the larger, add headroom → 16 physical shards in year 3
-Start with 1,024 logical partitions on 8 physical shards; grow to 16 by moving partitions.
+Take the larger, add headroom
+               -> 16 physical shards in year 3
+Start with 1,024 logical partitions on 8 physical
+shards; grow to 16 by moving partitions.
 ```
 
 **Step 4: the celebrity.** Anushka's post gets **2 million likes in an hour**:
 
 ```text
-2,000,000 / 3,600 s ≈ 555 likes/s on ONE counter
-With 32 sub-counters → ≈ 17 writes/s per key: easy
-Readers sum 32 values; cache the total for 2 seconds → reads hit Redis, not the shards
+2,000,000 / 3,600 s ~ 555 likes/s on ONE counter
+With 32 sub-counters -> ~ 17 writes/s per key: easy
+Readers sum 32 values; cache the total for 2 seconds
+  -> reads hit Redis, not the shards
 ```
 
 **Step 5: replica lag sanity check.** If the primary writes 6,500 rows/s at peak, and a replica's apply rate drops to 6,000 rows/s during a heavy query, lag grows by **~500 rows every second**. After a 10-minute spike, the replica is about **300,000 rows (roughly 45 seconds of writes) behind**. Lag isn't just "network delay"; it's a **throughput** race. That's why the feed reads moved to a **named replica sized for them**.
@@ -867,6 +1033,48 @@ A: Hashing can't split one key, so treat the hot key specially. Cache her **read
 A: High-cardinality keys that match the main queries, and **hierarchical partition keys** (tenant, then user or document ID) so a huge tenant can span many physical partitions while queries by tenant stay targeted. Watch the per-logical-partition storage limit, and monitor RU use per partition.
 
 More with follow-ups: [Tier 1](#sd-interview-tier1), [Tier 2](#sd-interview-tier2) and [Tier 3](#sd-interview-tier3).
+
+## Check your understanding
+
+**1. Replicas fixed reads at month 12. Why couldn't they fix writes in year 2?**
+
+<details><summary>Answer</summary>
+
+Every replica must apply every write, so copies spread reads but never share writes. Only splitting the data (sharding) spreads writes across machines.
+
+</details>
+
+**2. Kunal's like count goes from 120 to 117 on refresh. Which anomaly, and the simplest fix?**
+
+<details><summary>Answer</summary>
+
+Monotonic reads: the second read hit a staler replica. Pin each user to one replica, for example by hashing the user ID.
+
+</details>
+
+**3. You add a ninth node to a cache cluster that uses `hash % 8`. What happens?**
+
+<details><summary>Answer</summary>
+
+About 8 in 9 keys map to a different node, the hit rate collapses and the database behind takes the full load. Consistent hashing would move about 1 in 9.
+
+</details>
+
+**4. One creator is 40% of a shard's load. Why doesn't a better hash function help?**
+
+<details><summary>Answer</summary>
+
+A hash maps one key to one place; it can't split a single key. Cache her reads, salt or shard her hot writes, or give her a dedicated shard.
+
+</details>
+
+**5. Fixed logical partitions plus a directory, or consistent hashing, for a sharded relational database?**
+
+<details><summary>Answer</summary>
+
+Fixed logical partitions plus a directory: resharding becomes moving whole partitions and flipping directory entries, with no keys rehashed. Consistent hashing suits caches and client-side routing.
+
+</details>
 
 ## Key takeaways
 

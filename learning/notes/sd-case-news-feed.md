@@ -13,6 +13,8 @@ The home feed and the notification system are two different machines that look l
 
 ## The story
 
+It's 19:38 on a Monday, and Ishaan Kapoor is holding his phone across the table so you can read it. Anushka Rathore's manager: "She posted 38 minutes ago. Her own mother can't see it. Is the app broken?" Behind him, the fan-out lag graph is a ramp that won't stop climbing. Sid doesn't look up. "It's not broken. It's still delivering. Forty million timelines, and it's about a third of the way through." Nobody likes the phrase "still delivering".
+
 It's year 5. PulseStream has just reached **100 million daily active users**. The home feed was built in month 6 by Sid Nair as a single SQL query:
 
 ```sql
@@ -35,6 +37,10 @@ Ira Deshpande, the CTO, pulls you into a room with Sid and Nikhil Bose, the SRE 
 > **Aha!** A feed is a **read-heavy** system with a nasty **write amplification** problem hidden inside it: one post can mean millions of writes. Notifications are a **write-heavy, side-effect** system where every duplicate is visible to a human. They need different designs, and they should be different services.
 
 ## Step 1 · Requirements
+
+**In plain English:** requirements are the promises the system makes, written before anyone draws a box. Here they're about **time** (how fresh), **truth** (deleted means gone) and **restraint** (never twice, never at 3 a.m.).
+
+**The everyday analogy:** a wedding caterer asks how many guests, how many vegetarians and when the speeches end before ordering a sack of rice. Where the analogy breaks: wedding guests arrive once; PulseStream's arrive a billion times a day.
 
 ### Functional requirements
 
@@ -75,9 +81,30 @@ Ira Deshpande, the CTO, pulls you into a room with Sid and Nikhil Bose, the SRE 
 - Direct messages ([Case study 4](#sd-case-chat)).
 - Ads auction and billing.
 
+#### Turning a wish into a number
+
+"Within seconds" is a wish. A friend's post five minutes late goes unnoticed; a Drop teaser 38 minutes late reaches the CEO. So the promise split: under 5 seconds for normal creators (push), under 60 for celebrities (pull plus a hint). Those two numbers choose the architecture in Deep dive 1.
+
+> **Boundary check:** "at most once per device" is about what the user **sees**. You can't stop every rare duplicate inside a provider; you make your own sends idempotent and let the app ignore an ID it has shown. And 99.95% still allows about 22 minutes of downtime a month, hence "a degraded feed beats no feed".
+
+**Edge cases and exceptions:**
+
+- **Critical meets quiet hours.** Critical wins, so the list of critical types must be short and owned, or every team calls its promotion critical.
+- **Durability versus duplicates.** For a login alert you'd rather send twice than lose it; for a like, the reverse. Write the asymmetry down: it drives Deep dives 9 and 10.
+
+> **Mini-challenge:** Ishaan asks for "every notification within one second, always". Which row do you push back on, and what do you offer?
+
+<details><summary>Answer</summary>
+
+The marketing row. A 40-million-follower reminder in one second is tens of millions of pushes in a second: far beyond what push providers accept, and a self-inflicted herd when the taps come back (Deep dive 11). Offer three promises: critical under 5 seconds, social under 60 seconds, campaigns inside a 10-minute window before the Drop.
+
+</details>
+
 ## Step 2 · Back-of-the-envelope
 
 We'll keep every assumption visible so you can change it in an interview. See [Numbers every engineer should know](#sd-numbers) for the method.
+
+**The everyday analogy:** before a Diwali party you don't count grains of rice. You count guests, guess plates each, then check the fridge, and the fridge is usually the surprise. Here, reads are the food and Redis memory is the fridge.
 
 ### Feed reads
 
@@ -148,7 +175,38 @@ flowchart LR
 | Notifications sent | ~7k/s average, 133k/s campaign bursts |
 | Notification log | ~27 TB hot (90 days) |
 
+#### Stress-testing the assumptions
+
+Change one guess at a time and see what moves (illustrative):
+
+| Change | New result | Consequence |
+|---|---|---|
+| Feed opens a day: 10 → 20 | About 140k QPS peak | More replicas: easy |
+| Timeline cap: 300 → 200 | About 2–2.6 TB of Redis | Deep scrolls fall back to pull |
+| Cache 7-day actives (say 120M) instead of 200M | About 1.7–2.3 TB | Returning users pay a rebuild |
+
+Reads scale with replicas, a budget problem. Memory scales with **who you cache and how much**, a design problem.
+
+> **Boundary check:** a mean fan-out of 300 hides a tail of 40 million, so size workers for the tail. "Peak is 3× average" is a convention; a user base in one time zone, like PulseStream's, can peak harder. Measure it.
+
+**Edge cases and exceptions:**
+
+- **DAU isn't cached users.** The cache covers 30-day actives (200M), twice the DAU. Size from DAU and you're short by half.
+- **Campaign bursts aren't daily peaks.** 133,000 pushes a second is a spike you schedule, not one you size every day for.
+
+> **Mini-challenge:** Sid wants 500 entries per timeline "so nobody hits a rebuild". What does it cost, and what do you ask first?
+
+<details><summary>Answer</summary>
+
+200M × 500 × 16 bytes = 1.6 TB raw, roughly 5–6.5 TB with overhead, against 3–4 TB today. Ask how many sessions scroll past entry 300. If it's 2%, the pull path serves them far more cheaply.
+
+</details>
+
 ## Step 3 · API design
+
+**In plain English:** the API is a contract apps rely on for years. Clients never see how paging works inside, and every internal event carries an ID so it can be processed twice safely.
+
+**The everyday analogy:** a menu promises "chicken biryani, 25 minutes", not which pot or cook. Change the kitchen freely; never change what "biryani" means. The opaque cursor is that menu line. Where the analogy breaks: old app versions keep calling your API for years, so every new field must be optional.
 
 ### Public API (client-facing)
 
@@ -196,7 +254,18 @@ Design notes:
 
 Every event has an `eventId` so consumers can be idempotent (see [Messaging Chapter 2](#messaging-delivery)).
 
+> **Boundary check:** a signed cursor is encoded, not encrypted: never put anything private in it. And `eventId` only gives consumers the **means** to be idempotent; each must still remember what it has handled.
+
+**Edge cases and exceptions:**
+
+- **A flaky network retries `POST /v1/posts`.** Kunal's video posts twice. Accept an `Idempotency-Key` header and return the first `postId` on a repeat.
+- **Push tokens rotate, phones change hands.** Make `POST /v1/devices` an upsert by installation that **replaces** the owner's tags. Otherwise Kunal's old phone, now his brother's, keeps getting his security alerts.
+
 ## Step 4 · Data model
+
+**In plain English:** model around your most frequent questions, even if a fact is stored twice. "Who follows this creator?" (every fan-out) and "whom does Kunal follow?" (every read) need different partition keys.
+
+**The everyday analogy:** a library's two card catalogues, by author and by subject: same books, two drawers. Where the analogy breaks: the librarian files both cards at once; PulseStream writes one and the change feed files the other a moment later.
 
 | Store | Data | Partition / key | Why |
 |---|---|---|---|
@@ -217,6 +286,23 @@ Two modelling choices matter most:
 2. **The timeline stores IDs, not posts.** If the timeline stored whole posts, an edit would have to rewrite millions of copies. Storing IDs means you **hydrate** at read time from the post store (and its cache), so edits and deletes take effect on the next read.
 
 > **Watch out!** A celebrity's follower list in a single logical partition is a hot partition **and** a size problem. Bucket it: `/creatorId` + `/bucket` where bucket = hash(followerId) mod 64. Fan-out workers then read 64 buckets in parallel. See [Chapter 4](#sd-replication-sharding).
+
+**Worked example:** Kunal follows Anushka. The write of record goes to `follows-by-creator` in bucket `hash(u_kunal) mod 64`. The change feed upserts the mirror into `follows-by-user` with `isCelebrity: true`, usually within a second or two (illustrative), and his cached celebrity list is invalidated. No fan-out happens: her posts reach him through the merge on his next refresh.
+
+> **Boundary check:** the mirror is eventually consistent, fine for a feed, not for privacy. Visibility checks at read time (Deep dive 6) should read the write of record.
+
+**Edge cases and exceptions:**
+
+- **Follow, unfollow, follow in two seconds.** In its default mode the change feed may show only an item's latest version and never shows deletes (check the current docs). Keep `active: true/false` on the item instead of deleting it.
+- **Bucket count with no headroom.** Re-bucketing means rewriting a creator's whole list; choose a count with room to grow.
+
+> **Mini-challenge:** why not one `follows` container by `/userId`, with a cross-partition query for "who follows this creator?"
+
+<details><summary>Answer</summary>
+
+That query would run on every normal creator's fan-out, about 116 times a second, hitting every physical partition, so its cost grows with the whole user base. A second container costs one extra write per follow, and follows are far rarer than posts.
+
+</details>
 
 Here's how the main entities relate:
 
@@ -258,6 +344,10 @@ erDiagram
 
 ## Step 5 · High-level design
 
+**In plain English:** two paths share one event stream. The write path turns posts into timeline entries; the read path turns entries into a ranked page; the notification system listens to the same events and decides whom to interrupt.
+
+**The everyday analogy:** a railway station. Arrivals are the write path, the departure board the read path, the announcer the notifications. All follow one signalling feed, but she has her own microphone: if the board freezes, she can still call "platform change".
+
 ```mermaid
 flowchart TB
   subgraph Clients
@@ -298,6 +388,23 @@ flowchart TB
 
 **The notification system** listens to the same event stream but is a **separate service with its own storage and its own scaling**. Notification spikes (Drop reminders) must never slow the feed, and feed spikes must never delay a security alert.
 
+**Worked example:** a home baker in Pune with 2,000 followers posts at 18:00 (illustrative). A worker pushes the ID into her ~1,100 active followers' timelines in two Redis pipelines, and Kunal sees the cake within 5 seconds. Separately, the notification pipeline sees he marked her a favourite and sends one push. A Drop blast clogging notifications wouldn't touch the feed steps.
+
+> **Boundary check:** separate services don't isolate the shared stream. Give each its own consumer group, and keep critical events (logins, payments) on Service Bus, off the social stream.
+
+**Edge cases and exceptions:**
+
+- **The outbox stalls.** The author sees her post on her profile, but no follower does. Alert on the oldest unsent outbox record's age.
+- **A replay from an old checkpoint.** Both machines see events again. `ZADD` is idempotent by nature; notifications rely on dedup keys.
+
+> **Mini-challenge:** someone proposes the Post service call the notification service over HTTP "to save a hop". What happens on Drop night?
+
+<details><summary>Answer</summary>
+
+The blast slows notifications, so every `POST /v1/posts` waits on it and posting fails exactly when creators are busiest. A timeout also leaves it unclear whether notifications fired, inviting a duplicate. An event lets the post succeed once durable.
+
+</details>
+
 ## Step 6 · Deep dives
 
 ### Deep dive 1 · Fan-out on write vs fan-out on read vs hybrid
@@ -307,6 +414,8 @@ There are only three ways to build a feed. Think of a newspaper.
 - **Fan-out on write (push):** the newspaper prints a copy for every subscriber and delivers it to their door the moment it's written. Reading is instant: open the door. Writing is expensive: one article, millions of copies.
 - **Fan-out on read (pull):** nobody gets a copy. When you want the news, you walk to every journalist you follow and ask, "Anything new?" Writing is free. Reading is slow: you visit 300 journalists every morning.
 - **Hybrid:** most writers deliver to your door, but a few superstar columnists just pin their piece on a public board in the town square. When you open your door, you also glance at the board for the superstars you follow.
+
+Where the analogy breaks: no newspaper keeps delivering to houses empty for years, but fan-out workers will fill 15 million dormant timelines unless told not to.
 
 **Fan-out on write, step by step:**
 1. A creator posts. The Post service publishes `PostCreated`.
@@ -353,7 +462,38 @@ flowchart TB
 
 > **Watch out!** When a creator flips from normal to celebrity, their older posts are already in millions of timelines. That's fine; leave them. When a creator flips **back** (they lost followers), their next posts go through fan-out again. Make the flip idempotent and logged so you can debug "why didn't I see this post?"
 
+#### Worked example: who becomes a celebrity?
+
+Take Step 2's ~3 billion inserts a day as capacity and 2% per author as the budget: 60 million a day (illustrative).
+
+| Creator | Active followers | Posts a day | Cost a day | Mode |
+|---|---|---|---|---|
+| Home baker | 1,100 | 2 | 2,200 | Push |
+| News-style creator | 400,000 | 160 | 64 million | **Celebrity**, under 500k followers |
+| Anushka | 24 million | 3 | 72 million | **Celebrity** |
+
+A modest creator who posts all day can cost more than Anushka. That's why the rule is cost, not followers.
+
+> **Boundary check:** the hybrid moves celebrity cost from writes to **reads**: every read merges up to 50 extra lists. It works only while users follow few celebrities (Follow-up 2).
+
+**Edge cases and exceptions:**
+
+- **Flapping at the threshold.** Add **hysteresis**: become a celebrity at 100% of budget, return to push below, say, 70%.
+- **Restricted posts.** A close-friends post must never sit in a public celebrity list; push it to the allowed list in any mode.
+
+> **Mini-challenge:** a cricket commentator with 300,000 followers posts 200 clips during one evening match. What does a 500,000-follower threshold do, and what does the cost rule do?
+
+<details><summary>Answer</summary>
+
+The follower rule keeps him "normal": up to 60 million inserts inside the evening peak, and lag climbs for everyone. The cost rule, rechecked when his posting rate jumps, flips him mid-match, so each clip is one write to `celeb:`.
+
+</details>
+
 ### Deep dive 2 · The celebrity problem, solved for Anushka
+
+**In plain English:** don't deliver a celebrity's post to 40 million doors. Put it in one place; followers pick it up when they look.
+
+**The everyday analogy:** a stadium doesn't post 40,000 letters to say play starts late. It makes one announcement, and fans at home check the online scoreboard later. The announcement is the Web PubSub hint; the scoreboard is `celeb:u_anushka`.
 
 Back to Monday's crisis. Here's what happens now when Anushka posts:
 
@@ -414,7 +554,26 @@ public async Task<IReadOnlyList<Candidate>> GetCandidatesAsync(
 - **Push only to active followers** (opened the app in the last 7–30 days). Typically 30–60% of followers. Inactive users get a pull-based rebuild when they return.
 - **Prioritise close followers:** push first to followers who engage often with this creator; push the long tail with lower priority. Users who care most see it first.
 
+> **Boundary check:** pull turns 40 million writes into 40 million **reads** of one key. In the minute after she posts, `celeb:u_anushka` becomes a **hot key** on one shard. Pull is cheap per read, not free in total.
+
+**Edge cases and exceptions:**
+
+- **The hot key.** Cache celebrity lists in each Feed instance for a second or two. See [Distributed caching: hot keys](#sd-caching/h-9-failure-mode-4-hot-keys).
+- **Hints reach only online followers.** Offline ones meet the 60-second target only because the merge happens at read time.
+
+> **Mini-challenge:** six million followers are online and 30% refresh in the first minute. How many reads per second hit `celeb:u_anushka`, and what does a one-second cache on 400 Feed instances cut that to?
+
+<details><summary>Answer</summary>
+
+1.8 million in 60 seconds is about 30,000 reads a second on one shard. With the cache, each instance reads once a second: about 400. Followers see her post up to a second later.
+
+</details>
+
 ### Deep dive 3 · Timeline storage in Redis, and rebuilding it
+
+**In plain English:** each active user gets a short in-memory list of post IDs, newest first, capped at 300: a cache of candidates, rebuilt when lost.
+
+**The everyday analogy:** hotel pigeonholes. One slot per guest; when it's full, the oldest note goes in the bin. If the rack falls, you rebuild it from the message log, guest by guest. Where the analogy breaks: a slot holds only an ID; the post is fetched when read.
 
 Each timeline is a Redis **sorted set** `tl:{userId}`:
 - **Member** = post ID.
@@ -478,7 +637,18 @@ public async Task FanOutAsync(PostCreated evt, CancellationToken ct)
 
 > **Production war story:** A Redis shard holding 3% of timelines failed over during an evening peak. 6 million users got cache misses at once, and every one tried to rebuild by pulling from 200 creators. The pull path melted the post store. **Lesson:** rebuilds must be **rate-limited and degraded**. Under pressure, serve a "trending in your city plus your top 20 creators" page from cache, and rebuild in the background.
 
+**Worked example:** Kunal's timeline holds 300 entries. A new post makes 301; `ZREMRANGEBYRANK tl:u_kunal 0 -301` removes rank 0, the oldest. That's about 4.8 KB raw, 15–20 KB in Redis.
+
+> **Boundary check:** the cap answers only "the newest 300"; past that, Kunal falls into the slower pull path, so show "You're all caught up" first. The Redis copy is never the record: losing a shard costs a rebuild, never data.
+
+**Edge cases and exceptions:**
+
+- **A late, old post** older than the 300th entry is inserted and trimmed at once. Correct.
+- **Checkpoint order.** The worker checkpoints **after** its writes. Checkpoint first and a crash skips up to 1,000 followers for good; checkpoint after and a crash merely replays idempotent writes.
+
 ### Deep dive 4 · Pagination with cursors
+
+**The everyday analogy:** a noticeboard where new notices go on top all day. "I was on the fifth notice" is wrong once someone pins another; "I was on the lost-cat notice" still works. Where the analogy breaks: the cat notice may come down, so the cursor carries a score too, to resume where it **would** have been.
 
 Why not `?page=3`? Because the feed moves while you scroll. If 5 new posts arrive while Kunal is on page 1, **offset paging** shifts everything down by 5. Page 2 now starts with 5 items he already saw, and he sees duplicates. Worse, deleted items shift things up, and he silently **skips** posts.
 
@@ -541,7 +711,17 @@ sequenceDiagram
 | Cursor on (time, id) | No | Only for chronological feeds | Cheap |
 | **Ranked snapshot + cursor into it** | No | Yes | One small Redis list per active session |
 
+> **Boundary check:** snapshots live 30 minutes. A cursor from an expired session must recover quietly: rebuild from candidates older than the last post seen, accepting a rare repeat over an error. Signing stops forgery, not reuse, so a cursor must never grant access.
+
+**Edge cases and exceptions:**
+
+- **Rotating the signing key.** Every open cursor fails at once. Put a key ID in the cursor and verify with the old key for a day.
+
 ### Deep dive 5 · The ranking pipeline (serving side)
+
+**In plain English:** pick the best 20 of about 1,000 candidates, fast. Each stage looks at fewer posts more carefully, and there's a plan for when it's too slow.
+
+**The everyday analogy:** a night editor. Juniors skim 1,000 wire stories and keep 200; the editor picks the front page; the layout desk stops it being all cricket. If the editor is off sick, the paper still prints, in date order.
 
 Chronological feeds are easy to reason about. Ranked feeds are what keep people scrolling. You don't need to build the model in an interview, but you must show the **serving pipeline** and its latency budget.
 
@@ -577,7 +757,26 @@ PulseStream ships **two tabs**: "Following" (chronological from followed creator
 
 > **Watch out!** Log the **features and scores at serving time** with each impression. If you recompute features later for training, you'll train on data the model never saw at decision time, and offline metrics will lie to you.
 
+**Worked example:** the stage ceilings sum to 130 ms. Add about 30 ms to hydrate, filter and serialise (illustrative) and 40 ms of the 200 ms p99 is left for network and pauses. With an 80 ms timeout on the ranking call, the scoring stages must usually run well inside their ceilings; when they don't, the fallback serves on time.
+
+> **Boundary check:** the fallback keeps the feed **fast**, not **good**, so alert on fallback rate. And a cascade is only as good as its light model: posts it discards never reach the heavy one.
+
+**Edge cases and exceptions:**
+
+- **Cold-start users** have no affinity features. Fill the pool from "popular in your city" and onboarding choices.
+- **Feedback loops.** The model learns you like what it showed you. Reserve a few exploration slots, logged as such.
+
+> **Mini-challenge:** after a model update the ranking p99 creeps from 60 ms to 95 ms. Nothing alerts. What do users notice?
+
+<details><summary>Answer</summary>
+
+More than 1% of requests now time out and get the chronological fallback: a worse feed, while latency graphs look perfect. Alert on the fallback rate.
+
+</details>
+
 ### Deep dive 6 · Deletes, edits, privacy and blocks
+
+**The everyday analogy:** a food recall. Nobody collects jars from every kitchen; the tills are told "batch 4417 won't scan". Timelines are the cupboards; hydration is the till. Where the analogy breaks: a post already on Kunal's screen stays until his app refreshes.
 
 Friday's crisis, the deleted post that lived for nine hours, came from treating the timeline as the truth. **The timeline is only a list of candidates. Truth is checked at read time.**
 
@@ -603,9 +802,20 @@ Friday's crisis, the deleted post that lived for nine hours, came from treating 
 
 > **Aha!** "Write to many, check on read" is a pattern you'll see everywhere at scale. Fan-out copies are **hints**, not facts. The single source of truth is checked when it matters.
 
+**Worked example:** Friday replayed. At 08:00:00 the post is deleted; within a few hundred milliseconds its status flips and its cache key is invalidated. At 08:00:01 Kunal refreshes, hydration sees `deleted` and over-fetches to fill the page. Nine hours became about a second (illustrative).
+
+> **Boundary check:** filter-at-read is only as fast as invalidation. Every region's cache must hear `PostDeleted`, so keep the post cache TTL short.
+
+**Edge cases and exceptions:**
+
+- **The block race.** Update `blocks:{userId}` before the block call returns, so the next page honours it.
+- **A mostly deleted page.** After a spam purge, loop a fixed few times, then return a short page with a valid cursor.
+
 ### Deep dive 7 · Freshness and the "New posts" pill
 
 Users who keep the app open want to know about new posts without pulling to refresh.
+
+**The everyday analogy:** a doorbell, not the parcel. Miss the ring and the parcel is still on the step. The hint is the ring; `GET /v1/feed?newSince=` opens the door.
 
 **Options:**
 
@@ -619,9 +829,21 @@ PulseStream uses **Azure Web PubSub** for in-app real-time hints (feed pills and
 
 **Who gets the hint?** For a normal author, the fan-out worker already knows the followers; it publishes to each **online** follower's user channel. For a celebrity, it publishes once to a group of online followers. Group membership is managed when the app connects (join groups for the user's top followed creators, capped at a few hundred groups per connection; check current Web PubSub limits).
 
+**Worked example:** with 10 million apps open at peak (illustrative), polling every 30 seconds is about **333,000 requests a second**, nearly five times the feed's own peak, mostly answering "nothing new".
+
+> **Boundary check:** WebSockets help only in the foreground; a backgrounded app usually drops its connection, so hints never replace push. Clients must cope with hints that are missing, repeated or late.
+
+**Edge cases and exceptions:**
+
+- **The reconnect stampede.** A blip drops millions of sockets at once; reconnect with randomised backoff.
+
 ### Deep dive 8 · The notification pipeline
 
 Now the second machine. Notifications fail in very visible ways: duplicates, spam, 3 a.m. buzzes, and the critical one (a login alert) arriving after the marketing one.
+
+**In plain English:** a notification starts as an event and passes a row of "should we?" checks before a phone buzzes. Most candidates are stopped, merged or delayed.
+
+**The everyday analogy:** a surgeon's assistant. She hears every call, holds "your parcel shipped" until after theatre, bundles five supplier calls into one note, and interrupts at once only for the patient's family. Where the analogy breaks: she remembers what she passed on; the pipeline remembers only what you build it to (Deep dive 10).
 
 **The pipeline, in plain English:**
 1. **Intake.** Domain events (`Liked`, `Commented`, `Followed`, `PostCreated`, `DropScheduled`, `PaymentFailed`, `NewLogin`) arrive on Event Hubs (high-volume social events) or Service Bus (critical, transactional ones).
@@ -656,7 +878,18 @@ flowchart TB
 
 > **Aha!** Notice that **sending** is the last 10% of the pipeline. 90% of a good notification system is deciding **not** to send, or to send later, or to send one message instead of forty.
 
+**Worked example:** Anushka's video gets 2,342 likes from 18:00 to 18:02 (illustrative). The first like opens a 2-minute window, the rest update its counter, and at the flush her budget allows one push. One buzz, "Kunal and 2,341 others liked your video", and one bell entry updated in place.
+
+> **Boundary check:** the pipeline is at-least-once end to end; only the dedup key at the sender makes it "once" on the phone. And an early check isn't a send-time check: marketing consent can change while a message waits.
+
+**Edge cases and exceptions:**
+
+- **An opt-out while queued.** Re-check marketing consent at the sender.
+- **Replays inflate counts.** Aggregate a set of actor IDs (or a HyperLogLog for huge counts), so a repeat changes nothing.
+
 ### Deep dive 9 · Priority queues, retries and the DLQ
+
+**The everyday analogy:** an emergency department: an ambulance bay, a walk-in queue and next week's follow-ups. Nobody's cardiac arrest waits behind a sprained ankle. Where the analogy breaks: if PulseStream's three lanes share one downstream quota, separate queues alone won't save the critical one.
 
 **Why separate queues?** On Saturday at 18:00, the Drop reminder puts 40 million messages in front of the senders. If Kunal logs in from a new phone at 18:01, his "New login" security alert must not wait behind 40 million marketing pushes.
 
@@ -676,15 +909,24 @@ Use **Service Bus queues** with dead-lettering and `MaxDeliveryCount` for `criti
 
 > **Watch out!** Push providers (APNs and FCM) and Notification Hubs have their own throughput limits and throttling. A blast that ignores them doesn't go faster; it goes nowhere, and may get your app throttled for real traffic too. Check the current Notification Hubs tier limits and size your bulk sender **below** them.
 
+> **Boundary check:** separate queues isolate **waiting**, not **downstream capacity**. If a blast saturates the push hub that critical sends also use, they're throttled too. Keep bulk well below the limit, or give critical traffic its own hub (check the current Notification Hubs limits).
+
+**Edge cases and exceptions:**
+
+- **Everything becomes critical.** Enforce an allow-list of critical types in code, owned by security and payments.
+- **An OTP timeout.** A retry may deliver a second text; resend the **same** code, never a new one that invalidates the first mid-typing.
+
 ### Deep dive 10 · Deduplication, idempotency and grouping
 
 Wednesday's triple push happened because a sender crashed after calling the push provider and before marking the batch as done. On restart, it sent the batch again. You can't make "call an external provider" and "mark done" atomic. You **can** make the decision idempotent.
+
+**The everyday analogy:** a cloakroom ticket, torn **before** the coat is handed over, so a crash afterwards can't cause a second handover. The price: if she tears it and trips, the coat never leaves. That's the rare lost notification you accept, and why a definite failure tapes the ticket back (deletes the key).
 
 **Dedup, in plain English:**
 1. Every candidate gets a deterministic key: `notificationKey = hash(recipientId, type, targetId, timeBucket)`. For "Anushka posted p_8812" to Kunal, the bucket is just the post ID. For "X liked your video", the bucket is the aggregation window.
 2. Before sending to a channel, the sender does `SET dedup:{notificationKey}:{channel} 1 NX EX 86400` in Redis.
 3. If the `SET` fails because the key exists, this notification was already sent on this channel: **skip it**.
-4. If the send then fails permanently, delete the key so a later legitimate retry can go through.
+4. If the provider definitely didn't deliver (a throttle before acceptance, or a permanent error), delete the key so a later legitimate retry can go through. If the outcome is unknown (a timeout), keep the key for social messages, and free it only for critical ones, where a rare duplicate beats a lost alert.
 
 Here's Wednesday's crash replayed with the dedup key in place:
 
@@ -730,9 +972,13 @@ public async Task<SendResult> SendOnceAsync(Notification n, Channel channel, Can
             _ => throw new ArgumentOutOfRangeException(nameof(channel))
         };
     }
-    catch (PermanentDeliveryException)
+    catch (Exception ex) when (ex is PermanentDeliveryException or DeliveryRejectedException
+                               || (ex is TimeoutException && n.IsCritical))
     {
-        await db.KeyDeleteAsync(key);    // allow a future, different attempt
+        // Not delivered (bad token, or 429/503 before acceptance), or a critical send
+        // with an unknown outcome: free the key so the retry can go through.
+        // A social timeout keeps the key: lose one push rather than send two.
+        await db.KeyDeleteAsync(key);
         throw;
     }
 }
@@ -749,7 +995,26 @@ public async Task<SendResult> SendOnceAsync(Notification n, Channel channel, Can
 
 **Digests** take grouping further: low-priority categories (likes on old posts, "creators you may like") skip push entirely and go into a **daily digest email** or a weekly summary, built by a scheduled batch job from the notification log.
 
+> **Boundary check:** Redis replication is asynchronous, so a failover can forget a key and allow one rare duplicate. The 24-hour TTL also means retries must give up well before a day.
+
+**Edge cases and exceptions:**
+
+- **Several devices.** One push to the `user:` tag reaches each of Kunal's phones once.
+- **The window edge.** Likes at 18:01:59 and 18:02:01 can land in two windows. Tune the window and push cool-down; don't fight the boundary.
+
+> **Mini-challenge:** the bulk sender crashes at 18:04 mid-shard and restarts at 18:06 from its checkpoint. Who gets the reminder twice?
+
+<details><summary>Answer</summary>
+
+Nobody: those already sent have dedup keys, so the replay skips them (and, very rarely, one keyed just before the crash never got it). The real risk is time: if the restart is slow, drop or downgrade the rest rather than remind people after the Drop has started.
+
+</details>
+
 ### Deep dive 11 · Quiet hours, time zones and the Drop blast
+
+**In plain English:** respect each user's night in their own time zone unless the message can't wait, and never send 40 million messages at once, because the taps come back at once too.
+
+**The everyday analogy:** a hotel's "Do not disturb" sign: reception holds messages till morning, but the fire alarm still rings. And a 4,000-guest wedding calls tables in turn so the buffet survives.
 
 **Quiet hours, in plain English:**
 1. Store each user's time zone (from the device, editable) and quiet hours (default 22:00 to 08:00 local).
@@ -781,9 +1046,38 @@ Rescheduling uses **Service Bus scheduled messages** for individual items, or, a
 
 > **Production war story:** A well-known pattern in mobile apps is the **"thundering herd from your own push"**: you send 40 million pushes in 60 seconds, 10% of people tap within a minute, and your own API gets 4 million app launches in a minute. The blast took down the feed it was advertising. **Lesson:** stagger the blast, pre-warm caches for the Drop page, and scale the read path **before** you press send. PulseStream now pre-scales the feed and Drop services 15 minutes ahead of any blast over 1M recipients.
 
+#### Worked example: one Drop, three time zones
+
+The reminder for an 18:00 IST Saturday Drop in December goes out at 17:55 IST:
+
+| Follower | Local time | Quiet hours? | Outcome |
+|---|---|---|---|
+| Kunal, Pune (UTC+5:30) | 17:55 | No | Sent |
+| A fan in London (UTC+0) | 12:25 | No | Sent |
+| A fan in Toronto (UTC−5) | 07:25 | Yes | Rescheduled to 09:00, **after** the Drop starts |
+
+A reminder is worthless after its event. Give marketing notifications an **expiry**; if the rescheduled time passes it, downgrade to in-app or drop.
+
+> **Boundary check:** quiet hours are only as right as the stored zone. Travellers move zones before editing settings; refresh the zone from the device on each open.
+
+**Edge cases and exceptions:**
+
+- **Daylight saving.** Some local times don't exist, others happen twice. Store IANA zone names (`Europe/London`), never fixed offsets.
+- **The 09:00 herd.** Rescheduling everyone to exactly 09:00 recreates the blast in every zone. The jitter is load-bearing.
+
+> **Mini-challenge:** a developer writes `bool quiet = t >= start && t < end;` with `start = 22:00`, `end = 08:00`, `t` in local time. Kunal gets a push at 23:30. Why?
+
+<details><summary>Answer</summary>
+
+The window crosses midnight, so `start > end` and no time satisfies both: `quiet` is always false. Use `start <= end ? (t >= start && t < end) : (t >= start || t < end)`.
+
+</details>
+
 ### Deep dive 12 · Delivery tracking and analytics
 
 "Did it arrive?" is surprisingly hard to answer.
+
+**The everyday analogy:** recorded post. "Sent" is the counter receipt, "delivered" the doorstep signature the postman sometimes forgets, "opened" the thank-you call. A missing signature never proves a lost letter.
 
 | Signal | Where it comes from | Reliability |
 |---|---|---|
@@ -797,7 +1091,11 @@ All signals go to Event Hubs and land in an analytics store (Microsoft Fabric or
 2. **Budgets:** if a user never opens social pushes, lower their social budget automatically. Fewer, better notifications keep people from disabling them.
 3. **Ranking feedback:** what people open tells the feed and notification rankers what they value.
 
+> **Boundary check:** `delivered` is a sample, good for trends, not for one user's message. `opened` counts only taps: an alert read on the lock screen looks unopened, so combine signals before cutting anyone's budget.
+
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
+
+**The everyday analogy:** a fire drill. You don't find the exits during the fire. Each row below is a drill: the alarm, the response, the meeting point.
 
 | Failure or bottleneck | What happens | Mitigation |
 |---|---|---|
@@ -819,11 +1117,23 @@ All signals go to Event Hubs and land in an analytics store (Microsoft Fabric or
 - **Notifications (70k/s average):** shard the pipeline by `recipientId` across regions; more aggressive grouping and digests; tag-based broadcasts for campaigns.
 - **Organisation:** at this size, "feed" becomes several teams: candidate sources, ranking, feed serving, notifications platform. Clear event contracts between them matter more than any single technology.
 
+**Worked example:** at 10×, feed replicas and Event Hubs capacity are bought; 30–40 TB of timelines must be designed down. Cap timelines at 200 and cache only 7-day actives (say 1.2 billion, illustrative): 1.2B × 200 × 16 bytes ≈ 3.8 TB raw, roughly 12–15 TB with overhead, under half the naive figure.
+
+> **Boundary check:** this assumes traffic keeps its shape. Growth in a new country moves the peak; re-run the estimate per region.
+
+> **Mini-challenge:** at 10×, which runs out first: Feed CPU, Redis memory or Event Hubs throughput?
+
+<details><summary>Answer</summary>
+
+Redis memory. The others scale with configuration and money; tens of terabytes of sorted sets mean huge clusters and slow rebuilds, which is why every 10× lever shrinks what a timeline holds or who gets one.
+
+</details>
+
 ## The Azure blueprint
 
 | Need | Azure service | Why |
 |---|---|---|
-| Global entry, WAF, caching of static assets | **Azure Front Door Premium** | Anycast edge, WAF, Private Link to origins ([Chapter 1](#sd-networking)) |
+| Global entry, WAF, caching of static assets | **Azure Front Door Premium** | Global edge (DNS steers each user to a nearby point of presence), WAF, Private Link to origins ([Chapter 1](#sd-networking)) |
 | API gateway, auth, per-user rate limits | **API Management** | JWT validation, `rate-limit-by-key`, routing to services ([Services Chapter 7](#services-gateways)) |
 | Feed, post, fan-out, notification services | **Azure Container Apps** (or AKS at very large scale) | KEDA autoscaling on Event Hubs lag and Service Bus queue length |
 | Post and social event stream | **Event Hubs** (partitioned by author or recipient) | High throughput, replay for rebuilding projections |
@@ -914,6 +1224,21 @@ resource fanout 'Microsoft.App/containerApps@2024-03-01' = {
 
 **Cosmos DB:** autoscale throughput on `posts` and `notification-log`; TTL on `timelines` (30 days) and `notification-log` (90 days); change feed processor to keep `follows-by-user` in sync with `follows-by-creator`.
 
+> **Boundary check:** every service here has quotas and tier limits that change, so check the current docs before sizing. `maxReplicas: 200` is a clue: Redis and Cosmos DB, not container count, set the fan-out ceiling.
+
+**Edge cases and exceptions:**
+
+- **Scale to zero on the critical path** means a cold start before the first login alert. Keep a minimum running.
+- **A stuck partition.** A poison event grows lag and KEDA adds replicas that can't help. Alert on lag per partition and park the event.
+
+> **Mini-challenge:** `post-events` has 32 partitions (illustrative) and KEDA scales fan-out to 200 replicas. What do replicas 33 to 200 do?
+
+<details><summary>Answer</summary>
+
+Mostly nothing: each partition is owned by one processor per consumer group, so at most 32 read. Plan more partitions up front (check whether your tier can change the count later), or have each owner hand follower pages to a work queue many workers drain.
+
+</details>
+
 ### Production guardrails
 
 - [ ] Celebrity mode is computed from fan-out cost and re-checked during fan-out.
@@ -980,6 +1305,48 @@ You don't need to. Unfollow updates both follow containers; the fan-out may stil
 
 **Follow-up 8: "The bell icon shows an unread count. How do you keep it right at this scale?"**
 Store the user's **last-read notification ID** and compute "unread" as notifications newer than it, capped at "99+". Increment a Redis counter on new notifications for a cheap badge, and **reset** it to the true count on each bell open (self-healing). Never try to keep an exact count with distributed increments and decrements forever; it drifts.
+
+## Check your understanding
+
+**1. In one sentence, why does hybrid fan-out work?**
+
+<details><summary>Answer</summary>
+
+Most authors have few followers (push is cheap) and most users follow few celebrities (pull is cheap), so each cost goes where it's small.
+
+</details>
+
+**2. Which operation makes a deleted post vanish in seconds, though 2 million timelines still hold its ID?**
+
+<details><summary>Answer</summary>
+
+Flipping its status to `deleted` and invalidating its cache key; read-time hydration filters it. Removing the ID from timelines is lazy cleanup.
+
+</details>
+
+**3. A sender crashes after Notification Hubs accepted a push but before marking it done. What prevents a second buzz?**
+
+<details><summary>Answer</summary>
+
+The per-channel dedup key, set with `SET NX` before the send. On restart the `SET` fails, so the send is skipped.
+
+</details>
+
+**4. A login alert and 40 million Drop reminders wait together. What keeps the alert moving, and where does that stop?**
+
+<details><summary>Answer</summary>
+
+Separate priority queues and sender pools. It stops at any shared downstream limit, such as one push hub saturated by the blast.
+
+</details>
+
+**5. A 50,000-person company app, where everyone follows the chief executive: push, pull or hybrid?**
+
+<details><summary>Answer</summary>
+
+Pure pull: tiny read traffic, cheap merges, always fresh, nothing to fan out. A cost-based hybrid with ranking is over-engineering here.
+
+</details>
 
 ## Key takeaways
 

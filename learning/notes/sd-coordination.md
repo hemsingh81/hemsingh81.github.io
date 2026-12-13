@@ -40,6 +40,8 @@ When there was one database there was one counter. Now there are sixteen counter
 
 **02:00:51.** Two leaders. Both run the payout job. **3,412 creators are paid twice.** Finance spends a week asking creators to return money, and Ishaan Kapoor (CEO) spends the week apologising to the biggest ones, including Anushka's manager.
 
+**09:15.** The finance lead phones Sid with the bank portal open: "Every creator on page one of this export has two transfers, eleven seconds apart. Tell me that's a display bug." It isn't.
+
 How two leaders happened:
 
 ```mermaid
@@ -81,6 +83,11 @@ That's this chapter.
 ### Part A: giving everything a unique name
 
 Every post, comment, order, message and payout needs an ID. A good ID has to do more than be unique:
+
+**In plain English:** an ID is a name that must never be given to two things. At scale the trick is handing out names on hundreds of machines at once, without them phoning each other first.
+
+**The everyday analogy:** car number plates. Each region issues its own plates with a region code built in, so two offices never issue the same plate without calling each other. A Snowflake ID's worker bits are that region code. Where the analogy breaks: plates don't carry the time of issue; Snowflake IDs do, which is both their superpower and a small privacy leak.
+
 
 | Property | Why it matters at PulseStream |
 |---|---|
@@ -131,9 +138,12 @@ A ULID is also 128 bits: a **48-bit millisecond timestamp** followed by **80 ran
 Twitter built Snowflake in 2010 for exactly PulseStream's problem: lots of writes, many machines, and a need for IDs that fit in 64 bits and sort by time.
 
 ```text
- 0 | 41 bits: milliseconds since a custom epoch | 10 bits: worker id | 12 bits: sequence
- ^      ^                                            ^                    ^
- sign   ~69.7 years of milliseconds                  1,024 workers        4,096 IDs per ms per worker
++---+-----------------------+-----------+-------------+
+| 0 | 41 bits: timestamp    | 10 bits:  | 12 bits:    |
+|   | ms since your epoch   | worker id | sequence    |
++---+-----------------------+-----------+-------------+
+ sign  ~69.7 years of ms      1,024       4,096 IDs per
+                              workers     ms per worker
 ```
 
 **The algorithm in plain words:**
@@ -188,9 +198,28 @@ flowchart TB
 
 > **Watch out!** Sequential public IDs leak information. In World War II, the Allies estimated German tank production from serial numbers on captured tanks ("the German tank problem"). If your order numbers go 100,412 then 100,980 an hour later, a competitor can work out your Drop sales. And `/orders/100413` is an open invitation to enumerate. You still need authorisation checks, but don't hand out the map.
 
+**A worked example: reading a Snowflake ID.** Kunal's reply gets the ID `419430400000151557` (illustrative). Shift right by 22 bits: 100,000,000,000 ms since PulseStream's epoch, about 3.2 years after launch. The next 10 bits give worker 37; the last 12 give sequence 5, the sixth ID that worker issued in that millisecond. Any service can sort, page and date the reply from the ID alone, with no lookup.
+
+> **Boundary check:** time-ordered IDs from different workers are only **roughly** ordered: two workers whose clocks differ by 3 ms can issue IDs in the "wrong" order within those 3 ms. Fine for "newest first"; not a substitute for causal ordering (Part E).
+
+**Edge cases and exceptions:**
+
+- **JavaScript numbers.** A 64-bit ID is larger than JavaScript can hold exactly (above 2^53), so `419430400000151557` silently becomes a different number in the browser. Send 64-bit IDs in JSON as **strings**.
+- **Time in the ID is public.** UUIDv7, ULID and Snowflake all reveal creation time. If "when was this account created" is sensitive, don't expose those IDs.
+
+> **Mini-challenge:** To fix Monday quickly, a teammate proposes cache keys of `shard:id` instead of `id`. Does that fix the bug for good?
+
+<details><summary>Answer</summary>
+
+It fixes the cache collision, not the cause. `parentId = 88410221` is still ambiguous everywhere else (APIs, URLs, events, analytics), and resharding would change every key. The real fix is IDs that are globally unique without knowing the shard.
+
+</details>
+
 ### Part B: distributed locks, and why they're harder than they look
 
 Sometimes exactly one process should do something: run a database migration, rebuild Anushka's feed cache, send this week's payouts, charge this card. Inside one process you'd use `lock`. Across machines you need a **distributed lock**: some shared place where "I have it" is recorded.
+
+**In plain English:** a distributed lock is a note on a shared noticeboard saying "I'm doing this". The hard part is that the note can outlive the person who wrote it, or the person can outlive the note.
 
 #### The lease: a lock with an expiry date
 
@@ -279,9 +308,31 @@ Before reaching for a distributed lock, ask whether you can design the problem a
 
 > **Aha!** A distributed lock asks "who's allowed to act?" Idempotency and fencing ask "is this action still valid?" The second question is the one the storage can actually answer.
 
+**A worked example: sizing a TTL (illustrative).** Rebuilding Anushka's feed cache takes 8 seconds at p50, 25 seconds at p99, and 45 seconds when a long GC pause strikes. With a 30-second lease, about 1% of rebuilds outlive their lease and a second rebuild starts. For an efficiency lock, that's an acceptable 1% of wasted work. For payouts, 1% is thousands of double payments. Same lock, same TTL, different verdict: the lock's **purpose** decides.
+
+> **Boundary check:** fencing needs a resource that checks the token. Your payment provider, email service or push gateway won't. For those, the protection is an **idempotency key** the provider honours, not the lock.
+
+**Edge cases and exceptions:**
+
+- **The renewal thread pauses too.** A GC pause freezes the renewal loop along with the work, so renewing "more often" doesn't save a paused process.
+- **Expiry uses the lock server's clock.** If the lock server's clock jumps forwards, leases can expire early. That's one of Kleppmann's objections to timing-based locks.
+- **Several locks at once.** A job that locks creator 42 and then creator 7, while another locks 7 then 42, can deadlock across machines. Always acquire multiple locks in a fixed order (say, ascending ID), or redesign to need one.
+
+> **Mini-challenge:** Ishaan's team wants a Redis lock around "send the Drop-start push to 40 million followers". Efficiency lock or correctness lock, and what else do you need?
+
+<details><summary>Answer</summary>
+
+Treat it as an efficiency lock: a duplicate push is annoying, not dangerous. But add an idempotency key per `(dropId, userId)` in the notification service, so a second run skips users already notified. The lock saves work; the key stops the duplicates.
+
+</details>
+
 ### Part C: leader election and split brain
 
 Some jobs need exactly one **leader**: a scheduler, a partition owner, a primary database. Leader election is just a lock held for a long time and renewed forever.
+
+**In plain English:** pick exactly one boss, and make sure everyone can tell a former boss's orders from the current boss's.
+
+**The everyday analogy:** a ship has one captain, and every handover is written in the log with a number. An order signed "captain number 35" is ignored once captain 36 has taken command, however loudly number 35 shouts. The epoch is that number. Where the analogy breaks: a crew can see who's on the bridge; servers only see the last message they received, so the number must travel with every order.
 
 **Lease-based election, step by step:**
 1. Every candidate tries to acquire the same lease (a Blob lease, a row, a key).
@@ -305,13 +356,34 @@ The rules that prevent split brain:
 
 Four independent layers. Any one of them would have stopped Wednesday.
 
+**A worked example: Wednesday, replayed with the fix.** At 02:00:03 scheduler B loses its connection for 40 seconds. Leader A can still reach Blob Storage, so it keeps renewing. At 02:00:43 B reconnects and tries to acquire the lease: **409, already leased**. B stays a candidate. Nobody consulted a clock, so B's 12-second skew is irrelevant. Now flip it: **A** is cut off. A can't renew, steps down after 20 seconds, the lease expires, B acquires it and bumps the epoch to 36. Any write A had in flight carries epoch 35 and bounces.
+
+> **Boundary check:** lease-based election always has a gap with **no** leader, up to the lease length, after a leader dies. That's the price of never having two. Size the lease for how long the job can tolerate waiting, not for how fast failover looks in a demo.
+
+**Edge cases and exceptions:**
+
+- **Clock rates still matter.** Leases don't need synchronised clocks, but they assume clocks tick at similar **rates**: the leader's 20 seconds must not be the referee's 35. The 10-second margin covers normal drift.
+- **Unfenced side effects.** A demoted leader's in-flight call to the payment provider can't be fenced. That's why the payout idempotency key exists too.
+
+> **Mini-challenge:** A team adopts the Blob lease election but skips the epoch check and the `(CreatorId, PayoutWeek)` key, "because the lease prevents two leaders". Which failure is still possible?
+
+<details><summary>Answer</summary>
+
+The paused leader. Leader A hits a 40-second GC pause, its lease expires, B takes over and pays creators, then A wakes and finishes its batch. The lease guaranteed one leader **at a time**, not that a former leader stops writing. Only the epoch check and the unique key catch A's late writes.
+
+</details>
+
 ### Part D: consensus in plain English
 
 Leases need a referee. But what if the referee crashes? Then you need a **group** of referees that agree on things even when some of them fail. That's **consensus**: several machines agreeing on a single value, or on a single **ordered log** of values, despite crashes and network delays.
 
+**In plain English:** consensus keeps one shared notebook across several machines. Once a page is written, it's final and every machine agrees on it, even if some of them die.
+
 **Analogy:** a committee with an official minutes book. Decisions only count once a **majority** of members have written them into their copies. If members leave the room, the committee keeps working as long as a majority remains. And because two different majorities of the same committee must share at least one member, two conflicting decisions can never both be approved.
 
 **The magic number:** to survive **f** failures you need **2f + 1** members. Three nodes survive one failure, five survive two. Four nodes still only survive one (a majority of four is three), which is why consensus clusters have odd sizes.
+
+**A worked example (illustrative):** a five-node etcd cluster spread over three availability zones as 2, 2 and 1. Zone 1 fails: three nodes remain, a majority, so writes continue after a brief election. If one more node fails, two of five remain, and writes **stop** rather than risk two conflicting logs. Put the same five nodes in two zones as 3 and 2 instead, and losing the zone with three halts the cluster. Consensus needs **three failure domains** to fail over automatically.
 
 > **Aha!** There's a famous theoretical result (Fischer, Lynch and Paterson, 1985, "FLP"): in a fully asynchronous network where messages can take any amount of time, no algorithm can guarantee that consensus always finishes if even one machine may crash. Real systems get around it with **timeouts**: they're always safe, and they make progress whenever the network behaves reasonably.
 
@@ -397,6 +469,22 @@ Be honest about the complexity. Basic Paxos fits on a page. Turning it into a pr
 
 > **Watch out!** You will almost certainly never implement Raft or Paxos. You'll **use** systems built on them. The skill an architect needs is knowing what guarantees those systems give, how many failures they survive, and what they cost in latency (every committed write needs a majority round trip).
 
+> **Boundary check:** consensus guarantees that nodes agree on the log. It doesn't guarantee your application acts **once** on what it reads: side effects after a commit still need idempotency. And Raft and Paxos tolerate crashes, not liars: a node that sends wrong data on purpose needs Byzantine fault tolerance, a different and costlier family.
+
+**Edge cases and exceptions:**
+
+- **Slow disks.** Every committed entry is written to disk on a majority, so disk latency, not the network, is often the bottleneck. etcd is known to suffer badly on slow disks.
+- **Membership changes.** Adding or removing members is the riskiest moment. Change one member at a time and confirm health in between.
+- **Stale reads from an old leader.** A leader cut off in a minority may not know it has been replaced. Reading from it without first confirming with a majority (Raft's read-index or a leader lease) can return stale data. Know which read mode your system uses.
+
+> **Mini-challenge:** For "high availability", someone proposes a two-node etcd cluster. Better or worse than one node?
+
+<details><summary>Answer</summary>
+
+Worse. A majority of two is two, so losing **either** node stops writes: twice the chance of an outage compared with one node. Use three or five.
+
+</details>
+
 #### Where consensus lives in the tools you already use
 
 | System | Consensus inside | What it's used for |
@@ -412,6 +500,10 @@ Be honest about the complexity. Basic Paxos fits on a page. Turning it into a pr
 ### Part E: clocks you can't trust
 
 Friday's bug came from believing timestamps. Let's see why they lie.
+
+**In plain English:** every server's clock is a slightly wrong watch. Use watches to tell people roughly when something happened; use counters that follow cause and effect to decide what happened first.
+
+**The everyday analogy:** friends meeting at a café. Your watch says you arrived at 7:02 and mine says 7:01, which proves nothing about who was first. If I texted "I'm here" and you replied "Me too", the order is certain: my text caused your reply. Logical clocks count the texts, not the watches.
 
 **Physical clocks drift.** A server's clock is a quartz crystal, and crystals run slightly fast or slow. A drift of 20 parts per million is about **1.7 seconds a day**. Temperature changes it.
 
@@ -502,11 +594,28 @@ The cost: one counter per participant. Fine for a handful of replicas (Amazon's 
 
 #### How PulseStream fixed the live chat
 
+**A worked example: Friday, by the numbers.** The question reaches a chat server whose clock is 4 seconds fast and is stamped 20:31:09.2, though it's really 20:31:05.2. The moderator answers 1.8 seconds later through an accurate server: stamped 20:31:07.0. Sorted by timestamp, the answer lands 2.2 seconds **before** the question. With a sequencer, the question gets number 18,204 and the answer 18,231, whatever the clocks say.
+
 Friday's fix needed no fancy clocks:
 1. Each live stream's chat is a **single ordered stream**: all messages for stream 9041 are routed (by partition key) to one sequencer at a time.
 2. The sequencer assigns a **per-stream sequence number** (1, 2, 3…) as messages arrive. That's the display order.
 3. Replies carry `parentId`, so a reply is always rendered after its parent, even if a network delay reorders delivery.
 4. Wall-clock timestamps are still stored, for humans ("2 minutes ago"), but **nothing sorts by them**.
+
+> **Boundary check:** logical clocks only capture causality that travels **through your messages**. If the moderator reads the question on one device and answers on another that never received it, no clock can know the answer depended on it, unless the reply carries the question's ID or timestamp. That's why replies carry `parentId` ([the chat case study's sequence numbers](#sd-case-chat/h-deep-dive-2-message-flow-sequence-numbers-and-exactly-once-as-the-user-sees-it) build on this).
+
+**Edge cases and exceptions:**
+
+- **Client timestamps.** A phone's clock can be hours wrong, or set wrong on purpose. Use it for "sent at" display only; never sort or expire anything by it.
+- **Restored or migrated VMs.** A VM restored from a snapshot can start with an old clock (see the war stories). Verify clock offset before a node starts issuing IDs or leases.
+
+> **Mini-challenge:** After the sequencer fix, a bug report shows a reply above its question in a stream with two sequencers briefly active during a failover. What field still saves the display, and how?
+
+<details><summary>Answer</summary>
+
+`parentId`. The client renders a reply after its parent whatever the sequence numbers say, and holds a reply briefly if its parent hasn't arrived yet. Sequence numbers give the overall order; causal links repair it where two sequencers overlapped.
+
+</details>
 
 ## Trade-offs and alternatives
 
@@ -560,6 +669,14 @@ Friday's fix needed no fancy clocks:
 | Vector clock | Detects concurrency exactly | Small size with many participants | Replica conflict detection |
 | Hybrid logical clock | Causality plus closeness to real time | Bounded error without good NTP | Distributed databases |
 | Sequencer per key | Simple, exact order per key | Global order across keys | Chat, per-order events, per-account ledgers |
+
+> **Mini-challenge:** Pick a mechanism for each: (a) a nightly report generator running on three VMs, (b) decrementing Drop stock, (c) rebuilding a creator's feed cache, (d) applying each creator's earnings in order.
+
+<details><summary>Answer</summary>
+
+(a) A leader lease or a Durable Functions singleton, with an idempotent output name per night. (b) No lock: a conditional `UPDATE` in one database. (c) A Redis efficiency lock. (d) A single writer per key: Service Bus sessions keyed by creator.
+
+</details>
 
 ## The Azure blueprint and code
 
@@ -685,9 +802,30 @@ flowchart TB
 
 **Getting a worker ID in an autoscaled fleet.** Create 1,024 tiny blobs (`worker-slots/0000` … `worker-slots/1023`). At startup, try to acquire a lease on a random slot, keep trying until one succeeds, and renew it while the process lives. If renewal ever fails, **stop issuing IDs immediately** before the lease can expire, then reacquire. Same pattern as the leader election below.
 
+> **Boundary check:** `_lastMs` lives in memory, so the backwards-clock check protects a running process, not a restarted one. After a restart, either lease a fresh worker slot or persist a minimum timestamp with the slot, as the war story below learned.
+
+**Edge cases and exceptions:**
+
+- **Two processes, one worker ID.** If slot leasing fails open (a process keeps issuing after losing its lease), duplicates return. Stop issuing on lease loss, exactly like a leader.
+- **The spin-wait.** Waiting for the next millisecond spins a CPU core briefly. Fine at 4,096 IDs per millisecond; a sign of a hot generator if it happens constantly.
+
 ### Leader election with a Blob lease, plus an epoch for fencing
 
 Blob leases are a simple, strongly consistent referee you already have. A lease lasts **15 to 60 seconds** (or is infinite), and only the holder of the lease ID can renew or release it.
+
+**A worked example: a leader that loses its network (illustrative times).**
+
+| Time | What happens |
+|---|---|
+| 02:00:00 | A acquires the 30-second lease; epoch becomes 35 |
+| 02:00:10, :20 | A renews; the lease now runs to 02:00:50 |
+| 02:00:25 | A's network to storage drops |
+| 02:00:30 | Renewal fails; 10 s since the last success |
+| 02:00:40 | Renewal window used up; A steps down |
+| 02:00:50 | The lease expires |
+| 02:00:53 | B acquires it; epoch becomes 36 |
+
+A stops 10 seconds **before** anyone else could start. That margin is the whole design.
 
 **The algorithm:**
 1. Try to acquire a 30-second lease on `leases/payout-scheduler`.
@@ -758,14 +896,18 @@ public sealed class BlobLeaderElector(BlobClient leaseBlob, IEpochStore epochs, 
             try
             {
                 await Task.Delay(RenewEvery, leadership.Token);
-                await lease.RenewAsync(cancellationToken: leadership.Token);
+                TimeSpan left = GiveUpAfter - sinceRenew.Elapsed;
+                if (left <= TimeSpan.Zero) throw new TimeoutException("Renewal window used up");
+                using var attempt = CancellationTokenSource.CreateLinkedTokenSource(leadership.Token);
+                attempt.CancelAfter(left);                                   // a hung call can't outlast the window
+                await lease.RenewAsync(cancellationToken: attempt.Token);
                 sinceRenew.Restart();
             }
-            catch (OperationCanceledException) { return; }
-            catch (Exception e)
+            catch (OperationCanceledException) when (leadership.IsCancellationRequested) { return; }
+            catch (Exception e)                                              // includes a timed-out attempt
             {
                 log.LogWarning(e, "Lease renewal failed");
-                if (sinceRenew.Elapsed > GiveUpAfter)
+                if (sinceRenew.Elapsed >= GiveUpAfter)
                 {
                     log.LogError("Could not renew in time: stepping down");
                     leadership.Cancel();                                     // self-demotion
@@ -802,6 +944,21 @@ WHERE @epoch = (SELECT Epoch FROM dbo.JobEpoch WHERE JobName = 'payouts');
 -- 0 rows inserted: a newer leader exists. A duplicate-key error: already paid. Both are safe.
 ```
 
+> **Boundary check:** if Blob Storage itself is unavailable, nobody can become leader and the payout job waits. That's a deliberate CP choice: a late payout is recoverable, a double one is expensive.
+
+**Edge cases and exceptions:**
+
+- **The epoch read can be a snapshot.** Under RCSI, the `INSERT … WHERE @epoch = (SELECT …)` reads the last committed epoch without blocking, so a new leader's increment landing mid-statement can let one old-epoch row through. The primary key still stops a double payment ([how RCSI reads old versions](#db-concurrency/h-rcsi-and-snapshot-isolation-reading-old-versions)). For strict fencing, read the epoch with a locking hint (for example `WITH (REPEATABLEREAD)`; check the table-hints docs), so an increment waits for in-flight inserts.
+- **A renewal that hangs.** A renewal call stuck on a slow network must not keep a leader alive. The renew loop above bounds every attempt by the time left in the window, so a hung call ends in a step-down, not in silent leadership.
+
+> **Mini-challenge:** Someone raises `GiveUpAfter` to 35 seconds "to reduce flapping", with the 30-second lease unchanged. What can happen?
+
+<details><summary>Answer</summary>
+
+A cut-off leader keeps working for up to 5 seconds after its lease expired, while B may already lead. Ledger writes bounce on the epoch, but A's unfenced calls (to a payment provider, say) can still go out. The step-down must always come before the lease can expire.
+
+</details>
+
 ### An application lock inside Azure SQL
 
 When the work and its data live in the same database, `sp_getapplock` gives you a named lock that's released automatically with the transaction. No extra infrastructure.
@@ -824,6 +981,8 @@ COMMIT TRANSACTION;                 -- releases the lock
 ```
 
 > **Watch out!** Never hold a database lock (or transaction) across a slow call to another service. That's how one stuck HTTP call blocks a whole table.
+
+> **Boundary check:** an application lock is scoped to **one database** and dies with its transaction. A failover rolls the transaction back and frees the lock, so the job must be safe to restart from the beginning.
 
 ### Optimistic concurrency with Cosmos DB ETags
 
@@ -859,6 +1018,8 @@ public sealed record CreatorBalance(string id, decimal Pending);
 
 > **Aha!** If optimistic concurrency keeps failing for one key (Anushka's balance during a Drop), that's a hot key. Stop retrying and move to a **single writer** for that key, for example a Service Bus session per creator that applies updates one at a time.
 
+> **Boundary check:** optimistic concurrency is fair to nobody under contention: a slow writer can lose every race and starve. The five-attempt limit turns starvation into a visible error instead of an endless loop. The same loop, step by step, is in [Chapter 7](#sd-consistency/h-optimistic-concurrency-with-etags-no-lost-updates).
+
 ### An efficiency lock with Azure Managed Redis
 
 For "don't rebuild Anushka's feed cache twice at once". StackExchange.Redis's `LockTake` uses `SET NX` with an expiry, and `LockRelease` only deletes the lock if the token still matches.
@@ -881,9 +1042,15 @@ public async Task RebuildFeedOnceAsync(IDatabase redis, string creatorId, Func<T
 
 Use this only where running twice is wasteful but harmless.
 
+> **Boundary check:** Redis replication is asynchronous, so a failover can lose a freshly taken lock and let a second worker in. That's the definition of an efficiency lock: correct most of the time, harmless when not.
+
 ### Singletons with Durable Functions
 
 Durable Functions orchestrations have an **instance ID**. Starting the payout orchestration with a fixed ID such as `payout-{year}-W{week}` makes "one run per week" a property of the platform: check whether that instance exists, and only start it if it doesn't. **Durable Entities** go further: all operations on one entity (for example `CreatorBalance@42`) are processed **one at a time**, which is a single writer without you building a lock.
+
+**Edge cases and exceptions:**
+
+- **The check-then-start race.** Two timer firings can both see "no instance" and both try to start it. Starting an instance whose ID already exists may be rejected or ignored depending on the backend and version (check the docs); treat either as "already running", never as a failure to retry.
 
 ```csharp
 // Shape only: Durable Functions isolated worker.
@@ -902,6 +1069,8 @@ public static async Task Start([TimerTrigger("0 0 2 * * 3")] TimerInfo timer,
 ### A single writer per key with Service Bus sessions
 
 Set `SessionId = creatorId` when sending. Service Bus then guarantees that **one receiver at a time** holds each session, and messages in a session arrive **in order**. All of creator 42's balance changes are applied by one process, in order, with no locks (see [Messaging Ch 4](#messaging-service-bus)).
+
+> **Boundary check:** order is guaranteed **within** a session, not across sessions. And if a receiver stalls past its session lock, another receiver takes over and messages in flight are redelivered, so the handler must still be idempotent. Duplicate detection on `MessageId` only covers repeated **sends** within its configured window.
 
 ```csharp
 await sender.SendMessageAsync(new ServiceBusMessage(BinaryData.FromObjectAsJson(earning))
@@ -924,6 +1093,10 @@ EXEC sys.sp_sequence_get_range
      @range_first_value = @first OUTPUT;
 SELECT CAST(@first AS bigint) AS FirstId;   -- hand out FirstId ... FirstId + 999 from memory
 ```
+
+Gaps are normal here: `CACHE 1000` means an unexpected database restart can skip up to 1,000 values, and an app instance that dies wastes the rest of its block. Never use these IDs where an auditor expects an unbroken series, such as invoice numbers in some jurisdictions.
+
+> **Boundary check:** geo-replication is asynchronous, so after a forced failover the secondary's sequence may be **behind** the blocks the old primary already handed out, and it can issue them again. After any forced failover, advance the sequence past the highest ID actually stored (`ALTER SEQUENCE … RESTART WITH`) before taking writes.
 
 ### Logical clocks in C#
 
@@ -965,6 +1138,8 @@ public static class VectorClock
 }
 ```
 
+> **Boundary check:** call `Receive` **before** processing a message, or local events can get timestamps lower than their causes. And a vector clock keyed by node grows with every participant: key it by replica, never by user or device.
+
 ### Production guardrails
 
 - [ ] No table on a sharded or multi-writer store uses a per-database `IDENTITY` as a global ID.
@@ -1002,6 +1177,16 @@ public static class VectorClock
 - Within one region (three availability zones): a majority round trip of roughly 1 to 2 ms.
 - Across three regions on different continents: the round trip to the nearest other region, often **50 to 150 ms**. That's why strongly consistent global writes are expensive (more in [Chapter 11](#sd-multi-region)).
 
+> **Boundary check:** "about 4 copies" understates it on Azure SQL. A table's clustered index key is copied into **every** nonclustered index as the row locator, so a wide clustered key is paid once per index, not once per table.
+
+> **Mini-challenge:** Anushka's live chat peaks at 50,000 messages a second through one stream's sequencer. Can one Snowflake worker keep up, and what actually limits the sequencer?
+
+<details><summary>Answer</summary>
+
+Easily: one worker issues about 4.1 million IDs a second. The limit is everything else the sequencer does per message: persisting it in order and fanning it out. Batch writes per few milliseconds, and partition the work by stream so no sequencer carries two hot streams.
+
+</details>
+
 ## Production war stories
 
 > **Production war story: the restored VM that travelled back in time.** A chat-server VM was restored from a snapshot after a disk fault. For the first minute, before NTP corrected it, its clock was 11 minutes in the past. Its Snowflake generator didn't check for backwards clocks against a persisted last timestamp, because the process was brand new. It issued IDs that sorted **11 minutes earlier** than messages already in the feed, so new messages appeared buried in the past. Fix: generators refuse to start until the clock offset is verified as healthy, and worker slots are leased fresh with a recorded "minimum timestamp".
@@ -1026,6 +1211,56 @@ A: A majority of 4 is 3, so 4 nodes still only survive 1 failure, the same as 3,
 
 **Q: How do you order chat messages correctly across 40 servers?**
 A: Not by server timestamps. Route each conversation to one sequencer (by partition key) that assigns a per-conversation sequence number, and use `parentId` for replies. Logical clocks help when there's no single sequencer. The [Tier 3 bank](#sd-interview-tier3) goes deeper, and [Case study 4](#sd-case-chat) builds the whole chat system.
+
+## Check your understanding
+
+1. Why did sixteen shards produce duplicate comment IDs, and what's the lasting fix?
+
+<details><summary>Answer</summary>
+
+Each shard's `IDENTITY` column counted from 1 on its own. Use IDs that are unique without coordination at write time: Snowflake-style 64-bit IDs with leased worker IDs, or UUIDv7.
+
+</details>
+
+2. A lease-based lock worked perfectly, yet two workers wrote. How?
+
+<details><summary>Answer</summary>
+
+The first worker paused (GC, VM migration) past its lease, the second took the lock, and the first woke up and wrote anyway. A lease proves you held the lock when you checked, not when your write lands. Fencing tokens or idempotency close the gap.
+
+</details>
+
+3. Why do consensus clusters have three or five nodes?
+
+<details><summary>Answer</summary>
+
+To survive f failures you need 2f + 1 nodes. Four nodes survive one failure, the same as three, at more cost and latency.
+
+</details>
+
+4. Which clock should measure "has my lease expired?", and why?
+
+<details><summary>Answer</summary>
+
+The monotonic clock (`Stopwatch`). The wall clock can jump forwards or backwards when NTP corrects it, which is exactly how Wednesday's scheduler misjudged a heartbeat.
+
+</details>
+
+5. Lamport timestamps say event X has 3 and event Y has 5. Did X happen before Y?
+
+<details><summary>Answer</summary>
+
+Not necessarily. If X caused Y, X's timestamp is smaller, but a smaller timestamp doesn't prove causation. Vector clocks can tell "before" from "concurrent".
+
+</details>
+
+6. Which single database rule would have prevented Wednesday's double payout whatever the schedulers did?
+
+<details><summary>Answer</summary>
+
+A unique constraint on `(CreatorId, PayoutWeek)` in the payout ledger. The second payment fails with a duplicate key, however many leaders exist.
+
+</details>
 
 ## Key takeaways
 

@@ -13,6 +13,8 @@ A flash sale is the most violent traffic shape in commerce: **millions of people
 
 ## The story
 
+Monday, 09:10, three weeks before the Drop. The big-room screen shows last month's hoodie Drop: a request graph that climbs like a wall at 18:00:00, a flat red line from 18:00:04, and a sales counter frozen at **837 of 800**. Nobody has sat down yet.
+
 It's year 5, and PulseStream Drops have become the company's biggest revenue line. Ishaan Kapoor, the CEO, has just signed the deal of the year: a limited sneaker collaboration with Anushka Rathore. **10,000 pairs. One Drop. 18:00 India time on a Saturday.** Anushka announces it to her 40 million followers.
 
 Ira Deshpande, the CTO, calls a meeting in the big room.
@@ -40,6 +42,19 @@ Ira looks at you. "I want three things. We never sell a pair we don't have. The 
 | F5 | Clear status at every moment: waiting, your turn, reserved, paid, sold out |
 | F6 | Order confirmation, receipt, and shipping hand-off after payment |
 
+**In plain English:** let people queue early, pick the order by lottery, let each winner hold one pair for 10 minutes, and give unpaid pairs to the next people waiting.
+
+**The everyday analogy:** a raffle at a village fair. Tickets are sold all afternoon, the draw decides the order, and each winner has ten minutes to claim the prize at the stall or it goes to the next ticket. Where the analogy breaks: a village raffle has 300 tickets and no bots. This one has 5 million tickets and an adversary.
+
+**Worked example: F3 and F4 together.** Kunal reserves at 18:00:07 and pays at 18:04. Another winner reserves at 18:00:08 and walks away. At 18:10:08 that pair returns to stock, the threshold rises a little further, and the next person in the lottery gets a second chance.
+
+> **Boundary check:** "fair" means **equal odds per verified person**, not a pair for everyone: 4,990,000 people still lose. And "sold out" at 18:00:10 isn't final; pairs come back from 18:10.
+
+**Edge cases and exceptions:**
+
+- **Joining from phone and tablet.** One entry per user: the second join returns the same queue token, with the same score.
+- **The app is closed mid-wait.** The queue token is stored on the device and the score is server-signed, so reopening the app loses nothing.
+
 ### Non-functional requirements
 
 | Property | Target |
@@ -51,6 +66,18 @@ Ira looks at you. "I want three things. We never sell a pair we don't have. The 
 | Abuse | Bots and scalpers measurably fail (target: under 2% of pairs to flagged accounts) |
 | Scale | 5 million joiners; over 1 million requests a second at the edge in the first seconds |
 
+**Worked example: what the targets mean in pairs.** "Under 2% to flagged accounts" is at most **200 pairs** of 10,000. "Zero oversell" is exactly zero; there's no tolerance, which is why it's enforced by the database's shape, not a monitor.
+
+> **Boundary check:** zero oversell isn't zero refunds. Someone who pays twice, or pays after the slot was safely released, still gets refunded. And "the rest of PulseStream is unaffected" only holds if the Drop runs on its own compute, Redis and database, not on shared pools.
+
+> **Mini-challenge:** Ishaan asks for first come, first served, "for the excitement". Name two requirements it breaks.
+
+<details><summary>Answer</summary>
+
+Fairness (the fastest network and the best bot win) and scale (everyone hammers at 18:00:00.000, so the herd is at its worst). It also pushes bots to the front, which threatens the abuse target.
+
+</details>
+
 ### Out of scope
 
 - Building a payment provider: PulseStream uses an external one through a hosted payment page.
@@ -59,15 +86,20 @@ Ira looks at you. "I want three things. We never sell a pair we don't have. The 
 
 ## Step 2 · Back-of-the-envelope
 
+**In plain English:** the numbers decide which layer does the work. Here they show that the data is tiny and the crowd is enormous.
+
+**The everyday analogy:** a football stadium sizes its turnstiles for the crowd that arrives in the last ten minutes before kick-off, not for the number of season tickets.
+
 ### The herd without any protection
 
 ```text
-people on the page at 18:00          = 5,000,000
-share who press Buy in the first 10 s ≈ 100% (everyone came for this)
-requests per person in those 10 s    ≈ 3 (click, retry, refresh)
-requests in the first 10 seconds     = 15,000,000
-average over those 10 seconds        = 1,500,000 requests/s
-peak inside the first second         = several million requests/s
+people on the page at 18:00    = 5,000,000
+share pressing Buy in 10 s     ~ 100%
+  (everyone came for this)
+requests per person in 10 s    ~ 3 (click, retry, refresh)
+requests in the first 10 s     = 15,000,000
+average over those 10 s        = 1,500,000 requests/s
+peak inside the first second   = several million requests/s
 ```
 
 Even if each request were a cheap 1 ms of CPU, 1.5 million requests a second is **1,500 CPU cores** busy doing nothing but saying "sold out". And the requests aren't cheap: they hit auth, the database and the payment provider.
@@ -75,10 +107,13 @@ Even if each request were a cheap 1 ms of CPU, 1.5 million requests a second is 
 ### Joining the waiting room
 
 ```text
-join window                          = 15 minutes (17:45 → 18:00)
-joiners                              = 5,000,000
-average join rate                    = 5,000,000 / 900 s ≈ 5,600 joins/s
-last-minute skew (40% join in final 60 s) = 2,000,000 / 60 ≈ 33,000 joins/s
+join window                    = 15 minutes (17:45 -> 18:00)
+joiners                        = 5,000,000
+average join rate              = 5,000,000 / 900 s
+                               ~ 5,600 joins/s
+last-minute skew               = 40% join in the final 60 s
+                               = 2,000,000 / 60
+                               ~ 33,000 joins/s
 ```
 
 Joins are real work (auth, bot checks, one Redis write), but 33,000 a second, spread across regions, is a normal busy day for PulseStream's API tier.
@@ -86,10 +121,12 @@ Joins are real work (auth, bot checks, one Redis write), but 33,000 a second, sp
 ### Status checks while waiting
 
 ```text
-waiting clients                      = 5,000,000
-naive polling every 5 s              = 1,000,000 requests/s to the origin
-edge-cached status file, max-age 2 s = each Front Door POP asks the origin once per 2 s
-with ~200 POPs                       ≈ 100 origin requests/s
+waiting clients                = 5,000,000
+naive polling every 5 s        = 1,000,000 requests/s
+                                 to the origin
+edge-cached status file,       = each Front Door POP asks
+  max-age 2 s                    the origin once per 2 s
+with ~200 POPs                 ~ 100 origin requests/s
 ```
 
 > **Aha!** That one line is the whole trick. If the answer to "is it my turn?" is **the same for everyone** (a single number), the CDN can answer 5 million people while the origin answers 100.
@@ -97,19 +134,23 @@ with ~200 POPs                       ≈ 100 origin requests/s
 ### Admission and inventory
 
 ```text
-pairs                                = 10,000
-admission rate (chosen)              = 2,000 people/s
-expected conversion of admitted      ≈ 60% (some leave, some fail payment)
-admitted until all pairs reserved    ≈ 10,000 / 0.6 ≈ 16,700 people ≈ 8–10 s of admission
-reservation calls to the database    ≤ 2,000/s
+pairs                          = 10,000
+admission rate (chosen)        = 2,000 people/s
+expected conversion            ~ 60% of admitted
+  (some leave, some fail payment)
+admitted until all reserved    ~ 10,000 / 0.6
+                               ~ 16,700 people
+                               ~ 8-10 s of admission
+reservation calls to database  <= 2,000/s
 ```
 
 ### Payments
 
 ```text
-reservations to pay                  = 10,000 within the 10-minute window
-average payment rate                 = 10,000 / 600 s ≈ 17/s
-realistic peak (most pay in first 2 minutes) ≈ 100–200/s
+reservations to pay            = 10,000 within 10 minutes
+average payment rate           = 10,000 / 600 s ~ 17/s
+realistic peak                 ~ 100-200/s
+  (most pay in the first 2 minutes)
 ```
 
 Check the payment provider's agreed throughput **before** the Drop, in writing.
@@ -117,12 +158,28 @@ Check the payment provider's agreed throughput **before** the Drop, in writing.
 ### Storage and memory
 
 ```text
-waiting-room entries in Redis        = 5,000,000 × ~100 bytes ≈ 500 MB
-inventory and reservation rows       = 10,000 rows → trivial
-orders                               = 10,000 → trivial
+waiting-room entries in Redis  = 5,000,000 x ~100 bytes
+                               ~ 500 MB
+inventory and reservation rows = 10,000 rows -> trivial
+orders                         = 10,000 -> trivial
 ```
 
 The data is tiny. **This is purely a load and correctness problem.**
+
+> **Boundary check:** every number here assumes the edge cache works. Break it, and the origin sees 1 million status requests a second instead of 100 (the war story near the end). And "3 requests per person" assumes a human; an auto-refresh browser extension can make it 30.
+
+**Edge cases and exceptions:**
+
+- **The POP count isn't yours to choose.** "~200 POPs" is an assumption; more POPs means more origin fetches. At 2-second caching it's still hundreds a second, not millions.
+- **Clients that bypass the cache.** A buggy build that appends `?t=<timestamp>` makes every request unique. Set the `state.json` route to ignore query strings.
+
+> **Mini-challenge:** the cached `state.json` is about 100 bytes. How much egress do 5 million clients polling every 2 seconds generate at the edge, and does the origin care?
+
+<details><summary>Answer</summary>
+
+2.5 million requests a second × ~100 bytes ≈ **250 MB a second** from the edge, plus headers, which usually dwarf the body. The origin still sees about 100 requests a second. Edge egress is a cost line to check on the pricing calculator, not a capacity problem for PulseStream.
+
+</details>
 
 Put the numbers together and you get a funnel: each layer turns away most of the load before it reaches the next one.
 
@@ -165,9 +222,22 @@ POST /payments/webhook                 ← from the payment provider (signed)
 
 Why two tokens? The queue token proves you're in the lottery; the checkout pass proves it's **your turn**, and it's bound to one device so it can't be passed around a scalper group chat.
 
+**The everyday analogy:** a festival gives you a raffle ticket at the gate and, if your number comes up, a wristband for the ride. The ticket proves you entered; the wristband proves it's your turn, and it's on your wrist, not in an envelope you can sell.
+
+**Worked example: Kunal's calls.** `join` at 17:53 returns his queue token. An older app build calls `admit` the moment its countdown hits zero and gets **425 Too Early**: his score isn't below the threshold yet. It falls back to watching `state.json` and calls again at 18:00:06, getting a checkout pass. He double-taps Buy, sending two `reservations` calls with the **same** `Idempotency-Key`: both return reservation `r_9c1`.
+
+> **Boundary check:** a signed token proves who issued it, not that it's secret. A JWT's payload can be decoded by anyone holding it, which is fine here (Kunal may see his own score), but never put another user's data in one.
+
+**Edge cases and exceptions:**
+
+- **Wi-Fi to 4G mid-checkout.** Bind the pass to a device key or session, not an IP address, or every network switch looks like a stolen pass.
+- **A new idempotency key per tap** turns a double tap into two reservations. Generate it once per Buy screen; the unique index on user would still refuse the second, but with a confusing error.
+
 ## Step 4 · Data model
 
 ### Inventory slots (Azure SQL Database), the source of truth
+
+**The everyday analogy:** a cloakroom with exactly 10,000 numbered hooks. However many coats arrive, there is no hook 10,001 to hang one on.
 
 ```sql
 CREATE TABLE dbo.DropSlots (
@@ -187,6 +257,15 @@ CREATE INDEX IX_DropSlots_Expiry ON dbo.DropSlots (DropId, Status, ExpiresAt);
 ```
 
 > **Aha!** There are exactly 10,000 rows. A reservation **claims a row**. You cannot claim row 10,001 because it doesn't exist. Overselling isn't prevented by careful code; it's **impossible by construction**. Every other layer is about speed, not correctness.
+
+**Worked example: slot 4,817's evening.** At 18:00:07 it's `Free`; Kunal's claim sets `Reserved`, his `UserId`, a `ReservationId` and `ExpiresAt` of 18:10:07. At 18:04 the webhook turns it `Sold`. Had he walked away, the expiry worker would have set it back to `Free` at about 18:10:10.
+
+> **Boundary check:** the filtered unique index enforces one pair per user only while `UserId` is set. Releasing a slot must clear `UserId`, `ReservationId` and `ExpiresAt` together, or the user who let it expire can never try again, and a stale `ExpiresAt` confuses the expiry worker.
+
+**Edge cases and exceptions:**
+
+- **Filtered indexes need specific session settings** (such as `QUOTED_IDENTIFIER` and `ANSI_NULLS` on) for writes to the table. Most drivers set them by default; a legacy job that doesn't will fail its updates (check the current docs).
+- **Creating the rows late.** If the T-3 days step is missed, there's nothing to claim and the Drop sells zero. The runbook verifies the count.
 
 ### Orders and outbox (same database)
 
@@ -211,6 +290,8 @@ CREATE TABLE dbo.DropOrders (
 | `drop42:stock:{s03}` | integer (20 shards) | Fast "is anything left?" gate, 500 per shard to start |
 | `drop42:pass:{user}` | string, TTL 10 min | One checkout pass per user |
 
+> **Boundary check:** every key in this table can be rebuilt from SQL or recomputed. If a key ever can't be (say, someone stores the only copy of a pass in Redis), it has quietly become a source of truth and needs SQL's durability.
+
 ## Step 5 · High-level design
 
 ```mermaid
@@ -231,6 +312,8 @@ flowchart TB
   EXP --> RQ
 ```
 
+**The everyday analogy:** a theme-park ride. A long queue outside (the waiting room), a timed-entry wristband (the checkout pass) and a ride with a fixed number of seats (the slot rows). The queue can be any length; the ride never seats more than it has.
+
 The life of one lucky shopper, Kunal in Pune:
 
 1. **17:52.** Kunal opens the Drop page. It's static HTML from the Front Door edge; the origin isn't involved.
@@ -243,11 +326,21 @@ The life of one lucky shopper, Kunal in Pune:
 
 The life of an unlucky shopper is the important part: their app sees `soldOut: true` in `state.json` and **never calls the origin at all**.
 
+> **Mini-challenge:** Kunal's score is 0.0045. The Drop sells out at a threshold of about 0.004 at 18:00:10. What does he see at 18:00:12 and at 18:10:30?
+
+<details><summary>Answer</summary>
+
+At 18:00:12, `soldOut: true`: he never calls the origin. From about 18:10, expired reservations return pairs, the controller resumes raising the threshold, and if it passes 0.0045 before those pairs are taken, his app calls `admit` and he gets a second chance. Whether it reaches 0.0045 depends on how many pairs come back: each 0.0001 of threshold is about 500 people, so 0.0045 needs about 2,500 more admissions, roughly 1,500 returned pairs at 60% conversion (illustrative).
+
+</details>
+
 ## Step 6 · Deep dives
 
 ### Deep dive 1: pre-registration and the static Drop page
 
 The cheapest request is the one that never reaches you.
+
+**The everyday analogy:** a printed programme at a concert. Thousands read the running order from paper; nobody queues at the stage door to ask what's next.
 
 **Pre-registration (days before).** To enter a Drop, an account must have a verified phone number, a payment method on file, and an account age or purchase history above a threshold. Pre-registration closes an hour before the Drop. This does three things: it tells you the **real** audience size (so you can size the system), it moves expensive verification **out of the hot minute**, and it makes bot accounts expensive.
 
@@ -268,6 +361,13 @@ The cheapest request is the one that never reaches you.
 
 > **Watch out!** The client's countdown must use **`serverTime` from `state.json`**, not the phone's clock. Phones are routinely seconds off, and people will notice that their friend's countdown hit zero first.
 
+> **Boundary check:** `max-age=2` means every status is up to 2 seconds old, plus the poll interval. A user may see "your turn" or "sold out" a few seconds late. That's the price of 100 origin requests a second, and it's why admission is checked again on the server.
+
+**Edge cases and exceptions:**
+
+- **`serverTime` is stale too.** A cached file can be 2 seconds old when it arrives. Add the response's `Age` header to `serverTime` before setting the countdown.
+- **Purging the Drop page mid-Drop** sends a wave of misses to Blob Storage. Publish versioned URLs and never purge during the hot minutes.
+
 ### Deep dive 2: the virtual waiting room and the lottery
 
 There are three ways to decide who goes first:
@@ -280,7 +380,7 @@ There are three ways to decide who goes first:
 
 PulseStream uses the **lottery**, implemented without anyone needing to ask "what's my position?":
 
-1. **At join**, the server draws a random score between 0 and 1 from a cryptographic random generator and puts it, signed, inside the queue token. Users who join **after** 18:00 get a score of 1 plus the fraction of the minute, so they queue behind every early joiner, in join order.
+1. **At join**, the server draws a random score between 0 and 1 from a cryptographic random generator and puts it, signed, inside the queue token. Users who join **after** 18:00 get a score of 1 plus the time since 18:00 as a fraction of a day, so they queue behind every early joiner, in join order.
 2. The server adds the score to a **histogram** in Redis (1,000 bands, sharded into 16 buckets by user hash so no single key is hot).
 3. **From 18:00**, the admission controller raises a **threshold** every 250 ms so that about 2,000 people per second have scores below it. It uses the histogram to translate "admit 500 more" into "raise the threshold from 0.0020 to 0.0021".
 4. It writes the threshold to `state.json`. Every client compares its own score with the threshold locally.
@@ -339,9 +439,28 @@ public sealed class JoinService(IConnectionMultiplexer redis, IQueueTokenSigner 
 
 > **Watch out!** The score must be **secret until it matters** and **signed**. If clients could pick their own score, or read others' scores, the lottery becomes a race to forge tokens. HMAC-signed tokens, verified on every admit call, close that door.
 
-> **Mini-challenge:** the controller wants to admit 2,000 people per second. The histogram shows 5,000 people per band of width 0.001. How much should the threshold rise every 250 ms? (Answer: 500 people per tick ÷ 5,000 per band = 0.1 of a band = 0.0001.)
+> **Mini-challenge:** the controller wants to admit 2,000 people per second. The histogram shows 5,000 people per band of width 0.001. How much should the threshold rise every 250 ms?
+
+<details><summary>Answer</summary>
+
+500 people per tick ÷ 5,000 per band = 0.1 of a band = **0.0001**. That's 0.0004 a second, the rate in Kunal's story.
+
+</details>
+
+**The everyday analogy:** a raffle drum. Buying your ticket first doesn't put it on top; the drum mixes everything. Where the analogy breaks: the drum here is drawn **before** the Drop (at join), and the "draw" is just a rising line everyone can see.
+
+> **Boundary check:** the lottery is fair **per ticket**, so it's only as fair as "one ticket per person". Pre-registration and per-instrument limits carry that weight (Deep dive 5). And the lottery orders admission, not payment: a winner on a slow payment page still loses the pair after 10 minutes.
+
+**Edge cases and exceptions:**
+
+- **Histogram writes lost** in a Redis failover. The controller admits slightly more or fewer per tick; the gate and SQL still cap sales at 10,000.
+- **A winner who was away** comes back after their turn. While the Drop isn't sold out, the threshold is still above their score, so `admit` still works; lateness costs nothing but the pairs others took meanwhile.
 
 ### Deep dive 3: the inventory gate and the slot claim
+
+**In plain English:** many people try to take the last items at once. You need a way where exactly one person gets each item, nobody waits behind everyone else, and a crash can't hand out an item twice.
+
+**The everyday analogy:** the cloakroom again, with many attendants. A slow cloakroom has one ledger everyone queues to sign. A fast one lets each attendant grab any empty hook, skipping hooks a colleague is already hanging a coat on. That skipping is `READPAST`.
 
 Admission brings about 2,000 people a second to the Buy button. Now we must sell exactly 10,000 pairs. There are three classic ways to decrement stock atomically:
 
@@ -464,9 +583,28 @@ public async Task<ReserveResult> ReserveAsync(CheckoutPass pass, Guid idempotenc
 }
 ```
 
+**Worked example: one counter row versus 10,000 slot rows.** Suppose each claim holds its row lock for about 5 ms (illustrative: the update, the order insert and the commit). One `Stock` row then tops out around **200 claims a second**, so 2,000 a second queue up and time out. With slot rows and `READPAST`, 2,000 concurrent claims each take a different row, and throughput is limited by the database's CPU and log, not by one lock.
+
+> **Boundary check:** `READPAST` only works in `READ COMMITTED` or `REPEATABLE READ`; a session running `SNAPSHOT` or `SERIALIZABLE` gets an error instead (check the current docs and [Databases · Concurrency — Isolation levels](#db-concurrency/h-isolation-levels-and-the-anomalies-they-allow)). And "no row returned" can mean "every free row is locked right now", not "sold out": retry once before saying so.
+
+**Edge cases and exceptions:**
+
+- **`SaveChanges` fails for another reason** after the gate said yes. The gate has lost a unit it shouldn't have (a pessimistic lie). The post-Drop resync and expiry worker put it back; don't add clever compensation on the hot path.
+- **Two concurrent retries with the same idempotency key** both miss step 1 and reach SQL. The unique index on user refuses the second; it returns `AlreadyReserved`, and the client shows the same reservation by reading it back.
+
+> **Mini-challenge:** spot the bug. A contractor "simplifies" the claim into `SELECT TOP (1) SlotNo FROM dbo.DropSlots WHERE Status = 'Free'` and then `UPDATE dbo.DropSlots SET Status = 'Reserved' ... WHERE SlotNo = @n`, with no hints.
+
+<details><summary>Answer</summary>
+
+It's the hoodie bug again. Two requests can read the same free slot before either updates it, and both "reserve" it; the second update silently overwrites the first. Either keep `UPDLOCK, READPAST` in one statement, or add `AND Status = 'Free'` to the `UPDATE` and check `@@ROWCOUNT`. More in [Databases · Concurrency — The atomic reserve](#db-concurrency/h-7-the-atomic-reserve-and-the-batched-expiry).
+
+</details>
+
 ### Deep dive 4: payment, expiry and the reserve → pay → confirm saga
 
 The checkout is a short **saga** ([Services Chapter 5](#services-resilience)): a sequence of local steps, each with a compensation.
+
+**The everyday analogy:** a hotel holding a room against your card until 18:00. If you don't arrive, the room is released. If the card terminal froze when you paid, the receptionist doesn't give your room away until the bank says what happened.
 
 ```mermaid
 sequenceDiagram
@@ -518,6 +656,15 @@ stateDiagram-v2
 
 > **Watch out!** The most expensive bug in flash sales is "the payment timed out, so we released the pair, then the payment succeeded". Now you've charged someone for a pair you sold to someone else. A timeout is **not** a failure; it's **unknown**. Hold the slot until you know.
 
+**Worked example: a payment that times out.** A shopper reserves at 18:00:09 and pays at 18:09:50. The provider's response times out. At 18:10:12 the expiry worker asks the provider, which also times out, so slot 6,201 becomes `PaymentUnknown`. At 18:12 the provider confirms success; the slot becomes `Sold`. Nobody else was ever offered that pair.
+
+> **Boundary check:** compensations aren't rollbacks. A refund is visible to the customer, takes days to land, and costs goodwill. The design keeps compensations rare by holding uncertain slots, not by refunding quickly. ([Services · The Saga pattern](#services-resilience/h-the-saga-pattern) covers the general shape.)
+
+**Edge cases and exceptions:**
+
+- **Webhooks arrive out of order** ("failed" for the first card attempt after "succeeded" for the second). Never apply them blindly: re-read the payment's final state from the provider before changing the slot.
+- **Many `PaymentUnknown` slots at once** (a provider incident) can make the Drop look sold out with pairs unsold. That's acceptable for minutes; reconciliation releases them once the provider answers.
+
 ### Deep dive 5: bots, scalpers and fairness
 
 Bots don't need to beat your rate limiter; they need to look like 5,000 people. Defence is about making each fake person **expensive** and **detectable**.
@@ -533,7 +680,11 @@ Bots don't need to beat your rate limiter; they need to look like 5,000 people. 
 
 > **Aha!** The lottery is your strongest anti-bot control, and it costs nothing at runtime. A bot's main advantage is speed. When speed doesn't matter, bots are just more lottery tickets, and pre-registration makes extra tickets expensive.
 
+> **Boundary check:** every control has false positives. Two siblings sharing one tablet look like one person with two accounts; a family sharing one card hits "one entry per payment instrument". Decide which of those you accept, and give a clear message and an appeal route rather than a silent loss.
+
 ### Deep dive 6: the thundering herd at 18:00:00
+
+**The everyday analogy:** kick-off. However early the gates open, most fans arrive in the last ten minutes, so the stewards are in place an hour before.
 
 Even with a lottery, human nature produces a spike: people open the app at 17:59 and leave it open. Here's where each wave of load goes:
 
@@ -551,6 +702,8 @@ Three more herd-breakers:
 - **Jittered polling.** Clients read `state.json` every 2 seconds **plus a random 0–500 ms**, so 5 million clients don't synchronise.
 - **Pre-scaled compute.** KEDA reacts in seconds; the herd arrives in milliseconds. The Drop pipeline raises Container Apps `minReplicas` 30 minutes before the Drop and lowers it an hour after.
 - **Pre-warmed everything.** Redis connections open, SQL connection pools filled, the Drop page purged and re-cached, DNS and TLS sessions warm at the edge.
+
+> **Boundary check:** pre-scaling costs money for an hour of mostly idle replicas, and it doesn't help a component that can't scale out (the single SQL primary). Pre-scale the stateless tiers; protect the stateful ones with admission control.
 
 ### Deep dive 7: one global inventory, or one per region?
 
@@ -593,6 +746,14 @@ flowchart TB
 
 > **Watch out!** "Can't we just use Cosmos DB multi-region writes for stock?" is a common interview trap. Last-writer-wins resolves conflicts by **discarding** one write, which for a counter means **losing a decrement**. You need a single writer (or a conflict-free design) for anything that must never go negative.
 
+> **Mini-challenge:** the EU team proposes per-region allocation "just for this Drop", with 3,000 pairs reserved for Europe. Europe sells out in 4 seconds; India still has 900 pairs at 18:01. What went wrong, and what would you offer?
+
+<details><summary>Answer</summary>
+
+Demand didn't match the allocation, so fairness broke along regional lines, and rebalancing now needs logic nobody tested. Offer the single global pool (the extra 150–250 ms is invisible), or, if latency truly matters, a small regional buffer refilled from the global pool every few seconds, with the global pool still the only truth.
+
+</details>
+
 ### Deep dive 8: when Redis fails in the middle of the Drop
 
 Azure Managed Redis runs with a replica (zone-redundant if you choose); a primary failure promotes the replica within seconds. During those seconds, and afterwards, here's what PulseStream's design does:
@@ -606,9 +767,13 @@ Azure Managed Redis runs with a replica (zone-redundant if you choose); a primar
 
 After recovery, a resync job sets each stock shard from SQL's count of free slots.
 
+**Worked example: Redis fails over at 18:00:05.** The gate is unreachable for a few seconds. With 120 API replicas and a limit of 50 concurrent claims each, SQL could see up to **6,000** concurrent claims, triple the planned 2,000 a second. Check that against the database's worker limit for your tier (check the current docs), and lower the per-instance limit if needed: the admission rate, not the gate, should be the real cap.
+
 > **Aha!** This is why you design Redis as an **accelerator**, never as the **only** place a fact lives. Every Redis key in this design can be rebuilt from SQL or recomputed. Its failure degrades speed, never correctness.
 
 ### Deep dive 9: reconciliation after the Drop
+
+**The everyday analogy:** cashing up the till at closing time. The receipts, the cash drawer and the card machine's report must all tell the same story, and you find out tonight, not at the end of the month.
 
 When the dust settles, three systems must agree: SQL slots, SQL orders, and the payment provider's settlement report.
 
@@ -618,6 +783,11 @@ When the dust settles, three systems must agree: SQL slots, SQL orders, and the 
 4. The count of Sold slots ≤ 10,000. (By construction it always is; checking it anyway is cheap.)
 
 A nightly reconciliation job does this for every Drop, and the results go on the Drop dashboard. **If reconciliation ever finds an oversell, it's a Sev 1**, because the design says it's impossible.
+
+**Edge cases and exceptions:**
+
+- **The settlement report arrives tomorrow.** Run a first pass at 18:30 against the provider's API, and a final pass when the report lands.
+- **Partial captures or currency rounding** make amounts differ by tiny sums. Match on reservation ID first, then compare amounts with a stated tolerance.
 
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
@@ -637,6 +807,14 @@ A nightly reconciliation job does this for every Drop, and the results go on the
 - Joins rise to about 330,000 a second in the last minute: spread the join API across all regions, and open the join window earlier (30 minutes) to flatten it.
 - 100,000 slot rows with `READPAST` claims at 20,000 a second: split slots across several databases by **slot range** (each database owns a range; the gate routes claims), or move the slot table to Hyperscale. Test it.
 - Payments rise to 1,000–2,000 a second: this is now the provider's problem as much as ours; negotiate capacity, or spread the Drop over several release waves.
+
+> **Mini-challenge:** at 10×, which component would you load-test first, and why not the edge?
+
+<details><summary>Answer</summary>
+
+The slot claims at 20,000 a second and the payment provider. The edge cost doesn't grow with the audience (the origin still sees about 100 status requests a second), but claims and payments grow with the number of **pairs**, and both hit a single writer or an external limit.
+
+</details>
 
 ## The Azure blueprint
 
@@ -696,6 +874,8 @@ az containerapp update -n drop-order-worker -g rg-drops \
 ```
 
 A Front Door rule that caches `state.json` for exactly 2 seconds is a rule set with a **route configuration override**: cache behaviour "override always", duration `00:00:02`, matched on the path `/drops/*/state.json`. (Check the current rules engine action names in the docs; the idea is what matters: a short, forced cache on one tiny shared file.)
+
+> **Boundary check:** "override always" ignores whatever `Cache-Control` the origin sends, so a mistaken rule can't be fixed from the app. Version the rule set with the Drop, and verify the cache hit ratio from several locations at T-1 day.
 
 ### Production guardrails
 
@@ -784,6 +964,56 @@ Claim up to three rows in one statement (`TOP (@qty)`) inside the same transacti
 
 **8. "Could you do this without Redis at all?"**
 Yes, at PulseStream's size. Admission control and the edge cache already cut claims to about 2,000 a second, which SQL slot claims handle. Redis earns its place by making the 99% of "no" answers cost under a millisecond and by protecting SQL from mistakes in admission control. If you remove it, keep the in-process concurrency limit in front of SQL and lean harder on `soldOut` in `state.json`.
+
+## Check your understanding
+
+**1. Why can't the design oversell, even if Redis lies?**
+
+<details><summary>Answer</summary>
+
+Each sale claims one of exactly 10,000 slot rows in SQL. Redis only decides who **tries**; there's no row 10,001 to claim.
+
+</details>
+
+**2. What does `READPAST` buy over a single stock counter row?**
+
+<details><summary>Answer</summary>
+
+Concurrent claimers skip each other's locked rows instead of queueing on one, so 2,000 claims a second spread across 2,000 rows.
+
+</details>
+
+**3. A payment times out at 18:09:58. What happens to the slot at 18:10:07?**
+
+<details><summary>Answer</summary>
+
+The expiry worker asks the provider. If the outcome is still unknown, the slot becomes `PaymentUnknown` and is held, never released.
+
+</details>
+
+**4. Why does the edge-cached `state.json` make origin load independent of audience size?**
+
+<details><summary>Answer</summary>
+
+Everyone gets the same answer, so each POP fetches it once per 2 seconds, however many clients ask.
+
+</details>
+
+**5. Lottery or FIFO by join time: which removes the 17:45:00 herd?**
+
+<details><summary>Answer</summary>
+
+The lottery. FIFO just moves the herd to the moment the join window opens.
+
+</details>
+
+**6. Cosmos DB multi-region writes for stock: yes or no?**
+
+<details><summary>Answer</summary>
+
+No. Last-writer-wins discards a concurrent decrement, which means overselling.
+
+</details>
 
 ## Key takeaways
 

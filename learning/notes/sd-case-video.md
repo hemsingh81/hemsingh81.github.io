@@ -18,9 +18,11 @@ Get those three right and PulseStream can carry 100 million viewers. Get them wr
 
 ## The story
 
+It's 19:04 on the Friday before Diwali. Anushka Rathore has just posted a 58-second teaser for the biggest Drop of her year, and her phone shows the same grey card it has shown for four minutes: **Processing… this may take a while.** Her manager screenshots it to Ishaan Kapoor with one word: "Seriously?" You open the pipeline dashboard. The transcode queue is a line pointing at the ceiling, and its oldest task was enqueued yesterday afternoon.
+
 Year one was simple, and a little embarrassing. A creator tapped **Upload**, the phone streamed the file through PulseStream's API servers, and one of those servers ran FFmpeg *in the request* to produce a single 720p MP4. It worked fine for 100 creators.
 
-By year three, at 100 million daily users, it fails in four ways at once:
+By year five, at 100 million daily users, it fails in four ways at once:
 
 - **Festival week.** Anushka Rathore, now at 40 million followers, uploads a teaser for her Diwali Drop at 19:00. So do 300,000 other creators. The upload API's network cards are saturated by raw video, the transcoding servers are a day behind, and Anushka's video says "processing…" for **four hours**. Ishaan Kapoor, the CEO, is not calm: "Our biggest creator's biggest launch, and we showed her a spinner."
 - **Buffering in small towns.** Kunal watches from Pune on a decent connection, but his cousins in smaller towns are on patchy 3G/4G. A single 720p file at 3 Mbps either buffers forever or burns through their data plan. "Make it TikTok-smooth," Ishaan says. "Everywhere."
@@ -58,27 +60,42 @@ You and Siddharth Nair (Sid), who now leads Core Platform, get the brief: **"Upl
 
 Recommendations (which videos appear in the feed; see [Case study 3](#sd-case-news-feed)), comments and chat ([Case study 4](#sd-case-chat)), DRM-protected premium films, and video editing tools in the app.
 
+> **Boundary check:** "p95 under 60 seconds to playable" is defined for a 60-second video. A 3-minute video is three times the encoding work, so say whether the target scales with duration. Fixed targets for variable work are how teams quietly miss their own SLOs.
+
 ## Step 2 · Back-of-the-envelope
 
 All numbers are rough, labelled assumptions. The skill is the method, not the digits. (See [Numbers every engineer should know](#sd-numbers) for the cheat sheet.)
 
+**In plain English:** multiply a few honest guesses to find which resource hurts first. The answer is a ranking, not a forecast: bandwidth beats storage, and storage beats compute.
+
+**The everyday analogy:** a wedding dinner planned on a napkin. Guests times plates times courses tells you whether you need a second kitchen. Where the analogy breaks: guests arrive once; viewers arrive in bursts, so every average needs a peak factor beside it.
+
 ### Uploads (the write side)
 
 ```text
-DAU                          = 100,000,000
-Share of DAU who upload/day  = 1%            → 1,000,000 uploads/day
-Average upload duration      = 60 s
-Phone recording bitrate      ≈ 8 Mbps (1080p)
-Average raw file             = 8 Mbps × 60 s = 480 Mb ≈ 60 MB
+DAU                        = 100,000,000
+Share of DAU who upload    = 1% per day
+Uploads per day            = 1,000,000
+Average upload duration    = 60 s
+Phone recording bitrate    ~ 8 Mbps (1080p)
+Average raw file           = 8 Mbps x 60 s = 480 Mb
+                           ~ 60 MB
 
-Upload rate (average)        = 1,000,000 / 86,400 s ≈ 12 uploads/s
-Upload rate (peak, ×5)       ≈ 60 uploads/s
-Raw ingest per day           = 1,000,000 × 60 MB = 60 TB/day
-Ingest bandwidth (average)   = 60 TB / 86,400 s ≈ 0.7 GB/s ≈ 5.6 Gbps
-Ingest bandwidth (peak, ×5)  ≈ 28 Gbps
+Upload rate (average)      = 1,000,000 / 86,400 s
+                           ~ 12 uploads/s
+Upload rate (peak, x5)     ~ 60 uploads/s
+Raw ingest per day         = 1,000,000 x 60 MB = 60 TB/day
+Ingest bandwidth (average) = 60 TB / 86,400 s ~ 0.7 GB/s
+                           ~ 5.6 Gbps
+Ingest bandwidth (peak x5) ~ 28 Gbps
 ```
 
 > **Aha!** 28 Gbps of raw video through your API servers would need a large fleet *just to move bytes* that they never read. That's the first argument for uploading **straight to Blob Storage**: the storage service is built to absorb that ingress, and your API only hands out permission slips.
+
+**Edge cases and exceptions:**
+
+- **4K and 60 fps recordings** are several times our 8 Mbps assumption. Limit uploads by bytes as well as duration, and offer on-device downscaling to 1080p (follow-up 4).
+- **HEVC from iPhones.** Many record HEVC by default: smaller files, but the pipeline must decode HEVC. Probe the codec; never assume it.
 
 ### Renditions (the processing side)
 
@@ -94,12 +111,14 @@ A typical ABR ladder for short vertical video (illustrative numbers; tune per ti
 | **Total** | | **10.3 Mbps** |
 
 ```text
-Renditions per 60 s video    = 10.3 Mbps × 60 s = 618 Mb ≈ 77 MB
-Plus thumbnails & manifests  ≈ 1 MB
-Plus the original            ≈ 60 MB
-Stored per video             ≈ 140 MB
-Stored per day               = 1,000,000 × 140 MB = 140 TB/day
-Five years (no deletion)     = 140 TB × 365 × 5 ≈ 255 PB
+Renditions per 60 s video  = 10.3 Mbps x 60 s = 618 Mb
+                           ~ 77 MB
+Plus thumbnails, manifests ~ 1 MB
+Plus the original          ~ 60 MB
+Stored per video           ~ 140 MB
+Stored per day             = 1,000,000 x 140 MB
+                           = 140 TB/day
+Five years (no deletion)   = 140 TB x 365 x 5 ~ 255 PB
 ```
 
 Where the 140 MB per video goes:
@@ -113,69 +132,110 @@ pie title Stored per 60-second video, about 140 MB
 
 255 PB is a scary number, and that's the point. **Storage tiering and retention rules are part of the design, not an afterthought.** We'll cut it hard in Deep dive 6.
 
+> **Boundary check:** the ladder assumes a 1080p source. Never upscale: a 480p upload gets the 480p, 360p and 240p rungs only. Audio isn't in the table either: at 96 kbps it adds about 0.7 MB per rendition per minute.
+
 ### Transcoding compute
 
 Encoding speed varies wildly with codec, preset and hardware. We assume, roughly, that one CPU core encodes one second of one rendition in about one second (H.264, a medium-speed preset). Measure your own.
 
 ```text
-Core-seconds per video       = 60 s × 5 renditions × 1 = 300 core-s
-Core-seconds per day         = 1,000,000 × 300 = 300,000,000 core-s
-Average cores busy           = 300,000,000 / 86,400 ≈ 3,500 cores
-Peak (×3, festival evenings) ≈ 10,500 cores
+Core-seconds per video     = 60 s x 5 renditions x 1
+                           = 300 core-s
+Core-seconds per day       = 1,000,000 x 300
+                           = 300,000,000 core-s
+Average cores busy         = 300,000,000 / 86,400
+                           ~ 3,500 cores
+Peak (x3, festival nights) ~ 10,500 cores
 ```
 
 Because each video is split into chunks and the chunks are encoded **in parallel** (Deep dive 2), a 60-second video spread over 60 cores finishes encoding in a few seconds of wall-clock time. That's how we hit "playable in under 60 seconds".
 
+**A worked example (illustrative):** suppose 300,000 uploads land in Diwali's busiest hour. That's 90 million core-seconds in 3,600 seconds: **about 25,000 cores** to keep up in real time, against the 10,500-core peak above. So the design decides **who waits**: the priority lane stays under a minute, the bulk lane stretches, and the backlog drains overnight on spot capacity.
+
+> **Boundary check:** chunking shortens one video's wall-clock time; it doesn't reduce total core-seconds. When the fleet is saturated, more chunks just means more queued tasks.
+
 ### Views and delivery (the read side)
 
 ```text
-Videos watched per DAU/day   = 30
-Views per day                = 100,000,000 × 30 = 3,000,000,000
-View rate (average)          = 3e9 / 86,400 ≈ 35,000 views/s
-View rate (peak, ×3)         ≈ 100,000 views/s
+Videos watched per DAU/day = 30
+Views per day              = 100,000,000 x 30
+                           = 3,000,000,000
+View rate (average)        = 3e9 / 86,400 ~ 35,000 views/s
+View rate (peak, x3)       ~ 100,000 views/s
 
-Average watched time         = 30 s
-Average delivered bitrate    ≈ 2 Mbps (mix of 360p–1080p)
-Bytes per view               = 2 Mbps × 30 s = 60 Mb = 7.5 MB
-Egress per day               = 3e9 × 7.5 MB = 22.5 PB/day
-Egress bandwidth (average)   = 22.5 PB / 86,400 s ≈ 260 GB/s ≈ 2.1 Tbps
+Average watched time       = 30 s
+Average delivered bitrate  ~ 2 Mbps (mix of 360p-1080p)
+Bytes per view             = 2 Mbps x 30 s = 60 Mb = 7.5 MB
+Egress per day             = 3e9 x 7.5 MB = 22.5 PB/day
+Egress bandwidth (average) = 22.5 PB / 86,400 s
+                           ~ 260 GB/s ~ 2.1 Tbps
 ```
 
 That traffic **must** come from CDN edge caches, not from Blob Storage:
 
 ```text
-CDN cache-hit ratio          = 97%
-Origin egress                = 2.1 Tbps × 3% ≈ 63 Gbps
+CDN cache-hit ratio        = 97%
+Origin egress              = 2.1 Tbps x 3% ~ 63 Gbps
 ```
 
 Every percentage point of cache-hit ratio is worth about **21 Gbps** of origin traffic. That's why manifests, segment naming and cache keys get their own deep dive.
 
+> **Boundary check:** "2 Mbps average delivered" is the most sensitive number on this page. A product change that moves it to 3 Mbps raises egress by half overnight, with no new users at all.
+
 ### Segment request rate
 
 ```text
-Segment length               = 4 s
-Segments per 30 s view       ≈ 8 (plus 1–2 manifests)
-Segment requests (average)   = 35,000 views/s × 9 ≈ 315,000 req/s
-Segment requests (peak)      ≈ 900,000 req/s, almost all served at the edge
+Segment length             = 4 s
+Segments per 30 s view     ~ 8 (plus 1-2 manifests)
+Segment requests (average) = 35,000 views/s x 9
+                           ~ 315,000 req/s
+Segment requests (peak)    ~ 900,000 req/s,
+                           almost all served at the edge
 ```
 
 ### Metadata and counters
 
 ```text
-Video metadata document      ≈ 2 KB → 1,000,000 × 2 KB = 2 GB/day (tiny)
-View beacons                 ≈ 35,000/s average, 100,000/s peak → stream, never a DB row per view
+Video metadata document    ~ 2 KB
+Metadata per day           = 1,000,000 x 2 KB = 2 GB (tiny)
+View beacons               ~ 35,000/s avg, 100,000/s peak
+                           -> stream, no DB row per view
 ```
 
 ### Cost drivers (formulas, never hard-coded prices)
 
 ```text
-Delivery cost/day   = (edge GB delivered × P_cdn_egress) + (origin GB × P_origin_egress) + (requests × P_cdn_request)
-Storage cost/month  = Σ over tiers (GB in tier × P_tier) + (reads/writes × P_ops) + (tier changes × P_early_deletion if any)
-Encoding cost/day   = core-hours × P_core_hour   (spot/low-priority capacity can cut P_core_hour a lot, at the price of evictions)
-Cost per 1,000 views = (delivery + storage + encoding for the period) / (views / 1,000)
+Delivery cost/day =
+    (edge GB delivered x P_cdn_egress)
+  + (origin GB x P_origin_egress)
+  + (requests x P_cdn_request)
+
+Storage cost/month =
+    sum over tiers (GB in tier x P_tier)
+  + (reads/writes x P_ops)
+  + (tier changes x P_early_deletion, if any)
+
+Encoding cost/day =
+    core-hours x P_core_hour
+    (spot/low-priority capacity can cut P_core_hour
+     a lot, at the price of evictions)
+
+Cost per 1,000 views =
+    (delivery + storage + encoding for the period)
+  / (views / 1,000)
 ```
 
 Look the prices up in the Azure pricing calculator for your regions. The order of magnitude almost always comes out as **egress ≫ storage ≫ encoding**.
+
+> **Boundary check:** the formulas ignore negotiated discounts and peering, which at this scale move unit prices a lot. The ranking usually survives; the exact totals rarely do.
+
+> **Mini-challenge:** Ishaan wants in-feed previews to start at 720p "because it looks premium". Suppose the average delivered bitrate moves from 2 to 3 Mbps. Estimate the new edge and origin egress at a 97% hit ratio.
+
+<details><summary>Answer</summary>
+
+Egress scales with bitrate: about 3.2 Tbps at the edge and 95 Gbps at the origin, up from 63. Same users, about 50% more delivery cost. The right reply is an A/B test of watch time against cost per 1,000 views.
+
+</details>
 
 ## Step 3 · API design
 
@@ -217,7 +277,24 @@ Design notes:
 - IDs are **sortable, unique IDs** (a ULID here; see [Chapter 9](#sd-coordination)). They're safe to put in URLs and spread evenly across partitions.
 - Playback URLs live on **our CDN hostname**, never the raw Blob hostname. That lets us change storage accounts or regions without breaking a single saved link.
 
+**The everyday analogy:** an office reception gives a courier a visitor badge for one floor, valid for two hours, and the courier carries the boxes up alone. Reception never touches a box. Where the analogy breaks: a lost badge is cancelled at the desk, but a leaked SAS stays valid until it expires or its delegation key is revoked, so keep expiries short.
+
+**Edge cases and exceptions:**
+
+- **The retried create.** `POST /v1/videos` times out on a train and the app retries: two video records. Accept an `Idempotency-Key` header and return the first response to the repeat ([how an idempotency key works](#services-resilience/h-how-an-idempotency-key-works)).
+- **The SAS expires mid-upload.** `upload:renew` issues a fresh SAS for the **same** blob, so staged blocks survive.
+
+> **Mini-challenge:** A teammate proposes returning the raw `pulsemedia.blob.core.windows.net` URL for playback "to save a hop". Name two things that break.
+
+<details><summary>Answer</summary>
+
+Viewers bypass the CDN, so the origin pays full egress. And every saved link is welded to one storage account: no sharding accounts, moving regions or locking the origin behind Private Link without breaking links.
+
+</details>
+
 ## Step 4 · Data model
+
+**In plain English:** each store answers one question fast. Cosmos DB answers "tell me about this video", the read model "show me this creator's videos", Blob Storage holds bytes, and Redis holds hot counters. Like a library: a catalogue card per book, a shelf per author, a warehouse for the books.
 
 ### Cosmos DB: `videos` container, partition key `/videoId`
 
@@ -255,12 +332,18 @@ One orchestration instance per video, with the instance ID set to the `videoId`.
 ### Blob Storage layout (storage account `pulsemedia`)
 
 ```text
-raw/{videoId}/source.mp4                     ← original; Hot for 30 days, then Cold, then Archive
-work/{videoId}/chunks/chunk_0007.mp4         ← temporary; deleted by lifecycle rule after 2 days
-v/{videoId}/master.m3u8                      ← HLS master playlist
-v/{videoId}/manifest.mpd                     ← DASH manifest
-v/{videoId}/720p/init.mp4                    ← CMAF init segment
-v/{videoId}/720p/seg_00001.m4s               ← CMAF media segments, shared by HLS and DASH
+raw/{videoId}/source.mp4
+  <- original; Hot for 30 days, then Cold, then Archive
+work/{videoId}/chunks/chunk_0007.mp4
+  <- temporary; deleted by lifecycle rule after 2 days
+v/{videoId}/master.m3u8
+  <- HLS master playlist
+v/{videoId}/manifest.mpd
+  <- DASH manifest
+v/{videoId}/720p/init.mp4
+  <- CMAF init segment
+v/{videoId}/720p/seg_00001.m4s
+  <- CMAF media segments, shared by HLS and DASH
 v/{videoId}/thumbs/thumb_0.jpg
 ```
 
@@ -270,6 +353,21 @@ Video IDs are random-looking ULIDs, so blob names spread across Blob Storage's i
 
 - **Hot counters:** Azure Managed Redis, `views:{videoId}` (INCRBY from aggregated batches) and `uv:{videoId}` (HyperLogLog).
 - **Durable truth:** view events in **Event Hubs**, aggregated by Stream Analytics or Databricks into hourly rows (Azure Data Explorer or Cosmos DB) for creator analytics.
+
+> **Boundary check:** a Cosmos DB logical partition is capped at 20 GB, hence the time bucket for prolific creators. And the read model is eventually consistent: a creator who opens their profile a second after uploading may not see the video yet.
+
+**Edge cases and exceptions:**
+
+- **Deletes.** The default (latest version) change feed doesn't emit deletes. Soft-delete with a flag and a TTL so projectors see the change. (A mode that captures deletes exists; check the current docs.)
+- **Out-of-order projections.** A retried update can arrive after a newer one. Carry `_ts` or a version and ignore older writes ([materialised views with the change feed](#db-cosmos-modeling/h-materialised-views-with-the-change-feed)).
+
+> **Mini-challenge:** Why not partition `videos` by `/creatorId`, so Anushka's videos sit together?
+
+<details><summary>Answer</summary>
+
+The hottest reads are point reads by `videoId`, which would then need the creator ID too or fan out across partitions. And Anushka's partition would take all her viral traffic while growing towards the 20 GB cap ([the celebrity problem](#sd-replication-sharding/h-hotspots-and-the-celebrity-problem)). Partition by the key you read by.
+
+</details>
 
 ## Step 5 · High-level design
 
@@ -303,11 +401,27 @@ The three subgraphs **scale independently**:
 - **Processing** is bounded by worker cores (elastic and spot-friendly).
 - **Delivery** is bounded by CDN capacity and cache-hit ratio (bought, not built).
 
+**A worked example: Anushka's teaser, second by second (illustrative timings).**
+
+| Time | What happens |
+|---|---|
+| 0–9 s | Create, SAS, then 8 blocks of 8 MB go up 4 at a time |
+| 9.5 s | `upload:complete`; the API validates and commits |
+| 10 s | `BlobCreated` → Event Grid → Service Bus → orchestrator |
+| 12 s | Probe and split into 12 chunks; title moderation starts |
+| 12–30 s | 60 encode tasks on 60 workers |
+| 38 s | Package, frame moderation passes, ETag flip to `ready` |
+| 40 s+ | Followers tap the notification; edges fetch segments once |
+
+> **Boundary check:** "scale independently" stops at the joints. If Event Grid can't deliver to Service Bus, processing starves while uploads look healthy. Monitor the hand-offs, not just the three boxes.
+
 ## Step 6 · Deep dives
 
 ### Deep dive 1 · Resumable, chunked uploads straight to Blob Storage
 
 [Chapter 10](#sd-data-pipelines) introduced the idea; here's the full algorithm at PulseStream scale.
+
+**The everyday analogy:** posting a twelve-volume encyclopaedia as twelve numbered parcels. If volume 7 is lost, you resend volume 7, and the library shelves the set only when your covering letter lists all twelve in order: that letter is Put Block List. Where the analogy breaks: parcels with no letter are thrown away after about a week.
 
 **The algorithm in plain English:**
 
@@ -406,9 +520,28 @@ public async Task CompleteUploadAsync(string videoId, IReadOnlyList<string> bloc
 
 > **Watch out!** Never hand out a SAS signed with the **account key** from a public app. If it leaks, you can only revoke it by rotating the key, which breaks every other client. User delegation SAS plus stored access policies give you a narrower blast radius, and Entra ID logs who requested the key.
 
+**A worked example:** the teaser is 61,234,567 bytes: seven full 8 MiB blocks plus a last block of 2,514,311 bytes, IDs `000001` to `000008`. Anushka uploads on a train. Blocks 1–5 land; block 6 is halfway up when the train enters a tunnel. Afterwards the app asks `GET /upload`, gets five IDs back, and sends 6, 7 and 8. Waste: half of one block, not 61 MB.
+
+> **Boundary check:** a block blob holds up to 50,000 blocks (check current limits), so block size caps file size. Resumability covers only the upload: if the phone deletes the local file first, nothing can resume.
+
+**Edge cases and exceptions:**
+
+- **Block IDs of different lengths** are rejected within one blob. IDs named `block1` … `block10` without padding work for nine blocks and fail on the tenth.
+- **The app is killed mid-upload.** Persist the block list to device storage after every acknowledged block, not only in memory.
+
+> **Mini-challenge:** A release builds block IDs as `Convert.ToBase64String(Encoding.UTF8.GetBytes($"block{i}"))`. Tests with 40 MB videos pass. Predict next week's support tickets.
+
+<details><summary>Answer</summary>
+
+"Uploads over about 75 MB always fail." `block9` is six bytes and `block10` seven, so the encoded IDs differ in length and Blob Storage rejects block 10. Use a fixed-width counter such as `i.ToString("D6")`.
+
+</details>
+
 ### Deep dive 2 · The transcoding pipeline as a DAG of retryable steps
 
 One FFmpeg command that turns a whole upload into a whole package works for 100 creators. At a million uploads a day it fails in three ways: it's slow (one long serial job per video), it's fragile (a crash at 95% throws away all the work) and it's hard to scale (it can't use more than one machine).
+
+**The everyday analogy:** one chef cooking a 300-guest banquet alone versus a brigade where each station plates in parallel and the pass assembles. Cutting at keyframes is cutting a cake along slices the baker already marked. Where the analogy breaks: the encoder's rate control restarts at each chunk, so quality can dip slightly at the joins; production pipelines tune for it.
 
 **The algorithm in plain English:**
 
@@ -478,7 +611,7 @@ public sealed class EncodeWorker(ServiceBusProcessor processor, BlobContainerCli
             var args0 = $"-y -i {input} -c:v libx264 -preset medium -b:v {task.BitrateKbps}k " +
                         $"-maxrate {task.BitrateKbps * 1.2:F0}k -bufsize {task.BitrateKbps * 2}k " +
                         $"-vf scale=-2:{task.Height} -g {task.Fps * 2} -keyint_min {task.Fps * 2} -sc_threshold 0 " +
-                        $"-c:a aac -b:a 96k {output}";
+                        $"-an {output}";   // no audio here: it's encoded once for the whole file, so chunk joins don't click
             await FfmpegRunner.RunAsync(args0, timeout: TimeSpan.FromMinutes(5), stop);
 
             // Deterministic output path: a retry overwrites, never duplicates.
@@ -494,7 +627,26 @@ public sealed class EncodeWorker(ServiceBusProcessor processor, BlobContainerCli
 
 > **Aha!** Notice `-g`, `-keyint_min` and `-sc_threshold 0`. They force **keyframes at identical timestamps in every rendition**. That's what lets a player jump from 720p to 360p at a segment boundary without a glitch. Forget them, and ABR switching shows green blocks and stutter. This is one of the most common "works in the demo, breaks in prod" bugs in video.
 
+**A worked example:** the teaser splits into 12 chunks, so 60 encode tasks. A spot node running the 720p task for chunk 7 is evicted. Its Service Bus lock expires, the message is redelivered, and another worker writes the same path, `work/01JD8K…/enc/720p/chunk_0007.mp4`. The history shows 59 done and one retried; fan-in waits a few seconds. Nobody re-encodes the other 59.
+
+> **Boundary check:** a fan-out is as fast as its slowest task, so per-task timeouts matter more than average speed. For a 10-second clip, orchestration overhead outweighs the gain: encode short videos whole.
+
+**Edge cases and exceptions:**
+
+- **Audio across chunks.** AAC encoded per chunk and concatenated clicks at every join (encoder priming samples). Encode audio once, as its own task; the worker above uses `-an`.
+- **Variable frame rate.** Phones often record VFR. Normalise to a constant rate in the probe step, or fixed `-g` no longer aligns keyframes across renditions.
+
+> **Mini-challenge:** A teammate changes the worker to write `work/{videoId}/enc/720p/{Guid.NewGuid()}.mp4`. What goes wrong on a retry?
+
+<details><summary>Answer</summary>
+
+The retry writes a **second** file. Fan-in sees two outputs for one chunk, or one leaks storage forever. Deterministic paths make a retry an overwrite; random ones make it a duplicate. Idempotency lives in the name.
+
+</details>
+
 ### Deep dive 3 · The ABR ladder, codecs and packaging
+
+**In plain English:** the codec decides how small the video gets, the ladder decides which sizes exist, and packaging labels the pieces so any player can find them.
 
 **Codecs**, explained like shipping boxes: a better codec packs the same video into a smaller box, but takes longer to pack, and not every door is wide enough to receive it.
 
@@ -513,7 +665,7 @@ The compression figures are typical claims from public codec comparisons; real s
 
 **Packaging with CMAF.** Historically, HLS used MPEG-TS segments and DASH used fragmented MP4, so you stored everything **twice**. **CMAF** (Common Media Application Format) standardises fragmented-MP4 segments that **both** HLS and DASH can reference. You store one set of segments and write two small manifests.
 
-```text
+```plaintext
 # master.m3u8 (HLS master playlist) — illustrative
 #EXTM3U
 #EXT-X-VERSION:7
@@ -530,7 +682,7 @@ The compression figures are typical claims from public codec comparisons; real s
 240p/index.m3u8
 ```
 
-```text
+```plaintext
 # 720p/index.m3u8 (media playlist for one rendition) — illustrative
 #EXTM3U
 #EXT-X-VERSION:7
@@ -553,9 +705,35 @@ seg_00002.m4s
 | **4 s** (our VOD choice) | A good balance for short video | — |
 | **6–10 s** | Fewer requests, better compression | Slower start and switching; a bad segment hurts longer |
 
+**A worked example: when does AV1 pay? (illustrative)** The teaser reaches 50 million views: at 7.5 MB each, about 375 TB delivered, so a 30% saving avoids roughly 112 TB of egress. A cooking clip reaches 40 views and saves 90 MB. Both cost the same AV1 encode. The rule, without prices:
+
+```text
+Re-encode in AV1 when:
+  expected future views x bytes per view x saving
+    x P_egress
+  > extra core-hours x P_core_hour
+```
+
+> **Boundary check:** a better codec only saves bytes on devices that decode it, ideally in hardware. Software AV1 on an older phone drains the battery, so serve AV1 only to clients reporting hardware support.
+
+**Edge cases and exceptions:**
+
+- **HDR footage.** Recent iPhones record HDR; converting to SDR H.264 without tone mapping looks washed out. Tone-map in the pipeline.
+- **Segments and GOPs.** Every segment starts on a keyframe, so segment length must be a whole multiple of the GOP: 2-second GOPs suit 4-second segments.
+
+> **Mini-challenge:** Someone sets 5-second segments but leaves `-g` at two seconds of frames. What happens?
+
+<details><summary>Answer</summary>
+
+The packager can only cut at keyframes, so "5-second" segments come out at 4 or 6 seconds, unevenly. Playlist target durations stop matching reality and some players stall. Change GOP and segment length together.
+
+</details>
+
 ### Deep dive 4 · How adaptive bitrate playback actually works
 
 The clever part of ABR happens **in the player**, not the server. The server just publishes the menu.
+
+**The everyday analogy:** driving through patchy fog. You choose speed by how far you can see (the buffer) and how traffic flows (throughput), and change lanes only at junctions (segment boundaries). Where the analogy breaks: a driver sees fog coming; a player learns the network worsened only after a download is already slow.
 
 **The algorithm in plain English** (simplified; real players blend these signals):
 
@@ -594,7 +772,38 @@ For PulseStream, use a well-tested player (the platform player on iOS, ExoPlayer
 
 > **Try this yourself:** Run FFmpeg locally to produce a 3-rendition HLS ladder from any phone video. Serve the folder with a static file server, open it in a browser HLS player, and use the browser's dev tools to throttle the network to "Slow 3G". Watch the player drop renditions in the network tab. That's ABR, live.
 
+**A worked example:** Kunal's cousin watches the teaser on a bus leaving town (illustrative).
+
+| Segment | Throughput | Buffer | Choice | Why |
+|---|---|---|---|---|
+| 1 | Unknown | 0 s | 360p | Start low for a fast first frame |
+| 2 | 4.0 Mbps | 4 s | 720p | Room to step up; buffer too thin for 1080p |
+| 3 | 0.9 Mbps | 6 s | 360p | Signal fades; drop two levels at once |
+| 4 | 0.6 Mbps | 4 s | 240p | Buffer under the safety line |
+| 5 | 2.5 Mbps | 5 s | 360p | Recovering; step up slowly |
+
+No rebuffer, just a softer picture for a few seconds.
+
+> **Boundary check:** ABR can't create bandwidth. Below the lowest rung, the player rebuffers whatever it does. And a 15-second video never reaches steady state, so seed the first choice from the last session's bandwidth estimate.
+
+**Edge cases and exceptions:**
+
+- **Wi-Fi to 4G handover** makes the throughput estimate stale. Reset or discount it on a network change.
+- **Feed preloading** competes with the video playing. Preload one low-rung segment, and only when the buffer is healthy.
+
+> **Mini-challenge:** After a release, start-up time on 3G doubles, though measured throughput is unchanged. The release preloads the next three videos at 720p. Explain.
+
+<details><summary>Answer</summary>
+
+Three 720p preloads share the thin 3G pipe with the current video, so its first segment arrives slowly and later segments pick lower rungs. Preload less, lower, and only behind a healthy buffer.
+
+</details>
+
 ### Deep dive 5 · Moderation, metadata and the publish flow
+
+**In plain English:** before anyone can watch, machines check frames, title and words. Clear passes go live, clear violations are blocked, and the uncertain middle goes to a person. The flip to "ready" happens exactly once.
+
+**The everyday analogy:** airport security happens before the gate, not after take-off; most bags pass the scanner and a few are opened by hand. Where the analogy breaks: a video can be found unsafe after "take-off", so there's a `ready → blocked` path.
 
 **The publish state machine:**
 
@@ -631,9 +840,30 @@ flowchart TB
 | **Publish to followers, moderate before wide distribution** | Instant for followers | Medium | Large social platforms with strong reporting tools |
 | **Publish now, moderate later** | Instant | Highest | Low-risk internal tools only |
 
+**A worked example (illustrative):** a creator uploads a 45-second video selling a "self-defence keyring". Title text passes; one sampled frame scores mid-band for weapons. The video goes to `human review` with that frame highlighted. A reviewer sees a sharpened metal spike, which the prohibited-items list covers, and rejects it. The creator sees the reason and an appeal link, minutes after upload.
+
+> **Boundary check:** automated moderation checks known categories at the moment it runs. It misses harms in context or untranscribed speech, and policies change after publishing. "Passed" isn't forever: keep reporting and re-moderation.
+
+**Edge cases and exceptions:**
+
+- **Takedown vs a year-long cache.** Blocking must stop the API returning the manifest **and** purge its paths at Front Door; for legal takedowns, purge segments too.
+- **Edits after publish.** Re-run text moderation on every caption or title edit.
+
+> **Mini-challenge:** A retried publish step and a reviewer's "reject" race on the same video, both using the ETag. What can happen?
+
+<details><summary>Answer</summary>
+
+The first conditional write wins; the other gets a precondition failure and re-reads. If the publish won, the reject goes through `ready → blocked` with a purge. Nothing flips twice silently ([no lost updates](#sd-consistency/h-optimistic-concurrency-with-etags-no-lost-updates)).
+
+</details>
+
 ### Deep dive 6 · Storage tiering and retention: taming 255 PB
 
 Most short videos follow a **steep power law**: a burst of views in the first days, then almost nothing, forever. Only a few become evergreen.
+
+**In plain English:** pay less for bytes nobody reads. Move old originals and unwatched segments to cheaper tiers automatically, and delete scratch files.
+
+**The everyday analogy:** family photos. This month's live on your phone, last year's in a cupboard box, and the 2009 wedding album in the loft: cheap to keep, an evening with a ladder to fetch. Archive is the loft.
 
 **Levers, in order of impact** (illustrative effects; measure yours):
 
@@ -696,9 +926,30 @@ stateDiagram-v2
 
 > **Watch out!** Moving data to a cooler tier is cheap to store but has **minimum storage durations** and **higher read charges**. A rule that cools segments after 7 days, on a platform where old videos regularly go viral again, can cost *more*. Base the thresholds on your own access histograms.
 
+**A worked example:** a two-year-old cooking video of Anushka's trends after a TV mention. Its segments are in Cold: reads work at once, at a higher per-read charge, and Front Door absorbs repeats after the first miss. The original is in Archive, so a fresh AV1 encode waits hours for rehydration. Playback is instant; the upgrade isn't.
+
+> **Boundary check:** the auto-tier back to Hot is configured only from Cool, so Cold data keeps paying cold read prices. Cooler tiers also have minimum storage durations (30, 90 and 180 days for Cool, Cold and Archive at the time of writing; check), charged even if you leave early.
+
+**Edge cases and exceptions:**
+
+- **The CDN hides access.** A segment served from the edge for months never touches the origin, so its last access time looks old and it gets cooled. Usually harmless, but count "unwatched" from beacons, not storage logs.
+- **Cleanup that outruns retries.** `work/` is deleted after 2 days; a pipeline resumed later must re-split from `raw/`.
+
+> **Mini-challenge:** A video sat in human review over a long weekend. On day 4 an operator resumes it and fan-in fails with "chunk not found". Why, and what's the fix?
+
+<details><summary>Answer</summary>
+
+The lifecycle rule deleted `work/` after 2 days. Make each step check its inputs and fall back to re-splitting from `raw/`, and alert on orchestrations older than the cleanup window.
+
+</details>
+
 ### Deep dive 7 · CDN delivery with Front Door
 
 The delivery path is where the money is. The goal is a **very high cache-hit ratio** with **correct** caching.
+
+**In plain English:** keep copies of popular segments near viewers, give identical things identical names, and never reuse a name for new content.
+
+**The everyday analogy:** a newspaper prints once and newsagents distribute. A correction goes in **tomorrow's** edition; nobody rubs out yesterday's paper in every shop. Versioned paths are tomorrow's edition.
 
 **Cache rules (the "what lives how long" table):**
 
@@ -759,9 +1010,28 @@ resource segRule 'Microsoft.Cdn/profiles/ruleSets/rules@2024-02-01' = {
 }
 ```
 
+**A worked example:** the web team adds `?sid={sessionId}` to segment URLs for debugging. Under the rule above, nothing changes. On a route someone set to cache every unique URL, each viewer's segments become unique objects, the hit ratio collapses, and origin egress climbs by tens of Gbps within minutes. A hit-ratio alert catches it; the invoice, a month late.
+
+> **Boundary check:** `max-age=31536000` is the longest an edge **may** keep a segment, not a promise. Edges evict cold objects, so long-tail videos are mostly misses; the 97% comes from the hot set.
+
+**Edge cases and exceptions:**
+
+- **CORS for web players.** A player on `www.` fetching from `media.` needs CORS headers on media responses, set the same for every request so they don't split the cache.
+- **Purge is a scalpel**, for takedowns and mistakes. If you purge to publish, your paths aren't versioned.
+
+> **Mini-challenge:** `master.m3u8` gets the same year-long immutable header as segments. Next week the AV1 upgrade adds a rendition. Who sees it?
+
+<details><summary>Answer</summary>
+
+Almost nobody: edges and players keep the old master for up to a year. Keep the short TTL on master playlists, or publish the upgraded master at a new versioned path.
+
+</details>
+
 ### Deep dive 8 · Counting views at 100,000 per second
 
 A view counter looks trivial (`UPDATE videos SET views = views + 1`) and is a classic trap. Anushka's new video can take **tens of thousands of views per second**. A single counter row or document becomes the hottest object in the system, and every increment fights for the same lock or partition.
+
+**The everyday analogy:** an election count. Each polling station tallies its own box and phones one number to the centre; voters don't each ring the returning officer. Where the analogy breaks: a beacon can vanish (the app is killed), so view counts are a slight undercount by design.
 
 **The algorithm in plain English:**
 
@@ -791,9 +1061,10 @@ public async Task ApplyAsync(VideoWindowAggregate a)
 {
     IDatabase db = _redis.GetDatabase();
     var batch = db.CreateBatch();
-    _ = batch.StringIncrementAsync($"views:{a.VideoId}", a.CountedViews);
-    _ = batch.HyperLogLogAddAsync($"uv:{a.VideoId}", a.ViewerIds.Select(id => (RedisValue)id).ToArray());
+    var views   = batch.StringIncrementAsync($"views:{a.VideoId}", a.CountedViews);
+    var uniques = batch.HyperLogLogAddAsync($"uv:{a.VideoId}", a.ViewerIds.Select(id => (RedisValue)id).ToArray());
     batch.Execute();
+    await Task.WhenAll(views, uniques);   // surface failures, so the job doesn't checkpoint a lost increment
 }
 
 public async Task<(long views, long uniques)> ReadAsync(string videoId)
@@ -816,9 +1087,28 @@ public async Task<(long views, long uniques)> ReadAsync(string videoId)
 
 > **Aha!** "Exact and instant" for a counter at 100k writes/s costs a fortune. "Exact within a minute" and "approximate within 1% right now" cost almost nothing. Ask the product owner which one each screen *actually* needs. It's almost never exact-and-instant. (More on this kind of choice in [Chapter 7](#sd-consistency).)
 
+**A worked example (illustrative):** in one 10-second window, 60,000 beacons arrive for the teaser. 18,000 are from viewers already counted in the last 30 minutes and 4,000 are under 3 seconds. The job emits one `INCRBY views:01JD8K… 38000`. Redis does two operations instead of 60,000.
+
+> **Boundary check:** display numbers and payout numbers are different products. If a Redis failover loses a few seconds of increments, nobody is harmed. Payouts come from the durable hourly store. Never pay a creator from a cache.
+
+**Edge cases and exceptions:**
+
+- **The hot Event Hubs partition.** Partitioning by `videoId` puts all of a viral video's beacons in **one** partition, which has its own throughput ceiling ([Event Hubs throughput and partitions](#sd-numbers/h-event-hubs-throughput-and-partitions)). For viral traffic, partition by session hash and aggregate in two stages.
+- **Bots.** Scripted views inflate payouts. Bot scoring belongs in the stream job, before the number means money.
+
+> **Mini-challenge:** The stream job crashes and resumes from a checkpoint 2 minutes old. What happens to Anushka's displayed count, and to her payout?
+
+<details><summary>Answer</summary>
+
+Blind `INCRBY` replays 2 minutes of increments, so the display over-counts. The payout is safe: it comes from the durable aggregate, deduplicated by window. Make display writes idempotent per window (store window totals, or set from the durable total).
+
+</details>
+
 ### Deep dive 9 · Live shopping streams (a short tour)
 
 Live is a different animal: there's no "process then publish". Encoding, packaging and delivery happen **continuously** while the creator talks.
+
+**The everyday analogy:** radio commentary of a cricket match while you watch it on TV. The radio shouts "Out!" two seconds before the bails fly on screen. Live shopping has exactly that bug, and the fix is making the commentary wait for the picture.
 
 **The live path in plain English:**
 
@@ -854,6 +1144,23 @@ Latencies depend heavily on segment and part sizes, the player and the network. 
 
 > **Watch out!** With Azure Media Services retired, **live ingest and packaging on Azure means either a partner live-video platform or self-hosted ingest and packagers** (for example, open-source media servers on AKS with GPU or CPU encoders). Check current Azure Marketplace and partner offerings before you commit, and remember that the commerce timing (step 5) and chat ([Case study 4](#sd-case-chat)) are yours whichever option you pick.
 
+**A worked example: a glass-to-glass budget (illustrative).** Phone encode 0.3 s, upload over SRT 0.3 s, live transcode about 1 s, 1-second partial segments 1 s, CDN fetch 0.2 s, player buffer of two parts 2 s: **about 4–5 seconds**. The biggest item is the buffer, on purpose: shrink it and every network wobble becomes a stall.
+
+> **Boundary check:** LL-HLS needs a CDN that handles one-second playlist TTLs well, and ideally blocking playlist reloads. Check what Front Door supports before promising 2 seconds. And there's no re-encode for a live stream: a poor uplink is permanent.
+
+**Edge cases and exceptions:**
+
+- **The creator's connection drops.** Show a "back in a moment" slate, keep the stream key valid for a reconnect window, and pause the Drop timer server-side.
+- **Wall clock vs presentation time.** Timed metadata must carry the stream's presentation timestamp; server wall-clock time brings the radio-ahead-of-TV bug back.
+
+> **Mini-challenge:** Why not fix the early Buy button by delaying every push event a fixed 4 seconds?
+
+<details><summary>Answer</summary>
+
+Each viewer's delay differs with rendition, buffer and network, from about 2 seconds to over 10. A fixed delay is early for some and late for others. Only the presentation timestamp lines up with each viewer's picture.
+
+</details>
+
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
 | Failure | Symptom | Prevention / response |
@@ -874,6 +1181,16 @@ Latencies depend heavily on segment and part sizes, the player and the network. 
 - **Storage** needs aggressive re-encode-on-demand for the long tail.
 - **AV1** for the hot set becomes a large saving.
 - **Ingest** needs regional upload accounts close to creators, with a global metadata store ([Chapter 11](#sd-multi-region)).
+
+> **Boundary check:** this table covers failures of capacity and components, not of **meaning**, such as a ladder change that makes every new video subtly worse. Those need quality metrics (rebuffer ratio and sampled quality scores by pipeline version) and a canary for pipeline versions.
+
+> **Mini-challenge:** Your alert fires when the encode queue passes 100,000 messages. On Diwali it fires at 18:00 and stays red, so people mute it. At 03:00 a poison input blocks the priority lane. What should the alert have been?
+
+<details><summary>Answer</summary>
+
+**Age of the oldest task, per lane.** A long bulk queue on a festival night is expected; a priority lane whose oldest task is 20 minutes old is an incident at any length. Alert on what creators feel, split by lane.
+
+</details>
 
 ## The Azure blueprint
 
@@ -925,6 +1242,8 @@ Key configuration:
 - **Service Bus:** `MaxDeliveryCount` of about 3 for encode tasks (poison inputs reach the DLQ fast); a lock duration longer than the p99 encode time of one chunk, or renew the lock.
 - **Workers:** KEDA `azure-servicebus` scale rule on queue length; scale to zero off-peak; a per-replica concurrency of 1 encode task per vCPU-sized slot; read-only container filesystem except `/tmp`.
 - **Front Door:** the cache rules from Deep dive 7; WAF rate-limit rules on the upload API and view-beacon endpoints; compression off for media.
+
+> **Boundary check:** this is one sound combination, not the only one. Availability varies by region (GPU workload profiles, Video Indexer, Front Door Premium features), so confirm each service in your regions, and check current limits for Event Grid, Service Bus and Durable Functions against Step 2's numbers.
 
 ## Trade-offs we chose
 
@@ -990,6 +1309,48 @@ sequenceDiagram
   V-->>P: video and event for time T, together
   P->>P: reveal Buy when playback reaches T
 ```
+
+## Check your understanding
+
+1. Why does the Video API hand out a SAS instead of accepting the upload?
+
+<details><summary>Answer</summary>
+
+At a 28 Gbps peak, the API fleet would exist only to move bytes it never reads. Blob Storage absorbs the ingress; the API keeps permission, validation and the commit.
+
+</details>
+
+2. Two `BlobCreated` events arrive for one upload. What happens?
+
+<details><summary>Answer</summary>
+
+Nothing bad. The orchestration instance ID is the `videoId`, and every step writes deterministic paths, so a repeat overwrites identical output.
+
+</details>
+
+3. Which encoder settings keep ABR switching glitch-free?
+
+<details><summary>Answer</summary>
+
+`-g`, `-keyint_min` and `-sc_threshold 0`: keyframes at identical timestamps in every rendition.
+
+</details>
+
+4. A video has 40 views. Should it get an AV1 encode?
+
+<details><summary>Answer</summary>
+
+No. Encoding is paid per video and repaid per view; 40 views never repay it.
+
+</details>
+
+5. You must take down a video whose segments are cached as immutable for a year. What do you do?
+
+<details><summary>Answer</summary>
+
+ETag-checked flip to `blocked`, stop returning the manifest, and purge the manifest and segment paths at Front Door. Immutable describes content, not permission to serve it.
+
+</details>
 
 ## Key takeaways
 
