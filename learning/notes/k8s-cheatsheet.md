@@ -16,7 +16,7 @@ Four things on this page settle most incidents and arguments:
 3. **The termination sequence.** Why a rollout drops connections even when every readiness probe passes, and the few lines of YAML that fix it.
 4. **The rules of thumb.** Thirty-five sentences CloudCart's platform reviews now quote back at each other.
 
-Versions and products move fast. At the time of writing, Kubernetes 1.37 is the latest release, AKS supports 1.34 to 1.37, the managed NGINX in the AKS app routing add-on stopped receiving patches on 2026-11-30, and kubenet retires on 2028-03-31. Flags on `az aks` change between CLI versions too. Treat every command here as a starting point and check the current docs before you run it in production.
+Versions and products move fast. At the time of writing, Kubernetes 1.37 is the latest release, AKS supports 1.35 to 1.37 (1.34 on LTS only), the managed NGINX in the AKS app routing add-on stopped receiving patches on 2026-11-30, and kubenet retires on 2028-03-31. Flags on `az aks` change between CLI versions too. Treat every command here as a starting point and check the current docs before you run it in production.
 
 ## How to use this page
 
@@ -42,7 +42,7 @@ Versions and products move fast. At the time of writing, Kubernetes 1.37 is the 
 | Item | Value at the time of writing | Notes | Chapter |
 |---|---|---|---|
 | Latest Kubernetes | **1.37** (released 2026-08-26) | 1.38 is in planning | [Ch 2](#k8s-control-plane) |
-| AKS supported versions | **1.34 to 1.37** | Portal and CLI default to N-1; 1.34 reaches end of life in November 2026 | [Ch 2](#k8s-control-plane) |
+| AKS supported versions | **1.35 to 1.37** | Portal and CLI default to N-1; 1.34 left standard support in November 2026 (LTS on Premium only) | [Ch 2](#k8s-control-plane) |
 | AKS tiers | **Free**, **Standard**, **Premium** | Free has no SLA and suits about 10 nodes or fewer; Standard adds the uptime SLA; Premium adds long-term support | [Ch 2](#k8s-control-plane) |
 | Long-term support (LTS) | Any supported version, opt-in | Needs the Premium tier; one year of community support plus one year of LTS | [Ch 2](#k8s-control-plane) |
 | AKS Automatic | GA 2025-09-16 | Standard tier; Azure Linux, CNI Overlay with Cilium, NAP; Gateway API by default from 1.36 | [Ch 2](#k8s-control-plane), [Ch 11](#k8s-aks-vs-aca) |

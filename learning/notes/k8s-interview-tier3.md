@@ -714,7 +714,7 @@ On the Gateway API on Istio setup CloudCart runs today, the same principle appli
 
 **Full answer:**
 
-AKS supports 1.34 to 1.37 right now, and the portal and CLI default to N-1. CloudCart moved to 1.37 in month 11; the next one is 1.38, expected on AKS in February 2027. AKS doesn't let you skip minor versions on a supported cluster, so falling behind turns one upgrade into a series of them under deadline pressure.
+AKS supports 1.35 to 1.37 right now (1.34 on LTS only), and the portal and CLI default to N-1. CloudCart moved to 1.37 in month 11; the next one is 1.38, expected on AKS in February 2027. AKS doesn't let you skip minor versions on a supported cluster, so falling behind turns one upgrade into a series of them under deadline pressure.
 
 The order of operations:
 

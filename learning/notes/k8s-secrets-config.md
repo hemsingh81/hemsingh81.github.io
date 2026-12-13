@@ -55,6 +55,8 @@ echo c2tfbGl2ZV9FWEFNUExFX05PVF9BX1JFQUxfS0VZ | base64 -d
 
 It prints a live-format payment provider key. The file has been in the repository for seven months. Sixty engineers have read access, and so do eight contractors from the agency redesigning the storefront.
 
+Shekhar doesn't type anything else. He looks at the string on his terminal, then at the commit date, then walks the twenty metres to Sarita's desk instead of messaging her, which is how she knows it's bad. "Don't panic," he says, which makes it worse. "How quickly can checkout take a new payment key?" Sarita checks the deployment guide. It doesn't say. Nobody has ever rotated that key.
+
 When Shekhar asks the checkout squad about it, the developer who added the file is surprised, then worried. "I thought Secrets were encrypted. That's why they look like that." It's the most common misunderstanding in Kubernetes, and the platform did nothing to correct it. The deployment guide said "put secrets in a Secret", and the developer did exactly that. Sarita says so in the incident channel before anyone else can: the system allowed this, so the system gets fixed.
 
 ### Tuesday afternoon: how big is it?
@@ -153,6 +155,20 @@ flowchart LR
 
 *The best arrow on this diagram is the last one: a pod that needs no secret to reach Service Bus or Storage.*
 
+**In plain English:** a setting reaches your app as an environment variable, a file, a live call to a service, or by being baked into the image. Each door decides when the app sees a change and who else can see the value.
+
+Where the analogy breaks: a welcome letter is private. Environment variables aren't: they show up in `/proc/<pid>/environ` for anyone who can exec into the container, in crash dumps, and in diagnostic endpoints that print configuration. For secrets, files on a tmpfs mount are the quieter door.
+
+> **Boundary check:** whichever door you choose, the value ends up in the process's memory. No delivery mechanism protects a secret from the app that uses it, or from whoever controls that app. Doors decide freshness and exposure in transit, not trust.
+
+> **Mini-challenge:** on-call must be able to raise `PAYMENT_TIMEOUT_MS` within five minutes during an incident, with an audit trail. Which door fits, and which one burnt Indira?
+>
+> <details><summary>Answer</summary>
+>
+> "Phoning HR": Azure App Configuration with refresh, or a mounted file the app reloads, both changed through an audited path. The environment variable door burnt Indira: it's read once at start-up, so her edit changed nothing until an unrelated restart.
+>
+> </details>
+
 ### ConfigMaps: environment variables vs files
 
 A **ConfigMap** is a namespaced object holding key-value pairs (or whole files as values). It's limited to **1 MiB** of data, and it's stored in etcd like every other object. A pod consumes it in three ways:
@@ -171,6 +187,24 @@ The difference that matters is **what happens when the ConfigMap changes**:
 | `immutable: true` ConfigMap | Can't change | Never | Create a new one with a new name instead. |
 
 Indira's month 3 edit hit the first row.
+
+**In plain English:** a ConfigMap is a small bag of settings stored in the cluster. Read it as environment variables and you get a snapshot at start-up; mount it as files and you get updates, a little later.
+
+> **Boundary check:** volume updates are eventual **per pod**. For a minute or two after a change, some `checkout-api` pods use the new value and some the old. If a setting must flip everywhere at once (a protocol version, a signing algorithm), a rollout or a coordinated feature flag is the right tool, not a live file.
+
+**Edge cases and exceptions:**
+
+- **A missing ConfigMap or key** stops the container with `CreateContainerConfigError`, unless the reference is marked `optional: true`. A typo in a key name is an outage at the next restart, not at apply time.
+- **`envFrom` skips keys that aren't valid variable names** (a key like `log.level` in some configurations) and records an event. The app silently runs with its default.
+- **The 1 MiB cap** is per object. A rules file that grows with the business, like the promotion rules from [Chapter 3](#k8s-pod-lifecycle), belongs in Storage.
+
+> **Mini-challenge:** a team mounts `appsettings.Production.json` from a ConfigMap with `subPath` so it lands next to the other files in `/app`. They change a value and wait ten minutes. What do they see, and what's the fix?
+>
+> <details><summary>Answer</summary>
+>
+> Nothing: `subPath` mounts are never updated. Mount the ConfigMap as a whole directory elsewhere (say `/config`) and add it as a configuration source, or accept that every change is a rollout.
+>
+> </details>
 
 ### Under the kubelet: the atomic symlink swap
 
@@ -213,6 +247,12 @@ Two consequences catch real teams:
 - **File watchers can miss it.** The visible path `PAYMENT_TIMEOUT_MS` is a symlink that never changes; the directory it eventually points to does. Some watchers, including .NET's default file watcher on some setups, don't fire. In .NET, setting `DOTNET_USE_POLLING_FILE_WATCHER=true` makes configuration reload reliable on ConfigMap and Secret volumes. Check your framework's behaviour.
 - **`subPath` opts out.** Mounting one file with `subPath` copies it into place once. Teams use `subPath` to drop a single file into a directory the image already uses, then wonder why updates never arrive.
 
+**In plain English:** the kubelet never edits your config files. It writes a complete new copy alongside and flips one pointer, so the app sees the whole old set or the whole new set.
+
+**The everyday analogy:** a station departure board that's replaced as a whole panel, never letter by letter. You'll never read a train time that's half the 09:14 and half the 09:41.
+
+> **Boundary check:** the swap is atomic for **one volume in one pod**. Two ConfigMap volumes in the same pod update independently, and different pods update at different moments. Keep settings that must change together in one ConfigMap.
+
 ### Immutable ConfigMaps and the hash-suffix pattern
 
 Setting `immutable: true` on a ConfigMap or Secret (stable since Kubernetes 1.21) tells the API server to reject changes, and lets the kubelet **stop watching** it, which reduces load on the API server in large clusters.
@@ -220,6 +260,28 @@ Setting `immutable: true` on a ConfigMap or Secret (stable since Kubernetes 1.21
 Combine that with **Kustomize's `configMapGenerator`**, which appends a **hash of the content** to the name (`checkout-config-7k2f9b8m4t`) and rewrites every reference to it. Change one value and you get a new name. The Deployment's pod template changes, so Kubernetes performs a **rolling update**, and the old ConfigMap stays in place for rollback. This turns "did the pods pick up the change?" into "did the rollout finish?", a question with a clear answer.
 
 CloudCart's rule after month 5: **application configuration is consumed as environment variables from hash-named, immutable ConfigMaps**. Every change is a rollout, visible in history, reversible with `kubectl rollout undo` or a Git revert. Mounted, live-updated files are reserved for the few settings that truly need to change without a restart, and the app must reload them on purpose.
+
+**In plain English:** instead of editing a ConfigMap, you make a new one with a new name and point the pods at it. The change becomes a normal rollout you can watch and reverse.
+
+**The everyday analogy:** a staff handbook with the edition number on the cover. You never correct pages in the 7th edition; you print the 8th and hand it out. Anyone can tell which edition they're holding, and the 7th is still on the shelf if the 8th has a mistake.
+
+#### Worked example: raising the payment timeout the month 6 way
+
+Illustrative hashes. Indira's change, done properly:
+
+| Step | What happens |
+|---|---|
+| PR changes `PAYMENT_TIMEOUT_MS=3000` to `4000` in `overlays/prod` | Reviewed and merged |
+| Kustomize renders `checkout-config-h5m2c8d9tf` | A new object; `checkout-config-7k2f9b8m4t` is untouched |
+| The Deployment now references the new name | The pod template changed, so a rolling update starts |
+| p99 gets worse | `kubectl rollout undo`: the old pods come back with the old ConfigMap, which still exists |
+
+> **Boundary check:** old ConfigMaps pile up. Each change leaves one behind, so you need pruning (Flux's prune or a periodic clean-up of unreferenced generated objects), or a few hundred stale copies sit in etcd.
+
+**Edge cases and exceptions:**
+
+- **Immutable is one-way.** You can't set `immutable: false` again; delete and recreate the object.
+- **References Kustomize can't see.** A name inside a Helm chart's values or a custom resource isn't rewritten, so that consumer keeps the old ConfigMap. Check every reference after the first build.
 
 ### Secrets: base64 is a costume, not a lock
 
@@ -242,6 +304,21 @@ So who can read a Secret's value? Anyone who can:
 - **Read etcd or its backups**, if etcd isn't encrypted at rest with a key they can't use.
 
 > **Watch out!** Two less obvious leaks. **Helm stores every release** (including rendered values) as a Secret in the release namespace, so a chart that templates secret values puts them there again. And `kubectl apply` on a Secret stores the whole manifest, values included, in the `kubectl.kubernetes.io/last-applied-configuration` annotation, which `kubectl describe` shows as plain base64. Server-side apply doesn't add that annotation.
+
+**In plain English:** a Secret is a ConfigMap with a few extra handling rules. Its values are written in base64 so any bytes fit in YAML, and that encoding hides nothing.
+
+**The everyday analogy:** writing your PIN on a sticky note in capital letters. It looks different from how you'd say it, and anyone who picks up the note can read it.
+
+#### Worked example: the password with a newline
+
+When the checkout squad recreated the SQL password Secret by hand during the clean-up, they ran `echo 'N3w-Pa55' | base64`. `echo` adds a newline, so the stored value was the password **plus** `\n`. The app sent it verbatim and every login failed, while the password itself was "definitely right". `printf '%s' 'N3w-Pa55' | base64` (or `stringData`) stores exactly what you meant. The value here is invented.
+
+> **Boundary check:** treating Secrets specially (tmpfs volumes, separate RBAC, KMS) reduces where the value leaks. None of it changes who can read it through the API. A Secret is as secret as the list of identities with `get`, `list`, `watch` or `create pods` in its namespace.
+
+**Edge cases and exceptions:**
+
+- **`data` and `stringData` together:** if both set the same key, `stringData` wins. Mixed manifests produce confusing diffs.
+- **Typed Secrets are validated.** A `kubernetes.io/tls` Secret must have `tls.crt` and `tls.key`; a typo in a key name is rejected at apply time.
 
 ### etcd encryption at rest and KMS
 
@@ -289,6 +366,25 @@ Those are RBAC, admission policy and identity problems, and [Chapter 8](#k8s-sec
 
 > **Interview tip:** if asked "are Kubernetes Secrets secure?", give the layered answer. "Base64 is encoding, not encryption. At rest, it depends on etcd encryption; on AKS you can add KMS with a Key Vault key. In flight, the API is TLS. In use, anyone with get or list, or who can create a pod in the namespace, can read it. So I keep real secrets in Key Vault, eliminate most of them with Workload Identity, and lock down RBAC." That's the answer of someone who has run a cluster.
 
+**In plain English:** with KMS on, Secrets are scrambled before they're written to the cluster's database, using keys that are themselves locked by a key in your Key Vault. A copy of the database is useless without that vault key.
+
+**The everyday analogy:** a bank's safe-deposit room. Each box has its own key (the DEK), and all the box keys are kept in a master safe that only opens with the manager's key (the KEK in Key Vault). Steal the boxes and you have locked boxes. Where the analogy breaks: the cashier (the API server) still opens any box for a customer with the right paperwork (RBAC), which is exactly the part KMS doesn't change.
+
+> **Boundary check:** on AKS, KMS etcd encryption covers **Secrets**. ConfigMaps and other objects rely on the platform's storage encryption alone, which is one more reason never to put secret values in a ConfigMap.
+
+**Edge cases and exceptions:**
+
+- **The KEK becomes critical infrastructure.** If the key is disabled, deleted or unreachable over the network, the API server can't unwrap new DEKs and Secret reads and writes start failing. Purge protection, an owner and an alert on the key are non-negotiable.
+- **Rotating the KEK** protects new writes; existing Secrets stay wrapped by the old version until rewritten. That's why the `kubectl replace` step below exists.
+
+> **Mini-challenge:** an auditor asks what a stolen etcd backup from CloudCart's cluster would reveal, with KMS on. What do you say?
+>
+> <details><summary>Answer</summary>
+>
+> Secret values are ciphertext without the Key Vault key. Everything else (ConfigMaps, Deployments, names of Secrets, labels) is protected only by the platform's storage encryption, and readable to whoever can decrypt the backup. So: no secrets in ConfigMaps, and treat object names and labels as non-secret.
+>
+> </details>
+
 ### The Secrets Store CSI driver: Key Vault as a volume
 
 The **Secrets Store CSI driver** is a Kubernetes SIG project. It treats an external secret store as a **volume**. When a pod starts, the driver fetches the named secrets and writes them as files into a tmpfs mount inside the pod. A **provider** plugin knows how to talk to a particular store; the **Azure Key Vault provider** talks to Key Vault.
@@ -303,6 +399,17 @@ The pieces:
 - **The pod** declares a CSI volume that names the SecretProviderClass and mounts it.
 
 The analogy: the SecretProviderClass is a **shopping list**, the provider is the **courier** who goes to the vault, and the CSI volume is the **locker in the pod** where the courier leaves the goods. The courier has to show an ID at the vault, and that ID should be the pod's own.
+
+**In plain English:** the CSI driver fetches named secrets from Key Vault when a pod starts and puts them in the pod as files that live only in memory. The values never need to exist as Kubernetes objects.
+
+Where the analogy breaks: the courier delivers **copies**. Deleting or disabling a secret in the vault doesn't empty the lockers of pods that already have it; they keep the old copy until the next poll or restart. Revocation happens at the provider (the payment company, the partner), not in the locker.
+
+> **Boundary check:** the driver delivers secrets; it doesn't manage them. Creating new versions, setting expiry, and revoking old credentials are jobs for Key Vault, a rotation process and the issuing provider.
+
+**Edge cases and exceptions:**
+
+- **Certificates have two shapes.** In the Key Vault provider, `objectType: cert` returns the public certificate only; `objectType: secret` on the same name returns the certificate with its private key. Gateways need the second.
+- **File names follow `objectName`** unless you set `objectAlias`. Renaming a vault secret silently renames the file and breaks the app's path; aliases keep the contract stable.
 
 ### Workload Identity for the CSI driver
 
@@ -355,6 +462,29 @@ sequenceDiagram
 
 *The mount happens before the containers start. That's a strength (the app never runs without its secrets) and a dependency (no Key Vault, no new pods).*
 
+**In plain English:** the pod proves which service account it runs as, Entra swaps that proof for a short-lived token for one managed identity, and that identity is allowed to read one vault. No password is stored anywhere along the way.
+
+**The everyday analogy:** a passport and a visa. The cluster issues the passport (the service account token). The federated credential is the visa: "Entra accepts passports from this issuer, for this named person". The role assignment is the ticket to one specific venue, the vault. Lose any one and you don't get in.
+
+#### Worked example: one wrong word in the subject
+
+The first federated credential for checkout said `system:serviceaccount:checkout:checkout`, but the service account is `checkout-api`. The pod sat in `ContainerCreating`; `kubectl describe` showed a `FailedMount` event carrying an Entra error saying no matching federated identity record was found. One word fixed it. The lesson Shekhar wrote down: read the subject back from the service account, never from memory.
+
+> **Boundary check:** Workload Identity proves **which service account** a pod runs as, nothing more. Anyone who can create a pod in `checkout` with `serviceAccountName: checkout-api` gets the identity and its vault access. `create` on pods is therefore a secret-read right, as the RBAC section below says.
+
+**Edge cases and exceptions:**
+
+- **New federated credentials take a short while to work.** A mount failure in the first minute after creating one can be propagation; retry before you debug.
+- **Federated credentials per identity are limited**, so "one identity shared by every service" doesn't scale anyway. Check the current docs for the number.
+
+> **Mini-challenge:** in the YAML below, `legacy-tax-adapter` runs as the `checkout-api` service account "so it can mount the CSI volume". What else does that quietly give it?
+>
+> <details><summary>Answer</summary>
+>
+> Every role `id-checkout-prod` holds: read access to all of checkout's vault secrets and **Azure Service Bus Data Sender** on the `orders` queue. A tidier design gives the adapter its own service account, identity and SecretProviderClass listing only the fraud-check key. CloudCart accepted the shortcut for a legacy component and recorded it.
+>
+> </details>
+
 ### Rotation: the two-minute poll
 
 Without rotation, the CSI driver fetches secrets **once, at mount**. A new version in Key Vault reaches the pod only when the pod is recreated.
@@ -366,6 +496,21 @@ Things to know about rotation:
 - **The poll is per mounted volume, per pod.** 300 pods with three secrets each poll Key Vault every two minutes. Key Vault has service throttling limits, so very large fleets should check the limits and consider a longer interval.
 - **Unversioned objects only.** If the SecretProviderClass pins `objectVersion`, the driver keeps fetching that version. Leave it empty to follow the latest.
 - **Files change; the process doesn't know.** The app must re-read the file, or be restarted. That's the next section.
+
+**In plain English:** with rotation on, the driver checks Key Vault every couple of minutes and rewrites a file when the value has changed. Without it, the file is fixed for the pod's whole life.
+
+**The everyday analogy:** a milkman who checks every two minutes whether the dairy has a fresher bottle and swaps it on your doorstep. He doesn't knock. Whether you drink the fresh one depends on whether you look.
+
+#### Worked example: what the poll costs
+
+Illustrative. 300 pods, each mounting a SecretProviderClass with three objects, polling every 2 minutes, is roughly 300 × 3 ÷ 120 s = **7.5 Key Vault reads a second**, all day, before any app traffic. Drop the interval to 30 seconds and it's 30 a second. Compare that with the vault's service limits, and remember those limits are shared by everything that uses the vault.
+
+> **Boundary check:** rotation moves a new **version** from the vault into pods. It doesn't create the version. Something else (a rotation Function, an event on near-expiry, a person) must write it, and the old credential must stay valid until every consumer has moved.
+
+**Edge cases and exceptions:**
+
+- **Poll failures are quiet.** If the vault becomes unreachable, running pods keep the old file and only the provider's logs complain. Alert on the provider's error metrics, or a rotation can silently not arrive.
+- **A pinned `objectVersion`** freezes the value, however many new versions appear. Useful for a deliberate hold; a trap when copied from an example.
 
 ### Syncing to a Kubernetes Secret, and why to keep it rare
 
@@ -379,6 +524,18 @@ The rules:
 - Syncing puts the secret back into etcd and back under Kubernetes RBAC. You've added a copy. That's sometimes necessary, but it's a step back from "the value only exists in Key Vault and in the pod's memory".
 
 CloudCart's rule: mount as files by default; sync to a Secret only for TLS certificates for gateways and for the few third-party apps that can't read files.
+
+**In plain English:** the driver can also copy what it fetched into a real Kubernetes Secret, for consumers that can only read Secrets. That copy exists only while some pod mounts the volume.
+
+> **Boundary check:** the synced Secret is a side effect of a mount, not a service. Its lifetime follows pods, not your intentions, so anything that needs the Secret to exist independently (a Gateway, an operator) is better served by a tool designed for that, such as ESO or cert-manager.
+
+> **Mini-challenge:** the partner Gateway's TLS Secret is synced by a tiny `cert-sync` Deployment that mounts the CSI volume. During a cost review someone scales it to zero because "it does nothing". What happens next?
+>
+> <details><summary>Answer</summary>
+>
+> With no pod mounting the volume, the driver deletes the synced Secret, and the Gateway listener loses its certificate. Partner TLS fails. Label such pods as load-bearing, give them a PDB, or move the certificate to a tool whose Secrets don't depend on a mount.
+>
+> </details>
 
 ### Reloading apps when a secret rotates
 
@@ -418,6 +575,17 @@ stateDiagram-v2
 
 *The broken path is the one teams take when they revoke first and wait second.*
 
+**In plain English:** a new value on disk does nothing until the process reads it. Either the app re-reads, something restarts the app, or the app asks Key Vault itself.
+
+**The everyday analogy:** changing the locks on an office. You cut the new keys, hand them to everyone, check they all work, and **then** change the lock. Change the lock first and the morning shift is standing outside.
+
+> **Boundary check:** a reload only helps code that reads the value **after** the reload. Anything that copied the secret into a long-lived object at start-up (a client's default headers, a connection string baked into a pool, a cached signing key) keeps the old value until it's rebuilt. That's the first war story below.
+
+**Edge cases and exceptions:**
+
+- **`IOptions<T>` versus `IOptionsMonitor<T>` in .NET.** `IOptions<T>` is computed once; only the monitor (or `IOptionsSnapshot<T>` per request) sees reloads, and only if a change token is wired to the options, as the `Program.cs` below shows.
+- **Reloader costs a rollout per rotation.** For a Deployment with 40 pods and a 45-second grace period, that's minutes of churn each time. Fine monthly; painful hourly.
+
 ### Azure App Configuration and the Kubernetes provider
 
 **Azure App Configuration** is a managed store for settings and **feature flags**, with labels for environments, snapshots and change history. Its **Kubernetes provider** runs as a controller in the cluster. You create an `AzureAppConfigurationProvider` custom resource that says which keys to select and which ConfigMap (and optionally Secret) to generate. The provider:
@@ -432,6 +600,17 @@ It's available as a Helm chart and as an AKS extension. Treat the CRD fields in 
 When does it earn its place? When settings must change **at runtime, across many services, without a deploy**, and when the business wants **feature flags** with targeting. It's also the shared store when the same settings serve AKS, Container Apps and App Service.
 
 When doesn't it? When Git and Kustomize already give you per-environment configuration with review and history. Adding a second source of truth for the same keys recreates the drift CloudCart just removed. CloudCart's split: **Git for configuration that changes with code; App Configuration only for feature flags and the handful of operational switches** (like the payment timeout) that on-call must change in minutes, with every change audited in App Configuration's history.
+
+**In plain English:** App Configuration is a managed settings store with history and feature flags. Its Kubernetes provider turns selected settings into ConfigMaps (and Key Vault references into Secrets) and refreshes them.
+
+**The everyday analogy:** a panel of dimmer switches by the door. You can turn the lights down without calling an electrician, every turn is logged, and the wiring (the code) stays the same.
+
+> **Boundary check:** refresh means lag. With a 1-minute refresh plus the kubelet's volume sync, a flag change takes a minute or two to reach every pod, and longer for pods reading environment variables, which never see it. It's a fast switch, not an instant one.
+
+**Edge cases and exceptions:**
+
+- **An App Configuration outage** doesn't stop pods starting: the generated ConfigMap is still in the cluster with its last-known values. That's a resilience bonus over apps that call the store directly at start-up.
+- **Feature flags targeted at users** need the app's feature-management library to evaluate them per request. A flag in a ConfigMap is only a value; the targeting logic lives in the app.
 
 > 🔗 **Deep dive:** feature flags as a release technique are in [Strategy 5: Feature flags](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code), and governing configuration across forty services is [Q54 in the Design Patterns principal bank](#dp-interview-principal/h-q54-how-do-you-govern-external-configuration-and-feature-flags-across-forty-services).
 
@@ -477,6 +656,18 @@ quadrantChart
 
 *Up and to the left is where you want to live. Base64 YAML in Git sits at the bottom, where CloudCart started.*
 
+**In plain English:** Sealed Secrets lets you store encrypted secrets in Git; External Secrets Operator copies secrets from a vault into Kubernetes Secrets. Both end with a normal Secret in the cluster, which is the part the CSI driver avoids.
+
+> **Boundary check:** neither tool reduces the number of secrets. Workload Identity does. Choosing between delivery tools only matters for the secrets that survive elimination, which at CloudCart was four keys and the gateway certificates.
+
+> **Mini-challenge:** a third-party operator CloudCart installs for search reads its licence key only from a Kubernetes Secret, and must keep running even when none of its pods mount anything. CSI sync, ESO or Sealed Secrets?
+>
+> <details><summary>Answer</summary>
+>
+> ESO, backed by Key Vault with Workload Identity. The Secret must exist independently of any mount, which rules out CSI sync, and the key should live in the vault with rotation and audit, which rules out sealing it into Git.
+>
+> </details>
+
 ### Secret hygiene: the checks that keep it fixed
 
 Fixing 27 secrets once is easy. Keeping the number at zero needs checks at every stage:
@@ -517,6 +708,17 @@ The checks CloudCart runs, and why:
 - **"Is any secret in the wrong place?"** A weekly job lists every Secret in the cluster and compares it against an allow-list: CSI-synced Secrets, cert-manager TLS Secrets, Helm release Secrets and service account tokens. Anything else is investigated.
 - **"Are environment variables leaking values?"** A policy rejects pod specs with literal `env` values whose names end in `KEY`, `PASSWORD`, `TOKEN` or `SECRET`.
 - **"Are tokens mounted when they shouldn't be?"** `automountServiceAccountToken: false` by default; the pod's API token is another secret on disk.
+
+**In plain English:** fixing leaked secrets once is a project; keeping the count at zero is a set of automatic checks at every stage from a developer's laptop to the audit log.
+
+**The everyday analogy:** airport security. Check-in, the scanner, the gate check and the cabin crew each catch some of what the others missed. Nobody expects the scanner alone to stop everything.
+
+> **Boundary check:** scanners find what they recognise. Custom tokens with no known format slip past pattern matching, which is why the CI gate blocks the **shape** (`kind: Secret` with values) rather than hunting for the **content**.
+
+**Edge cases and exceptions:**
+
+- **Rewriting Git history doesn't un-leak.** Forks, clones, CI caches and backups keep the old commits. Rotate first; clean history second, if at all.
+- **CI logs are a leak path.** A pipeline step that prints its environment, or a failed `kubectl apply` that echoes a manifest, puts values in build logs. Mask secrets in the pipeline and keep them out of manifests altogether.
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -811,6 +1013,9 @@ builder.Configuration.AddKeyPerFile(
 // Read through IOptionsMonitor so each request sees the current value, not the start-up value.
 builder.Services.Configure<PaymentProviderOptions>(o =>
     o.ApiKey = builder.Configuration["payment-provider-api-key"]!);
+// A delegate has no change token of its own: register one, so IOptionsMonitor re-runs it when the files reload.
+builder.Services.AddSingleton<IOptionsChangeTokenSource<PaymentProviderOptions>>(
+    new ConfigurationChangeTokenSource<PaymentProviderOptions>(builder.Configuration));
 
 // Azure SDK clients use Workload Identity: no connection strings.
 var credential = new WorkloadIdentityCredential();
@@ -959,7 +1164,7 @@ A CI gate, written for any policy tool (shown here as a shell check for clarity)
 
 ```bash
 # Fail the build if any manifest is a Secret with values.
-if grep -rlE '^kind:\s*Secret' deploy/ | xargs -r grep -lE '^\s*(data|stringData):' ; then
+if grep -rlE '^kind:\s*Secret\s*$' deploy/ | xargs -r grep -lE '^\s*(data|stringData):' ; then  # not SecretProviderClass
   echo "Secret values found in manifests. Use Key Vault and a SecretProviderClass." >&2
   exit 1
 fi
@@ -1014,6 +1219,56 @@ CSI driver as the AKS-managed default: values stay out of etcd unless you sync. 
 
 **Q: What does KMS etcd encryption protect against, and what not?**
 It protects etcd storage and backups with a key you control and can revoke. It doesn't stop any authorised API client reading Secrets; that's RBAC, admission control and identity. The full security posture is in [Chapter 8](#k8s-security) and [Tier 3](#k8s-interview-tier3).
+
+## Check your understanding
+
+1. **Recall:** a ConfigMap is consumed through `envFrom`. Someone edits it. When does the app see the change?
+
+<details><summary>Answer</summary>
+
+Only when the container restarts. Environment variables are copied in at start-up.
+
+</details>
+
+2. **What happens if** a developer has no `get secrets` right in `checkout` but can create pods there?
+
+<details><summary>Answer</summary>
+
+They can read any Secret in the namespace by mounting it in a pod they create, and with Workload Identity they can borrow any service account's cloud identity too. Pod creation is secret access.
+
+</details>
+
+3. **Recall:** how often does the Key Vault CSI driver check for new versions with rotation on, and what does it change?
+
+<details><summary>Answer</summary>
+
+Every 2 minutes by default. It rewrites the mounted files and any synced Secret; the app must reload or be restarted to use the new value.
+
+</details>
+
+4. **What happens if** the vault's network rules break while pods are running, and the HPA scales out?
+
+<details><summary>Answer</summary>
+
+Running pods keep their files and carry on. New pods sit in `ContainerCreating` with `FailedMount`, because the mount happens before the containers start.
+
+</details>
+
+5. **Which would you choose** for the Service Bus connection: a Key Vault secret mounted by CSI, or Workload Identity with a data-plane role?
+
+<details><summary>Answer</summary>
+
+Workload Identity. Service Bus accepts Entra tokens, so the best secret is the one that doesn't exist.
+
+</details>
+
+6. **What happens if** you revoke the old payment key as soon as the new version is in Key Vault?
+
+<details><summary>Answer</summary>
+
+Pods that haven't polled yet, or apps that haven't reloaded, keep sending the old key and fail. Wait at least two poll intervals plus any restarts, and check that traffic uses the new key first.
+
+</details>
 
 ## Key takeaways
 

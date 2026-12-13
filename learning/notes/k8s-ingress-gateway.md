@@ -39,6 +39,8 @@ The second lesson of this chapter is about **TLS**. A certificate is a perishabl
 
 Month 4 starts with a calendar reminder **Sarita Paranjape** set herself the week CloudCart's first cluster went live. It says one thing: *managed NGINX: patches end 30 November 2026*.
 
+She reads it twice over her first coffee, then opens the cluster and types `kubectl get ingress -A | wc -l`. The answer, 42 including the header line, sits on her screen like a bill she'd forgotten to pay. Every shopper, every mobile checkout and every partner order passes through the software that reminder is about.
+
 When the platform team moved CloudCart onto `aks-cloudcart-prod-uks`, they did the sensible thing at the time. They enabled the **app routing add-on**, which gave them a managed NGINX ingress controller, and every team wrote Ingress objects the way the blog posts showed. It worked. Nobody thought about the ingress layer again.
 
 Sarita brings the reminder to the Monday platform review, and **you** ask the obvious question: how much do we have?
@@ -99,6 +101,14 @@ Every mobile checkout failed. The mobile app accounts for about a third of Cloud
 
 > **Aha!** A TLS certificate is milk, not furniture. It has a printed date, and nothing about its behaviour warns you before that date. Every certificate needs either an automated renewal path or a named owner with an alert at 30 days, and only the first one scales.
 
+> **Mini-challenge:** CloudCart's monitoring on that Saturday was a synthetic check that called `https://api.cloudcart.example/healthz` every minute and alerted on failure. Why did it give no warning at all before 00:00, and what single extra measurement would have turned the outage into a Tuesday ticket?
+>
+> <details><summary>Answer</summary>
+>
+> The check asked "does it answer?", and until `notAfter` the answer was yes. It measured the symptom, not the cause. Measuring **days until expiry** (from the certificate itself, or from cert-manager's metrics) and alerting at 21 days would have fired three weeks earlier, with time to fix it calmly.
+>
+> </details>
+
 ### Month 4, Wednesday: the decision on the whiteboard
 
 On Wednesday, Mahesh Ranganathan asks for one plan that fixes both problems. You write the constraints on the whiteboard:
@@ -152,6 +162,10 @@ An L7 router is that clerk:
 
 Layer 4 load balancers (the Azure Load Balancer, a Kubernetes `Service` of type `LoadBalancer`) can't do this. They see IPs and ports, not paths. That's why every cluster with more than one public HTTP service ends up with an L7 router somewhere.
 
+**In plain English:** one public address receives every web request. A router behind it reads each request's host name and path, unlocks the encryption, and passes it to the service that owns that path.
+
+Where the analogy breaks: a post room handles each letter once. An L7 router often keeps a connection open and handles hundreds of requests on it, so "which tray" is decided per request, not per connection, and a client can reach several services through one connection.
+
 ```mermaid
 flowchart TB
   Client["Mobile app<br/>GET api.cloudcart.example/basket/items"] --> DNS["DNS<br/>api.cloudcart.example to frontend"]
@@ -167,6 +181,23 @@ flowchart TB
 
 *The router matches on host first, then the most specific path. Anything without a match never reaches a pod.*
 
+#### Worked example: three requests at 10:00 on a Saturday
+
+| Request | What the router reads | Where it goes |
+|---|---|---|
+| `GET https://api.cloudcart.example/basket/items` | SNI and Host `api`, path `/basket/items` | `basket-api` pods |
+| `POST https://api.cloudcart.example/checkout/quote` | Host `api`, path `/checkout/quote` | `checkout-api` pods |
+| `GET https://api.cloudcart.example/admin` | Host `api`, path `/admin`, no rule | A `404` from the router; no pod ever sees it |
+
+The third row is a feature. Anything not explicitly routed is unreachable from outside, which is why a "temporary" catch-all `/` rule is a security decision, not a convenience.
+
+> **Boundary check:** an L7 router only understands protocols it can parse. Raw TCP (a database), UDP or a protocol it doesn't speak needs a layer 4 path or a TCP route, with no path-based routing at all.
+
+**Edge cases and exceptions:**
+
+- **SNI and Host disagree.** A client can open TLS for `shop` and then send `Host: api`. Good proxies refuse the mismatch (often with `421 Misdirected Request`); check yours does, or one certificate can unlock another host's routes.
+- **Connection reuse across hosts.** Browsers may reuse one HTTP/2 connection for two host names that share a certificate and IP. If those hosts route differently, test it, or give them separate certificates.
+
 ### How a request reaches a pod, hop by hop
 
 Inside AKS, an in-cluster router is just pods. For the NGINX add-on and for app routing on Istio, the path looks like this:
@@ -176,6 +207,25 @@ Inside AKS, an in-cluster router is just pods. For the NGINX add-on and for app 
 3. The **router pod** (NGINX, or Envoy for Istio) completes the TLS handshake, reads the HTTP request and matches it against its routing table.
 4. The router picks a **backend pod IP** directly from the Service's **EndpointSlices**, not the Service's ClusterIP. That's important: the router does its own load balancing and retries, and it knows when an endpoint is removed.
 5. The router opens (or reuses) a connection to the pod and forwards the request.
+
+**The everyday analogy:** parcel delivery. The Azure Load Balancer is the regional depot that hands each parcel to a van (a node). With `externalTrafficPolicy: Cluster`, any van takes it and may drive it to another van across town (the extra hop), relabelling the parcel on the way (SNAT). With `Local`, only vans that carry a router take parcels at all, so the original label survives. Where the analogy breaks: the depot doesn't know how many routers each van carries, so `Local` with uneven router placement sends equal traffic to unequal capacity.
+
+#### Worked example: two settings, one gateway
+
+Illustrative: six nodes, three Envoy router pods on three of them.
+
+| | `Cluster` | `Local` |
+|---|---|---|
+| Nodes passing the health probe | All six | The three with an Envoy pod |
+| Client IP seen by Envoy | A node IP (after SNAT) | The real client IP |
+| Extra hop between nodes | Often | Never |
+| If an Envoy pod moves | Nothing changes at the Load Balancer | Probes fail on the old node, pass on the new one, after a few seconds |
+
+CloudCart uses `Local` on `gw-public`, because rate limiting and audit logs need the client IP. Behind Front Door, the client IP comes from the `X-Forwarded-For` header anyway, so that's the field to trust there.
+
+> **Boundary check:** none of this applies to AGC, which sends traffic to pod IPs directly. And `Local` is only as balanced as your router pods are spread, so pair it with a topology spread across nodes and zones.
+
+**Edge case: draining a router node.** When a node with an Envoy pod drains, the Load Balancer keeps sending it new connections until its probe fails. A `preStop` delay on the gateway pods covers that window, exactly as it does for app pods.
 
 AGC is different in one big way: it lives **outside** the cluster. Its data plane runs in Azure and sends traffic **directly to pod IPs** in your VNet. An in-cluster component, the **ALB Controller**, watches your Gateway API objects and EndpointSlices and pushes configuration to the AGC resource through Azure Resource Manager. No proxy pods compete with your application pods for CPU, and there's no `externalTrafficPolicy` hop to reason about. Direct-to-pod routing needs pod IPs that AGC can reach: check the current docs for which CNI modes (Azure CNI, CNI Overlay) your AGC deployment supports. CloudCart's move to CNI Overlay with Cilium in [Chapter 4](#k8s-networking) made that check part of the decision, and it's one reason the shop's public path stayed in-cluster for now.
 
@@ -225,7 +275,26 @@ flowchart LR
 
 *Status flows back. Learn to read it: `kubectl describe httproute` tells you whether the controller accepted your route and why not.*
 
+**In plain English:** you write what you want in YAML. A controller in the cluster reads it, translates it into the proxy's own configuration, pushes it to the proxy, and writes back a note saying whether it worked.
+
+**The everyday analogy:** a theatre's stage manager turning the director's notes into cues. NGINX is a show where some script changes mean stopping the performance briefly to hand out new pages (a reload). Envoy is a show where cues arrive by headset mid-scene (xDS), and nobody on stage stops. Where the analogy breaks: a stage manager tells the director straight away when a note can't be done. Kubernetes only tells you if you read the status.
+
 The controller writes **status conditions** back onto the objects. On a Gateway you look for `Accepted` and `Programmed`. On an HTTPRoute, each parent Gateway gets its own entry with `Accepted` and `ResolvedRefs`. A route with `ResolvedRefs: False` and reason `RefNotPermitted` is pointing at something in another namespace without a ReferenceGrant. A route with `Accepted: False` and reason `NotAllowedByListeners` is trying to attach to a listener that doesn't allow its namespace. Ingress never had this: a broken Ingress was silently ignored, and you found out from a 404.
+
+> **Boundary check:** `Accepted: True` means the controller understood your route, not that traffic works. A route can be accepted and still send every request to a Service with no ready endpoints. Check `Programmed` on the Gateway and the EndpointSlices behind each `backendRef` too.
+
+**Edge cases and exceptions:**
+
+- **No status at all.** If a new route shows no status conditions, no controller has looked at it: a typo in `gatewayClassName`, or the controller is down. Silence is the symptom.
+- **Two controllers, one class.** Two implementations that both claim the same GatewayClass will fight over the status and the proxy. One `controllerName` per class, always.
+
+> **Mini-challenge:** the loyalty squad's route to `points-api` in `catalog` shows `Accepted: True` but `ResolvedRefs: False`, reason `RefNotPermitted`. Requests return `500`. What's missing, and who has to create it?
+>
+> <details><summary>Answer</summary>
+>
+> A ReferenceGrant in the `catalog` namespace allowing HTTPRoutes from `loyalty` to reference the `points-api` Service. The catalog team creates it, because the side being exposed is the side that consents (step 5 in the YAML below).
+>
+> </details>
 
 ### The Ingress resource, and why it plateaued
 
@@ -256,6 +325,10 @@ So the real API of an Ingress became its **annotations**: untyped strings, diffe
 Worse, Ingress has **one object for two jobs**. The same Ingress holds the TLS certificate reference (an infrastructure concern) and the path rules (an application concern). Either app teams get permission to manage certificates and edge behaviour, or the platform team becomes a ticket queue for every path change.
 
 The Kubernetes project drew the conclusion: the Ingress documentation now says the API is **frozen**, and new features go into Gateway API. Ingress isn't deprecated or going away, but it won't grow.
+
+**The everyday analogy:** a paper form with five boxes and a large "Other notes" box at the bottom. Within a year, all the important information is in "Other notes", in a different handwriting for each clerk. Annotations were the "Other notes" box, and every controller read it differently.
+
+> **Boundary check:** "frozen" isn't "broken". A small cluster with a few simple host-and-path rules on a still-supported controller can run Ingress happily. The case for moving is about patches, roles and typed features, so judge it by those, not by fashion.
 
 > **War story:** in March 2025, researchers disclosed a set of ingress-nginx vulnerabilities (widely reported as "IngressNightmare", including CVE-2025-1974) where the admission webhook could be abused, through crafted Ingress objects, to inject configuration and run code in the controller pod, which could read every Secret the controller could see (by default, all of them across the cluster). The Kubernetes project published guidance and fixes ([Kubernetes blog, March 2025](https://kubernetes.io/blog/2025/03/24/ingress-nginx-cve-2025-1974/)). The root design problem was the one in CloudCart's inventory: raw, user-supplied proxy configuration inside a shared, highly privileged component.
 
@@ -311,6 +384,21 @@ classDiagram
 
 *Four owners, four kinds of object. Each owner edits only its own layer, so RBAC can follow the same lines.*
 
+**In plain English:** instead of one object that mixes the front door's settings with each team's paths, Gateway API gives each owner their own object, and makes any reach across team boundaries an explicit, written permission.
+
+Where the analogy breaks: a shopping centre's tenants can't move the entrances. In Gateway API, a team with the right RBAC can create its own Gateway, so the shape only holds if RBAC says who may create Gateways and which namespaces the shared ones admit.
+
+#### Worked example: the loyalty squad goes live
+
+| Step | Object | Who | Why it's theirs |
+|---|---|---|---|
+| 1 | Label namespace `loyalty` with `cloudcart.io/public-gateway: "true"` | Platform team | Admission to the shared door |
+| 2 | ReferenceGrant in `catalog` for `points-api` | Catalog squad | Consent to be called |
+| 3 | HTTPRoute `/loyalty/*` on `gw-public`, listener `https-api` | Loyalty squad | Their paths, their timeouts |
+| 4 | Nothing | Platform team | The certificate and listener already exist |
+
+Step 4 is the point: a new service on an existing host name needs no platform ticket.
+
 #### The Gateway and its listeners
 
 A **Gateway** declares one or more **listeners**. Each listener has a name, a protocol (`HTTP`, `HTTPS`, `TLS`, `TCP`, `UDP`, depending on the implementation), a port, an optional `hostname`, a `tls` block with `certificateRefs`, and `allowedRoutes`.
@@ -344,6 +432,21 @@ For CloudCart, that means the loyalty squad can add `rewards.cloudcart.example` 
 
 > **Interview tip:** when asked "why Gateway API over Ingress?", don't start with features. Start with **roles**. "Ingress puts the certificate and the path in one object, so either app teams control edge security or the platform team becomes a bottleneck. Gateway API separates them, and makes cross-namespace access an explicit, consented grant." Then mention typed filters, weights and status conditions.
 
+> **Boundary check:** the role split is only as strong as the RBAC and labels around it. If every squad can label its own namespace, `Selector` is `All` with extra steps.
+
+**Edge cases and exceptions:**
+
+- **Host names must overlap.** A route's `hostnames` must intersect the listener's `hostname`, or the route doesn't attach to that listener. A route for `rewards.cloudcart.example` on the `api` listener is accepted by nobody; the status says so.
+- **Two routes, same path.** Precedence protects `/checkout` from a broad `/` route, but two routes claiming exactly `/checkout` are resolved by age and then name, so the older one wins and the newer one silently gets nothing. Only `allowedRoutes` stops the second one being written.
+
+> **Mini-challenge:** `checkout` has a route for `PathPrefix /checkout`. A test route in a labelled namespace adds `PathPrefix /checkout/quote` with a header match `x-debug: 1`. Which route serves `POST /checkout/quote` with no `x-debug` header, and which serves it with the header?
+>
+> <details><summary>Answer</summary>
+>
+> Without the header, the test route's match fails, so `checkout`'s route serves it. With the header, both match, and the longer prefix wins, so the test route takes it. That's the precedence rules doing their job, and also why a debug route in a public listener deserves review.
+>
+> </details>
+
 ### Gateway API v1.5 and the release train
 
 Gateway API ships as **CRDs** with two **channels**:
@@ -358,6 +461,10 @@ Two practical consequences:
 - **Who installs the CRDs matters.** If two components each install different CRD versions, one will overwrite the other. On AKS, **managed Gateway API CRDs** (GA in v20260428) means AKS installs and upgrades the Standard channel CRDs for you. Don't also install them from a Helm chart.
 - **Your implementation's conformance level matters more than the spec version.** A field in the spec does nothing if your controller doesn't support it. Check each implementation's conformance report for the features you depend on.
 
+**The everyday analogy:** a railway timetable. The train leaves at the advertised time with whichever carriages are coupled; a feature that isn't ready waits for the next one. Where the analogy breaks: you don't board the spec, you board your implementation, and it may still be running last year's carriages.
+
+**Edge case: experimental CRDs on a managed cluster.** Installing the Experimental channel over AKS's managed Standard CRDs creates two owners for the same objects. If a squad needs an experimental feature, try it on a sandbox cluster, not by overwriting production's CRDs.
+
 ### On AKS: app routing with Gateway API on Istio
 
 The **app routing add-on** is AKS's managed ingress. Its NGINX mode is the legacy you're leaving. Its successor mode is **Gateway API on Istio**, GA in AKS release **v20260428** together with **managed Gateway API CRDs**:
@@ -371,6 +478,15 @@ Two things to be clear about:
 - **The proxy runs on your nodes.** Envoy pods consume CPU and memory on your node pools, scale with an HPA you configure, and must be spread across zones. That's the cost of in-cluster. Put them on the `system` pool or a dedicated pool, never on `batch`.
 
 From AKS 1.36, new **AKS Automatic** clusters default to Gateway API through app routing. CloudCart runs a Standard-tier cluster, so it turns the features on itself.
+
+**The everyday analogy:** an in-house doorman. He's on your payroll and eats from your canteen (node CPU and memory), but you can see him, scale him and move him. The agency doorman outside the building, AGC, is the next section.
+
+> **Boundary check:** "managed" here means AKS installs and upgrades istiod and the CRDs. Sizing, spreading and protecting the Envoy pods is still yours, and a node pool upgrade drains them like any other pod.
+
+**Edge cases and exceptions:**
+
+- **Upgrades drain the door.** Without a PodDisruptionBudget and at least two Envoy replicas across zones, a node pool upgrade can take every gateway pod at once.
+- **Deleting a Gateway deletes its address.** The generated Load Balancer Service goes with it, and a recreated Gateway may get a new public IP. Front Door origins and DNS records pointing at the old IP break. Treat Gateways as long-lived platform objects.
 
 ### On AKS: Application Gateway for Containers
 
@@ -389,11 +505,19 @@ From AKS 1.36, new **AKS Automatic** clusters default to Gateway API through app
 
 You attach an Azure WAF policy to a Gateway, a listener or a route with a `WebApplicationFirewallPolicy` custom resource that points at the WAF policy's resource ID.
 
+**In plain English:** AGC is a load balancer that Azure runs for you outside the cluster. A small controller inside the cluster tells it about your routes and pods, and it sends each request straight to a pod.
+
+**The everyday analogy:** the agency doorman. He stands outside your building, the agency pays his wages and replaces him when he's ill, and you send him instructions by memo (the ALB Controller through ARM). Where the analogy breaks: he walks each visitor straight to the right desk, which only works if he can reach every desk, which is why pod IP reachability and CNI support matter.
+
+> **Boundary check:** AGC removes proxy pods from your nodes, not configuration from your hands. Routes, certificates and WAF tuning are still yours, and it adds an Azure resource, a delegated subnet and an identity to manage.
+
+**Edge case: the controller is the single source.** If the ALB Controller is down or loses its identity, AGC keeps serving its last configuration, but new routes and endpoint changes stop flowing. Pods that moved since then get traffic aimed at their old IPs. Alert on the controller's health, not just on AGC's.
+
 > **Watch out!** Application Gateway **v1 retired on 28 April 2026**. If an old design doc says "Application Gateway Ingress Controller (AGIC) on App Gateway v1", that design is dead twice over. For new AKS work, AGIC on v2 is also legacy: AGC is the Kubernetes-native successor.
 
 ### Front Door in front of AGC, or of any gateway
 
-**Azure Front Door** is a global, anycast L7 edge. Putting it in front of AGC, or in front of an in-cluster Gateway, gives you:
+**Azure Front Door** is a global L7 edge: DNS steers each user to a nearby point of presence. Putting it in front of AGC, or in front of an in-cluster Gateway, gives you:
 
 - **Global entry and fast TLS** at points of presence near shoppers across the UK and EU.
 - **Caching** of product images and static storefront assets.
@@ -431,6 +555,15 @@ flowchart LR
 
 *One WAF per request path, and a header lock so the edge can't be bypassed.*
 
+**In plain English:** Front Door is a network of Microsoft edge sites around the world. Shoppers connect to a nearby one, it filters bad traffic and serves cached files, and only then forwards requests to CloudCart's gateway in UK South.
+
+> **Boundary check:** the `X-Azure-FDID` check stops casual direct requests, but a header is something a client can type. Anyone who learns the ID can add it to a direct request. Microsoft's guidance pairs the header check with a network restriction to Front Door's `AzureFrontDoor.Backend` service tag, or a Private Link origin where one is available, so a request must both come from Front Door's network and carry your ID.
+
+**Edge cases and exceptions:**
+
+- **The client IP moves.** Behind Front Door, the gateway sees Front Door's addresses. Rate limits and logs must read `X-Forwarded-For`, and only trust it when the request came through Front Door.
+- **Probes need a door too.** Front Door's health probes go through the same header rule; if the `/healthz/edge` route is missing, every origin looks down and Front Door stops sending traffic.
+
 ### TLS: what the certificate actually does
 
 During the TLS handshake, the client sends a **ClientHello** with the **SNI** (server name indication) field set to the host it wants. The router uses SNI to pick a certificate, and later uses the HTTP `Host` header to pick a route. The server presents its **certificate chain**: the leaf certificate for `api.cloudcart.example` and the intermediates that link it to a root the client trusts. The client checks the name, the chain, and that the current time is between `notBefore` and `notAfter`.
@@ -442,6 +575,21 @@ Three forces make manual certificates indefensible now:
 - **Lifetimes are shrinking.** The CA/Browser Forum has voted to reduce the maximum lifetime of public TLS certificates in steps, reaching 47 days by 2029. Let's Encrypt has also announced shorter certificate lifetimes. Check both schedules, but plan for renewals every few weeks, not every year.
 - **Reminder emails are going away.** Let's Encrypt stopped sending expiry notification emails in 2025. Monitoring is your job.
 - **Every certificate has a private key.** A key copied to a laptop to "upload it quickly" is a key you can't account for.
+
+**In plain English:** a certificate is a signed card that says "this server really is `api.cloudcart.example`, until this date". The client checks the name, the signature chain and the date, and walks away if any of them is wrong.
+
+**The everyday analogy:** a passport at border control. The officer checks your face matches the photo (the host name), that it was issued by a country they recognise (the chain), and that it's in date. An expired passport isn't "nearly valid"; you don't board. Where the analogy breaks: a border officer might wave through a passport that expired yesterday. TLS clients never do.
+
+#### Worked example: what 47 days does to CloudCart
+
+Illustrative. CloudCart has about 20 public certificates. At one-year lifetimes that's 20 renewals a year: a human with a calendar could cope, badly. At 47 days it's roughly eight renewals per certificate, about 160 a year, or three every week. No human process survives that; automation isn't an improvement any more, it's the only option.
+
+> **Boundary check:** a valid certificate proves *who* the server is, not that it's safe or honest, and it says nothing about the hop behind the gateway unless you re-encrypt to the pods.
+
+**Edge cases and exceptions:**
+
+- **A missing intermediate.** Browsers often fetch a missing intermediate certificate for you; mobile apps and partner systems usually don't. Always serve the full chain, and test with `openssl s_client`, not just a browser.
+- **Pinned apps.** A mobile app that pins a specific certificate or key breaks on *planned* renewals too. Pin to a CA or a backup key, agreed with the app team, or don't pin.
 
 > 🔗 **Deep dive:** where to terminate TLS (at the edge, at the gateway, or end to end) is covered in [TLS at the balancer: termination, passthrough, re-encryption](#sd-load-balancing/h-tls-at-the-balancer-termination-passthrough-re-encryption) and [TLS from end to end](#az-load-balancing/h-tls-from-end-to-end). This chapter assumes you terminate at the gateway and re-encrypt to pods where data sensitivity demands it.
 
@@ -500,6 +648,19 @@ stateDiagram-v2
 
 *The dangerous path is Ready to Renewing to Failed, quietly, for weeks. Alert on the `Ready` condition and on days to expiry, not on the email you no longer get.*
 
+**The everyday analogy:** a milk delivery on a standing order. You don't remember to buy milk; the milkman arrives before you run out. cert-manager is the standing order. Where the analogy breaks: if the milkman can't get through the gate (a removed DNS permission), he doesn't knock. He quietly tries again tomorrow, which is why you watch the fridge, not the doorstep.
+
+#### Worked example: a permission removed on day 55
+
+Illustrative. `api-cloudcart-tls` is a 90-day certificate issued on day 0. On day 55, a well-meaning tidy-up removes `DNS Zone Contributor` from `id-cert-manager-prod`. On day 60, renewal starts and fails at the DNS-01 step, then retries with backoff. `CertificateNotReady` fires 30 minutes later as a ticket. If nobody acts, `CertificateExpiresSoon` pages on day 69, with three weeks left. Two alarms, three weeks apart, and still no customer impact.
+
+> **Boundary check:** cert-manager renews certificates it knows about. A TLS Secret created by hand, or a certificate on Front Door, is invisible to it; policy has to stop the first and Key Vault alerts have to cover the second.
+
+**Edge cases and exceptions:**
+
+- **CA rate limits.** Public CAs limit how many certificates you can request for one domain in a period. A loop that deletes and recreates Certificates can lock you out for days; use Let's Encrypt's staging endpoint while you experiment.
+- **CAA records.** If the `cloudcart.example` zone has a CAA record that doesn't name your CA, issuance fails with an error that looks like a DNS problem. Check CAA first.
+
 ### Key Vault certificates: when the certificate must live in Azure
 
 cert-manager isn't the only answer. Some certificates belong in **Key Vault**:
@@ -512,6 +673,8 @@ To get a Key Vault certificate into a Gateway listener, sync it into a `kubernet
 
 CloudCart's rule: **Let's Encrypt through cert-manager** for every `*.cloudcart.example` host name on gateways; **Key Vault** for the Front Door edge certificate and the partner mTLS CA; **never** `kubectl create secret tls` by hand.
 
+> **Boundary check:** Key Vault auto-renewal renews the certificate *in Key Vault*. Every copy elsewhere (a synced Secret, a gateway listener) must pick up the new version, so test the whole chain once, end to end, before you trust it in a year's time.
+
 ### Canary weights in HTTPRoute
 
 A canary sends a small share of real traffic to a new version and watches it before sending more. The concept is in the Services track ([canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting)). Here's the Kubernetes mechanism.
@@ -519,6 +682,20 @@ A canary sends a small share of real traffic to a new version and watches it bef
 With plain Deployments, the only lever is **replica ratio**: 1 new pod out of 10 gets about 10% of traffic. It's coarse, and scaling changes the ratio. With an HTTPRoute, you run **two Services** (`checkout-api-stable` and `checkout-api-canary`, each selecting its own Deployment) and set **weights** on the `backendRefs`. The router splits requests by weight regardless of pod counts. A 95/5 split stays 95/5 whether the canary has 1 pod or 10.
 
 You can also route **by header first**: a rule matching `x-cloudcart-canary: true` sends internal testers to the canary 100% of the time, and a second rule splits everyone else by weight. Rules are evaluated by precedence, so the header match wins for testers.
+
+**The everyday analogy:** a restaurant trying a new dish. Replica ratio is "one chef in ten cooks the new recipe": hire more chefs and the share changes. Weights are "one plate in twenty gets the new recipe", whoever's cooking. The header rule is the staff table that always gets it first.
+
+#### Worked example: replica ratio versus weights
+
+Illustrative: `checkout-api` stable at 18 pods, canary at 2.
+
+| Lunchtime event | Replica ratio, one Service | HTTPRoute weights 95/5 |
+|---|---|---|
+| Start | 2 of 20 pods, about 10% of traffic | 5% |
+| HPA scales stable to 38 pods | Canary drops to 5% by accident | Still 5% |
+| Canary crashes to 0 ready pods | Its share falls to 0 | 5% of requests fail until the weight is set to 0 |
+
+The last row is the catch: weights don't follow health. The router sends 5% to the canary Service whatever is behind it, so the rollback lever (weight to 0) must be quick, or automated as in Chapter 10.
 
 ```mermaid
 stateDiagram-v2
@@ -536,10 +713,19 @@ stateDiagram-v2
 
 *Every arrow is a one-line weight change in Git. In [Chapter 10](#k8s-gitops), Argo Rollouts automates these steps and the analysis between them.*
 
-Two cautions:
+Three cautions:
 
 - **Weights split requests, not users.** One shopper's basket calls can hit both versions. If the versions aren't compatible (a changed response shape, a new cookie), use header or cookie matching for stickiness, or make the versions compatible.
 - **The database doesn't canary.** Both versions talk to the same data. Schema changes need expand-and-contract, covered in [the database section of the Services deployments chapter](#services-deployments/h-the-database-where-zero-downtime-goes-to-die).
+- **Long-lived connections split once.** Weights are applied per request for HTTP, but a WebSocket or a long gRPC stream is pinned to whichever version it started on. Expect the real share to lag the weight for those clients.
+
+> **Mini-challenge:** the checkout squad sets weights to `stable: 100, canary: 0` to roll back, but leaves the tester header rule in place. Who can still reach the canary?
+>
+> <details><summary>Answer</summary>
+>
+> Anyone whose request carries `x-cloudcart-canary: true` through Front Door, and that isn't only testers. Rule 2's header removal applies only to requests that matched rule 2, so a curious shopper who sets the header lands on rule 1 and the broken version. Strip the header at Front Door for traffic from outside CloudCart's own network (a rules engine action; check the current docs), and remove the tester rule or scale the canary to zero once you've rolled back.
+>
+> </details>
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -610,7 +796,15 @@ Azure Container Apps (ACA) gives every app a **built-in, Envoy-based ingress**. 
 | Cross-team sharing | Shared Gateway, ListenerSet, ReferenceGrant | Each app owns its ingress; the environment is the shared boundary |
 | Escape hatches | Typed filters, implementation policies | Few: IP restrictions, CORS, session affinity, client certificates |
 
-What ACA abstracts is exactly what bit CloudCart in month 4: **the proxy's patch level and the certificate's renewal**. Both are Azure's problem on ACA. What you lose is the routing model: one host name fronting thirty services by path is a Gateway API strength and an ACA weak spot. Malini's loyalty squad, which has three apps on one sub-domain, notes this for the debate in [Chapter 11](#k8s-aks-vs-aca). The service-level comparison is in [Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment) and [Q36 of the Services interview bank](#services-interview-senior/h-q36-azure-container-apps-vs-aks-how-do-you-choose).
+What ACA abstracts is exactly what bit CloudCart in month 4: **the proxy's patch level and the certificate's renewal**. It's a hotel with a front desk you never staff. Both are Azure's problem on ACA. What you lose is the routing model: one host name fronting thirty services by path is a Gateway API strength and an ACA weak spot. Malini's loyalty squad, which has three apps on one sub-domain, notes this for the debate in [Chapter 11](#k8s-aks-vs-aca). The service-level comparison is in [Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment) and [Q36 of the Services interview bank](#services-interview-senior/h-q36-azure-container-apps-vs-aks-how-do-you-choose).
+
+> **Mini-challenge:** the loyalty squad wants `rewards.cloudcart.example/points`, `/offers` and `/history` served by three separate container apps on ACA. What do they need in front, and what do they not need to think about?
+>
+> <details><summary>Answer</summary>
+>
+> ACA gives each app its own ingress and host name, so path routing across three apps needs something in front: Front Door (which CloudCart already runs), Application Gateway or API Management. They don't need to think about the proxy's patches or certificate renewal if they use ACA's managed certificates.
+>
+> </details>
 
 ## Production YAML and commands
 
@@ -920,8 +1114,8 @@ az identity federated-credential create -g $RG --identity-name id-cert-manager-p
 helm upgrade --install cert-manager jetstack/cert-manager -n cert-manager --create-namespace \
   --set crds.enabled=true \
   --set config.enableGatewayAPI=true \
-  --set podLabels."azure\.workload\.identity/use"=true \
-  --set serviceAccount.labels."azure\.workload\.identity/use"=true \
+  --set-string podLabels."azure\.workload\.identity/use"=true \
+  --set-string serviceAccount.labels."azure\.workload\.identity/use"=true \
   --set serviceAccount.annotations."azure\.workload\.identity/client-id"=$CLIENT_ID
 ```
 
@@ -1175,6 +1369,14 @@ spec:
 
 Note one behaviour change to test: the old regex `/basket(/|$)(.*)` also matched `/basketball`. `PathPrefix` matches whole path segments, so `/basketball` no longer goes to the basket service. That's a fix, but test for it.
 
+> **Mini-challenge:** during week 3, Front Door sends 50% of traffic to the new gateway. A partner reports that `GET /basket/` (with a trailing slash) returns different results from each gateway. What's the likely difference, and how do you check?
+>
+> <details><summary>Answer</summary>
+>
+> The rewrite. NGINX's `/$2` turned `/basket/` into `/`, and `ReplacePrefixMatch: /` should too, but implementations have differed on slash handling at segment boundaries. Call both gateways with `curl --resolve` for `/basket`, `/basket/` and `/basket/items`, and compare what the pod receives in its access log. Pin the behaviour in the route's contract tests.
+>
+> </details>
+
 ```mermaid
 timeline
   title CloudCart's ingress migration, month 4 to month 5
@@ -1235,6 +1437,48 @@ The termination race: the endpoint removal propagating to the router and SIGTERM
 
 **Q: How do you guarantee a certificate never expires in production again?**
 Remove humans from issuance: cert-manager with DNS-01 and workload identity, or Key Vault auto-renewal; alert on days-to-expiry and on not-Ready status; no hand-made TLS Secrets, enforced by policy. Lifetimes are heading to 47 days, so manual renewal won't survive anyway.
+
+## Check your understanding
+
+1. **Recall:** in Gateway API, which object does the platform team own, and which does an app team own?
+
+<details><summary>Answer</summary>
+
+The platform team owns the Gateway (listeners, ports, host names, certificates, which namespaces may attach). App teams own HTTPRoutes in their own namespaces. The infrastructure provider owns the GatewayClass.
+
+</details>
+
+2. **What happens if** an HTTPRoute points at a Service in another namespace with no ReferenceGrant?
+
+<details><summary>Answer</summary>
+
+The route reports `ResolvedRefs: False` with reason `RefNotPermitted`, and that backend gets no traffic. The fix is a ReferenceGrant created by the target namespace's owner.
+
+</details>
+
+3. **What happens if** cert-manager loses its DNS permission on day 55 of a 90-day certificate?
+
+<details><summary>Answer</summary>
+
+Renewal fails from day 60 and retries quietly. With CloudCart's alerts, a not-Ready ticket fires within the hour and the 21-day expiry page on day 69. Without them, customers find out on day 90.
+
+</details>
+
+4. **Which would you choose** for a partner API that partners call directly, needs a WAF, and must not add proxy load to the nodes: app routing Istio or AGC?
+
+<details><summary>Answer</summary>
+
+AGC with its WAF on DRS 2.1: Azure runs the data plane outside the nodes and the WAF sits close to the pods. That's CloudCart's choice for the partner gateway.
+
+</details>
+
+5. **Which would you choose** to stop direct requests bypassing Front Door: an `X-Azure-FDID` header match alone, or the header match plus a network restriction or Private Link origin?
+
+<details><summary>Answer</summary>
+
+Both together. A header can be forged by anyone who learns the ID; the network restriction makes sure the request also came from Front Door.
+
+</details>
 
 ## Key takeaways
 

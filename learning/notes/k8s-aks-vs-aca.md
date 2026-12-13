@@ -36,6 +36,8 @@ Malini leads the new loyalty squad: five developers, all strong in .NET and Reac
 
 On Monday of month 10, Malini sends Mahesh Ranganathan, the CTO, a short message. You're copied in.
 
+It lands at 09:04, while you're still reading the weekend's alerts with your first coffee. The subject line is "Eleven days". Across the floor, the platform team's corner is quiet in the way that means everyone is heads-down on tickets. Malini's squad sits two rows away, and you can see a laptop on her desk showing the Container Apps portal with four green ticks. By 09:20 Mahesh has replied with one line: "Can we talk about this properly?" That line is the start of your month.
+
 > **Malini:** "We raised our platform request eleven days ago. We still don't have a namespace in production. I'm not blaming Sarita's team, they're drowning. But on Friday one of my developers deployed the whole of Rewards to Container Apps in a sandbox subscription in an afternoon. It scales to zero at night. Why are we queueing for Kubernetes?"
 
 ### What the eleven days were made of
@@ -149,6 +151,20 @@ That framing matters because it kills two myths at once:
 - **Myth one: "ACA isn't real Kubernetes, so it isn't production grade."** It runs on Kubernetes primitives and battle-tested open-source components. What it removes is *your access*, not the engineering underneath.
 - **Myth two: "ACA is just AKS without the hassle."** It's not AKS. You can't reach its API server, install a CRD, schedule a DaemonSet or pick its CNI. Things you'd do with a `kubectl` command on AKS either have an ACA-native equivalent, or they can't be done.
 
+**In plain English:** both platforms run Kubernetes. On AKS you're handed Kubernetes itself. On ACA you're handed a simpler product built on top of it, and someone else runs the Kubernetes.
+
+Where the apartment analogy breaks: a tenant can't move their furniture into the boiler room. But moving a container from ACA to AKS really is easy, because the furniture (your image) is the same shape in both buildings. What doesn't move is the lease paperwork: IaC, scale rules and ingress settings.
+
+> **Boundary check:** "it's Kubernetes underneath" tells you about reliability, not about features. No setting on ACA reaches the hidden cluster, and no support ticket will install a CRD for you.
+
+> **Mini-challenge:** a developer in Malini's squad says, "ACA is Kubernetes, so I'll just `kubectl apply` my Helm chart to it." What happens, and what does he do instead?
+
+<details><summary>Answer</summary>
+
+Nothing he can reach: there's no kubeconfig and no Kubernetes API to apply to. He translates the chart's intent into ACA's own resources (apps, revisions, scale rules, secrets) in Bicep or Terraform, deployed through ARM. The container image and probes carry over unchanged.
+
+</details>
+
 ### What an ACA environment is made of
 
 An ACA **environment** is the boundary. It owns one virtual network integration (your subnet, or a Microsoft-managed one), one internal DNS zone, one log destination and one ingress layer. Inside it you create **container apps** and **jobs**. Every change to an app's template creates an immutable **revision**.
@@ -187,6 +203,37 @@ flowchart TB
 
 *What Malini's squad sees: apps, revisions, scale rules and a job. What they don't see: nodes, the API server, the CNI, Envoy's configuration and KEDA's operator.*
 
+**In plain English:** an environment is a shared space your apps live in: one network, one front door, one place for logs. Apps are tenants inside it.
+
+**The everyday analogy:** a shopping centre. The landlord provides the car park, the entrances, security and the fire alarms (the environment). Each shop (an app) fits out its own unit and keeps its own opening hours (revisions and scale rules). Where the analogy breaks: in a shopping centre, a fire in one shop is contained by walls. In an environment, apps share a subnet and an ingress, so environment-wide changes affect every app at once.
+
+#### Worked example: what Rewards shares, and what it doesn't
+
+| Shared by all four Rewards apps | Separate for each app |
+|---|---|
+| The subnet `snet-aca-loyalty` and its NSG | Container image and digest |
+| The Envoy ingress and internal DNS | Revisions and traffic weights |
+| The Log Analytics destination | Scale rules and replica range |
+| Dapr components, if enabled | Managed identity and secrets |
+
+So `rewards-worker` can call `http://loyalty-api` by name, with no DNS work, and both appear in the same workspace. It also means a mistake on the environment (an NSG rule, a full subnet) hits all four apps.
+
+> **Boundary check:** the environment is the unit of isolation that ACA gives you. Apps in one environment can reach each other by default; separation inside an environment comes from ingress settings and app-level authentication, not from network policy.
+
+**Edge cases and exceptions:**
+
+- **Subnet size is fixed at creation.** You can't resize an environment's infrastructure subnet afterwards. Running out means a new environment and a migration, so Govind sizes for growth on day one.
+- **Internal ingress is still reachable from the VNet.** "Internal" means not public; any client that can route to the environment's private IP can try. Restrict with NSGs, IP restrictions or authentication.
+- **Environment-level settings are blast-radius settings.** Changing the logs destination, the VNet configuration or the Dapr components touches every app. Review them like cluster-level changes on AKS.
+
+> **Mini-challenge:** the finance squad wants to put a payments-reconciliation API that handles card settlement files into the loyalty environment, "because it's already set up". What's your answer?
+
+<details><summary>Answer</summary>
+
+No. The environment is the trust boundary, and the loyalty apps would be able to reach the reconciliation API on the same internal network. Card data deserves its own trust zone: a separate environment (and subnet) with its own NSGs and egress rules, or AKS with per-pod policy. Reusing an environment is cheap; reusing a trust zone is how one compromised app reaches another.
+
+</details>
+
 ### A request's journey, including scale from zero
 
 Here's what happens when an airline partner posts a points-accrual webhook at 03:12, while `partner-webhooks` sits at zero replicas. The exact internal mechanism isn't documented in full, so treat the hidden steps as the shape of the behaviour, not a specification.
@@ -213,6 +260,36 @@ sequenceDiagram
 
 *Scale to zero is a trade: no idle cost, but the first request after quiet pays the cold start. A partner with a 5-second webhook timeout will notice.*
 
+**The everyday analogy:** a small hotel at night with the lights off and a bell on the desk. The first guest rings, and waits while someone gets dressed and comes down. Every guest after that is served at once, until the hotel is quiet long enough for the staff to go back to bed. Where the analogy breaks: the hotel can't hold the guest's coat while they wait. Envoy does hold the request, but only for as long as the caller's own timeout allows.
+
+#### Worked example: will the airline partner wait?
+
+Illustrative numbers for the 03:12 webhook:
+
+| Step | Time |
+|---|---|
+| Scaler notices the held request and asks for a replica | about 1 s |
+| Schedule and pull a 90 MB chiseled image | about 2 to 4 s |
+| .NET start-up until the readiness probe passes | about 1.5 s |
+| Total cold start | about 4.5 to 6.5 s |
+
+Partner A times out at 30 seconds and retries: fine. Partner B times out at 5 seconds and doesn't retry one event type: lost events. Same code, same platform; the contract decides whether zero is safe.
+
+> **Boundary check:** scale from zero suits callers that can wait or retry, and work that's asynchronous anyway. It's the wrong default for anything on a user's critical path.
+
+**Edge cases and exceptions:**
+
+- **The first replica takes all the traffic.** A burst arriving during the cold start lands on one replica until the scale rule adds more, so its first seconds are its worst.
+- **Health endpoints can keep an app awake.** An external uptime monitor pinging `partner-webhooks` every minute means it never reaches zero. That may be what you want; it isn't free.
+
+> **Mini-challenge:** partner B can't change its 5-second timeout. What are your two options, and which costs less?
+
+<details><summary>Answer</summary>
+
+Keep `partner-webhooks` at a minimum of 1 replica, or make the endpoint answer `202 Accepted` from something always-on (for example, an API Management policy that drops the payload on a queue) and let the worker scale from zero behind it. One always-on small replica on Consumption is usually the cheaper and simpler fix; the queue in front is better if several partners have tight timeouts.
+
+</details>
+
 Three consequences:
 
 - **Image size is now a latency budget.** The 1.2 GB images from [Chapter 1](#k8s-containers) would be painful here. A chiseled `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled` base and a trimmed app are the difference between a cold start the partner tolerates and one it times out on.
@@ -228,6 +305,10 @@ An environment built on the **workload profiles** model can contain several prof
 - **GPU profiles** come in two forms: **serverless GPUs** on Consumption GPU profiles (A100 and T4, scale to zero, per-second billing, GA since March 2025), and Dedicated GPU profiles, which must be added when the environment is created.
 
 You'll also meet the older **Consumption-only** environment type in existing estates. New environments should use the workload profiles model; check the current docs for which features (user-defined routes, NAT gateway egress, private endpoints, Dedicated profiles) each type supports, because that list has changed several times.
+
+**In plain English:** Consumption is pay-as-you-go for each running replica. Dedicated is renting whole machines and fitting your apps onto them. You can mix both in one environment.
+
+**The everyday analogy:** Consumption is a taxi: you pay per trip and nothing when you stay home. A Dedicated profile is a leased van: you pay every month whether it moves or not, and it's cheaper per mile if you drive it all day. Where the analogy breaks: you can't share a taxi fare between apps, but several apps can share a Dedicated profile's instances.
 
 ```mermaid
 flowchart LR
@@ -246,6 +327,30 @@ flowchart LR
 *The same mental model as node pools, with Microsoft running the nodes. The plan choice is per app, not per environment.*
 
 > **Aha!** A Dedicated workload profile is the closest thing ACA has to an AKS node pool. If your argument for AKS is "steady load is cheaper on reserved capacity", check whether a Dedicated profile already gives you that, without the Kubernetes operations.
+
+#### Worked example: placing the four Rewards apps
+
+| App | Shape | Profile | Why |
+|---|---|---|---|
+| `partner-webhooks` | Idle 95 per cent of the day | Consumption, min 0 | Pay only for the bursts |
+| `rewards-worker` | Bursty, follows orders | Consumption, min 0 | Scales on the subscription backlog |
+| `loyalty-api` | Steady, on the checkout path | Dedicated `general-d4`, min 1 instance | Always warm, predictable cost |
+| `points-expiry` | 20 minutes a night | Consumption job | No servers between runs |
+
+> **Boundary check:** a Dedicated profile bills its minimum instance count around the clock. Set `minimumCount` to 1 for an idle-heavy app and you've rebuilt the always-on cost you came to ACA to avoid.
+
+**Edge cases and exceptions:**
+
+- **GPU profiles are a creation-time decision.** Dedicated GPU profiles must be added when the environment is created, so a team that might need GPUs later should say so before the environment exists.
+- **One app, one profile.** An app runs on the profile it's assigned to; it doesn't spill from Dedicated into Consumption when the profile is full. Its peak replicas have to fit on the profile's maximum instance count.
+
+> **Mini-challenge:** `loyalty-api` on `general-d4` (minimum 1, maximum 4 instances) hits its replica maximum during a promotion and starts returning 503s, while the Consumption profile in the same environment has plenty of room. Why didn't it use it?
+
+<details><summary>Answer</summary>
+
+An app is bound to its workload profile and doesn't borrow capacity from another one. The fix is a higher `maximumCount` on `general-d4`, a larger instance size, or moving the app to Consumption with a warm minimum. Check the profile's ceiling every time you raise an app's replica maximum.
+
+</details>
 
 > **Watch out!** Don't quote ACA limits from memory, blog posts or this page. Maximum replicas per app, CPU and memory per replica on each profile, the number of apps per environment, and the minimum subnet size for each environment type have all changed over time. Put "check the current docs" next to any number you use in a design review, and test the one that matters to you.
 
@@ -277,6 +382,10 @@ flowchart TB
 
 Every item in the lower box is a capability **and** a chore. That's the whole debate in one picture.
 
+**In plain English:** everything AKS lets you change is also something you must keep working. ACA's missing levers are also missing jobs.
+
+> **Boundary check:** "hidden" doesn't mean "absent". ACA still has node failures, upgrades and scheduler decisions; they just happen on Microsoft's side, on Microsoft's schedule, and surface to you as replica restarts and revision events.
+
 ### How the hidden parts behave when things go wrong
 
 One more under-the-hood point, because it's the one Sarita raised and the one that matters at 3 a.m.
@@ -284,6 +393,33 @@ One more under-the-hood point, because it's the one Sarita raised and the one th
 On AKS, when a pod won't start, you have a forensic ladder: `kubectl describe pod`, events, `kubectl logs --previous`, `kubectl debug`, node-level inspection, and the API server audit log. On ACA, your ladder is shorter: the revision's provisioning and running status, the system log stream, console logs in Log Analytics, the replica list, and console access to a running replica (`az containerapp exec`). If the platform itself misbehaves (an environment stuck provisioning, Envoy routing oddities, a scaler that doesn't fire), you raise a support case.
 
 It's a different contract, not a worse one. Indira's view: **a team that can't debug Kubernetes is safer on a platform where it doesn't have to.**
+
+**The everyday analogy:** a car with a sealed bonnet under a full warranty. You can't fix the engine yourself, but you also can't break it, and the warranty pays when it fails. What you must still do is read the dashboard lights and describe the symptoms well.
+
+#### Worked example: rewards-worker stuck at zero
+
+Illustrative. At 03:00 the `rewards` subscription has 4,000 messages and `rewards-worker` shows 0 replicas. Indira's ACA ladder:
+
+1. **System logs** for the app: a scaler error, "unauthorised", repeating every poll.
+2. **The identity:** the scale rule uses `id-rewards-worker-prod`, and a role assignment on the Service Bus namespace was removed in a clean-up the day before.
+3. **Fix:** restore the role assignment through IaC; within a poll or two the app scales out and the backlog drains.
+
+No support case was needed, because the fault was in CloudCart's half of the contract. On AKS the same failure would have shown up in the KEDA operator's logs, one level further down.
+
+> **Boundary check:** ACA's forensics stop at your container's edge. If the evidence you need is a node's kernel log, a conntrack table or Envoy's internal configuration, you can't collect it; you describe the symptom and wait for support.
+
+**Edge cases and exceptions:**
+
+- **Chiseled images and `az containerapp exec`.** Console access needs a shell in the image. CloudCart's chiseled images have none, so the ladder relies on logs, metrics and debug endpoints instead.
+- **Support response is part of your SLO.** For an app whose recovery may depend on a platform ticket, check the support plan's response time against the app's error budget.
+
+> **Mini-challenge:** after a platform upgrade on a Sunday night, `loyalty-api` replicas restart once each, briefly, and Indira's on-call phone stays silent. Was that luck?
+
+<details><summary>Answer</summary>
+
+No, it's design. The replicas were replaced one at a time, each new one passed its readiness probe before taking traffic, and `loyalty-api` runs a warm minimum of 2, so there was always a ready replica. Good probes and a minimum above 1 are what make platform-side maintenance invisible, on ACA and AKS alike.
+
+</details>
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -331,6 +467,14 @@ The costs that don't fit in a table:
 
 > **Watch out!** "We might need a CRD one day" isn't a hard requirement. It's a reason to keep your containers portable. Write the requirement down when it's real, with the workload that needs it.
 
+> **Mini-challenge:** the search team says their new `search-suggest` service must go on AKS because "it needs a StatefulSet". On questioning, the state is a 2 GB prefix index it rebuilds from Cosmos DB in 90 seconds at start-up. Is that a hard requirement?
+
+<details><summary>Answer</summary>
+
+No. State that can be rebuilt from a durable source in 90 seconds is a warm-up cost, not per-replica durable storage. It fits ACA: a startup probe that allows for the rebuild, a warm minimum so cold starts are rare, and no StatefulSet. It becomes a hard requirement only if the index can't be rebuilt in time or must survive restarts.
+
+</details>
+
 ## AKS vs Azure Container Apps lens
 
 In most chapters this section shows what ACA abstracts for one topic. In this chapter it **is** the topic. Here are the twelve dimensions from Mahesh's session, each with what CloudCart found.
@@ -359,6 +503,8 @@ mindmap
 
 ### The twelve dimensions
 
+**In plain English:** each dimension is one question a team lead can answer about a workload. Most answers come out "either". The ones that come out "only AKS" are the hard requirements; everything else is a preference with a price.
+
 #### 1. Control plane access
 
 **AKS:** you get the Kubernetes API. You can list every object, install admission webhooks (Kyverno, Gatekeeper through Azure Policy), read audit logs, run `kubectl debug`, and build automation against the API. You also own the risks: a CI script that hammers the API server ([Chapter 2](#k8s-control-plane)'s month 1 crisis) is your outage.
@@ -366,6 +512,8 @@ mindmap
 **ACA:** you get the Azure Resource Manager API for apps, revisions, jobs and environments, plus `az containerapp` and IaC. No Kubernetes API. You can't watch Kubernetes events or write a controller that reacts to pod changes. You can react to Azure events and logs.
 
 **CloudCart finding:** Rewards needed nothing from the Kubernetes API. The platform team's own tooling (Flux, cert-manager, policy) needs it absolutely.
+
+> **Boundary check:** the ARM API isn't a slower Kubernetes API. It's built for deployments, not for controllers watching thousands of objects, and it has its own request limits. Automation that polls ACA every few seconds belongs on events and logs instead.
 
 #### 2. Networking and eBPF
 
@@ -391,6 +539,11 @@ flowchart LR
 
 **CloudCart finding:** Rewards is one trust zone, so one environment with firewall-controlled egress is enough. Checkout, which talks to the payment provider and holds the highest-risk data, needs per-pod policy and stays on AKS.
 
+**Edge cases and exceptions:**
+
+- **Intra-VNet traffic skips the firewall.** A `0.0.0.0/0` route to Azure Firewall doesn't catch traffic between subnets of the same VNet, because the VNet's own route is more specific. ACA-to-AKS calls stay inside the spoke unless Govind adds routes for those ranges; control them with NSGs and authentication.
+- **Each new trust zone is a new subnet.** "One environment per trust zone" is sound security and a real IP-planning cost, which is why Govind wanted the number of zones agreed up front.
+
 > **Interview tip:** when someone says "ACA has no network policies", the principal answer is "the environment is the policy boundary, so you design environments as trust zones". Then name the cost: more environments means more subnets, so it's an IP-planning decision too.
 
 #### 3. CRDs and operators
@@ -400,6 +553,10 @@ flowchart LR
 **ACA:** no CRDs. The nouns are fixed: environment, app, revision, job, Dapr component, certificate. (Dapr and KEDA basics are in [Dapr, KEDA and cloud-native consumers](#messaging-dapr-keda), including [6. Dapr on Azure Container Apps](#messaging-dapr-keda/h-6-dapr-on-azure-container-apps).) Some things operators do on AKS come built in (certificates, scaling, Dapr). Anything else lives outside, as an Azure service or your own app.
 
 **CloudCart finding:** this was Sarita's strongest argument for core platform work and irrelevant to Rewards.
+
+Think of a set menu against a kitchen you own. ACA's menu is good and fixed; AKS lets you cook anything, and do the washing up.
+
+> **Boundary check:** "we need an operator" is only a hard requirement if the thing it manages must run in your cluster. An operator for a database you could buy as a managed service is a reason to buy the service.
 
 #### 4. StatefulSets and GPUs
 
@@ -413,6 +570,8 @@ The principal move is often to ask whether the state belongs in a container at a
 
 **CloudCart finding:** the data team's recommendations model starts as an ACA serverless GPU app. If it grows into nightly training jobs that need custom scheduling, it graduates to an AKS GPU pool.
 
+> **Boundary check:** an Azure Files mount gives ACA replicas shared files, not a disk each. It's fine for uploads, shared config and modest read-heavy data; it's the wrong home for a database's data files or a search index that expects low-latency block I/O.
+
 #### 5. DaemonSets
 
 **AKS:** DaemonSets put one pod on every node: log shippers, the OpenTelemetry Collector agent, security sensors (Defender for Containers' sensor runs this way), Cilium itself, CSI drivers.
@@ -420,6 +579,10 @@ The principal move is often to ask whether the state belongs in a container at a
 **ACA:** no DaemonSets, and no nodes to put them on. Logging and metrics go through the platform's built-in pipeline to Log Analytics, or through the environment's managed OpenTelemetry agent (check the current docs for what it exports and where). If you need a sidecar per replica, ACA supports sidecar and init containers in the app template.
 
 **CloudCart finding:** the audit-log DaemonSet exists because AKS nodes exist. On ACA, the equivalent evidence comes from Azure Monitor and the environment's logs, so there's nothing to deploy.
+
+**Edge cases and exceptions:**
+
+- **A sidecar per replica multiplies.** Replacing a DaemonSet with a sidecar in every app means one agent per replica, not per node: 60 `rewards-worker` replicas run 60 agents. Prefer the platform's built-in pipeline where it's good enough.
 
 #### 6. Scale to zero
 
@@ -439,6 +602,14 @@ stateDiagram-v2
 ```
 
 *Same KEDA idea on both platforms. The difference is what's still billed in the Zero state: on ACA Consumption, almost nothing; on AKS, the nodes that would have hosted the pod.*
+
+> **Mini-challenge:** the finance controller notices the AKS bill is the same at 3 a.m. as at 3 p.m., even though `order-worker` scales to zero every night. Why, and what would actually change the 3 a.m. bill?
+
+<details><summary>Answer</summary>
+
+Pods at zero only free space on nodes; the bill is for nodes, the control plane tier and the system pool. Unless NAP or the cluster autoscaler can remove the freed nodes (they're often kept by other pods, minimum counts or headroom), nothing changes. Real savings come from consolidation, lower minimums at night, or moving idle-heavy workloads to ACA Consumption.
+
+</details>
 
 #### 7. Cost at small vs massive scale (illustrative)
 
@@ -490,9 +661,16 @@ What the model teaches:
 
 > **Aha!** The cheapest platform is the one whose cost model matches the workload's **shape**. Spiky and idle: pay per second. Steady and large: pay for reserved capacity and pack it. Don't argue platforms; plot the workload.
 
+> **Boundary check:** this model is illustrative and deliberately simple. Real comparisons must use your negotiated prices, savings plans and reservations, data egress, log ingestion (often larger than compute on busy services) and the platform team's actual time. Rerun it with invoices before any migration decision.
+
+**Edge cases and exceptions:**
+
+- **Commitments distort the curve.** A three-year compute commitment already bought for AKS nodes makes the marginal AKS cost look very low until it expires. Note the renewal date on the decision record.
+- **Log volume follows replicas, not platforms.** Moving a chatty service to ACA doesn't shrink its logs. Tune log levels before you compare platform bills.
+
 #### 8. Upgrades and ops overhead
 
-**AKS:** Kubernetes ships three minor releases a year. AKS supports 1.34 to 1.37 today and drops the oldest as new ones arrive; 1.34 reaches end of life in November 2026, which is now past, unless you're on the Premium tier with LTS. Every upgrade means checking deprecated APIs, add-on compatibility, surge settings, PDBs and a soak test. On top of that: node image upgrades, the NGINX to Gateway API migration from [Chapter 5](#k8s-ingress-gateway), and the Azure Linux 2.0 image removal on 2026-03-31 that broke scaling for anyone who hadn't moved. AKS Automatic and auto-upgrade channels take some of this away. They don't take away the testing.
+**AKS:** Kubernetes ships three minor releases a year. AKS supports 1.35 to 1.37 today (1.34 on LTS only) and drops the oldest as new ones arrive; 1.34 reached the end of standard support in November 2026, so only Premium clusters on LTS can stay on it. Every upgrade means checking deprecated APIs, add-on compatibility, surge settings, PDBs and a soak test. On top of that: node image upgrades, the NGINX to Gateway API migration from [Chapter 5](#k8s-ingress-gateway), and the Azure Linux 2.0 image removal on 2026-03-31 that broke scaling for anyone who hadn't moved. AKS Automatic and auto-upgrade channels take some of this away. They don't take away the testing.
 
 ```mermaid
 timeline
@@ -512,6 +690,8 @@ timeline
 **ACA:** Microsoft upgrades the hidden Kubernetes, Envoy, KEDA and the Dapr runtime on its own schedule. You keep your container images patched and your app's own dependencies current, and occasionally adopt a new API version for your IaC. Dapr versions change underneath you, so pin and test the Dapr SDK version your apps use.
 
 **CloudCart finding:** about 40 per cent of the platform team's time goes on upgrades and add-on lifecycle. None of that grows when Rewards lands on ACA.
+
+> **Boundary check:** ACA removes Kubernetes upgrades, not change. Your IaC's API versions age, the Dapr runtime moves under you, and base images still need patching. A smaller treadmill is still a treadmill.
 
 #### 9. Security and identity
 
@@ -550,6 +730,19 @@ sequenceDiagram
 
 **CloudCart finding:** Shekhar ran a short review of the ACA landing zone against the month 7 findings. The ones that mattered (IMDS reachable from any pod, everyone has cluster-admin, no network policy, privileged containers) either can't happen on ACA by design or are covered by environment-level controls. His one new finding: an external-ingress app had been created in the sandbox without IP restrictions. That became an Azure Policy.
 
+**Edge cases and exceptions:**
+
+- **External ingress is one property away.** On ACA, making an app public is a single ingress setting on an app, not a Gateway change reviewed by the platform team. Policy, not good intentions, keeps production environments internal.
+- **Secrets can be typed in.** ACA app secrets can hold literal values as well as Key Vault references. Shekhar's policy check flags literal secrets in production apps, because a value typed into a portal never rotates.
+
+> **Mini-challenge:** a developer gives `rewards-worker` a system-assigned identity "to keep it simple", and grants it Service Bus receive rights. Six weeks later the app is deleted and recreated during a rename. What breaks, and why does CloudCart's rule say user-assigned?
+
+<details><summary>Answer</summary>
+
+A system-assigned identity is deleted with the app, so the recreated app has a new identity with no role assignments: the worker can't receive, and the scale rule can't read the subscription. A user-assigned identity lives independently, keeps its role assignments, and can move with the service between ACA and AKS, which is exactly what graduation needs.
+
+</details>
+
 #### 10. Observability
 
 **AKS:** Container insights, Azure Monitor managed service for Prometheus, Azure Managed Grafana, plus your OpenTelemetry Collector DaemonSet and the OpenTelemetry SDK in each service. You see everything: node pressure, kubelet events, CoreDNS latency, conntrack, Cilium flows (with ACNS). You also pay for ingesting it, and you tune it.
@@ -557,6 +750,8 @@ sequenceDiagram
 **ACA:** console and system logs to Log Analytics (or other destinations), built-in metrics, and the managed OpenTelemetry agent at the environment level. You see your app, its replicas and revisions. You don't see nodes, because they aren't yours.
 
 **CloudCart finding:** the important bit is the **backend**. Both platforms send traces to the same Application Insights resources, logs to the same Log Analytics workspace and metrics to the same Azure Monitor workspace, with the same resource attributes (`service.name`, `deployment.environment`, `cloud.platform`). Indira's runbooks start with the same query on either platform. The detailed SLO alerting design is covered in the [Observability and SRE track](#sre-story).
+
+> **Boundary check:** a shared backend gives you one place to look, not one schema. Table and column names differ between ACA and AKS logs, so shared queries need a mapping layer (like the KQL `union` later in this chapter) and someone who maintains it.
 
 #### 11. Multi-cloud portability
 
@@ -567,6 +762,8 @@ Be honest about what's portable:
 - **ACA definitions aren't portable.** The app's Bicep or Terraform is Azure-specific. The concepts (revisions, scale rules, Dapr components) map to other serverless container platforms, but the files don't.
 
 **CloudCart finding:** CloudCart has no multi-cloud requirement. Mahesh's rule: "portable containers and open telemetry, yes; portable control planes, no". Nobody gets to argue for AKS on portability grounds unless the business has a dated multi-cloud requirement.
+
+> **Boundary check:** portable manifests are not a portable platform. Identity, networking, storage and observability are where most of a migration's work sits, on any cloud, and none of it is in the Deployment YAML.
 
 #### 12. Team skills
 
@@ -601,6 +798,8 @@ journey
 
 **CloudCart finding:** the loyalty squad would need about six weeks of Kubernetes learning to be safe on AKS. They have eight weeks to launch. That alone decided Rewards.
 
+> **Boundary check:** skills change, so this dimension expires. A squad that grows Kubernetes skills doesn't move to AKS for that reason alone; it moves only when rule 2 finds a hard requirement. Skills decide the default, not the graduation.
+
 ### Scoring the twelve dimensions for Rewards and for core commerce
 
 | Dimension | Rewards (loyalty squad) | Core commerce (basket, catalog, checkout, order-worker) |
@@ -622,6 +821,10 @@ journey
 
 Here are the rules you wrote after the Friday session, as Mahesh asked: something a team lead can apply alone in ten minutes. They became an architecture decision record in week 3.
 
+**In plain English:** start simple, move only when something forces you, share the foundations, and never split one service across two platforms.
+
+**The everyday analogy:** a triage nurse's checklist in A&E. Most patients go to the minor injuries queue by default; a short list of specific signs sends someone straight to resus. Nobody goes to resus because they'd feel safer there. Where the analogy breaks: a patient doesn't come back to minor injuries once they're better. A workload can, and rule 4 says it should.
+
 **Rule 1. Default to ACA for new workloads.** Unless rule 2 applies, a new service, worker or job goes to ACA, in the shared CloudCart environment for its trust zone.
 
 **Rule 2. AKS only on a hard requirement.** A workload goes to AKS if, and only if, it needs at least one of these, written down with the reason:
@@ -640,6 +843,24 @@ Here are the rules you wrote after the Friday session, as Mahesh asked: somethin
 **Rule 4. Graduate, don't migrate for fashion.** A workload moves from ACA to AKS when a rule 2 requirement appears, and from AKS to ACA when it no longer has one and its team wants to own it. Either move needs a one-page note and a review.
 
 **Rule 5. One service, one platform.** Never split replicas of one service across both.
+
+#### Worked example: the rules applied to recommendations-inference
+
+In week 3, the data team brings `recommendations-inference`: a model served over HTTP, bursty, idle most of the night, needing a T4-class GPU.
+
+1. **Rule 2 check.** No Kubernetes API, no DaemonSet, no block storage, Linux, no pod-level policy needs. GPU: does a serverless GPU profile cover it? Yes, a T4 is offered.
+2. **Rule 1.** No hard requirement, so ACA, in the data team's trust-zone environment.
+3. **Rule 3.** Image from `crcloudcart`, a user-assigned identity, logs to the shared workspace.
+4. **Recorded trigger for rule 4.** "If we need custom CUDA builds or scheduled training on the same GPUs, review for AKS."
+
+Ten minutes, one page, no meeting. That was the test Mahesh set.
+
+> **Boundary check:** the rules decide *where*, not *how well*. A workload on the right platform with bad probes, no warm minimum or an unsized replica maximum still fails. The platform choice is the first decision, not the last.
+
+**Edge cases and exceptions:**
+
+- **A requirement can be temporary.** A one-off data migration that needs a privileged tool is a job on a locked-down AKS pool for a week, not a reason to graduate the service.
+- **Rule 7's threshold drifts.** The "about 40 replica units steady" rule of thumb comes from CloudCart's own illustrative model. Re-derive it when prices, commitments or Dedicated profile options change.
 
 ```mermaid
 flowchart TB
@@ -702,6 +923,10 @@ stateDiagram-v2
 
 Here's what "share everything around the compute" means in practice. Govind's network design, the platform team's registry and identity model, and the GitOps repository are all common.
 
+**In plain English:** two engines, one car. The roads, fuel, keys, dashboard and service history are shared; only the engine differs.
+
+**The everyday analogy:** two restaurants owned by one company, side by side. Different kitchens and menus, but one supplier, one health inspector, one booking system and one set of fire exits. Where the analogy breaks: diners don't walk between restaurants mid-meal, but services call across platforms all the time, so the corridor between them needs its own rules.
+
 ```mermaid
 flowchart TB
   AFD["Azure Front Door"] --> APPGW["Application Gateway for Containers<br/>or app routing Gateway on AKS"]
@@ -732,6 +957,28 @@ flowchart TB
 - **One egress path.** Both subnets route `0.0.0.0/0` to Azure Firewall in the hub through user-defined routes, so airline partner allow-lists and the payment provider's allow-list see the same egress IPs. See [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access).
 - **One private DNS setup.** Both platforms resolve Service Bus, Cosmos DB and Key Vault private endpoints through the same private DNS zones linked to the spoke. The DNS trap is covered in [Private DNS zones, VNet links and 168.63.129.16](#az-private-endpoints-dns/h-private-dns-zones-vnet-links-and-168-63-129-16).
 - **Cross-platform calls go through a gateway, not around it.** When `rewards-worker` on ACA needs basket data from `basket-api` on AKS, it calls the internal Gateway hostname, with a managed identity token. The AKS side treats ACA like any other client: authenticated, authorised and rate-limited.
+
+#### Worked example: rewards-worker asks basket-api a question
+
+1. `rewards-worker` asks the ACA identity endpoint for a token with the audience of `basket-api`'s Entra app registration.
+2. It calls `https://basket.internal.cloudcart.example` (illustrative). Private DNS resolves it to the AKS internal Gateway's IP, inside the same spoke.
+3. The NSG on the AKS subnet allows the ACA subnet on 443. The Gateway routes to `basket-api`, which validates the token and checks the caller's app role.
+4. Rate limiting at the Gateway keeps a backlog surge in `rewards-worker` from turning into a self-inflicted outage for checkout.
+
+> **Boundary check:** sharing foundations makes moves cheap; it doesn't make the two platforms identical. Ingress, scaling and rollout still behave differently, and every runbook step that says "check the pods" needs an ACA translation.
+
+**Edge cases and exceptions:**
+
+- **Cilium policy can't name ACA apps.** From the AKS side, ACA traffic arrives from IPs in the environment's subnet, not from labelled pods. Write network policy against that CIDR, and rely on token checks for *which* app is calling.
+- **Partners see your egress IPs.** Because both subnets route out through the hub firewall, a workload that graduates keeps the same public egress IPs, and partner allow-lists don't change. Bypass the firewall once and that promise breaks.
+
+> **Mini-challenge:** someone proposes that `rewards-worker` call `basket-api`'s pod IPs directly "to skip the Gateway hop". Why is that a bad idea even though it would work today?
+
+<details><summary>Answer</summary>
+
+With CNI Overlay, pod IPs are on the overlay network and aren't normally routable from the VNet; and even where reachable, they change on every rollout and reschedule. It also bypasses the Gateway's authentication, rate limits and observability, so `basket-api` loses its front door for one caller. Call the Service through the Gateway, as every other client does.
+
+</details>
 
 #### Shared registry
 
@@ -771,6 +1018,14 @@ sequenceDiagram
 *Pull-based for AKS, push-based for ACA, one source of truth.*
 
 The ACA route is push-based, so drift isn't corrected automatically. Two mitigations: a scheduled workflow that runs a what-if against production every night and alerts on differences, and Azure Policy that denies changes outside the deployment identity in production. Some teams manage ACA from Kubernetes with the Azure Service Operator so that Flux reconciles both; check the current docs for its Container Apps support before you rely on that. The secretless pipeline pattern is in [Secretless CI/CD with workload identity federation](#az-iac/h-secretless-ci-cd-with-workload-identity-federation).
+
+> **Mini-challenge:** during an incident at 02:00, someone raises `loyalty-api`'s minimum replicas from 2 to 6 in the portal. The incident ends. What happens next on ACA, and how is that different from the same change made with `kubectl` on AKS?
+
+<details><summary>Answer</summary>
+
+On AKS, Flux notices the drift at its next reconcile and puts the value back from Git, which can surprise whoever made the change. On ACA, nothing reverts it automatically: the portal value stays until the next pipeline deploy overwrites it, perhaps days later. The nightly what-if job flags the difference in the morning, and the fix is the same on both: put the change in Git, or let Git revert it on purpose.
+
+</details>
 
 ## Production YAML and commands
 
@@ -902,7 +1157,8 @@ metadata:
   namespace: loyalty
   labels: { app.kubernetes.io/name: rewards-worker, app.kubernetes.io/part-of: rewards }
 spec:
-  replicas: 1                       # KEDA owns the replica count from here
+  # No replicas field: KEDA's HPA owns the count. A value here would be
+  # re-applied by Flux on every reconcile and fight the autoscaler.
   revisionHistoryLimit: 5
   strategy:
     type: RollingUpdate
@@ -1083,6 +1339,56 @@ Share everything around the compute: one VNet design with separate subnets in th
 Only when a hard requirement appears: an operator, a DaemonSet, block storage that can't become a managed service, Windows, deep mesh control, or a cost model that now favours packed nodes. Because the image, the managed identity, the role assignments, the Key Vault and the telemetry are shared, the move is a new deployment target: write the Kubernetes manifests, add a federated credential to the same identity, run both behind the gateway with a weighted route, shift traffic, then remove the ACA app. If the move needs a rewrite, the foundations weren't shared properly.
 
 For the platform-scale questions on this topic (standardising an organisation, multi-tenancy, cost blow-ups), see [Tier 3](#k8s-interview-tier3). For the org-wide version in the Services track, see [Q51. For the whole organisation, would you standardise on Azure Container Apps or AKS?](#services-interview-principal/h-q51-for-the-whole-organisation-would-you-standardise-on-azure-container-apps-or-aks).
+
+## Check your understanding
+
+**1. ACA runs on Kubernetes. Name three things you can do on AKS that you can't on ACA.**
+
+<details><summary>Answer</summary>
+
+Any three of: use the Kubernetes API with `kubectl`, install CRDs and operators, run DaemonSets, run privileged or host-level containers, use per-replica Azure Disks in a StatefulSet, run Windows containers, write pod-level Cilium network policy.
+
+</details>
+
+**2. What's the unit of network isolation on ACA, and what does that mean for design?**
+
+<details><summary>Answer</summary>
+
+The environment. Apps in one environment can reach each other, so you design environments as trust zones, each in its own subnet, and pay for that in IP planning.
+
+</details>
+
+**3. A webhook receiver on ACA Consumption scales to zero. The caller has a 4-second timeout and no retries. What do you change?**
+
+<details><summary>Answer</summary>
+
+Keep a minimum of 1 replica, or put an always-on front (such as an API Management policy writing to a queue) in front of it. Scale to zero is only safe when callers can wait or retry.
+
+</details>
+
+**4. Which is cheaper for a 600-unit steady core estate, ACA Consumption or AKS?**
+
+<details><summary>Answer</summary>
+
+In CloudCart's illustrative model they're roughly even once AKS's fixed cost is included, and an ACA Dedicated profile came out cheaper than both. The point is the method: model compute, people and waste, and compare against Dedicated profiles too.
+
+</details>
+
+**5. `rewards-worker` gains a need for an operator-managed cache. What happens under the playbook?**
+
+<details><summary>Answer</summary>
+
+A graduation review under rule 4. First ask whether a managed cache service removes the need; if it doesn't, the service moves to AKS with the same image, identity and role assignments, plus a federated credential and Kubernetes manifests.
+
+</details>
+
+**6. Why does CloudCart forbid running one service on both platforms at once, outside a planned migration?**
+
+<details><summary>Answer</summary>
+
+Two scaling models, two probe setups and two rollout mechanisms would fight over one service, and incidents would have two places to look. One service, one platform; a migration runs both behind a weighted route only briefly.
+
+</details>
 
 ## Key takeaways
 

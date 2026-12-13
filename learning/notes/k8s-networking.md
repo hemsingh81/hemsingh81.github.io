@@ -32,6 +32,8 @@ Key facts to anchor on:
 
 At 02:07 on a Saturday, Indira Bhagat's pager fires: `order-worker` pods have been `Pending` for six minutes, and the `orders` queue on Service Bus is growing. The nightly price import has just started on the `batch` pool, and the cluster autoscaler is trying to add a node for it. It can't.
 
+Indira props her laptop on her knees in the dark. `kubectl top nodes` says the `apps` pool is at 41% CPU and 52% memory. "Pending," she types into the incident channel, "on a cluster that's half empty." The stakes are on her other screen: the queue holds Saturday's first grocery orders, and the warehouse pickers start at 05:00 with whatever has been processed by then.
+
 The node pools aren't short of CPU. `kubectl describe pod` on a Pending pod says the scheduler can't place it, and the autoscaler's events show that the new node failed to provision. The Azure activity log has the real reason: the subnet has no free IP addresses.
 
 Two minutes later a second alert fires. The weekly node-image auto-upgrade, scheduled for 02:00, has failed on the `apps` pool. It needs a **surge node** to drain into, and the surge node can't get addresses either.
@@ -77,6 +79,14 @@ pie title snet-aks 10.40.1.0/24 at 02.04, all 256 addresses
 *The real pod count that night was 131. Another 109 pod addresses were reserved and unused, and still nothing could grow.*
 
 The surge needed for upgrades makes it worse: an upgrade with one surge node needs 31 free addresses before it can start. The cluster was one upgrade away from being unable to patch itself.
+
+> **Mini-challenge:** keep the same /24 and the same single ILB front end. How many nodes could the subnet have held with `maxPods: 20`? And with `maxPods: 110`, the value some teams pick "to be safe"?
+>
+> <details><summary>Answer</summary>
+>
+> 251 usable minus 1 for the ILB leaves 250. At `maxPods: 20` each node costs 21, so 250 ÷ 21 = 11 nodes. At `maxPods: 110` each node costs 111, so just **2** nodes. "To be safe" would have made the cluster unable to grow past two nodes.
+>
+> </details>
 
 ### And then there's DNS
 
@@ -132,6 +142,38 @@ flowchart LR
 
 *The model: flat, routable, no NAT between pods. How the packets actually travel between nodes is the CNI's job.*
 
+**In plain English:** every pod gets its own address, and any pod can call any other pod by that address, as if they were all plugged into one big flat network.
+
+Where the analogy breaks: an office extension stays with a desk for years. A pod's IP lives only as long as the pod. The next pod gets a different number, and the old number can be handed to a stranger a minute later.
+
+#### Worked example: one call, four rules
+
+Take a single `checkout-api` request on Overlay and watch which rule is doing the work:
+
+| What happens | Source the receiver sees | Rule |
+|---|---|---|
+| `checkout-api` (10.244.1.9, node 2) calls a `basket-api` pod (10.244.0.17, node 1) | 10.244.1.9, the real pod IP | 2 |
+| The kubelet on node 1 probes `basket-api` on `/healthz/ready` | The node's own address, 10.40.16.4 | 3 |
+| `basket-api` sends spans to its `otel-agent` sidecar | `localhost` | 4 |
+| A warehouse system at 10.30.4.20 tries 10.244.0.17 directly | Nothing arrives: Overlay pod IPs aren't routed outside the cluster | None of the four |
+
+The model is a promise **inside** the cluster only.
+
+> **Boundary check:** the four rules hold for pods on the pod network. Pods with `hostNetwork: true` (CNI agents, some monitoring DaemonSets) opt out of rule 1: they use the node's IP and port space, so two of them can't bind the same port, and network policy sees them as host traffic.
+
+**Edge cases and exceptions:**
+
+- **A cached pod IP.** A client that stores a pod IP (a config file, a long-lived DNS answer from a headless Service) can later reach a *different* pod that inherited the address. Call Services by name and let DNS and EndpointSlices do the tracking.
+- **Probes and default-deny.** Rule 3 traffic comes from the node, not from a pod. When [Chapter 8](#k8s-security) adds default-deny policies, check how your policy engine treats host traffic, or the kubelet's probes fail and pods go unready.
+
+> **Mini-challenge:** rule 2 says "no NAT between pods". Yet on Overlay the hub firewall sees every pod's traffic arriving from a node IP. Is the cluster breaking the model?
+>
+> <details><summary>Answer</summary>
+>
+> No. Rule 2 covers pod-to-pod traffic **inside** the cluster, which really is un-NAT'd. Traffic that **leaves** the cluster for the firewall is outside the model, and Overlay SNATs it to the node's IP. Both statements are true at once.
+>
+> </details>
+
 ### How a pod gets its IP address
 
 When the kubelet starts a pod, it asks the container runtime to create the **sandbox** (the pause container from [Chapter 3](#k8s-pod-lifecycle)) and its network namespace. The runtime then calls the **CNI plugin** with an `ADD` command. On AKS with Azure CNI, the plugin asks an IP address manager for an address, creates a **veth pair** (a virtual cable with one end inside the pod's namespace as `eth0` and the other on the host), sets up routes, and returns the IP. When the pod is deleted, a `DEL` command gives the address back.
@@ -163,6 +205,26 @@ sequenceDiagram
 *Where the address comes from is the whole difference between the Azure CNI modes. Everything after it looks the same to the pod.*
 
 The detail of how each mode allocates and routes is in the CNI sections below. First, the layers that sit on top of any of them.
+
+**In plain English:** before your app starts, a plug-in gives the pod's private network an address and plugs in a virtual cable to the node. When the pod goes away, the address goes back in the drawer.
+
+**The everyday analogy:** a hotel check-in. The receptionist (the CNI plugin) takes a key card from the drawer (the IP address manager) and connects the room's phone line (the veth pair). Flat Azure CNI is a hotel that pre-assigns 30 room numbers to every floor the moment the floor opens, booked or not. Overlay is a hotel where each floor numbers its own rooms from a private list that the city's post office never sees. Where the analogy breaks: hotel guests always check out at the desk. A node that crashes never runs `DEL`, so the address manager has to notice and reclaim the leaked addresses itself.
+
+#### Worked example: Pending versus ContainerCreating
+
+Saturday's pods were `Pending` because no node could be added. A different failure looks different, and telling them apart saves an hour:
+
+| What you see | What it means | Where the problem is |
+|---|---|---|
+| `Pending`, event `FailedScheduling` | No node has room, and the autoscaler couldn't add one | Capacity, or the node subnet (Saturday) |
+| `ContainerCreating`, event `FailedCreatePodSandBox` with an IP allocation error | The pod has a node, but the CNI couldn't get it an address | The pod subnet or the node's IP pool |
+
+> **Boundary check:** `ADD` runs once per pod **sandbox**, not per container. A crashed app container restarts inside the same sandbox and keeps its IP. A new sandbox (pod recreated, node rebooted) gets a new one.
+
+**Edge cases and exceptions:**
+
+- **`maxPods` is chosen when the node pool is created.** On flat CNI it also sets the reservation. Changing it usually means a new node pool and a migration, so pick it deliberately.
+- **A dynamic pod subnet can run dry on its own.** Nodes join happily, then pods sit in `ContainerCreating`. Alert on free addresses in the **pod** subnet, not only the node subnet.
 
 ### Services: a stable name in front of moving pods
 
@@ -198,6 +260,37 @@ Two settings change how a LoadBalancer or NodePort Service behaves:
 - **`externalTrafficPolicy: Cluster`** (the default) lets any node accept the traffic and forward it to a pod on any node. It spreads load evenly but adds a hop and **SNATs** the client's source IP, so the pod sees a node IP.
 - **`externalTrafficPolicy: Local`** only sends traffic to pods on the node that received it. The Azure Load Balancer's health probe checks a special health port so that nodes with no local pod are taken out of rotation. You keep the **real client IP** and lose the extra hop, at the cost of uneven load if pods aren't spread evenly.
 
+**In plain English:** a Service is a permanent name and address for a changing group of pods. Callers use the Service; Kubernetes keeps track of which pods are behind it today.
+
+Where the switchboard analogy breaks: a real switchboard is a box you could unplug. A ClusterIP isn't on any box. Every node's kernel holds its own copy of the forwarding rule, so a broken kube-proxy on one node only hurts the callers on that node, which makes the fault look random.
+
+#### Worked example: the uneven `Local` gateway
+
+The internal gateway Service uses `externalTrafficPolicy: Local`. It has four gateway pods on three nodes: one, one and two. The Azure Load Balancer spreads connections roughly evenly across **healthy nodes**, not pods:
+
+| Node | Gateway pods | Share of connections | Share per pod |
+|---|---|---|---|
+| Node 1 | 1 | about 33% | about 33% |
+| Node 2 | 1 | about 33% | about 33% |
+| Node 3 | 2 | about 33% | about 17% each |
+
+The lone pods do twice the work of their colleagues. With `Cluster` each pod would get about 25%, at the price of a hop and a hidden client IP. CloudCart kept `Local` and added a topology spread constraint so gateway pods land one per node.
+
+> **Boundary check:** a Service is layer 4. It doesn't retry, doesn't balance individual HTTP requests, doesn't know a pod is slow, and knows a pod is unhealthy only through readiness.
+
+**Edge cases and exceptions:**
+
+- **A selector typo.** The Service exists, DNS resolves, and there are zero endpoints. In iptables mode kube-proxy installs a reject rule, so callers get a fast "connection refused". Check `kubectl get endpointslices` before blaming the network.
+- **NodePorts are open on every node.** The node subnet's NSG decides who can reach 30000–32767; don't assume "internal" means unreachable.
+
+> **Mini-challenge:** the `loyalty-api` Service selects `app: loyalty`, but the pods are labelled `app.kubernetes.io/name: loyalty-api`. A developer runs `curl http://loyalty-api.loyalty` from another pod. What happens, and what single command proves it?
+>
+> <details><summary>Answer</summary>
+>
+> DNS returns the ClusterIP, and the connection is refused at once, because the Service has no endpoints. `kubectl -n loyalty get endpointslices -l kubernetes.io/service-name=loyalty-api` shows an empty slice. Fix the selector, not the network.
+>
+> </details>
+
 ### EndpointSlices: the list behind the Service
 
 The Service is the name; the **EndpointSlice** is the list of who's actually behind it. The EndpointSlice controller watches pods matching the selector and writes their IPs, ports and **conditions** into slices of up to 100 endpoints each (by default):
@@ -209,6 +302,22 @@ The Service is the name; the **EndpointSlice** is the list of who's actually beh
 Those conditions are what [Chapter 3](#k8s-pod-lifecycle)'s termination race is made of: when a pod starts terminating, its endpoint flips to not ready, and every consumer has to notice. Slicing matters for scale. The older `Endpoints` object held every address of a Service in one object, so a 1,000-pod Service rewrote one huge object (and sent it to every node) on every change. Slices limit each update to the slice that changed. The old `Endpoints` API is deprecated in recent releases; anything that still reads it, such as old ingress controllers or scripts, should move to EndpointSlices.
 
 A related setting is **`trafficDistribution: PreferClose`**, which asks the proxy to prefer endpoints in the caller's own zone. On Azure, **traffic between availability zones has been free since May 2024**, so on AKS this is a latency choice, not a cost one. Check the current docs for its status on your version.
+
+**In plain English:** the Service is the name on the door; the EndpointSlice is the list of who's inside right now and whether each one is ready to help. Everything that routes traffic reads that list.
+
+**The everyday analogy:** the duty rota pinned up by the switchboard, printed as separate pages of up to 100 names. When one person goes home, you reprint one page, not the whole book, and every operator swaps in the new page.
+
+#### Worked example: a sale-day scale-out
+
+Illustrative. In month 8's flash sale, `catalog-api` runs 400 pods across 40 nodes. That's four slices. When one pod is replaced, the controller rewrites **one** slice of about 100 entries, and each of the 40 kube-proxies (or Cilium agents) receives that one slice. Under the old `Endpoints` object, each change sent the full 400-address list to all 40 nodes.
+
+> **Boundary check:** slices are eventually consistent and not ordered. For a moment, a consumer can see the same endpoint in two slices, or an old slice next to a new one.
+
+**Edge cases and exceptions:**
+
+- **`publishNotReadyAddresses: true`** puts not-ready pods into DNS for a headless Service. StatefulSet peers use it to find each other during start-up ([Chapter 7](#k8s-stateful-storage)).
+- **Terminating but serving.** If a `Local` Service has no ready endpoints on a node, recent kube-proxy versions fall back to endpoints that are terminating but still `serving`, so a draining node doesn't black-hole traffic. Check the current docs for how your dataplane handles it.
+- **`PreferClose` with lopsided zones.** If zone 1 has two pods and zone 3 has six, callers in zone 1 pile onto two pods. Spread replicas evenly across zones before you prefer them.
 
 ### kube-proxy: turning a virtual IP into a real one
 
@@ -280,19 +389,61 @@ flowchart TB
 
 > **Aha!** With Cilium, `kubectl get pods -n kube-system` shows no `kube-proxy` pods at all, and `iptables -t nat -L` on a node shows almost nothing for Services. Engineers who debug by reading iptables need a new tool: `cilium` and `hubble` commands, or ACNS flow logs.
 
+**In plain English:** a ClusterIP is a fake address. Something on every node has to swap it for a real pod address before the packet leaves. kube-proxy (or Cilium) is that something, and the three modes are three ways of doing the swap.
+
+**The everyday analogy:** a company post room. In **iptables** mode a clerk reads a long list top to bottom for every new letter. In **IPVS** mode the clerk has an indexed directory and goes straight to the right page. With **eBPF** the address is corrected at the sender's own desk, before the letter ever reaches the post room. Where the analogy breaks: in all three, only the **first** packet of a connection is looked up. Every later packet follows the conntrack entry or the connected socket.
+
+#### Worked example: how "random" is the iptables choice?
+
+The `KUBE-SVC` chain for `basket-api`'s three pods reads like this:
+
+| Rule | Matches with probability | Share of all new connections |
+|---|---|---|
+| 1 | 1/3 | 1/3 |
+| 2 | 1/2 of what's left | 1/2 × 2/3 = 1/3 |
+| 3 | Everything left | 1/3 |
+
+Fair for **new connections**. Now remember the war story below: six `catalog-api` pods, each holding one long-lived HTTP/2 connection to `pricing`. Six connections can land on at most six of the twelve `pricing` pods, however fair each draw was.
+
+> **Boundary check:** whichever mode you run, Service balancing is per connection, at layer 4, with no idea of load. If you need per-request balancing, least-loaded routing or retries, that's a client library, a gateway or a mesh, never kube-proxy.
+
+**Edge cases and exceptions:**
+
+- **conntrack fills up.** A service that opens a new connection per request can fill the node's conntrack table, and the kernel starts dropping new packets (`nf_conntrack: table full` in the kernel log). Reuse connections first; tune the table second.
+- **UDP has no goodbye.** When a CoreDNS pod is replaced, conntrack entries pointing at it must be cleared, or DNS queries keep going to a dead address until they expire. kube-proxy and Cilium do this, and bugs here have caused DNS timeouts in the past. Keep CoreDNS stable with a PDB and keep the dataplane patched.
+
+> **Mini-challenge:** you scale `basket-api` from 3 to 4 pods. What are the new per-rule probabilities in its `KUBE-SVC` chain, and do the existing connections rebalance?
+>
+> <details><summary>Answer</summary>
+>
+> 1/4, then 1/3, then 1/2, then everything left: each pod gets a quarter of **new** connections. Existing connections don't move; conntrack keeps them on their old pods until they close.
+>
+> </details>
+
 ### CoreDNS: the cluster's phone book
 
 Every Service gets a DNS name: `<service>.<namespace>.svc.cluster.local`. **CoreDNS**, a Deployment in `kube-system` behind a Service whose ClusterIP is the cluster's **DNS service IP**, answers those names from the Kubernetes API and forwards everything else upstream. On AKS, "upstream" is whatever DNS the VNet uses: Azure-provided DNS at `168.63.129.16`, or custom DNS servers such as a DNS Private Resolver in the hub, which is how private endpoint names resolve to private IPs. AKS lets you add CoreDNS configuration through a `coredns-custom` ConfigMap rather than editing the managed one.
 
 The kubelet writes each pod's `/etc/resolv.conf`. In the `catalog` namespace on AKS it looks like this:
 
-```text
+```plaintext
 nameserver 10.245.0.10
 search catalog.svc.cluster.local svc.cluster.local cluster.local <vnet-dns-suffix>
 options ndots:5
 ```
 
 (The fourth search domain is the VNet's internal DNS suffix; its exact form depends on the VNet's DNS settings.)
+
+**In plain English:** CoreDNS turns Service names into addresses for every pod, and passes every other name to the network's own DNS. If it's slow or down, every service that looks anything up is slow or down.
+
+**The everyday analogy:** a receptionist with the internal phone list. Ask for "basket" and she knows the extension. Ask for an outside company and she rings directory enquiries for you. Where the analogy breaks: this receptionist is a pod. She can be evicted, throttled or rescheduled like any other pod, which is how CoreDNS lost its node in [Chapter 2](#k8s-control-plane).
+
+> **Boundary check:** CoreDNS only knows cluster names. For everything else it's exactly as right as the upstream DNS it forwards to. If the VNet's custom DNS servers can't resolve `privatelink` zones, pods get public addresses for private endpoints and the firewall drops the traffic.
+
+**Edge cases and exceptions:**
+
+- **Custom VNet DNS that doesn't forward to `168.63.129.16`** (directly or through a DNS Private Resolver) breaks private endpoint names for every pod. Fix it in the hub's DNS design ([Private DNS zones, VNet links and 168.63.129.16](#az-private-endpoints-dns/h-private-dns-zones-vnet-links-and-168-63-129-16)), not in CoreDNS.
+- **`coredns-custom` changes need a reload.** The AKS docs tell you to restart the CoreDNS deployment after changing it; until then the old configuration serves.
 
 ### ndots:5: the setting that multiplies your queries
 
@@ -337,9 +488,36 @@ CloudCart did 2, 3 and 4. CoreDNS queries fell from about 9,000 a second to abou
 
 > **Watch out!** Lowering `ndots` changes how middle-length names resolve. With `ndots: 2`, a name with two or more dots is tried **as written first**, so `basket-api.basket.svc` now costs one wasted upstream lookup before the search list finds it. Pick one of two habits: short names (`basket-api` or `basket-api.basket`) or the full `basket-api.basket.svc.cluster.local`. Under the default `ndots:5`, even the full name has only four dots and is searched first, which is one more reason to lower `ndots`.
 
+**In plain English:** for any name with fewer than five dots, the pod guesses it might be an internal name and tries every internal suffix first. So an external name costs ten queries.
+
+**The everyday analogy:** you ask the receptionist for "Bharat Stores, accounts". She checks every department on your floor, then the whole building, then the business park, and only then dials the outside line.
+
+#### Worked example: where 9,000 queries a second came from
+
+Illustrative. Of 1,200 requests a second, suppose about 900 trigger a lookup of an external name because their client opened a fresh connection. Each lookup costs ten queries under `ndots:5`: 900 × 10 = **9,000**. After `ndots: 2`, each costs two, and connection reuse cuts the lookups themselves to a few hundred a second.
+
+> **Mini-challenge:** `checkout-api` calls `api.payments-provider.example` (two dots). How many DNS queries does one lookup cost under `ndots:5`, and under `ndots: 2`, if the name exists?
+>
+> <details><summary>Answer</summary>
+>
+> Under `ndots:5`: four search suffixes × A and AAAA = 8 failures, plus 2 for the name as written: **10**. Under `ndots: 2`, the name has two dots, so it's tried as written first: **2**.
+>
+> </details>
+
+> **Boundary check:** lowering `ndots` cuts the number of queries, which makes the 5-second conntrack race rarer, not impossible. Only removing the race (TCP to a node-local cache, or separate sockets with `single-request-reopen`) makes it go away.
+
+**Edge cases and exceptions:**
+
+- **.NET on Linux doesn't cache DNS itself**, and glibc has no cache either. Every new connection is a fresh lookup, so connection pooling with a sensible `PooledConnectionLifetime` is a DNS fix as much as a performance one.
+- **Alpine and other musl-based images** behave differently from glibc in search handling and ignore some options. Test DNS settings per base image.
+
 ### The AKS network plugins, one by one
 
 AKS offers several ways to keep the four rules. They differ on one question above all: **where do pod IP addresses come from?** The answer decides how many VNet addresses you spend, whether the rest of your network can reach pods directly, and how far the cluster can grow.
+
+**In plain English:** some modes give every pod a real address on your company network; others give pods private numbers that only the cluster understands. Real addresses are convenient for outsiders and expensive in address space. Private numbers are cheap and invisible.
+
+**The everyday analogy:** a block of flats. **Flat Azure CNI** registers a postal address for every flat with the Royal Mail the day the building opens, occupied or not. A **dynamic pod subnet** registers an address only when someone moves in. **Overlay** gives the building one postal address and numbers the flats internally, so the postman never sees them. **kubenet** does the same with a hand-written list of flats taped to the front door (the route table). **Cilium** isn't a numbering scheme at all: it's how the building sorts its post once it arrives. Where the analogy breaks: in Overlay there's no concierge hop. Azure's network itself knows which node holds which pod range.
 
 #### kubenet: the legacy you migrate away from
 
@@ -433,6 +611,24 @@ What you get:
 
 The boundaries to know: the Cilium dataplane is for **Linux** node pools, switching an existing cluster to Cilium is a one-way change, and Cilium replaces other policy engines rather than running beside them. Check the current docs for the prerequisites before you migrate.
 
+#### Worked example: Saturday night, replayed on Overlay
+
+Same 8 nodes, same 131 pods, same /24 for the node subnet:
+
+| | Flat Azure CNI (what happened) | Overlay (after the move) |
+|---|---|---|
+| Node subnet addresses used | 248 + 1 ILB | 8 + 1 ILB |
+| Pod addresses on the VNet | 240 reserved, 131 used | 0: pods use `10.244.0.0/16` |
+| Room for the batch node and the surge node | No (2 free) | Yes (241 free) |
+| Largest cluster the subnet allows | 8 nodes | About 250 nodes; the /16 pod CIDR caps it at 256 anyway |
+
+> **Boundary check:** Overlay hides pods from the VNet. Anything that targets **pod IPs** from outside the cluster (an older ingress controller that programs Application Gateway with pod addresses, a partner allow-list of pod IPs) needs checking before you switch. And a pod CIDR is chosen once: a /16 means 256 nodes, and growing past that is a rebuild, so pick the range for the cluster you'll have in three years.
+
+**Edge cases and exceptions:**
+
+- **The migration changes every pod IP.** Firewall rules, SQL firewall entries or NSGs that allow-listed flat-CNI pod addresses stop matching the morning after. Move them to node subnets or, better, to identity-based rules first.
+- **Mixed Linux and Windows pools.** Cilium covers the Linux pools only, so Windows pods need a different answer for network policy. Plan it before the security review, not after.
+
 ### Choosing: the CNI chooser
 
 ```mermaid
@@ -472,6 +668,16 @@ flowchart TB
 
 *kubenet and flat Azure CNI don't appear as destinations. They're starting points you migrate from.*
 
+> **Mini-challenge:** the warehouse scanner vendor says their gateway will only accept calls from an allow-list of source IPs, "one per calling service". Only `order-worker` calls it. Does this force a pod subnet?
+>
+> <details><summary>Answer</summary>
+>
+> No. Put `order-worker` on its own node pool in its own small subnet, keep Overlay, and give the vendor that subnet's range (or the egress IP of the path it takes). The source is still "only `order-worker`", without spending VNet addresses on every pod in the cluster.
+>
+> </details>
+
+> **Boundary check:** the chooser answers "where do pod addresses come from?" It doesn't answer "who may talk to whom?" Every model on it starts with all pods able to reach all pods; isolation is network policy's job, in [Chapter 8](#k8s-security).
+
 | Model | Pod IPs from | VNet addresses spent | Pods routable from VNet | Status in 2026 |
 |---|---|---|---|---|
 | kubenet | Private pod CIDR, UDR per node | Nodes only | No | **Retires 2028-03-31** |
@@ -494,6 +700,35 @@ Govind owns CloudCart's IPAM. The cluster has to fit a plan that already covers 
 Govind's IPAM records `10.244.0.0/16` and `10.245.0.0/16` as "cluster-internal, never routed, reserved for every AKS cluster". A /22 for nodes is what a /19 of flat-CNI space would have bought, with an eighth of the address cost.
 
 > **Watch out!** The non-overlap rule bites when a pod needs to reach something on-premises that happens to sit inside the pod or service CIDR. The packet never leaves the node: it's routed into the cluster's own range. Check every range the pods will ever call, including partner networks over VPN, before you fix the CIDRs. Changing them later is a rebuild.
+
+**In plain English:** the node subnet is real address space that the whole company network can see, so size it carefully. The pod and service ranges are private to the cluster, so they can be big and reused, as long as they never collide with anything the pods need to call.
+
+**The everyday analogy:** street addresses and internal room numbers. Two office buildings can both have a "room 101". But if your building numbers its rooms like a street in the next town, the internal post room will keep a letter meant for that street, because it thinks the address is one of its own rooms.
+
+#### Worked example: does `/22` really last for years?
+
+| Item | Addresses in `snet-aks-nodes` |
+|---|---|
+| Peak nodes across pools | 40 |
+| Surge nodes during upgrades | 4 |
+| Room for a second large pool or NAP growth (illustrative) | 60 |
+| Total | 104 of 1,019 usable |
+
+ILB front ends live in `snet-aks-ilb`, so they don't appear here. That's what "sized for nodes, not pods" buys.
+
+> **Boundary check:** non-overlap protects you only from ranges you know about. A new partner VPN next year can still land inside the pod or service CIDR, so every new range gets checked against the cluster's entries in IPAM.
+
+**Edge cases and exceptions:**
+
+- **The DNS service IP** must sit inside the service CIDR and mustn't be its first address. `10.245.0.10` follows the convention.
+
+> **Mini-challenge:** a partner's network reached over VPN is `10.245.8.0/24`. Which of Govind's ranges collides, and what do the pods see?
+>
+> <details><summary>Answer</summary>
+>
+> The service CIDR, `10.245.0.0/16`. Calls to the partner are caught by the node's Service rules and go nowhere: timeouts, no errors. That's the war story below. Pick a non-overlapping service CIDR before the cluster is built.
+>
+> </details>
 
 ### Egress: how traffic leaves the cluster
 
@@ -538,6 +773,44 @@ The traps on this path:
 - **The firewall can't see pods.** With Overlay, every packet arrives from a node IP. Per-workload egress control therefore lives **in the cluster**: Cilium network policy, and ACNS FQDN filtering for "this namespace may reach only these names". Put workloads that need a distinct, auditable egress IP on their own node pool and subnet.
 - **Private endpoints skip the firewall** by default, because the private endpoint's /32 route beats the `0.0.0.0/0` UDR. That's usually what you want; [Private endpoint network policies: NSGs and UDRs](#az-private-endpoints-dns/h-private-endpoint-network-policies-nsgs-and-udrs) explains when it isn't.
 
+**In plain English:** the outbound type is the cluster's one door to the outside world. You choose whether that door just stamps your return address on outgoing traffic (a load balancer or NAT gateway) or also checks where each packet is going (a firewall).
+
+**The everyday analogy:** the company post room. Every letter leaves with the company's return address. A NAT gateway is a post room that franks everything. Azure Firewall is a post room that also reads the address and refuses letters to places not on the approved list.
+
+#### Worked example: whose address does the partner see?
+
+```mermaid
+sequenceDiagram
+  participant P as basket-api pod 10.244.3.17
+  participant N as Node 10.40.16.7
+  participant FW as Azure Firewall in the hub
+  participant X as Partner API
+  P->>N: connect to the partner on 443
+  N->>N: SNAT, source becomes 10.40.16.7
+  N->>FW: UDR sends 0.0.0.0/0 to the firewall
+  FW->>FW: rule check by FQDN, then SNAT to its public IP
+  FW->>X: request from the firewall's public IP
+  X-->>FW: response
+  FW-->>N: back to 10.40.16.7
+  N-->>P: back to the pod
+```
+
+*Two translations. The partner allow-lists the firewall's public IPs; the firewall's logs show node IPs; only the cluster knows which pod it was.*
+
+> **Boundary check:** the outbound type is chosen at creation, and only some changes are supported in place, so check the current docs before you plan on switching later.
+
+**Edge cases and exceptions:**
+
+- **Locking egress down too tightly** breaks node-image upgrades, package updates and time sync before it breaks any app. Allow the `AzureKubernetesService` FQDN tag first, then tighten.
+
+> **Mini-challenge:** a team adds a public `LoadBalancer` Service for a webhook receiver on the UDR cluster. The partner's calls time out, yet the pods are healthy and the load balancer probe is green. What's happening?
+>
+> <details><summary>Answer</summary>
+>
+> Asymmetric routing. The SYN arrives on the public load balancer, but the SYN-ACK follows the UDR to the firewall, which never saw the first half and drops it. Bring the webhook in through the gateway behind the firewall or Front Door instead ([Chapter 5](#k8s-ingress-gateway)).
+>
+> </details>
+
 ### The internal load balancer
 
 A `LoadBalancer` Service with the annotation `service.beta.kubernetes.io/azure-load-balancer-internal: "true"` gets a front-end IP from a **VNet subnet** instead of a public IP. It's the standard way to expose something to the rest of your private network: the ingress or gateway's front door, or a TCP service that warehouse scanners call over ExpressRoute.
@@ -549,6 +822,25 @@ The annotations that matter:
 - `service.beta.kubernetes.io/azure-pls-create: "true"`: also creates an **Azure Private Link Service** in front of the ILB, so Azure Front Door Premium or another tenant can reach it privately.
 
 AKS manages one internal Standard Load Balancer per cluster for all internal Services, adding a front-end IP and rules per Service. The ILB health-probes nodes, so the `externalTrafficPolicy` choice from earlier applies here too.
+
+**In plain English:** an internal load balancer gives a Service a private address on your company network, so other VNets and the warehouses can reach it without anything being on the internet.
+
+**The everyday analogy:** an internal extension on the switchboard. Colleagues can ring it from any office; the public can't, because it isn't in the phone book.
+
+> **Boundary check:** "internal" is one annotation. Misspell it, or let a Helm chart drop it, and AKS does what an unannotated `LoadBalancer` Service asks for: a **public** IP. Back it with a policy that denies public `LoadBalancer` Services on this cluster ([Chapter 8](#k8s-security)).
+
+**Edge cases and exceptions:**
+
+- **The fixed IP is already in use.** The Service sits with `EXTERNAL-IP <pending>` and an event explaining why. Reserve ILB addresses in IPAM like any other.
+- **NSGs on `snet-aks-ilb`** must allow the Azure Load Balancer's health probes, or every backend looks down.
+
+> **Mini-challenge:** after a chart upgrade, `kubectl get svc gateway-internal` shows an external IP of `20.x.x.x`. What happened, and what should have stopped it?
+>
+> <details><summary>Answer</summary>
+>
+> The internal annotation was lost or misspelt, so Azure created a public front end. An admission policy that rejects `LoadBalancer` Services without the internal annotation (or denies public IPs in the node resource group) would have refused it at apply time.
+>
+> </details>
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -1005,6 +1297,56 @@ The pod's resolv.conf has four search domains and ndots:5, so any name with fewe
 **Q4. Overlay or a pod subnet: how do you choose, and what about Cilium?**
 
 Overlay by default: pods use a private CIDR, VNet addresses go only to nodes, the same pod CIDR can be reused in every cluster, and kubenet clusters migrate to it before kubenet retires on 2028-03-31. Choose a dynamic pod subnet only when something outside the cluster must reach pods by IP or see their IPs as sources, and that can't be solved with a Service or a dedicated node pool. On top of either, I'd run the Cilium dataplane on Linux pools for eBPF service routing and network policy, and add ACNS where FQDN egress rules or flow logs are needed, especially because with Overlay the firewall only ever sees node IPs. Tier 2 goes deeper in [Interview bank · Tier 2](#k8s-interview-tier2).
+
+## Check your understanding
+
+1. **Recall:** with flat Azure CNI and `maxPods: 30`, how many VNet addresses does one node cost, before any pod is scheduled?
+
+<details><summary>Answer</summary>
+
+31: one for the node and 30 pre-allocated for pods.
+
+</details>
+
+2. **What happens if** a pod is `ContainerCreating` with a `FailedCreatePodSandBox` event about IP allocation?
+
+<details><summary>Answer</summary>
+
+The pod has a node, but the CNI couldn't give it an address. Look at the pod subnet or the node's IP pool, not at scheduling.
+
+</details>
+
+3. **What happens if** you scale a gRPC service from 3 to 12 pods while its callers hold long-lived HTTP/2 connections?
+
+<details><summary>Answer</summary>
+
+Little changes. kube-proxy balances connections, so existing connections stay on the original pods. You need per-request balancing: client-side with a headless Service, connection recycling, or a gateway or mesh.
+
+</details>
+
+4. **Recall:** why does `sql-cloudcart-prod.database.windows.net` cost ten DNS queries under `ndots:5`?
+
+<details><summary>Answer</summary>
+
+It has three dots, fewer than five, so it's tried with all four search suffixes first (A and AAAA each, 8 failures), then as written (2 more).
+
+</details>
+
+5. **Which would you choose** for a new cluster that only needs inbound traffic through a gateway: flat Azure CNI, a dynamic pod subnet or Overlay?
+
+<details><summary>Answer</summary>
+
+Overlay, with the Cilium dataplane on Linux pools. Nothing outside needs pod IPs, so spending VNet addresses on pods buys nothing.
+
+</details>
+
+6. **What happens if** the service CIDR overlaps a partner network the pods call?
+
+<details><summary>Answer</summary>
+
+The node's Service rules capture the traffic, so calls to the partner time out with no useful error. The only fix is a cluster with a different service CIDR.
+
+</details>
 
 ## Key takeaways
 

@@ -37,6 +37,16 @@ On Tuesday at 10:40, the checkout squad merges an unrelated change. Their GitHub
 
 At 12:15, lunchtime traffic arrives. Payment failures climb to 4%. It takes Indira an hour to recognise her own fix being undone, because nothing in any log says "ConfigMap reverted". The pipeline log just says `configmap/checkout-api configured`, as it does every day.
 
+At 13:10 she finally runs `kubectl get configmap checkout-api -n checkout -o yaml` and stares at one line: `PAYMENT_TIMEOUT_SECONDS: "3"`. "I changed this on Friday," she says to nobody in particular. "Didn't I?" She had. The cluster just had no memory of who changed what, or why.
+
+> **Mini-challenge:** suppose Flux had already been reconciling `checkout-api` from Git every five minutes on that Friday. What would have happened to Indira's 19:20 `kubectl edit`, and what should she have done instead?
+>
+> <details><summary>Answer</summary>
+>
+> Flux would have set the timeout back to 3 seconds within five minutes, and the false payment failures would have returned that evening, loudly, instead of four days later. The right move is a one-line pull request (merged fast, with a webhook to skip the interval), or, if even that's too slow, `flux suspend` on that one `Kustomization`, the hand fix, then the commit and `flux resume`.
+>
+> </details>
+
 ### Thursday 21:30: the laptop apply
 
 On Thursday evening, **Bhaskar Joglekar**, a backend developer on the basket service, is chasing a bug that only appears in production. Since the month-7 pen test ([Chapter 8](#k8s-security)), developers no longer have cluster-admin, but the basket squad kept **namespace edit** rights "temporarily, for the sale". Bhaskar applies a manifest from his feature branch to try a debug flag.
@@ -125,6 +135,26 @@ flowchart LR
 
 *In the push model, credentials flow **out** of the cluster to many places. In the pull model, the only thing with write access lives **inside** the cluster, and all its connections are outbound.*
 
+**In plain English:** with push, something outside the cluster logs in and makes changes. With pull, a program inside the cluster reads a list in Git and makes the changes itself, so nothing outside ever needs the keys.
+
+Where the analogy breaks: a butler who finds a moved vase only puts it back. Flux also *removes* things that aren't on the list (pruning), which is why a wrong list can empty a room.
+
+#### Worked example: Indira's timeout, both ways
+
+| Step | Push (month 8) | Pull (month 9 onwards) |
+|---|---|---|
+| Friday 19:20 hand edit | Sticks, silently | Reverted at the next reconcile, with an event and an alert |
+| Who learns about the drift | Nobody, until Tuesday's apply | The on-call channel, within minutes |
+| The real fix | A `kubectl edit` nobody remembers | A pull request with Indira's name and a reason |
+| Tuesday's unrelated merge | Re-applies the old folder, reverting the fix | Changes only what the merge changed; the timeout is already 8 in Git |
+
+> **Boundary check:** pull doesn't make bad changes safer; it makes *every* change go through the same door. A wrong value merged to `main` reaches production just as reliably as a right one. Reviews, canaries and fast reverts are still your safety net.
+
+**Edge cases and exceptions:**
+
+- **Non-Kubernetes steps.** A database migration or a Front Door rule change doesn't fit a pull loop. Keep those in pipelines and have them finish before the Git change that depends on them.
+- **"Did it deploy?"** Push pipelines know when they've finished; pull pipelines must read status back. Wire commit statuses from the notification-controller from day one, or people will start running `kubectl` again just to check.
+
 The pull model has two side benefits that CloudCart valued:
 
 - **Private clusters are easy.** Flux needs outbound HTTPS to Git and to ACR. Nothing needs inbound access to the API server, so the API server can stay private and CI runners don't need a network path to it.
@@ -135,6 +165,10 @@ Push still has honest advantages: it's simpler to understand, the pipeline knows
 ### The reconciliation loop
 
 Kubernetes is already built on control loops: the Deployment controller compares desired replicas with running pods and fixes the difference ([Chapter 2](#k8s-control-plane) covers the controller pattern). GitOps adds **one more loop on top**, whose "desired state" is a Git commit rather than an object in etcd.
+
+**In plain English:** every few minutes, Flux reads Git, works out what the cluster should look like, applies the difference, and reports whether everything came up healthy. Then it does it again, whether or not anything changed.
+
+**The everyday analogy:** a gardener with a planting plan. Each morning she walks the beds with the plan in hand: plants what's missing, pulls up what isn't on the plan, and straightens anything a visitor moved. If you want a new rose, you change the plan, not the bed. Where the analogy breaks: she only straightens the plants on her plan. A gnome someone added that the plan never mentions is left alone, just as Flux ignores fields it never set.
 
 Flux v2 is a set of separate controllers, each with one job:
 
@@ -203,6 +237,34 @@ stateDiagram-v2
 
 The **suspend** state is the deliberate escape hatch. In a real emergency, the on-call engineer can suspend one `Kustomization`, change the cluster by hand, and resume after committing the fix. Suspension is itself an event that alerts, so it can't be forgotten.
 
+#### Worked example: Thursday's laptop apply, replayed under Flux
+
+Bhaskar applies his month-7 branch to `basket` at 21:30 (in month 9 he'd need break-glass, but suppose the old edit rights were still there):
+
+| Field he changed | Owned by | What happens next |
+|---|---|---|
+| Requests back to 1 vCPU and 2 GiB | Flux (set in the base) | Restored to `300m` and `512Mi` at the next reconcile, within 5 minutes |
+| `replicas: 4` | The HPA (Git leaves it out) | Flux ignores it; the HPA resets it at its next sync |
+| A debug flag in the ConfigMap | Flux | Reverted, with a drift event naming the object |
+
+NAP never adds five nodes, because the bloated requests last minutes, not days.
+
+> **Boundary check:** reconciliation corrects drift in objects Flux manages, on its interval. It can't see objects outside its inventory (the orphan CronJob in `platform` stays until someone adds or deletes it), and it can't undo what a change *did* while it was live.
+
+**Edge cases and exceptions:**
+
+- **Immutable fields.** Changing a Deployment's `selector` or a Job's template fails to apply, and the `Kustomization` goes `Ready=False`. `spec.force: true` lets Flux delete and recreate such objects; use it per object, knowingly, because recreation means downtime.
+- **Git is down.** The source fails, the cluster stays on the last good revision, and nothing is torn down. Alert on a stale source, not just on failed applies.
+- **Admission says no.** If Azure Policy or Pod Security rejects an object, the whole apply reports the error. Run the same policies in CI so a pull request fails before Flux does.
+
+> **Mini-challenge:** the base for `catalog-api` sets `replicas: 6`, and an HPA scales it between 6 and 40. It's 12:00 and the HPA wants 30. What does the replica count look like over the next 15 minutes with a 5-minute interval?
+>
+> <details><summary>Answer</summary>
+>
+> A sawtooth: the HPA scales to 30, Flux sets 6 at the next reconcile, the HPA scales back up, and so on every five minutes, with pods created and killed each time. That's this chapter's "Flux versus the HPA" war story. Delete the `replicas` line from Git.
+>
+> </details>
+
 ### Removing cluster-admin from CI
 
 The most important security outcome of GitOps is what **disappears**: the cluster credentials in 30 repositories. Here's what changed at CloudCart, layer by layer.
@@ -231,6 +293,25 @@ flowchart TB
 
 After the change, Shekhar's open pen-test item closes. The number of identities that can write to the production cluster drops from "30 pipelines, 40 engineers and anyone who read a kubeconfig" to **the Flux controllers and one break-glass group**.
 
+**In plain English:** before, thirty pipelines carried a key that could change anything in the cluster. Now the only thing that changes the cluster lives inside it, and everyone else can only propose changes in Git.
+
+**The everyday analogy:** a hotel that stops handing master keys to every delivery firm. Deliveries now go to the front desk (Git), and only the housekeeper who lives in the building (Flux) carries keys, and only for the floors she's assigned. Where the analogy breaks: whoever can rewrite the front desk's delivery list can still get anything carried upstairs, which is why the repository needs the same care as the keys did.
+
+> **Boundary check:** GitOps doesn't remove power; it relocates it. The crown jewels are now the `main` branch of `platform-config`, the Flux controllers' own permissions and the break-glass group. A compromised `infra` reconciler is cluster-admin by another name.
+
+**Edge cases and exceptions:**
+
+- **AcrPush is a deploy right in staging.** With image automation on, anyone who can push a matching tag to `crcloudcart` can change what staging runs. That's why signature verification at admission matters, not just in the pipeline.
+- **Break-glass that never ends.** A time-limited group with no expiry alert quietly becomes standing access. Alert on every activation and review them weekly.
+
+> **Mini-challenge:** an attacker gains push access to one service repository's workflow files. In month 8 that leaked a cluster-admin kubeconfig. What can they do in month 9?
+>
+> <details><summary>Answer</summary>
+>
+> They can get an image built and pushed with `AcrPush`, and open a pull request to `platform-config`. They can't merge it without the CODEOWNERS approval, and they can't touch the cluster directly. The real gap is staging image automation: a tag matching the policy would deploy itself, unless admission refuses unsigned images. Production stays behind the promotion review.
+>
+> </details>
+
 > **Interview tip:** when an interviewer asks "why GitOps?", don't lead with "Git is the source of truth"; every pipeline claims that. Lead with **credential direction**: no system outside the cluster can write to it. Then drift correction, then audit. That ordering shows you think like a platform owner.
 
 > **Watch out!** Moving credentials *out* of CI concentrates power in the **config repository**. Whoever can merge to `main` of `platform-config` can change production. Protect it like production: required reviews, CODEOWNERS per folder (`apps/basket/` owned by the basket squad, `infra/` by the platform team), signed commits if you verify them, and branch protection that even admins can't bypass silently.
@@ -239,30 +320,41 @@ After the change, Shekhar's open pen-test item closes. The number of identities 
 
 GitOps succeeds or fails on the shape of the repository. CloudCart chose **one config repository** (`platform-config`) separate from the 30 service repositories. Service code and its Dockerfile stay with the service; *how it runs in each environment* lives in the config repository. That split means a config change never triggers a rebuild, and an image build never changes production by itself.
 
+**The everyday analogy:** a restaurant group's recipe book. Each dish has one master recipe (the base). Each branch keeps a short card of local changes: "less chilli in Leeds", "bigger portions in Manchester" (the overlays). If a branch's card is longer than the recipe, it isn't a variation any more; it's a different dish.
+
 ```text
 platform-config/
-├── clusters/
-│   ├── aks-cloudcart-stg-uks/          # what this cluster runs: points at the layers below
-│   │   ├── infra.yaml                  # Flux Kustomization -> infra/overlays/staging
-│   │   └── apps.yaml                   # Flux Kustomization -> apps/overlays/staging, dependsOn infra
-│   └── aks-cloudcart-prod-uks/
-│       ├── infra.yaml
-│       └── apps.yaml
-├── infra/
-│   ├── base/                           # CRDs, namespaces, PriorityClasses, KEDA TriggerAuthentications,
-│   │                                   # Gateway, cert-manager, Argo Rollouts, network policies
-│   └── overlays/
-│       ├── staging/
-│       └── production/
-└── apps/
-    ├── base/
-    │   ├── basket-api/                 # Deployment, Service, HTTPRoute, PDB, HPA, ServiceAccount
-    │   ├── catalog-api/
-    │   ├── checkout-api/               # Rollout instead of Deployment
-    │   └── order-worker/               # Deployment plus ScaledObject
-    └── overlays/
-        ├── staging/                    # image tags, replicas floor, smaller limits, staging hosts
-        └── production/                 # image tags, production hosts, PDBs, priority classes
+|-- clusters/
+|   |-- aks-cloudcart-stg-uks/   # what this cluster runs
+|   |   |-- infra.yaml   # Flux Kustomization:
+|   |   |                #   infra/overlays/staging
+|   |   `-- apps.yaml    # Flux Kustomization:
+|   |                    #   apps/overlays/staging,
+|   |                    #   dependsOn infra
+|   `-- aks-cloudcart-prod-uks/
+|       |-- infra.yaml
+|       `-- apps.yaml
+|-- infra/
+|   |-- base/        # CRDs, namespaces, PriorityClasses,
+|   |                # KEDA TriggerAuthentications,
+|   |                # Gateway, cert-manager,
+|   |                # Argo Rollouts, network policies
+|   `-- overlays/
+|       |-- staging/
+|       `-- production/
+`-- apps/
+    |-- base/
+    |   |-- basket-api/    # Deployment, Service,
+    |   |                  # HTTPRoute, PDB, HPA,
+    |   |                  # ServiceAccount
+    |   |-- catalog-api/
+    |   |-- checkout-api/  # Rollout instead of Deployment
+    |   `-- order-worker/  # Deployment plus ScaledObject
+    `-- overlays/
+        |-- staging/     # image tags, replicas floor,
+        |                # smaller limits, staging hosts
+        `-- production/  # image tags, production hosts,
+                         # PDBs, priority classes
 ```
 
 The two layers deserve different treatment:
@@ -312,6 +404,17 @@ Two settings fix the "values on someone's laptop" problem from the audit:
 
 CloudCart's own services stay as Kustomize, because a chart for one service, used by one team, is a template engine nobody needs. **Rule of thumb: Helm for things you consume, Kustomize for things you own.**
 
+#### Worked example: the timeout, the right way
+
+Indira's 8-second payment timeout becomes one line in one patch, `apps/overlays/production/checkout/config-patch.yaml`. The pull request diff is three lines long, CODEOWNERS asks the checkout squad to approve, and the merge message says why. Staging keeps 3 seconds until someone decides otherwise, and `diff` of the two overlays shows that difference on purpose, not by accident.
+
+> **Boundary check:** one config repository scales to tens of services and a handful of clusters. With hundreds of teams, merge contention and review load push towards one repository per team or per domain, each with its own Flux source. The structure is a choice, not a law.
+
+**Edge cases and exceptions:**
+
+- **Shared files are hot spots.** `clusters/` and anything under `infra/` affect everyone. Give them stricter CODEOWNERS and a second reviewer, as CloudCart did after the rename war story.
+- **Generated ConfigMaps rename themselves.** Kustomize's `configMapGenerator` adds a content hash to the name, so a change rolls the pods that use it. That's usually what you want; a ConfigMap referenced from outside the overlay will break, though.
+
 ### The AKS Flux v2 extension
 
 On AKS you can install Flux yourself with the Flux CLI, or let Azure manage it as a **cluster extension**. The extension type is **`microsoft.flux`** and it's GA. Microsoft installs and upgrades the Flux controllers, plus two of its own components that connect Flux to Azure Resource Manager. The configuration you create becomes an Azure resource of type `Microsoft.KubernetesConfiguration/fluxConfigurations`, which means:
@@ -339,6 +442,15 @@ az k8s-configuration flux create \
 If the extension isn't installed yet, the command installs it. Check the current CLI reference for the exact syntax of `dependsOn` in your shell and for repository authentication options. CloudCart's repository is private: the source uses a read-only GitHub App or deploy key held as a Kubernetes Secret created by the platform bootstrap, never a personal token. Newer Flux versions can also authenticate to Azure DevOps repositories and to ACR with **workload identity** (`provider: azure`), removing that last secret; check the current Flux and extension docs for the versions that support it.
 
 > **Aha!** The extension gives you two places to look when something's wrong: Azure (the `fluxConfigurations` resource and its compliance state) and Kubernetes (`flux get kustomizations -A`, `kubectl describe kustomization`). They show the same truth from two angles. Azure is for "which of my 20 clusters are out of sync?"; Kubernetes is for "why is this one stuck?".
+
+**In plain English:** the extension is Flux installed and kept up to date by Azure, with each cluster's GitOps setup visible as an Azure resource you can create, report on and enforce like any other.
+
+> **Boundary check:** Microsoft manages the Flux *controllers*, not your repository, your manifests or your reconcile failures. The extension's Flux version can lag upstream releases, so check the extension's release notes before relying on a brand-new Flux feature.
+
+**Edge cases and exceptions:**
+
+- **Two Fluxes in one cluster.** Installing the extension on a cluster bootstrapped with the Flux CLI gives two sets of controllers fighting over the same CRDs. Remove one first.
+- **Auto-upgraded APIs.** With `autoUpgradeMinorVersion: true`, a minor upgrade can deprecate a Flux API version your manifests still use. Watch the deprecation warnings and move manifests forward on your schedule.
 
 ### The Argo CD extension
 
@@ -385,6 +497,8 @@ CloudCart chose **Flux** for the reconciliation layer, because it was GA as an e
 
 > **Interview tip:** "Flux or Argo CD?" has no wrong answer. What interviewers listen for is whether you can name what decides it: who operates it, whether teams want a UI, how multi-tenancy is enforced, how Helm releases are tracked, and whether a managed extension is available and supported on your platform.
 
+> **Boundary check:** Argo CD's UI is a feature and an attack surface. Anyone who can press "Sync" or edit parameters in the UI is changing production outside a pull request, so restrict it with AppProjects and SSO roles, or make it read-only for most people.
+
 ### Image automation: the tag lives in Git
 
 If the cluster only changes when Git changes, a new image must produce a **commit**. There are two ways:
@@ -406,6 +520,13 @@ flowchart LR
 CloudCart uses image automation **for staging only**. Production promotion is a pull request that copies the staging tag into the production overlay, approved by the squad. That keeps a human decision between "it built" and "customers see it", and makes the production history a clean list of promotions.
 
 Two cautions. Use **immutable, unique tags** (date-plus-build, or semver), never `latest`, or Git can't describe what's running. And verify **signatures at admission** as well, so a tag that somehow points at an unsigned image is refused by the cluster, not just by the pipeline.
+
+**The everyday analogy:** a library's catalogue. A new book on the shelf isn't "in the library" until the catalogue says so. Image automation is the librarian who adds new arrivals to the staging catalogue automatically; production's catalogue only changes when a person signs the slip. Where the analogy breaks: the librarian trusts the spine label. If a tag is moved to a different image, the catalogue still reads the same, which is why tags must be immutable.
+
+**Edge cases and exceptions:**
+
+- **Pre-release tags.** A semver range such as `>=2026.0.0` normally skips pre-releases like `2026.12.4-hotfix1`, so a hand-built hotfix tag won't deploy itself (check the current Flux docs for the exact rule). Name tags with that in mind.
+- **The bot and humans both push to `main`.** The automation's push can fail on a race; it retries next interval. If staging updates seem slow, check the `ImageUpdateAutomation` status before blaming ACR.
 
 ### Progressive delivery: canaries that judge themselves
 
@@ -436,9 +557,32 @@ sequenceDiagram
   Note over F,R: Git still says 2026.12.4, so a git revert makes desired equal running
 ```
 
+**In plain English:** a canary sends a small share of real users to the new version, measures whether it behaves as well as the old one, and only then sends more. If the numbers turn bad, traffic goes back to the old version automatically.
+
+**The everyday analogy:** a restaurant's soft opening. The new menu goes to one table in twenty for an evening. If those diners send plates back, the kitchen reverts to the old menu before the full house arrives. Where the analogy breaks: diners complain out loud. Software doesn't; you only hear what your metrics measure, so a version that returns fast, polite, *wrong* answers sails through a 5xx check.
+
+#### Worked example: is 5% enough to judge?
+
+Illustrative numbers. At lunchtime `checkout-api` serves about 2,000 requests a minute, so a 5% canary sees about 100 a minute and 1,000 over the 10-minute analysis. A 1% threshold then means about 10 errors in the window: enough to tell a real problem from bad luck. `loyalty-api` at 20 requests a minute gives its canary one request a minute: a single timeout reads as 100% errors. That's why CloudCart started with two services.
+
 The cost of progressive delivery isn't the YAML. It's the **metrics**. An analysis is only as good as the signal: you need per-version labels on request metrics (the canary and stable pods must be distinguishable), enough traffic at 5% for the numbers to mean something, and thresholds the squad actually believes. Metrics, SLOs and alerting are covered in the [Observability and SRE track](#sre-story). CloudCart's first month used analysis only on `checkout-api` and `basket-api`, the two services with enough traffic to judge at 5%.
 
 > **Watch out!** Canaries test **code**, not **data**. Both versions share the same database, so a schema change must be backwards compatible before the canary starts (expand, migrate, contract). See [the database section of the Services deployments chapter](#services-deployments/h-the-database-where-zero-downtime-goes-to-die).
+
+> **Boundary check:** a canary judges what it measures, in the window it measures. Slow leaks, batch jobs that run at midnight and bugs that only hit 0.1% of baskets will pass a 10-minute 5xx check. It shrinks the blast radius of obvious failures; it doesn't prove a release correct.
+
+**Edge cases and exceptions:**
+
+- **Clients that see both versions.** A user can hit stable on one request and canary on the next. If the versions disagree on a cookie or a response shape, that user breaks. Keep both versions compatible, or use header-based routing for sticky canaries.
+- **No data is not good data.** If the canary gets no traffic (a route weight that didn't apply), the query returns nothing or `NaN`. Argo Rollouts treats that as an error or failure and, after its limit, aborts, which is the safe outcome; check the template's limits.
+
+> **Mini-challenge:** the canary of `checkout-api:2026.12.4` aborts at the 25% step. Git still says `2026.12.4`. Bhaskar suggests running `kubectl argo rollouts promote` "to get past it". What happens, and what should the on-call do?
+>
+> <details><summary>Answer</summary>
+>
+> Promoting skips the failing analysis and sends the bad version to 100% of users, from outside Git's review. The on-call should leave the aborted rollout on stable, revert the promotion commit in `platform-config`, and let Flux converge, so desired and running agree on `2026.12.3`.
+>
+> </details>
 
 ### Secrets in GitOps
 
@@ -467,6 +611,13 @@ CloudCart's order of preference:
 3. **Encrypted in Git, only if unavoidable.** SOPS-encrypted files, decrypted by the kustomize-controller using a key in Key Vault, with the controller authenticated by workload identity. Useful for bootstrap values in `infra`. It works, but every encrypted secret is still a secret with no rotation story, so CloudCart keeps fewer than five.
 
 The test is simple: if the config repository were made public by mistake tomorrow, would you need to rotate anything? The answer should be "no".
+
+**The everyday analogy:** a recipe that says "a pinch of saffron from the locked cupboard". Anyone can read the recipe; only the cook with the key can follow it. A plain Secret in Git is a recipe with the saffron taped to the page.
+
+**Edge cases and exceptions:**
+
+- **SOPS key loss.** If the Key Vault key that encrypts SOPS files is deleted or its access removed, Flux can't decrypt and the `infra` layer stops applying. Turn on soft delete and purge protection for that vault, and alert on decryption failures.
+- **Git history remembers.** Deleting a leaked secret in a new commit leaves it in history. Rotate it first; rewriting history is cleanup, not remediation.
 
 ### Multi-cluster delivery with Fleet Manager
 
@@ -500,6 +651,12 @@ CloudCart's division of labour:
 
 Don't build two competing sources of truth: an object should be placed by Fleet *or* reconciled by a member's Flux, never both.
 
+**The everyday analogy:** a restaurant chain. Head office sends the same food-safety poster to every branch (resource placement) and schedules kitchen refits one branch at a time (update runs). Each branch still writes its own specials board (member Flux). Where the analogy breaks: a poster is copied once, but placement keeps reconciling, so a branch that tears it down gets another.
+
+> **Boundary check:** Fleet places objects and orders upgrades; it isn't a release gate for app changes. A bad network policy placed with `PickAll` reaches every customer-facing cluster as fast as Fleet can deliver it, so test it in staging through the same placement first.
+
+**Edge case: an update run is only as safe as its waits.** A one-day wait between UK South and West Europe catches failures that show in a day. A bug that appears under a Monday peak needs a longer soak, or a health check in the stage.
+
 ### Rollback by git revert
 
 With GitOps, rollback is not a special operation. It's a normal change: **revert the commit**, merge, and the controller converges on the old state.
@@ -531,6 +688,16 @@ What `git revert` does **not** undo, and what CloudCart's runbook spells out:
 - **Anything outside Git.** If the incident was caused by a manual change, revert can't see it. That's the drift GitOps exists to prevent.
 
 And one habit to unlearn: **don't use `kubectl rollout undo` or `helm rollback` in a GitOps cluster.** They change the cluster without changing Git, so the next reconcile rolls *forward* to the bad version again. The only legitimate exception is Argo Rollouts' own automatic abort during a canary, which is why the revert commit follows it.
+
+**The everyday analogy:** a shared online document with version history. You don't fix a bad edit by changing your printed copy; you restore the earlier version, and everyone's view updates. `kubectl rollout undo` is scribbling on the printout.
+
+> **Mini-challenge:** at 12:20 a bad `basket-api` release (a plain Deployment, not a Rollout) is live. Indira runs `kubectl rollout undo deployment/basket-api -n basket`. Errors stop. The `Kustomization` interval is 5 minutes. What happens by 12:30?
+>
+> <details><summary>Answer</summary>
+>
+> At the next reconcile Flux sees the image differs from Git and applies the bad tag again, so errors return within five minutes. The undo bought minutes, not safety. Revert the promotion commit (or suspend the `basket` `Kustomization` under break-glass while the revert is reviewed).
+>
+> </details>
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -573,7 +740,15 @@ Azure Container Apps has **no in-environment GitOps controller** to install, bec
 | Rollback | `git revert` | Shift traffic back to the previous revision |
 | Multi-environment | Kustomize overlays | Separate apps or environments, parameterised IaC |
 
-What you lose on ACA is the **continuous** correction and the automatic canary judgement. What you gain is that there's far less to drift: no add-ons, CRDs or node pools. The revision model is covered in [Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment); the full platform choice is [Chapter 11](#k8s-aks-vs-aca).
+What you lose on ACA is the **continuous** correction and the automatic canary judgement. What you gain is that there's far less to drift: no add-ons, CRDs or node pools. Think of it as a serviced apartment with a strict inventory: fewer things to move, but nobody walks round each morning putting them back. The revision model is covered in [Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment); the full platform choice is [Chapter 11](#k8s-aks-vs-aca).
+
+> **Mini-challenge:** suppose Malini's loyalty squad lands on ACA after the month-10 debate. Someone changes an environment variable in the portal during an incident. With no GitOps loop, how does CloudCart find and fix the drift?
+>
+> <details><summary>Answer</summary>
+>
+> Re-running the Bicep deployment puts the declared value back, and a scheduled what-if in the pipeline reports the difference before it does. Azure Policy can audit some settings. It's detection on a schedule, not correction every five minutes, so the "commit within the hour" rule matters even more there.
+>
+> </details>
 
 ## Production YAML and commands
 
@@ -1022,6 +1197,48 @@ kubectl argo rollouts get rollout checkout-api -n checkout --watch
 **Q4. How do canaries work with Gateway API?** Argo Rollouts (or Flagger) creates a canary ReplicaSet, edits the HTTPRoute's `backendRefs` weights step by step, and runs an analysis against metrics between steps. On failure it sets the canary weight to 0 and aborts; then you revert Git so desired state matches.
 
 **Q5. You have 20 AKS clusters. How do you deliver and upgrade them?** Flux on each cluster from one repository with per-cluster paths; Fleet Manager resource placement for the identical platform layer; Fleet update runs with stages and wait times for Kubernetes and node image upgrades. See [Tier 3](#k8s-interview-tier3).
+
+## Check your understanding
+
+1. **Recall:** in a pull-based model, which component holds write access to the cluster, and where does it run?
+
+<details><summary>Answer</summary>
+
+The GitOps controller (Flux's kustomize-controller and helm-controller, or Argo CD), running inside the cluster. Its connections to Git and ACR are outbound.
+
+</details>
+
+2. **What happens if** someone runs `kubectl edit` on a field that Flux set, and on a field Git never mentions?
+
+<details><summary>Answer</summary>
+
+The Flux-owned field is set back at the next reconcile. The other field is left alone, because Flux only manages the fields it applied.
+
+</details>
+
+3. **What happens if** a commit moves an overlay folder and the cluster file points at an empty path, with `prune: true`?
+
+<details><summary>Answer</summary>
+
+Flux builds nothing, sees its whole inventory missing, and deletes it. Protect namespaces and stateful objects with `prune: disabled`, and review changes under `clusters/` twice.
+
+</details>
+
+4. **Which would you choose** for a service at 20 requests a minute: an Argo Rollouts canary with analysis, or a rolling update with good probes?
+
+<details><summary>Answer</summary>
+
+The rolling update. At 5% the canary sees about one request a minute, so its analysis is noise.
+
+</details>
+
+5. **Which would you choose** to roll back a bad production release: `helm rollback`, `kubectl rollout undo` or `git revert`?
+
+<details><summary>Answer</summary>
+
+`git revert` of the promotion commit, with a webhook to reconcile at once. The other two change the cluster without changing Git, so the next reconcile rolls forward again.
+
+</details>
 
 ## Key takeaways
 

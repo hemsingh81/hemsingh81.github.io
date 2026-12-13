@@ -32,6 +32,8 @@ This chapter follows CloudCart through month 6, when a routine node image upgrad
 
 ### Month 6, Saturday 02:00: the boring maintenance window
 
+Saturday, 07:40. A support agent posts in the incident channel: "Fourteen customers in the last hour say the points from Friday night's orders never arrived. Two say search can't find trainers they bought last week." Indira, still in her dressing gown, opens the cluster dashboard. Everything is green. Every pod is `Running`. That's the unsettling part: nothing is broken *now*. Something broke at 02:14, somebody fixed it at 03:20, and the fix deleted the evidence. Six hours earlier, it all looked routine.
+
 By month 6, CloudCart's platform looks respectable. **Sarita Paranjape's** platform team has split the cluster `aks-cloudcart-prod-uks` into `system`, `apps` and `batch` pools. Probes are fixed, requests and limits are sane, and Key Vault CSI has replaced the base64 Secrets that used to sit in Git. The team has a planned maintenance window: every second Saturday at 02:00, the `apps` pool gets the latest node image. Nodes are cordoned, drained and replaced one at a time, with one surge node. It has happened six times without anyone noticing.
 
 Two stateful workloads run on the `apps` pool:
@@ -69,8 +71,10 @@ Both stateful pods had disks in zone 2, both got stuck the same way, and both lo
 **Why the pods got stuck.** `search-1`'s disk was an LRS Premium SSD created in **zone 2**, because that's where `search-1` was first scheduled. When `apps-4` (zone 2) was drained, the scheduler looked for another zone 2 node with 12 GiB of free memory. The only other zone 2 node was `apps-2`, which had just been replaced and was already full of rescheduled pods. The surge node had come up in zone 1. The scheduler reported:
 
 ```text
-0/7 nodes are available: 2 node(s) had volume node affinity conflict,
-3 node(s) didn't match Pod's node affinity/selector, 2 Insufficient memory.
+0/7 nodes are available:
+2 node(s) had volume node affinity conflict,
+3 node(s) didn't match Pod's node affinity/selector,
+2 Insufficient memory.
 ```
 
 `rabbitmq-0` had hit the same wall eighteen minutes earlier: its disk was in zone 2 as well, and it had been evicted from `apps-2` while that node was being replaced.
@@ -80,6 +84,23 @@ Both stateful pods had disks in zone 2, both got stuck the same way, and both lo
 **Failure 1: RabbitMQ lost its messages.** About **3,100 messages** that had been published but not yet consumed (points credits and shipping emails, held back by a slow downstream email provider) were on that disk. A single broker with classic queues has no other copy. They were gone. The StatefulSet kept the broker's *name* stable. Nothing kept its *data* safe.
 
 **Failure 2: the search index lost shards.** OpenSearch should have recovered from replicas. It didn't, because two of the indices had been created by a reindex job months earlier with `number_of_replicas: 0` to make it faster, and nobody had set them back. Two shards existed only on `search-1`. The full rebuild from the catalog database took a little over six hours, during which search showed partial results.
+
+Kubernetes kept each pod's **identity** perfectly. It never promised to keep its **data**, and nobody had asked anything else to.
+
+| | `rabbitmq` | `search` |
+|---|---|---|
+| What the StatefulSet kept | the name `rabbitmq-0` and its claim name | the name `search-1` and its claim name |
+| Where a second copy should have lived | a quorum queue replica on another node | a shard replica on `search-0` or `search-2` |
+| Why it didn't exist | one replica, classic queues | `number_of_replicas: 0` left behind by a reindex |
+| What the deleted disk cost | about 3,100 messages, gone for good | six hours of partial search, rebuilt from the catalog |
+
+> **Mini-challenge:** suppose the on-call engineer had done nothing at 03:20 and simply waited. The node image upgrade finishes at about 04:30 and `apps-4` comes back, empty, in zone 2. What happens to `search-1` and `rabbitmq-0`?
+>
+> <details><summary>Answer</summary>
+>
+> Both pods schedule onto the fresh zone 2 node, their disks attach there, and they start with all their data. The scheduler retries `Pending` pods whenever the cluster changes, so new capacity in the right zone ends the conflict on its own. Waiting would have cost about an hour of degraded search and delayed emails. Deleting the claims cost 3,100 messages and six hours of rebuild. A stuck stateful pod is nearly always a capacity problem in one zone, and capacity problems heal; deleted disks don't.
+>
+> </details>
 
 ### The slow database nobody had told anyone about
 
@@ -94,6 +115,8 @@ While reviewing the incident, Sarita's team ran an inventory of everything in th
 | Behaviour under a burst | WAL writes queue, connections pile up | steady |
 
 The developer who set it up had done what the documentation for "shared, zone-independent storage" suggested. The system allowed it: nothing in the platform said "this storage class is not for databases".
+
+Why the gap is so large: every PostgreSQL commit waits for its write-ahead log to be flushed with `fsync`. At about 4 ms per flush, one connection commits roughly 250 times a second; at about 140 ms, roughly 7. You'll see the mechanics in the Azure Files section below, and what the WAL is for in [PostgreSQL: heaps, tuples and WAL](#db-storage-internals/h-postgresql-heaps-tuples-and-wal).
 
 ### What the review found
 
@@ -140,6 +163,8 @@ The rest of this chapter explains what Kubernetes and Azure were actually doing 
 
 ### Stateless and stateful: hotel rooms and houses
 
+**In plain English:** a stateless program can be stopped and started anywhere because it keeps nothing it can't fetch again. A stateful program remembers things on its own disk, so where it runs, and what happens to that disk, suddenly matters.
+
 A **stateless** workload is a hotel guest. Any room will do. When you check out, the room is cleaned and given to someone else, and you don't care which room you get next time. `basket-api` and `catalog-api` are stateless: everything they need to remember is in a database or a cache somewhere else, so Kubernetes can kill, move and multiply them freely. That freedom is the whole point of Kubernetes.
 
 A **stateful** workload is a family living in a house. They need *their* house, with *their* furniture, at a known address. If they move, the furniture has to move with them, and you can't have two families moving into the same house at once. Databases, message brokers, search engines and anything that writes its own files to disk are stateful.
@@ -147,6 +172,8 @@ A **stateful** workload is a family living in a house. They need *their* house, 
 Kubernetes was built for hotel guests first. Stateful support came later, and it works by giving the family a **removal van** (the volume, which can be detached and re-attached) and a **permanent address** (the StatefulSet's stable name). What it can't do is make the van faster, make it cross zone boundaries if the furniture is zonal, or stop you from sending the furniture to the tip.
 
 The useful test isn't "does this thing write to disk?" but "**where is the authoritative copy of this data, and what happens to it when the pod disappears?**"
+
+Where the analogy breaks: a family that loses its house knows immediately. A stateful pod that loses its disk often starts happily on an empty one and reports `Running`. Kubernetes can't tell the difference between "a fresh database" and "your database, wiped". Only the application, or a human reading its data, can.
 
 | Workload at CloudCart | Where the truth lives | What a pod loss costs |
 |---|---|---|
@@ -156,9 +183,20 @@ The useful test isn't "does this thing write to disk?" but "**where is the autho
 | loyalty PostgreSQL pod | the pod's volume | the database, unless backed up |
 | `batch` image resizing | Blob Storage, scratch on the node | the job retries |
 
+> **Boundary check:** "stateless" is a property of the *pod*, not of the *system*. `basket-api` is stateless only because Redis and Azure SQL carry its state, and their availability is now its availability. Moving state out of the cluster doesn't remove it; it hands it to someone better equipped to keep it.
+
+**Edge cases and exceptions:**
+
+- **In-memory session state.** An API that keeps user sessions in process memory is quietly stateful: every pod move logs people out. Push sessions to Redis or tokens before calling it stateless.
+- **Leader-elected singletons.** A controller that holds a lease is stateless on disk but stateful in *role*. Losing the pod is fine; running two that both think they're leader is not. That's a coordination problem, covered in [Part C: leader election and split brain](#sd-coordination/h-part-c-leader-election-and-split-brain).
+
 ### Volume types: what survives what
 
 Kubernetes has many volume types, but four matter for this chapter.
+
+**In plain English:** every place a container can write has a lifetime. Some last as long as the container, some as long as the pod, some as long as the node, and some outlive all three. Choosing a volume type is choosing which of those lifetimes your data gets.
+
+**The everyday analogy:** a hospital ward. The **writable layer** is the patient's notepad, binned when they're moved to another bed. An **`emptyDir`** is the bedside cabinet: it stays while the patient keeps their bed, even if they nip out for an X-ray, but it's cleared the moment they're discharged or moved to another ward. **`hostPath`** is a note taped under the bed frame: it stays with the bed, not the patient, and the bed is scrapped at the next refurbishment. A **PVC** is the medical record held by records: it follows the patient to whatever ward they go to.
 
 - **The container's writable layer.** Files written to the container's own filesystem live in a containerd snapshot on the node. They disappear when the *container* is replaced, even if the pod stays. You met this layer in [Chapter 1 · What a container really is: Linux internals and OCI images](#k8s-containers).
 - **`emptyDir`.** A directory the kubelet creates on the node when the pod starts. It survives container restarts inside the pod, which makes it useful for scratch files and for sharing files between a container and its sidecar. It is **deleted when the pod leaves the node**, for any reason, including a drain. With `medium: Memory` it's a tmpfs that counts against the pod's memory limit.
@@ -179,9 +217,29 @@ stateDiagram-v2
 
 *What happens to each kind of volume when a pod is evicted. Only the PVC path comes back with its data.*
 
+#### Worked example: one drain, four volumes
+
+Here's what `search-1` actually had mounted at 02:31, and what each mount looked like when the replacement pod started (paths from the production YAML later in this chapter):
+
+| Mount in `search-1` | Volume type | After the drain of `apps-4` |
+|---|---|---|
+| `/usr/share/opensearch/data` | PVC `data-search-1` | the same disk, attached to the new node, every shard intact (until 03:21) |
+| `/usr/share/opensearch/logs` | `emptyDir`, 2 GiB limit | empty; the old logs went with the node's directory |
+| `/tmp` | `emptyDir`, 1 GiB limit | empty, which is exactly what you want for temp files |
+| Anything else the process wrote | container writable layer | gone, though a read-only root left nothing there |
+
+> **Boundary check:** a PVC survives the pod and the node, but not a deleted claim with a `Delete` policy, a deleted disk, or a zone outage for a zonal disk. "Persistent" means "independent of the pod's lifetime", not "durable against every mistake".
+
+**Edge cases and exceptions:**
+
+- **`emptyDir` filling the node.** Without a `sizeLimit`, a runaway log or temp file can fill the node's disk and trigger evictions of *other* pods. Set `sizeLimit` and an `ephemeral-storage` request; when a pod exceeds the limit, the kubelet evicts that pod alone.
+- **`medium: Memory` double-counting.** A tmpfs `emptyDir` counts against the container's memory limit. A 1 GiB scratch file in a pod limited to 2 GiB leaves 1 GiB for the program, and the `OOMKilled` that follows looks baffling until you remember this.
+
 > **Aha!** RabbitMQ was running as a StatefulSet, so people assumed it was durable. A StatefulSet gives a pod a stable *name*. Only a `volumeClaimTemplates` entry gives it stable *storage*, and only the application's own replication gives it a second copy. Plenty of Helm charts ship with persistence switched off by default, which gives you a StatefulSet with the memory of a Deployment. Check the values of every stateful chart.
 
 ### PersistentVolume, claim and StorageClass: the cloakroom ticket
+
+**In plain English:** an app asks for storage by describing what it needs. The platform's menu says how to make that kind of storage. A real disk gets created and tied to the request. Three objects, three owners, one disk.
 
 Think of a theatre cloakroom.
 
@@ -189,6 +247,8 @@ Think of a theatre cloakroom.
 - The **PersistentVolumeClaim** is the ticket a pod hands in: "one locked cabinet, 256 GiB, for one person at a time". It lives in the pod's namespace.
 - The **PersistentVolume** is the actual cabinet. It's a cluster-wide object that points at one real Azure resource, such as `/subscriptions/.../disks/pvc-3f9c...`.
 - The **binding** is the cloakroom attendant clipping the ticket to the cabinet. Once bound, the claim and the volume belong to each other exclusively until the claim is deleted.
+
+Where the analogy breaks: in a real cloakroom, losing your ticket doesn't destroy your coat. In Kubernetes, tearing up the ticket (deleting the claim) can, if the sign above the counter says `Delete`. That's the next section.
 
 ```mermaid
 classDiagram
@@ -240,9 +300,41 @@ AKS ships a set of built-in StorageClasses so that claims work on day one. The e
 
 All of them use `reclaimPolicy: Delete`. That's the single most important line in this table, and it's not in the table: you have to read it from the class.
 
+#### Worked example: tracing `data-search-1` from claim to disk
+
+When you can walk this chain from memory, most storage incidents become a five-minute read of three objects:
+
+1. The pod `search-1` mounts a volume named `data`, which comes from the StatefulSet's `volumeClaimTemplates`.
+2. That template produced the claim `data-search-1` in namespace `catalog`, asking for 256 GiB from `managed-csi-premium`.
+3. `kubectl get pvc data-search-1 -n catalog` shows `Bound` and a volume name such as `pvc-3f9c...`.
+4. `kubectl get pv pvc-3f9c... -o yaml` shows three facts that matter at 03:20: `persistentVolumeReclaimPolicy: Delete`, a node affinity for `uksouth-2`, and a `volumeHandle` that is the Azure disk's full resource ID.
+5. `az disk show --ids <volumeHandle>` shows the real disk, its SKU (`Premium_LRS`) and its zone (`2`).
+
+Two of those five facts (Delete, zone 2) were the whole incident.
+
+> **Boundary check:** the claim is a *request*, not a contract about the underlying hardware. Two claims with the same class can land on disks in different zones with different performance tiers if their sizes differ. If a property matters, encode it in a platform-owned class, not in a team's assumption.
+
+**Edge cases and exceptions:**
+
+- **No class named, no default.** A claim without `storageClassName` uses the cluster's default class. Remove the default and such claims stay `Pending`. Name the class explicitly.
+- **`storageClassName: ""` is not "default".** An empty string means "no dynamic provisioning, bind me to a pre-made PV with no class". It's how you adopt a retained or restored disk, and a classic source of a claim that waits forever.
+- **Access mode mismatch.** A claim asking for `ReadWriteMany` against a disk class never binds to a block disk; Azure Disks don't offer it. The claim sits `Pending` with a provisioning error. Use Azure Files for shared access.
+
+> **Mini-challenge:** an app team copies a PVC manifest from a blog. It has `storageClassName: ""` and `ReadWriteOnce`, 50 GiB. On CloudCart's cluster it sits in `Pending` for an hour with no events about provisioning. Why?
+>
+> <details><summary>Answer</summary>
+>
+> The empty class name switches off dynamic provisioning. The claim is waiting for a pre-created PV with no class, at least 50 GiB and a matching access mode, and there isn't one. No CSI driver is ever asked to create a disk, so there are no provisioning events to read. Remove the line (to use the default class) or, better, name one of the platform's classes.
+>
+> </details>
+
 ### Reclaim policy: what happens when the ticket is torn up
 
 When a claim is deleted, the bound volume is "released", and its **reclaim policy** decides what happens next.
+
+**In plain English:** the reclaim policy is the instruction for what to do with the real disk once nobody claims it any more: throw it away, or keep it until a person decides.
+
+**The everyday analogy:** a left-luggage office. Under one rule, bags unclaimed at closing time go straight in the skip. Under the other, they go to a locked back room with a label, and a supervisor decides on Monday. The second rule costs shelf space. The first costs, occasionally, someone's wedding dress.
 
 - **`Delete`**: the CSI driver deletes the underlying Azure disk or file share. The data is gone. For dynamically provisioned volumes, this is the default unless the StorageClass says otherwise.
 - **`Retain`**: the PV moves to `Released` and the Azure resource stays. Nothing can bind to it automatically, because it still remembers its old claim. An administrator has to inspect it, then either delete it or clear its `claimRef` so a new claim can adopt it.
@@ -253,9 +345,33 @@ You can also change the reclaim policy of an existing PV in place. CloudCart's f
 
 > **Watch out!** A StorageClass's reclaim policy is copied into each PV *when the PV is created*. Changing the class later doesn't change existing volumes. Patch the PVs as well.
 
+#### Worked example: replaying 03:20 with `Retain`
+
+Same night, same forum answer, but the PVs had been patched to `Retain` the week before:
+
+| Time | Action | With `Delete` (what happened) | With `Retain` (what would have happened) |
+|---|---|---|---|
+| 03:20 | `kubectl delete pvc data-search-1` | PV deleted, Azure disk deleted | PV moves to `Released`; disk untouched in zone 2 |
+| 03:21 | StatefulSet recreates the claim | new empty disk in zone 1 | new empty disk in zone 1; the old disk still exists |
+| 03:24 | `search-1` starts | empty index, shards lost | empty index, shards *temporarily* missing |
+| 08:15 | Indira opens the incident | nothing to recover | she scales `search` to one replica so `search-1` stops, deletes the new empty claim, clears the old PV's `claimRef`, recreates `data-search-1` with `volumeName` pointing at it, and scales back up; `search-1` returns in zone 2 once a node there has room |
+
+`Retain` wouldn't have prevented the outage. It would have turned six hours of rebuild and 3,100 lost messages into an hour of careful re-binding. That's the whole value of a seatbelt.
+
+> **Boundary check:** `Retain` protects against deleting the *claim*. It does nothing if someone deletes the Azure disk itself, deletes the node resource group, or deletes the cluster with its managed resources. For those, you need snapshots or backups held somewhere else, plus Azure resource locks or RBAC that keeps humans away from the node resource group.
+
+**Edge cases and exceptions:**
+
+- **A `Released` PV won't rebind on its own.** It still carries the old claim's UID in `claimRef`. Remove `claimRef` (or point it at the new claim) to let a new claim adopt it; otherwise the new claim provisions a fresh, empty disk next to it.
+- **`helm uninstall` and namespace deletion.** Both delete claims. With `Retain`, the disks survive but the PVs and claims don't line up any more; you'll be doing the re-binding above by hand. Keep the PV and claim names in your runbook.
+
 ### volumeBindingMode: deciding where before deciding what
 
 A StorageClass has a `volumeBindingMode`, and on a zonal cloud it's the difference between a working StatefulSet and a pod that can never be scheduled.
+
+**In plain English:** should the disk be created the moment someone asks for it, or only once we know which machine will use it? On a cloud where disks live in one zone, "later" is almost always right.
+
+**The everyday analogy:** booking a wedding caterer before you've booked the venue. Book the caterer first (`Immediate`) and you may find they only serve the north of the city, while the only free venue is in the south. Book the venue first (`WaitForFirstConsumer`) and you hire a caterer who serves that venue.
 
 - **`Immediate`**: the moment the claim is created, the driver provisions the disk. It doesn't yet know which node the pod will land on, so it picks a zone (often the first one, or one at random). If the scheduler later wants to place the pod in a zone that lacks capacity, or where the pod's own affinity rules don't allow it, the pod can never run with that disk.
 - **`WaitForFirstConsumer`**: the claim stays `Pending` until a pod that uses it is scheduled. The scheduler chooses a node, considering CPU, memory, affinity and spread constraints, and only then does the driver create the disk **in that node's zone**. The pod and its disk are born together, in the right place.
@@ -287,9 +403,20 @@ sequenceDiagram
 
 AKS's built-in disk classes use `WaitForFirstConsumer`, which is why `search-1` was born in a sensible zone in the first place. The problem in month 6 wasn't the *first* placement. It was the *second* one: once a zonal disk exists, every later placement of that pod is bound to its zone forever.
 
+> **Boundary check:** `WaitForFirstConsumer` makes the *first* placement smart. It can't move a disk later, and it can't help a pre-provisioned (static) PV that already lives in a zone. It also means a claim shows `Pending` until a pod uses it, which alarms people who read `Pending` as "broken".
+
+**Edge cases and exceptions:**
+
+- **Pods with `spec.nodeName` set.** These skip the scheduler, so the provisioner never learns the chosen node and the claim stays `Pending` forever. Use node affinity or a `nodeSelector` instead.
+- **Restricting zones.** A class's `allowedTopologies` can limit which zones disks are created in, for example while one zone has no capacity. Forget to remove it later and every new disk lands in two zones out of three.
+
 ### How a zonal disk pins a pod
 
 When the Azure Disk CSI driver creates an LRS disk, it writes the disk's zone into the PV as a **node affinity** rule:
+
+**In plain English:** an LRS disk physically lives in one zone's datacentre, and a VM can only attach disks from its own zone. So Kubernetes writes "zone 2 only" on the volume, and from then on the pod that owns it can only live in zone 2.
+
+**The everyday analogy:** a season ticket that's only valid at one stadium. You can sit in any seat in that stadium, but if that stadium is full, a free seat across town is no use to you.
 
 ```yaml
 # Part of the PV the driver creates (shape only, check your own cluster's output)
@@ -340,11 +467,40 @@ There are three ways out, and you'll usually combine them:
 - **Use ZRS disks**, which can attach to a node in any zone of the region. The pod is no longer pinned.
 - **Run software that replicates across zones itself** (OpenSearch with replicas spread by zone awareness, Kafka with rack awareness) so that a stuck replica degrades capacity, not availability.
 
+#### Worked example: counting headroom per zone
+
+Illustrative numbers for the two zone 2 nodes in the `apps` pool at 02:31:
+
+| Zone 2 node | Memory free before the drain | After the drain |
+|---|---|---|
+| `apps-2` (just replaced) | 30 GiB | 4 GiB, refilled by pods evicted from elsewhere |
+| `apps-4` (being drained) | 6 GiB | cordoned, nothing can land |
+
+`search-1` needs 12 GiB in zone 2 and zone 2 has 4. Zones 1 and 3, including the new surge node, had tens of GiB free between them. The rule that would have saved the night: **for every pool that runs zonal stateful pods, keep at least the largest stateful pod's request free in every zone, plus room for the pods a drained node pushes out**. One pool per zone, or NAP with a zonal requirement, makes that headroom something the autoscaler can actually add. The [Overprovisioning: keeping staff in the back room](#k8s-autoscaling/h-overprovisioning-keeping-staff-in-the-back-room) pattern is the cheap way to hold it.
+
+> **Boundary check:** spreading replicas across zones protects the *service*; it doesn't free any one replica from its zone. With LRS disks and `DoNotSchedule` spread, a zone-wide shortage can leave a replica `Pending` for as long as the shortage lasts. That's acceptable only if the application tolerates running a replica short.
+
+**Edge cases and exceptions:**
+
+- **Logical zones differ per subscription.** "Zone 2" in one subscription can be a different physical datacentre in another. Restoring a disk into a DR subscription by zone number may not mean what you think; check the mapping as shown in [CLI: zone mappings, Last Sync Time, failovers and test failover](#az-bcdr/h-cli-zone-mappings-last-sync-time-failovers-and-test-failover).
+
+> **Mini-challenge:** Sarita proposes `whenUnsatisfiable: ScheduleAnyway` on the search spread constraint "so pods never get stuck". Does that fix the 02:33 problem?
+>
+> <details><summary>Answer</summary>
+>
+> No. The spread constraint wasn't what blocked `search-1`; the disk's node affinity was, and that's a hard requirement no setting on the pod can soften. `ScheduleAnyway` would only let *new* replicas bunch up in one zone, which weakens the zone resilience you wanted. The fixes are capacity in the disk's zone or a ZRS disk.
+>
+> </details>
+
 ### CSI: the standard plug socket
 
 Before CSI, every storage vendor's code lived *inside* Kubernetes itself ("in-tree" volume plugins), so a bug fix for Azure Disks meant waiting for a Kubernetes release. The **Container Storage Interface** turned storage into a plug socket: a gRPC contract that any vendor implements in its own containers, on its own release cycle. AKS migrated the old in-tree `kubernetes.io/azure-disk` and `kubernetes.io/azure-file` plugins to CSI years ago, and the built-in classes now point at `disk.csi.azure.com` and `file.csi.azure.com`.
 
 A CSI driver has two halves:
+
+**In plain English:** Kubernetes doesn't know how to talk to Azure's disk service. A CSI driver does, and Kubernetes calls it through a standard set of verbs: create, attach, mount, unmount, detach, delete.
+
+Where the analogy breaks: a plug socket is instant and stateless. Every CSI call is a slow, remote operation that can fail halfway, so each one is retried until Kubernetes sees the state it wants.
 
 - The **controller plugin** runs as a Deployment (on AKS, managed for you in `kube-system`). It talks to Azure Resource Manager to create, delete, attach, detach, resize and snapshot disks. It's surrounded by small upstream **sidecars** that watch Kubernetes objects and call the driver: `external-provisioner` (PVCs to `CreateVolume`), `external-attacher` (VolumeAttachments to `ControllerPublishVolume`), `external-resizer` and `external-snapshotter`.
 - The **node plugin** runs as a DaemonSet on every node. It does the local work: find the attached device, format it the first time, mount it to a global staging path (`NodeStageVolume`), then bind-mount it into each pod's directory (`NodePublishVolume`). A `node-driver-registrar` sidecar tells the kubelet the driver exists.
@@ -384,9 +540,32 @@ Why should a platform architect care about the plumbing? Because each arrow is a
 
 > **Try this yourself:** on a test cluster, run `kubectl get csidrivers`, `kubectl get pods -n kube-system -l app=csi-azuredisk-node -o wide` and `kubectl get volumeattachment`. Create a claim with a `WaitForFirstConsumer` class and watch it stay `Pending` until a pod uses it.
 
+#### Worked example: where 90 seconds go
+
+Illustrative timings for one clean move of `search-1` (your numbers will differ; measure them in a drill):
+
+| Step | Who does it | Typical share |
+|---|---|---|
+| SIGTERM to exit, within the grace period | OpenSearch | 10 to 40 s |
+| Unmount, then detach from `apps-4` | node plugin, then controller via Azure | 10 to 30 s |
+| Schedule on a zone 2 node | kube-scheduler | under a second, *if there's room* |
+| Attach to the new VM | controller via Azure | 10 to 30 s |
+| Mount, start, rejoin the cluster | node plugin, then OpenSearch | 20 to 60 s |
+
+A stateless pod moves in seconds. A stateful one takes a minute or two even when everything works. That's why the PDB and the readiness probe matter: they stop the next drain step from starting before this one has finished.
+
+**Edge cases and exceptions:**
+
+- **Data-disk slots.** The node plugin reports each node's attach limit to the scheduler, which then refuses to place more disk-backed pods on it. Pods stay `Pending` with a "max volume count" message even with CPU to spare. Pick VM sizes with enough data-disk slots for stateful pools (check the VM size's limits).
+- **A node that died, rather than drained.** Kubernetes can't confirm the disk is unmounted, so it waits before force-detaching. If you know the VM is really gone, the `node.kubernetes.io/out-of-service` taint tells Kubernetes it may detach volumes and move on. Check how your AKS version behaves before relying on it.
+
 ### StatefulSet guarantees: a name, an order and a volume each
 
 A Deployment treats its pods as interchangeable. They get random names (`basket-api-7c9d8-x2kq4`), start in any order, and if they share a claim they all mount the same volume. A **StatefulSet** makes three promises a Deployment doesn't.
+
+**In plain English:** a StatefulSet is a Deployment for pods that are *not* interchangeable. Each pod has a fixed name, its own disk, and a place in a queue, and Kubernetes never runs two copies of the same one.
+
+**The everyday analogy:** a cricket batting order. Each player has a number, their own kit bag, and a fixed place in the order; number 3 doesn't walk out before number 2 is in. If number 3 is injured, the replacement wears number 3, carries number 3's bag, and there's never two number 3s on the pitch.
 
 **1. Stable identity.** Pods are named `<statefulset>-<ordinal>`: `search-0`, `search-1`, `search-2`. Together with a **headless Service** (one with `clusterIP: None`), each pod gets its own DNS name, such as `search-1.search-headless.catalog.svc.cluster.local`. When `search-1` is rescheduled, the replacement is also `search-1`, with the same DNS name and the same volume. Clustered software that lists its peers by name (OpenSearch seed hosts, RabbitMQ peer discovery, Kafka broker IDs) depends on this.
 
@@ -418,9 +597,35 @@ What a StatefulSet does **not** do is just as important:
 - It doesn't move a zonal disk to another zone.
 - It doesn't let you change `volumeClaimTemplates` on an existing StatefulSet. The field is immutable. Changing the storage class or size template means deleting the StatefulSet with `--cascade=orphan` (which leaves the pods and claims running), then recreating it, and resizing or migrating each claim by hand.
 
+#### Worked example: scale down, scale up
+
+The search team scales `search` from 3 to 2 for a quiet January, then back to 3 in March:
+
+1. **Scale to 2.** `search-2` terminates (highest ordinal first). `data-search-2` stays, because `whenScaled: Retain`. Its disk keeps billing.
+2. **January.** OpenSearch re-replicates `search-2`'s shards onto the other two.
+3. **Scale to 3.** A new `search-2` starts, mounts the *same* `data-search-2`, and finds two-month-old shards. OpenSearch discards what it no longer needs and copies fresh data in. That works because OpenSearch tracks shard versions. A naive app would happily serve two-month-old data.
+
+> **Boundary check:** stable identity is only useful to software that knows how to use it. The StatefulSet hands back the old disk faithfully; whether old data on it is welcome, harmful or ignored is entirely the application's business.
+
+**Edge cases and exceptions:**
+
+- **A broken rollout under `OrderedReady`.** If a new version never becomes Ready, the rollout stops at that pod and waits forever. Reverting the template isn't enough: you must also delete the stuck pod so it's recreated from the reverted spec.
+
+> **Mini-challenge:** a node hosting `rabbitmq-0` loses its network. The pod shows `Terminating` for ten minutes and nothing replaces it. An engineer asks: "Why doesn't Kubernetes just start another `rabbitmq-0` somewhere else, like a Deployment would?"
+>
+> <details><summary>Answer</summary>
+>
+> Because it can't prove the old one has stopped. The node might be cut off from the API server but still running the pod and writing to the disk. Two `rabbitmq-0`s writing the same data is split brain, far worse than downtime. A Deployment would start a replacement immediately because its pods are interchangeable. The StatefulSet waits until the node is confirmed gone or someone deliberately force-deletes the pod, accepting the risk. The general problem is covered in [Failover and split brain, in brief](#sd-replication-sharding/h-failover-and-split-brain-in-brief).
+>
+> </details>
+
 ### What a drain does to a stateful pod
 
 A node image upgrade drains each node. For a stateful pod, a drain is a short, multi-step journey with two Azure calls in the middle.
+
+**In plain English:** a drain politely asks every pod to leave a node so the node can be replaced. For a stateful pod that means shutting down cleanly, unplugging its disk, and plugging it into another machine.
+
+**The everyday analogy:** moving hospital patients out of a ward for a deep clean. You move one patient at a time, with their records, and you don't move the next until the first is settled and stable in their new bed. A PDB is the ward sister saying "no more than one patient in transit".
 
 ```mermaid
 sequenceDiagram
@@ -455,11 +660,22 @@ Three controls make this journey safe:
 
 > **Watch out!** AKS's node upgrade respects PDBs, but it won't wait forever. If a PDB can never be satisfied (for example, `minAvailable: 3` on a three-replica StatefulSet), the drain blocks and the upgrade fails or times out. Check the current AKS docs for the drain timeout and the "undrainable node" behaviour on your version. A PDB that allows zero disruptions isn't safety. It's a blocked upgrade.
 
+**Edge cases and exceptions:**
+
+- **A PDB that protects nothing.** CloudCart's `rabbitmq` had one replica. Any PDB that lets an upgrade through must allow that one pod to leave, so for a single replica a PDB can only choose between "downtime" and "blocked upgrade". The fix is more replicas, not a cleverer PDB.
+- **Unhealthy pods block evictions too.** By default, a pod that's running but not Ready still counts against the budget. On current Kubernetes versions, `unhealthyPodEvictionPolicy: AlwaysAllow` on the PDB lets a drain evict pods that are already broken; check your version supports it.
+
+> **Boundary check:** a PDB only governs *voluntary* evictions through the eviction API. A node crash, a kernel panic, an out-of-memory kill or a zone outage ignores it completely. It's a promise about maintenance, not about failure. The full mechanics are in [PodDisruptionBudgets: how many may leave at once](#k8s-pod-lifecycle/h-poddisruptionbudgets-how-many-may-leave-at-once).
+
 ### Azure Disks: fast, single-writer, and zonal unless you pay for ZRS
 
 An **Azure managed disk** is block storage: the node sees it as a raw device (`/dev/sdc`), formats it with ext4 or xfs, and mounts it. That makes it fast and fully POSIX, with real `fsync` semantics, which is what databases need. It also means one writer at a time: the access mode is **ReadWriteOnce** (one node) or, better, **ReadWriteOncePod** (one pod, enforced by Kubernetes).
 
 Shared disks (`maxShares`) do exist, but they hand the same block device to several VMs and leave coordination to cluster-aware software such as a clustered filesystem. They aren't a way to get ReadWriteMany for ordinary apps.
+
+**In plain English:** an Azure Disk is a hard drive plugged into one VM at a time. You choose how many copies Azure keeps (one zone or several) and how fast it is.
+
+**The everyday analogy:** a private lock-up garage. Fast to reach and entirely yours, but only one person holds the key, and an LRS garage is on one street: if you move across town, it doesn't come with you. ZRS is the same garage with a branch in every district.
 
 The choices that matter on AKS:
 
@@ -483,9 +699,20 @@ How each option answers CloudCart's problems:
 
 **Volume expansion.** If the StorageClass has `allowVolumeExpansion: true`, you can raise `spec.resources.requests.storage` on the claim, and the CSI resizer grows the Azure disk and then the filesystem. Disks only grow, never shrink. Some disk types or sizes need the disk detached to resize, and some can grow online. Check the current docs for your disk type.
 
+> **Boundary check:** no disk SKU protects you from yourself. LRS, ZRS and Premium SSD v2 all replicate deletes, corruption and a bad schema migration instantly. Redundancy answers "what if hardware fails?"; only snapshots and backups answer "what if *we* fail?"
+
+**Edge cases and exceptions:**
+
+- **`ReadWriteOnce` is per node, not per pod.** Two pods on the same node can both mount an RWO disk and corrupt it. `ReadWriteOncePod` closes that gap; use it for every single-writer volume.
+- **Expanding a claim inside a StatefulSet.** Growing each claim leaves the template at the old size, so a new replica gets the small disk. Recreate the set with `--cascade=orphan` to update the template.
+
 ### Azure Files: shared, flexible, and a network away
 
 **Azure Files** is a managed file share. Instead of a block device, the node mounts a network filesystem, so many pods on many nodes can read and write the same files at once. That's **ReadWriteMany**, and it's the reason to choose Files.
+
+**In plain English:** Azure Files is a shared network drive. Everyone can open the same folder at once, but every read and write travels over the network to a storage service.
+
+**The everyday analogy:** a shared office filing cabinet down the corridor. Everyone can use it, which is the point, but a clerk who has to walk to it and back for every line of a ledger gets very little done. Where the analogy breaks: the corridor is a network, and two clerks can edit the same file at once unless the software takes locks.
 
 There are two protocols:
 
@@ -523,6 +750,12 @@ quadrantChart
 
 Azure Files has its own redundancy options (LRS, ZRS, GRS and GZRS depending on tier), but it doesn't support the read-access variants RA-GRS or RA-GZRS. A ZRS file share is a reasonable way to give a shared folder zone resilience.
 
+> **Boundary check:** ReadWriteMany means many writers *can* mount the share, not that their writes are coordinated. Two `catalog-api` replicas writing the same file name at once still race. Use unique file names or a lock the application understands.
+
+**Edge cases and exceptions:**
+
+- **SMB and Linux permissions.** On SMB, ownership and mode come from mount options, so `chown` and `chmod` don't stick. Software that checks its data directory's permissions, PostgreSQL included, may refuse to start. NFS behaves like a normal Linux filesystem.
+
 > **Mini-challenge:** the loyalty squad asks: "If Azure Files is too slow for PostgreSQL, can we put PostgreSQL on a ZRS Premium disk instead and call it highly available?" What do you tell them?
 >
 > <details><summary>Answer</summary>
@@ -535,6 +768,8 @@ Azure Files has its own redundancy options (LRS, ZRS, GRS and GZRS depending on 
 
 **Azure Container Storage** is Microsoft's Kubernetes-native storage orchestration layer for AKS. Instead of one Azure disk per claim through the CSI driver, it manages storage pools from the Kubernetes side, and its headline use case is **local NVMe** on storage-optimised VM sizes: very low latency, very high IOPS storage that lives on the node itself.
 
+**In plain English:** it lets claims use the very fast drives built into some VMs. The catch is that those drives belong to the VM, so the data goes when the VM does.
+
 Hedge everything about it carefully, because its scope has changed between versions. Earlier versions also pooled Azure Disks and Azure Elastic SAN behind Kubernetes storage classes. More recent versions have focused on local NVMe and ephemeral disks, and pricing and support have changed along the way. **Check the current docs for which backing stores, features and prices the current version supports before you design around it.**
 
 The design rule doesn't depend on the version: **local NVMe is ephemeral.** Its data lives on the VM and is lost when the VM is deallocated, replaced in an upgrade or moved by Azure. That's fine, and excellent, for:
@@ -545,18 +780,41 @@ The design rule doesn't depend on the version: **local NVMe is ephemeral.** Its 
 
 It's never the only copy of anything.
 
+> **Boundary check:** an upgrade replaces every node, so on local NVMe every node image upgrade is a full rebuild of every replica, one node at a time. If your software takes an hour to rebuild a replica and you have twelve nodes, your upgrade takes at least twelve hours.
+
 ### Snapshots: a photo of the disk
 
 Kubernetes models disk snapshots with three objects from the external snapshotter: a **VolumeSnapshotClass** (which driver and options), a **VolumeSnapshot** (a namespaced request: "snapshot claim `data-search-1`") and a **VolumeSnapshotContent** (the real Azure snapshot, cluster-scoped, like a PV). To restore, you create a new claim with a `dataSource` pointing at the snapshot, and the CSI driver creates a new disk from it.
+
+**In plain English:** a snapshot freezes a copy of a disk at one moment, cheaply, so you can make a new disk from it later. It's the "undo" button for a volume.
 
 On AKS, the Azure Disk CSI driver creates Azure **incremental snapshots**, which store only the changed blocks since the previous snapshot. Two things to remember:
 
 - **Snapshots are crash-consistent.** It's as if someone pulled the power cord at that instant. Most databases and search engines recover from that, but in-flight work may be lost and recovery takes time. For application consistency, quiesce or flush first (OpenSearch has its own snapshot API to a repository such as Blob Storage, which is usually the better tool for an index).
 - **A snapshot is not off-site.** By default it lives in the same subscription and region as the disk. Anyone with rights to delete the resource group can delete the snapshots too. That's why backup vaults exist.
 
+#### Worked example: a snapshot before every upgrade
+
+After month 6, the upgrade pipeline snapshots each `search` claim before draining the pool. Restoring `search-1` from one goes like this:
+
+1. Scale `search` to one replica so `search-1` stops, then deliberately delete `data-search-1`. Its PV is `Retain`, so the old disk survives as a fallback.
+2. Recreate `data-search-1` itself with a `dataSource` pointing at `data-search-1-before-upgrade`, at least 512 GiB (a restore can't be smaller than its source).
+3. Scale back to three. The disk is created from the snapshot in whatever zone `search-1` lands (a snapshot isn't tied to one zone; check the current docs), and OpenSearch catches up from the other replicas.
+
+**Edge cases and exceptions:**
+
+- **Several volumes, several moments.** Snapshots of three claims are taken seconds apart, not at one instant. For software that needs all volumes from the same moment, use its own backup, or look at volume group snapshots (beta at the time of writing; check the current docs).
+- **`deletionPolicy: Delete` on the snapshot class.** Then deleting the namespace also deletes the Azure snapshots. CloudCart's class uses `Retain` for exactly that reason.
+
+> **Boundary check:** a snapshot restores a whole disk to one moment. It can't give you "the database as it was at 14:32" unless a snapshot happened at 14:32. Point-in-time recovery needs the engine's log-based backups.
+
 ### Azure Backup for AKS: cluster state and volumes together
 
 **Azure Backup for AKS** backs up both the Kubernetes resources (Deployments, ConfigMaps, claims and so on, filtered by namespace or label) and the CSI disk volumes, using a **Backup vault**, a **backup extension** installed in the cluster, and **trusted access** between the vault and the cluster. Volume backups are taken as disk snapshots; resource backups are written to a blob container in a storage account you provide. Restores can go to the same cluster or a different one, optionally into different namespaces.
+
+**In plain English:** it saves both halves of an app, the YAML that describes it and the disks it writes to, so you can put the whole thing back together after a deletion.
+
+**The everyday analogy:** removal men who photograph each room before packing. The boxes are the disks; the photos are the Kubernetes objects. Unpacking without the photos gives you furniture in the wrong rooms.
 
 Its feature set has grown over time. At the time of writing, check the current docs for: which volume types it supports (Azure Disk CSI has long been supported; Azure Files support has differed), whether a **vault tier** (copies held in the vault, rather than only snapshots in your subscription) and cross-region restore are available in your region, retention limits, and pricing. Treat it as the default for "restore this namespace, with its disks, after someone deletes it", and treat the application's own backups as the default for "restore this database to 14:32 yesterday".
 
@@ -583,6 +841,16 @@ flowchart LR
 *Azure Backup for AKS: resources to blob storage, volumes to snapshots, both restorable together. Check the current docs for vault-tier and cross-region support.*
 
 The open-source alternative is **Velero**, which does the same job with your own configuration and storage. Microsoft's backup extension is itself based on Velero concepts. Pick one, test restores quarterly, and remember that a backup you've never restored is a hope, not a backup.
+
+> **Boundary check:** a cluster backup captures what Kubernetes knows about. Secrets in Key Vault, DNS records, managed databases, role assignments and the cluster's own configuration live outside it. A restore drill into an empty cluster quickly shows what's missing.
+
+> **Mini-challenge:** someone runs `kubectl delete namespace catalog` by mistake. CloudCart has nightly Azure Backup for AKS and `Retain` on every PV. Which gets `search` back faster, and why use the other at all?
+>
+> <details><summary>Answer</summary>
+>
+> The backup restore: it recreates the StatefulSet, Services, PDB and claims *and* the disks in one operation, at last night's state. The retained PVs hold newer data, but re-binding three of them by hand and rewriting the deleted objects takes longer and is easy to get wrong. Use the retained disks when last night isn't good enough, and the backup when speed matters.
+>
+> </details>
 
 > 🔗 **Deep dive:** the difference between Azure Backup and Azure Site Recovery, vault types, immutability and cross-region restore is covered in [Azure Backup vs Azure Site Recovery](#az-bcdr/h-azure-backup-vs-azure-site-recovery). "DR is a data problem first" applies here as much as anywhere: [Databases and messaging: DR is a data problem first](#az-bcdr/h-databases-and-messaging-dr-is-a-data-problem-first).
 
@@ -634,6 +902,14 @@ To build the same on AKS, you need an operator, a backup pipeline, a restore dri
 | Cost model | nodes, disks and your time | per tier and usage |
 
 RabbitMQ still makes sense when you need its routing model, an existing AMQP 0-9-1 estate, on-premises parity or a plugin. If you choose it, choose it on purpose: quorum queues, persistence, three replicas spread across zones, a PDB and the RabbitMQ Cluster Operator. CloudCart moved the "points earned" and "shipping email" flows to two new Service Bus queues in two sprints and deleted the RabbitMQ StatefulSet.
+
+> **Mini-challenge:** a squad wants a Redis StatefulSet with AOF persistence on a Premium disk to hold shopping baskets "so they survive restarts". Keep it, move it, or make it disposable?
+>
+> <details><summary>Answer</summary>
+>
+> Baskets are customer data, so not disposable, and one Redis pod on one disk is a single point of failure nobody on call knows how to run. Move them to the managed Azure Cache for Redis the basket service already uses. In-cluster Redis stays only where losing everything is documented as fine, like the rate-limit counters.
+>
+> </details>
 
 > 🔗 **Deep dive:** the full comparison is in the Messaging track. Start with [Question zero: do you need a broker at all?](#messaging-choosing/h-question-zero-do-you-need-a-broker-at-all) and [The side-by-side table](#messaging-choosing/h-the-side-by-side-table) in [Chapter 7 · Choosing a broker](#messaging-choosing). When RabbitMQ is and isn't the right call is in [When RabbitMQ is the right call](#messaging-rabbitmq/h-when-rabbitmq-is-the-right-call) and [When it isn't](#messaging-rabbitmq/h-when-it-isn-t), and durability settings in [Durability is three switches, not one](#messaging-rabbitmq/h-durability-is-three-switches-not-one).
 
@@ -691,6 +967,8 @@ The anti-patterns, in one list:
 
 Azure Container Apps takes a strong position on state: **it doesn't want your app to hold any.** There are no StatefulSets, no per-replica persistent block disks and no volume claims. What it offers instead:
 
+**The everyday analogy:** a serviced apartment. You get a wardrobe for the week and a shared laundry, but you can't install your own boiler.
+
 - **Ephemeral storage** per replica, scoped to the replica's lifetime, for scratch files.
 - **Azure Files mounts**, defined at the environment level and mounted into apps, for shared files. SMB is the long-standing option; check the current docs for NFS support and its requirements.
 - **Managed services for everything else**, reached with managed identity: Azure Database for PostgreSQL, Azure SQL, Cosmos DB, Service Bus, Blob Storage and Azure Cache for Redis.
@@ -707,6 +985,8 @@ Azure Container Apps takes a strong position on state: **it doesn't want your ap
 What you lose on ACA is the *option* to run a search engine, a broker or a database next to your apps. What you gain is that nobody on the team can accidentally do it. For Malini's loyalty squad that's a feature: they'd already shown that in-cluster PostgreSQL wasn't something they wanted to own. Their rules engine moved to Azure Database for PostgreSQL flexible server, and in month 10 the squad's services became one of the first candidates for ACA. Mahesh's full AKS vs ACA debate is in [Chapter 11 · When AKS beats Azure Container Apps, and when it doesn't](#k8s-aks-vs-aca), and the basics of each platform are in [3. Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment) and [4. Azure Kubernetes Service: owning the building](#services-compute/h-4-azure-kubernetes-service-aks-owning-the-building).
 
 > **Interview tip:** "Can I run a StatefulSet on Container Apps?" is a good probe. The strong answer is "no, and that's deliberate. If the workload truly needs per-replica disks and stable identity, it's an AKS workload, or better, a managed service. If it only needs shared files, Azure Files mounts work on both."
+
+> **Boundary check:** ACA's ephemeral storage is per replica and disappears with it, just like an `emptyDir`. Anything written there during a scale-in is gone. If a workload needs it to survive, the workload isn't an ACA workload yet.
 
 ## Production YAML and commands
 
@@ -871,7 +1151,7 @@ spec:
             failureThreshold: 30                     # up to five minutes to recover shards
           readinessProbe:
             exec:                                    # ready only when this node has joined the cluster
-              command: ["sh", "-c", "curl -s localhost:9200/_cluster/health?local=true | grep -vq red"]
+              command: ["sh", "-c", "curl -sf 'localhost:9200/_cluster/health?local=true' | grep -Eq '\"status\":\"(green|yellow)\"'"]
             periodSeconds: 10
           livenessProbe:
             tcpSocket: { port: 9300 }                # liveness checks the process, never dependencies
@@ -989,6 +1269,14 @@ az k8s-extension create --name azure-aks-backup \
 ```
 
 The runbook's first line, added in bold after the incident: **"A Pending stateful pod is a capacity problem. Never delete its PVC. Page the platform on-call."**
+
+> **Mini-challenge:** a team copies `cc-files-nfs-shared` and changes the provisioner to `disk.csi.azure.com` and `skuName` to `Premium_LRS`, keeping everything else. What goes wrong first?
+>
+> <details><summary>Answer</summary>
+>
+> `volumeBindingMode: Immediate`. That's right for file shares, which aren't zonal, but on an LRS disk it creates the disk before the scheduler has picked a node, possibly in a zone where the pod can't run. The `protocol: nfs` parameter and the `nconnect` mount option also make no sense for a block disk. Copy the disk class, not the file class.
+>
+> </details>
 
 ### 5. Bicep: the loyalty database, moved out of the cluster
 
@@ -1111,6 +1399,48 @@ Usually not for a system of record. Azure Database for PostgreSQL flexible serve
 **Q4. What's the difference between a StatefulSet and a Deployment with a PVC?**
 
 A Deployment's replicas share one claim (which only works with ReadWriteMany storage) or need one Deployment per volume. A StatefulSet gives each replica a stable name, a stable DNS entry through a headless Service, its own claim from `volumeClaimTemplates`, ordered rollout and an at-most-one guarantee per identity. Neither replicates data or backs it up. That's the application's job, plus snapshots or Azure Backup for AKS. Tier 1 covers the basics in [Interview bank · Tier 1, containers, pods, services, probes and resources](#k8s-interview-tier1), and multi-cluster DR for stateful workloads is in [Interview bank · Tier 3, forensics, zero-downtime upgrades, multi-cluster DR and AKS vs ACA](#k8s-interview-tier3).
+
+## Check your understanding
+
+1. A PV has `persistentVolumeReclaimPolicy: Retain` and its claim is deleted. What state is the PV in, and can a new claim use it straight away?
+
+<details><summary>Answer</summary>
+
+`Released`. Not straight away: it still remembers the old claim in `claimRef`. An administrator clears that field (or points it at the new claim) before it can bind again.
+
+</details>
+
+2. What happens if a zonal disk class uses `volumeBindingMode: Immediate`?
+
+<details><summary>Answer</summary>
+
+The disk is created before the pod is scheduled, possibly in a zone where the pod can't run because of capacity or its own affinity rules. The pod can then stay `Pending` for good.
+
+</details>
+
+3. You need shared folders for product images and a fast, single-writer volume for a search index. Which storage for each?
+
+<details><summary>Answer</summary>
+
+Azure Files (NFS on Premium for Linux, ideally ZRS) for the shared images, or Blob Storage if the app can use it. An Azure Disk, ZRS or Premium SSD v2, with `ReadWriteOncePod`, for the index.
+
+</details>
+
+4. A three-replica StatefulSet has a PDB with `minAvailable: 3`. What happens at the next node image upgrade?
+
+<details><summary>Answer</summary>
+
+Every eviction is refused, the drain blocks, and the upgrade fails or times out. Use `maxUnavailable: 1`, which allows exactly one replica to move at a time.
+
+</details>
+
+5. Snapshots or application backups: which one restores the loyalty database to 14:32 yesterday?
+
+<details><summary>Answer</summary>
+
+Application (engine) backups with point-in-time restore. A disk snapshot only returns the disk to the moment the snapshot was taken.
+
+</details>
 
 ## Key takeaways
 
