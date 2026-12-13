@@ -39,6 +39,8 @@ Three facts to keep in your head through the chapter:
 
 It is **month 5** at HorizonCloud, and the spring sale has just ended. It was the company's best weekend for revenue and its worst for the database.
 
+At 10:12 on the Saturday, Jeevan Pawaskar has the revenue dashboard on one screen and the checkout latency graph on the other. Both lines are climbing, and only one of them is good news: 1 second per order, then 3, then 8. In the team channel, a support agent pastes the same customer message three times in five minutes: "Has my order gone through? It's just spinning." Mangesh opens the database blade and finds one number, **DTU 100%**, and nothing that says why. "Do we scale it?" he asks. Rasika remembers that the last resize dropped every open connection for a moment. With buyers halfway through paying, nobody presses the button.
+
 On Saturday morning Horizon Shop's checkout slowed to more than eight seconds per order for forty minutes. The orders database is an Azure SQL Database that Mangesh Ingle created in month 1. He picked the **DTU** model and the **Standard S3** size because the portal showed it first and it was cheap. It ran well for four months. During the sale, the DTU percentage sat at 100%. The team could see that the database was saturated but not **which** resource had run out: CPU, data IO or log IO all blend into one DTU number. Scaling up during the sale took a few minutes and dropped connections, so the team waited it out.
 
 Pushpa Hardikar wants three things from the incident review: no repeat at the summer sale, a design that holds when order volume is ten times today's, and no surprise on the bill.
@@ -90,6 +92,10 @@ flowchart LR
 
 Before the service sections, one decision diagram for the first five minutes of any design review. It covers the **default** route; each service section below covers the exceptions.
 
+**In plain English:** every database makes some questions cheap and others expensive. Choosing one means deciding which questions your application asks most often, and buying the engine that makes *those* cheap.
+
+**The everyday analogy:** moving house. Papers that refer to each other (deeds, bills, bank letters) go in a filing cabinet with cross-referenced folders: that's relational. The forty boxes of belongings go to a storage warehouse, where you fetch a box by its number in seconds but searching every box for "the blue jumper" takes all day: that's a key-based document store. The milk goes on the fridge door, where you can grab it without thinking and buy more if it spills: that's a cache. Where the analogy breaks: Cosmos DB indexes every property by default, so it *can* search inside the boxes. It just charges you for opening every one.
+
 ```mermaid
 flowchart TB
     S["New data store needed"] --> A{"Rows, joins and<br/>multi-row transactions?"}
@@ -108,6 +114,25 @@ flowchart TB
 
 Two notes on that diagram. First, "the team prefers it" is a legitimate reason to choose PostgreSQL over Azure SQL Database, or the reverse. Skills and tooling matter more than a feature list. Second, the arrow from "No" on global scale back to PostgreSQL is deliberate: many teams reach for a document database because the schema "might change". A relational engine with a `jsonb` or `json` column handles that well, and you keep transactions and joins.
 
+**Worked example: four HorizonCloud stores through the diagram.**
+
+| Requirement | First question | Second question | Lands on |
+|---|---|---|---|
+| Shop orders, lines and payments | Rows and multi-row transactions: yes | SQL Server code already: yes; instance features or OS: neither | Azure SQL Database, vCore |
+| Learn courses and progress | Rows and joins: yes | Open source, the team knows PostgreSQL | PostgreSQL flexible server |
+| Insights activity and chat history | Rows and joins: no; rebuildable: no | Global scale and key access from two regions: yes | Azure Cosmos DB |
+| Sessions and catalogue pages | Rows: no | Rebuildable, read in under a millisecond: yes | Azure Managed Redis |
+
+Notice that the Shop ends up with two stores (orders in SQL, catalogue pages in Redis). The diagram picks the **system of record**; a cache is a second decision on top of it.
+
+> **Boundary check:** the diagram is the default route, not a ruling. It doesn't know about data residency, a vendor's support statement, licences you already own or a team's on-call skills, and any of those can overturn it. It also doesn't cover analytics: none of these engines is a warehouse, and reporting at scale belongs on the data platform in [Chapter 8](#azs-ai-data).
+
+**Edge cases and exceptions:**
+
+- **The vendor decides.** The WMS needs SQL Agent and the blog CMS needs MySQL. When software you buy names an engine, the diagram only chooses the tier.
+- **"It might need global scale one day."** Decide on today's evidence. Changing a Cosmos DB partition key is now possible, but moving from PostgreSQL to Cosmos DB is a migration either way, and paying for global distribution you don't use is certain.
+- **Polyglot creep.** Every extra engine adds backups, alerts, patching knowledge and an on-call runbook. HorizonCloud asks for a written reason before a product team adds a second engine of its own.
+
 There is also a spectrum of **control versus management** across the SQL family. It explains most "why not just use…" questions:
 
 ```mermaid
@@ -125,15 +150,27 @@ quadrantChart
     SQL Server on Azure VMs: [0.9, 0.85]
 ```
 
+> **Mini-challenge:** The marketplace team needs a store for supplier listings: about 2 million products, read by SKU, but mostly *filtered* by category, price band and supplier, all from UK South. The team knows SQL. Mangesh says "Cosmos DB, because it's catalogue data." Which way does the diagram point, and why?
+>
+> <details><summary>Answer</summary>
+>
+> Towards a relational engine: Azure SQL Database (the Shop already runs it) or PostgreSQL. The listings have rows and relationships (supplier, category, price), the dominant queries filter and sort on several fields, and everything lives in one region. In Cosmos DB, filters on category and price would cross partitions unless one of them were the partition key, and then the other queries would fan out. Supplier-specific attributes that vary by product fit a `json` column. "Catalogue" describes the data's *name*, not its *access pattern*.
+>
+> </details>
+
 ## Relational: the SQL Server family
 
 ### Azure SQL Database
 
 #### What it is and the problem it solves
 
+**In plain English:** Azure SQL Database is SQL Server's engine without the server. You get a database, Microsoft runs everything underneath it, and you choose how much horsepower to rent.
+
 Azure SQL Database is a **single database** (or a pool of databases) running on the latest SQL Server engine, fully managed by Microsoft. You do not see a server, an operating system or a SQL Server version. Microsoft patches, backs up, monitors and keeps it highly available. You connect to a logical server name such as `sql-horizon-shop-prod-uks.database.windows.net`, which is really a gateway in front of your database.
 
-The analogy is a serviced flat. You choose the size of flat and the level of service; the landlord deals with the boiler, the locks and the building insurance. You cannot knock down walls (there is no OS access and no instance-level features), but you never get a call at 3 a.m. about the roof.
+**The everyday analogy:** a serviced flat. You choose the size of flat and the level of service; the landlord deals with the boiler, the locks and the building insurance. You cannot knock down walls (there is no OS access and no instance-level features), but you never get a call at 3 a.m. about the roof.
+
+Where the analogy breaks: a flat's size is fixed by the lease, but this one can be resized in place. The catch is the move itself: most scale operations end with a short switchover that drops open connections, which is why the team hesitated during the sale. Schedule resizes before known peaks, and make sure the app retries a dropped connection.
 
 There are **two purchasing models**, and the choice matters more than it looks:
 
@@ -191,6 +228,16 @@ Do not use it when:
 
 **Sibling comparison.** Azure SQL Database versus **SQL Managed Instance** is "database-scoped versus instance-scoped". If the application only ever talks to one database, SQL Database is simpler and scales further. If it needs the instance (Agent jobs, cross-database queries), Managed Instance.
 
+**Worked example: sizing orders for ten times the load.** Pushpa's target is ten times today's order volume. Here is how the replayed sale turns that into a tier, with illustrative numbers:
+
+1. **Measure on vCore, not DTU.** The replay at today's peak shows log IO at its limit, CPU at 55% and data IO comfortable. The limit is the log, not the cores.
+2. **Fix the write pattern first.** A six-line basket wrote seven separate commits (one per audit row plus the order). Folding the audit rows into the order transaction makes it one commit, so log flushes per order drop by about seven times before any money is spent.
+3. **Pick the tier for the growth curve.** At ten times today's volume, General Purpose's log throughput would be the next wall. Hyperscale's log service is built for high write rates and its compute scales without moving data, so it wins.
+4. **Move reporting off the primary.** The finance extract moves to a named replica, so a month-end query can't steal the primary's log or CPU during a sale.
+5. **Rehearse.** The replay at ten times volume holds under 400 ms per order. The scale-up for the summer sale goes in the calendar a day before, not during.
+
+> **Boundary check:** Azure SQL Database's built-in HA protects you from a failed node or, with zone redundancy, a failed zone. It doesn't protect you from a bad deployment that deletes rows (that's point-in-time restore), a regional outage (that's the failover group, with asynchronous replication and therefore a small data-loss window) or a workload that needs more log throughput than the tier has. And serverless is only cheap when idle if auto-pause is on and nothing keeps waking it.
+
 #### Production configuration checklist
 
 | Area | Dev and test | Production |
@@ -205,6 +252,14 @@ Do not use it when:
 | **Scaling** | Serverless | Hyperscale named replicas for reporting and search; scale changes scheduled ahead of known peaks such as sales. |
 | **Monitoring** | Basic | Query Store on (default); database watcher or Azure Monitor diagnostics to Log Analytics; alerts on CPU, log IO, data IO and worker percentage; **auditing** to Log Analytics; **Defender for Databases** (SQL) on. |
 | **Cost traps** | Forgotten provisioned dev databases | Business Critical bought "to be safe"; serverless with a high minimum vCore that never pauses; named replicas left running after a project; no Azure Hybrid Benefit where licences exist; long-term retention kept longer than policy requires. |
+
+**Edge cases and exceptions:**
+
+- **Serverless that never sleeps.** A health probe or monitoring query that connects every minute keeps a serverless database awake forever. Point probes at the app, not the database, or accept that it's really provisioned.
+- **The first connection after auto-pause waits** while the database resumes. A connect timeout tuned for a warm database fails that first call; give dev clients a longer connect timeout and a retry.
+- **Failover groups need the listener.** An app that connects to the server name, not the failover group listener, keeps talking to the old primary's name after a failover. Every connection string uses the listener from day one.
+- **Redirect needs node ports.** With the `Redirect` connection policy, clients connect straight to the database node on a range of ports (11000 to 11999 at the time of writing; check the current docs). An NSG or firewall that only allows 1433 breaks it in a way that looks like a timeout.
+- **Turning on Entra-only authentication breaks forgotten SQL logins.** An old reporting job or a vendor tool using a SQL login fails the moment you flip it. Inventory logins and their last use first.
 
 #### Reference architecture
 
@@ -310,15 +365,27 @@ resource db 'Microsoft.Sql/servers/databases@2023-08-01' = {
 
 **Interview check.** *Your Azure SQL Database shows 100% DTU. What do you do first?* One line: find which resource is saturated (CPU, data IO, log IO or workers) with Query Store and resource stats, then fix the query or move to vCore so you can scale and observe that resource on its own.
 
+> **Mini-challenge:** At 03:00 UK South has a regional outage. The failover group's policy is `Manual`, and Rasika fails over to West Europe at 03:20. The shop API's connection string points at `sql-horizon-shop-prod-uks.database.windows.net`. What do buyers see, and what should the string have said?
+>
+> <details><summary>Answer</summary>
+>
+> Buyers keep seeing errors after the failover, because the API is still connecting to the UK South server's name, which is down. The string should use the failover group's read-write listener (`fog-horizon-shop.database.windows.net`), whose DNS record follows whichever server is primary. Two more things to say in the review: a manual policy means someone must be awake to press the button, so the runbook and alert matter; and geo-replication is asynchronous, so a forced failover can lose the last few seconds of committed orders. Reconcile those against the payment partner's records afterwards.
+>
+> </details>
+
 > 🔗 **Deep dive:** DTU versus vCore as an interview answer is [Q16 on Azure SQL purchasing models](#db-interview-tier1/h-q16-dtu-vs-vcore-how-do-you-choose-an-azure-sql-database-purchasing-model); optimized locking in [Optimized locking: TID locking and lock after qualification](#db-concurrency/h-optimized-locking-tid-locking-and-lock-after-qualification); Query Store and plan correction in [Query Store: the flight recorder](#db-execution-plans/h-query-store-the-flight-recorder); failover groups as code in [Terraform: zone-redundant storage and a SQL failover group](#az-bcdr/h-terraform-zone-redundant-storage-and-a-sql-failover-group).
 
 ### Azure SQL Managed Instance
 
 #### What it is and the problem it solves
 
+**In plain English:** Managed Instance is a whole SQL Server, with its Agent, its system databases and its cross-database tricks, run by Microsoft inside your own network.
+
 SQL Managed Instance (SQL MI) is a **whole SQL Server instance** as a managed service. Where Azure SQL Database gives you one database behind a gateway, Managed Instance gives you an instance with many databases, a `master` and `msdb`, SQL Agent and nearly every instance-level feature of SQL Server, while Microsoft still patches, backs up and keeps it highly available.
 
-The analogy: Azure SQL Database is a serviced flat; Managed Instance is a serviced **house**. You get the whole building with its garage and garden shed (SQL Agent, cross-database queries, linked servers), and the landlord still fixes the roof. You still cannot pour new foundations: there is no OS access.
+**The everyday analogy:** if Azure SQL Database is a serviced flat, Managed Instance is a serviced **house**. You get the whole building with its garage and garden shed (SQL Agent, cross-database queries, linked servers), and the landlord still fixes the roof. You still cannot pour new foundations: there is no OS access.
+
+Where the analogy breaks: you can move into a house in an afternoon. Creating or resizing a Managed Instance builds infrastructure inside your subnet and can take far longer than a database operation, so treat it as scheduled work (check the current docs for typical durations).
 
 It solves the **lift-and-shift** problem. Most SQL Server estates use instance features somewhere: an Agent job that runs a nightly purge, a stored procedure that joins across two databases, a CLR function for string parsing, Database Mail for alerts. Rewriting those to fit Azure SQL Database can take longer than the rest of the migration. Managed Instance runs them as they are.
 
@@ -356,6 +423,20 @@ Do not use it when:
 
 **Sibling comparison.** Managed Instance versus Azure SQL Database: instance versus database. Managed Instance versus SQL Server on VMs: managed versus self-run. A practical test is to list every feature the application uses; if any is instance-scoped, Managed Instance is the floor; if any needs the OS, a VM is the floor.
 
+**Worked example: the WMS feature inventory.** Before signing off the target, you and Rasika walk the vendor's installer and database scripts and list every feature they touch:
+
+| Feature the WMS uses | Scope | Lowest home that runs it |
+|---|---|---|
+| Agent jobs for the nightly purge and the Sunday index rebuild | Instance | Managed Instance |
+| A stored procedure joining `wms` and `wms_archive` | Instance (cross-database) | Managed Instance |
+| A CLR assembly for barcode parsing | Instance | Managed Instance (it must be loaded from its binary, not a file path) |
+| Database Mail for stock alerts | Instance | Managed Instance |
+| `xp_cmdshell` writing a nightly CSV to a local folder | Operating system | A VM, unless the job changes |
+
+One line needs the OS. The vendor confirms the CSV export is optional and can write to Blob Storage instead, so Managed Instance stays the floor and nobody has to own a Windows server for one file.
+
+> **Boundary check:** Managed Instance removes the operating system, not the planning. Its subnet must be sized for every instance it will ever hold, and growing it later is slow and awkward. It still has no OS access, so anything shelling out, reading local files or needing FILESTREAM fails. And an instance-level feature set means instance-level blast radius: one runaway Agent job can slow every database on it.
+
 #### Production configuration checklist
 
 | Area | Dev and test | Production |
@@ -369,6 +450,13 @@ Do not use it when:
 | **Update policy** | Always-up-to-date | Match it to your downgrade needs: SQL Server 2025 policy if you must restore back to SQL Server 2025; Always-up-to-date otherwise. |
 | **Monitoring** | Basic | Diagnostic logs and auditing to Log Analytics; Defender for Databases (SQL); alerts on storage percentage, CPU and IO latency. |
 | **Cost traps** | Instances left running in dev | Paying for Business Critical "to be safe"; no Azure Hybrid Benefit; an under-sized subnet, which forces a painful move later. |
+
+**Edge cases and exceptions:**
+
+- **The update policy decides your exit.** An instance on Always-up-to-date gets features no boxed SQL Server has, so its backups can't be restored to an older SQL Server on premises. If the contract says "we can leave", pick the SQL Server 2025 policy.
+- **Agent jobs owned by a person.** Installers create jobs owned by whoever ran them. When that login is disabled, the jobs stop silently. Re-own them to a dedicated principal and alert on job failures.
+- **Maintenance still happens.** Microsoft patches with a short failover. Without a maintenance window set, it can land during the warehouse's morning pick; set the window and make the WMS reconnect cleanly.
+- **Linked servers need a network path.** A linked server to the Milton Keynes site needs routing and DNS through the hub, as described in [Chapter 2](#azs-networking); the feature works, but only if the network does.
 
 #### Reference architecture
 
@@ -457,9 +545,13 @@ param adminGroupObjectId string
 
 #### What it is and the problem it solves
 
+**In plain English:** this is SQL Server the way you've always run it, on a machine you patch and look after. The only difference is that you rent the machine from Azure.
+
 SQL Server on Azure VMs is exactly what it sounds like: a Windows or Linux VM with SQL Server installed, from a Marketplace image or your own media. You own the operating system, the SQL Server instance and everything on it. Azure provides the VM, the disks and, through the **SQL IaaS Agent extension**, a set of helpers: licence management, automated patching windows, automated backup, storage configuration and a portal view of the instance.
 
-The analogy: Azure SQL Database is a serviced flat, Managed Instance a serviced house, and a VM is a house you **own**. You can build an extension, install any appliance and choose your own builder. You also fix the boiler.
+**The everyday analogy:** Azure SQL Database is a serviced flat, Managed Instance a serviced house, and a VM is a house you **own**. You can build an extension, install any appliance and choose your own builder. You also fix the boiler.
+
+Where the analogy breaks: owners can't be evicted, but a VM can be moved to another host during maintenance or a hardware fault. Anything on the VM's local temporary disk, tempdb included, vanishes in that move and must be recreated at boot.
 
 It solves the "**we need the box**" problem:
 
@@ -494,6 +586,17 @@ Do not use it when:
 
 **Sibling comparison.** SQL Server on VMs versus Managed Instance: you trade operational effort for control. HorizonCloud's rule: a VM must have a **named reason** in the architecture decision record, and that reason is reviewed every year.
 
+**Worked example: the month-end failover drill.** In month 6, Rasika runs a drill on the finance server at the worst sensible moment: 14:00 on the last working day of the month.
+
+1. She stops VM1 to simulate the loss of zone 1.
+2. The availability group fails over to VM2 in zone 2 within seconds. Synchronous commit means no committed row is lost.
+3. The reporting database is fine, but the finance team's SSRS bookmarks point at VM1's name, and SSRS was only configured on VM1. Reports are down for 25 minutes while someone configures it on VM2.
+4. The fix goes into the build: SSRS configured on both nodes against a catalogue database that follows the AG, and a DNS name the runbook moves (check the edition and licensing rules for running SSRS on both nodes in the current docs).
+
+The database failed over perfectly. The application around it didn't. That's the usual shape of a VM drill.
+
+> **Boundary check:** a VM buys you control, not resilience. Azure's VM SLA covers the machine, not SQL Server: patching, AG health, backup verification and cumulative update testing are all yours. A single VM with no availability group is a single point of failure however fast its disks are.
+
 #### Production configuration checklist
 
 | Area | Dev and test | Production |
@@ -507,6 +610,13 @@ Do not use it when:
 | **HA** | Single VM | Always On availability group across **availability zones**; multi-subnet configuration or a distributed network name to avoid an internal load balancer (check the current docs for your version). |
 | **Backup and DR** | Automated backup | Automated backup to Blob with immutable storage, or Azure Backup for SQL in VMs; a DR replica in a second region through an AG or Site Recovery. |
 | **Cost traps** | Enterprise edition on dev boxes | Paying for licences you own (enable Hybrid Benefit); Enterprise where 2025 Standard would do; over-sized Premium SSD bought for IOPS; idle DR VMs fully licensed (check the free passive replica benefit for Software Assurance). |
+
+**Edge cases and exceptions:**
+
+- **Both AG nodes patched at once.** Automated patching with the same window on both VMs can restart them together. Give each node its own day, and fail over before patching the primary.
+- **The VM caps the disks.** Every VM size has an uncached IOPS and throughput ceiling. Disks faster than that ceiling are money spent on speed you can't use; check the VM limit before tuning disks.
+- **No way out for updates.** Default outbound access is gone for new subnets, so Windows Update and SQL Server CU downloads time out until the subnet has a NAT Gateway or a route through the firewall.
+- **Developer edition is for development.** It's free because it isn't licensed for production. A prod box built from a dev template is a licensing finding waiting for an auditor.
 
 #### Reference architecture
 
@@ -580,6 +690,14 @@ Shape only — check the current API version for `Microsoft.SqlVirtualMachine`.
 
 **Interview check.** *Name two reasons to run SQL Server on a VM instead of Managed Instance.* One line: you need OS access or co-located services such as SSRS, SSIS or SSAS, or you need a specific version, CU or feature that the managed services do not offer.
 
+> **Mini-challenge:** A year later, the finance team says, "We've moved our extracts to Fabric Data Factory. We only use SSRS now." Does the finance VM still have a named reason?
+>
+> <details><summary>Answer</summary>
+>
+> Probably not. SSRS on the box was half the reason; with SSIS gone, the remaining need is report rendering, which Power BI paginated reports can do against the named replica directly. The annual review should ask whether the reports can move, what the licences cost against the VM's running and patching effort, and who owns the migration. If the answer is "not this year", the reason is rewritten as "SSRS until the paginated-reports migration in Q3", with a date, rather than left as it was.
+>
+> </details>
+
 > 🔗 **Deep dive:** how to move a large SQL Server database into Azure with near-zero downtime is [Q50 on moving the order warehouse to Hyperscale](#db-interview-tier3/h-q50-move-the-on-premises-sql-server-order-warehouse-6-tb-plus-a-400-gb-staging-database-to-azure-sql-hyperscale-with-near-zero-downtime-and-an-instant-rollback) and [Ch 10 · Cross-engine and cloud migrations](#db-cloud-migrations). VM sizing and disk limits are in [Chapter 1](#azs-compute) and [Chapter 3](#azs-storage).
 
 ## Relational: the open-source family
@@ -588,9 +706,13 @@ Shape only — check the current API version for `Microsoft.SqlVirtualMachine`.
 
 #### What it is and the problem it solves
 
+**In plain English:** it's the PostgreSQL your team already knows, with Microsoft doing the chores: patches, backups, the standby server and the monitoring.
+
 Azure Database for PostgreSQL **flexible server** is community PostgreSQL run as a managed service. You get a real PostgreSQL server with the versions, extensions and tools your team already knows, and Microsoft handles provisioning, patching, backups, high availability and monitoring. "Flexible" refers to the control you keep: you choose the maintenance window, the server parameters, the HA mode and the network model.
 
-The analogy is a managed allotment. The plot is yours to plant how you like (extensions, parameters, schemas); the allotment society mends the fences, runs the water and locks the gate at night.
+**The everyday analogy:** a managed allotment. The plot is yours to plant how you like (extensions, parameters, schemas); the allotment society mends the fences, runs the water and locks the gate at night.
+
+Where the analogy breaks: on a real allotment you can plant anything. Here you can only add extensions from the service's allow-list, and nobody gets the superuser key to the shed.
 
 **Versions.** As of the November 2026 Learn page, flexible server supports:
 
@@ -616,6 +738,8 @@ PostgreSQL 18 brought, among other things, a new asynchronous IO subsystem, `uui
 - clients connect on **port 6432** instead of 5432;
 - the default mode is **transaction pooling**, where a server connection is lent to a client only for the length of a transaction;
 - it is available on **General Purpose and Memory Optimized** tiers only, **not Burstable**.
+
+Think of a taxi rank outside a station. Thousands of passengers arrive, but the rank only needs fifty taxis, because each passenger holds a taxi for one journey and then gets out. PgBouncer is the rank marshal: clients are passengers, server connections are taxis, and a transaction is a journey. Where the analogy breaks: a passenger who leaves a bag in the taxi (a `SET` parameter, a temporary table) won't find it in the next taxi.
 
 Transaction pooling has rules: session state such as `SET` parameters, temporary tables, advisory locks and (depending on client and PgBouncer version) server-side prepared statements does not travel with the client between transactions. The Database Internals track covers those pitfalls in depth.
 
@@ -645,6 +769,20 @@ Do not use it when:
 
 **Sibling comparison.** Flexible server versus **Azure SQL Database**: both are managed relational engines; choose by team skills, application code and ecosystem. Flexible server versus **Azure Cosmos DB for PostgreSQL**: both offered managed Citus; Microsoft's current direction for distributed PostgreSQL is **elastic clusters** on flexible server, so start new sharded designs there and check the current docs for Cosmos DB for PostgreSQL's status. Flexible server versus **PostgreSQL on a VM**: only when you need superuser access or an extension the service does not allow.
 
+**Worked example: the connection storm, in numbers.** The numbers are illustrative, but the arithmetic is the real failure:
+
+| | Before | After |
+|---|---|---|
+| Learn API replicas at peak | 40 | 40 |
+| App pool size per replica | 100 (Npgsql's default maximum) | 10 |
+| Connections the apps can open | Up to 4,000, straight to the server | Up to 400, to PgBouncer on 6432 |
+| Server connections actually used | Every one the apps opened, until `max_connections` refuses the rest | About 50, the `default_pool_size` example |
+| What a scale-out does | New replicas fail to connect | New replicas queue briefly in PgBouncer |
+
+The server never needed 4,000 connections. It needed about 50 busy ones, lent out per transaction.
+
+> **Boundary check:** PgBouncer multiplies connections; it doesn't add capacity. If all 50 server connections are busy with slow queries, the clients queue in PgBouncer instead of failing at the server, and latency climbs instead. Read replicas don't help with writes either, and they're asynchronous: a replica can be seconds behind the primary.
+
 #### Production configuration checklist
 
 | Area | Dev and test | Production |
@@ -661,6 +799,13 @@ Do not use it when:
 | **Maintenance** | Default | Custom maintenance window outside peak; autovacuum tuned for hot tables. |
 | **Monitoring** | Metrics | Query Store for PostgreSQL and diagnostic logs to Log Analytics; alerts on CPU, memory, connections, storage and replication lag; Defender for Databases (open-source relational) on. |
 | **Cost traps** | Burstable left in production | Over-sized Memory Optimized; read replicas nobody queries; storage auto-grow without review (storage cannot shrink); HA in dev. |
+
+**Edge cases and exceptions:**
+
+- **Entra tokens expire.** An access token lasts about an hour. A connection string built once at start-up with a token as the password works until the pool needs a new connection after that. Use the client library's periodic password or token provider (Npgsql has one; check the docs for your version).
+- **HA failover is a short outage.** When the standby takes over, open connections drop and the server name moves with it. Apps that retry a failed transaction ride through it; apps that cache a dead connection don't.
+- **Storage only grows.** A one-off bulk load that triggers auto-grow leaves you paying for the larger disk for good. Size storage before big imports, and review auto-grow events.
+- **Major upgrades check extensions.** An in-place upgrade from 14 to 18 fails, or leaves you stuck, if an extension in use isn't available on 18. List extensions and test the upgrade on a restored copy first.
 
 #### Reference architecture
 
@@ -745,7 +890,7 @@ Shape only — check the current API version; whether version `'18'` is accepted
 
 An application connection string behind PgBouncer, with an Entra token as the password:
 
-```text
+```plaintext
 Host=psql-horizon-learn-prod-weu.postgres.database.azure.com;Port=6432;Database=learn;
 Username=id-horizon-learn-api-prod-weu;SSL Mode=Require;Max Pool Size=10;
 ```
@@ -756,15 +901,25 @@ Username=id-horizon-learn-api-prod-weu;SSL Mode=Require;Max Pool Size=10;
 
 **Interview check.** *Your PostgreSQL server runs out of connections when the app scales out. What do you change?* One line: put a pooler in front (flexible server's built-in PgBouncer on port 6432, in transaction mode) and shrink the per-replica app pools, after checking the app does not depend on session state.
 
+> **Mini-challenge:** A UK learner finishes lesson 7. The UK South instance of the Learn API writes the progress to the West Europe primary, then immediately reads the learner's progress from the UK South read replica and shows "lesson 6 complete". What happened, and what are two fixes?
+>
+> <details><summary>Answer</summary>
+>
+> Replication lag. The write went to the primary; the read went to an asynchronous replica that hadn't applied it yet. Two fixes: return the new progress from the write call itself, so the page never re-reads it; or route this learner's reads to the primary for a few seconds after they write (a read-your-writes flag in the session). PostgreSQL 19's `WAIT FOR LSN` makes a third option possible later, letting the replica wait until it has caught up to a given write, but 19 is only in preview.
+>
+> </details>
+
 > 🔗 **Deep dive:** PgBouncer's modes and their traps are in [PgBouncer: pool modes and how transaction pooling works](#db-postgres-scale/h-pgbouncer-pool-modes-and-how-transaction-pooling-works) and [Transaction pooling pitfalls: session state doesn't travel](#db-postgres-scale/h-transaction-pooling-pitfalls-session-state-doesn-t-travel); sharding in [Elastic clusters: when one server isn't enough](#db-postgres-scale/h-elastic-clusters-when-one-server-isn-t-enough); read replicas in [Read replicas: take the reading elsewhere](#db-postgres-scale/h-read-replicas-take-the-reading-elsewhere); and vacuum, bloat and MVCC in [Ch 5 · PostgreSQL MVCC and vacuuming](#db-postgres-mvcc).
 
 ### Azure Database for MySQL flexible server
 
 #### What it is and the problem it solves
 
+**In plain English:** MySQL flexible server is the MySQL version of the PostgreSQL service: the same operating model, a different engine, and here because some software won't run on anything else.
+
 Azure Database for MySQL **flexible server** is community MySQL as a managed service, with the same operating model as the PostgreSQL service: you choose the version, tier, HA mode, maintenance window and network model; Microsoft patches, backs up and monitors. The older **Single Server** deployment option has been retired; flexible server is the only path. This track's fact base does not cover MySQL in detail, so treat the specifics below as orientation and **check the current docs** for supported versions, tier names and limits.
 
-The analogy is the same managed allotment as PostgreSQL, on the plot next door, for gardeners who grow a different crop.
+**The everyday analogy:** the same managed allotment as PostgreSQL, on the plot next door, for gardeners who grow a different crop. Where the analogy breaks: the society tends both plots equally, but HorizonCloud's own gardeners only know one crop well, which is why MySQL is an exception rather than a second default.
 
 It solves one problem well: running applications that **require MySQL**, such as many off-the-shelf CMS, e-commerce and LAMP-stack products, without running your own MySQL servers.
 
@@ -773,6 +928,10 @@ It solves one problem well: running applications that **require MySQL**, such as
 Use it when an application **requires** MySQL, as the agency's blog CMS does, or when a team is migrating an existing MySQL estate.
 
 Do not use it for new applications that have a free choice of engine. HorizonCloud's standard says new open-source relational workloads default to **PostgreSQL**, so the platform team supports one open-source engine deeply rather than two thinly. MySQL is allowed by exception, with the exception recorded.
+
+**Worked example: launch day, with and without the cache.** Using illustrative numbers from the press mention: 30,000 page views in the first hour. Without Front Door caching, every view renders a page from the CMS, and every render runs a dozen database queries: 360,000 queries in an hour on a Burstable server. With Front Door caching public pages for five minutes, and a cache hit ratio of 95%, the CMS renders about 1,500 pages, and the database sees about 18,000 queries. Same readers, a twentieth of the database work.
+
+> **Boundary check:** edge caching only helps pages that are identical for every reader. Logged-in editor screens, comment posts and site search still reach the database on every request, so the tier must survive those even with a perfect cache. And the managed service limits some privileges, so a CMS plugin that expects full control of the server may not install.
 
 #### Production configuration checklist
 
@@ -785,6 +944,12 @@ Do not use it for new applications that have a free choice of engine. HorizonClo
 | **Backup** | PITR retention set to policy. |
 | **Monitoring** | Slow query and audit logs to Log Analytics; Defender for Databases (open-source relational). |
 | **Cost traps** | Business Critical for a blog; replicas nobody reads; storage auto-grow without review. |
+
+**Edge cases and exceptions:**
+
+- **Plugins that need privileges.** Some CMS plugins expect `SUPER` or server-wide settings that a managed service doesn't grant. Check the plugin list against the service's limits before the agency builds on it.
+- **Version upgrades follow the CMS.** Moving MySQL to a newer major version is only safe when the CMS supports it. Check the vendor's support matrix first, then test on a restored copy.
+- **Purging the cache after a correction.** An article fixed in the CMS still shows the old text at the edge until the cache expires. The agency's publish step should purge the changed paths.
 
 #### Reference architecture
 
@@ -838,9 +1003,13 @@ param mysqlSubnetId string
 
 #### What it is and the problem it solves
 
+**In plain English:** Cosmos DB stores JSON documents, spreads them across many machines by a key you choose, copies them to whichever regions you like, and charges for every read and write in a currency called request units.
+
 Azure Cosmos DB is a **globally distributed, multi-model** database service. You store items (JSON documents, in the main API) in **containers**, spread them across **partitions** by a key you choose, and replicate the whole account to as many Azure regions as you like. Reads and writes by key come back in single-digit milliseconds, and capacity is measured and sold in **request units (RU)**.
 
-The analogy is a chain of identical post-office sorting rooms, one in every city you serve. Every parcel has an address label (the partition key); each room knows exactly which pigeonhole holds which address, so finding a parcel by its label is instant. Asking "find every parcel containing a blue jumper" means opening every pigeonhole in every room, which is slow and expensive. Cosmos DB rewards you for knowing the label.
+**The everyday analogy:** a chain of identical post-office sorting rooms, one in every city you serve. Every parcel has an address label (the partition key); each room knows exactly which pigeonhole holds which address, so finding a parcel by its label is instant. Asking "find every parcel containing a blue jumper" means opening every pigeonhole in every room, which is slow and expensive. Cosmos DB rewards you for knowing the label.
+
+Where the analogy breaks: a real sorting room could split one enormous address across two pigeonholes. Cosmos DB can't split a logical partition, which is exactly why one huge tenant needs a hierarchical key rather than a bigger room.
 
 **APIs.** Cosmos DB offers several APIs over its storage engine, so you can use a familiar wire protocol:
 
@@ -910,6 +1079,19 @@ Do not use it when:
 
 The account runs in **West Europe and UK South** with **multi-region writes**, so UK learners write to UK South and EU learners to West Europe. Chat turns are append-only inserts with unique IDs, so they almost never conflict. The one updatable item per learner, a "progress summary", uses last writer wins on `_ts`, which the team has agreed is acceptable for a summary that is recomputed every hour anyway.
 
+**Worked example: what one assistant exchange costs.** A learner asks the assistant a question. The numbers are illustrative; measure your own with the `x-ms-request-charge` response header.
+
+| Step | Operation | Approximate cost |
+|---|---|---|
+| Load the progress summary | Point read by ID and full key, about 1 KB | 1 RU |
+| Load the last 20 turns | Query within one learner's partition | A few RU |
+| Save the learner's turn | Insert, about 2 KB, `turnText` excluded from the index | About 10 RU |
+| Save the assistant's reply | Insert, about 2 KB | About 10 RU |
+
+Call it about 25 RU per exchange. At an illustrative peak of 400 exchanges a second, that's 10,000 RU/s, which is why the autoscale maximum is set to 20,000: headroom for the change feed projector and for spikes, while autoscale bills each hour for the highest throughput it actually scaled to, never less than 10% of the maximum.
+
+> **Boundary check:** single-digit millisecond latency is a promise about point reads and writes in your local region. Cross-partition queries, large items and stronger consistency across regions cost more RUs and more time. Transactions, through stored procedures or transactional batch, only cover items in one logical partition: there is no transaction across two learners.
+
 #### Production configuration checklist
 
 | Area | Dev and test | Production |
@@ -926,6 +1108,13 @@ The account runs in **West Europe and UK South** with **multi-region writes**, s
 | **Backup** | Periodic | **Continuous** (7 or 30 days) for point-in-time restore; required for all-versions-and-deletes change feed. |
 | **Monitoring** | Metrics | Diagnostic logs to Log Analytics (resource-specific tables); alerts on **429 rate**, normalised RU consumption per partition, latency and availability. |
 | **Cost traps** | Provisioned dev containers | Cross-partition queries; indexing every path on write-heavy containers; multi-region writes in regions you do not need (each region adds its RU/s and storage); over-sized autoscale maximums; per-container throughput on dozens of tiny containers (use shared database throughput). |
+
+**Edge cases and exceptions:**
+
+- **Items have a size limit (2 MB).** A design that appends every chat turn to one "conversation" document grows until writes fail, and every append rewrites the whole item. Store one item per turn.
+- **Session consistency is per client session.** Read-your-own-writes holds for the SDK client that wrote. When the next request for the same learner lands on a different API replica, it can read an older version unless you pass the session token along. Return it to the caller, or read from the write response.
+- **Old history should expire on its own.** Set a time to live on chat turns instead of running a nightly delete job; expiry runs in the background on spare throughput, without a burst of delete RUs.
+- **Update in one region, delete in the other.** With multi-region writes, a concurrent update and delete of the same item is a conflict too. Last writer wins may resurrect or remove it unexpectedly; for items where that matters, use a custom policy or avoid deletes (a status flag plus TTL).
 
 #### Reference architecture
 
@@ -1043,6 +1232,14 @@ Shape only — check the current API version; vector embedding and full-text pol
 
 **Interview check.** *Total RU/s use is low, but you see 429s. What is wrong?* One line: a hot partition: one logical partition key value is taking more than its share, capped at about 10,000 RU/s; fix the key (hierarchical or synthetic) rather than adding RU/s.
 
+> **Mini-challenge:** Manasi suggests a simpler key: `/learnerId` on its own, since every learner is unique. What improves, and what gets worse?
+>
+> <details><summary>Answer</summary>
+>
+> Writes and the assistant's main query improve, or at least stay excellent: learners spread evenly, and "this learner's history" still goes to one partition. The tenant-wide report gets worse: with no tenant in the key, "every learner in tenant X" is a fan-out to every physical partition, paying RUs on all of them, and it grows with the whole account rather than with that tenant. The hierarchical key `/tenantId` then `/learnerId` gives both: learner queries hit one partition, tenant queries hit only that tenant's partitions, and a big tenant still spreads.
+>
+> </details>
+
 > 🔗 **Deep dive:** partition design, RU maths and hot partitions are in [Ch 7 · Cosmos DB partitioning and RU economics](#db-cosmos-partitioning), especially [Hierarchical partition keys](#db-cosmos-partitioning/h-hierarchical-partition-keys) and [Throughput modes: manual, autoscale and serverless](#db-cosmos-partitioning/h-throughput-modes-manual-autoscale-and-serverless). Consistency and the change feed are in [Consistency levels in depth](#db-cosmos-modeling/h-consistency-levels-in-depth) and [The change feed: a container's own event log](#db-cosmos-modeling/h-the-change-feed-a-container-s-own-event-log). The hot-partition interview answer is [Q32](#db-interview-tier2/h-q32-total-ru-usage-is-low-but-you-re-getting-429s-how-do-you-find-and-fix-a-hot-partition), and multi-region write strategy is [Q55](#db-interview-tier3/h-q55-shopscale-opens-in-europe-and-the-us-design-the-multi-region-write-strategy-for-carts-catalogue-orders-and-the-ledger).
 
 ## Caching
@@ -1051,9 +1248,13 @@ Shape only — check the current API version; vector embedding and full-text pol
 
 #### What it is and the problem it solves
 
+**In plain English:** Redis is a very fast memory that every copy of your app shares. You keep values in it that you'd otherwise fetch from a slower database again and again, and you accept that they can vanish.
+
 **Azure Managed Redis** is Microsoft's current managed Redis service, built on Redis Enterprise software. It keeps data in memory (or, on one tier, in memory plus NVMe flash) and answers simple operations in well under a millisecond. Applications use it as a **cache** in front of slower stores, and as a fast shared store for **sessions**, **rate-limit counters**, **leaderboards**, **distributed locks** and, with the search module, **vector** and **semantic caches**.
 
-The analogy is the sticky notes on your monitor. The filing cabinet (your database) holds the truth, but you keep the ten numbers you look up every minute on sticky notes in front of you. If a note falls off, you look it up again. Nothing breaks; it is just slower for a moment.
+**The everyday analogy:** the sticky notes on your monitor. The filing cabinet (your database) holds the truth, but you keep the ten numbers you look up every minute on sticky notes in front of you. If a note falls off, you look it up again. Nothing breaks; it is just slower for a moment.
+
+Where the analogy breaks: your sticky notes are yours alone. A shared cache is a wall of sticky notes the whole office reads, so one wrong note misleads everyone at once, until it expires or someone takes it down.
 
 **The retirement you must plan for.** HorizonCloud, like many companies, started on the older service, **Azure Cache for Redis**. It is retiring:
 
@@ -1114,6 +1315,15 @@ Do not use it when:
 
 **Sibling comparison.** Azure Managed Redis versus **Azure Cache for Redis**: the first is the future, the second is retiring. Versus **Cosmos DB**: Cosmos DB is durable and globally distributed with single-digit millisecond reads; Redis is in-memory and sub-millisecond but holds data you can rebuild. Versus an **in-process memory cache**: in-process is fastest and free but not shared, so it cannot hold sessions or rate limits across replicas. Many designs use both: a small in-process cache for very hot keys in front of Redis.
 
+**Worked example: the catalogue cache on sale day.** Illustrative numbers from the summer sale rehearsal:
+
+1. Product pages are requested 2,000 times a second across the Shop's replicas.
+2. The API uses cache-aside: look up `product:{sku}` in Redis; on a miss, read SQL, then store the result with a five-minute TTL.
+3. With a 95% hit ratio, Azure SQL Database sees about 100 catalogue reads a second instead of 2,000. That headroom is what keeps checkout writes fast.
+4. When a merchant changes a price, the API deletes that product's key after the SQL commit, so the next read fetches the new price. The TTL is the safety net if the delete is ever lost.
+
+> **Boundary check:** a cache only speeds up reads that repeat, and it does nothing while it's cold: after a failover, a flush or a migration, the full load hits the database at once. It never makes stale data correct either. You choose how stale each kind of key may be, and price data gets a shorter leash than a course description.
+
 #### Production configuration checklist
 
 | Area | Dev and test | Production |
@@ -1128,6 +1338,13 @@ Do not use it when:
 | **Migration** | — | New Azure Managed Redis instance alongside the old cache; switch apps by configuration; let caches warm or pre-load; for sessions, accept a one-off re-login or dual-read for one session lifetime. |
 | **Monitoring** | Metrics | Alerts on memory use, server load, evictions, connected clients and cache hit ratio; diagnostic logs to Log Analytics. |
 | **Cost traps** | HA left on in dev | Over-sizing "for headroom" (scale up is online); keys with no TTL growing forever; active geo-replication where a regional cache would do; paying for an old Azure Cache for Redis and the new service in parallel for months. |
+
+**Edge cases and exceptions:**
+
+- **The stampede.** When a hot key expires, every replica misses at once and stampedes the database. Add jitter to TTLs, refresh hot keys early, or let one caller rebuild while the others wait; the patterns are in [the cache stampede](#sd-caching/h-6-failure-mode-1-the-cache-stampede-thundering-herd).
+- **Multi-key commands on a cluster.** With the OSS cluster policy, a command touching keys in different hash slots fails with a `CROSSSLOT` error. Keep keys that are used together in one slot with a hash tag, such as `{cart:123}:items` and `{cart:123}:total`.
+- **NoEviction means full is an error.** The semantic cache runs with `NoEviction` for RediSearch, so when memory fills, writes fail instead of old entries leaving. Put a TTL on every cached answer and alert on memory well before 100%.
+- **One giant key lives on one shard.** A single huge hash or list can't be spread, so its shard runs hot while the others idle. Split big values by ID range or date.
 
 #### Reference architecture
 
@@ -1212,6 +1429,14 @@ The host name format and extension method are shape only — check the current c
 
 **Interview check.** *Azure Cache for Redis Premium is retiring. What do you migrate to, and by when?* One line: Azure Managed Redis, before 2028-09-30 for Basic, Standard and Premium (2027-03-31 for Enterprise tiers), choosing an in-memory tier if you need vector search.
 
+> **Mini-challenge:** Spot the bug. The price-update handler does: (1) update the price in SQL and commit; (2) delete `product:{sku}` from Redis. The catalogue cache keys are written without a TTL "because prices rarely change". During the sale, Redis has a brief failover and step 2 times out. What do buyers see, and for how long?
+>
+> <details><summary>Answer</summary>
+>
+> They see the old price, indefinitely. The delete failed, the key has no TTL, and nothing else will ever replace it, until the next price change for that product or a cache flush. Three fixes, best used together: a TTL on every key as a safety net; a retry of the delete (or a queued invalidation) when it fails; and versioned keys, where the product's version from SQL is part of the key, so an old entry is simply never read again. Checkout must also price from SQL, never from the cache, so a stale page can't become a wrong charge.
+>
+> </details>
+
 > 🔗 **Deep dive:** cache-aside, invalidation and the risk of showing wrong data are in [Caching: the cheapest speed-up, and the easiest way to show wrong data](#services-data/h-caching-the-cheapest-speed-up-and-the-easiest-way-to-show-wrong-data) and [Code: caching with Azure Managed Redis](#services-data/h-code-caching-with-azure-managed-redis); Redis where consistency really matters in [Azure Managed Redis for buying power, with care for consistency](#fin-risk-settlement/h-5-azure-managed-redis-for-buying-power-with-care-for-consistency); semantic caching economics in [Semantic caching: answering the same question once](#llmops-finops/h-semantic-caching-answering-the-same-question-once); and its risks for RAG in [Semantic caching: reusing answers, carefully](#rag-multimodal-latency/h-semantic-caching-reusing-answers-carefully). APIM's AI gateway is configured in [Chapter 5](#azs-integration).
 
 ## Decision matrix for this chapter
@@ -1256,6 +1481,56 @@ Every HorizonCloud database passes this list before it serves production traffic
 8. **Observability and protection:** diagnostic logs and auditing to Log Analytics; Defender for Databases on; alerts on the resource that limits each engine (log IO, connections, 429s, evictions).
 9. **Lifecycle:** no new Azure Cache for Redis; PostgreSQL 14 and older on an upgrade plan; Azure Data Studio and DMS (classic) removed from runbooks.
 10. **Cost:** Azure Hybrid Benefit where licences exist; reservations for steady production compute; serverless for dev; a monthly review with FinOps of replicas, idle databases and over-sized tiers.
+
+## Check your understanding
+
+1. Your Azure SQL Database on the DTU model sits at 100% during a sale. What's the first thing you need to find out, and why does vCore help?
+
+<details><summary>Answer</summary>
+
+Which resource is saturated: CPU, data IO, log IO or workers. DTU blends them into one number. On vCore you can see each one, and scale or fix the one that's actually limiting; at HorizonCloud it was log IO, fixed by batching commits.
+
+</details>
+
+2. A vendor app uses SQL Agent jobs and a cross-database stored procedure, and one job runs `xp_cmdshell`. Which service is the floor, and what's the conversation with the vendor?
+
+<details><summary>Answer</summary>
+
+SQL Agent and cross-database queries make Managed Instance the floor. `xp_cmdshell` needs the operating system, which would push it to a VM, so you ask the vendor whether that job can change (for example, to write to Blob Storage). If it can, Managed Instance; if not, a VM with a named reason.
+
+</details>
+
+3. What happens if the Learn API scales from 4 to 40 replicas with default pool sizes and no pooler, and which two changes fix it?
+
+<details><summary>Answer</summary>
+
+Each replica opens up to its pool's maximum, the total passes the server's `max_connections`, and new replicas fail to connect. Turn on built-in PgBouncer (port 6432, transaction pooling, General Purpose or Memory Optimized) and shrink each replica's pool.
+
+</details>
+
+4. Total RU/s on a Cosmos DB container is at 30%, yet requests get 429s. What do you look at, and what's the usual fix?
+
+<details><summary>Answer</summary>
+
+The per-partition RU metric: one logical partition is hot and capped at about 10,000 RU/s. Fix the partition key (hierarchical or synthetic) rather than raising RU/s.
+
+</details>
+
+5. Manasi wants the semantic cache on Flash Optimized to save money. What do you say?
+
+<details><summary>Answer</summary>
+
+No: Flash Optimized has no vector search and is in preview. Semantic caches and vector indexes go on an in-memory tier (Memory Optimized, Balanced or Compute Optimized) with RediSearch.
+
+</details>
+
+6. Which would you choose for supplier listings filtered by category and price in one region, by a SQL-skilled team: Cosmos DB or a relational engine?
+
+<details><summary>Answer</summary>
+
+A relational engine (Azure SQL Database or PostgreSQL), with a `json` column for attributes that vary. The access pattern is multi-field filtering, not key lookups across regions.
+
+</details>
 
 ## Key takeaways
 

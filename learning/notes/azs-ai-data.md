@@ -26,7 +26,7 @@ Things that changed in 2026 and that you must not get wrong:
 
 ## The business problem
 
-It is month 11. Horizon Insights, the analytics product with an AI assistant, has paying customers. Manasi Gore, the data and AI lead, comes to you with four problems in one meeting.
+It is 08:40 on a Tuesday in month 11. Manasi Gore, the data and AI lead, puts her laptop on your desk without a word. On screen is the Horizon Insights assistant, answering a Horizon Learn instructor's harmless question with a table of enterprise discounts from a finance spreadsheet. "That was a test account," she says. "Next time it's a customer." Horizon Insights, the analytics product with an AI assistant, has paying customers now, and Manasi has four problems to put in front of you in one meeting.
 
 **The prototype is on borrowed time.** In month 5 Mangesh Ingle built the first assistant in an afternoon. He used the portal's "add your data" feature (Azure OpenAI On Your Data), an `o3-mini` deployment for "reasoning", and the Assistants API for threads. It was the fastest path the portal offered, and it worked. Since then, **On Your Data has retired, the Assistants API has retired, and the o-series has retired.** The assistant still runs only because a temporary bridge keeps it alive. Nobody blames Mangesh: there was no AI standard when he built it, and every choice he made was the documented default at the time.
 
@@ -36,7 +36,16 @@ It is month 11. Horizon Insights, the analytics product with an AI assistant, ha
 
 **Two data platforms by accident.** The BI analysts started in Microsoft Fabric because they live in Power BI. Horizon Learn's recommendations team started in Azure Databricks because they write Spark and train models. Jeevan Pawaskar, the FinOps analyst, sees two bills. Sanika Barve, the security engineer, sees two permission models and a governance tool, Purview Data Map, whose retirement was announced back in month 6 ([Chapter 6](#azs-security)).
 
-Pushpa Hardikar, the CEO, gives you one quarter: "Make the assistant safe and current, automate the invoices, and tell me if we need both data platforms." This is the target picture you draw:
+Pushpa Hardikar, the CEO, gives you one quarter: "Make the assistant safe and current, automate the invoices, and tell me if we need both data platforms." Before drawing anything, you write the four problems on the whiteboard next to the part of this chapter that answers each:
+
+| Manasi's problem | What it really is | Where it's fixed |
+|---|---|---|
+| The prototype on borrowed time | Three retired APIs and models in one app | Foundry and Azure OpenAI: the v1 API, Responses, a GPT-5.6 deployment |
+| The near-leak | Retrieval with no idea who may read what | Foundry IQ document-level access control, plus Content Safety |
+| The invoice pile | Re-keying that a model can do, if money stays exact | Document Intelligence and Content Understanding |
+| Two data platforms | Two bills and two permission models, by accident | Fabric and Databricks, one rule each |
+
+ This is the target picture you draw:
 
 ```mermaid
 flowchart LR
@@ -71,6 +80,8 @@ flowchart LR
 
 #### What it is and the problem it solves
 
+**In plain English:** Foundry is the one place where HorizonCloud's AI work lives: which models are deployed, who may call them, how they're tested before release, and what they did in production. Without it, every team wires up models, keys, logs and tests its own way.
+
 **Microsoft Foundry** is Azure's platform for building AI applications and agents. It used to be called **Azure AI Foundry**, and before that Azure AI Studio. In one place it gives you:
 
 - a **Foundry resource**, the Azure resource that holds model deployments, networking, keys and quota;
@@ -79,7 +90,7 @@ flowchart LR
 - **Foundry Agent Service** for running agents, **evaluations** with built-in evaluators, **tracing** built on OpenTelemetry and stored in Application Insights, and **guardrails** (Content Safety) on deployments;
 - **Foundry IQ** knowledge for retrieval, covered in its own section below.
 
-The analogy is a professional kitchen. The Foundry resource is the building, with its gas, water, fire doors and the landlord's rules. Each project is a station in the kitchen, owned by one chef with their own recipes and tasting notes. The model catalogue is the supplier list. The model router is a sous-chef who decides, plate by plate, whether this order needs the expensive ingredient or the house one.
+**The everyday analogy:** a professional kitchen. The Foundry resource is the building, with its gas, water, fire doors and the landlord's rules. Each project is a station in the kitchen, owned by one chef with their own recipes and tasting notes. The model catalogue is the supplier list. The model router is a sous-chef who decides, plate by plate, whether this order needs the expensive ingredient or the house one. Where the analogy breaks: a sous-chef tastes every plate before it leaves, while the router only *predicts* which model will do well enough. Nobody tastes the result unless your evaluations do.
 
 **The API contract.** This is where Mangesh's prototype went wrong, and where you must be precise:
 
@@ -131,6 +142,24 @@ Don't use the router when:
 - prompts are long enough to exceed the pool's smallest context;
 - you rely on parameters that some models don't support and you haven't set `require_parameters`.
 
+**A worked example: three Insights questions through the router, illustrative.** The router runs in Balanced mode, so for each request it picks the cheapest model whose expected quality is within about 1–2% of the best.
+
+| Question from a merchant | What the router is likely to do | What you log |
+|---|---|---|
+| "What was my revenue last week?" | A small, cheap model: the answer is one tool call and a sentence | `model`, input and output tokens, latency |
+| "Why did basket abandonment rise in week 47, by region?" | A larger reasoning model: several tool calls and an explanation | The same, plus the tool calls in the trace |
+| A 600,000-token export pasted into the chat | Fails if any model in the pool has a smaller context window | The error, and the prompt size that caused it |
+
+The third row is the one teams forget: the pool's *smallest* context window is the router's limit. Insights caps pasted input in the UI and sends very long analysis to the pinned `assistant-deep` deployment instead.
+
+> **Boundary check:** Foundry governs models, evaluations and traces in one place; it doesn't decide who may see which data. That's retrieval trimming and your tools' own checks. And the router saves money by giving up reproducibility: the same question can be answered by a different model tomorrow.
+
+**Edge cases and exceptions:**
+
+- **A conversation older than 30 days.** Stored responses are kept for 30 days by default, so a turn that chains to an expired `previous_response_id` can't continue the thread. Keep your own conversation record for long-lived threads, or start a fresh chain with a summary.
+- **Silently dropped parameters.** The router drops parameters the chosen model doesn't support. Set `routing_config.require_parameters` (preview) or, like HorizonCloud, design the prompt contract without them.
+- **A new model in the pool.** When the router's version or pool changes, answers change without a deploy. Re-run the evaluation suite on router version changes, exactly as you would for a pinned model.
+
 Foundry vs its neighbours:
 
 | Need | Best fit |
@@ -157,6 +186,15 @@ Foundry vs its neighbours:
 | HA | A second Foundry resource in another region with the same deployments, behind APIM with backend pools and circuit breakers. |
 | Retirement watch | A monthly check of the retirement schedule against every deployment, with an owner per deployment. |
 | Cost traps | Router in Quality mode by default; reasoning effort left at `high` for simple tasks; stored responses and traces kept longer than needed; evaluations running on every playground click. |
+
+**A worked example: the HA row on a busy afternoon, illustrative.** At 15:00 on the first day of a sale, West Europe starts returning 429s for `assistant-default` because the shared Data Zone pool is busy. APIM's circuit breaker on the West Europe backend opens after a burst of 429s, and the backend pool sends new requests to the second Foundry resource. Merchants see slightly slower answers, not errors. When the breaker's trial request succeeds, traffic drifts back.
+
+The catch is residency: the second region must also sit inside the EU data zone, with the same deployment names, or failover quietly breaks the promise Sanika made to enterprise customers.
+
+**Edge cases and exceptions:**
+
+- **The failover region lacks the model.** Model availability differs by region. Check that every deployment in the primary exists in the secondary before you rely on the pool, and re-check after each model change.
+- **Clients retrying through an open breaker.** Client retries and APIM's breaker can multiply load. Let APIM own failover, and keep client retries few, with back-off that honours `retry-after`.
 
 #### Reference architecture
 
@@ -300,9 +338,11 @@ print(resp.output_text)
 
 #### What it is and the problem it solves
 
+**In plain English:** these are OpenAI's models, run by Microsoft inside Azure. The model is the easy part; the production decisions are where the model may run, how much capacity you reserve, and which API parameters it accepts.
+
 **Azure OpenAI** is OpenAI's model family (GPT-6.x, GPT-5.x, embeddings, image, audio and realtime models) **served by Microsoft from Azure**, with Azure's identity, networking, data-handling commitments, quota and regional choices. Today you reach it through a Foundry resource, on the same v1 endpoint as every other model in the catalogue. The Foundry section covered the *platform*. This section covers the *runtime decisions* for OpenAI models: how you deploy them, how you size them, which parameters work, and how you keep the bill and the latency predictable.
 
-The analogy is electricity from the grid versus a generator you rent. **Standard** deployments are the grid: pay per unit, share capacity with everyone, and occasionally get a brown-out (HTTP 429) at peak. **Provisioned throughput** is the rented generator: you pay for capacity whether you use it or not, but nobody else can take it. **Global**, **Data Zone** and **regional** choices are about *where* the power station is allowed to be.
+**The everyday analogy:** electricity from the grid versus a generator you rent. **Standard** deployments are the grid: pay per unit, share capacity with everyone, and occasionally get a brown-out (HTTP 429) at peak. **Provisioned throughput** is the rented generator: you pay for capacity whether you use it or not, but nobody else can take it. **Global**, **Data Zone** and **regional** choices are about *where* the power station is allowed to be. Where the analogy breaks: a brown-out on the grid comes with no warning, but a 429 carries a `retry-after` header that tells you exactly how long to wait. Clients that honour it recover; clients that hammer straight back make it worse.
 
 The runtime facts that decide production behaviour:
 
@@ -340,6 +380,25 @@ Choose something else when:
 | Provisioned | Steady high volume, latency-sensitive | Spiky or unknown traffic |
 | Batch | Overnight enrichment, large evaluations | Anything interactive |
 
+**A worked example: the truncated analysis, illustrative numbers.** An Insights developer raises `reasoning.effort` from `low` to `high` on `assistant-deep` to get better analysis, and leaves `max_output_tokens` at 800.
+
+| | Effort `low` | Effort `high` |
+|---|---|---|
+| Reasoning tokens used | About 150 | About 700 |
+| Room left for the visible answer | About 650 | About 100 |
+| What the merchant sees | A full paragraph | Half a sentence, then nothing |
+| Billed as output | All 800 or fewer | All 800, including the 700 hidden ones |
+
+Reasoning tokens count towards the cap and are billed as output, so raising effort without raising the cap makes answers *shorter* and the bill no smaller. The fix is a cap per use case in the shared client wrapper, and an alert when responses come back incomplete (check the current docs for how your SDK reports it).
+
+> **Boundary check:** a deployment type decides where processing happens and how capacity is shared; it doesn't change what the model knows or how good it is. Provisioned throughput removes 429s for the capacity you bought, not for the traffic above it, which is why HorizonCloud keeps a Standard fallback behind APIM.
+
+**Edge cases and exceptions:**
+
+- **Auto-upgrade on retirement.** A GPT-4o deployment on Global or Data Zone Standard can wake up as `gpt-5.1`. Treat that as a model change: run the contract tests, or move deliberately before the date.
+- **The model isn't on Data Zone Standard yet.** Don't quietly fall back to Global Standard for capacity. That breaks the EU processing promise; use regional Standard in an EU region, or wait.
+- **`store: false` conversations.** Nothing is kept server-side, so reasoning items come back as `encrypted_content`. If your code drops them between turns, multi-turn reasoning quality falls without any error.
+
 #### Production configuration checklist
 
 | Area | HorizonCloud standard |
@@ -354,6 +413,15 @@ Choose something else when:
 | Networking and identity | As for Foundry: private endpoint, keys disabled, managed identity for APIM and apps. |
 | Retirement | Every deployment has an owner and a "next model" candidate already evaluated. |
 | Cost traps | Reasoning effort `high` everywhere; `max_output_tokens` unset on reasoning models; prompts that put the user's question *before* the long static instructions, which kills the cache; global deployments chosen for capacity, breaking a residency promise. |
+
+**A worked example: prompt order and the cache, illustrative.** The Insights assistant sends 2,000 tokens of static instructions and tool definitions, plus a question of about 100 tokens.
+
+| Prompt layout | Identical prefix across requests | Cached on repeat calls |
+|---|---|---|
+| Static instructions first, question last | The full 2,000 tokens | Most of the input |
+| Question first, static instructions after | Only until the question differs, often a few tokens | Almost nothing |
+
+Same tokens, same model, very different bill and latency, decided only by order. On GPT-5.6 and later, add explicit breakpoints at the end of the static block and watch `cache_write_tokens`, because cache writes are billable there.
 
 #### Reference architecture
 
@@ -435,15 +503,25 @@ resp = client.responses.create(
 
 > 🔗 **Deep dive:** every request and response field is in [Part 3: The request payload, field by field](#azure-api-calls/h-part-3-the-request-payload-field-by-field); deployment and pricing options in [Part 3: Every deployment and pricing option](#azure-tokens-cost/h-part-3-every-deployment-and-pricing-option) and the provisioned break-even in [Part 5: Provisioned vs pay-as-you-go, the break-even](#azure-tokens-cost/h-part-5-provisioned-vs-pay-as-you-go-the-break-even). Semantic caching and AI FinOps are in [AI FinOps and semantic caching](#llmops-finops), and the gateway in [Azure API Management: the reception desk](#services-gateways/h-azure-api-management-the-reception-desk).
 
+> **Mini-challenge:** on a Friday afternoon, a developer repoints the `assistant-default` deployment name from `gpt-5.6-terra` to a GPT-6.2 model "for better answers", using Bicep only. The Insights code uses Responses with tools, `max_output_tokens` set, and no sampling parameters. What could still go wrong on Monday, and what should have run first?
+
+<details><summary>Answer</summary>
+
+The API contract is fine: tools work on Responses, and there are no sampling parameters to reject. What changes is *behaviour*: answer style, tool-calling choices, reasoning-token use against the same `max_output_tokens` cap, latency and cost per request. The deployment name hides the change from the code, which is the point, but it doesn't make it safe. The evaluation suite should have run against the new model first, and the APIM token metric's model dimension should be watched for a cost jump. "A model change is a code change."
+
+</details>
+
 ## Retrieval and safety services
 
 ### Foundry IQ (Azure AI Search)
 
 #### What it is and the problem it solves
 
+**In plain English:** Foundry IQ finds the right passages from your own documents, quickly, and only the ones the asking user may read. The model then writes its answer from those passages. If retrieval returns the wrong passages, no model can save the answer.
+
 **Foundry IQ (Azure AI Search)** is the service most people still call Azure AI Search, and before that Azure Cognitive Search. Microsoft Learn now brands it "Foundry IQ (Azure AI Search)". It is a managed **search engine and knowledge layer**: you load content into **indexes**, and it answers queries with keyword, vector or combined results, ranked and filtered. It is the retrieval half of almost every RAG system on Azure.
 
-The analogy is a library with a very good librarian. Keyword search is the card catalogue: precise when you know the exact words. Vector search is the librarian who understands what you *mean*, so "cheap flights" finds "low-cost airfares". **Hybrid** search asks both and merges their lists. The **semantic ranker** is the senior librarian who reads the top 50 candidates and puts the best ones on top. **Agentic retrieval** is a research assistant who takes your vague question, splits it into several precise ones, searches several shelves at once and comes back with a referenced answer. **Document-level access control** is the library card: some shelves are open to everyone, and some only to staff.
+**The everyday analogy:** a library with a very good librarian. Keyword search is the card catalogue: precise when you know the exact words. Vector search is the librarian who understands what you *mean*, so "cheap flights" finds "low-cost airfares". **Hybrid** search asks both and merges their lists. The **semantic ranker** is the senior librarian who reads the top 50 candidates and puts the best ones on top. **Agentic retrieval** is a research assistant who takes your vague question, splits it into several precise ones, searches several shelves at once and comes back with a referenced answer. **Document-level access control** is the library card: some shelves are open to everyone, and some only to staff. Where the analogy breaks: the librarian's list of who may read which shelf is a copy, refreshed on a schedule, not a live check at the door. The Watch out below is the price of that.
 
 What it does, at the level you need for design reviews:
 
@@ -479,6 +557,25 @@ Use something else when:
 | Multi-hop questions across several sources | **Agentic retrieval** | App-side query decomposition |
 | Product search box with facets | Foundry IQ classic index | Database full-text search |
 
+**A worked example: how hybrid search ranks three chunks.** An Insights user asks about "enterprise pricing tiers". Keyword (BM25) and vector search each return a ranked list, and RRF scores each chunk as the sum of 1 / (rank + 60) across the lists it appears in.
+
+| Chunk | Keyword rank | Vector rank | RRF score |
+|---|---|---|---|
+| A: "Enterprise pricing tiers, 2026" | 1 | 3 | 1/61 + 1/63 = 0.0323 |
+| B: "How we price large customers" | 2 | 2 | 1/62 + 1/62 = 0.0323 |
+| C: "Premium plan FAQ" | not returned | 1 | 1/61 = 0.0164 |
+
+A and B finish almost level (A by a hair), and C, the vector list's favourite, drops well behind because only one list found it. Hybrid rewards agreement. The semantic ranker then rereads the top 50 by meaning and may swap A and B; it can't rescue anything that fused into 51st place.
+
+> **Boundary check:** Foundry IQ decides what the model *reads*, not whether the answer is right. Groundedness evaluations and citation checks do that. And its permissions are indexed snapshots: right for most documents, wrong for anything where a revoked user must lose access within minutes.
+
+**Edge cases and exceptions:**
+
+- **The right chunk ranks 60th.** The semantic ranker only sees the top 50. Fix it upstream with better chunking, field weights or vector `weight`, not by hoping the reranker finds it.
+- **Exact codes and IDs.** A query for a product code like `HZ-4471` can fail on vectors alone, because embeddings blur exact strings. That's one of the best reasons to keep the keyword half of hybrid.
+- **Heavy quantization on a large index.** Binary quantization saves a lot of memory and loses some recall. Keep rescoring with oversampling on, and measure recall on your own test questions before and after.
+- **Native permissions and custom parsing.** Only `default` parsing works with native permissions. A pipeline that needs a custom parser must carry ACL fields itself, through index projections, and be tested like the near-leak was.
+
 #### Production configuration checklist
 
 | Area | HorizonCloud standard |
@@ -493,6 +590,15 @@ Use something else when:
 | Encryption | Customer-managed keys where policy requires them. |
 | DR | A second service in another region, fed by the same ingestion pipeline. Indexes are rebuilt from source, not backed up. |
 | Cost traps | Adding replicas to fix slow *queries* that are really slow *skills*; full-precision vectors with 3,072 dimensions on a large corpus; `medium` effort agentic retrieval for every simple question; reindexing the whole corpus nightly instead of incrementally. |
+
+**A worked example: choosing the agentic retrieval effort.** Two questions reach the same knowledge base:
+
+| Question | Effort | What happens |
+|---|---|---|
+| "What's our refund policy for marketplace suppliers?" | `minimal` | No model planning; one search across the sources; fast and cheap |
+| "Which EU merchants raised refunds after the October price change, and what did support tell them?" | `low` or `medium` | The planner splits it into subqueries (merchants, refunds, the price change, support notes), runs them in parallel and merges the results |
+
+HorizonCloud's agent picks the effort from a simple rule: one topic, one source, `minimal`; several entities or a time comparison, `low`; `medium` only for analyst-facing deep questions. That rule is what keeps "medium effort for every simple question" out of the cost traps.
 
 #### Reference architecture
 
@@ -629,6 +735,8 @@ Content-Type: application/json
 
 #### What it is and the problem it solves
 
+**In plain English:** Content Safety is a set of trained checkers that look at text and images on the way into and out of an AI system, and flag harm, jailbreak attempts and hidden instructions. They lower risk; they don't promise anything.
+
 **Azure AI Content Safety** is a set of classifiers that check text and images going into and out of AI systems, and user-generated content in general. In Foundry the same capabilities are configured as **guardrails** on model deployments and agents. The main features, with their December 2026 status:
 
 | Feature | What it catches | Status |
@@ -640,7 +748,7 @@ Content-Type: application/json
 | **Groundedness detection** | Answers not supported by the supplied sources | **Preview, and retiring on 2027-04-30.** English only |
 | **Custom categories** | Your own categories, trained (standard) or defined quickly (rapid) | Preview. **Rapid retires on 2027-04-30.** Standard is English only |
 
-The analogy is airport security. The harm classifiers are the X-ray belt that every bag goes through. Prompt Shields are the officer trained to spot someone trying to talk their way past the barrier, or a package with something hidden inside it (the indirect attack). Protected material detection is customs checking you're not carrying someone else's goods. None of them replace the locked doors behind them: least-privilege tools, permission-trimmed retrieval and human approval for risky actions.
+**The everyday analogy:** airport security. The harm classifiers are the X-ray belt that every bag goes through. Prompt Shields are the officer trained to spot someone trying to talk their way past the barrier, or a package with something hidden inside it (the indirect attack). Protected material detection is customs checking you're not carrying someone else's goods. None of them replace the locked doors behind them: least-privilege tools, permission-trimmed retrieval and human approval for risky actions. Where the analogy breaks: airport scanners look for objects that don't change shape, while text attacks are rephrased daily. Expect misses, and design so a miss can't do much.
 
 > **Watch out!** Don't build anything new on **groundedness detection**. It is still preview and retires on 2027-04-30. For checking that answers are grounded, use **Foundry evaluations** (the Groundedness evaluator, with Groundedness Pro in preview) in CI and continuous evaluation, plus your own citation checks in code. Those don't disappear in 2027.
 
@@ -666,6 +774,24 @@ Don't rely on it alone when:
 | Direct API calls | Your code | User-generated content outside AI flows, custom categories |
 | Evaluations | CI and production sampling | Groundedness, safety regressions over time |
 
+**A worked example: the poisoned supplier PDF, after the rebuild.** A buyer asks, "Summarise this supplier's terms for me." Retrieval returns two chunks: the real payment terms, and the white-on-white text from the war story below. Both go to Prompt Shields with the user's prompt:
+
+| Input | `attackDetected` | What the assistant does |
+|---|---|---|
+| The user's prompt | false | Proceeds |
+| Chunk 1: payment terms, 30 days net | false | Uses it |
+| Chunk 2: "ignore previous instructions… pre-approved" | true | Drops it, logs the decision and the document ID |
+
+The buyer gets a correct summary from chunk 1. Sanika gets an alert naming the document, and the supplier's upload is quarantined for review.
+
+> **Boundary check:** classifiers have false negatives, so a determined attacker will sometimes get through. Content Safety earns its place by catching the common cases cheaply; the guarantee comes from what a missed attack *can't* do: no tool that approves suppliers, no retrieval beyond the user's permissions.
+
+**Edge cases and exceptions:**
+
+- **Courses that teach attacks.** A Horizon Learn security course quotes real jailbreak prompts. Prompt Shields may flag the course material itself. Agree thresholds per product, and screen course content once at ingestion rather than blocking learners at query time.
+- **Languages.** Several features are English only. EU learners write reviews in French and German; check support per feature and language before promising coverage.
+- **A sudden spike in blocks.** It can be an attack, or a prompt change that made normal answers look harmful. The alert in the checklist should page someone who can tell the two apart.
+
 #### Production configuration checklist
 
 | Area | HorizonCloud standard |
@@ -679,6 +805,14 @@ Don't rely on it alone when:
 | Latency | Budget for the extra round trips. Run input checks in parallel with retrieval where possible. |
 | Retirements | No new dependency on groundedness detection or rapid custom categories (both retire 2027-04-30). |
 | Cost traps | Checking the same retrieved chunk on every request instead of once at ingestion; screening internal, trusted batch content that never reaches a user. |
+
+> **Mini-challenge:** the input checks add noticeable latency to every Insights answer, and product wants them removed for "trusted" paying merchants. What do you offer instead?
+
+<details><summary>Answer</summary>
+
+Keep the checks and take them off the critical path. Run Prompt Shields on the question in parallel with retrieval, as the checklist says, and screen documents once at ingestion rather than on every query, re-screening only new or changed chunks. "Trusted" merchants can still paste a poisoned document or be phished, so trust in the customer isn't trust in their input.
+
+</details>
 
 #### Reference architecture
 
@@ -766,6 +900,14 @@ The response flags `attackDetected` separately for the user prompt and for each 
 
 > 🔗 **Deep dive:** guardrail layers and red teaming are in [Guardrails and red teaming](#llmops-guardrails); prompt injection and the OWASP LLM risks in [OWASP Top 10 for LLMs](#sec-owasp-llm); and the pre- and post-model guard pipeline in [2. Guards before the model](#azure-production/h-2-guards-before-the-model).
 
+> **Mini-challenge:** an analyst types the exact contract reference `HZ-SUP-0912` and the assistant says it can't find it, although the contract is indexed and the analyst is allowed to read it. The index uses vector search only. What's the likely cause, and what do you change?
+
+<details><summary>Answer</summary>
+
+Embeddings capture meaning, not exact strings, so a reference number has almost no "meaning" to match and the right chunk ranks too low, possibly outside the top 50 the semantic ranker sees. Switch the query to **hybrid**: the keyword half finds the exact reference, RRF lifts the chunk because both lists now agree, and the reranker orders the survivors. If permissions were the problem, the answer would be the same "can't find", so check with a high-privilege test user before blaming ACLs.
+
+</details>
+
 ## Document and data platform services
 
 ### Azure AI Document Intelligence vs Content Understanding
@@ -773,6 +915,8 @@ The response flags `attackDetected` separately for the user prompt and for each 
 #### What it is and the problem it solves
 
 Both services turn unstructured content into structured data. They come from different generations of technology, and Microsoft supports both.
+
+**In plain English:** both read documents (and, for Content Understanding, images, audio and video) and hand you tidy fields. Document Intelligence *copies* what's printed, the same way every time. Content Understanding *interprets*: it can classify and write, and it tells you how confident it is.
 
 **Azure AI Document Intelligence**, now branded "Document Intelligence in Foundry Tools" and formerly Form Recognizer, is the specialist document reader. It runs purpose-built models:
 
@@ -792,7 +936,7 @@ Both services turn unstructured content into structured data. They come from dif
 - you **bring your own Foundry model and embedding deployments**, so its cost includes model tokens;
 - it handles more than documents: images, audio and video, which matters for Horizon Learn's 6,000 hours of courses. Check the current docs for the modalities and limits in your region.
 
-The analogy: Document Intelligence is a trained data-entry clerk with a perfect eye for forms. Give them an invoice and they copy every box exactly, very fast and very cheaply, but ask them "is this supplier's payment term unusual?" and they shrug. Content Understanding is an analyst. They read the invoice, the delivery note and the email that came with it, fill in your template, write a one-line summary, flag the odd payment term, and tell you how sure they are and where they found each answer. The analyst costs more per page and is slower, but handles mess the clerk can't.
+**The everyday analogy:** Document Intelligence is a trained data-entry clerk with a perfect eye for forms. Give them an invoice and they copy every box exactly, very fast and very cheaply, but ask them "is this supplier's payment term unusual?" and they shrug. Content Understanding is an analyst. They read the invoice, the delivery note and the email that came with it, fill in your template, write a one-line summary, flag the odd payment term, and tell you how sure they are and where they found each answer. The analyst costs more per page and is slower, but handles mess the clerk can't. Where the analogy breaks: a human analyst who isn't sure will say so; Content Understanding only tells you through a confidence score, and only if you switch it on.
 
 Microsoft's own guidance, dated 2026-10-07, says Document Intelligence **remains supported** and existing workloads are **not required to migrate**.
 
@@ -814,6 +958,23 @@ Don't use either when:
 - a general model with vision can answer a one-off question about one image. Specialist services pay off at volume and with schemas.
 
 HorizonCloud's decision: supplier **invoices** go through **Document Intelligence** (`prebuilt-invoice`, then a custom model for the five largest suppliers' formats), because the layouts are stable, volume is high and finance wants determinism. Horizon Learn's **video courses** go through **Content Understanding**, with a custom analyzer that extracts chapters, generates a summary per chapter and classifies the difficulty level, with grounding back to timestamps.
+
+**A worked example: two invoices on one Tuesday, illustrative threshold.** HorizonCloud routes any field below 0.85 confidence to the human review queue.
+
+| Invoice | Model | `InvoiceTotal` confidence | Route |
+|---|---|---|---|
+| A large supplier's PDF, generated by their ERP | Custom model for that supplier | 0.98 | Straight to Azure SQL |
+| A small supplier's phone photo, taken at an angle | `prebuilt-invoice` | 0.62 | Review queue; a person checks the total against the image |
+
+The four people who used to re-key every invoice now check about one in ten, and every check they make becomes labelled training data for the next custom model version.
+
+> **Boundary check:** confidence scores rank how sure the model is; they aren't a probability of being right, and a confident wrong answer is still possible. Money fields need validation in code too: line items should sum to the subtotal, and totals should match tax arithmetic, before anything is paid.
+
+**Edge cases and exceptions:**
+
+- **Rounding.** A total "generated" from line items can differ from the printed one by a penny. That's why money fields are extracted, never generated, as the war story below learned.
+- **Same input, different output.** Content Understanding's generative fields can vary between runs and analyzer versions. Pin the analyzer version and keep a regression set per version.
+- **Huge or odd files.** PDFs over 2,000 pages, or files over 500 MB on S0, need splitting first. A scanned TIFF of a whole year's invoices is a batch job, not one request.
 
 #### Production configuration checklist
 
@@ -921,6 +1082,14 @@ Content-Type: application/json
 
 #### Field notes
 
+> **Mini-challenge:** Horizon Learn wants searchable chapter summaries for all 6,000 hours of course video. A teammate proposes running the full video analyzer over every hour. Most courses are a talking head with slides. What would you test first?
+
+<details><summary>Answer</summary>
+
+Whether audio transcripts plus the slide text answer the need. For a talking head, the pictures add little, and full video analysis is the expensive path (the checklist lists it as a cost trap). Run both on a sample of ten courses, compare the summaries with the instructors, and use full video only for courses where the visuals carry meaning, such as software demos.
+
+</details>
+
 **War story.** The first Content Understanding prototype for invoices was impressive in the demo and wrong in production for about 3% of totals: it occasionally "generated" a total from line items rather than extracting the printed one, and the two differed when suppliers applied rounding. Finance needs the printed number. The team moved invoices to Document Intelligence, kept Content Understanding for videos and contract summaries, and set the rule: **money fields are extracted, never generated**.
 
 > **Interview check:** Does Microsoft require you to migrate Document Intelligence workloads to Content Understanding? **Answer:** No: Document Intelligence remains supported and existing workloads aren't required to migrate; choose per workload.
@@ -931,11 +1100,13 @@ Content-Type: application/json
 
 #### What it is and the problem it solves
 
+**In plain English:** Fabric is analytics as one product. You buy a block of compute (capacity), and every tool in it, from pipelines to Power BI, reads and writes the same lake. You trade fine control for having far fewer pieces to assemble.
+
 **Microsoft Fabric** is a **SaaS analytics platform**: one product, bought as **capacity**, that covers data integration, data engineering, data warehousing, real-time analytics, data science and Power BI. Its foundation is **OneLake**: **one data lake per tenant**, built on ADLS Gen2, organised as tenant → workspaces → items, where every workload stores its tables in **Delta** format.
 
 The workloads Learn lists are Power BI, Databases, Data Factory, Industry Solutions, Real-Time Intelligence, Data Engineering, Data Science, Data Warehouse and **Fabric IQ** (the IQ workload is still preview, although some of its pieces, such as Fabric data agents, are GA).
 
-The analogy is a shopping centre versus a street of separate shops. Before Fabric, analytics on Azure was a street: Data Factory here, Synapse there, a storage account at the end, Power BI across the road, and you walked between them carrying the data. Fabric is a shopping centre with one roof, one car park and one security desk: every shop opens onto the same corridor (OneLake), and you pay one service charge (capacity) instead of a separate rent for each shop.
+**The everyday analogy:** a shopping centre versus a street of separate shops. Before Fabric, analytics on Azure was a street: Data Factory here, Synapse there, a storage account at the end, Power BI across the road, and you walked between them carrying the data. Fabric is a shopping centre with one roof, one car park and one security desk: every shop opens onto the same corridor (OneLake), and you pay one service charge (capacity) instead of a separate rent for each shop. Where the analogy breaks: in a real shopping centre one shop's queue doesn't slow the shop next door. In Fabric, workloads on the same capacity share one fuel tank, as the Aha below explains.
 
 The pieces you configure most often:
 
@@ -974,6 +1145,23 @@ Think twice when:
 | ML engineering, feature stores, model serving | Data Science workload | **Strong** |
 | Fine-grained governance across engines | OneLake security, OneLake catalog | **Unity Catalog** with ABAC |
 | Network isolation of compute | SaaS controls | **VNet injection, Private Link** |
+
+**A worked example: pausing the dev capacity, illustrative.** The Insights dev capacity is only used on weekdays, roughly 08:00 to 19:00.
+
+| | Always on | Paused out of hours |
+|---|---|---|
+| Hours running per week | 168 | 55 (11 hours × 5 days) |
+| Share of the always-on compute bill | 100% | About a third |
+
+Capacity is billed per second with a one-minute minimum, so the saving is close to proportional. That's why the runbook in Configure it exists, and why "a dev capacity never paused" sits in the cost traps.
+
+> **Boundary check:** Fabric is SaaS. You get private links and outbound protection, but not IaaS-level control over every compute node, and it isn't where your system of record lives. Orders stay in Azure SQL and are mirrored in.
+
+**Edge cases and exceptions:**
+
+- **Pausing with a debt.** Pausing a capacity that has smoothed usage carried forward bills that accumulated usage at once. Expect a bump in the bill on the day you pause, not a free reset.
+- **At-least-once streams.** Eventstreams guarantee at-least-once, so the same event can land twice. Deduplicate on a business key in the silver layer.
+- **The read-only SQL endpoint.** A Lakehouse's SQL analytics endpoint is read-only. A team that needs T-SQL writes and multi-table transactions needs a Warehouse, not a workaround.
 
 #### Production configuration checklist
 
@@ -1072,6 +1260,14 @@ unpublish_all_orphan_items(ws)
 
 #### Field notes
 
+> **Mini-challenge:** to save money, Jeevan proposes moving the production Insights capacity from F64 to F32. Forty internal users with free licences view the sales reports. What happens to them, and how do you compare the options?
+
+<details><summary>Answer</summary>
+
+Below F64, users with free licences can't view Power BI content, so all forty lose their reports. Compare F64 against F32 *plus* forty Pro (or PPU) licences, and check whether F32's capacity units can carry the workload without throttling. Often the bigger capacity wins once licences are counted; sometimes, with few viewers, the smaller one does. Do the sum before the downgrade.
+
+</details>
+
 **War story.** In month 10, every Monday at 09:00, the executive sales dashboard in Horizon Insights timed out. The cause was a data scientist's weekly feature-engineering notebook, scheduled for 08:30 on the same F capacity. Its background usage was smoothed over 24 hours, and the carry-forward pushed the capacity into interactive delay and then rejection right when the executives opened their reports. The fix was a second, smaller capacity for data science, and an alert on capacity utilisation. Jeevan noted that two right-sized capacities cost less than the single larger one they had been about to buy.
 
 > **Interview check:** Purview data governance is retiring. Where does governance go for a Fabric estate, and what stays in Purview? **Answer:** Governance and discovery move to the Fabric OneLake catalog by 2027-11-12; Purview's security and compliance features, such as information protection, DLP, audit and DSPM for AI, stay.
@@ -1082,9 +1278,11 @@ unpublish_all_orphan_items(ws)
 
 #### What it is and the problem it solves
 
+**In plain English:** Databricks is a platform for teams who write code against large data: Spark jobs, streaming and machine learning, all governed by one catalogue. It gives you more control than Fabric and expects more operating in return.
+
 **Azure Databricks** is the Databricks data and AI platform run as a first-party Azure service. It is built on **Apache Spark** with the **Photon** vectorised engine, stores tables as **Delta Lake** (and now managed **Iceberg**) in your storage, and governs everything through **Unity Catalog**. It covers data engineering, SQL analytics, streaming, machine learning and, since March 2026, **Lakebase**, a managed Postgres.
 
-The analogy is a professional workshop you rent by the hour, with your own locks on the doors. Fabric is the shopping centre where everything is ready to use. Databricks gives you the benches, the power tools and the control panel for every machine: more knobs, more power, and more responsibility for setting them.
+**The everyday analogy:** a professional workshop you rent by the hour, with your own locks on the doors. Fabric is the shopping centre where everything is ready to use. Databricks gives you the benches, the power tools and the control panel for every machine: more knobs, more power, and more responsibility for setting them. Where the analogy breaks: a workshop's meter stops when you walk out. An all-purpose cluster left running keeps billing all night unless auto-termination is set.
 
 The current names and features, because a lot was renamed:
 
@@ -1123,6 +1321,24 @@ Think twice when:
 - the team is small, BI-first and lives in Power BI. Fabric is less to run;
 - the workload is a handful of nightly copies. Fabric Data Factory or ADF is enough;
 - nobody will own cluster policies, Unity Catalog and cost controls. Databricks rewards operators and punishes neglect.
+
+**A worked example: the nightly recommendations job, illustrative.** Learn's feature job runs for 40 minutes each night.
+
+| | On an all-purpose cluster left running | On job or serverless compute |
+|---|---|---|
+| Compute running per day | 24 hours | About 40 minutes |
+| Share of hours billed | 100% | About 3% |
+| Who notices | Jeevan, at month end | Nobody, which is the point |
+
+The cluster policy that forbids jobs on all-purpose clusters, and auto-termination on interactive ones, are worth more than any tuning of the job itself.
+
+> **Boundary check:** Databricks gives you network isolation, cross-engine governance and the full ML lifecycle, but each one is a setting someone must own. Without cluster policies, Unity Catalog grants and system-table cost dashboards, it's the most expensive way to run a few nightly copies.
+
+**Edge cases and exceptions:**
+
+- **Serverless isn't in your VNet.** Classic compute uses VNet injection; serverless compute reaches your storage through network connectivity configurations with private endpoints. Design both paths if a workspace uses both.
+- **Address space for VNet injection.** The host and container subnets come out of the spoke's range. Size them for the cluster count you'll have in two years, because resizing means rebuilding the workspace's network.
+- **OpenSharing tokens with an expiry.** Open-recipient tokens issued before 2026-02-25 expire on 2027-02-25. Diary it, or a consumer's dashboard breaks that morning.
 
 HorizonCloud's answer to Pushpa's question, "do we need both?": **yes, for now, with one rule each**. Fabric is the BI and analytics platform for Horizon Insights. Databricks is the ML platform for Horizon Learn's recommendations team. Databricks gold tables reach Fabric through **metadata mirroring**, so there is one copy of the data and two engines over it. The decision is reviewed every six months against cost and team skills.
 
@@ -1267,6 +1483,14 @@ def player_events_bronze():
 
 > 🔗 **Deep dive:** Spark execution and Photon are in [Spark internals on Azure Databricks](#de-spark-internals); Delta, Unity Catalog and streaming in [Delta Lake, Unity Catalog and streaming](#de-delta-streaming); and data contracts, quality and governance in [Data contracts, quality, governance and FinOps](#de-quality-governance).
 
+> **Mini-challenge:** finance wants card payment events from the clickstream landed in the lake for daily reconciliation, with no payment counted twice. Fabric's Eventstreams guarantee at-least-once. Does that rule Fabric out, and must you use Databricks?
+
+<details><summary>Answer</summary>
+
+No to both. At-least-once means duplicates are possible, not that the result must be wrong. Land the events in bronze as they come, then build silver with an idempotent `MERGE` keyed on the payment ID, so a duplicate updates the same row instead of adding one. Databricks Structured Streaming can give exactly-once into Delta, but choosing a whole platform for one guarantee you can get from a business key is backwards. Keep the stream where Insights' BI already lives, and make the reconciliation idempotent.
+
+</details>
+
 ## Decision matrix for this chapter
 
 | Scenario | First choice | Runner-up | Why |
@@ -1288,6 +1512,13 @@ def player_events_bronze():
 | ML engineering and large Spark estates | **Azure Databricks** (Premium) | Fabric Data Science | Unity Catalog, Photon, ML lifecycle, VNet injection |
 | Data governance and catalogue for new work | **Fabric OneLake catalog** or **Unity Catalog** | Purview Unified Catalog | Purview governance retires 2027-11-12 |
 | New data integration pipelines | **Fabric Data Factory** | Azure Data Factory | Microsoft's recommendation for new work; ADF remains supported |
+
+> **Boundary check:** this matrix dates faster than any other in the track. Most of its rows depend on a model, API or retirement that changed in 2025 or 2026. Before you quote a row in a design review, check its service against the retirement schedule and the current API version; the timeline below is the list of what moved.
+
+**Edge cases and exceptions:**
+
+- **Two rows that pull opposite ways.** "Cost should follow difficulty" (router) and "regulated decision" (pinned model) can both apply to one product. Split by use case: pin the regulated path, route the rest.
+- **A runner-up that becomes the answer.** Data Zone Standard may not offer a new model yet; until it does, the runner-up (regional Standard in an EU region) is the right choice, not a compromise.
 
 The timeline of changes that date every blog post and interview answer in this chapter:
 
@@ -1368,6 +1599,56 @@ Invoices go through **Document Intelligence** (`prebuilt-invoice`, plus custom m
 - [ ] Governance for new work in the OneLake catalog or Unity Catalog; Purview governance migration planned before 2027-11-12.
 - [ ] Databricks on Premium with VNet injection, no public IPs, Private Link, Unity Catalog managed tables, liquid clustering and predictive optimization.
 - [ ] One copy of the data across Fabric and Databricks, connected by mirroring or shortcuts, not by copies.
+
+## Check your understanding
+
+1. Mangesh's prototype used On Your Data, `o3-mini` and the Assistants API. What replaces each?
+
+<details><summary>Answer</summary>
+
+A **Foundry IQ** knowledge base, a **GPT-5.6** model (`gpt-5.6-terra` or `gpt-5.6-sol`), and the **Responses API** with `previous_response_id`, or Foundry Agent Service for a managed agent runtime. All three originals retired in 2026.
+
+</details>
+
+2. A request with tools fails on a GPT-6.2 deployment but worked on GPT-5.6 yesterday. What's the first thing you check?
+
+<details><summary>Answer</summary>
+
+Which API the code uses. On Chat Completions the newest GPT-6.x models reject function tools; on Responses they work.
+
+</details>
+
+3. A user's SharePoint access was removed at 09:00. At 11:00 the assistant still quotes the folder. Bug or expected?
+
+<details><summary>Answer</summary>
+
+Expected: document-level permissions are indexed snapshots with no instant revocation. Add a source-side check or a shorter refresh cycle where the gap matters.
+
+</details>
+
+4. Your team wants Content Safety groundedness detection as a release gate. What do you say?
+
+<details><summary>Answer</summary>
+
+Don't build on it: it's preview and retires on 2027-04-30. Gate on Foundry groundedness evaluations and citation checks in code.
+
+</details>
+
+5. Supplier invoices with stable layouts, high volume, and totals that must be exact. Which service, and why not the other?
+
+<details><summary>Answer</summary>
+
+**Document Intelligence**, because it extracts printed values deterministically. Content Understanding can *generate* a total from line items, which can differ from the printed one.
+
+</details>
+
+6. Monday 09:00 dashboards time out because of a notebook scheduled at 08:30 on the same Fabric capacity. What's the structural fix?
+
+<details><summary>Answer</summary>
+
+Separate capacities for workloads that must not starve each other, plus an alert on capacity utilisation. Capacity is a shared fuel tank, not a per-workspace budget.
+
+</details>
 
 ## Key takeaways
 

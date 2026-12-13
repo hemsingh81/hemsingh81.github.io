@@ -38,11 +38,13 @@ Two rules are worth memorising before you read further. **Premium SSD v2 cannot 
 
 ## The business problem
 
+Monday, 09:30, the meeting room in Manchester. Jeevan's first slide is one bar chart, and one bar is twice as tall as it was a month ago. "This," he says, tapping it, "is mostly videos nobody has opened since the day they were uploaded." Across the table, Sanika has a browser open at a plain URL that plays a paid course video with no sign-in at all. She turns her laptop round and says nothing.
+
 It is **month 3** at HorizonCloud. Horizon Learn, the video-learning product, went live six weeks ago. Horizon Shop has been taking orders since month 1. The finance team has just been told by its auditors what records it must keep, and for how long.
 
 Pushpa Hardikar, the CEO, opens the Monday review with three slides from Jeevan Pawaskar, the FinOps analyst.
 
-The first slide is the storage bill. It has doubled in a month and is now the third-largest line on the Azure invoice (an illustrative £6,400 for the month). Jeevan traced almost all of it to one storage account, `sthorizonlearn01`. It holds every raw lecture video that instructors upload, every transcoded rendition the player streams, and every thumbnail. All of it sits in the **Hot** tier. The raw uploads are read exactly once, by the transcoder, in the first hour of their life. After that nobody touches them, but they are billed as if someone might read them every minute.
+The first slide is the storage bill. It has doubled in a month and is now the third-largest line on the Azure invoice. Jeevan traced almost all of it to one storage account, `sthorizonlearn01`. It holds every raw lecture video that instructors upload, every transcoded rendition the player streams, and every thumbnail. All of it sits in the **Hot** tier. The raw uploads are read exactly once, by the transcoder, in the first hour of their life. After that nobody touches them, but they are billed as if someone might read them every minute.
 
 The second slide is a finding from Sanika Barve, the security engineer. `sthorizonlearn01` was created by Mangesh Ingle on day 2 of the Learn build. He needed somewhere to put videos, the portal offered a storage account, and he took the defaults that worked fastest at the time:
 
@@ -103,6 +105,10 @@ Before you can choose between Blob, Files, Queue and Table, you have to understa
 
 ### What an account is
 
+**In plain English:** a storage account is a named home for your data in one region. Its name becomes the web address of everything inside it, and its settings apply to everything inside it.
+
+**The everyday analogy:** a block of flats with one street address. Blob, file, queue and table are flats with their own door numbers, but the postcode, the security desk and the fire rules are shared by the whole building. Where the analogy breaks: you can't move a flat to another building. To change an account's region, or a setting that is fixed at creation, you copy the data into a new account.
+
 A storage account is a named, regional resource that gives you a unique namespace in Azure. The account name becomes part of every endpoint:
 
 | Service | Endpoint shape |
@@ -125,7 +131,17 @@ There are a few **account kinds**. You will meet these in practice:
 
 Older kinds (general-purpose v1 and the legacy blob storage account) still exist in old estates. Upgrade them to general-purpose v2; it is an in-place change, though it can change your transaction pricing, so check the current docs before a large estate moves.
 
+> **Boundary check:** an account is a security and settings boundary, not a performance guarantee. Each account has scalability targets for requests and bandwidth, and a very busy workload can be throttled with "server busy" errors that slow its neighbours too. Check the current targets before you put a hot workload in a shared account.
+
+**Edge cases and exceptions:**
+
+- **Names are global.** Account names are unique across every Azure customer, so the name in your plan may already be taken. Keep a suffix rule in the naming standard, and create accounts from IaC, not by hand.
+- **Some settings are decided once.** Infrastructure encryption is set at creation, and hierarchical namespace can't be turned off once on. Put them in the template on day one, not in the portal on day 90.
+- **No region move.** There's no in-place move to another region. Plan a copy with AzCopy or object replication, plus a cut-over of every client's endpoint.
+
 ### Redundancy: how many copies, and where
+
+**In plain English:** redundancy is how many copies Azure keeps and how far apart they are. Further apart costs more and survives bigger disasters, but copies in another region always lag slightly behind.
 
 Every account keeps several copies of your data. You choose where those copies live. The options, from the verified facts for this track:
 
@@ -142,7 +158,9 @@ A few rules sit underneath that table:
 - Geo-replication is **asynchronous**. When the primary region fails, the last few minutes of writes may not have reached the secondary. **Geo priority replication** narrows that gap for block blobs to an RPO of 15 minutes or less.
 - **Azure Files does not support RA-GRS or RA-GZRS.** The **Archive tier does not support ZRS, GZRS or RA-GZRS.** Both of these catch people out in design reviews.
 
-An analogy helps here. LRS is three copies of a document in one filing cabinet. ZRS is three copies in three different buildings on the same campus. GRS adds a copy posted to a branch office in another city; the post takes a while, so the branch copy is always slightly behind.
+**The everyday analogy:** LRS is three copies of a document in one filing cabinet. ZRS is three copies in three different buildings on the same campus. GRS adds a copy posted to a branch office in another city; the post takes a while, so the branch copy is always slightly behind.
+
+Where the analogy breaks: you can phone a branch office and check its copy. Azure's secondary is invisible until a failover, unless you pay for RA- read access, and the failover itself is a decision someone has to take, knowing the last few minutes of post may still be in transit.
 
 ```mermaid
 flowchart TB
@@ -163,9 +181,23 @@ flowchart TB
 
 HorizonCloud's standard follows that tree. Production accounts default to **ZRS**. Accounts whose loss would stop the business, such as the invoice archive, use **GZRS**. Transcoder scratch space and dev accounts use **LRS**. Note that some Azure regions have no availability zones and no paired region; check both before you promise a customer a recovery objective.
 
+**A worked example: the afternoon UK South goes dark.** Suppose, illustratively, the invoice archive's region has a major outage at 14:00. The account is GZRS. Its **Last Sync Time** reads 13:52: everything written before then is safe in the secondary, and invoices written in the last eight minutes may not be. Rasika's runbook asks three questions before anyone presses failover. Can the Shop wait for the region to recover instead? Can those eight minutes of invoices be regenerated from the orders database? And who signs off the loss? Only then does she start a customer-managed failover. Afterwards, the account usually runs without geo-redundancy in its new primary until you re-enable it, so the runbook's last step is to restore it. Check the current docs for how each failover type leaves the account.
+
+> **Boundary check:** redundancy protects against broken hardware, a lost zone or a lost region. It doesn't protect against you. A deleted or overwritten blob is deleted or overwritten in every copy within seconds. That's what soft delete, versioning, immutability and backups are for.
+
+**Edge cases and exceptions:**
+
+- **The secondary is the paired region, not your DR region.** UK South's pair is UK West, but HorizonCloud's DR region is West Europe. A West Europe stamp would read a UK West copy across regions. If you need the copy in West Europe, use object replication to an account there.
+- **Changing redundancy takes time.** Some conversions are live migrations that can run for hours or days; others need a copy. Check the current conversion table before promising a date.
+- **GZRS and Archive don't mix.** That's why the Learn media account is GRS and the invoice archive, which is GZRS, never uses the Archive tier.
+
 > 🔗 **Deep dive:** the full redundancy decision, Last Sync Time, customer-managed failover and how RPO and RTO drive the design are in [RPO and RTO: two numbers that design everything](#az-bcdr/h-rpo-and-rto-two-numbers-that-design-everything) and the interview answer [Q9 on storage account types and redundancy](#az-interview-tier1/h-q9-which-storage-account-types-and-redundancy-options-are-there-and-how-do-you-choose).
 
 ### The account baseline every HorizonCloud account must meet
+
+**In plain English:** the baseline is the short list of settings every account must have before it holds real data, enforced automatically so nobody has to remember.
+
+**The everyday analogy:** building regulations for a new house. Smoke alarms, locks on the doors, certified gas pipes: every house gets them, whatever it's for, and an inspector checks. Azure Policy is the inspector. Where the analogy breaks: a house built before the rules usually stays as it is. Policy can report on old accounts and, for some settings, change them, which can break whatever relied on the old setting.
 
 Rasika's storage standard starts with settings that apply to **every** account, whatever service it hosts. These are enforced with Azure Policy in the landing zone, so a portal click cannot quietly undo them.
 
@@ -190,7 +222,35 @@ Two of those deserve a longer word.
 
 > **Watch out!** Disabling public network access also blocks the Azure portal's data browser from your laptop, unless your laptop reaches the account through the private network. Platform teams often discover this the hard way during an incident. Plan a jump host or a VPN route for operators before you need one.
 
+> **Boundary check:** the baseline closes the common doors: anonymous reads, account keys, public networks. It doesn't decide who *inside* may read which container. A managed identity with Storage Blob Data Contributor on the whole account can still read every container, so scope data roles to the container.
+
+**Edge cases and exceptions:**
+
+- **Functions host storage uses a key by default.** Many Function Apps connect to their own storage with a connection string. Switch them to an identity-based connection before you turn Shared Key off on that account, or the app won't start.
+- **Use `CanNotDelete`, not `ReadOnly`.** A `ReadOnly` lock also blocks operations that are POST requests under the hood, such as listing keys, and breaks tools in surprising ways.
+- **Policy that fixes old accounts can break old apps.** A `modify` policy that turns off public network access on an existing account cuts off any client that wasn't on a Private Endpoint yet. Audit first; fix the clients; then enforce.
+
 > 🔗 **Deep dive:** the story of a storage account with a public front door, and how a landing zone prevents it, is in [Week 1: the storage account with a public front door](#az-hierarchy-alz/h-week-1-the-storage-account-with-a-public-front-door).
+
+#### Worked example: one account becomes three
+
+`sthorizonlearn01` held everything because one account was the first thing that worked. Laid out against the baseline, its contents need three different sets of account-wide answers:
+
+| Data | What it needs at account level | New account | Redundancy |
+|---|---|---|---|
+| Learn videos, raw and transcoded | Blob tiers down to Archive; Front Door Private Link origin; transcoder identity | `sthorizonlearnproduks` | GRS, because Archive can't use ZRS or GZRS |
+| Content team files | Premium file storage, SMB with Kerberos, File Sync | `sthorizoncontentproduks` | ZRS (Premium) |
+| Shop invoices and receipts | Version-level immutability; must survive a region; no tiering needed | `sthorizonshopinvproduks` | GZRS |
+
+Each row disagrees with the others on something only the account can set: kind, redundancy, or who may hold a role on it. That's the test for splitting. "Different team" alone isn't a reason; "different account-wide answer" is.
+
+> **Mini-challenge:** Mangesh asks a fair question: "The invoice account is GZRS, with 16 nines of durability. Why do we also need immutability and soft delete?" What do you tell him?
+>
+> <details><summary>Answer</summary>
+>
+> Durability is about Azure losing your data: disks failing, a zone or a region going down. Sixteen nines makes that vanishingly unlikely. It does nothing about **people** losing your data. A script that deletes the `invoices` container, or an attacker with a stolen identity, deletes every copy in every region within seconds, faithfully replicated. Immutability stops the delete happening at all while retention runs; soft delete and versioning give you a way back for everything else. The auditors asked for proof that nobody **could** have altered the invoices, and only immutability gives that.
+>
+> </details>
 
 ## The storage services
 
@@ -198,9 +258,13 @@ Two of those deserve a longer word.
 
 #### What it is and the problem it solves
 
+**In plain English:** Blob Storage keeps files of any kind, each at its own web address. You pay for how much you store and how often you touch it, and you can push rarely used files onto cheaper, slower shelves.
+
 Blob Storage is Azure's **object store**. A blob is a file plus some metadata, stored in a **container**, inside an account. You read and write it over HTTPS with a URL. There are no folders in the classic flat namespace; a name like `courses/azure-101/lesson-3/1080p.mp4` is a single string, and the slashes are just characters that tools display as folders.
 
-The analogy is a self-storage warehouse. You rent units (containers), put boxes in them (blobs), and label each box. The warehouse does not care what is in the box. It charges you for floor space and for every time someone opens the door. And, crucially, it offers cheaper floors further from the loading bay if you promise not to visit very often.
+**The everyday analogy:** a self-storage warehouse. You rent units (containers), put boxes in them (blobs), and label each box. The warehouse does not care what is in the box. It charges you for floor space and for every time someone opens the door. And, crucially, it offers cheaper floors further from the loading bay if you promise not to visit very often.
+
+Where the analogy breaks: in a real warehouse the far floors take longer to reach. Cool and Cold answer just as fast as Hot. Only Archive is genuinely far away, and fetching from it takes hours.
 
 There are three blob types:
 
@@ -292,6 +356,15 @@ The rule for HorizonCloud: **identities talk to storage with RBAC; people outsid
 
 > **Watch out!** Management roles such as **Contributor** and **Owner** do not, by themselves, grant **data** access through Entra ID. But a Contributor can call `listKeys` and get the account key, which grants everything. That is one more reason to disable Shared Key: it closes the path from "can manage the account" to "can read every blob".
 
+> **Boundary check:** Blob Storage isn't a file system or a database: no locks, no edits in the middle of a file, no queries over contents. Lifecycle rules act on age and access, not on business meaning, so a rule can't know a course is about to be re-sold. And every tier below Hot has a minimum stay that you pay for whether you honour it or not.
+
+**Edge cases and exceptions:**
+
+- **Last-access time is coarse.** It's tracked at most about once a day, so a rule on "days since last access" can't react within hours. Design thresholds in days and weeks.
+- **Tiny blobs on cold tiers.** Per-blob transaction and metadata overheads can make millions of small thumbnails cost more on a cool tier than on Hot. That's why thumbnails stay Hot.
+- **Clock skew on SAS.** A SAS whose start time is "now" can fail on a client whose clock runs a minute behind. Leave the start time out, or set it a few minutes in the past.
+- **Overwrites with versioning on.** Every overwrite keeps the old version, so an overwrite-heavy container quietly multiplies its stored bytes. The `version` delete action in the lifecycle rule below caps that.
+
 #### Production configuration checklist
 
 | Area | Dev and test | Production |
@@ -369,6 +442,20 @@ sequenceDiagram
 ```
 
 > **Watch out!** Edge caching and per-user SAS tokens pull in opposite directions. If Front Door caches a video while ignoring the query string, the next person who requests that path gets the cached copy **without** a valid SAS. If it caches including the query string, every learner's unique SAS is a cache miss. Turn caching off on SAS-protected routes, or move the access check to the edge with a token scheme; the networking chapter, [Chapter 2](#azs-networking), compares the options.
+
+#### Worked example: the Learn bill, before and after lifecycle rules
+
+Here's where Learn's data sits before the rules and three months after, in steady state. The volumes are illustrative and the prices deliberately absent: check the pricing page for your region.
+
+| Data | Volume | Before | After |
+|---|---|---|---|
+| Raw uploads | 40 TB | All Hot | About 0.1 TB Hot (the last day), 9 TB Cool (days 2 to 90), 31 TB Archive |
+| Renditions of active courses | 7 TB | Hot | Hot |
+| Renditions not viewed for 60 days | 18 TB | Hot | Cool, then Cold after 150 days idle |
+| Thumbnails | 0.5 TB | Hot | Hot, forever |
+| Enterprise course exports | 1 TB | Hot, never deleted | About 0.3 TB: deleted at day 30 |
+
+Before, 66.5 TB sat on the most expensive shelf. After, about 8 TB does. The war story below has the bill falling by more than half within six weeks. The price of that saving is a lead time: any request that touches the 30 TB in Archive now waits hours for rehydration, and pays for it.
 
 #### Configure it
 
@@ -529,15 +616,27 @@ One more trap sits in that state diagram. If you rehydrate a blob by changing it
 
 **Interview check.** *A blob moved to Cool is deleted after 12 days. What do you pay?* One line: you pay Cool storage for the remaining 18 days of the 30-day minimum as an early-deletion charge, on top of the 12 days you actually used.
 
+> **Mini-challenge:** A teammate proposes a simpler rule for a new container: `tierToCool` at 30 days after creation, `tierToCold` at 45, and `tierToArchive` at 120. Find the early-deletion problems and fix the thresholds.
+>
+> <details><summary>Answer</summary>
+>
+> Two problems. Each blob spends only 15 days in Cool (days 30 to 45) against a 30-day minimum, so every blob pays 15 days of early deletion. It then spends 75 days in Cold (days 45 to 120) against a 90-day minimum, so it pays another 15. Archive is fine. A fixed rule: Cool at 30, Cold no earlier than 60, Archive no earlier than 150. That's the same arithmetic as the **Aha!** box above: each threshold is the previous one plus that tier's minimum stay.
+>
+> </details>
+
 > 🔗 **Deep dive:** WORM audit logs in a regulated finance setting, and immutable storage as infrastructure code, are in [WORM audit logs: the tape nobody can rewind](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind) and [Immutable storage, as infrastructure](#fin-compliance/h-4-immutable-storage-as-infrastructure). Tiers and lifecycle as an interview answer are in [Q10 on blob access tiers and lifecycle management](#az-interview-tier1/h-q10-explain-blob-access-tiers-and-lifecycle-management). Data Lake Storage as the base of a medallion lakehouse is in [Ch 1 · ETL vs ELT and the medallion architecture](#de-elt-medallion).
 
 ### Azure Files
 
 #### What it is and the problem it solves
 
+**In plain English:** Azure Files is a network drive that lives in Azure. Windows, Linux and Mac machines mount it like a shared folder, and File Sync can keep a fast local copy on an office server.
+
 Azure Files is a **managed file share** in the cloud. Machines mount it the way they mount a network drive: Windows maps it to a drive letter over **SMB**, Linux mounts it over SMB or **NFS**, and macOS mounts it over SMB. Programs see ordinary folders and files, with locking, partial writes and renames, and they do not know or care that the share lives in a storage account.
 
-The analogy is the office filing room. Blob Storage is a warehouse you send couriers to with a ticket. Azure Files is the filing room down the corridor: anyone with a key card walks in, opens a drawer, edits a folder in place, and others see the change.
+**The everyday analogy:** the office filing room. Blob Storage is a warehouse you send couriers to with a ticket. Azure Files is the filing room down the corridor: anyone with a key card walks in, opens a drawer, edits a folder in place, and others see the change.
+
+Where the analogy breaks: a filing room down the corridor is always close by. An Azure share may be a long VPN hop away, so programs that open thousands of small files feel slow, unless File Sync serves them from the server in the office.
 
 It solves two problems that Blob cannot:
 
@@ -579,6 +678,14 @@ Do not use it when:
 
 > **Watch out!** SMB uses **TCP port 445**. Many internet providers and corporate firewalls block outbound 445. "It works in Azure but not from the office" is nearly always this. The fixes are a VPN or ExpressRoute with a Private Endpoint, Azure File Sync (which talks HTTPS to Azure and serves SMB locally), or SMB over QUIC on a Windows Server with File Sync.
 
+> **Boundary check:** Azure Files is a shared drive, not a co-authoring tool: two people editing one file over SMB get locks, not live collaboration. File Sync syncs; it isn't a backup, because a deletion syncs too. And when the same file changes in two places, sync keeps both by renaming one, which someone has to clean up.
+
+**Edge cases and exceptions:**
+
+- **File names the cloud won't take.** Some characters and very long paths that an old Windows server tolerated won't sync. Run the File Sync compatibility check (`Invoke-AzStorageSyncCompatibilityCheck`) against the old share before cut-over.
+- **Strict encryption shuts out old clients.** Allowing only AES-256-GCM channel encryption, as in the Bicep below, blocks clients that only support AES-128, such as older Windows 10 builds. Inventory the clients first.
+- **Two ways in, one share.** Users editing through the File Sync server and VMs mounting the cloud share directly can change the same file between sync runs. Give each path its own folders where you can.
+
 #### Production configuration checklist
 
 | Area | Dev and test | Production |
@@ -617,6 +724,20 @@ flowchart LR
     VMS -->|"SMB, identity-based"| PE
     SA -.-> BK
 ```
+
+#### Worked example: the Manchester cut-over
+
+The old server holds about 6 TB (illustrative), and its disks are failing. The office VPN gives sync about 200 Mbps. Here's the plan Rasika and the content team agreed:
+
+| Step | When | Data over the VPN | What users notice |
+|---|---|---|---|
+| 1. Register the **old** server and add it as the first server endpoint | Thursday evening | The full 6 TB upload begins. At 200 Mbps that's about 67 hours, nearly three days | Nothing: they keep working on the old server |
+| 2. Upload completes; the cloud share now holds everything | Sunday afternoon | None | Nothing |
+| 3. Add the **new** server as a second endpoint, cloud tiering on, 2 TB local disk | Sunday evening | The namespace downloads in hours; file contents arrive on first open | Nothing yet |
+| 4. Repoint `H:` to the new server by group policy | Monday 07:00 | Recalls of files people actually open | A slower first open of old files; then normal speed |
+| 5. Remove the old server endpoint, retire the server | Two weeks later | None | Nothing |
+
+The risky part is step 1. For three days, the failing disks are the only complete copy, so a fresh backup of the old server runs before the upload starts. The arithmetic is worth doing every time: 6 TB × 8 bits ÷ 200 Mbps is 240,000 seconds. If the office link were 50 Mbps, the same plan would take eleven days, and the answer would be to seed the share another way first.
 
 #### Configure it
 
@@ -691,15 +812,27 @@ The server endpoint is registered from the server itself after you install the F
 
 **Interview check.** *Users say the Azure file share works from an Azure VM but not from the office. What is your first guess?* One line: outbound TCP 445 is blocked between the office and Azure; use a private path (VPN or ExpressRoute with a Private Endpoint) or Azure File Sync.
 
+> **Mini-challenge:** A designer reports two files side by side on `H:`: `Module3-Script.docx` and a copy with a server name appended to its name. Nobody copied anything. What happened, and how do you stop it recurring?
+>
+> <details><summary>Answer</summary>
+>
+> A sync conflict. The same file changed in two places before sync caught up: on the Manchester server, and directly on the cloud share, most likely by a course-packaging VM that mounts the share privately. File Sync never silently throws away a change, so it kept both and renamed the loser with the endpoint's name. Someone has to compare and merge them by hand. To stop it recurring, give the VMs their own folder (for example a `packaging/` output folder) and keep humans editing through the server only.
+>
+> </details>
+
 > 🔗 **Deep dive:** private access to file shares from on-premises, including the DNS forwarding you need for `privatelink.file.core.windows.net`, is covered in [Ch 4 · Private endpoints and the DNS trap](#az-private-endpoints-dns) and the hub-spoke chapter [Ch 3 · Hub-and-spoke, Virtual WAN and hybrid](#az-hub-spoke).
 
 ### Azure Queue Storage
 
 #### What it is and the problem it solves
 
+**In plain English:** Queue Storage is a cheap list of small to-do notes that workers pick up one at a time. If a worker dies mid-job, the note reappears for someone else to do.
+
 Queue Storage is the simplest message queue in Azure. A queue lives in a storage account and holds **messages** of up to 64 KB of text each (check the current docs for limits). Producers add messages; consumers fetch them, process them and delete them. If a consumer crashes before deleting a message, the message becomes visible again after a **visibility timeout** and another consumer picks it up.
 
-The analogy is the in-tray on an office desk. Anyone can drop a note in. Whoever is free takes the top note, turns it face down while they work on it, and bins it when done. If they go home without finishing, the note flips back face up and someone else takes it. Nobody promises the notes come out in the order they went in, and nobody checks whether the same note was dropped in twice.
+**The everyday analogy:** the in-tray on an office desk. Anyone can drop a note in. Whoever is free takes the top note, turns it face down while they work on it, and bins it when done. If they go home without finishing, the note flips back face up and someone else takes it. Nobody promises the notes come out in the order they went in, and nobody checks whether the same note was dropped in twice.
+
+Where the analogy breaks: in an office you can see a colleague is halfway through a note. A queue can't. If a job outlives its visibility timeout, the note silently flips face up and a second worker starts the same job.
 
 Its strengths are cost, simplicity and scale. A queue can hold millions of messages, bounded only by the account's capacity, and it is billed like storage plus transactions. It needs no namespace, no tier choice and no capacity planning.
 
@@ -747,6 +880,14 @@ A useful way to remember it: **Queue Storage is a to-do list; Service Bus is a r
 
 HorizonCloud uses both, on purpose. The transcoder's "make thumbnails for this video" jobs use Queue Storage: they are idempotent, order-free, and they sit next to the blobs. Horizon Shop's "order placed" and "payment captured" events use Service Bus Premium, because they need ordering per order, duplicate detection and a dead-letter queue someone actually watches.
 
+> **Boundary check:** Queue Storage moves small work items between your own components. It promises at-least-once delivery and nothing about order, duplicates or who has seen a message. Anything you'd have to explain to an auditor belongs on Service Bus.
+
+**Edge cases and exceptions:**
+
+- **Jobs longer than the timeout.** For long jobs, extend the visibility timeout while you work, with an update-message call, rather than setting a huge timeout for every message.
+- **Encoding mismatches.** The .NET v12 queue SDK sends plain text by default, while the Functions queue trigger expects Base64 by default. Messages then fail to decode and go to the poison queue. Set the client's message encoding to Base64, or change the host setting; check your extension version.
+- **Messages expire.** The default time to live is seven days. A consumer that's down, or a backlog that grows for longer than that, loses work silently. For jobs that must not vanish, set no expiry, or reconcile from the source.
+
 #### Production configuration checklist
 
 | Area | Dev and test | Production |
@@ -771,6 +912,20 @@ flowchart LR
     PQ --> AL["Azure Monitor<br/>alert on poison length"]
     SHOP["Azure Container Apps<br/>shop API"] -->|"order events"| SB["Service Bus<br/>Premium, sessions, DLQ"]
 ```
+
+#### Worked example: one thumbnail job, and one that keeps failing
+
+Two raw uploads land a minute apart. The timings and settings are illustrative.
+
+| Time | Healthy video `v-1001` | Corrupt video `v-1002` |
+|---|---|---|
+| 10:00 | Event Grid adds a message; the Function picks it up (`DequeueCount` 1) | Event Grid adds a message; the Function picks it up |
+| 10:01 | The Function's host restarts mid-job; nothing is deleted | The decoder throws |
+| 10:05 | The 5-minute visibility timeout ends; the message reappears (`DequeueCount` 2) | Retries 2 to 5 each fail, after their own back-off |
+| 10:06 | Success. Thumbnails are written as `thumbnails/v-1001/320.jpg` and `.../1280.jpg`, overwriting any half-written ones | After attempt 5 the trigger moves it to `thumbnail-jobs-poison` |
+| 10:10 | Message deleted | The poison-length alert fires; an engineer finds the corrupt upload and asks the instructor to re-upload |
+
+Two design choices make this safe. The thumbnail's name comes from the video ID, so doing the job twice writes the same blobs: the handler is **idempotent by name**. And the poison queue has an alert, so a message that can never succeed reaches a person instead of disappearing.
 
 #### Configure it
 
@@ -813,11 +968,21 @@ For a Functions consumer using identity rather than a connection string, the app
 
 **Interview check.** *When is Queue Storage the right choice over Service Bus?* One line: for cheap, high-volume, order-free, idempotent background work that needs no dead-lettering, pub-sub, sessions or transactions.
 
+> **Mini-challenge:** A transcode job takes up to 40 minutes. The transcode queue's visibility timeout is 10 minutes, and three VMs consume it. What happens to a 40-minute job, and how do you fix it?
+>
+> <details><summary>Answer</summary>
+>
+> Every 10 minutes the message becomes visible again, and another VM starts the same transcode. A 40-minute job can end up running on all three VMs at once, wasting compute and racing to write the same renditions. Fix it in two places. First, extend the visibility timeout from the worker while the job runs, so the message stays hidden as long as someone is genuinely working on it. Second, make the output idempotent, with names derived from the job ID, so a duplicate run overwrites rather than conflicts. If you need lock renewal and dead-lettering built in, that's the point to consider Service Bus.
+>
+> </details>
+
 > 🔗 **Deep dive:** the full broker comparison is [Q18 on choosing a Service Bus queue, a Storage Queue, Event Hubs or Event Grid](#messaging-interview-foundational/h-q18-when-do-you-choose-a-service-bus-queue-a-storage-queue-event-hubs-or-event-grid), the storage queue as an "in-tray" in [Storage Queues: the in-tray](#services-messaging/h-storage-queues-the-in-tray), and Service Bus in depth in [Ch 4 · Azure Service Bus](#messaging-service-bus). Service Bus configuration for this track is in [Chapter 5](#azs-integration).
 
 ### Azure Table Storage
 
 #### What it is and the problem it solves
+
+**In plain English:** Table Storage is a huge, cheap lookup table. Give it the two keys and it finds the row at once; ask it anything else and it has to read everything.
 
 Table Storage is a **key-value and wide-column store** inside a storage account. A table holds **entities**. Each entity has two keys and up to a few hundred properties:
 
@@ -827,7 +992,9 @@ Table Storage is a **key-value and wide-column store** inside a storage account.
 
 Entities in one table do not need the same properties, so it is schemaless. Each entity is limited to about 1 MB, and property types are simple: strings, numbers, booleans, dates, GUIDs and binary. Check the current docs for exact limits.
 
-The analogy is a card index in a library. Drawers are partitions, cards are sorted by RowKey inside each drawer, and finding a card is instant if you know the drawer and the name. Finding "every card whose author was born in 1950" means reading every card.
+**The everyday analogy:** a card index in a library. Drawers are partitions, cards are sorted by RowKey inside each drawer, and finding a card is instant if you know the drawer and the name. Finding "every card whose author was born in 1950" means reading every card.
+
+Where the analogy breaks: a librarian can build a second index by author on a quiet afternoon. Table Storage can't. A new query pattern means writing a second copy of the data under different keys yourself.
 
 Its appeal is cost and simplicity. There is no throughput to provision. It is billed like storage plus transactions, it scales automatically by spreading partitions across servers, and it is in every storage account you already have.
 
@@ -856,6 +1023,14 @@ HorizonCloud's use is a good fit. Horizon Learn issues completion certificates, 
 | RowKey | The full verification code |
 | Other properties | Learner display name, course ID, issue date, status (valid or revoked) |
 
+> **Boundary check:** Table Storage is fast only for queries that name the PartitionKey, ideally with the RowKey too. There are no secondary indexes, no transactions across partitions and no point-in-time restore. Batch transactions work only within one partition, and only up to 100 operations.
+
+**Edge cases and exceptions:**
+
+- **Pages can come back short, or empty.** A query returns at most 1,000 entities per page, and can return fewer, even none, with a continuation token. Always follow the token.
+- **Forbidden key characters.** PartitionKey and RowKey can't contain `/`, `\`, `#` or `?`. Choose a code alphabet that avoids them, as the hyphenated certificate codes do.
+- **Two writers, one entity.** If a revocation and a name correction race, the last write wins. Update with the entity's ETag, so the second writer gets a conflict and retries on fresh data.
+
 #### Production configuration checklist
 
 | Area | Dev and test | Production |
@@ -878,6 +1053,18 @@ flowchart LR
     ISS["Azure Functions<br/>certificate issuer"] -->|"Table Data Contributor"| PE
     ISS --> PDF["Blob Storage<br/>certificate PDFs"]
 ```
+
+#### Worked example: one verification, and one revocation
+
+An employer types `K7Q2-9XPA-41MZ` into the verification page:
+
+1. The API takes the first two characters, `K7`, as the PartitionKey and the full code as the RowKey.
+2. It makes one point read: one transaction, typically a few milliseconds of storage time (illustrative).
+3. The entity exists and its status is `valid`, so the page shows the learner's display name and course.
+
+A month later, the certificate is revoked after an exam appeal. The issuing service reads the entity, sets the status to `revoked` and writes it back with the ETag it read. The next verification returns "revoked" straight away.
+
+Compare the first design from the war story below, with the course ID as PartitionKey. The page knows only the code, so the query filters on RowKey alone and scans every partition. With 200,000 certificates and pages of up to 1,000 entities, that's at least 200 round trips for one employer's click.
 
 #### Configure it
 
@@ -915,6 +1102,14 @@ bool valid = result.HasValue && result.Value!.GetString("Status") == "valid";
 
 **Interview check.** *What is the only index in Table Storage, and what does that mean for queries?* One line: the PartitionKey plus RowKey pair; any filter that does not use them scans the table.
 
+> **Mini-challenge:** Manasi wants a monthly report of certificates issued per course. Can the certificates table answer it, and if not, what should you do?
+>
+> <details><summary>Answer</summary>
+>
+> Not efficiently. Course ID isn't part of either key, so the report would scan the whole table every month, and get slower as the table grows. There are two good answers. Build the report from the system of record: the issuing service already knows the course, so it can send an event to Horizon Insights. Or, if the report must come from Table Storage, have the issuer also write a small entity to a second table keyed by course and month. Don't change the verification table's keys to suit the report: that's exactly the mistake the war story describes.
+>
+> </details>
+
 > 🔗 **Deep dive:** how partition keys behave at scale, which applies to Cosmos DB for Table as much as to the NoSQL API, is in [Ch 7 · Cosmos DB partitioning and RU economics](#db-cosmos-partitioning). Cosmos DB as a service is in [Chapter 4](#azs-databases).
 
 ## Block storage for virtual machines
@@ -925,6 +1120,8 @@ Everything so far has been storage that applications reach over the network by n
 
 #### What it is and the problem it solves
 
+**In plain English:** a managed disk is a virtual hard drive for a VM. You choose how big and how fast it is, and Azure keeps the copies, encrypts it and attaches it.
+
 A **managed disk** is a virtual hard drive that Azure creates, places, replicates and encrypts for you. You choose a type and a size (and, for some types, a performance level), attach it to a VM, and the VM sees a disk. Azure handles the storage underneath. You never see a storage account, and you never worry about how many disks fit in one.
 
 Every VM has up to three kinds of disk:
@@ -933,7 +1130,9 @@ Every VM has up to three kinds of disk:
 - zero or more **data disks**, for application data, databases and logs;
 - for many VM sizes, a **temporary disk** on the host, fast but **lost** when the VM is moved or deallocated. Never put anything there you cannot lose.
 
-The analogy is choosing drives for a workstation. A cheap spinning disk for archives, a standard SSD for everyday work, a premium SSD for the database, and, for a few special machines, an enterprise NVMe array. The difference in Azure is that you can change your mind later, and that the **VM itself** also has a speed limit on how fast it can talk to its disks.
+**The everyday analogy:** choosing drives for a workstation. A cheap spinning disk for archives, a standard SSD for everyday work, a premium SSD for the database, and, for a few special machines, an enterprise NVMe array. The difference in Azure is that you can change your mind later, and that the **VM itself** also has a speed limit on how fast it can talk to its disks.
+
+Where the analogy breaks: a desktop drive is a box next to the processor. A managed disk is reached over Azure's storage network, so latency depends on the disk type and that path. Only the temporary disk is truly local, which is why it's fast and why it disappears.
 
 The five disk types, from slowest and cheapest to fastest and dearest:
 
@@ -1000,6 +1199,14 @@ And the decision in words:
 
 **Sibling comparison.** Managed disks versus **Elastic SAN**: a managed disk belongs to one VM and is sized for that VM; Elastic SAN is a shared pool you carve into volumes for many hosts over iSCSI. Managed disks versus the **temporary disk** and **local NVMe** on some VM sizes: local storage is faster and free with the VM, and it disappears on deallocation or host moves. Use it for caches and scratch data you can rebuild, such as tempdb for SQL Server on a VM.
 
+> **Boundary check:** a managed disk is block storage for one VM. It doesn't make the application highly available: a VM with ZRS disks still needs a second VM to survive a zone loss. Snapshots are crash-consistent unless the application is quiesced first, so use Azure Backup when a database needs application-consistent copies.
+
+**Edge cases and exceptions:**
+
+- **Disks only grow.** You can make a managed disk bigger but never smaller. To shrink, copy the data to a new, smaller disk.
+- **Bursting runs out.** Smaller Premium SSD sizes use credit-based bursting. A benchmark can look superb for the first half hour and then drop to the baseline you actually bought. Size for the baseline.
+- **Encryption at host needs switching on first.** The `--encryption-at-host` flag in the CLI below fails unless the subscription has the feature registered. Register it once, in the subscription template.
+
 #### Production configuration checklist
 
 | Area | Dev and test | Production |
@@ -1034,6 +1241,18 @@ flowchart TB
     DES -.-> D2
     BK["Recovery Services vault<br/>image and config backup"] -.-> OS1
 ```
+
+#### Worked example: sizing the transcoder's scratch disk
+
+Mangesh's measurements from the slow peak, all illustrative: each job writes about 60 GB of intermediate files, peaks at about 400 MB/s and about 4,000 IOPS, and needs no more than 300 GB of space at once.
+
+| Option | What you'd provision | The catch |
+|---|---|---|
+| Premium SSD | The smallest size whose fixed throughput reaches 400 MB/s, which is far more capacity than 300 GB | You pay for terabytes to get megabytes per second; check the current size table |
+| Premium SSD v2 | 512 GiB, 12,000 IOPS, 500 MB/s, set separately | None on the disk. It's a data disk only, so the OS disk stays Premium SSD |
+| Ultra Disk | Similar dials, higher ceiling | More than this workload needs |
+
+Premium SSD v2 wins. Then comes the step people skip: comparing the disk with the **VM**. If the VM size's uncached throughput cap were 375 MB/s, the 500 MB/s disk would run at 375 and the peak slowdown would stay. Rasika checks the cap for the chosen size before buying either. Three weeks later, with the queue busier, the team raises the disk to 750 MB/s with one `az disk update`, no detach and no downtime. That's the difference unbundled performance makes.
 
 #### Configure it
 
@@ -1089,11 +1308,21 @@ Shape only — check the current API version for `Microsoft.Compute/disks` and t
 
 **Interview check.** *Why can't you create a VM whose OS disk is Premium SSD v2?* One line: Premium SSD v2 is supported only as a data disk; use Premium SSD (or Standard SSD) for the OS disk and Premium SSD v2 for data.
 
+> **Mini-challenge:** A new utility VM's Premium SSD data disk benchmarks brilliantly for the first 20 minutes of a load test, then drops sharply and stays low. Nothing else changed. What's the most likely cause, and what do you do?
+>
+> <details><summary>Answer</summary>
+>
+> Credit-based bursting ran out. Smaller Premium SSD sizes bank credits while idle and spend them to burst above their baseline; a sustained test drains them, and the disk falls back to the baseline it was sized for. The fix is to size for sustained load: a larger Premium SSD with a higher baseline, or Premium SSD v2 with the IOPS and throughput you need set explicitly. And re-run benchmarks long enough to get past any burst. A ten-minute benchmark measures the credits, not the disk.
+>
+> </details>
+
 > 🔗 **Deep dive:** managed disk types as an interview answer are in [Q11 on managed disks](#az-interview-tier1/h-q11-what-are-managed-disks-and-how-do-you-choose-between-disk-types), backup policies for VMs in [Bicep: an Enhanced (hourly) VM backup policy for Tier 1](#az-bcdr/h-bicep-an-enhanced-hourly-vm-backup-policy-for-tier-1), and how storage latency shapes database engines in [Ch 1 · How databases store data on disk and in memory](#db-storage-internals). VM sizes and families are in [Chapter 1](#azs-compute).
 
 ### Azure Elastic SAN
 
 #### What it is and the problem it solves
+
+**In plain English:** Elastic SAN is a big shared pool of disk capacity and speed that many machines draw on over the network, like a company's storage array, rented from Azure.
 
 Azure Elastic SAN is a **storage area network as a service**. You buy one pool of block storage capacity and performance, carve it into **volumes**, and connect those volumes to many hosts over **iSCSI**. It went GA on 2024-02-13, and you provision it in **1 TiB** increments. It supports **Azure VMs**, **AKS** and **Azure VMware Solution**, and it is now the storage layer under **SQL Managed Instance next-gen General Purpose** (covered in Chapter 4).
 
@@ -1103,7 +1332,9 @@ The structure has three levels:
 - **volume groups** hold the network rules (Private Endpoints or service endpoints) and encryption settings for a set of volumes;
 - **volumes** are the block devices that hosts connect to.
 
-The analogy is a company car pool instead of one car per employee. Each employee's own car (a managed disk) sits idle most of the day and is sized for that person's longest trip. A pool shares the fleet, so the company buys for the **combined** peak, not the sum of everyone's individual peaks.
+**The everyday analogy:** a company car pool instead of one car per employee. Each employee's own car (a managed disk) sits idle most of the day and is sized for that person's longest trip. A pool shares the fleet, so the company buys for the **combined** peak, not the sum of everyone's individual peaks.
+
+Where the analogy breaks: if everyone needs a car at 08:00 on the same Monday, the pool runs dry. Pooled performance only pays when peaks really don't coincide, so measure the combined peak, not the average.
 
 That is the problem it solves. In a large estate, each VM's disk is sized for that VM's worst day, and most of that capacity and performance sits unused. A SAN pools it. It also gives on-premises teams a familiar model (iSCSI volumes, a SAN admin's view of capacity) when they migrate.
 
@@ -1126,6 +1357,14 @@ Do not use it when:
 **Sibling comparison.** Elastic SAN versus **managed disks** is "pool versus per-VM". Elastic SAN versus **Azure NetApp Files** is "block over iSCSI versus files over NFS and SMB". For SQL MI, you do not choose Elastic SAN directly; next-gen General Purpose uses it under the hood.
 
 **HorizonCloud's verdict.** Not yet. In month 3 HorizonCloud has one transcoding scale set and a few utility VMs, and managed disks are simpler. Rasika records a **revisit trigger** in the standard: when more than about 50 VMs or several AKS clusters run stateful workloads, or when the Insights team brings a SAN-based analytics appliance across, run a pooled-capacity comparison with Jeevan.
+
+> **Boundary check:** Elastic SAN shares capacity and performance across hosts; it doesn't share a file system. Two hosts writing one volume need cluster-aware software, just as with a physical SAN. It can't boot a VM, and a host gets full performance only with the documented multipath set-up.
+
+**Edge cases and exceptions:**
+
+- **A host outside the volume group's network rules can't connect.** The symptom looks like an iSCSI login failure, not a permissions error. Check the volume group's Private Endpoint or service endpoint first.
+- **Your own noisy neighbour.** A batch job that saturates the pool slows every volume in it. Per-volume limits exist, but the pool's total is shared; check the current docs for per-volume caps and keep heavy batch work in its own volume group or SAN.
+- **Performance comes with capacity.** Base capacity units bring both, so buying performance can force you to buy capacity you don't need. Model both dials before comparing it with managed disks.
 
 #### Production configuration checklist
 
@@ -1158,6 +1397,19 @@ flowchart LR
     VNET["Virtual Network<br/>storage subnet"] -.-> PE1
     VNET -.-> PE2
 ```
+
+#### Worked example: when the revisit trigger fires
+
+Fast-forward to a hypothetical year three. Sixty VMs each have a Premium SSD v2 data disk provisioned for their own worst day, about 3,000 IOPS each. Jeevan pulls a month of metrics. The numbers are illustrative:
+
+| Measure | Value |
+|---|---|
+| IOPS provisioned across 60 disks | 180,000 |
+| Highest **combined** IOPS seen in any 5-minute window | 70,000 |
+| Why the gap | Nightly analytics peaks at 02:00; the APIs peak at 12:00; they never meet |
+| SAN sizing: combined peak plus 20% headroom | 84,000 IOPS |
+
+Pooling would provision less than half the performance. Whether that's cheaper depends on how much base capacity the SAN needs to deliver 84,000 IOPS, and on current prices, so Jeevan prices both options from the pricing pages before anyone decides. The trigger in the standard did its job: it turned "should we use a SAN?" into a measurement.
 
 #### Configure it
 
@@ -1206,6 +1458,14 @@ resource vol 'Microsoft.ElasticSan/elasticSans/volumegroups/volumes@2023-01-01' 
 **War story.** A proof of concept connects a test VM to an Elastic SAN volume with a single iSCSI session and reports throughput far below expectations. The team nearly abandons the idea. The SAN was fine; the host was not configured as the docs describe, with multipath I/O and several sessions per volume. With the documented host settings the numbers match the provisioned performance. The lesson: **block storage over a network is only as fast as the initiator configuration.** Put the host settings in the VM image, not in a wiki page.
 
 **Interview check.** *When would you choose Elastic SAN over managed disks?* One line: when many hosts' storage peaks do not coincide, so a pooled SAN bought for the combined peak costs less than per-VM disks bought for each VM's own peak, or when migrating a SAN-based estate.
+
+> **Mini-challenge:** In month 3, Mangesh suggests moving the transcoding farm's scratch disks to Elastic SAN, "because pooling is cheaper". Is he right?
+>
+> <details><summary>Answer</summary>
+>
+> Not for this workload. The farm is queue-driven, so when the queue is busy every VM is busy at once: their peaks coincide, which is the one case where pooling saves nothing. There are also only a handful of VMs, and the team has no iSCSI experience. Premium SSD v2 per VM is simpler and right for now. And for scratch data that can be rebuilt, the VM's local temporary or NVMe disk may beat both, because it's fast and comes with the VM. Rasika's revisit trigger stays as written.
+>
+> </details>
 
 > 🔗 **Deep dive:** how next-gen General Purpose uses Elastic SAN under SQL Managed Instance is in [Chapter 4](#azs-databases). Stateful storage on AKS, and when to keep state out of the cluster entirely, is in the Kubernetes track, starting with [AKS vs ACA](#k8s-aks-vs-aca).
 
@@ -1261,6 +1521,56 @@ Every storage resource at HorizonCloud now passes this list before it reaches pr
 9. **Disks:** Premium SSD OS disks; Premium SSD v2 data disks where available; VM caps checked against disk performance; unattached disks reported weekly.
 10. **Observability and threat protection:** resource logs to Log Analytics; Defender for Storage with malware scanning on upload containers; alerts on availability, latency, authorisation failures and capacity.
 11. **Cost:** a monthly review with FinOps of tier distribution, early-deletion charges, transaction counts and orphaned disks.
+
+## Check your understanding
+
+1. A blob is moved to Cold on day 60 and deleted on day 100. Is there an early-deletion charge?
+
+<details><summary>Answer</summary>
+
+Yes. Cold has a 90-day minimum and the blob spent 40 days there, so you pay for the remaining 50 days.
+
+</details>
+
+2. Why is the Learn media account GRS rather than the production default, ZRS?
+
+<details><summary>Answer</summary>
+
+Its raw uploads move to Archive, and the Archive tier doesn't support ZRS, GZRS or RA-GZRS.
+
+</details>
+
+3. A legacy CMS on four VMs needs one shared folder with file locking. Blob, Azure Files or a managed disk?
+
+<details><summary>Answer</summary>
+
+Azure Files. Blob has no file locking, and a managed disk attaches to one VM (shared disks are for clusters that coordinate their own writes).
+
+</details>
+
+4. The file share works from an Azure VM but not from the office. What's your first guess?
+
+<details><summary>Answer</summary>
+
+Outbound TCP 445 is blocked. Use a private path over VPN or ExpressRoute, or Azure File Sync.
+
+</details>
+
+5. Thumbnail jobs and "payment captured" messages: which goes on Queue Storage and which on Service Bus?
+
+<details><summary>Answer</summary>
+
+Thumbnails on Queue Storage: cheap, order-free and idempotent. Payments on Service Bus: duplicate detection, sessions and a dead-letter queue.
+
+</details>
+
+6. A 300 GB database disk needs 500 MB/s. Why is Premium SSD v2 usually the answer, and what else must you check?
+
+<details><summary>Answer</summary>
+
+It sets throughput and IOPS separately from size, so you don't buy terabytes for speed. Check the VM size's uncached throughput cap too, or the disk can't deliver it.
+
+</details>
 
 ## Key takeaways
 

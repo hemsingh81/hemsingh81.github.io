@@ -48,6 +48,8 @@ flowchart LR
 
 ## The business problem
 
+Tuesday, 08:50. Pushpa forwards an email with the subject line "Vendor security assessment: please complete within 15 working days". The attachment is a spreadsheet with 140 rows and a column headed **Evidence**. Her note on top says only: "This is the pilot. Can we answer it honestly?" Nobody in the Manchester office is sure. That's the honest answer, and it's the starting point of this chapter.
+
 It is month 6. Horizon Learn, HorizonCloud's video learning product, has just won its first enterprise pilot. A large UK insurer wants to put 8,000 employees through compliance training on the platform. The pilot is worth about £180,000 a year (illustrative), and Pushpa Hardikar, the founder and CEO, has already told the board.
 
 Then the buyer's security team sends a questionnaire with 140 questions. A few of them:
@@ -100,15 +102,19 @@ timeline
 
 #### What it is and the problem it solves
 
+**In plain English:** Entra ID is the company's list of people and the machine that checks them at the door. It signs staff in, decides what extra proof to ask for, and hands out short-lived passes that every app, and Azure itself, will trust.
+
 **Microsoft Entra ID** (formerly Azure Active Directory) is Microsoft's cloud identity provider and directory. It holds your staff, groups, devices, apps and service principals. It signs people in, applies your sign-in rules and issues the tokens that every Microsoft cloud service and your own apps trust.
 
-Think of it as the reception desk and badge office of an office building:
+**The everyday analogy:** think of it as the reception desk and badge office of an office building:
 
 - The **tenant** is the building. Every Azure subscription trusts exactly one tenant, and that is where the role assignments for your resources are checked.
 - **Users and groups** are the staff register.
 - **Conditional Access** is the guard at the door. It checks more than the badge: who you are, which device you're on, where you are, how risky the sign-in looks, and what you are trying to reach.
 - **Tokens** are the visitor passes that every room (every app and API) checks before letting you in.
 - **Privileged Identity Management (PIM)** is the key cabinet. You sign the master key out for an hour, with a reason, and it comes back automatically.
+
+Where the analogy breaks: a building badge works until someone takes it back. Entra's passes, the tokens, expire on their own, and with CAE a disabled account loses access within minutes. So revoking access is a question of token lifetimes and events, not of collecting a badge at the door.
 
 The problem Entra ID solves is that without it, each app keeps its own password list. Leavers then keep access somewhere, MFA is patchy, and nobody can answer "who can reach production?" in one place.
 
@@ -128,6 +134,15 @@ Don't use it for:
 - **Legacy LDAP or Kerberos apps**, unless you add Microsoft Entra Domain Services (managed AD DS) or keep a domain controller. Entra ID itself speaks OpenID Connect, OAuth 2.0 and SAML, not LDAP.
 
 **Compared with its siblings:** Active Directory Domain Services on premises is the old building, and Entra Connect or Cloud Sync is the corridor between them. Entra External ID is the separate customer entrance. Entra ID Governance adds access reviews and lifecycle workflows on top; check current licensing for what it includes.
+
+> **Boundary check:** Entra ID proves who someone is and issues tokens. It doesn't decide what they may do inside your app. Conditional Access runs at sign-in and token refresh, not on every API call, so a stolen token stays valid until it expires, unless a CAE-capable resource sees a critical event first.
+
+**Edge cases and exceptions:**
+
+- **New policies forget the break-glass accounts.** A policy created from a template for "all users" includes them unless you exclude them. Put both accounts in one exclusion group that every policy references, and alert when a policy doesn't exclude it.
+- **Report-only isn't always invisible.** A report-only policy that checks device compliance can still prompt users on some platforms to pick a device certificate. Warn the pilot group before you start.
+- **"All users" doesn't cover workloads.** Service principals and managed identities aren't users, so user policies never apply to them. Conditional Access for workload identities is a separate feature with its own licensing.
+- **PIM activation isn't instant everywhere.** A newly activated role can take a few minutes to take effect. Put that delay in the incident runbook, so nobody activates twice and assumes PIM is broken.
 
 #### Production configuration checklist
 
@@ -196,6 +211,19 @@ sequenceDiagram
   A-->>U: Allowed until activation expires
   Note over E,A: If the admin is disabled, CAE revokes the session within minutes
 ```
+
+#### Worked example: answering the first question with evidence
+
+The questionnaire's first question asks: "Do your staff sign in with phishing-resistant MFA, and is privileged access time-bound?" In month 6 the honest answer is no. Here's how Sanika turns it into a yes with evidence, in two weeks. The counts are illustrative.
+
+| Item | Month 6 finding | After the fix | Evidence for the insurer |
+|---|---|---|---|
+| Staff MFA | Push and SMS | Passkeys for everyone; an authentication strength that requires phishing-resistant MFA for admin roles | Conditional Access policy export |
+| Standing Owner | 4 people, permanent | 0 standing; 4 eligible through PIM, second-person approval, 2-hour maximum | PIM activation report |
+| Break-glass | None | 2 cloud-only accounts with FIDO2 keys, an alert on every sign-in | Alert rule and a test sign-in record |
+| Legacy authentication | Unknown | Blocked | Sign-in log query showing zero legacy sign-ins |
+
+The rollout matters as much as the settings. Every policy ran in report-only for 7 days first. The "would have blocked" list held three people who had only SMS registered, and one forgotten mailbox using basic SMTP authentication for a printer. All four were fixed before enforcement, so the switch-on day produced no helpdesk tickets.
 
 #### Configure it
 
@@ -286,6 +314,14 @@ Two more failures you will see:
 
 > **Interview tip:** *"What's the difference between an app registration and an enterprise application?"* One line: the app registration is the global definition of the app in its home tenant, and the enterprise application (the service principal) is that app's local instance in each tenant where it is used, which holds assignments, consent and sign-in policy.
 
+> **Mini-challenge:** At 02:10, during an incident, the platform on-call engineer's laptop dies. She borrows a colleague's personal laptop to reach the Azure portal. The admin Conditional Access policy requires a compliant device. What happens, and what's the right way out?
+>
+> <details><summary>Answer</summary>
+>
+> She's blocked, which is the policy working. Don't switch the policy off at 02:10. The right answers are prepared in advance: a spare managed device for on-call, or a privileged access workstation, plus her own FIDO2 key. The break-glass accounts are for a tenant-wide lockout, when no admin can sign in at all, not for one person's broken laptop. Using one for this would set off its alert and start a review. Afterwards, add "spare on-call device" to the incident runbook.
+>
+> </details>
+
 > 🔗 **Deep dive:** Tenants, consent, app roles and Conditional Access are covered in depth in [Entra ID, External ID and authorisation](#sec-entra-authz), especially [Conditional Access: the sign-in policy engine](#sec-entra-authz/h-conditional-access-the-sign-in-policy-engine) and [Continuous Access Evaluation](#sec-entra-authz/h-continuous-access-evaluation). Token internals are in [Tokens under the hood](#sec-tokens), and PIM in a Zero Trust design is in [Just-in-time access and PIM](#sec-zero-trust/h-just-in-time-access-and-pim).
 
 ---
@@ -294,6 +330,8 @@ Two more failures you will see:
 
 #### What it is and the problem it solves
 
+**In plain English:** External ID is a ready-made front door for your customers. Sign-up, sign-in, password reset, MFA and account deletion are run by Microsoft. Your app receives a token that says who the customer is, and never sees a password.
+
 **Microsoft Entra External ID** is Microsoft's customer identity and access management (CIAM) service. It lets people outside your organisation sign up and sign in to your apps: consumers, learners, small business customers.
 
 It comes in two configurations:
@@ -301,7 +339,9 @@ It comes in two configurations:
 - An **external tenant** is a separate tenant built for customers. It has self-service sign-up, branded sign-in pages, social and email one-time passcode sign-in, attribute collection and user flows. HorizonCloud's shoppers and learners go here. The external tenant configuration is generally available.
 - **B2B collaboration in a workforce tenant** invites partner staff into your normal tenant as guests. This is how HorizonCloud's video encoding agency gets access to the content management system.
 
-The analogy is a department store. The staff entrance at the back (the workforce tenant) has badges, keycards and a security desk. The customer entrance at the front (the external tenant) is designed for thousands of strangers to walk in, register for a loyalty card in a minute, and walk out again. You would not run both through the same door.
+**The everyday analogy:** a department store. The staff entrance at the back (the workforce tenant) has badges, keycards and a security desk. The customer entrance at the front (the external tenant) is designed for thousands of strangers to walk in, register for a loyalty card in a minute, and walk out again. You would not run both through the same door.
+
+Where the analogy breaks: a store's two entrances lead into the same building. The two tenants are separate buildings. A staff account doesn't exist in the customer tenant, and nothing in one tenant's Conditional Access applies in the other.
 
 The problem it solves is the one Mangesh solved by hand: password storage, password reset, lockout, MFA, social sign-in, account deletion and breach response. These are hard to build and dangerous to own. External ID makes them Microsoft's problem and hands your app standard OpenID Connect tokens.
 
@@ -331,6 +371,15 @@ Don't use it when:
 - you need one identity platform across several clouds with features External ID doesn't offer. Third-party CIAM products exist, and the decision then is about features and contracts, not Azure.
 
 **Compared with its siblings:** the workforce tenant is for people you employ or contract. The external tenant is for people you sell to. B2B is for people you work with who already have an identity somewhere else.
+
+> **Boundary check:** External ID removes password storage, not identity work. You still own what you collect, the promise to delete it, fraud at sign-up, and the API a custom extension calls. It doesn't migrate users for you either: moving 40,000 shoppers is your project, with your cut-over plan.
+
+**Edge cases and exceptions:**
+
+- **Customers change their email address.** Email is a sign-in identifier, not an identity. Key every customer record on the token's immutable object ID, never on email.
+- **A different issuer.** External tenants issue tokens from their own `ciamlogin.com` authority. An API that only trusts the workforce tenant's issuer rejects them. Read the issuer from the tenant's OpenID configuration document and configure API Management to match.
+- **One person, two accounts.** A shopper who signs up with email today and a social account next month gets two identities. Decide your linking rule before launch; check the current docs for account linking support.
+- **Social providers that send no verified email.** Don't treat an email claim as proof of ownership unless the provider or an email one-time passcode verified it.
 
 #### Production configuration checklist
 
@@ -398,6 +447,20 @@ flowchart TD
   e --> f
   f --> g
 ```
+
+#### Worked example: one learner, from sign-up to erasure
+
+An employee of the insurer starts her compliance course. Here's every step her identity takes. The timings are illustrative.
+
+| Step | What happens | Who owns it |
+|---|---|---|
+| 1. Visit | She opens `learn.horizoncloud.example` and is redirected to `login.horizoncloud.example` through Front Door | HorizonCloud: domain and Front Door |
+| 2. Sign up | Email one-time passcode, then name and email. Nothing else is collected | External ID user flow |
+| 3. Licence check | A custom authentication extension calls the Learner API, which confirms she's one of the insurer's 8,000 seats and adds a `licence` claim. Budget: 2 seconds | HorizonCloud: the API and its timeout |
+| 4. Token | The Learn app receives a token and stores her progress under its object ID | Learn app |
+| 5. Nine months later | She uses the delete option in her Learn profile. The Learn API deletes her progress records by object ID, then deletes her account in the external tenant through Microsoft Graph, and logs both steps | HorizonCloud: the data, the account deletion call and the log |
+
+Step 5 is the one questionnaires ask about. Deleting the identity is a button. Deleting everything keyed to it is a process you design, test and log.
 
 #### Configure it
 
@@ -472,9 +535,13 @@ The common technical failures are a redirect URI mismatch after a domain change,
 
 #### What it is and the problem it solves
 
+**In plain English:** a managed identity is a login that Azure gives to a piece of your infrastructure. Azure holds the credential and rotates it, and your code just asks for a token. Federation does the same for things outside Azure, by trusting their own short-lived ID cards.
+
 A **managed identity** is an identity in Entra ID that belongs to an Azure resource rather than a person. Azure creates the credential, keeps it inside the platform, rotates it, and hands your code a token when it asks. Your code never sees a password, key or certificate.
 
-The analogy is a company car with a built-in toll tag. The driver never carries cash or a card for the tolls. The tag is bolted to the car, the toll company bills the fleet account, and if the car is scrapped the tag dies with it. A connection string in an app setting is the opposite: cash in the glovebox, which anyone who opens the door can take.
+**The everyday analogy:** a company car with a built-in toll tag. The driver never carries cash or a card for the tolls. The tag is bolted to the car, the toll company bills the fleet account, and if the car is scrapped the tag dies with it. A connection string in an app setting is the opposite: cash in the glovebox, which anyone who opens the door can take.
+
+Where the analogy breaks: a toll tag only pays tolls. A managed identity opens whatever its roles allow, so anything that can run code on that resource, a compromised package or a debug console, drives with the same tag.
 
 There are two kinds:
 
@@ -524,6 +591,15 @@ Don't rely on them when:
 
 HorizonCloud's rule: **one user-assigned identity per app per environment**, created by the platform pipeline before the app, with its role assignments in the same template. Sharing one identity across Horizon Shop and Horizon Learn would mean a bug in one could read the other's data, so identities are never shared across products.
 
+> **Boundary check:** a managed identity removes the stored credential, not the blast radius. Code running on the resource can use every role the identity holds. It only works with services that accept Entra tokens, and only for code running on that resource. A developer's laptop needs its own identity.
+
+**Edge cases and exceptions:**
+
+- **Control plane is not data plane.** Contributor on a Storage account lets you change its settings, not read its blobs with Entra auth. Reading needs Storage Blob Data Reader. The same split applies to Key Vault, Service Bus and Cosmos DB.
+- **Several identities on one resource.** With more than one user-assigned identity attached, `DefaultAzureCredential` doesn't know which to use. Set the client ID explicitly, for example through `AZURE_CLIENT_ID`.
+- **New role assignments take a few minutes.** An app started straight after its role assignment can fail its first calls. Create identities and roles before the app, as the user-assigned pattern does, and retry on startup.
+- **It works on my laptop.** Locally, `DefaultAzureCredential` falls back to the developer's own sign-in, often with wider rights than the app. Give developers the app's narrow roles in dev, and smoke-test the real identity in staging.
+
 #### Production configuration checklist
 
 | Area | Standard |
@@ -543,7 +619,7 @@ HorizonCloud's rule: **one user-assigned identity per app per environment**, cre
 
 #### Reference architecture
 
-Each app has its own user-assigned identity with narrow data-plane roles. The pipeline deploys through a federated credential, and the AKS pod uses Workload ID.
+Each app has its own user-assigned identity with narrow data-plane roles. The pipeline deploys through a federated credential, and, from year two, the Learn media pod on HorizonCloud's first AKS cluster uses Workload ID (there was no AKS in year one).
 
 ```mermaid
 flowchart LR
@@ -554,7 +630,7 @@ flowchart LR
     uamiLearn["id-horizon-learn-media-prod"]
   end
   aca["Azure Container Apps<br/>Shop API"]
-  aks["Azure Kubernetes Service<br/>Learn media pod"]
+  aks["Azure Kubernetes Service<br/>Learn media pod, year two"]
   kv["Key Vault"]
   sql["Azure SQL Database"]
   st["Storage Account"]
@@ -586,6 +662,18 @@ sequenceDiagram
   G->>A: Deploy Bicep with access token
   A-->>G: Deployment succeeded
 ```
+
+#### Worked example: removing the Learn Function's storage key
+
+Finding 3 said the video-processing Function reads a Storage account key from an app setting. Removing it safely takes five steps, in this order:
+
+1. **Create the identity first.** A user-assigned identity for the Function, created by the platform template.
+2. **Grant data-plane roles.** Storage Blob Data Contributor on the media container, and a queue data role for its trigger queue. The Functions host may need more for its own storage; check the current docs for identity-based host connections.
+3. **Switch the connection.** Replace the key-based setting with an identity-based connection that names the account and the identity's client ID. This is shape only; check the setting names for your Functions version.
+4. **Watch for stragglers.** For 48 hours, query `StorageBlobLogs` for requests whose `AuthenticationType` is the account key. HorizonCloud's query found one more: an old upload script on a contractor's laptop (illustrative).
+5. **Rotate, then disable.** Rotate both account keys, so any leaked copy dies. Then set `--allow-shared-key-access false`, as in step 6 below.
+
+The order is the lesson. Disable shared key first, and anything still using it breaks in production. Rotate last, and a leaked key keeps working the whole time.
 
 #### Configure it
 
@@ -679,6 +767,14 @@ Another common failure is a federated credential whose subject says `ref:refs/he
 
 > **Interview tip:** *"Twelve Container Apps each need to read their own secrets. System-assigned or user-assigned identities?"* One line: user-assigned, one per app, created by IaC before the apps, so each app's role assignments exist before its first start and survive any redeploy.
 
+> **Mini-challenge:** A developer reports that the Shop API reads its secrets fine on her laptop but fails in staging with a 403 from Key Vault. Locally she's signed in to the Azure CLI as herself, with Key Vault Secrets Officer on the dev vault. What's happening, and how do you stop this class of surprise?
+>
+> <details><summary>Answer</summary>
+>
+> On her laptop, `DefaultAzureCredential` uses her own developer sign-in, with its wide dev rights. In staging it uses the app's managed identity, which has no Key Vault Secrets User assignment on the staging vault, or isn't the identity the credential picked because the client ID wasn't set. The fix is to put the role assignment in the same template as the identity, set the client ID explicitly, and add a pipeline smoke test that reads one secret **as the app's identity** before traffic arrives.
+>
+> </details>
+
 > 🔗 **Deep dive:** How the token is actually fetched, cached and validated is in [Managed identities and Key Vault](#sec-managed-identity), especially [System-assigned vs user-assigned](#sec-managed-identity/h-system-assigned-vs-user-assigned) and [Workload identity federation: trust a token from somewhere else](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else). The pipeline set-up is in [A federated identity for the pipeline](#sec-devsecops/h-1-a-federated-identity-for-the-pipeline-no-client-secret), and the AKS pod set-up is in [AKS: Workload ID for a pod](#sec-managed-identity/h-7-aks-workload-id-for-a-pod).
 
 ---
@@ -687,13 +783,17 @@ Another common failure is a federated credential whose subject says `ref:refs/he
 
 #### What it is and the problem it solves
 
+**In plain English:** Key Vault is a locked cabinet for the few secrets, keys and certificates you can't get rid of. Apps open it with their own identity, every opening is logged, and deleted items can be recovered.
+
 **Azure Key Vault** is a managed store for the three kinds of sensitive object that must exist even after you've removed every secret you can:
 
 - **Secrets:** opaque strings such as third-party API keys, webhook signing secrets, and passwords for systems that don't speak Entra.
 - **Keys:** RSA and EC keys used for encryption, wrapping and signing. HSM-protected keys never leave the hardware in plaintext. Your code sends data to the vault, and the vault performs the operation.
 - **Certificates:** X.509 certificates with lifecycle management and auto-renewal from integrated certificate authorities.
 
-The analogy is a bank's safe-deposit room. Your app, identified by its managed identity, can open only its own box. Every opening is logged. If someone empties a box by mistake, the bank keeps the contents in a holding area for weeks (soft delete). If you've asked for it, the bank refuses to destroy anything early even when the account owner insists (purge protection).
+**The everyday analogy:** a bank's safe-deposit room. Your app, identified by its managed identity, can open only its own box. Every opening is logged. If someone empties a box by mistake, the bank keeps the contents in a holding area for weeks (soft delete). If you've asked for it, the bank refuses to destroy anything early even when the account owner insists (purge protection).
+
+Where the analogy breaks: a bank hands you what's in your box. For HSM-protected keys, Key Vault never does. Your app passes data in and gets the result back, and the key never leaves.
 
 There are four related products, and choosing between them is the first decision:
 
@@ -720,6 +820,14 @@ The facts that change your templates:
 
 > **Watch out!** Set `enableRbacAuthorization: true` **explicitly** in every template, even though it is now the default for new vaults. Then a redeploy never depends on which API version or default applies. If an existing access-policy vault is redeployed by a template that omits the property, check the current docs for how the omission is treated, rather than finding out in production.
 
+> **Mini-challenge:** Seven people hold Contributor on the resource group of a vault that stores the payment partner's key. Which of them can read the key if the vault uses access policies? And if it uses Azure RBAC?
+>
+> <details><summary>Answer</summary>
+>
+> With **access policies**, all seven. Contributor can write the vault's access policies, so any of them can grant themselves Get on secrets and read the key, leaving only a control-plane log entry. With **Azure RBAC**, none of them. Contributor carries no data actions, and it can't create role assignments either, so reading a secret needs a separate data-plane role such as Key Vault Secrets User, which goes through PIM. That one difference is why RBAC became the default.
+>
+> </details>
+
 #### Soft delete, purge protection and the vault lifecycle
 
 - **Soft delete** keeps deleted vaults and objects recoverable for a retention period of 7 to 90 days (default 90). It is on for all vaults and can't be turned off.
@@ -737,6 +845,8 @@ stateDiagram-v2
   Blocked --> SoftDeleted: purge refused, data kept
   Purged --> [*]
 ```
+
+> **Boundary check:** soft delete and purge protection defend against deletion, not against an identity that legitimately reads secrets and leaks them. And purge protection is a one-way door: turn it on in a short-lived dev environment and every deleted vault keeps its name and its retention clock. Use it everywhere that holds real keys, and think before using it on throwaway sandboxes.
 
 A side effect people forget: a soft-deleted vault **still holds its name** for the retention period. If a pipeline deletes `kv-horizon-shop-dev-uks` and recreates it immediately, the create fails because the name is taken. Recover the vault instead, or use a different name in ephemeral environments.
 
@@ -778,6 +888,15 @@ flowchart TD
   q4 -->|"no"| mhsm
   q4 -->|"yes"| chsm
 ```
+
+> **Boundary check:** Key Vault protects a secret at rest and controls who may fetch it. Once an app has read it, the secret is an ordinary string in memory, and can end up in logs and crash dumps like any other. Purge protection stops deletion, not a mistaken new version, although older versions stay retrievable.
+
+**Edge cases and exceptions:**
+
+- **Rotation without overlap.** Rotate the payment partner's key and invalidate the old one at once, and every replica still caching the old value fails until it refreshes. Rotate with two valid keys at the partner, then retire the old one.
+- **A customer-managed key that disappears.** Disable the key, or remove the Storage account's access to the vault, and the data it encrypts becomes unreadable. That's the point of CMK, and also the risk. Alert on key disable and delete, and keep the access assignments in IaC.
+- **Private vault, public runner.** With public access disabled, a pipeline on a public runner can't write secrets. Deploy from private runners, as in [Chapter 7](#azs-observability-devops).
+- **Certificates from outside the integrated CAs.** Auto-renewal works with the certificate authorities Key Vault integrates with. Others need a manual renewal and merge, so give them an expiry alert.
 
 #### Production configuration checklist
 
@@ -822,6 +941,21 @@ flowchart LR
   fn --> kv
   kv --> la
 ```
+
+#### Worked example: splitting the shared vault without breaking checkout
+
+`kv-hzn-shared-prod-uks` held 23 secrets for four apps (illustrative). Rasika's plan moves each app to its own RBAC vault, one app at a time:
+
+| Day | Step | What could go wrong | How it's checked |
+|---|---|---|---|
+| 1 | Create the four new vaults on API 2026-02-01, RBAC explicit, purge protection on, Private Endpoints | Template still pins an old API version | Pipeline lint fails on any version before 2026-02-01 |
+| 2 | Copy each app's secrets into its own vault | A secret copied into the wrong vault | Secret list reviewed against the app's configuration |
+| 3 | Grant each app's identity Key Vault Secrets User on its own vault | Assignment not yet effective at deploy | Staging smoke test reads one secret as the app |
+| 4 to 7 | Repoint apps one by one, Shop last | Checkout reads an old URI during the sale | App Configuration references updated in Git, rolled out with the release |
+| 8 to 21 | Watch the old vault's `AuditEvent` logs | Something unknown still reads it | Any read names the caller. One nightly report job turned up on day 9 |
+| 22 | Remove all access, delete the old vault | A late discovery | Soft delete keeps it recoverable for 90 days |
+
+The Policy exemption `kv-shared-migration`, later in this chapter, expires on 31 January 2027. That date is the plan's deadline in writing, not a hope.
 
 #### Configure it
 
@@ -896,6 +1030,14 @@ resource vault 'Microsoft.KeyVault/vaults@2026-02-01' = {
 
 > **Interview tip:** *"What happens on 27 February 2027 to a pipeline whose Bicep still deploys `Microsoft.KeyVault/vaults@2023-07-01`?"* One line: its control-plane calls fail because every API version before 2026-02-01 retires that day, while apps reading secrets through the data plane carry on, so bump the API version and set `enableRbacAuthorization` explicitly.
 
+> **Mini-challenge:** Learn's media Storage account uses a customer-managed key in `kv-horizon-learn-prod-uks`. A contractor's clean-up script deletes the vault on a Saturday. Purge protection is on. What do learners see, and how do you recover?
+>
+> <details><summary>Answer</summary>
+>
+> Once Storage can no longer reach the key, requests to the encrypted data start failing, so videos stop playing. Check the current docs for how long the service keeps working on a cached key. Recovery is quick because the vault is only soft-deleted: run `az keyvault recover`, and the key comes back with its access settings. Without purge protection, a purge would have made the data **permanently** unreadable. Afterwards, stop it happening again: a delete lock or Deployment Stack deny settings on the vault, and the contractor's role through PIM rather than standing.
+>
+> </details>
+
 > 🔗 **Deep dive:** Object types, the access-model escalation path and rotation are in [Key Vault: for the secrets that must exist](#sec-managed-identity/h-key-vault-for-the-secrets-that-must-exist), with a reusable [Key Vault standard](#sec-managed-identity/h-template-3-key-vault-standard). The RBAC change is an interview question in [Q32 of the Security Tier 2 bank](#sec-interview-tier2/h-q32-key-vault-azure-rbac-or-access-policies-what-changed-recently). For mounting secrets into pods, see [The Secrets Store CSI driver: Key Vault as a volume](#k8s-secrets-config/h-the-secrets-store-csi-driver-key-vault-as-a-volume).
 
 ---
@@ -903,12 +1045,16 @@ resource vault 'Microsoft.KeyVault/vaults@2026-02-01' = {
 
 #### What it is and the problem it solves
 
+**In plain English:** Defender for Cloud does two jobs. It checks your Azure set-up against a security checklist and gives you a score. And, for the plans you pay for, it watches your workloads for live attacks and raises alerts.
+
 **Microsoft Defender for Cloud** is Azure's cloud-native application protection platform. It does two jobs that are easy to confuse:
 
 1. **Cloud security posture management (CSPM)** answers "is everything configured safely?". It continuously assesses your resources against a benchmark, gives you a **secure score**, lists recommendations, and maps findings to regulatory standards.
 2. **Cloud workload protection (CWP)** answers "is something attacking us right now?". Per-workload plans watch servers, containers, storage, databases, APIs, Key Vault, App Service and AI services, and raise **security alerts**.
 
-The analogy is a building. CSPM is the building inspector who walks round once a day with a clipboard: the fire door on floor 3 is propped open, the alarm panel on floor 5 has no battery. CWP is the guard on each floor who reacts when someone actually tries a door at 03:00. You need the inspector everywhere. You hire guards for the floors that hold something valuable.
+**The everyday analogy:** a building. CSPM is the building inspector who walks round once a day with a clipboard: the fire door on floor 3 is propped open, the alarm panel on floor 5 has no battery. CWP is the guard on each floor who reacts when someone actually tries a door at 03:00. You need the inspector everywhere. You hire guards for the floors that hold something valuable.
+
+Where the analogy breaks: this inspector writes the report but never fixes the door, and this guard sounds the alarm but doesn't chase anyone. Fixing is Policy and your teams. Chasing is Sentinel and the on-call rota.
 
 The plans, by name:
 
@@ -941,6 +1087,15 @@ Don't use it as:
 - **A licence to switch everything on in dev.** Turning on Defender for Servers Plan 2 across 60 short-lived dev VMs is a common and avoidable bill.
 
 If you already run a third-party CNAPP, decide on purpose. Keep Foundational CSPM, because it is free and feeds Azure-native tooling, and avoid paying twice for the same workload protection.
+
+> **Boundary check:** Defender tells you what's wrong and what looks hostile. It doesn't stop a bad deployment, and it doesn't own the response. The secure score measures coverage of a benchmark, not safety: 78% with the wrong 22% missing can be worse than 60%. And it only sees the subscriptions and workloads where its plans are on.
+
+**Edge cases and exceptions:**
+
+- **Exemptions inflate the score.** Exempting a recommendation raises the score without fixing anything. Give every exemption a reason, an owner and an expiry date, and report the exempted count next to the score.
+- **The malware scanning cap.** Once an account reaches its monthly scanning cap, further uploads aren't scanned until the next month. Alert on the cap, and size it to real upload volume.
+- **Alert fatigue.** Hundreds of low-severity alerts train people to ignore the high ones. Route by severity, and use suppression rules only with a written reason.
+- **Agentless isn't runtime.** Agentless scanning finds vulnerable images and disks. Spotting a live attack inside a container needs the Defender sensor on the cluster.
 
 #### Production configuration checklist
 
@@ -1008,6 +1163,20 @@ sequenceDiagram
   O->>A: Contact author, check the laptop
   O->>L: Close incident with notes
 ```
+
+#### Worked example: from 400 findings to the five that matter
+
+In Sanika's first week on Foundational CSPM, the dashboard shows 412 recommendations and a secure score of 41% (illustrative). Reading them top to bottom would take a month. Instead she sorts by the score each fix recovers, and asks one question of each: "does this lead to customer data?"
+
+| Finding | Leads to customer data? | Fix | Owner |
+|---|---|---|---|
+| Storage account allows anonymous blob read | Yes, directly | Anonymous access off, enforced by Policy; see [Chapter 3](#azs-storage) | Rasika |
+| Storage key in a Function app setting | Yes: anyone who can read app settings gets full access to Learn media | Managed identity, then shared key off | Mangesh |
+| Key Vault without purge protection | Indirectly: losing the CMK loses the data | New vaults, purge protection on | Rasika |
+| Owners without phishing-resistant MFA | Yes: one phished admin reaches everything | Conditional Access and PIM | Sanika |
+| Defender plans off on production | It's the alarm system | Plans by asset value | Jeevan prices, Sanika enables |
+
+Two weeks later the score is 63%. More important, Defender CSPM's attack-path view no longer shows a route from the internet to learner data. That's the sentence that goes in the questionnaire, with the score as supporting evidence.
 
 #### Configure it
 
@@ -1081,6 +1250,14 @@ In a landing zone, you normally don't run these per subscription. The Azure Land
 
 > **Interview tip:** *"Foundational CSPM versus Defender CSPM, in one line?"* Foundational CSPM is the free, always-on benchmark assessment with a secure score, while Defender CSPM is the paid plan that adds context such as attack paths, agentless scanning and permissions management, so you fix the findings that actually lead somewhere.
 
+> **Mini-challenge:** A month after Rasika enables Defender plans by Policy at the Landing zones management group, Jeevan sees the Defender line on the invoice triple. Sandbox is a separate management group. What's the most likely cause, and what do you check first?
+>
+> <details><summary>Answer</summary>
+>
+> Landing zones contains the dev and test subscriptions as well as production, so they got the production plans too. Servers Plan 2 on dozens of short-lived dev VMs, and malware scanning on test upload accounts, are the usual suspects. First check: `az security pricing list` in each subscription, to see which plans are on where. The fix is to give the dev and test subscriptions their own assignment parameters, Foundational CSPM plus Plan 1 at most, rather than switching plans off by hand, which Policy would undo.
+>
+> </details>
+
 > 🔗 **Deep dive:** Defender in a platform operations baseline is in [Defender for Cloud at the platform level](#az-ops-hybrid/h-defender-for-cloud-at-the-platform-level). How it fits with code scanning is in [GitHub Advanced Security, its Azure DevOps sibling, and Defender for Cloud](#sec-devsecops/h-github-advanced-security-its-azure-devops-sibling-and-defender-for-cloud), and the AKS plan is in [Defender for Containers: the alarm system](#k8s-security/h-defender-for-containers-the-alarm-system). Alert routing and incident handling are covered in the Observability and SRE track, starting at [its story page](#sre-story).
 
 ---
@@ -1089,9 +1266,13 @@ In a landing zone, you normally don't run these per subscription. The Azure Land
 
 #### What it is and the problem it solves
 
+**In plain English:** Azure Policy is a set of rules Azure checks every time anyone creates or changes a resource. It can refuse the change, quietly fix it, or simply record that a rule was broken.
+
 **Azure Policy** evaluates every create and update request to Azure Resource Manager, and every existing resource, against rules you define. It can block a non-compliant request, change it, record it, or deploy something alongside it.
 
-The analogy is a town's building regulations. RBAC decides *who* may build. Policy decides *what* may be built: no extension higher than two storeys, every new house gets a smoke alarm, nothing built in the flood plain. Some rules are enforced at the planning office before building starts (`deny`). Some are reported by an inspector afterwards (`audit`). Some are fixed automatically, like the council fitting a smoke alarm to every new house (`deployIfNotExists` and `modify`).
+**The everyday analogy:** a town's building regulations. RBAC decides *who* may build. Policy decides *what* may be built: no extension higher than two storeys, every new house gets a smoke alarm, nothing built in the flood plain. Some rules are enforced at the planning office before building starts (`deny`). Some are reported by an inspector afterwards (`audit`). Some are fixed automatically, like the council fitting a smoke alarm to every new house (`deployIfNotExists` and `modify`).
+
+Where the analogy breaks: a planning office reads each application once. Policy also re-inspects everything already built, on a schedule. A rule assigned today can turn hundreds of existing resources non-compliant overnight, even though nobody changed them.
 
 There are **11 effects**: `addToNetworkGroup`, `append`, `audit`, `auditIfNotExists`, `deny`, `denyAction`, `deployIfNotExists`, `disabled`, `manual`, `modify` and `mutate`. (`addToNetworkSecurityGroup` doesn't exist. The real effect is `addToNetworkGroup`, used by Azure Virtual Network Manager.)
 
@@ -1131,6 +1312,15 @@ Don't use it for:
 - **Application behaviour and most data-plane operations.** Policy sees ARM requests and resource properties, not what your app does with a database row. Some resource providers expose data-plane modes, such as Key Vault object properties and AKS through Gatekeeper, but treat those as specific features, not a general rule.
 
 **Compared with its siblings:** RBAC is *who*. Policy is *what*. Locks and Deployment Stack deny settings are *don't touch this*. Defender for Cloud *assesses* and recommends, and it uses Policy to do the assessing.
+
+> **Boundary check:** Policy judges Resource Manager requests and resource properties. It can't see inside a VM, an app or a database row. `deny` stops new and updated resources only: existing ones are reported, not removed. And Policy can't grant anyone access. It only constrains what those with access can build.
+
+**Edge cases and exceptions:**
+
+- **No alias, no rule.** You can only write a condition on a property that has a Policy alias. Check with `az provider show` or the built-in definitions before promising a rule.
+- **`Indexed` mode skips some types.** It evaluates only resources that support tags and location. Rules about resource groups, or types without location, need mode `All`.
+- **Exemptions at too wide a scope.** An exemption on a subscription excuses everything in it, for every resource created later too. Exempt the smallest scope, with an expiry.
+- **Remediation without roles.** A `deployIfNotExists` assignment whose identity lacks the roles in the definition reports non-compliance, and its remediation tasks fail. Grant exactly the roles the definition lists.
 
 #### Production configuration checklist
 
@@ -1196,6 +1386,21 @@ sequenceDiagram
   R->>P: Run auditIfNotExists and deployIfNotExists
   P->>RP: Deploy diagnostic settings with the assignment identity
 ```
+
+#### Worked example: "no public data endpoints", without another Friday
+
+After the month-6 Friday failure in the field notes below, Rasika reran the same rule the boring way. The counts are illustrative.
+
+| When | Step | Result |
+|---|---|---|
+| Week 0, Monday | Assign with the effect parameter set to `Audit` at Landing zones | No deployment can fail |
+| Week 0, Wednesday | Read compliance results | 37 non-compliant resources across 9 owners, including every diagnostics account from Mangesh's old template module |
+| Week 1 | Publish the list with owners and a how-to page; fix the shared template module so it's private by default | 31 fixed by their owners |
+| Week 2 | Time-boxed exemptions for the rest, such as a storage account serving a public static site on purpose | 6 exemptions, each with a reason and an expiry |
+| Week 3, Tuesday 10:00 | Announce, then change the parameter to `Deny` | One line in the parameter file |
+| Week 4 | First real denial: a new test account in a feature branch | The error message names the policy, and its description links to the how-to page. Fixed in ten minutes |
+
+The rule was the same rule that failed on a Friday. The rollout was different, and that made it uneventful.
 
 #### Configure it
 
@@ -1286,6 +1491,14 @@ az policy state trigger-scan --resource-group rg-horizon-shop-prod-uks
 
 > **Interview tip:** *"Your organisation still uses Azure Blueprints. What's the deadline, and what replaces it?"* One line: the API goes off and blueprint locks are removed on 31 January 2027 (new assignments have been blocked since 31 October 2026), so move artefacts to Template Specs and assignments and locks to Deployment Stacks with deny settings.
 
+> **Mini-challenge:** Rasika assigns a `modify` policy that adds a `costCentre` tag to every resource group. Within a day, the Learn team complains that every Bicep what-if and every Terraform plan now shows changes they didn't make. Who's right, and what's the lasting fix?
+>
+> <details><summary>Answer</summary>
+>
+> Both. The policy did its job, and the templates now disagree with what's deployed: each run wants to remove the tag that Policy keeps adding back, so the diff never goes away. The lasting fix is to write the tag into the templates too, from the same parameter, so the policy becomes a safety net that rarely fires. For Terraform, don't reach for ignoring tag changes as a shortcut; it hides real drift. The rule of thumb: `modify` catches what the templates missed, and the templates should miss almost nothing.
+>
+> </details>
+
 > 🔗 **Deep dive:** The full treatment is in [Azure Policy, RBAC and deployment stacks](#az-governance-policy), especially [All eleven effects](#az-governance-policy/h-all-eleven-effects), [The order Azure evaluates effects in](#az-governance-policy/h-the-order-azure-evaluates-effects-in), [deployIfNotExists and modify: remediation with a managed identity](#az-governance-policy/h-deployifnotexists-and-modify-remediation-with-a-managed-identity), [Blueprints: what is retiring and when](#az-governance-policy/h-blueprints-what-is-retiring-and-when) and [Deployment stacks: lifecycle plus deny settings](#az-governance-policy/h-deployment-stacks-lifecycle-plus-deny-settings). The policy-as-code pipeline is in [The policy-as-code pipeline](#az-governance-policy/h-the-policy-as-code-pipeline).
 
 ---
@@ -1293,9 +1506,11 @@ az policy state trigger-scan --resource-group rg-horizon-shop-prod-uks
 
 #### What it is and the problem it solves
 
+**In plain English:** Purview finds and labels sensitive information in Microsoft 365 and other covered places, stops it leaving where it shouldn't, and keeps an audit trail. A separate half of Purview, the data catalogue, is retiring.
+
 **Microsoft Purview** is a family of Microsoft products for data security, compliance and data governance. The name covers several quite different solutions, and since November 2026 the most important thing to know is **which part of Purview you mean**.
 
-Think of Purview as a large public records office with three departments:
+**The everyday analogy:** think of Purview as a large public records office with three departments:
 
 1. **The marking room (data security).** Clerks stamp every document Public, General, Confidential or Highly Confidential, and the stamp travels with the document. Guards at the exits stop Highly Confidential papers from leaving in someone's bag.
    - **Information Protection** covers sensitive information types, classification and **sensitivity labels**, which can encrypt and mark files and emails.
@@ -1303,6 +1518,8 @@ Think of Purview as a large public records office with three departments:
    - **Data Security Posture Management (DSPM)** and **DSPM for AI** give a posture view over sensitive data, and over how that data flows into AI apps such as Microsoft 365 Copilot.
 2. **The archive and evidence room (compliance).** This department keeps the records an auditor or investigator asks for. **Audit** records user and admin activity. The wider Purview compliance family also includes eDiscovery, data lifecycle and records management, Insider Risk Management, Communication Compliance and Compliance Manager.
 3. **The catalogue room (data governance).** This holds the **Unified Catalog**, the **Data Map**, workflows and the classic Azure Purview governance experience. It is the card index of every dataset, its owner, glossary terms, lineage and data quality.
+
+Where the analogy breaks: in a records office a clerk reads every page before stamping it. Purview's automatic classification matches patterns, so it misses personal data that doesn't look like a pattern, and flags numbers that only look like one. Labels chosen by people still matter.
 
 **The catalogue room is closing.** These are the precise facts:
 
@@ -1333,6 +1550,15 @@ Don't use Purview for:
 - **Custom applications you haven't checked.** Which custom apps and Foundry-based agents DSPM for AI can observe has changed through 2025 and 2026, so check the current docs before you count on it for Horizon Insights' assistant. Keep your own redaction and logging as the primary control there.
 
 **Compared with its siblings:** Defender for Cloud protects **resources** (is the Storage account exposed?). Purview protects **the data inside them** (is this file a learner export, and is it leaving?). Azure Policy enforces **resource configuration**. Entra decides **who** gets in.
+
+> **Boundary check:** Purview protects files, emails and covered data stores, not the rows inside your application's database, and a label doesn't control who can query a table. DLP only sees the locations it covers and you've licensed. A learner export copied to an unmanaged device or an uncovered SaaS tool is outside its view.
+
+**Edge cases and exceptions:**
+
+- **Look-alike numbers.** A 16-digit order number can look like a card number. Use the built-in types, which check digits and nearby keywords, and a minimum count, as in the NINO rule below.
+- **Encryption hides content from other tools.** Services that index or process files may not read encrypted documents. Encrypt only the top label, and test search and partner access first.
+- **Users can lower a label.** Downgrades can be allowed with a justification. Require one, and review downgrades from Highly Confidential every month.
+- **Maintenance mode isn't standing still.** Existing governance accounts keep billing for capacity and scans until you delete them. Stop scans you no longer need now, not in November 2027.
 
 #### Production configuration checklist
 
@@ -1402,6 +1628,18 @@ gantt
   End of support                        :milestone, m1, 2027-11-12, 0d
 ```
 
+#### Worked example: the roster that tried to leave
+
+The insurer's HR team sends Horizon Learn a roster of 600 employees, and by mistake it includes National Insurance numbers. A support agent forwards it to the encoding agency to set up course groups. Here's what the DLP rule below does at each stage of its rollout:
+
+| Stage | Policy mode | What the support agent sees | What the security team sees |
+|---|---|---|---|
+| Weeks 1 to 2 | Simulation | Nothing; the email is sent | A match in the simulation report: 600 NINOs, external recipient |
+| Weeks 3 to 4 | Policy tips | A banner before sending: "This contains UK National Insurance numbers" | Matches, plus whether the agent overrode the tip and why |
+| Week 5 onwards | Block | The send is blocked, with a link to the data handling page | An alert, routed to the security mailbox |
+
+In simulation, this exact email went out, and that's why simulation comes first: it showed the rule was real, not noisy. Sanika asked the agency to delete the roster, recorded the incident, and moved the rule on to policy tips the next week. The fix for the underlying problem was upstream: the insurer now sends rosters without NI numbers, because Learn never needed them.
+
 #### Configure it
 
 Sensitivity labels and DLP policies are tenant-level Microsoft 365 objects, not Azure resources, so there is no `az` command or Bicep resource for them. You manage them in the Purview portal, or as code through **Security & Compliance PowerShell**. The cmdlets below are long-standing, but parameter details change, so treat this as shape only and check the current cmdlet reference.
@@ -1466,6 +1704,14 @@ resource keepUntilExported 'Microsoft.Authorization/locks@2020-05-01' = {
 
 > **Interview tip:** *"Microsoft announced that Purview data governance is retiring. What exactly retires, when, and what stays?"* One line: Unified Catalog, Data Map, Workflows and classic governance were announced for retirement on 12 November 2026 with end of support on 12 November 2027 and no new governance accounts, moving to the Fabric OneLake catalog, while Purview's data security and compliance solutions such as sensitivity labels, classification and DLP are not affected.
 
+> **Mini-challenge:** Manasi's analysts ask whether they can keep adding new Horizon Insights datasets to the Unified Catalog until November 2027, "since it's still supported". What do you advise?
+>
+> <details><summary>Answer</summary>
+>
+> No new work in it. It is still supported, but it's in maintenance mode with a fixed end date, so every new entry is rework you're scheduling for yourself. Register new datasets in Fabric domains and the OneLake catalog now, and treat the Purview catalogue as read-only history until its contents are exported and the account is deleted. The glossary thinking moves across; the tool doesn't. And don't let "Purview is retiring" touch labels or DLP, which stay.
+>
+> </details>
+
 > 🔗 **Deep dive:** The governance migration for a data platform is worked through in [Purview data governance is retiring: what it means and where to move](#de-quality-governance/h-purview-data-governance-is-retiring-what-it-means-and-where-to-move), and as an interview scenario in [Q47 of the Data Engineering Tier 3 bank](#de-interview-tier3/h-q47-microsoft-announced-on-2026-11-12-that-purview-s-data-governance-features-unified-catalog-data-map-are-retiring-with-end-of-support-on-2027-11-12-omniretail-uses-purview-for-scanning-glossary-and-adf-lineage-what-s-your-plan). DSPM for AI in an AI governance programme is in [DSPM for AI in Microsoft Purview](#llmops-governance/h-dspm-for-ai-in-microsoft-purview). Fabric and the OneLake catalog are covered in [Chapter 8](#azs-ai-data).
 
 ---
@@ -1493,6 +1739,8 @@ Use this when someone asks "which service handles this?". Every row is one quest
 | Labelling and protecting personal data | **Purview Information Protection and DLP** | Small label set, default label, DLP in simulation first | Purview data governance |
 | Sensitive data in AI tools | **Purview DSPM for AI** | Recommended policies, monthly review | "Purview AI Hub", the old name |
 | Data catalogue, glossary, lineage | **Fabric OneLake catalog** (or Unity Catalog for Databricks) | Domains, endorsement, owners | Purview Unified Catalog, retiring 12 November 2027 |
+
+> **Boundary check:** each row names the *first* control for a question, not the only one. The insurer's questions are answered by layers: Policy prevents, Defender detects, PIM limits who can override either, and logs prove all three happened. An answer that names one service per question will be read as a single point of failure.
 
 The two axes that matter most when you explain this chapter on a whiteboard are **when** a control acts (before a change, or after it) and **what** it looks at (identities, or resources and data):
 
@@ -1607,6 +1855,56 @@ mindmap
 ```
 
 Three weeks after the questionnaire arrived, HorizonCloud sent back its answers. A dozen were marked "in progress, with a date" rather than "done". The insurer's security lead said that was the most credible set of answers they had seen from a start-up, because every gap had an owner and a deadline. Horizon Learn's pilot started in month 7.
+
+## Check your understanding
+
+1. A new consumer app in 2026 needs customer sign-up on Microsoft's platform. Azure AD B2C or Entra External ID, and why?
+
+<details><summary>Answer</summary>
+
+Entra External ID in an external tenant. B2C has been closed to new customers since 1 May 2025, and existing tenants get support but no new features until at least May 2030.
+
+</details>
+
+2. On 27 February 2027, which breaks: apps that read secrets, or the pipeline that deploys vaults with `Microsoft.KeyVault/vaults@2023-07-01`?
+
+<details><summary>Answer</summary>
+
+The pipeline. Control-plane API versions before 2026-02-01 retire that day. The data plane is unaffected, so apps reading secrets carry on.
+
+</details>
+
+3. An app's managed identity has Contributor on a Storage account. Can it read blobs with Entra auth?
+
+<details><summary>Answer</summary>
+
+No. Contributor is a control-plane role. Reading blobs needs a data-plane role such as Storage Blob Data Reader, ideally on one container.
+
+</details>
+
+4. Defender raises a high-severity alert and nobody hears about it. Which two settings would have fixed that?
+
+<details><summary>Answer</summary>
+
+Explicit security contacts (a shared mailbox and on-call, not "subscription owners") and continuous export of alerts to the security workspace and Sentinel.
+
+</details>
+
+5. Why does a new `deny` policy start life in audit, and what's the last step before switching it on?
+
+<details><summary>Answer</summary>
+
+So you can see what it would block and fix it first. The last step is to announce the switch, with a how-to page linked from the assignment, then change one parameter.
+
+</details>
+
+6. Someone says "Purview is retiring". What exactly retires, and what stays?
+
+<details><summary>Answer</summary>
+
+Purview data governance retires: Unified Catalog, Data Map, Workflows and classic governance, with end of support on 12 November 2027. Sensitivity labels, classification, DLP, audit and DSPM for AI stay.
+
+</details>
 
 ## Key takeaways
 

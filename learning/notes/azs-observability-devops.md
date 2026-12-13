@@ -25,6 +25,8 @@ The facts that changed recently, and that interviewers now expect you to know:
 
 ## The business problem
 
+Thursday, 21:40, in the Manchester office. The load-test graph on the big screen shows checkout at 6.1 seconds and still climbing. Kaustubh has eleven people on a call. "Which service is slow?" he asks. Four people answer, and they name four different services. Nobody is wrong, exactly: each of them is reading a different log in a different portal blade, and none of the logs mention the others.
+
 It is month 9 at HorizonCloud. Horizon Shop takes real money in the UK and the EU, Horizon Learn streams video courses, and Horizon Insights has just shipped its first AI assistant. Three things happen in one fortnight.
 
 **The Black Friday rehearsal.** Kaustubh Dhavale, the CTO, runs a load test on Horizon Shop. Checkout latency climbs from about 400 ms to 6 seconds, and nobody can say why. The API on Azure Container Apps logs plenty, but the logs carry no trace IDs. The payment call, the stock call and the Service Bus hop each tell their own story, and nobody can join them up. After four hours the team finds the cause by guessing: a connection pool limit in the stock service.
@@ -80,9 +82,13 @@ flowchart LR
 
 #### What it is and the problem it solves
 
+**In plain English:** Azure Monitor is where Azure's health signals go, and Log Analytics is the searchable log database inside it. You choose what to send, how long to keep it and how often you'll read it. Those three choices set both your visibility and your bill.
+
 **Azure Monitor** is not one product. It is the family name for everything Azure uses to collect, store, analyse and act on telemetry: platform metrics, activity logs, resource logs, alerts, action groups, workbooks and the agents and pipelines that feed them. **Log Analytics** is the part most teams touch every day. A **Log Analytics workspace** is a log database. Every table in it is queried with **KQL**, the Kusto Query Language.
 
-Think of Azure Monitor as a city's water system. Platform metrics are the meters already fitted to every house: free, automatic and kept for a while. Logs are the water you choose to pipe somewhere, and you pay for every litre that arrives. A **Data Collection Rule (DCR)** is the valve and filter on each pipe: it decides which water flows, cleans it on the way and sends it to the right tank. The **table plan** is the tank you pick: a tap in the kitchen (Analytics), a tank in the garden (Basic) or a reservoir out of town (Auxiliary / Lake).
+**The everyday analogy:** think of Azure Monitor as a city's water system. Platform metrics are the meters already fitted to every house: free, automatic and kept for a while. Logs are the water you choose to pipe somewhere, and you pay for every litre that arrives. A **Data Collection Rule (DCR)** is the valve and filter on each pipe: it decides which water flows, cleans it on the way and sends it to the right tank. The **table plan** is the tank you pick: a tap in the kitchen (Analytics), a tank in the garden (Basic) or a reservoir out of town (Auxiliary / Lake).
+
+Where the analogy breaks: water you don't use can go back down the drain for free. Log data on the Analytics plan is billed the moment it lands, so the cheapest litre is the one the DCR stops at the valve.
 
 The problem it solves is simple to state. Without a central place to land logs and metrics, every incident becomes a hunt across portals, and nothing can alert on the combination of signals. The problem it *creates* is cost. HorizonCloud's £7,400 bill is the classic first-year failure.
 
@@ -118,6 +124,15 @@ How it compares with its siblings:
 One newer neighbour is worth knowing by name. The **Azure SRE Agent** went GA in March 2026. It is an AI operations agent that investigates alerts and resources for you, reading the same Azure Monitor and Log Analytics data your engineers query. It is billed in **Azure Agent Units**, and a 30-day trial was added in August 2026. Some Learn FAQ pages still call it preview; that text is stale. It doesn't replace a sound workspace design. An agent querying badly planned tables is still querying badly planned tables.
 
 > **Interview tip:** When someone says "we'll send everything to Log Analytics", ask two questions: "Which plan is each table on?" and "Where is the DCR transformation that drops what we don't need?" Those two answers predict the bill better than any calculator.
+
+> **Boundary check:** Log Analytics is an operational query engine, not an archive or a data warehouse. A daily cap protects the budget by going blind: once it's hit, billable ingestion stops until the reset. A DCR shapes data on the way in; it can't fix what has already landed and been billed.
+
+**Edge cases and exceptions:**
+
+- **Logs arrive minutes later, not instantly.** Ingestion takes time, so a log alert is never your fastest signal. Page on metrics for anything that must wake someone within a minute or two; check the current docs for typical ingestion latency.
+- **The plan switch you can't undo this week.** Move a table to Basic on Monday, find on Tuesday that an alert depended on it, and you wait for the weekly window. Before any switch, search your alert rules for the table name.
+- **Two paths, one log.** A VM still running a diagnostic setting *and* the Azure Monitor Agent with a DCR sends the same lines twice, and you pay twice. Give each source exactly one path.
+- **Developers who can't see their own logs.** Resource-context access lets a team read the logs of the Container App they own without workspace rights, but only if the workspace's access control mode allows resource permissions. Set the mode deliberately.
 
 #### Production configuration checklist
 
@@ -185,6 +200,20 @@ flowchart TD
   Q3 -->|"yes"| A3
   Q3 -->|"no"| A4
 ```
+
+#### Worked example: triaging the £7,400 month, table by table
+
+Jeevan runs the `Usage` query from the "Try this yourself" box below against production. Rasika walks each of the top five tables through the "which plan?" flowchart. The volumes are illustrative, but their shape is what most first-year workspaces look like:
+
+| Table | GB per day before | Alerted on? | Searched weekly? | Decision | GB per day after |
+|---|---|---|---|---|---|
+| `ContainerAppConsoleLogs` | 40 | No | Yes | DCR drops `Debug` and health checks, the rest moves to Basic | 9, on Basic |
+| `AzureDiagnostics` (SQL) | 18 | Only blocks and timeouts | Rarely | Diagnostic setting cut to errors, timeouts and blocks | 2 |
+| `AppServiceHTTPLogs` (old staging app) | 9 | No | No | Diagnostic setting deleted | 0 |
+| `AppRequests` | 3 | Yes | Daily | Stays on Analytics | 3 |
+| Entra audit and sign-in tables | 1 | Yes, two alerts | Monthly | Stays on Analytics: alerted tables never move to Auxiliary / Lake | 1 |
+
+Ingestion falls from about 71 GB a day to about 15, and only 6 of those 15 sit on the Analytics plan. That's how the illustrative bill fell from about £7,400 to about £1,600. The one decision that needed a second look was the audit tables. They're perfect Auxiliary / Lake candidates by volume, but Sanika alerts on two of them, so they stay where alerts work.
 
 #### Configure it
 
@@ -274,15 +303,27 @@ resource dcr 'Microsoft.Insights/dataCollectionRules@2023-03-11' = {
 
 > **Interview check:** A team moves its noisiest table to the Auxiliary / Lake plan to save money, and a week later an outage goes unnoticed. What happened? **Answer:** Tables on Auxiliary / Lake don't support alerts, so the log alert on that table silently stopped firing; keep alerted tables on Analytics or move the alert to a metric.
 
+> **Mini-challenge:** Mangesh, keen never to see a £7,400 month again, proposes a 20 GB daily cap on the production workspace. On Black Friday at 14:00 an incident triples log volume. What happens, and what should the standard say instead?
+>
+> <details><summary>Answer</summary>
+>
+> At some point that afternoon the cap is hit and billable ingestion stops until the daily reset. The incident's logs, and every log alert built on them, go dark exactly when the on-call engineer needs them. That's why the HorizonCloud standard keeps caps for dev and test only. Production gets an **ingestion alert** (for example, daily volume 50% above the 7-day average, an illustrative threshold), DCR filters and deliberate table plans. The cost is controlled by design, not by a guillotine. The once-a-week switch rule is explained in [The once-a-week switch](#sre-azure-monitor/h-the-once-a-week-switch).
+>
+> </details>
+
 > 🔗 **Deep dive:** the Observability and SRE track explains how Azure Monitor ingests, stores and bills telemetry in [Azure Monitor architecture and cost](#sre-azure-monitor), and teaches incident-grade KQL in [KQL for production forensics](#sre-kql). The landing-zone view of the operations baseline is in [Operations baseline and Azure Arc](#az-ops-hybrid).
 
 ### Application Insights
 
 #### What it is and the problem it solves
 
+**In plain English:** Application Insights watches your code from the inside. It records every request that comes in, every call your code makes out, and every exception, and stitches them together with one ID. You can then follow one shopper's click across all the services it touched.
+
 **Application Insights** is the application performance monitoring (APM) part of Azure Monitor. It records **requests**, **dependencies** (calls your code makes to SQL, HTTP APIs, Service Bus and so on), **exceptions**, **traces** (log lines) and **custom events and metrics**, and it joins them with a shared **operation ID** so you can follow one user's checkout through six services. On top of that data it gives you the application map, transaction search, failures and performance views, availability tests and live metrics.
 
-The analogy is a parcel tracking system. Every parcel (a request) gets a tracking number (the trace ID). Every depot it passes through (a service) scans it in and out (spans). When a customer says "my parcel is late", you don't phone each depot. You type the tracking number and see the whole journey, with the slow depot in red. HorizonCloud's four-hour Black Friday rehearsal hunt was a parcel company without tracking numbers.
+**The everyday analogy:** a parcel tracking system. Every parcel (a request) gets a tracking number (the trace ID). Every depot it passes through (a service) scans it in and out (spans). When a customer says "my parcel is late", you don't phone each depot. You type the tracking number and see the whole journey, with the slow depot in red. HorizonCloud's four-hour Black Friday rehearsal hunt was a parcel company without tracking numbers.
+
+Where the analogy breaks: a courier scans every parcel, but Application Insights usually **samples**, keeping some journeys whole and dropping others whole. "No trace found" can mean "sampled out", not "never happened".
 
 Two facts frame every design today:
 
@@ -325,6 +366,15 @@ Application Insights vs its neighbours:
 | "Why was this one checkout slow?" | Best: end-to-end transaction view | Can't answer: no per-request data | Possible with manual joins |
 | "What's p99 latency per route over 30 days?" | Good, with sampling caveats | Best, if you emit histograms | Expensive at volume |
 | "Is the node pool out of memory?" | Wrong tool | Best | Container insights tables |
+
+> **Boundary check:** Application Insights sees only what instrumented code saw. A hop that drops trace context, or a vendor API you can't instrument, shows up as one opaque dependency span. And sampled data answers "how often?" only approximately, so never use it for billing counts or audit evidence.
+
+**Edge cases and exceptions:**
+
+- **Different sampling rates in different services.** If basket-api keeps 100% and stock-api keeps 10%, nine in ten checkout traces arrive with the stock half missing. Use one rate, or parent-based sampling that honours the caller's decision.
+- **Gaps are clues.** A 5.9-second request span containing one 40 ms SQL call means the time went somewhere uninstrumented: a pool wait, a lock or a `Thread.Sleep`. Don't read the gap as "fast".
+- **Clock skew between hosts.** A child span can appear to start before its parent. Trust durations within a span more than start times across machines.
+- **Health probes flood the requests table.** Readiness checks every few seconds per replica can outnumber real traffic. Filter them in the distro or drop them in a workspace transformation.
 
 #### Production configuration checklist
 
@@ -382,6 +432,20 @@ sequenceDiagram
   K->>A: request span
   W->>A: process span linked to the same trace
 ```
+
+#### Worked example: following one slow checkout
+
+The rehearsal is re-run a week later with all three services instrumented. A shopper's `POST /checkout` takes 6.2 seconds. The on-call engineer pastes its operation ID into transaction search and reads the waterfall, top to bottom. The timings are illustrative:
+
+| Span | Service | Duration | What it tells you |
+|---|---|---|---|
+| `POST /checkout` request | basket-api | 6.2 s | The whole wait the shopper felt |
+| `GET /stock` dependency | basket-api | 5.9 s | Almost all of it is spent waiting for stock-api |
+| `GET /stock` request | stock-api | 5.9 s | stock-api agrees: the time is inside it |
+| SQL dependency | stock-api | 40 ms | The database is fast, so the 5.8 s before this call is the clue |
+| Service Bus send | basket-api | 15 ms | The message hop is not the problem |
+
+The gap before the SQL call is the connection pool: requests queue for a connection that the stock service caps too low. In month 9 that took four hours of guessing. Now it takes about ten minutes of reading. The fix itself, a larger pool and a shorter command timeout, still needs a load test to prove it.
 
 #### Configure it
 
@@ -454,15 +518,27 @@ configure_azure_monitor(credential=ManagedIdentityCredential())
 
 > **Interview check:** A team on the classic .NET Application Insights SDK 2.x asks whether they must rewrite all their `TelemetryClient` calls. What do you tell them? **Answer:** No: upgrade to SDK 3.x, which is OpenTelemetry-based and keeps `TelemetryClient`, and don't add a distro alongside it.
 
+> **Mini-challenge:** To save money, Mangesh sets basket-api's sampling to 100% and stock-api's to 10%. The next slow checkout is reported by a customer. What does transaction search show, and what's the fix?
+>
+> <details><summary>Answer</summary>
+>
+> Most of the time, about nine in ten, the trace shows basket-api's request and its `GET /stock` dependency, but no stock-api spans underneath, because stock-api dropped its half. The waterfall points at stock-api but can't say what happened inside it. The fix is one sampling rate for every service in the product, or parent-based sampling, so a trace is kept or dropped **whole**. If the reason was cost, reduce the rate everywhere and keep failed requests. [Head sampling vs tail sampling](#sre-otel/h-head-sampling-vs-tail-sampling) explains the trade-off.
+>
+> </details>
+
 > 🔗 **Deep dive:** OpenTelemetry SDKs, the Collector and sampling are taught end to end in [OpenTelemetry end to end](#sre-otel), and the three pillars in [the pillars chapter](#sre-pillars). The microservices view, including trace propagation through Service Bus, is in [Step 4: propagate context through Service Bus](#services-observability/h-step-4-propagate-context-through-service-bus).
 
 ### Azure Managed Grafana
 
 #### What it is and the problem it solves
 
+**In plain English:** Managed Grafana is a dashboard website that Microsoft runs for you. It reads your metrics and logs with its own Azure identity, so every team gets the same screens without running a server or storing a password.
+
 **Azure Managed Grafana** is Grafana, the open-source dashboard tool, run for you by Microsoft. You get a Grafana instance with **Microsoft Entra ID sign-in**, a **managed identity** that can read Azure Monitor, Log Analytics and Azure Monitor workspaces without stored credentials, and patching and upgrades handled for you. Since March 2026 you can pick **Grafana 12** for a new instance or upgrade an existing one.
 
-The analogy is a shared operations room with one wall of screens. Each team used to have its own laptop dashboards: the platform team in Azure Monitor workbooks, the Shop API team in a self-hosted Grafana on a VM, Horizon Insights in a notebook. During the Black Friday rehearsal they were literally comparing screenshots on a call. Managed Grafana is the shared wall, where every screen reads from the real data sources and everyone sees the same numbers.
+**The everyday analogy:** a shared operations room with one wall of screens. Each team used to have its own laptop dashboards: the platform team in Azure Monitor workbooks, the Shop API team in a self-hosted Grafana on a VM, Horizon Insights in a notebook. During the Black Friday rehearsal they were literally comparing screenshots on a call. Managed Grafana is the shared wall, where every screen reads from the real data sources and everyone sees the same numbers.
+
+Where the analogy breaks: the screens store nothing. Every panel is a live query against Log Analytics or an Azure Monitor workspace, so a wall of busy screens is also a busy, and sometimes billable, stream of queries.
 
 It solves two problems at once:
 
@@ -494,6 +570,15 @@ Use **Azure Monitor workbooks** instead when:
 Use **Power BI or Fabric** when the audience is the business. A board pack about weekly orders is not an operations dashboard.
 
 > **Interview tip:** A strong answer separates **operational** dashboards (Grafana or workbooks, seconds-to-minutes freshness, engineers) from **business** dashboards (Power BI, hours-to-days freshness, managers). Mixing them leads to either slow ops dashboards or expensive business ones.
+
+> **Boundary check:** Grafana is a window, not a store and not the alerting system of record. If Grafana is down, Azure Monitor alerts must still page someone. It doesn't make slow queries fast either: a 30-day KQL panel is still a 30-day KQL query, run every refresh.
+
+**Edge cases and exceptions:**
+
+- **Permission gaps look like quiet panels.** If the managed identity has Monitoring Reader on the Shop subscription only, Learn's panels may come back empty rather than shouting an error. Grant at management-group scope, or test every data source after setup.
+- **Private data sources.** A workspace with public query disabled is unreachable until you create a managed private endpoint from Grafana *and* approve it on the target. Both halves are needed.
+- **Dashboards edited in the browser drift from Git.** The next pipeline publish silently overwrites the hand edit. Make production folders read-only for editors and change dashboards in the dev instance.
+- **Time zones.** From late March to late October, UK time is an hour ahead of UTC. A dashboard in browser time and an alert in UTC disagree by an hour in every incident timeline. Set the organisation default to UTC.
 
 #### Production configuration checklist
 
@@ -531,6 +616,20 @@ flowchart LR
   GRAF -->|"metrics API"| MON
   GIT -->|"pipeline publishes JSON"| GRAF
 ```
+
+#### Worked example: the Black Friday war-room board
+
+Rasika designs one board for the real Black Friday. Before anyone builds it, she counts the queries it will run. The numbers are illustrative:
+
+| Panel | Source | Query | Refresh |
+|---|---|---|---|
+| Checkout p95 and error rate | Application Insights (`AppRequests`) | KQL, last hour | 1 minute |
+| Service Bus active messages | Azure Monitor platform metrics | Metrics API | 30 seconds |
+| Container Apps replicas and CPU | Azure Monitor platform metrics | Metrics API | 30 seconds |
+| Payment partner dependency failures | Application Insights (`AppDependencies`) | KQL, last hour | 1 minute |
+| Data freshness | Application Insights (`AppRequests`) | KQL: minutes since the newest row | 1 minute |
+
+Twenty engineers open the board at once. Three KQL panels refreshing every minute means 20 × 3 = 60 workspace queries a minute, or 3,600 an hour, from one board. Assume each open browser runs its own queries unless you've confirmed query caching is on. That's fine on Analytics-plan tables. It would be expensive on Basic-plan tables, which bill per query. So every war-room panel reads an Analytics table or a metric, never a Basic table.
 
 #### Configure it
 
@@ -579,17 +678,29 @@ resource grafana 'Microsoft.Dashboard/grafana@2023-09-01' = {
 
 > **Interview check:** A team wants the cheapest Managed Grafana tier for a new proof of concept. Which tier do you give them? **Answer:** Standard on the X1 size, because Essential is deprecated and no new Essential workspaces can be created.
 
+> **Mini-challenge:** During the rehearsal the "Checkout p95" panel drops to a flat zero for ten minutes. The "Data freshness" panel says the newest `AppRequests` row is eleven minutes old. Has checkout gone quiet?
+>
+> <details><summary>Answer</summary>
+>
+> Almost certainly not. A flat zero together with stale freshness means **telemetry** stopped arriving, not traffic. Confirm with a signal on a different path: Front Door request counts or Service Bus incoming messages are platform metrics and don't depend on the app's exporter. Then look at the pipeline: an AMPLS or DNS change, an identity that lost Monitoring Metrics Publisher, or an exporter failing after a release. This is exactly the confusion that cost 20 minutes in the war story, and the freshness panel is the cure.
+>
+> </details>
+
 > 🔗 **Deep dive:** dashboard design for SLOs and error budgets is in [the SLO chapter](#sre-slos), and the Azure Monitor data behind the panels is in [Azure Monitor architecture and cost](#sre-azure-monitor).
 
 ### Azure Monitor managed service for Prometheus
 
 #### What it is and the problem it solves
 
+**In plain English:** Prometheus records numbers over time: requests, errors, memory, queue length, sampled every few seconds. The managed service keeps the Prometheus way of collecting and querying, and Azure stores the numbers for 18 months so you don't have to.
+
 **Prometheus** is the open-source standard for metrics in the Kubernetes world: services expose counters, gauges and histograms, a scraper collects them every few seconds, and you query them with **PromQL**. Running Prometheus yourself at scale is hard. Storage fills up, high availability needs extra tools, and long retention needs yet another system.
 
 **Azure Monitor managed service for Prometheus** keeps the Prometheus model and removes the running of it. A managed collector in your cluster scrapes the targets. The samples land in an **Azure Monitor workspace**, a store built for Prometheus metrics that keeps data for **18 months**. You pay for **ingestion and query**. It went GA on 2023-05-23.
 
-The analogy: self-hosted Prometheus is keeping your own weather station records in notebooks on a shelf. It works until the shelf is full, the notebooks are lost in a fire, or you need to compare this December with last December. The managed service is a national weather archive: you still take the readings the same way, but the archive keeps them safe, for longer, and answers questions in the same language.
+**The everyday analogy:** self-hosted Prometheus is keeping your own weather station records in notebooks on a shelf. It works until the shelf is full, the notebooks are lost in a fire, or you need to compare this December with last December. The managed service is a national weather archive: you still take the readings the same way, but the archive keeps them safe, for longer, and answers questions in the same language.
+
+Where the analogy breaks: this archive charges for every reading it files. Add a new label and you've added new weather stations, and you pay for every one of them whether anyone looks or not.
 
 Where data comes from:
 
@@ -621,6 +732,15 @@ How it fits with what you have:
 | Self-hosted Prometheus in the cluster | Air-gapped clusters, or a team that needs exotic exporters and short retention only |
 | Container insights logs in Log Analytics | Container stdout and Kubernetes events: these are *logs* and belong there |
 | Application Insights metrics | Application-level request metrics when you don't run Prometheus at all |
+
+> **Boundary check:** Prometheus answers "how many, how fast, how full?" across many requests. It can't answer "which user?" or "which order?", and a counter never tells you *why*. `rate()` also needs at least two samples in its window, so a 1-minute rate on a 60-second scrape is mostly noise. A window of four scrape intervals or more is the usual rule of thumb.
+
+**Edge cases and exceptions:**
+
+- **Counters reset when a pod restarts.** `rate()` and `increase()` handle resets; a graph of the raw counter shows a saw-tooth that looks like a crash. Always graph rates.
+- **No series is not zero.** An alert on an error ratio says nothing if the target stops being scraped entirely, because there's no series left to compare. Add an `absent()` rule for every critical job.
+- **A renamed label breaks things quietly.** Recording rules and dashboards keep running and return nothing. Treat metric names and labels as an API: change them with a deprecation period.
+- **Histogram buckets cap accuracy.** If your largest bucket is 1 second and the SLO threshold is 2 seconds, p99 can't be estimated above 1 second. Put bucket boundaries around the thresholds you alert on.
 
 #### Production configuration checklist
 
@@ -663,6 +783,17 @@ flowchart LR
   RULES --> AG
   AMW --> GRAF
 ```
+
+#### Worked example: counting series before they cost money
+
+Here is the month-10 incident in numbers, all illustrative. Learn's `video_play_seconds` is a histogram with 10 buckets, so each label combination creates 12 series: one per bucket, plus `_sum` and `_count`.
+
+| Labels | Combinations | Series | Samples a day at a 30 s scrape |
+|---|---|---|---|
+| `course` (200) × `quality` (4) × `region` (2) | 1,600 | 19,200 | about 55 million |
+| The same, plus `user_id` (5,000 viewers a day, one course each) | about 40,000 and rising | about 480,000 | about 1.4 billion |
+
+The `user_id` label multiplied the series by 25. Because ingestion is billed on samples, the cost multiplied with it. And it kept growing, because every new viewer is a new series. The scrape interval is the other lever: the first row at a 10-second scrape is 165 million samples a day, three times as many, for detail nobody reads on a dashboard refreshed every minute.
 
 #### Configure it
 
@@ -721,9 +852,17 @@ resource shopRules 'Microsoft.AlertsManagement/prometheusRuleGroups@2023-03-01' 
 
 #### Field notes
 
-**War story.** In month 10 the Prometheus ingestion line jumped fivefold in a week. Jeevan traced it to a new metric in the Horizon Learn video service: `video_play_seconds` with a `user_id` label. Every viewer created a new time series. The fix was to drop the label at the source, keep per-user detail in traces, and add a monthly "top series" review to the platform checklist. The developer who added the label had copied a pattern from a tutorial that used ten users, not ten thousand.
+**War story.** In month 14, a month after the first AKS cluster arrived, the Prometheus ingestion line jumped fivefold in a week. Jeevan traced it to a new metric in the Horizon Learn video service: `video_play_seconds` with a `user_id` label. Every viewer created a new time series. The fix was to drop the label at the source, keep per-user detail in traces, and add a monthly "top series" review to the platform checklist. The developer who added the label had copied a pattern from a tutorial that used ten users, not ten thousand.
 
 > **Interview check:** Where do Azure Monitor managed Prometheus metrics live, and how long are they kept? **Answer:** In an Azure Monitor workspace, not a Log Analytics workspace, with 18 months of retention, billed on ingestion and query.
+
+> **Mini-challenge:** In year two the first AKS cluster goes live. A developer adds `order_id` as a label to the checkout latency histogram, "just for launch week". The Shop takes about 20,000 orders a day (illustrative). What happens, and how should they get per-order latency instead?
+>
+> <details><summary>Answer</summary>
+>
+> Every order creates a fresh set of series, one per bucket plus `_sum` and `_count`, so the cluster adds hundreds of thousands of short-lived series a day. Ingestion cost jumps, and PromQL over the week slows down as queries touch every series. Removing the label later stops new series, but launch week's bill has already happened. Per-order latency belongs in **traces**: put the order ID on the span in Application Insights and keep metric labels bounded (route, status code, region).
+>
+> </details>
 
 > 🔗 **Deep dive:** multi-window, multi-burn-rate alerting, which you'll build on these recording rules, is in [Multi-window, multi-burn-rate alerting](#sre-burn-rate). Kubernetes autoscaling on these metrics is in [Autoscaling pods, nodes and events](#k8s-autoscaling).
 
@@ -733,9 +872,13 @@ resource shopRules 'Microsoft.AlertsManagement/prometheusRuleGroups@2023-03-01' 
 
 #### What it is and the problem it solves
 
+**In plain English:** Chaos Studio lets you break your own system on purpose, a bit at a time and with a stop button. You learn how it fails on a quiet Tuesday, not on Black Friday.
+
 **Azure Chaos Studio** is a managed service for **chaos engineering**: injecting faults into your own systems on purpose, under control, to prove they behave the way you think. You can shut down VMs, kill pods, add network latency, block access to a dependency, fail over a Cosmos DB account or stress CPU, and watch whether your retries, health probes, autoscalers and alerts actually do their jobs.
 
-The analogy is a fire drill. You don't wait for a real fire to discover that the fire door is jammed and nobody knows the assembly point. You pick a quiet Tuesday, tell everyone it's a drill, set off the alarm and time the evacuation. Chaos Studio is the alarm button, with a rule that the drill stops the moment anything goes worse than expected.
+**The everyday analogy:** a fire drill. You don't wait for a real fire to discover that the fire door is jammed and nobody knows the assembly point. You pick a quiet Tuesday, tell everyone it's a drill, set off the alarm and time the evacuation. Chaos Studio is the alarm button, with a rule that the drill stops the moment anything goes worse than expected.
+
+Where the analogy breaks: a fire drill uses a pretend fire. Chaos Studio lights a real one. A shut-down VM really shuts down and a Cosmos DB failover really fails over, so the abort rule and the identity's RBAC scope are not paperwork.
 
 The service has three building blocks in the classic model:
 
@@ -777,6 +920,15 @@ Chaos Studio vs the alternatives:
 | Chaos Mesh or LitmusChaos alone | Kubernetes-only teams that want everything in-cluster; Chaos Studio uses Chaos Mesh for AKS anyway |
 | Load testing (Azure Load Testing) | Proves capacity, not failure handling. Run it *with* chaos for the best game days |
 | Manual "unplug it" drills | Fine for a first session; not repeatable, not auditable |
+
+> **Boundary check:** an experiment proves behaviour for the faults Chaos Studio can inject on the targets it supports, at that load, on that day. It can't fault what isn't in its library, such as Container Apps today. A staging environment smaller than production can pass while production fails, so a pass is evidence, not a guarantee.
+
+**Edge cases and exceptions:**
+
+- **Autoscale hides the result.** The scale set may replace the lost zone's capacity within minutes, so "no impact" could mean the zones are independent or that autoscale was fast. Record what autoscale did, and decide which of the two you're testing.
+- **Alert suppression during the drill.** An alert processing rule that mutes alerts in a maintenance window also mutes them on game day. Don't run experiments inside suppression windows: whether the page arrives is part of the test.
+- **Cancel before you yank.** Cancelling an experiment ends the fault through the service. Removing the identity's role is the last-resort brake, and it can leave resources in the faulted state for you to restore by hand. Check the current docs for each fault's clean-up behaviour.
+- **Shared staging.** Another team's load test in the same hour turns your clean result into noise. Book game days on a shared calendar.
 
 #### Production configuration checklist
 
@@ -831,6 +983,22 @@ stateDiagram-v2
   Learn --> [*]
 ```
 
+#### Worked example: the transcode zone-down game day, minute by minute
+
+Hypothesis: "Losing zone 1 slows the queue but loses no jobs." Abort rule: any job that fails without being retried, or a queue age above 45 minutes. Steady state: fewer than 50 queued jobs and a p95 transcode time of about 12 minutes. All numbers are illustrative.
+
+| Time | What happens | What the team watches |
+|---|---|---|
+| 14:00 | Steady state confirmed for 15 minutes | Queue depth 38, no failed jobs |
+| 14:15 | Experiment starts: zone 1 instances shut down gracefully | A third of the farm disappears |
+| 14:17 | Queue depth climbs to 140 | Jobs from zone 1 return to the queue from their checkpoints |
+| 14:19 | Autoscale adds instances in zones 2 and 3 | Capacity recovering |
+| 14:24 | "Transcode queue age above 20 minutes" alert fires | Pages arrive, but on the Shop rota, not Learn's |
+| 14:25 | Fault duration ends, zone 1 restarts | Scale-in follows a few minutes later |
+| 14:40 | Queue back to steady state | Zero jobs lost |
+
+The hypothesis held. The finding was the alert: it fired nine minutes after the fault started and paged the wrong team. That's a typical game-day result. The architecture was fine; the human wiring around it wasn't.
+
 #### Configure it
 
 HorizonCloud's year-one targets are what it actually runs: the transcoding scale set, Cosmos DB and Key Vault. At the time of writing, Chaos Studio's fault library has **no Container Apps target**, so the Shop's Container Apps are tested on game day by restarting replicas from a script (see the war story). Check the current fault library before assuming that's still true.
@@ -859,7 +1027,7 @@ az role assignment create \
 
 ```bicep
 // Classic experiment. Shape only — check the current API version, fault URN and filter syntax.
-// Workspaces and scenarios (preview) use a different resource model.
+// Workspaces and scenarios (GA since November 2026) use a different resource model.
 resource zoneDown 'Microsoft.Chaos/experiments@2024-01-01' = {
   name: 'exp-horizon-transcode-zonedown-stg'
   location: 'uksouth'
@@ -917,11 +1085,21 @@ The hypothesis for this one: losing a third of the farm slows the transcode queu
 
 > **Interview check:** What limits the blast radius of a Chaos Studio experiment? **Answer:** Targets and capabilities must be onboarded explicitly, and the experiment's managed identity can only fault resources it has RBAC on; removing that role is the emergency brake.
 
+> **Mini-challenge:** Mangesh proposes running the zone-down experiment in production at 09:00 on Black Friday, "because that's when it matters". Rasika says no. Kaustubh asks you to settle it. What do you recommend?
+>
+> <details><summary>Answer</summary>
+>
+> Not on the peak day. On Black Friday you need every bit of spare capacity, and a failed experiment costs real orders. The right sequence: pass in staging, then run once in production on a quiet weekday morning at low traffic, with a written hypothesis, an abort rule, the on-call engineer watching and a change record. Then **freeze** experiments for the peak week. Mangesh's instinct is right, though: you need evidence the zones hold *at scale*. Combine the staging experiment with an Azure Load Testing run at Black Friday volume to get it safely.
+>
+> </details>
+
 > 🔗 **Deep dive:** hypotheses, abort conditions and the game-day template are in [Blameless postmortems and chaos engineering](#sre-postmortems-chaos). Zone and region failover design is in [Zones, BCDR and composite SLAs](#az-bcdr).
 
 ### Azure App Configuration
 
 #### What it is and the problem it solves
+
+**In plain English:** App Configuration is one central list of settings and on/off switches that all your services read. Change a value there, and the apps pick it up within seconds, without a redeploy.
 
 **Azure App Configuration** is a managed store for **application settings and feature flags**. Instead of baking settings into each container image or scattering them across dozens of app settings blades, every service reads its configuration from one place, filtered by **key prefix** and **label** (HorizonCloud uses labels for environments: `dev`, `stg`, `prod`). It adds four things that plain app settings don't have:
 
@@ -930,7 +1108,9 @@ The hypothesis for this one: losing a third of the farm slows the transcode queu
 - **Dynamic refresh.** Apps can pick up changes without a restart, either by polling a sentinel key or by reacting to change events through Event Grid.
 - **Snapshots**, which freeze a filtered set of key-values into an immutable, named version you can release and roll back.
 
-The analogy is a building's central control panel. Each room (service) used to have its own thermostat, light switches and door codes written on a sticky note (environment variables in the image). App Configuration is the panel in the facilities office: one place to change the temperature, a master switch per floor (feature flags), and a locked key cabinet next door (Key Vault) that the panel can point to but never opens itself.
+**The everyday analogy:** a building's central control panel. Each room (service) used to have its own thermostat, light switches and door codes written on a sticky note (environment variables in the image). App Configuration is the panel in the facilities office: one place to change the temperature, a master switch per floor (feature flags), and a locked key cabinet next door (Key Vault) that the panel can point to but never opens itself.
+
+Where the analogy breaks: a building panel switches the lights off instantly. An app only notices on its next refresh, so "off" really means "off within one refresh interval, replica by replica".
 
 This is the service that would have saved HorizonCloud's Friday release. With the new discount code behind a feature flag, the fix is to flip one flag off. That takes seconds and needs no redeploy and no pipeline credentials.
 
@@ -971,6 +1151,15 @@ App Configuration vs its siblings:
 | Settings and flags shared across services | **App Configuration** |
 | Per-app environment variables for a single app | App Service or Container Apps app settings, with Key Vault references |
 | Experimentation with metrics per variant | App Configuration **variant feature flags** with Application Insights telemetry; check the current docs for the experimentation feature status |
+
+> **Boundary check:** a flag switches code paths; it can't undo the orders the bad path already wrote, and it only protects code written behind it. App Configuration is not a secret store or a database. Free and Developer have no SLA, so production must never depend on them.
+
+**Edge cases and exceptions:**
+
+- **Idle workers never refresh.** In ASP.NET Core, refresh is triggered by request activity through the middleware. A background worker with no HTTP requests must call `IConfigurationRefresher.TryRefreshAsync` on a timer.
+- **The label you didn't select.** `.Select("Shop:*", "prod")` loads only keys labelled `prod`. A key written with no label silently doesn't apply. Select the no-label set first, then `prod` for overrides: later selects win.
+- **Targeting needs a stable identity.** If anonymous shoppers have no stable ID, a 10% rollout can show a shopper the new discount on one request and the old one on the next. Use a basket or session ID as the targeting user.
+- **The store is unreachable at startup.** Decide whether the app fails fast or starts on safe defaults, and configure the provider to match. A West Europe replica helps only if the provider is set up to use it.
 
 #### Production configuration checklist
 
@@ -1031,6 +1220,21 @@ sequenceDiagram
   U->>P: POST /basket/discount
   P-->>U: old discount path, no error
 ```
+
+#### Worked example: the Friday bug, replayed with a kill switch
+
+The same discount bug, shipped two ways. The times are illustrative:
+
+| Step | Month 9: code with no flag | After: code behind `Checkout.NewDiscount` |
+|---|---|---|
+| Who gets the new code | Every shopper at once | 10% of shoppers, by the targeting filter |
+| Error alert fires | 16:02 | 16:02, with a tenth of the affected shoppers |
+| Decision | Redeploy the previous release | Flip the flag off |
+| Credentials needed | The pipeline's service principal secret, one copy expired | The on-call engineer's own Entra sign-in, with Data Owner on the store |
+| Shoppers back on the old path | About 16:42 | About 16:05: each replica picks up the change on its next refresh, inside 30 seconds |
+| Code changes needed to recover | A redeploy | None |
+
+The bug still needed a proper fix on Monday. But the window in which shoppers could hit it shrank from 40 minutes to about three, and the blast radius from everyone to a tenth.
 
 #### Configure it
 
@@ -1107,6 +1311,9 @@ builder.Configuration.AddAzureAppConfiguration(options =>
 
 builder.Services.AddAzureAppConfiguration();
 builder.Services.AddFeatureManagement();
+
+var app = builder.Build();
+app.UseAzureAppConfiguration(); // the refresh middleware: without it, flags never reload
 ```
 
 #### Field notes
@@ -1114,6 +1321,14 @@ builder.Services.AddFeatureManagement();
 **War story.** The first week HorizonCloud used Key Vault references, basket-api crashed on start in production but not in staging. In staging the app ran with a developer-assigned identity that had broad vault access. In production its managed identity had **App Configuration Data Reader** but nothing on Key Vault. App Configuration returned the reference, the provider tried to resolve it, and Key Vault said 403. Sanika Barve, the security engineer, added a deployment check: for every Key Vault reference in a store, the consuming app's identity must hold **Key Vault Secrets User** on that vault.
 
 > **Interview check:** When App Configuration holds a Key Vault reference, who reads the secret? **Answer:** The application, with its own identity; App Configuration stores only the secret's URI and never sees the value.
+
+> **Mini-challenge:** Sanika asks for the payment partner's API key to move out of a Container Apps secret and into App Configuration, "so everything's in one place". Mangesh runs `az appconfig kv set --key Shop:Payments:PartnerApiKey --value <the key>`. What's wrong, and what should he have run?
+>
+> <details><summary>Answer</summary>
+>
+> He stored the secret **value** in App Configuration. Anyone with App Configuration Data Reader can now read it, and it's in the store's change history too. The right command is `az appconfig kv set-keyvault` with the Key Vault secret's URI, as in the configuration above, plus **Key Vault Secrets User** for the app's identity on that vault. And because the value has been exposed, rotate the key with the payment partner. Deleting the key-value isn't enough.
+>
+> </details>
 
 > 🔗 **Deep dive:** feature flags as a release strategy, and why deploy is not release, are in [Strategy 5: Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code). Key Vault itself is covered in [Chapter 6](#azs-security) and, in depth, in [Managed identities and Key Vault](#sec-managed-identity).
 
@@ -1123,6 +1338,8 @@ builder.Services.AddFeatureManagement();
 
 #### What it is and the problem it solves
 
+**In plain English:** both are robots that carry code from a pull request to production. The hard part isn't the robot. It's what the robot is allowed to touch, and how it proves to Azure who it is.
+
 Both are **delivery platforms**: they hold your code, build it, test it and deploy it to Azure. They overlap heavily, and most interview questions are really "which one, and how do you connect it to Azure safely?"
 
 - **Azure DevOps** is a suite: **Boards** (work tracking), **Repos** (Git), **Pipelines** (CI/CD, YAML multi-stage or classic), **Artifacts** (package feeds) and **Test Plans** (manual and exploratory testing). Pipelines deploy through **service connections** and gate production with **environments** that carry **approvals and checks**.
@@ -1130,7 +1347,9 @@ Both are **delivery platforms**: they hold your code, build it, test it and depl
 
 The problem both solve is the same: getting a change from a laptop to production **repeatably, with evidence**. The problem they *cause*, if set up carelessly, is also the same: a pipeline is a very privileged robot. HorizonCloud's expired secret, stored in three places, is the classic failure.
 
-The modern answer is **workload identity federation**, which both platforms support. The analogy is a hotel key card. The old way was to copy the master key (a client secret) and leave copies in drawers (pipeline variables, `.env` files). It never expires on its own schedule, or it expires at the worst moment, and anyone who finds a copy can walk in. The new way is that each time the pipeline arrives, it shows its booking (a short-lived **OIDC token** signed by GitHub or Azure DevOps, naming the exact repository, branch or environment). Entra ID checks the booking against a **federated identity credential** and hands over a key card (an Entra access token) that works for an hour. There is nothing to steal and nothing to rotate.
+The modern answer is **workload identity federation**, which both platforms support. **The everyday analogy:** a hotel key card. The old way was to copy the master key (a client secret) and leave copies in drawers (pipeline variables, `.env` files). It never expires on its own schedule, or it expires at the worst moment, and anyone who finds a copy can walk in. The new way is that each time the pipeline arrives, it shows its booking (a short-lived **OIDC token** signed by GitHub or Azure DevOps, naming the exact repository, branch or environment). Entra ID checks the booking against a **federated identity credential** and hands over a key card (an Entra access token) that works for an hour. There is nothing to steal and nothing to rotate.
+
+Where the analogy breaks: a hotel desk glances at your booking. Entra compares its exact wording, so a booking made out to a branch instead of an environment is refused, even when everything else is right.
 
 What the fact sheet confirms about federation in 2026:
 
@@ -1161,6 +1380,15 @@ Anti-patterns, whichever you choose:
 - **Unpinned third-party actions** (`uses: some/action@main`). Pin to a full commit SHA.
 
 > **Interview tip:** If asked "Azure DevOps or GitHub?", don't pick a side in the first sentence. Say: "Both support OIDC federation, environments and approvals, so the security model is the same. I choose based on where the code and the planning already live, and I keep one deployment system of record per workload." Then give the triggers.
+
+> **Boundary check:** federation removes the stored secret, not the privilege. A compromised workflow that gets through the environment gate still receives a token with every permission its identity holds, for about an hour. Federation doesn't vet the code being deployed, either. That's the job of reviews, required checks and pinned actions.
+
+**Edge cases and exceptions:**
+
+- **Pull requests from forks.** Workflows triggered by fork pull requests don't get write permissions such as `id-token: write` by default. That's protection; don't work around it with `pull_request_target`.
+- **Renaming or transferring the repository.** The subject contains the owner and repository name, so the federated credential stops matching. Update the credential in the same change.
+- **Approvals during an incident.** If reviewers can't approve their own runs, a lone on-call engineer can't ship the rollback at 02:00. Roster two people who can approve production.
+- **Long jobs outlive the token.** The Entra access token lasts about an hour. A deploy that runs longer can fail partway through. Split the job, or log in again before the long step; check the current `azure/login` docs.
 
 #### Production configuration checklist
 
@@ -1219,6 +1447,20 @@ sequenceDiagram
   A-->>J: 200 OK, scoped by RBAC
 ```
 
+#### Worked example: the Friday rollback, replayed with OIDC
+
+Suppose the discount bug had shipped without a flag. Here is the rollback, before and after the move to federation. The times are illustrative:
+
+| Step | Month 9: secret-based service principal | After: OIDC and a `production` environment |
+|---|---|---|
+| Start the rollback | Re-run the release for the previous build | Re-run the deploy job with the previous image tag, the Git SHA |
+| Authenticate to Azure | Secret copy 1 has expired: fail. Find copy 2, update it, retry | The job requests an OIDC token, and Entra matches the `environment:production` subject |
+| Approval | None: anyone with pipeline rights could deploy | A second on-call reviewer approves in GitHub |
+| Deploy | Container Apps revision updated | Container Apps revision updated |
+| Total | About 40 minutes | About 8 minutes |
+
+Federation didn't just remove a secret. It removed the step that failed under pressure, and it added an approval that leaves evidence for the next audit.
+
 #### Configure it
 
 Create the deploy identity and its federated credential for the GitHub `production` environment, then scope its role:
@@ -1244,7 +1486,7 @@ az role assignment create \
   --assignee-object-id "$PRINCIPAL_ID" \
   --assignee-principal-type ServicePrincipal \
   --role "Contributor" \
-  --scope /subscriptions/<shop-sub-id>/resourceGroups/rg-horizon-shop-prod-uks
+  --scope /subscriptions/<sub-id>/resourceGroups/rg-horizon-platform-prod-uks   # where basket-api lives
 ```
 
 ```bicep
@@ -1320,6 +1562,14 @@ stages:
 **War story.** After moving to OIDC, HorizonCloud's first production deploy failed with exactly that subject mismatch. Mangesh had created the federated credential for `ref:refs/heads/main`, which would have let *any* workflow on main deploy to production, approved or not. The failure exposed the gap. Rasika's standard now says: production federated credentials name the **environment**, never the branch, and the environment carries the required reviewers. The expired-secret rollback problem from the business problem disappeared, because there was no secret left to expire.
 
 > **Interview check:** Why should a production federated credential's subject name the GitHub environment rather than the main branch? **Answer:** Because only jobs that run in the `production` environment have passed its required reviewers, so the token can't be obtained by an unapproved workflow on main.
+
+> **Mini-challenge:** Spot the bug. A new deploy job has `environment: production` and a job-level `permissions:` block containing only `contents: read`. It fails at the `azure/login` step with an error about the OIDC token. The federated credential is correct. What's missing?
+>
+> <details><summary>Answer</summary>
+>
+> `id-token: write`. A job-level `permissions` block replaces the defaults, so the job is no longer allowed to request an OIDC token from GitHub. Add `id-token: write` next to `contents: read`, as in the deploy job above. Nothing else should change: don't add a client secret "to get it working".
+>
+> </details>
 
 > 🔗 **Deep dive:** secretless CI/CD with federated identities is built end to end in [Secretless CI/CD with workload identity federation](#az-iac/h-secretless-ci-cd-with-workload-identity-federation), with a full plan-approve-apply workflow in [GitHub Actions: Terraform with OIDC, plan, approval, apply](#az-iac/h-github-actions-terraform-with-oidc-plan-approval-apply). Deployment strategies and DORA metrics are in [CI/CD: the conveyor belt](#services-deployments/h-ci-cd-the-conveyor-belt). Evaluation gates for AI releases are in [CI/CD eval gates and safe rollouts](#llmops-cicd-gates), and pipeline security in [Secure SDLC and incident response](#sec-devsecops).
 
@@ -1422,6 +1672,56 @@ A one-page summary of everything above, in the order Rasika's platform review wa
 - [ ] Production environments carry required reviewers or approvals and checks.
 - [ ] Deploys to private resources run on private runners or agents.
 - [ ] Third-party actions pinned by SHA; minimal token permissions per job.
+
+## Check your understanding
+
+1. A team moves its biggest table to the Auxiliary / Lake plan. Name the one thing that silently stops working.
+
+<details><summary>Answer</summary>
+
+Log alerts on that table. Auxiliary / Lake tables don't support alerts. Keep alerted tables on Analytics, or move the alert to a metric.
+
+</details>
+
+2. What happens if the production workspace's daily cap is reached in the middle of an incident?
+
+<details><summary>Answer</summary>
+
+Billable ingestion stops until the daily reset, so the incident's logs and the log alerts built on them go dark. Use caps in dev and test; use an ingestion alert in production.
+
+</details>
+
+3. Why is a `user_id` label on a Prometheus metric a cost problem, and where does per-user detail belong?
+
+<details><summary>Answer</summary>
+
+Every distinct label value creates new series, and ingestion is billed on samples, so the bill grows with the user count. Per-user detail belongs in traces and logs.
+
+</details>
+
+4. The discount bug is live. Do you flip the flag or roll back the release first, and what can neither undo?
+
+<details><summary>Answer</summary>
+
+Flip the flag: seconds, no pipeline. Then fix forward or roll back calmly. Neither undoes orders the bad path already wrote; those need a data fix.
+
+</details>
+
+5. A chaos experiment passes in staging. Can you tell the insurer production is resilient to a zone loss?
+
+<details><summary>Answer</summary>
+
+Not on that alone. It's evidence for that fault at staging's size and load. Run it once in production at low traffic, and combine it with a load test, before you claim it.
+
+</details>
+
+6. Why does HorizonCloud's production federated credential name the GitHub environment rather than the `main` branch?
+
+<details><summary>Answer</summary>
+
+Only jobs in the `production` environment have passed its required reviewers. A branch subject would let any workflow on `main` obtain a production token, approved or not.
+
+</details>
 
 ## Key takeaways
 
