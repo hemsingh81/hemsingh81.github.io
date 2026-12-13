@@ -689,7 +689,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261212e";
+  const V = "20261213a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -716,7 +716,7 @@ const OVERLAPS = [
   const pathById = new Map(paths.map((p) => [p.id, p]));
   const markTree = () => tree.querySelectorAll("a[data-slug]").forEach((a) => a.classList.toggle("read", isRead(a.dataset.slug)));
   const setRead = (slug, on) => {
-    if (on) readSet[slug] = Date.now(); else delete readSet[slug];
+    if (on) { readSet[slug] = Date.now(); logDay(slug); } else delete readSet[slug];
     store.set("lab-read", readSet);
     markTree();
     const b = document.querySelector(".read-btn");
@@ -724,6 +724,7 @@ const OVERLAPS = [
   };
   const touch = (slug, p) => {
     recent = [{ s: slug, p, t: Date.now() }, ...recent.filter((r) => r.s !== slug)].slice(0, 8);
+    logDay(slug);
     store.set("lab-recent", recent);
   };
   const nextUnread = (p) => p.steps.find((x) => !isRead(x)) || p.steps[0];
@@ -758,7 +759,7 @@ const OVERLAPS = [
       <summary>${icon(t.icon)}<span>${esc(t.title)}</span><em>${t.topics.length}</em></summary>
       <ul>${items(t)}</ul>
     </details>`;
-  tree.innerHTML = `<a class="home-link" href="#">${icon("layers")}Home · reading paths</a>` + SHELVES.map((sh) => {
+  tree.innerHTML = `<a class="home-link" href="#">${icon("layers")}Home · reading paths</a><a class="home-link me-link" href="#me">${icon("cap")}My learning<em id="me-badge"></em></a>` + SHELVES.map((sh) => {
     const ts = TRACKS.filter((t) => t.shelf === sh.id);
     return ts.length ? `<div class="shelf" data-shelf="${sh.id}"><p class="shelf-h">${esc(sh.title)}</p>${ts.map(grp).join("")}</div>` : "";
   }).join("") + TRACKS.filter((t) => !SHELVES.some((sh) => sh.id === t.shelf)).map(grp).join("");
@@ -859,7 +860,7 @@ const OVERLAPS = [
         <p class="lead">Every track is one company's story: a real-feeling crisis first, then how it works, the fix on Azure and the interview questions it prepares you for. Pick a reading path, or browse the shelves below.</p>
         <div class="lab-stats">
           <div><b>${TRACKS.length}</b>tracks</div><div><b>${notes.length}</b>pages</div>
-          <div><b>${paths.length}</b>reading paths</div><div><b>${read}</b>read by you</div>
+          <div><b>${paths.length}</b>reading paths</div><a class="stat-link" href="#me"><b>${read}</b>read by you ›</a>
         </div>
         ${cont.length ? `<section class="ov-sec"><h2>Continue reading</h2><div class="cont-list">${cont.map((r) => {
           const x = bySlug.get(r.s);
@@ -1661,6 +1662,7 @@ const OVERLAPS = [
     const pane = detail.querySelector(".pane");
     pageNav(x, pane, prose);
     searchBar(pane, prose, query, section);
+    learnLayer(x, pane, prose);
     jump();
     if (!blocks.length) return;
     try {
@@ -1678,6 +1680,316 @@ const OVERLAPS = [
     } catch (e) { /* diagram source stays visible as text */ }
   };
 
+
+  /* ---------- What you've learned: highlights, "explain more" asks, notes and ratings ----------
+     Everything stays in this browser (localStorage). "Copy for Claude" turns your asks into a
+     message you can paste into a chat, so the right passages get a fuller explanation. */
+  let marks = store.get("lab-marks", []);     // { id, s: slug, sec, secT, q: quote, k: "hl"|"ask"|"note", n: note, t, done }
+  let rates = store.get("lab-rate", {});      // slug -> 1 lost me, 2 mostly, 3 got it
+  let days = store.get("lab-days", {});       // "YYYY-MM-DD" -> [slugs opened or read that day]
+  const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  function logDay(slug) {
+    const k = dayKey();
+    const list = days[k] || (days[k] = []);
+    if (!list.includes(slug)) { list.push(slug); store.set("lab-days", days); }
+  }
+  const saveMarks = () => { store.set("lab-marks", marks); meBadge(); };
+  const openAsks = () => marks.filter((m) => m.k === "ask" && !m.done);
+  const meBadge = () => { const b = document.getElementById("me-badge"); if (b) b.textContent = openAsks().length ? openAsks().length + " ask" + (openAsks().length > 1 ? "s" : "") : ""; };
+  meBadge();
+  const KIND = { hl: "Highlight", ask: "Explain more", note: "Note" };
+  const norm = (t) => t.replace(/\s+/g, " ").trim();
+
+  // Text nodes of the note that readers can select (not diagrams, code blocks stay selectable)
+  const textNodes = (prose) => {
+    const w = document.createTreeWalker(prose, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => n.parentElement.closest(".mermaid, .fig-bar, .learn-box, .sec-ask, script, style") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+    });
+    const out = []; while (w.nextNode()) out.push(w.currentNode); return out;
+  };
+  // Find a saved quote again in the rendered note, preferring the section it came from
+  const locate = (prose, m) => {
+    const nodes = textNodes(prose);
+    let flat = "", map = [], prevSpace = true;
+    nodes.forEach((n, ni) => {
+      for (let i = 0; i < n.data.length; i++) {
+        const ch = /\s/.test(n.data[i]) ? " " : n.data[i];
+        if (ch === " " && prevSpace) continue;
+        flat += ch; map.push([ni, i]); prevSpace = ch === " ";
+      }
+      if (!prevSpace) { flat += " "; map.push([ni, n.data.length]); prevSpace = true; }
+    });
+    const q = norm(m.q);
+    if (!q) return null;
+    const head = m.sec && document.getElementById(m.sec);
+    let at = -1, from = 0;
+    while ((from = flat.indexOf(q, from)) >= 0) {
+      const [ni] = map[from];
+      if (at < 0) at = from;
+      if (!head || head.compareDocumentPosition(nodes[ni]) & Node.DOCUMENT_POSITION_FOLLOWING) { at = from; break; }
+      from++;
+    }
+    if (at < 0) return null;
+    const [sn, so] = map[at], [en, eo] = map[at + q.length - 1];
+    return { nodes, sn, so, en, eo: eo + 1 };
+  };
+  const paint = (prose, m) => {
+    const r = locate(prose, m);
+    if (!r) return false;
+    for (let i = r.sn; i <= r.en; i++) {
+      const n = r.nodes[i];
+      const a = i === r.sn ? r.so : 0, b = i === r.en ? Math.min(r.eo, n.data.length) : n.data.length;
+      if (b <= a || !n.data.slice(a, b).trim()) continue;
+      const rg = document.createRange();
+      rg.setStart(n, a); rg.setEnd(n, b);
+      const span = document.createElement("span");
+      span.className = `u-mark k-${m.k}${m.done ? " done" : ""}`;
+      span.dataset.mark = m.id;
+      span.title = KIND[m.k] + (m.n ? ": " + m.n : "");
+      try { rg.surroundContents(span); } catch (e) { /* crosses an element edge; skip that piece */ }
+    }
+    return true;
+  };
+  const unpaint = (prose, id) => prose.querySelectorAll(`.u-mark[data-mark="${id}"]`).forEach((sp) => sp.replaceWith(...sp.childNodes));
+  const secOf = (prose, node) => {
+    let h = null;
+    prose.querySelectorAll("h2, h3").forEach((x) => { if (x.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) h = x; });
+    return h;
+  };
+  const secTitle = (h) => (h ? h.textContent.trim() : "Introduction");
+
+  // One floating toolbar, reused by every note
+  const tb = document.createElement("div");
+  tb.className = "sel-bar"; tb.hidden = true;
+  document.body.append(tb);
+  let tbState = null;
+  const hideBar = () => { tb.hidden = true; tbState = null; };
+  const placeBar = (rect) => {
+    tb.hidden = false;
+    const touch = matchMedia("(pointer: coarse)").matches;
+    const w = tb.offsetWidth, h = tb.offsetHeight;
+    let top = touch || rect.top < 110 ? rect.bottom + 10 : rect.top - h - 10;
+    top = Math.min(Math.max(70, top), innerHeight - h - 10);
+    const left = Math.min(Math.max(10, rect.left + rect.width / 2 - w / 2), innerWidth - w - 10);
+    tb.style.top = top + "px"; tb.style.left = left + "px";
+  };
+  const noteForm = (title, value, onSave, extra = "") => {
+    tb.innerHTML = `<form class="sb-form"><label>${esc(title)}</label>
+      <textarea rows="3" placeholder="Optional: what exactly is unclear, or what you'd like added">${esc(value || "")}</textarea>
+      <div class="sb-row">${extra}<button type="button" data-a="cancel">Cancel</button><button type="submit" class="pri">Save</button></div></form>`;
+    const f = tb.querySelector("form");
+    f.addEventListener("submit", (e) => { e.preventDefault(); onSave(f.querySelector("textarea").value.trim()); hideBar(); });
+    f.querySelector('[data-a="cancel"]').addEventListener("click", hideBar);
+    f.querySelectorAll("[data-x]").forEach((b) => b.addEventListener("click", () => { onSave(null, b.dataset.x); hideBar(); }));
+    setTimeout(() => f.querySelector("textarea").focus({ preventScroll: true }), 0);
+  };
+  const addMark = (x, prose, k, q, h, n) => {
+    const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), s: x.slug, sec: h ? h.id : "", secT: secTitle(h), q: q.slice(0, 600), k, n: n || "", t: Date.now(), done: false };
+    marks.push(m); saveMarks();
+    if (q) paint(prose, m); else if (h) h.classList.add("has-ask");
+    logDay(x.slug);
+    flash(k === "ask" ? "Saved. Find it under My learning → Needs more explanation." : k === "note" ? "Note saved." : "Highlighted.");
+  };
+  const flash = (msg) => {
+    let t = document.querySelector(".toast");
+    if (!t) { t = document.createElement("div"); t.className = "toast"; document.body.append(t); }
+    t.textContent = msg; t.classList.add("on");
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600);
+  };
+
+  // Called once a note has rendered: paint saved marks, wire selection, section asks and the rating
+  const learnLayer = (x, pane, prose) => {
+    hideBar();
+    marks.filter((m) => m.s === x.slug).forEach((m) => {
+      if (m.q) paint(prose, m);
+      else if (m.k === "ask" && !m.done) { const h = m.sec && document.getElementById(m.sec); if (h) h.classList.add("has-ask"); }
+    });
+    // A small "explain more" button on every section heading (handy on phones, where selecting is fiddly)
+    prose.querySelectorAll("h2, h3").forEach((h) => {
+      if (/^(sources|key takeaways)$/i.test(h.textContent.trim())) return;
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "sec-ask"; b.setAttribute("aria-label", "Ask for more explanation of this section");
+      b.title = "This section needs more explanation";
+      b.addEventListener("click", (e) => {
+        e.preventDefault();
+        tbState = { x, prose };
+        noteForm(`Explain more: “${secTitle(h)}”`, "", (n) => { if (n !== null) addMark(x, prose, "ask", "", h, n); });
+        placeBar(h.getBoundingClientRect());
+      });
+      h.append(b);
+    });
+    // How well did this page land?
+    const rate = document.createElement("div");
+    rate.className = "learn-box";
+    const drawRate = () => {
+      const r = rates[x.slug];
+      rate.innerHTML = `<p><b>How well did this page land?</b> Your answer stays in this browser and shows up under <a href="#me">My learning</a>.</p>
+        <div class="rate-row">${[[3, "Got it"], [2, "Mostly"], [1, "Lost me"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${r === v ? "on" : ""}">${l}</button>`).join("")}</div>
+        ${r === 1 ? `<p class="rate-tip">Tip: press the <span class="sec-ask demo"></span> next to any heading, or select a sentence, and choose <b>Explain more</b>. Then use <b>Copy for Claude</b> on My learning.</p>` : ""}`;
+      rate.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+        const v = +b.dataset.v;
+        if (rates[x.slug] === v) delete rates[x.slug]; else rates[x.slug] = v;
+        store.set("lab-rate", rates); logDay(x.slug); drawRate();
+      }));
+    };
+    drawRate();
+    const before = pane.querySelector(".path-next, .pager");
+    if (before) before.before(rate); else prose.after(rate);
+  };
+
+  // Selecting text in a note shows the toolbar
+  let selT;
+  const onSel = () => {
+    clearTimeout(selT);
+    selT = setTimeout(() => {
+      if (tb.contains(document.activeElement) && tb.querySelector("textarea")) return;
+      const sel = getSelection();
+      const prose = detail.querySelector(".prose");
+      if (!shown || !prose || !sel.rangeCount || sel.isCollapsed) { if (tbState && tbState.sel) hideBar(); return; }
+      const rg = sel.getRangeAt(0);
+      if (!prose.contains(rg.commonAncestorContainer) || (rg.commonAncestorContainer.parentElement || rg.commonAncestorContainer).closest?.(".mermaid")) return;
+      const q = norm(sel.toString());
+      if (q.length < 3) return;
+      const x = bySlug.get(shown);
+      tbState = { sel: true, x, prose, q: q.slice(0, 600), h: secOf(prose, rg.startContainer) };
+      tb.innerHTML = `<button type="button" data-k="ask" class="pri">❓ Explain more</button><button type="button" data-k="hl">🖍 Highlight</button><button type="button" data-k="note">✎ Note</button>`;
+      tb.querySelectorAll("button").forEach((b) => {
+        b.addEventListener("pointerdown", (e) => e.preventDefault());
+        b.addEventListener("click", () => {
+          const st = tbState; if (!st) return;
+          const k = b.dataset.k;
+          getSelection().removeAllRanges();
+          if (k === "hl") { addMark(st.x, st.prose, "hl", st.q, st.h); hideBar(); return; }
+          noteForm(k === "ask" ? "What needs more explanation?" : "Your note", "", (n) => { if (n !== null) addMark(st.x, st.prose, k, st.q, st.h, n); });
+        });
+      });
+      placeBar(rg.getBoundingClientRect());
+    }, 220);
+  };
+  document.addEventListener("selectionchange", onSel);
+  document.addEventListener("pointerdown", (e) => { if (!tb.hidden && !tb.contains(e.target) && !e.target.closest(".sec-ask")) { if (!tb.querySelector("textarea") || !tb.querySelector("textarea").value) hideBar(); } });
+  detail.addEventListener("scroll", () => { if (!tb.hidden && !tb.querySelector("textarea")) hideBar(); }, { passive: true });
+
+  // Clicking one of your marks opens it
+  detail.addEventListener("click", (e) => {
+    const sp = e.target.closest(".u-mark");
+    if (!sp || !getSelection().isCollapsed) return;
+    const m = marks.find((z) => z.id === sp.dataset.mark);
+    if (!m) return;
+    const prose = detail.querySelector(".prose");
+    const other = Object.keys(KIND).filter((k) => k !== m.k).map((k) => `<button type="button" data-x="${k}">Make it ${KIND[k].toLowerCase()}</button>`).join("");
+    noteForm(`${KIND[m.k]}${m.done ? " (explained)" : ""}`, m.n, (n, to) => {
+      if (to === "del") { marks = marks.filter((z) => z.id !== m.id); saveMarks(); unpaint(prose, m.id); flash("Removed."); return; }
+      if (to) { m.k = to; m.done = false; } else m.n = n;
+      saveMarks(); unpaint(prose, m.id); paint(prose, m);
+    }, `${other}<button type="button" data-x="del" class="danger">Remove</button>`);
+    placeBar(sp.getBoundingClientRect());
+  });
+
+  /* ---------- My learning ---------- */
+  const claudeText = (list) => {
+    const by = new Map();
+    list.forEach((m) => { if (!by.has(m.s)) by.set(m.s, []); by.get(m.s).push(m); });
+    let out = `Please give me a fuller explanation of these places in my Learning Lab (repo theHemSingh, learning/notes). For each one, expand the explanation in place: plain English first, an analogy, a small worked example or diagram where it helps, then link to deeper material. Keep the page's style and facts rules.\n`;
+    by.forEach((ms, slug) => {
+      const x = bySlug.get(slug);
+      out += `\n## ${x ? x.title : slug} (learning/notes/${slug}.md)\n`;
+      ms.forEach((m) => {
+        out += `- Section: "${m.secT}"${m.sec ? ` (#${slug}/${m.sec})` : ""}\n`;
+        if (m.q) out += `  Passage: "${m.q}"\n`; else out += `  The whole section\n`;
+        if (m.n) out += `  My question: ${m.n}\n`;
+      });
+    });
+    const lost = Object.entries(rates).filter(([s, v]) => v === 1 && bySlug.has(s)).map(([s]) => s);
+    if (lost.length) out += `\nPages I rated "Lost me" overall: ${lost.map((s) => `${bySlug.get(s).title} (${s})`).join("; ")}\n`;
+    return out;
+  };
+  const copyText = async (t) => {
+    try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+      const ta = document.createElement("textarea"); ta.value = t; document.body.append(ta); ta.select();
+      let ok = false; try { ok = document.execCommand("copy"); } catch (e2) { /* ignore */ }
+      ta.remove(); return ok;
+    }
+  };
+  const streak = () => {
+    let n = 0; const d = new Date();
+    if (!days[dayKey(d)]) d.setDate(d.getDate() - 1);
+    while (days[dayKey(d)]) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  };
+  const showMe = () => {
+    shown = null; hideBar();
+    document.title = "My learning | Learning Lab";
+    const read = notes.filter((x) => isRead(x.slug));
+    const asks = openAsks(), doneAsks = marks.filter((m) => m.k === "ask" && m.done);
+    const hls = marks.filter((m) => m.k !== "ask");
+    const week = new Set(); for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); (days[dayKey(d)] || []).forEach((s) => week.add(s)); }
+    // 12-week activity grid, Monday first
+    const cells = []; const end = new Date(); const start = new Date(); start.setDate(end.getDate() - 83 - ((end.getDay() + 6) % 7));
+    for (const d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) { const n = (days[dayKey(d)] || []).length; cells.push(`<i class="l${n ? Math.min(4, Math.ceil(n / 2)) : 0}" title="${dayKey(d)}: ${n} page${n === 1 ? "" : "s"}"></i>`); }
+    const markItem = (m) => {
+      const x = bySlug.get(m.s);
+      return `<li data-id="${m.id}"><a class="mi-where" href="#${m.s}${m.sec ? "/" + m.sec : ""}"><small>${esc(x ? x.track.title : "")} · ${esc(x ? x.title : m.s)}</small>${esc(m.secT)}</a>
+        ${m.q ? `<blockquote>${esc(m.q)}</blockquote>` : `<p class="mi-whole">The whole section</p>`}
+        ${m.n ? `<p class="mi-note">${esc(m.n)}</p>` : ""}
+        <div class="mi-act">${m.k === "ask" ? `<button type="button" data-a="done">${m.done ? "Reopen" : "✓ Explained"}</button>` : ""}<button type="button" data-a="del">Remove</button></div></li>`;
+    };
+    const tracks = TRACKS.map((t) => { const ns = t.topics.filter((z) => z.md); return { t, n: ns.length, r: ns.filter((z) => isRead(z.slug)).length }; }).filter((z) => z.r);
+    const rated = Object.entries(rates).filter(([s]) => bySlug.has(s));
+    detail.innerHTML = `
+      <div class="pane me-pane">
+        <p class="crumb">${icon("cap")}Your progress</p>
+        <h1>My learning</h1>
+        <p class="lead">What you've read, what you've marked, and what needs a fuller explanation. It's saved in this browser only; use Backup below to move it to another device.</p>
+        <div class="lab-stats">
+          <div><b>${read.length}</b>of ${notes.length} pages read</div><div><b>${streak()}</b>day streak</div>
+          <div><b>${week.size}</b>${week.size === 1 ? "page" : "pages"} this week</div><div><b>${asks.length}</b>open ${asks.length === 1 ? "ask" : "asks"}</div><div><b>${hls.length}</b>${hls.length === 1 ? "highlight or note" : "highlights and notes"}</div>
+        </div>
+        <section class="ov-sec"><h2>Last 12 weeks</h2><div class="heat">${cells.join("")}</div></section>
+        <section class="ov-sec" id="asks"><h2>Needs more explanation</h2>
+          <p class="ov-sub">Select any sentence in a note and choose <b>Explain more</b>, or press the <span class="sec-ask demo"></span> next to a heading. Then copy the list into a chat with Claude to get those places expanded.</p>
+          ${asks.length ? `<div class="me-tools"><button type="button" class="btn-go" data-a="copy">Copy for Claude</button></div><ul class="mark-list">${asks.map(markItem).join("")}</ul>` : `<p class="empty-note">Nothing flagged yet.</p>`}
+          ${doneAsks.length ? `<details class="me-more"><summary>Explained already (${doneAsks.length})</summary><ul class="mark-list">${doneAsks.map(markItem).join("")}</ul></details>` : ""}
+        </section>
+        ${rated.length ? `<section class="ov-sec"><h2>How pages landed</h2><div class="rated">${[[1, "Lost me"], [2, "Mostly"], [3, "Got it"]].map(([v, l]) => {
+          const ps = rated.filter(([, r]) => r === v); return ps.length ? `<div><h3>${l} <em>${ps.length}</em></h3>${ps.map(([s]) => `<a href="#${s}">${esc(bySlug.get(s).title)}</a>`).join("")}</div>` : "";
+        }).join("")}</div></section>` : ""}
+        <section class="ov-sec"><h2>Highlights and notes</h2>${hls.length ? `<ul class="mark-list">${hls.slice().reverse().map(markItem).join("")}</ul>` : `<p class="empty-note">Select text in any note and choose Highlight or Note.</p>`}</section>
+        <section class="ov-sec"><h2>Progress by track</h2>${tracks.length ? `<div class="trk-prog">${tracks.map((z) => `<a href="#${z.t.topics.find((q) => q.md && !isRead(q.slug))?.slug || z.t.topics[0].slug}"><span>${icon(z.t.icon)}${esc(z.t.title)}</span><i><b style="width:${share(z.r, z.n)}%"></b></i><em>${z.r}/${z.n}</em></a>`).join("")}</div>` : `<p class="empty-note">No pages read yet. <a href="#">Pick a reading path</a>.</p>`}</section>
+        <section class="ov-sec"><h2>Backup and other devices</h2>
+          <p class="ov-sub">Export here and import on your phone or another browser. Importing merges; nothing is lost.</p>
+          <div class="me-tools"><button type="button" data-a="export">Export my learning</button><label class="file-btn">Import<input type="file" accept="application/json" hidden></label></div></section>
+      </div>`;
+    const pane = detail.querySelector(".me-pane");
+    pane.querySelectorAll(".mark-list li button").forEach((b) => b.addEventListener("click", () => {
+      const id = b.closest("li").dataset.id, m = marks.find((z) => z.id === id);
+      if (!m) return;
+      if (b.dataset.a === "del") marks = marks.filter((z) => z.id !== id); else m.done = !m.done;
+      saveMarks(); const y = detail.scrollTop; showMe(); detail.scrollTop = y;
+    }));
+    const cp = pane.querySelector('[data-a="copy"]');
+    if (cp) cp.addEventListener("click", async () => flash((await copyText(claudeText(openAsks()))) ? "Copied. Paste it into a chat with Claude." : "Couldn't copy; try again."));
+    pane.querySelector('[data-a="export"]').addEventListener("click", () => {
+      const data = { v: 1, at: new Date().toISOString(), read: readSet, recent, marks, rates, days, path: store.get("lab-path", null) };
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+      a.download = `learning-lab-${dayKey()}.json`; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    });
+    pane.querySelector(".file-btn input").addEventListener("change", async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const d = JSON.parse(await f.text());
+        Object.entries(d.read || {}).forEach(([k, v]) => { readSet[k] = Math.max(readSet[k] || 0, v); });
+        const ids = new Set(marks.map((m) => m.id)); (d.marks || []).forEach((m) => { if (m && m.id && m.s && !ids.has(m.id)) marks.push(m); });
+        Object.entries(d.rates || {}).forEach(([k, v]) => { if (!(k in rates)) rates[k] = v; });
+        Object.entries(d.days || {}).forEach(([k, v]) => { days[k] = [...new Set([...(days[k] || []), ...v])]; });
+        store.set("lab-read", readSet); store.set("lab-rate", rates); store.set("lab-days", days); saveMarks(); markTree();
+        flash("Imported and merged."); showMe();
+      } catch (err) { flash("That file isn't a Learning Lab export."); }
+    });
+  };
+
   /* ---------- Routing: /learning/#<slug> ---------- */
   const route = () => {
     const raw = location.hash.slice(1);
@@ -1690,6 +2002,11 @@ const OVERLAPS = [
       showSearch(query);
       setSide(false);
       return;
+    }
+    if (raw === "me") {
+      tree.querySelectorAll("a.on").forEach((a) => { a.classList.remove("on"); a.removeAttribute("aria-current"); });
+      const me = tree.querySelector(".me-link"); me.classList.add("on"); me.setAttribute("aria-current", "page");
+      showMe(); detail.scrollTop = st.y || 0; setSide(false); return;
     }
     if (raw.startsWith("path/")) {
       const p = pathById.get(raw.slice(5));
