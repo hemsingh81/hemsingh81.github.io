@@ -28,6 +28,8 @@ You'll build the alerts four ways at PulsePay: **Azure Monitor log search alerts
 
 **Anjali Wagh** has been on call since Monday morning. By 01:40 on Tuesday the `#alerts-prod` Slack channel has posted 151 messages since midnight. She has read the first forty. They say what they always say: CPU above 80% on a `checkout-api` pod, memory above 75% on a node, a `payout-worker` replica restarted, the `payouts` queue has more than 500 messages, a disk is 81% full. Each one is real in the narrow sense: the number really did cross the line. None of them needs a human.
 
+The screen is a wall of identical red circles and identical wording. She scrolls with her thumb, the way you'd scroll past adverts. "If anything's really on fire," she tells herself, "someone will phone."
+
 Anjali's phone is set to buzz on every message in the channel, because that's what the on-call guide says. At 01:40 she does what every engineer in her position eventually does. She mutes the channel "for an hour", puts the phone face down, and tells herself she'll check it at 02:40.
 
 She falls asleep.
@@ -183,6 +185,28 @@ There is a second benefit. Nobody had written an alert for "fraud-svc HTTP clien
 
 > **Aha!** A cause-based alert can only catch the failures you imagined when you wrote it. A symptom-based alert catches the ones you didn't. The 2% leak was a failure nobody imagined.
 
+**In plain English:** page people about what customers experience (failed or slow checkouts, late payouts). Use the internal readings (CPU, memory, queue depth) to work out why, after the page.
+
+Where the analogy breaks: a smoke alarm only knows "smoke" or "no smoke". A good symptom alert also knows **how much** and **how fast**, which is the rest of this chapter.
+
+**A worked example: what happened to the 400.** The week-1 triage of an average night's alerts:
+
+| Old alert (per night) | Symptom or cause? | New home |
+|---|---|---|
+| CPU over 80% per pod (118) | Cause | Dashboard; autoscaling already handles it |
+| Pod restarted (64) and probe flapping (27) | Cause | Dashboard; a ticket if one pod restarts all night |
+| Same alert per replica (55) | Duplication | Aggregated by service, then re-triaged |
+| Queue length over a fixed number (41) | Cause | Replaced by the payouts completion SLO |
+| Disk over 80% (19) and certificates (14) | Long-lead causes | Tickets with a days-until-full or days-until-expiry rule |
+| User-facing error thresholds (10) | Symptom | Rebuilt as burn-rate pages |
+
+> **Boundary check:** "symptoms only" applies to pages, not to everything you collect. Some causes deserve a page because the symptom would arrive too late to act: a certificate that expires in two hours, or the alerting pipeline itself going silent. Keep that list short and justify every entry in the weekly review.
+
+**Edge cases and exceptions:**
+
+- **Symptoms you can't see.** A payout the bank never acknowledges looks "completed" to PulsePay's own SLI. A few cause alerts that watch outcomes outside your system (like the bank-acknowledgement alert in [Chapter 6](#sre-azure-monitor)) earn their place.
+- **Symptoms that move.** If a client retries and succeeds, the user may not notice a failed first attempt. Decide in the SLI definition whether you measure attempts or outcomes, and write it down.
+
 ### The error budget, in minutes and in requests
 
 [Chapter 4](#sre-slos) built the SLOs, so here is a short recap. PulsePay's checkout SLO is **99.9% of checkout requests succeed over a rolling 30 days**. The **error budget** is what's left over: 0.1% of requests may fail.
@@ -195,6 +219,24 @@ You can express that budget two ways, and both are useful:
 | Events | requests in 30 days × 0.001 | 1 in every 1,000 requests; at an illustrative 30 million checkouts a month, **30,000 failed requests** |
 
 The time view is for executives. Burn-rate alerting works on the event view, because a partial failure spends budget without any "minutes of outage".
+
+**In plain English:** the error budget is the number of failures the SLO lets you have this month. Spend it on releases and experiments, or lose it to incidents, but don't spend more than you have.
+
+**The everyday analogy:** a monthly mobile data allowance. You can stream on the train or download a game; the allowance doesn't care how you use it, only whether you run out before the month ends. Where the analogy breaks: a data allowance resets on a fixed date, whereas a rolling 30-day budget recovers gradually as old failures age out of the window.
+
+**A worked example: Tuesday's SQL incident, two ways** (illustrative traffic). One in five checkouts failed for 57 minutes.
+
+- **Time view:** 57 minutes × 20% failing = 11.4 "full-outage minutes", or 11.4 ÷ 43.2 = **26% of the budget**.
+- **Event view:** at 03:00 checkout traffic is far below the monthly average. If night traffic runs at a third of the average, the failed requests are about **9% of the budget**.
+
+Same incident, very different numbers. The event view is the one that matches what merchants felt, and it's the one the alerts use.
+
+> **Boundary check:** an error budget is only meaningful if the SLO is. If the target was picked to look good rather than to match what merchants notice, the budget will either never run out (and the alerts never fire) or always be empty (and the alerts never stop). Chapter 4 is where that's settled.
+
+**Edge cases and exceptions:**
+
+- **Quiet months.** In a month with half the usual traffic, the same 0.1% is half as many requests. A fixed number of failures (one bad batch) spends a bigger share of the budget.
+- **Failures you excluded.** Requests rejected for a good reason (a declined card, a validation error) aren't budget spend. If they're counted as failures, every busy sales day looks like an incident.
 
 ### Burn rate: the speedometer for your budget
 
@@ -219,6 +261,19 @@ For checkout, the SLO allows 0.1% errors:
 | 100% | 1,000 | 43.2 minutes | Total outage |
 
 "Budget lasts" is simply the SLO window divided by the burn rate: 30 days ÷ 14.4 = 2.08 days, or 50 hours.
+
+**In plain English:** burn rate tells you how much faster than "normal" you're failing. 1 means on pace to use the budget exactly by the end of the window; 10 means ten times faster.
+
+Where the analogy breaks: a car's consumption display reacts instantly. A burn rate is always measured over a window, so it lags behind the truth by however long that window is. That lag is the whole reason the next sections pair windows.
+
+**A worked example: Tuesday at 03:12.** 20% of checkouts failing against an allowed 0.1% is a burn rate of **200**. At that pace the whole 30-day budget would last 720 hours ÷ 200 = **3.6 hours**. Even allowing for night traffic, that's not something to find at the morning stand-up.
+
+> **Boundary check:** a burn rate says nothing about **how many** users are hurt, only how fast the budget is going relative to the SLO. A burn rate of 20 on a service with 50 requests an hour is one failure; on checkout at noon it's thousands. Read it alongside the request count.
+
+**Edge cases and exceptions:**
+
+- **Burn rate above the maximum.** At 100% errors the burn rate is 1 ÷ (1 − SLO): 1,000 for 99.9%. It can't go higher, so charts that cap at 1,000 aren't broken.
+- **Zero traffic.** With no requests, the error rate is undefined, not zero. Queries must handle division by zero, and a separate "no traffic" rule must catch the silence.
 
 ### The maths, worked through: why 14.4 means 2% in an hour
 
@@ -250,6 +305,23 @@ Why 2% in an hour? Because at that pace the budget is gone in about two days, so
 
 > **Interview tip:** if you're asked "where does 14.4 come from?", don't recite it. Derive it in one line: 2% of a 30-day budget in one hour is 0.02 × 720 hours ÷ 1 hour = 14.4. Interviewers want to see that you know the number is a choice derived from a budget fraction, not a magic constant.
 
+**In plain English:** pick how much of the month's budget you're willing to lose before someone is woken, and over what window. The threshold falls out of one multiplication.
+
+> **Boundary check:** the 14.4, 6 and 1 values assume a 30-day window. Change the period and the thresholds change: with a 28-day window, 2% in an hour is 0.02 × 672 = **13.44**. Copying Google's numbers onto a different period quietly changes what your alerts mean.
+
+**Edge cases and exceptions:**
+
+- **Very tight SLOs.** At 99.99%, the fast page fires at 14.4 × 0.0001 = 0.144% errors. Ordinary noise (a few client disconnects) can reach that on a quiet hour; the SLI must exclude anything that isn't a real failure.
+- **Loose SLOs.** At 95%, 14.4 × 5% = 72% errors. The fast page would fire only when nearly everything is failing; for a loose SLO, a lower burn rate on the fast page is reasonable.
+
+> **Mini-challenge:** `merchant-api`'s grouped SLO is 99.5% over 28 days. The team wants to page when 3% of the budget is gone in 1 hour. What burn-rate threshold and error-rate threshold go in the rule?
+>
+> <details><summary>Answer</summary>
+>
+> Burn-rate threshold = 0.03 × 672 ÷ 1 = **20.16**. Error-rate threshold = 20.16 × 0.005 = **10.08%** of requests failing over the hour. At that pace the budget lasts 672 ÷ 20.16, about 33 hours.
+>
+> </details>
+
 ### Four naive alerts, and why each one fails
 
 The SRE workbook walks through several designs before arriving at multi-window, multi-burn-rate. Every team reinvents at least one of the broken ones. Judge each against four properties:
@@ -268,6 +340,20 @@ The SRE workbook walks through several designs before arriving at multi-window, 
 | **Multi-window, multi-burn-rate** | 14.4 over 1 h **and** 5 m; 6 over 6 h **and** 30 m; 1 over 3 d **and** 6 h | Good | Good | Good | **Fast** | The target |
 
 The final design keeps the long window's precision and adds more than one burn rate (to catch slow leaks without paging) and a short window per rule (to fix the reset problem).
+
+**In plain English:** every simple alert design gets at least one of four things wrong: it misses real problems, it fires for trivial ones, it's slow to notice, or it keeps ringing after the fix.
+
+**The everyday analogy:** four burglar alarms. One only rings if the door is kicked in (misses the open window). One rings every time the cat walks past. One rings an hour after the burglar leaves. One sends you a letter at the end of the month listing what was stolen. You want the alarm that rings soon for a real break-in and stops when the house is safe.
+
+> **Boundary check:** multi-window, multi-burn-rate is the best general design, not a perfect one. It still misses a problem that never spends 2%, 5% or 10% of the budget (by design), and it still pages on a short, sharp outage that ended five minutes ago (see the Watch out! below). Those are trade-offs you choose, not bugs.
+
+> **Mini-challenge:** someone proposes keeping the old "error rate over 5% for 10 minutes" rule alongside the new burn-rate rules, "just in case". Is there a case where it fires and the fast-burn page doesn't?
+>
+> <details><summary>Answer</summary>
+>
+> Yes, for a short burst between 5% and about 8%. Take 6% errors for 11 minutes: the old rule fires, but the 1-hour window averages 6% × 11 ÷ 60 = 1.1%, below 1.44%, so the fast page stays quiet. That burst spent 60 × 11 ÷ 43,200, about **1.5%** of the month's budget, which the new design deliberately doesn't wake anyone for. For any sustained problem of 5% or more, the fast page fires too, within about 17 minutes at worst (60 × 14.4 ÷ 50), and for a big failure it fires first (under 2 minutes at 50% errors). So the old rule adds only pages the new design chose not to send, plus duplicates. Delete it.
+>
+> </details>
 
 ### Why you need both a long and a short window
 
@@ -313,6 +399,17 @@ gantt
 
 Google's rule of thumb is to make the short window **one twelfth** of the long one: 1 hour pairs with 5 minutes, 6 hours with 30 minutes, 3 days with 6 hours. That keeps the short window long enough to smooth out single-request noise but short enough to reset quickly.
 
+**In plain English:** one window asks "has enough gone wrong to matter?", the other asks "is it still going wrong right now?". Page only when both say yes.
+
+**The everyday analogy:** a GP deciding whether to send you to hospital. "You've had a high temperature for most of the last three days" (long window) and "your temperature is still high this minute" (short window). Three days of fever that broke an hour ago: go home and rest. A high reading this minute after three normal days: probably a hot bath.
+
+> **Boundary check:** the twelve-to-one ratio is a rule of thumb. A short window that is too short for the traffic (5 minutes on a service with 20 requests in 5 minutes) flips on single failures and makes the alert flap; lengthen it, or use the low-traffic options below.
+
+**Edge cases and exceptions:**
+
+- **Intermittent failures.** Errors that come and go every few minutes can leave the short window dipping below the threshold just as the long one crosses it. A `for` duration of one or two evaluations, plus auto-resolve after a few clean minutes, stops the page flapping on and off.
+- **Rolling deployments.** A rollout that fails pod by pod produces a rising staircase rather than a step. The long window still crosses when 2% of the budget has gone, which is the point; the detection-time table assumes a step, so expect the page a little later than it predicts.
+
 > **Watch out!** The short window also means an outage that has already ended can still page, briefly. A two-minute total outage spends 4.6% of the budget, pushes the 1-hour window above 1.44%, and the 5-minute window still contains it for up to five minutes afterwards. The page fires and resolves within minutes. That's acceptable: spending nearly 5% of the month in two minutes deserves a human look the next morning, and the runbook says so. If it bothers you, add a short `for` duration of one or two evaluations.
 
 ### Multiple burn rates: page fast, page slow, ticket the leak
@@ -337,6 +434,17 @@ For the payouts SLO (99.5% within 15 minutes), the same burn rates translate to 
 
 **The payouts slow leak.** In week 2 of the rebuild, a change in `payout-worker` makes 2% of payouts to one EU bank take longer than 15 minutes because of a retry back-off bug. Against a 0.5% allowed rate that's a burn rate of **4**. The fast page (14.4) and the slow page (6) both stay quiet, as they should. The 3-day ticket rule fires when the 3-day window crosses burn rate 1, which from a standing start takes 72 h ÷ 4 = **18 hours**, at which point 10% of the month's payouts budget is gone. The ticket lands in the payments team's queue on Wednesday morning, **Mandar Bhagwat** picks it up, and the fix ships that afternoon. Nobody was woken, and the leak cost a tenth of the budget instead of most of it.
 
+**In plain English:** match the urgency of the response to the speed of the damage. Fast damage wakes someone now, slower damage wakes someone with less hurry, and a slow leak becomes a job for the team's working day.
+
+**The everyday analogy:** hospital triage. A cardiac arrest goes straight to resus; a broken wrist waits in the minor-injuries queue; a persistent cough gets a GP appointment next week. All three are real problems. Treating them all as cardiac arrests would exhaust the resus team by lunchtime.
+
+> **Boundary check:** three tiers is a default, not a requirement. A service with no night-time users might drop the 6-hour page and rely on the ticket, while a payments service with an expensive regulatory consequence might add a fourth, faster tier. Every tier you add is a rule to maintain and a page someone must answer.
+
+**Edge cases and exceptions:**
+
+- **Two rules firing at once.** A big incident trips both the fast and the slow page. Route them to the same incident, grouped by the `slo` label, so the on-call engineer gets one notification, not two.
+- **Tickets during an outage.** The 3-day ticket rule also fires after a big incident, because the incident spent more than 10% of the budget. Close it with a link to the incident, rather than leaving a duplicate in the backlog.
+
 ### Detection time, from first principles
 
 For a problem that starts suddenly at burn rate *B* from a quiet baseline, each rule's long window crosses its threshold after:
@@ -356,6 +464,22 @@ For a problem that starts suddenly at burn rate *B* from a quiet baseline, each 
 
 Every rule fires when its window has spent its share of the budget (2%, 5% or 10%), whatever the burn rate, and the worse the problem, the faster the page. In practice, add the evaluation interval and the ingestion delay to these numbers.
 
+**In plain English:** the worse the problem, the sooner the alert fires, and you can calculate exactly how soon.
+
+**A worked example: the real-world detection time for the leak.** The table says 43 minutes for burn rate 20 on the fast page. In production, add the pipeline:
+
+| Step | Prometheus rule | Log search alert |
+|---|---|---|
+| Long window crosses the threshold | 43.2 min | 43.2 min |
+| Data arrives in the store | under a minute (scrape interval) | a few minutes of ingestion delay (measure yours) |
+| Rule evaluates | up to 1 min (`interval: 1m`) | up to 5 min (`PT5M`) |
+| `for` duration | 2 min | none |
+| Total, roughly | **46 to 47 min** | **50 min or more** |
+
+That's why the fast page for request SLIs runs in Prometheus.
+
+> **Boundary check:** the formula assumes a sudden start from a clean baseline. If the service already had a background error rate, the long window crosses sooner; if traffic drops at night, the same error rate spends less budget in events, and the rule takes the same time but means less.
+
 ### Latency SLOs burn too
 
 The checkout latency SLO is "p99 under 800 ms". You can't burn-rate alert on a percentile directly, because percentiles don't add up across windows. The standard trick is to restate it as a ratio: **99% of checkout requests complete in under 800 ms over 30 days**. Now every request is either **good** (fast) or **bad** (slow), the budget is 1% slow requests, and the same table applies:
@@ -365,6 +489,19 @@ The checkout latency SLO is "p99 under 800 ms". You can't burn-rate alert on a p
 - Ticket: more than 1% over 3 days and 6 hours.
 
 You measure "slower than 800 ms" with a histogram bucket boundary at 0.8 seconds (Prometheus) or a simple `DurationMs > 800` filter (KQL). Put a bucket boundary exactly on your SLO threshold, or your SLI will be an interpolated guess.
+
+**In plain English:** turn "p99 under 800 ms" into "99% of requests are fast", so every request is good or bad and the same budget maths works.
+
+**The everyday analogy:** a train operator's punctuality figure. "95% of trains arrive within five minutes of schedule" can be counted train by train and added up across days. "The 95th percentile delay was four minutes" can't be added up across days at all.
+
+**A worked example: the missing bucket.** Before the rebuild, `checkout-api` had default buckets with boundaries at 0.75 s and 1 s, and none at 0.8 s. A request that took 0.9 s sat in the "0.75 to 1 s" bucket, and any "slower than 800 ms" estimate had to assume where inside that bucket it fell. With 3% of requests in that bucket, the estimate could be off by up to 3 percentage points, more than the whole 1% budget. Adding a 0.8 s boundary made the count exact.
+
+> **Boundary check:** a latency SLI measured at the server misses time the user spends elsewhere: DNS, TLS, Front Door, the browser. It's still the right thing to alert on, because it's what your team controls, but don't promise merchants a figure their own measurements will never match.
+
+**Edge cases and exceptions:**
+
+- **Timeouts are slow and failed.** A request that times out at 10 seconds is both an error and slow. Decide which SLI counts it (usually both) so the dashboards agree.
+- **Fast failures.** A request that fails in 5 ms improves the latency SLI. Always read latency and availability together.
 
 ### Low-traffic services
 
@@ -377,6 +514,17 @@ The SRE workbook lists several ways out, and PulsePay uses three of them:
 3. **Require a minimum number of bad events.** The rule fires only if the burn-rate condition holds **and** at least 10 requests failed in the long window.
 
 Lowering the SLO or lengthening the windows is legitimate when the service genuinely isn't critical.
+
+**In plain English:** when traffic is tiny, one failure is a big percentage. You need more traffic, a bigger group, or a rule that also asks "how many failures, in absolute terms?".
+
+**The everyday analogy:** a village shop's customer survey. If three people answered and one was unhappy, "33% dissatisfied" sounds terrible and means almost nothing. Ask more people, group the village with the next town, or wait until at least ten people have complained.
+
+> **Boundary check:** synthetic traffic proves that the probe's path works, not that real merchants are happy. A probe that only calls `GET /v1/settings` won't notice that refunds are failing. Probe the journeys that matter, and keep the probes out of the real users' SLI so they don't dilute it.
+
+**Edge cases and exceptions:**
+
+- **Grouping hides a dead service.** In a grouped SLO, a small member can fail completely and barely move the combined rate. Add a per-member "zero successful requests in 30 minutes" ticket rule.
+- **Daytime and night-time traffic.** A service can be high-traffic at noon and low-traffic at 03:00. The minimum-count clause handles both without two sets of rules.
 
 ```mermaid
 flowchart TB
@@ -415,6 +563,28 @@ A few supporting rules follow from those three:
 - **Severity decides routing.** Pages go to the on-call phone; tickets go to the team's backlog; nothing goes to a shared Slack channel as its only destination.
 - **Every alert links to its dashboard**, pre-filtered to the service and time range.
 - **Alerts are code.** Rules live in a repository, change through pull requests, and are deployed by pipeline. A rule created in the portal at 2 AM during an incident gets a pull request the next morning or gets deleted.
+
+**In plain English:** a page should tell the right person what's wrong, why it matters and what to do first. If it can't, it isn't ready to wake anyone.
+
+**The everyday analogy:** a fire-brigade call card. It says where the fire is, what kind of building, where the hydrants are and who to call next. Nobody at the station has to work that out from scratch at 3 AM.
+
+**A worked example: alert 287, rewritten.**
+
+| | Month 3 | Month 4 |
+|---|---|---|
+| Name | `payments-svc-sql-errors` | `checkout-availability-fast-burn` |
+| Condition | Any SQL error count over a threshold | Checkout errors above 1.44% over 1 h and 5 m |
+| Owner | None | team-checkout, with payments as the first suspect in the runbook |
+| Destination | `#alerts-prod`, muted | The checkout on-call phone |
+| Runbook | None | Confirm, roll back recent deploys, check the dependency panel |
+| What Anjali would have seen | Message 287 of 400 | The only page of the night |
+
+> **Boundary check:** a runbook makes the first ten minutes predictable; it doesn't replace judgement. Runbooks go stale as services change, so every page in the weekly review asks "did the runbook help?", and the answer "no" creates a task with an owner.
+
+**Edge cases and exceptions:**
+
+- **Shared dependencies.** If Azure SQL fails, checkout and payouts both page. Route both to the same incident, and make sure the runbooks point at the shared dependency panel rather than each team debugging alone.
+- **Owners who leave.** A team label is better than a person's name, but teams are reorganised too. The pipeline should reject any rule whose `team` label doesn't match a team in the on-call tool.
 
 ```mermaid
 quadrantChart
@@ -460,6 +630,15 @@ stateDiagram-v2
 
 In Prometheus the states are literally `inactive`, `pending` and `firing`. In Azure Monitor, alerts have a **monitor condition** (fired or resolved) and a separate **alert state** that humans set (new, acknowledged, closed). Alert processing rules handle suppression during planned maintenance.
 
+**In plain English:** an alert moves through a few states (waiting, firing, acknowledged, resolved), and the settings that control those moves decide whether it flaps, lingers or goes quiet at the wrong time.
+
+> **Boundary check:** a suppression window hides notifications; it doesn't stop the budget burning. If a planned maintenance hurts users, the budget still pays, and the weekly review should see it. Suppress only what you planned, for only as long as you planned it.
+
+**Edge cases and exceptions:**
+
+- **Acknowledged but forgotten.** An acknowledged alert that never resolves can sit for days. Have the paging tool re-notify acknowledged pages after a set time.
+- **Auto-resolve too quick.** If `timeToResolve` is shorter than the short window, the alert can resolve and re-fire repeatedly during an intermittent problem. Keep the resolve delay at least as long as the short window.
+
 ### The alert review ritual
 
 Alerts rot. Services change, traffic grows, owners move teams. Without a ritual, the 400 alerts come back within a year. PulsePay's ritual is the **weekly alert review**: 30 minutes, every Monday at 11:00, chaired by Sayali.
@@ -488,6 +667,14 @@ flowchart LR
 
 The metric Sayali puts on the wall is **pages per on-call week**, with a target of fewer than ten and an ambition of fewer than five (PulsePay's own numbers). The Google SRE book makes the same argument in general terms: on-call is sustainable only when the number of incidents per shift is small enough that each one gets a proper investigation and follow-up. The second metric is **percentage of pages that were actionable**, with a target of over 90%.
 
+**In plain English:** once a week, look at every page and ticket, decide which rules earned their place, and fix or delete the rest.
+
+**The everyday analogy:** clearing out the fridge every Sunday. Skip it for a month and you no longer know what's in there, and nobody wants to open the door.
+
+**A worked example: week 5's review, in five minutes.** Four pages that week. Two were the slow-burn page for a card network's partial outage: real, acted on, runbook helped; keep. One was the payouts fast page during a planned bank maintenance window that nobody had suppressed; add the bank's calendar to the maintenance process. One was `MerchantExperienceFastBurn` on a night with 40 requests; the minimum-count clause wasn't deployed yet; fix by Wednesday, owner team-merchant.
+
+> **Boundary check:** the review only sees alerts that fired. A rule that should have fired and didn't (the month-3 leak) is invisible to it. That's why the review also checks budget spent without pages, and why every new rule is proven in staging.
+
 ## Boundaries, trade-offs and anti-patterns
 
 ### When to use it
@@ -514,6 +701,14 @@ The metric Sayali puts on the wall is **pages per on-call week**, with a target 
 - **The alerting pipeline can fail silently.** If the rule engine, the action group or the paging integration breaks, every alert goes quiet and the dashboards look calm. Run a **dead man's switch**: an alert that always fires, sent to a monitor that pages if it *stops* arriving.
 - **Burn-rate alerts don't replace an error budget policy.** If nothing changes when the budget runs out, the pages become noise of a different kind. The policy lives in [Chapter 4](#sre-slos).
 
+> **Mini-challenge:** the sales director asks for a burn-rate page per enterprise merchant, "so we know before they do". There are 50 enterprise merchants. What do you build instead?
+>
+> <details><summary>Answer</summary>
+>
+> Not 50 sets of rules: most enterprise merchants have too little traffic at night for percentages to mean anything, and 150 rules would bring back the noise. Build one grouped "enterprise merchants" SLO with the standard three rules and a minimum bad-event count, plus a top-N dashboard panel of error rate by merchant. If a contract names a specific merchant, give that one merchant a ticket-tier rule and review it weekly.
+>
+> </details>
+
 ## Templates, formulas and queries
 
 ### The formula card
@@ -529,6 +724,8 @@ The metric Sayali puts on the wall is **pages per on-call week**, with a target 
 | Error-rate threshold | burn-rate threshold × (1 − SLO) | 14.4 → 1.44% |
 | Detection time from a standing start | long window × threshold ÷ burn rate | burn 20 at 14.4 → 43.2 min |
 | Short window | long window ÷ 12 | 1 h → 5 min |
+
+> **Boundary check:** the card assumes a 30-day window, a ratio SLI and a sudden start. For a 28-day window, rework the thresholds (0.02 × 672 = 13.44 for the fast page); for a gradual ramp, treat detection times as a lower bound.
 
 ### PulsePay's threshold sheet
 
@@ -549,6 +746,14 @@ Every SLO gets one row per rule. The raw thresholds are what you paste into the 
 | | | Ticket | 3 d / 6 h | 1 | 0.5% | Merchant backlog |
 
 > **Try this yourself:** fill in the three rows for one of your own services. If a threshold looks absurd for its traffic, you've found a low-traffic service or an SLO that's too tight.
+
+> **Mini-challenge:** `fraud-svc` gets its own SLO in month 5: 99.95% of scoring calls succeed over 30 days. Fill in its three rows: the bad-event threshold for each rule.
+>
+> <details><summary>Answer</summary>
+>
+> Allowed bad = 0.05%. Fast page: 14.4 × 0.05% = **0.72%** over 1 h and 5 m. Slow page: 6 × 0.05% = **0.3%** over 6 h and 30 m. Ticket: 1 × 0.05% = **0.05%** over 3 d and 6 h. The whole budget is about 21.6 minutes of total failure a month, so check the night-time traffic before trusting the fast page: at 0.72%, a few failures in a quiet hour could trip it.
+>
+> </details>
 
 ### The alert definition template
 
@@ -681,6 +886,8 @@ windows
 ```
 
 Two notes. First, the cross join is fine at PulsePay's volume over three days but gets expensive at very high volume; for long windows on busy services, read pre-aggregated data instead. Second, `ResultCode` is a string in `AppRequests`, hence the `toint()`. Treat a 4xx that's caused by your own bug (for example a 429 from your own rate limiter misfiring) as a policy decision, written into the SLI definition, not something each query decides.
+
+> **Boundary check:** this query is a report, not an alert. It reads the last 3 days of raw rows on every refresh, and the newest minutes are incomplete because of ingestion delay, so its 5-minute figure always looks a little healthier than the truth. Use it for dashboards and reviews; page from the recording rules.
 
 > **Watch out!** If an SLI query silently returns zero rows (a renamed role, a table moved to a plan that can't be queried by alerts, a broken ingestion pipeline), most alert conditions evaluate to "fine". Add a companion rule: "checkout-api request count in the last 15 minutes is zero" pages too, because silence on the busiest service is never good news.
 
@@ -983,6 +1190,14 @@ longW
 
 The `delay` shift matters because the newest minutes of log data are often incomplete, which makes the short window look artificially healthy. Measure your own ingestion delay (the difference between `TimeGenerated` and `_TimeReceived`) before choosing the number.
 
+> **Mini-challenge:** spot the bug. A teammate copies the payouts query for a new SLO but writes the last filter as `| where LongRate > threshold or ShortRate > threshold`. What changes?
+>
+> <details><summary>Answer</summary>
+>
+> It becomes two single-window alerts glued together. With `or`, a 5-minute blip pages on its own (the short window alone), and after a fix the alert keeps firing until the 1-hour window drops (the long window alone). That's both of the naive designs' problems at once. Both windows must agree: `and`.
+>
+> </details>
+
 The same pattern gives the 6-hour/30-minute rule. For the 3-day ticket rule, check the maximum lookback a log search alert currently allows; if it's shorter than 3 days, either evaluate the ticket tier in Prometheus (PulsePay emits a `payouts_finished_total` counter with an `outcome` label for exactly this reason) or read from a pre-summarised table.
 
 ### 5. Bicep: action groups and the log search alert
@@ -1025,6 +1240,7 @@ resource payoutsFastBurn 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
     scopes: [ lawId ]
     evaluationFrequency: 'PT5M'
     windowSize: 'PT1H'
+    overrideQueryTimeRange: 'PT2H'   // the query sets its own 1 h + 5 m windows; let it look back that far
     autoMitigate: true
     criteria: {
       allOf: [
@@ -1052,7 +1268,7 @@ resource payoutsFastBurn 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
 }
 ```
 
-Keeping the KQL in its own `.kql` file and loading it with `loadTextContent` means the query can be linted, tested against real data and reviewed in a pull request like any other code. The rules themselves are deployed by the same pipeline as the services, and the Kubernetes-side rules can equally be reconciled by GitOps ([covered in the Kubernetes track](#k8s-gitops)). The general alerts-as-code pattern for messaging metrics is in [5. Alerts as code (Bicep)](#messaging-operations/h-5-alerts-as-code-bicep).
+Keeping the KQL in its own `.kql` file and loading it with `loadTextContent` means the query can be linted, tested against real data and reviewed in a pull request like any other code. One detail is easy to miss: a log search alert limits its query to the rule's time range, which defaults to the window size. The query reaches back 1 hour plus the 5-minute delay, so without `overrideQueryTimeRange` the long window would silently shrink to 55 minutes. The rules themselves are deployed by the same pipeline as the services, and the Kubernetes-side rules can equally be reconciled by GitOps ([covered in the Kubernetes track](#k8s-gitops)). The general alerts-as-code pattern for messaging metrics is in [5. Alerts as code (Bicep)](#messaging-operations/h-5-alerts-as-code-bicep).
 
 The module above shows one rule for readability. In the real repository the module takes the team's list of rules as a parameter, and PulsePay generates that list from the SLO YAML, so the Bicep entry point is a loop over teams:
 
@@ -1168,7 +1384,7 @@ Six weeks after Sharad's challenge, Sayali presents the numbers at the monthly o
 | Pages that needed action | under 5% | 100% |
 | Pages with a runbook and owner | 0% | 100% |
 | Time to detect a 2% checkout leak | 3 days, via a merchant | **43 minutes**, via the fast-burn page |
-| Time to detect a 0.4% payouts leak | never | 18 hours, via a ticket |
+| Time to detect a 2% payouts leak (burn rate 4) | never | 18 hours, via a ticket |
 | On-call "would you do this again?" survey | 1 of 6 yes | 6 of 6 yes |
 
 The same nights, from Anjali's point of view:
@@ -1238,6 +1454,56 @@ Export a week of history and group it by rule. Triage each rule: does a user fee
 **Q5. Where would you evaluate SLO alerts on Azure?**
 
 Request SLIs in managed Prometheus rule groups: fast, unsampled, cheap long windows through recording rules, and independent of any dashboard. Log search alerts where the SLI only exists in logs, computing both windows in one KQL query with `sum(ItemCount)`, shifted back by the ingestion delay, on tables that stay on the Analytics plan. Grafana alerting for cross-source and non-paging rules. Each rule lives in exactly one engine, all of it in code.
+
+## Check your understanding
+
+1. What's the burn rate when 0.5% of checkouts fail against a 99.9% SLO, and how long would the budget last?
+
+<details><summary>Answer</summary>
+
+0.5% ÷ 0.1% = **5**. The budget lasts 30 days ÷ 5 = **6 days**.
+
+</details>
+
+2. Derive the fast-page threshold for a 99.9% SLO over 30 days.
+
+<details><summary>Answer</summary>
+
+2% of the budget in 1 hour: 0.02 × 720 ÷ 1 = 14.4. As an error rate: 14.4 × 0.001 = 1.44%.
+
+</details>
+
+3. What goes wrong if a burn-rate rule has only a long window? Only a short one?
+
+<details><summary>Answer</summary>
+
+Long only: it keeps firing for up to the length of the window after the fix, so responders doubt a fix that worked. Short only: brief blips that spend almost no budget wake people up.
+
+</details>
+
+4. 2% of payouts start arriving late against a 99.5% SLO. Which rule fires, and after how long?
+
+<details><summary>Answer</summary>
+
+Burn rate 2% ÷ 0.5% = 4. That's below both page thresholds (14.4 and 6), so only the 3-day ticket rule fires, after 72 h ÷ 4 = **18 hours**, when 10% of the month's payouts budget has gone.
+
+</details>
+
+5. `merchant-api` handles 60 requests an hour at night. Why does one failure page, and what are the fixes?
+
+<details><summary>Answer</summary>
+
+One in 60 is 1.7% errors, a burn rate of 17 against 99.9%, above 14.4 in both windows. Group it with sibling services, add synthetic traffic, or require a minimum count of bad events.
+
+</details>
+
+6. Which engine should run the checkout fast-burn page on Azure, and why?
+
+<details><summary>Answer</summary>
+
+Managed Prometheus rule groups: metrics are unsampled and arrive quickly, evaluation runs every minute, recording rules make long windows cheap, and the pages don't depend on Grafana being up.
+
+</details>
 
 ## Key takeaways
 

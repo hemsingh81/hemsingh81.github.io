@@ -39,6 +39,8 @@ What nobody connected was a quiet change from the previous evening. At 23:30 on 
 
 At 02:58 the sale traffic arrived: about **six times** the normal Saturday-night rate, almost all from one enterprise merchant whose rule set has over 400 rules.
 
+Sayali is awake anyway. She has the merchant's countdown page open on one screen and the on-call board on the other, a mug of tea going cold beside the keyboard. At 02:59:30 the countdown hits zero, the merchant's queue page fills, and on her second screen the `fraud-svc` p99 line lifts off the floor like a plane leaving the runway. Nothing has paged yet. She says, to nobody, "That's not right."
+
 ### 03:02: the page
 
 At 03:02 the fast-burn alert from [Chapter 5](#sre-burn-rate) fired: the checkout availability SLO (99.9% over 30 days) was burning at more than **14.4 times** the sustainable rate over both the 1-hour and 5-minute windows. **Anjali Wagh**, on call, got one page. In month 3 she had been getting 400 Slack alerts a night; now she gets one or two a week, so she answers this one in 40 seconds.
@@ -87,6 +89,8 @@ Two complaints come out of the review, and they shape the second half of this ch
 
 **Chandrakant Mahale**, Head of Operations, has the opposite complaint. "Sayali found it in eleven minutes because Sayali knows KQL. At 3 AM I need Anjali to find it in eleven minutes too, and she shouldn't have to type."
 
+**How much did Saturday cost? (illustrative worked example).** Say checkout normally runs about 5 requests a second at 3 AM on a Saturday, so the sale brought about 30 a second. From 02:58 to 03:27 is about 1,740 seconds, or roughly 52,000 checkouts. Failures ramped up to 19% and back down, averaging about 12% across the window: about 6,300 bad checkouts. The 30-day budget at 99.9% on 30 million checkouts is 30,000 bad ones, so Saturday spent 6,300 ÷ 30,000 ≈ **21%**: the "fifth of the month's budget" above. The same 25 minutes on a quiet Tuesday night would have cost a sixth as much. Traffic multiplies the price of every failing minute.
+
 So the month-5 deliverables are:
 
 1. A **query library** of saved, tested functions that anyone on call can run.
@@ -125,6 +129,28 @@ flowchart LR
 ```
 
 *The engine prunes by time, then by indexed terms, and aggregates in parallel before merging. Your query's job is to let it do all three.*
+
+**In plain English:** KQL is a pipeline of small steps. Each step takes a table and hands a smaller or richer table to the next. The engine underneath is fast because it can skip most of the data, but only if you tell it which data to skip.
+
+Where the analogy breaks: on a real assembly line, the order of stations is fixed by the factory. In KQL you choose it, and the engine only partly reorders it for you. The optimiser often moves a simple filter forward for you, but not through every operator: a `join`, a `union` or a function call can stop it. Write the cheap filters first so you never have to wonder.
+
+**Worked example: why the time filter matters (illustrative).** `law-pulsepay-prod` keeps 30 days of interactive data in `AppTraces`. A query with `where TimeGenerated > ago(1h)` touches roughly 1 hour in 720 of the stored extents' time range; the engine skips the other 99.9% without opening them. Drop the time filter and the same query reads all 720 hours. Query 33 at the end of the library shows the effect: the version without a time filter timed out; the one with it took under two seconds.
+
+> **Boundary check:** pruning relies on the table's time column, `TimeGenerated`. A filter on another datetime, such as a `Properties.PaymentDate` you added yourself, doesn't prune anything; it's evaluated row by row after the scan.
+
+**Edge cases and exceptions:**
+
+- **`has` matches whole terms only.** `Message has "time"` doesn't match "timeout", because "time" isn't a separate term in that word. Use `has "timeout"`, or `hasprefix "time"`, deliberately.
+- **Very short terms aren't indexed.** Per the string-operators docs, the term index covers terms of three characters or more; a search for a two-character term falls back to a scan.
+- **`contains` is sometimes right.** When you're looking for a fragment inside a word, such as part of an order ID, `has` can't help. Filter hard on time and service first, so the scan is small.
+
+> **Mini-challenge:** which of these returns the 504 log lines, and which is faster? (a) `AppTraces | where Message contains "504" | where TimeGenerated > ago(1h)` (b) `AppTraces | where TimeGenerated > ago(1h) | where Message has "504"`
+>
+> <details><summary>Answer</summary>
+>
+> Both can return them, but (b) is the one to write. It filters on time first and uses the term index for "504". (a) may scan far more data, and `contains "504"` also matches "15040" or "m_45042", so it can return lines that have nothing to do with a 504.
+>
+> </details>
 
 ### The four tables and how one checkout fills them
 
@@ -232,6 +258,30 @@ The mapping above is the common subset; check the current docs for the full colu
 
 > **Watch out!** `ResultCode` is a **string** in both dialects. `where ResultCode == 429` compares a string with a number and won't do what you want. Write `where ResultCode == "429"`, or convert once with `toint(ResultCode)` in an `extend`.
 
+**In plain English:** every row PulsePay stores belongs to one checkout, and every checkout has one ID shared by all its rows. Two more IDs per row say who called whom. With those three, you can rebuild any payment's journey from four separate tables.
+
+**The everyday analogy:** a parcel's tracking number. Every depot that handles the parcel scans it, and the scans live in different depots' systems. The tracking number (`OperationId`) lets you pull them all together; "received from depot X" (`ParentId`) tells you the order. Where the analogy breaks: a parcel goes through depots one after another. A checkout calls `fraud-svc` and `payments-svc` from the same parent, so the journey is a tree, not a line.
+
+**Worked example: the rows one slow checkout wrote** (IDs shortened, illustrative):
+
+| Table | `Id` | `ParentId` | Who | What |
+|---|---|---|---|---|
+| `AppRequests` | A | (from the browser) | `checkout-api` | `POST /checkout/pay`, 504, 2,004 ms |
+| `AppDependencies` | B | A | `checkout-api` | call to `fraud-svc`, 2,000 ms |
+| `AppRequests` | C | B | `fraud-svc` | `POST /score`, 2,350 ms |
+| `AppDependencies` | D | C | `fraud-svc` | Cosmos DB query, 429 |
+| `AppExceptions` | (none) | A | `checkout-api` | `TaskCanceledException` |
+
+Notice row C is slower than row B. `checkout-api` gave up at 2 seconds, but `fraud-svc` carried on: the zombie work the [Design Patterns track warns about](#dp-resilience/h-pattern-timeout).
+
+> **Boundary check:** the tree is only as good as context propagation. A hop that doesn't forward `traceparent` starts a new `OperationId`, and the tree splits in two with no error anywhere. Query 17 is how you find those splits.
+
+**Edge cases and exceptions:**
+
+- **Clock skew.** Each service stamps `TimeGenerated` with its own clock. A child can appear to start a few milliseconds before its parent. Order a trace by the tree (`ParentId`), not only by time, when the gaps are tiny.
+- **Late rows.** Ingestion latency differs per service, so the last few minutes of a trace can be missing when you first query it. Re-run before concluding a span "never happened".
+- **Joining the wrong IDs.** The caller's dependency `Id` matches the callee's request `ParentId`, not its `Id`. Use `on $left.Id == $right.ParentId` when the key names differ.
+
 ### Sampling, `ItemCount` and why `count()` lies
 
 PulsePay samples traces (that's [Chapter 2](#sre-otel)'s cost decision). When the SDK or Collector keeps one request in ten, the kept row carries **`ItemCount = 10`**: "I stand for ten real requests". If you write `count()`, you count rows, not requests, and your numbers are wrong by the sampling ratio. Worse, if different services sample at different rates, ratios between them are wrong too.
@@ -240,9 +290,59 @@ The rule: **for volumes, use `sum(ItemCount)`; for failure counts, use `sumif(It
 
 > **Interview tip:** if a candidate writes `count()` against `AppRequests` in a sampled system, ask what the number means. "Rows stored" is the honest answer. Strong candidates reach for `sum(ItemCount)` before you ask.
 
+**In plain English:** PulsePay doesn't keep every request. Each kept row carries a number saying how many real requests it stands for. Count rows and you count what was kept; add up `ItemCount` and you count what happened.
+
+**The everyday analogy:** an opinion poll. Pollsters don't ask every voter; each respondent stands for thousands, and the results are weighted. Reading the raw tally of respondents as the election result would be absurd. Where the analogy breaks: pollsters weight evenly by design. Tail sampling deliberately over-keeps failures, so unweighted numbers aren't just noisy, they're biased towards bad news.
+
+**Worked example: how badly `count()` lies under tail sampling (illustrative).** In one hour, `checkout-api` handled 100,000 payments, and 1,900 failed. The Collector keeps every failure (`ItemCount` 1) and 10% of the 98,100 successes (9,810 rows, `ItemCount` 10).
+
+| Method | Failed | Total | Failure rate |
+|---|---|---|---|
+| `count()` | 1,900 | 1,900 + 9,810 = 11,710 | **16.2%** |
+| `sum(ItemCount)` | 1,900 | 1,900 + 98,100 = 100,000 | **1.9%** |
+
+Same data, an eightfold difference. One number is a bad night; the other is a SEV1.
+
+> **Boundary check:** `ItemCount` corrects counts for what sampling *dropped on purpose*. It can't bring back events a head sampler never kept. A rare error that occurs once an hour may simply not be in the data; that's why PulsePay's Collector keeps every error trace.
+
+**Edge cases and exceptions:**
+
+- **`ItemCount` varies row by row** under adaptive or rate-limited sampling. Always sum it; never multiply `count()` by a fixed ratio you assumed.
+- **Custom tables don't have it.** `Deployments_CL` and friends have no `ItemCount`. Use `count()` there, and never mix the two in one ratio.
+- **`dcount()` isn't weighted.** "Distinct merchants affected" counts the merchants that appear in kept rows, which under-counts quiet merchants. Treat it as a lower bound.
+
+> **Mini-challenge:** an engineer reports "fraud-svc failure rate went from 2% to 18% after the sampling change" with no other change. What do you check first?
+>
+> <details><summary>Answer</summary>
+>
+> Whether the query uses `count()`. A switch from head sampling to tail sampling that keeps every error multiplies the failure share of *stored rows* without changing reality. Re-run with `sum(ItemCount)` and the 18% will probably fall back to about 2%.
+>
+> </details>
+
 ### Averages hide, percentiles show
 
 Recall [Chapter 4](#sre-slos)'s lesson: "average latency 120 ms" hid a p99 of 4 seconds. `avg(DurationMs)` is pulled around by the bulk of fast requests and tells you nothing about the slow tail your customers feel. Use `percentile(DurationMs, 99)` for one percentile, or `percentiles(DurationMs, 50, 95, 99)` for several in one pass (the output columns are named `percentile_DurationMs_50` and so on). Percentiles in Kusto are estimates (the docs describe the accuracy), which is fine for operations and not fine for billing.
+
+**In plain English:** an average blends the fast and the slow into one number that describes nobody. A percentile says "99% of requests were faster than this", which is what the slowest customers actually felt.
+
+**The everyday analogy:** the average depth of a river is 1 metre, so you walk across it, and drown in the 3-metre channel in the middle. Where the analogy breaks: a river's depth doesn't change minute to minute. Latency does, so percentiles must be computed per time bin, not once for the day.
+
+**Worked example (illustrative).** 1,000 checkouts: 985 take 100 ms, 15 take 4,000 ms. The average is (985 × 100 + 15 × 4,000) ÷ 1,000 = **158.5 ms**, comfortably "fast". The p99 is **4,000 ms**: the 15 slow requests are more than 1% of the total. One in 67 customers waited four seconds, and the average hid every one of them.
+
+> **Boundary check:** percentiles describe a distribution; they don't add up. You can't average hourly p99s into a daily p99, or combine per-service p99s into an end-to-end p99. Recompute from the raw rows, or from histograms built for that purpose ([Chapter 4](#sre-slos/h-computing-percentiles-honestly-histograms-and-bucket-boundaries)).
+
+**Edge cases and exceptions:**
+
+- **Tiny bins.** The p99 of 20 requests is just the slowest one. On a quiet night, widen the bin or show the count beside the percentile.
+- **Mixed operations.** A p99 across `POST /checkout/pay` and a health probe is dominated by the probe's volume. Filter to one operation first.
+
+> **Mini-challenge:** Sharad asks for "this month's p99" and an analyst averages the 30 daily p99 values. What's wrong, and what's the fix?
+>
+> <details><summary>Answer</summary>
+>
+> An average of percentiles isn't a percentile; it under-weights the busy days where the tail was worst. Compute `percentilew(DurationMs, ItemCount, 99)` over the whole month in one pass, or better, report the SLI ("percentage of checkouts under 800 ms"), which does add up across days.
+>
+> </details>
 
 ### Joins: the kinds and the traps
 
@@ -287,6 +387,26 @@ The five traps, all of which PulsePay hit in month 5's practice sessions:
 For joins between two big tables on a high-cardinality key such as `OperationId`, the `hint.strategy=shuffle` hint can spread the work across nodes. Try it when a correct join is slow; don't sprinkle it everywhere.
 
 > **Watch out!** `lookup` is not a cheaper `join` for everything. It's designed for a big fact table on the left and a **small** dimension table on the right (service owners, merchant tiers), and its default kind is `leftouter`. Use it for that and nothing else.
+
+**In plain English:** a join pairs rows from two tables that share a key. The kind of join decides what happens to rows without a partner, and to keys with many partners. Get the kind wrong and KQL gives you a confident, wrong number.
+
+**The everyday analogy:** seating wedding guests from an RSVP list onto a seating plan. An inner join seats only guests who appear on both lists. A left anti join lists the guests who replied but have no seat. `innerunique` is a nervous usher who, finding three guests with the same surname, seats one and sends the other two home without telling anyone. Where the analogy breaks: the usher would at least look embarrassed. KQL drops the rows silently.
+
+> **Boundary check:** a join can only match what both sides contain. If the right side's time filter is narrower than the left's, operations that straddle the window edge lose their partners, and a `leftanti` query reports "broken propagation" that's really just a time boundary. Give the right side a slightly wider window, such as five minutes either side.
+
+**Edge cases and exceptions:**
+
+- **Different key names.** Use `join kind=inner (...) on $left.Id == $right.ParentId`. Writing `on Id` would compare the wrong columns.
+- **Many-to-many explosions.** Joining 3,000 slow requests to every dependency *and* every log line in the same operation multiplies rows. Summarise one side before joining.
+- **Null keys.** Rows with an empty `OperationId` (uninstrumented callers) all share the same "key" and can match each other wildly. Filter `isnotempty(OperationId)` first.
+
+> **Mini-challenge:** you swap Query 15's sides, putting the slow `AppRequests` on the left and `AppDependencies` on the right, and still don't state the kind. Is the count right now?
+>
+> <details><summary>Answer</summary>
+>
+> Yes, by luck. `innerunique` deduplicates the left side, and there's one request row per `OperationId` for `checkout-api`'s payment endpoint, so nothing is lost. But the query is now correct only because of the data's shape. Next month someone adds a second request row per operation (a retry) and it quietly breaks. State `kind=inner` anyway.
+>
+> </details>
 
 ### Time series: `make-series` and anomaly detection
 
@@ -337,6 +457,28 @@ Two cautions. First, the engine can only learn a weekly pattern if the series co
 
 > **Aha!** Anomaly detection doesn't replace SLO alerts. Burn-rate alerts ([Chapter 5](#sre-burn-rate)) say customers are hurting *now*; anomaly detection says something is *unusual* and may hurt later, like month 3's slow 2% leak that ran for three days.
 
+**In plain English:** `summarize by bin()` gives you rows for the moments something happened. `make-series` gives you a complete timeline with every slot filled, which is what maths on time needs. Anomaly detection then asks "is this slot unusual compared with the usual shape?"
+
+**The everyday analogy:** a departures board that simply leaves out cancelled trains looks tidy but lies; one that shows "Cancelled" in the slot tells the truth. `make-series` shows the slot. Where the analogy breaks: a cancelled train is a fact. An empty bin might be "no failures" or "no data arrived", and `default = 0` can't tell the difference. For counts that's usually fine; for latency it isn't.
+
+**Worked example: the partial bin (illustrative).** At 03:20, an hourly series that ends at `now()` includes the 03:00 bin with only 20 minutes of data. If the hour normally has 600 failures, the partial bin shows about 200: a two-thirds "drop" that the anomaly test flags as a downward anomaly. End the series at `bin(now(), 1h)` and the 03:00 bin is excluded until it's complete.
+
+> **Boundary check:** anomaly detection says "unusual", not "bad". A planned ticket sale is an anomaly. A real incident that happens every Saturday at 3 AM becomes part of the baseline and stops being flagged. Keep SLO burn-rate alerts as the pager; use anomalies for tickets and investigation.
+
+**Edge cases and exceptions:**
+
+- **Time zones.** `TimeGenerated` is UTC. PulsePay's daily peak shifts by an hour in UTC when the UK clocks change, which can look anomalous for a few days after each change.
+- **Mostly-zero series.** A service that fails three times a week has a residual of zeros with occasional ones; every failure looks like an anomaly. Aggregate to a coarser grain or skip such series.
+- **One-off events in the training window.** The month-5 sale sits in the next fortnight's baseline and can mask a smaller spike at the same hour. Exclude known events, or raise the threshold for those days.
+
+> **Mini-challenge:** you run Query 19 with `to now()` instead of `to bin(now(), grain)` at 14:05. What will the chart's last point show, and why?
+>
+> <details><summary>Answer</summary>
+>
+> A sudden dip. The 14:00 bin holds only five minutes of failures, so it looks about twelve times smaller than a normal hour. Nothing is wrong except the query.
+>
+> </details>
+
 ### `let`, `materialize()` and query shape
 
 `let` names a value, a table expression or a function for the rest of the query. It's how you make queries readable and parameterised:
@@ -348,6 +490,17 @@ let checkout = AppRequests | where TimeGenerated > ago(window) | where AppRoleNa
 ```
 
 A `let` naming a **tabular expression isn't cached**: refer to `checkout` three times and the engine may evaluate it three times. **`materialize()`** evaluates it once and reuses the result within the query. Use it when a filtered base set is referenced more than once, and keep it small, because it's held in memory (the docs give the limit).
+
+**In plain English:** `let` gives a name to something you'll use again. `materialize()` makes sure a named table is computed once, not every time you mention it.
+
+**The everyday analogy:** a chef's mise en place: chop the onions once, into a bowl, then use the bowl in three dishes. Without the bowl, you chop onions three times. Where the analogy breaks: the bowl has a size limit. `materialize()` holds its result in memory, so it only works for small, filtered sets.
+
+> **Boundary check:** `materialize()` saves work only within one query. It doesn't cache between queries or between dashboard panels; for that, use a saved function plus pre-aggregated data.
+
+**Edge cases and exceptions:**
+
+- **Scalars need `toscalar()`.** `let threshold = AppRequests | summarize percentile(DurationMs, 99);` is a table, not a number. Wrap it: `let threshold = toscalar(...)`.
+- **A `let` that's used once** gains nothing from `materialize()` and costs memory. Use it only for sets referenced two or more times.
 
 ### The forensics funnel
 
@@ -369,6 +522,26 @@ flowchart TD
 *Six questions, each answered by one saved query. You stop as soon as you can mitigate; root cause can wait for the postmortem.*
 
 The funnel finds the **mitigation**, not the root cause. At 03:12 Sayali didn't need to know *why* Cosmos DB was throttling, only that rolling back `fraud-svc` would stop it.
+
+**In plain English:** the funnel is a fixed order of questions that narrows from "something is wrong" to "roll back this". Each question has a saved query, so nobody has to invent the next step under pressure.
+
+**The everyday analogy:** a GP working through a differential diagnosis: is it serious, which system, which organ, what changed recently, then one test to confirm. Good doctors don't order every test at once. Where the analogy breaks: a GP can wait for results. At 3 AM you stop at the first safe treatment (a rollback or failover) and leave the full diagnosis for daylight.
+
+> **Boundary check:** the funnel sees only what PulsePay's telemetry sees. In month 6 the cause sat inside acquirer 1, so the "which leaf" step pointed at the acquirer call and stopped there. That was enough to fail over, but no query could say *why* the acquirer was slow.
+
+**Edge cases and exceptions:**
+
+- **Nothing changed.** If deployments and the Activity log are empty, the change is traffic (Saturday's sale), a dependency (month 6's acquirer) or time (a certificate or a quota). Check traffic volume by merchant before anything else.
+- **Two causes at once.** The failure tree shows two big branches. Split the incident's attention: one theory per person, each time-boxed, as [Chapter 8](#sre-incident-command/h-the-four-roles) describes.
+- **The telemetry is the casualty.** If `AppRequests` stops arriving, the funnel shows "no failures". Check ingestion freshness (`max(TimeGenerated)`) before trusting a quiet screen.
+
+> **Mini-challenge:** on payday in month 6, scheme B was failing on acquirer 1. Which funnel step gives Mandar the answer, and which query?
+>
+> <details><summary>Answer</summary>
+>
+> Step 4, "which leaf?". The leaf dependency is `payments-svc`'s call to acquirer 1, and Query 31, broken down by scheme and acquirer, shows scheme B failing there and healthy on acquirer 2. Step 5 ("what changed?") finds nothing on PulsePay's side, which is itself evidence that the cause is external.
+>
+> </details>
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -999,6 +1172,8 @@ AppRequests
 
 **What it showed at 03:12.** Top pattern: `AppRoleName = fraud-svc`, `AppVersion = 2.14.0`, `MerchantTier = enterprise`: 71% of bad requests after the pivot, 2% before. Second: `checkout-api`, `ResultCode = 504`. In one query, the change and the blast radius.
 
+> **Boundary check:** `diffpatterns` is only as good as the pivot. Put it at 03:20, after most of the damage, and "before" already contains the bad pattern, so nothing stands out. Choose the pivot from the first-look chart: just before the line bends.
+
 The plugin is available in Log Analytics; check the current docs for its optional arguments (weight column, threshold, maximum dimensions). Its sibling **`autocluster`** finds common patterns in a single set, which is useful when you don't have a clean "before".
 
 #### Query 27 · What changed: the manual comparison by version
@@ -1073,6 +1248,8 @@ AppRequests
 **The formula.** Error budget in events = total events × (1 − SLO). For 30 million checkouts at 99.9%, that's 30,000 bad checkouts. Budget used = bad events ÷ budget events. [Chapter 4](#sre-slos) has the full maths; this tile shows the result.
 
 **Worked example (illustrative).** 30 days, 30,000,000 checkouts, 5,400 bad. Budget = 30,000. Used = 5,400 ÷ 30,000 = **18%**, left **82%**. Sharad reads one number: 82% left, 12 days into the window.
+
+That reading is from the Friday before the sale. Add Saturday's 6,300 bad checkouts from the worked example earlier, and on Monday the tile reads (5,400 + 6,300) ÷ 30,000 = 39% used, **61% left**. The window rolls: in 30 days, Saturday drops out of it, and the budget comes back.
 
 > **Watch out!** A 30-day query over raw `AppRequests` on every dashboard refresh is heavy. For the exec board, PulsePay pre-aggregates hourly good and total counts into a small table and queries that. Log Analytics **summary rules** can do this inside the workspace (check the current docs for their status and limits); a scheduled job writing to a custom table works too.
 
@@ -1163,7 +1340,13 @@ flowchart LR
 
 *Both boards call the same saved functions, so the exec number and the on-call number can never disagree.*
 
-**Why two tools?** Workbooks live in the Azure portal, use Azure RBAC directly and suit parameterised, document-like reports that execs open from a bookmark. Grafana suits dense, fast-refreshing operational screens, mixes PromQL from `amw-pulsepay` with KQL from `law-pulsepay-prod`, and already holds Ninad's platform dashboards. PulsePay runs **Azure Managed Grafana on the Standard tier** (the recommended tier; Essential is deprecated, with full deprecation by 31 March 2027), on **Grafana 12**.
+**Why two tools?** Workbooks live in the Azure portal, use Azure RBAC directly and suit parameterised, document-like reports that execs open from a bookmark. Grafana suits dense, fast-refreshing operational screens, mixes PromQL from `amw-pulsepay` with KQL from `law-pulsepay-prod`, and already holds Ninad's platform dashboards. PulsePay runs **Azure Managed Grafana on the Standard tier** (the recommended tier; the Essential tier is retiring, and remaining Essential workspaces are deleted at the end of March 2027: check the current docs for the exact date), on **Grafana 12**.
+
+**In plain English:** two audiences ask two different questions. Executives ask "are we OK?"; on-call engineers ask "what do I do next?" One board can't answer both well, but both boards can read from the same saved queries so they never disagree.
+
+**The everyday analogy:** a car's dashboard and the garage's diagnostic computer. The driver needs speed, fuel and a warning light. The mechanic needs fault codes and sensor readings. Both read the same engine. Where the analogy breaks: a car's warning light is wired by the manufacturer. Yours is a query someone wrote, so it can be wrong, and it needs reviewing like code.
+
+> **Boundary check:** two tools means two sets of permissions, two places to fix a broken panel and two bills for query load. It's worth it only because the audiences are genuinely different. Don't add a third board for every new stakeholder; add a parameter to an existing one.
 
 ### The exec board: six tiles, one question
 
@@ -1199,6 +1382,14 @@ quadrantChart
 ```
 
 *High-value, expensive tiles get pre-aggregated; low-value, expensive tiles get deleted. Aparna added the vertical axis.*
+
+> **Mini-challenge:** Vidya asks to add "API requests per second" to the exec board, because "it's a nice big number". Where does it sit on the quadrant chart, and what do you say?
+>
+> <details><summary>Answer</summary>
+>
+> Low decision value, cheap to refresh: "fine but optional" at best. Requests per second rises on good days and bad days alike, so it can't tell Sharad whether merchants can take money. Offer the payments-by-scheme tile instead, which already shows volume and success together, or put the request rate on the on-call board where an engineer can use it.
+>
+> </details>
 
 ### The on-call board: from page to mitigation
 
@@ -1261,6 +1452,11 @@ deps
 
 On call, Anjali types `LeafDeps()`, or `LeafDeps("payments-svc", "POST /authorise", 15m)` for another service. **Query packs** are the alternative for sharing queries across workspaces; PulsePay prefers functions because panels and alerts can call them.
 
+**Edge cases and exceptions:**
+
+- **A function change breaks a panel.** Changing `LeafDeps`'s columns breaks every panel that reads them. Treat column names as a contract; add a column freely, rename only with a version (`LeafDepsV2`) and a migration.
+- **Default parameters hide intent.** `LeafDeps()` with no arguments silently means `checkout-api`. On a different incident, that's the wrong service. Panels pass every argument explicitly.
+
 ### 2. The exec board as a workbook
 
 A workbook is a JSON document (`serializedData`) stored as an Azure resource. Build it in the portal, then export the JSON into Git and deploy it with Bicep.
@@ -1297,6 +1493,8 @@ AppRequests
 ```
 
 Give the workbook a **Reader** role assignment for the exec group on the resource group holding it, plus **Log Analytics Reader** (or a narrower custom role) on the workspace, so execs can open it without broader access.
+
+> **Boundary check:** workspace-level Log Analytics Reader lets the reader query every table in the workspace, including any that hold merchant data. If the exec group shouldn't see raw log lines, use a narrower custom role or table-level access (check the current docs for the options), and keep the workbook's queries to aggregates.
 
 ### 3. The on-call board in Azure Managed Grafana
 
@@ -1338,6 +1536,11 @@ az grafana dashboard create \
   --definition @dashboards/oncall-checkout.json \
   --overwrite true
 ```
+
+**Edge cases and exceptions:**
+
+- **`$__interval` gets tiny.** Zoom into ten minutes and Grafana may ask for 1-second bins, each holding a handful of requests, so percentiles swing wildly. Set a minimum interval on latency panels, such as one minute.
+- **The last few minutes look like a cliff.** Ingestion latency means the newest bins are incomplete. Shade the last few minutes or set the panel's time range to end a few minutes before now.
 
 ### 4. Running KQL from code and the CLI
 
@@ -1393,6 +1596,8 @@ if (throttledPct > 1.0)
 
 (The version comes from the pipeline; never interpolate untrusted input into KQL.) On its own the gate wouldn't have caught month 5, because the quiet 23:30 canary never throttled; [Chapter 9](#sre-postmortems-chaos) adds a load test before it.
 
+> **Boundary check:** a query-based gate can only catch what the canary's traffic triggers. Month 5's quiet canary passed every check because it never met an enterprise merchant at sale volume. Pair the gate with a load test, and treat "zero calls" as a failure (`Calls == 0` means the canary wasn't exercised), not as a pass.
+
 ### Production checklist
 
 - [ ] The four App tables are on the **Analytics** plan; nothing that powers an alert is on Auxiliary / Lake.
@@ -1426,6 +1631,56 @@ The default is `innerunique`, which deduplicates the left side by key before joi
 **Q3. Checkout p99 doubled ten minutes ago. Walk me through your first five queries.**
 
 One: failures and p99 by service in five-minute bins, using `sum(ItemCount)`, to see which services moved and when. Two: `top-nested` on the slow or failed requests by service, operation and result code, to find the branch that explains most of it. Three: slowest dependency per slow operation with `arg_max`. Four: filter to leaf dependencies (spans no other span names as parent) so outer calls don't hide the inner one. Five: "what changed", `diffpatterns` before versus after the start time over version, instance, tier and region, plus deployments and the Activity log. Then one trace by `OperationId` to confirm. The aim is a mitigation, usually a rollback or failover, not a root cause.
+
+## Check your understanding
+
+1. **Recall:** in a sampled system, why is `sum(ItemCount)` right and `count()` wrong for request volumes?
+
+<details><summary>Answer</summary>
+
+Each stored row stands for `ItemCount` real events. `count()` counts stored rows, so it's wrong by the sampling ratio, and under tail sampling it over-counts failures badly.
+
+</details>
+
+2. **What happens if** you write `AppDependencies | join (AppRequests) on OperationId` without a kind?
+
+<details><summary>Answer</summary>
+
+The default `innerunique` keeps one arbitrary dependency per operation, so dependency counts drop by an order of magnitude with no warning. Write `kind=inner`.
+
+</details>
+
+3. **Which would you choose** to find where time was actually spent in a slow checkout: the slowest dependency, or the slowest leaf dependency?
+
+<details><summary>Answer</summary>
+
+The slowest leaf. The slowest dependency is often an outer call that contains everything below it (the door); the leaf is where the time was spent (the room).
+
+</details>
+
+4. **What happens if** an hourly `make-series` ends at `now()` at 09:15?
+
+<details><summary>Answer</summary>
+
+The last bin holds 15 minutes of data and looks like a sudden drop, which anomaly detection may flag. End at `bin(now(), 1h)`.
+
+</details>
+
+5. **Recall:** what three things made month 5's eleven-minute diagnosis possible before anyone wrote a query?
+
+<details><summary>Answer</summary>
+
+W3C trace context everywhere (so `OperationId` joins everything), `AppRoleName` and `AppVersion` set on every service, and a deployment row written by the release pipeline.
+
+</details>
+
+6. **Which would you choose** for paging on "checkout p99 over 800 ms for 5 minutes": a KQL log search alert or a metric alert?
+
+<details><summary>Answer</summary>
+
+A metric alert (or a Prometheus rule). It's cheaper and fires sooner. Keep KQL alerts for conditions that need a join, a parse or a business dimension.
+
+</details>
 
 ## Key takeaways
 

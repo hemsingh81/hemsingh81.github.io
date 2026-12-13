@@ -31,14 +31,19 @@ PulsePay runs a reconciliation job every night. It compares three numbers for ev
 
 `RECON MISMATCH merchant=m_7Q2K... ledger_owed=18420.00 GBP payouts_sent=0.00 bank_settled=0.00`
 
+Her phone lights up the bedroom ceiling. She reads the line twice, sits up, and says to the dark room: "Money doesn't just evaporate." Then she opens her laptop, because the merchant will be awake in four hours and will want to know where it went.
+
 Anjali has learned, over a year of 400 alerts a night, that most pages are noise. This one isn't. A merchant (a florist chain in Lyon that sells across the UK and EU) asked for a payout of **£18,420** on Monday afternoon. The ledger debited the merchant's balance. The payout never reached the bank. The money is neither with the merchant nor anywhere PulsePay can point to.
 
 She does what the runbook says: open Application Insights (`appi-pulsepay`), search for the merchant, and follow the trace. She finds the Monday request quickly:
 
 ```text
-POST /v1/payouts  merchant-api  201 Created  1,412 ms
-  └─ gRPC payments.Payouts/CreatePayout  payments-svc  OK  1,350 ms
-       └─ SQL  INSERT dbo.Payouts; INSERT dbo.Outbox  sqldb-payments  1,290 ms
+POST /v1/payouts
+  merchant-api, 201 Created, 1,412 ms
+  `- gRPC payments.Payouts/CreatePayout
+       payments-svc, OK, 1,350 ms
+       `- SQL INSERT dbo.Payouts; INSERT dbo.Outbox
+            sqldb-payments, 1,290 ms
 ```
 
 And there it stops. Three spans, a happy `201`, and silence. No `send payouts`, no worker span, no bank call. The trace looks complete. It isn't; it's **cut**.
@@ -61,7 +66,8 @@ That's the cruellest part. The API returned `201`, the outbox says `Published`, 
 It takes until 14:30 to find it, and it's found by brute force. Mandar exports the Service Bus message ID from the relay's debug log (luckily, the relay logged message IDs) and Anjali greps 40 GB of `payout-worker` logs in Log Analytics for anything within a second of the receive. Among 9,000 lines she finds one warning:
 
 ```text
-2026-.. 16:02:09,114 WARNING payout_worker.batch  validation failed: invalid IBAN checksum
+2026-.. 16:02:09,114 WARNING payout_worker.batch
+  validation failed: invalid IBAN checksum
 ```
 
 No payout ID. No merchant. No trace ID. A florist in Lyon had updated their bank details on Monday morning with an IBAN the worker's validator didn't understand (a new national format, valid at the bank, rejected by an out-of-date library). The worker's batch loop caught the exception, logged a warning, moved on to the next message, and at the end of the loop **completed all 50 messages**, including the one it had failed. Service Bus deleted it. The payout was gone.
@@ -144,6 +150,27 @@ Two analogies carry this whole chapter.
 
 Every propagation bug is one of three things: the baton wasn't written into the logbook (**inject** missing), the logbook wasn't read (**extract** missing), or the logbook was read but the new work didn't use it (**context not made current**, so child spans still attach to whatever was current before).
 
+**In plain English:** a trace only joins up if every piece of work knows which earlier piece of work caused it. Across a live call, that knowledge travels by itself. Across anything that waits, someone has to write it down, and someone else has to read it back.
+
+Where the analogy breaks: a real baton can only be in one hand. Trace context can be copied freely, so one payout request can write its context into an outbox row, a log line and a Kafka header at once, and each copy can start its own branch of the same trace.
+
+**A worked example: the payout's three hand-offs.**
+
+| Hand-off | Baton or logbook? | Inject | Extract | Make current |
+|---|---|---|---|---|
+| `merchant-api` to `payments-svc` (gRPC) | Baton | HttpClient instrumentation | ASP.NET Core instrumentation | Automatic |
+| `payments-svc` request to outbox row | Logbook | Repository writes `TraceParent` | Relay parses the column | Relay starts the publish span with it as parent |
+| Outbox relay to `payout-worker` | Logbook | Azure SDK writes `Diagnostic-Id` | Worker reads the properties | `start_as_current_span` |
+
+In month 1, row 2 failed at **inject** (no column) and row 3 failed at **extract** (nobody read the property). Every one of the 41 broken edges found later lands in one of those three columns.
+
+> **Boundary check:** the model tells you where context *can* be lost, not whether the trace is kept. A perfectly propagated context can still be sampled away, and a logbook entry is only as good as the code that reads it. Propagation is necessary for a connected trace, not sufficient.
+
+**Edge cases and exceptions:**
+
+- **Two logbooks disagree.** A Service Bus message can carry both `Diagnostic-Id` and `traceparent` with different span IDs, if the relay injected under one span and the SDK wrote under its child. Both are valid parents in the same trace. Pick one rule (PulsePay prefers `traceparent`) and test it.
+- **A logbook entry written under an unsampled request** carries the sampled flag `00`, so a parent-based sampler drops the publish and worker spans too. That's consistent, not broken: search by business key before declaring a propagation bug.
+
 ### The span data model: parents, links and events
 
 A trace isn't a list; it's a graph. It's worth being precise about the pieces, because the async cases depend on the difference between a parent and a link.
@@ -193,6 +220,28 @@ The rules that matter:
 - **Span kind** says which side of a boundary the span is on: `SERVER` and `CLIENT` for synchronous request and response, `PRODUCER` and `CONSUMER` for messaging, `INTERNAL` for work inside one process. Back ends use kind to draw service maps and calculate queue time, so getting it right matters.
 - **Add links when the span starts**, so samplers can see them (newer APIs also allow later links; check your SDK).
 
+**In plain English:** a span is one timed piece of work. It belongs to at most one bigger piece of work (its parent), and it can point at any number of other pieces of work it relates to (its links).
+
+**The everyday analogy:** a family tree and a bibliography. Every entry in the tree has one line up to the generation above; that's what makes it a tree. A research paper sits in one journal issue but cites dozens of other papers, from any year and any field. Parents build the tree; links are the citations. Where the analogy breaks: people have two parents, a span has at most one, and that limit is exactly why batches need links.
+
+**A worked example: one batch of 50, as data.** The rewritten worker receives 50 messages at once:
+
+| Span | Trace ID | Parent | Links | Kind |
+|---|---|---|---|---|
+| `receive payouts` | new, `7d1e...` | none, a root | 50, one per message | `CLIENT` |
+| `process payouts` for one payout | `4bf9...`, the payout's | the relay's publish span | 1, to the receive span | `CONSUMER` |
+| `SQL UPDATE Payouts` | `4bf9...` | the process span | 0 | `CLIENT` |
+| `bank payout API` | `4bf9...` | the process span | 0 | `CLIENT` |
+
+The outcome: 50 payouts, 50 traces that each run from click to bank, plus one batch trace that cites all 50. Ask "where's my payout?" and you land in the payout's trace. Ask "why was this batch slow?" and you land in the receive trace and follow its links.
+
+> **Boundary check:** links are metadata, not structure. Most trace viewers draw the waterfall from parent IDs and show links in a side panel, if at all, so a link-heavy design depends on queries (KQL 1 and 2 below) rather than on the picture. A link also can't rescue a sampling decision: if the linked trace was dropped, the link points at nothing.
+
+**Edge cases and exceptions:**
+
+- **Wrong span kind, wrong map.** A consumer emitted as `INTERNAL` doesn't appear as a messaging edge on the Application Map, and queue-time maths that pairs `PRODUCER` with `CONSUMER` skips it. Set the kind explicitly on every hand-written span.
+- **Links added late.** A sampler only sees links that exist when the span starts. A link added afterwards is exported, but played no part in the keep-or-drop decision.
+
 ### Propagation over HTTP
 
 On a synchronous HTTP call, the client instrumentation **injects** the current context into request headers and the server instrumentation **extracts** it and makes it the parent of the server span. You rarely write this code. It's worth seeing anyway, because when it breaks you need to know which side failed.
@@ -220,6 +269,26 @@ Three details from production:
 - **Proxies must pass the headers through.** Front Door, Application Gateway and API Management forward unknown headers by default, but a rewrite rule or a strict allow-list can drop them.
 - **Clients must be instrumented.** `HttpClient` is covered; a third-party SDK with its own transport might not be.
 
+**In plain English:** when one service calls another over HTTP, the caller adds a short header saying "this call is part of trace X, and I'm span Y". The receiver reads it and carries on the same trace.
+
+**The everyday analogy:** a hospital wristband. Every department that sees the patient scans the band and adds its notes to the same record, so nobody asks the patient to tell their story again. Where the analogy breaks: the wristband never changes, but `traceparent` is rewritten at every hop, because its middle field becomes the caller's current span each time.
+
+**A worked example: one header, two hops.** The trace ID stays the same; the parent field changes:
+
+| Hop | Header sent | Parent of the receiving span |
+|---|---|---|
+| Browser to `merchant-api` | `00-91ac...-2b7e...-01` | The browser's fetch span `2b7e` |
+| `merchant-api` to `payments-svc` | `00-91ac...-e41f...-01` | `merchant-api`'s client span `e41f` |
+
+The final `01` is the sampled flag. Had any hop sent `00`, a parent-based sampler downstream would have dropped its spans: a trace with holes, by design rather than by bug.
+
+> **Boundary check:** propagation is all or nothing per hop. One uninstrumented client, or one proxy with a header allow-list, cuts the trace there, and everything downstream starts fresh roots that look perfectly healthy. Nothing in HTTP itself guarantees the header arrives.
+
+**Edge cases and exceptions:**
+
+- **`traceparent` from the public internet.** An API that trusts any incoming header lets strangers choose your trace IDs and sampling flags. Decide at the edge: continue the trace for your own front ends, and start a new root (with a link to the incoming context, if you want it) for everyone else.
+- **Malformed headers.** The W3C spec says a receiver that can't parse `traceparent` ignores it and starts a new trace. Check that no custom middleware returns `400` for it instead.
+
 ### Propagation over gRPC
 
 gRPC runs over HTTP/2, and gRPC **metadata** is carried as HTTP/2 headers. So the same `traceparent` and `tracestate` keys travel as metadata. Two quirks:
@@ -228,6 +297,19 @@ gRPC runs over HTTP/2, and gRPC **metadata** is carried as HTTP/2 headers. So th
 - **Streaming calls have one context per call, not per message.** If each streamed message triggers separate downstream work, treat the stream like a queue: context in each message, and links.
 
 In .NET the gRPC client is built on `HttpClient`, so HTTP instrumentation propagates and the gRPC instrumentation adds `rpc.*` attributes. In Python, `opentelemetry-instrumentation-grpc` provides the interceptors.
+
+**In plain English:** gRPC is HTTP/2 underneath, so trace context rides in the same headers, with two gRPC-specific traps: lowercase keys and long-lived streams.
+
+**The everyday analogy:** a streaming call is a season ticket. It's stamped once at the turnstile on the first match, however many matches you then watch. If each match needs its own record, you have to stamp each one yourself.
+
+**A worked example: unary versus streaming.** `CreatePayout` is unary: one request, one response, one server span, a child of `merchant-api`'s client span. Now picture a server-streaming `WatchPayoutStatus` call that pushes 20 updates over 10 minutes. It produces one 10-minute server span, and any work that each update triggers attaches to that one long span, unless each update carries its own context.
+
+> **Boundary check:** gRPC propagation covers the call, not the individual messages inside a long stream, and it doesn't survive a gateway that terminates gRPC and starts a new call without copying the metadata. Long streams also make span duration useless as a latency measure; use per-message metrics.
+
+**Edge cases and exceptions:**
+
+- **Deadlines are separate.** gRPC deadlines travel in their own `grpc-timeout` header, not in trace context. A connected trace doesn't prove the deadline propagated too.
+- **gRPC-Web from a browser** passes through a proxy that translates it to gRPC. That proxy must forward `traceparent`, and CORS must allow it, exactly as in the browser section below.
 
 ### Baggage: useful, and a way to leak data
 
@@ -240,6 +322,19 @@ It's also dangerous:
 - It **costs bytes on every hop**, within W3C size limits.
 
 PulsePay's rule: baggage keys are on an allow-list (`pulsepay.merchant.tier`, `pulsepay.channel`, `pulsepay.synthetic`, `pulsepay.experiment`), and the edge strips any incoming `baggage` header from the public internet before adding its own.
+
+**In plain English:** baggage is a small set of labels that travels with the trace to every downstream service, so a service deep in the chain can know something only the first service knew.
+
+**The everyday analogy:** a note taped to a parcel that every sorting office, van driver and neighbour can read. Perfect for "fragile, this way up". A terrible place to write the recipient's bank details.
+
+**A worked example: tier-based scoring in `fraud-svc`.** The edge sets `pulsepay.merchant.tier=enterprise`. Three hops later, `fraud-svc` reads it to choose a scoring model without calling the merchant service, which saves a lookup per payment. A span processor copies the key onto `fraud-svc`'s spans, so KQL can split fraud latency by tier. The same header would also reach the card acquirer through `payments-svc`'s outbound `HttpClient`, which is why outbound calls to third parties must strip `baggage`.
+
+> **Boundary check:** baggage isn't authenticated. Any hop can add, change or remove keys, so never base an authorisation or pricing decision on it; treat it as a hint. It's also limited in size by the W3C spec and by proxies' header limits, so a growing set of keys eventually gets cut off somewhere you can't see.
+
+**Edge cases and exceptions:**
+
+- **Synthetic traffic.** `pulsepay.synthetic=true` lets every service exclude test payouts from its SLIs. If one service drops baggage, its synthetic requests count as real. Test that key end to end.
+- **Baggage across a queue** travels only if the producer injects it. The relay code later does, with `Baggage.Current`, but a message created by a background job with no incoming request carries none.
 
 ### Messaging: five operations, not two
 
@@ -274,6 +369,28 @@ stateDiagram-v2
 ```
 
 *The trace has to survive every arrow. In month 1 it died between Received and Processing, and the payout went straight from Processing to Completed on a failure path.*
+
+**In plain English:** a message has a life of its own. It's created, sent, waits, is picked up, worked on and finally settled. Each step can be a span, and the steps happen in different processes, at different times.
+
+**The everyday analogy:** a recorded-delivery letter. You write it, hand it over the counter, it waits in a sorting office, the postman collects it, the recipient opens it, and someone signs for it. Lose the reference number at any step and the letter can't be traced. Where the analogy breaks: a letter is delivered once, but a queued message can be delivered, abandoned and delivered again, so one "sent" can have several "received".
+
+**A worked example: the florist's payout, operation by operation.**
+
+| Operation | Month 1 | After the fix |
+|---|---|---|
+| create | SDK span, under the relay's poll trace | SDK span, under the payout's trace |
+| send | `send payouts`, a child of `OutboxRelay.Poll` | `publish payouts`, a child of `CreatePayout` |
+| receive | One `process_batch` root for 50 messages | `receive payouts` root with 50 links |
+| process | None | `process payouts`, a child of the publish span |
+| settle | None; completed along with the batch | A dead-letter span with the reason `invalid-iban` |
+
+> **Boundary check:** the five operations describe one message's life, not how many spans you must emit. All five for every message on a high-volume stream multiplies span count. Most teams always keep `send` and `process`, and take `create`, `receive` and `settle` only where the SDK emits them anyway.
+
+**Edge cases and exceptions:**
+
+- **Redelivery.** An abandoned message comes back with its delivery count plus one. Each attempt gets its own process span, all children of the same producer span, so you can count attempts per message in the trace.
+- **Lock lost mid-process.** If the lock expires before settlement, the settle call fails, and another consumer may already have the message. Two overlapping process spans in one trace are the evidence of a lock-duration problem, not a tracing bug.
+- **Scheduled and deferred messages** wait hours inside the broker on purpose. Parent-child stretches the trace across that wait; for long delays, use a link, as the decision below explains.
 
 ### Azure Service Bus: Diagnostic-Id and traceparent in application properties
 
@@ -313,6 +430,36 @@ The month-1 worker had the receive span and nothing else, and completed all 50 m
 
 > **Watch out!** Service Bus **auto-forwarding** and **dead-lettering** move a message without your code running, so nothing creates a span for that move. The application properties travel with the message, though, so a consumer of the dead-letter queue can still extract `Diagnostic-Id` and link back to the original trace. Make your DLQ tooling do that.
 
+**In plain English:** a Service Bus message has a small dictionary of labels next to its body. The Azure SDK writes the trace context there when it sends, and reads it back when it receives.
+
+**The everyday analogy:** the routing slip stapled to an internal-mail envelope. The contents stay sealed; the slip says where it came from, and anyone handling the envelope can read it. Where the analogy breaks: the slip is only filled in if the sender's SDK has tracing switched on, and an envelope with a blank slip looks identical in the mail room.
+
+**A worked example: peek one message.** A message on `payouts` after the fix (values shortened, illustrative):
+
+| Application property | Value |
+|---|---|
+| `Diagnostic-Id` | `00-4bf9...-8e20...-01` |
+| `traceparent` | `00-4bf9...-c3d1...-01` |
+| `pp-business-key` | `payout:po_8KQ2X9` |
+| `pp-schema` | `payout.requested.v3` |
+
+Both context keys carry trace `4bf9...`. The span parts differ because the SDK's message span is a child of the relay's publish span; either is a valid parent.
+
+> **Boundary check:** Service Bus carries the context; it doesn't create spans for what happens inside the broker. Waiting, auto-forwarding, session locks and expiry to the DLQ are visible only as gaps between spans and in broker metrics.
+
+**Edge cases and exceptions:**
+
+- **Duplicate detection.** A resend with the same `MessageId` inside the detection window is accepted and silently dropped by the broker. You'll see a second send span and no consumer span: a correct orphan producer, not a lost message.
+- **Expiry.** A message whose time to live runs out moves to the DLQ (if dead-lettering on expiry is on) with no consumer span at all. The DLQ tool's link back is the only trace evidence.
+
+> **Mini-challenge:** after the fix, Anjali finds a payout trace with `publish payouts`, six minutes of nothing, then two `process payouts` spans that overlap by 40 seconds. The first ends in a lock-lost error. What happened, and could the merchant be paid twice?
+>
+> <details><summary>Answer</summary>
+>
+> The six minutes are queue time. The first consumer then took longer than the lock duration (a hung bank call, most likely), so the lock expired, the message became visible again, and a second consumer picked it up while the first was still working. Its settle call failed with lock lost. Yes, a double payment is possible if both calls reached the bank. The worker must send the payout ID to the bank as an idempotency key and check the payout's status in SQL before calling. Then renew the lock, or give the bank call a timeout well inside the lock duration.
+>
+> </details>
+
 ### Kafka and Event Hubs: headers are bytes
 
 Kafka records carry **headers**: an ordered list of key and byte-array pairs. That's the logbook for Kafka. The convention is the same as HTTP (`traceparent`, `tracestate`, `baggage` as keys), with three differences that bite:
@@ -327,6 +474,19 @@ Kafka records carry **headers**: an ordered list of key and byte-array pairs. Th
 - Through the **Kafka endpoint**, Kafka headers map to event properties and back, but `Diagnostic-Id` won't be there unless someone wrote it, and byte versus string encoding across the protocols confuses people; shape only — check the current docs.
 
 Kafka consumers poll in batches, so the Service Bus answer applies: a span per record, under a receive span for the poll. The details of consumer groups, commits and lag live in [Consumers, consumer groups and offsets](#messaging-kafka/h-consumers-consumer-groups-and-offsets); lag monitoring is in [Monitoring lag the way that actually helps](#messaging-kafka/h-9-monitoring-lag-the-way-that-actually-helps).
+
+**In plain English:** a Kafka record has a list of headers next to its value. Trace context goes there, as raw bytes, and usually only if your own code puts it there.
+
+**The everyday analogy:** a shipping manifest that each port reads differently: one reads paper, the next only scans barcodes. Unless the sender prints both, or everyone agrees on one, the cargo arrives as "contents unknown". Where the analogy breaks: Kafka never loses a header in transit. The "unknown" always happens at the first or last step, in your code.
+
+**A worked example: one `risk-events` record.** `payments-svc` authorises a payment in trace `a07c...`. The producer injects `traceparent` as the 55 UTF-8 bytes of `00-a07c...-91d2...-01`, and the record lands on the merchant's partition. Forty seconds later, the Python feedback job polls 500 records, decodes the header and starts `process risk-events` as a child. The authorisation's trace now ends with a 40-second gap and then the feedback work: proof, per payment, that the fraud model learned from the outcome.
+
+> **Boundary check:** Kafka gives you headers and nothing more: no SDK-managed context, no settlement, no broker spans. Its at-least-once delivery also shows through: after a rebalance, one record can be processed twice, producing two process spans for one send.
+
+**Edge cases and exceptions:**
+
+- **Compacted topics** keep the latest record per key, with its headers. A consumer rebuilding state from the start links to whichever producer wrote last, possibly months ago. Replays from the beginning get links, never parents.
+- **Header keys are case-sensitive.** `Traceparent` and `traceparent` are different headers. Normalise on read, as the getter in section 5 does.
 
 ### Parent-child or span link?
 
@@ -367,6 +527,26 @@ Two cautions:
 
 - **Back ends show links unevenly.** Application Insights' transaction view follows the operation ID (the trace ID); links are exported as a custom property you follow with KQL. Shape only — check your exporter version.
 - **Sampling treats a linked root as a new trace** with its own decision, so a payout trace can be kept while the batch trace that processed it is dropped. Keep both by sampling on a business attribute; the sampling choices are [Chapter 2](#sre-otel)'s territory.
+
+**In plain English:** when new work starts from an old context, you choose. Join the old trace (parent), or start a new trace that points back at it (link). One cause, same user action: join. Many causes, or much later: point back.
+
+**The everyday analogy:** a hospital visit record versus a referral letter. A blood test taken during today's visit goes into today's record. A course of physiotherapy that starts three weeks later gets its own episode, with a referral letter citing today's visit. Lumping six weeks of physio into today's record would make today's visit look six weeks long.
+
+**A worked example: two ways to replay one payout.** Suppose an invalid-IBAN payout is dead-lettered at 16:02 on a Monday and replayed at 14:40 on Thursday, once the merchant has corrected their details.
+
+| | Replay as a child of the original | Replay as a new root with a link |
+|---|---|---|
+| The original trace's duration | About 70 hours | A few seconds, unchanged |
+| Latency views built on trace duration | A p99.9 measured in days | Unaffected |
+| Tail sampling | Thursday's spans miss Monday's decision window | Own decision; kept by the payout attribute rule |
+| Finding it | One trace | KQL 1 by business key returns two operation IDs |
+
+> **Boundary check:** the rule is a default, not a law. If your back end can't follow links at all, a parent may be the only way anyone finds the connection, and you accept distorted durations on that path. Write it down as an exception in the propagation contract, so it's a decision rather than a drift.
+
+**Edge cases and exceptions:**
+
+- **Short delay, many causes.** A debounce that merges five events from the last second into one recalculation still uses links: five causes, however small the gap.
+- **Long delay, one cause.** A payout held 20 minutes in a scheduled message for the bank's cut-off is arguably the same user action. PulsePay keeps it as a parent, and relies on the attribute rule in tail sampling rather than the decision window.
 
 > **Mini-challenge:** `notification-worker` receives a Service Bus message saying "payout completed", and sends one email and one SMS. The SMS provider calls PulsePay back by webhook 40 seconds later with a delivery receipt. Where do you use a parent, and where a link?
 >
@@ -412,6 +592,27 @@ sequenceDiagram
 
 **Fire-and-forget** (`Task.Run`, a Python thread) is the cousin nobody plans. In .NET the activity flows into `Task.Run` and then outlives its parent; in Python, `contextvars` flow into `asyncio` tasks but not into threads you create. The honest fix: don't fire and forget inside a request. Use a queue, where the logbook travels with the work.
 
+**In plain English:** when your own code parks work in a table or schedules it for later, no SDK carries the context for you. Add a column (or an argument) for it, and read it back when the work resumes.
+
+**The everyday analogy:** a nursing handover. The night nurse doesn't just leave; she writes the chart: what was done, what's pending, the case number. The day nurse reads it before touching anything. An outbox row without a `TraceParent` column is a patient left in a bed with no chart.
+
+**A worked example: three rows, three outcomes.** The relay polls and finds three rows (illustrative):
+
+| Row | `TraceParent` | The publish span becomes |
+|---|---|---|
+| A payout written two seconds ago | `00-4bf9...-c3d1...-01` | A child of `CreatePayout`, in the payout's trace |
+| A refund written before the migration | null | A child of the poll span (the fallback in the code section) |
+| A payout written under an unsampled request | `00-77e0...-a91b...-00` | Not recorded by a parent-based sampler, but still published |
+
+The third row is the subtle one. The message goes out with its context, so the worker drops its spans too, consistently. The business key in the logs is then the only trail, which is why it's mandatory.
+
+> **Boundary check:** a stored context is a pointer to a trace that may no longer exist in the back end. Retention and sampling both decide whether there's anything to land on, so for work that resumes after weeks, store the business key too; the trace link alone will dangle.
+
+**Edge cases and exceptions:**
+
+- **Bulk inserts.** A job that inserts 10,000 work items in one go writes its own context into every row, so every item claims the same parent. Link instead, or store per-item contexts if each item has its own cause.
+- **Rows re-queued by a person.** An operator who re-queues a row from an admin screen should store the admin request's context and keep the old one as a link, so the trace shows who pushed it.
+
 ### Database spans
 
 Database calls are synchronous, so the driver instrumentation creates a `CLIENT` span as a child of the current span: `OpenTelemetry.Instrumentation.SqlClient` in .NET (or the EF Core one; pick one, or you'll double-count), and equivalents for `pyodbc`, `psycopg`, SQLAlchemy, `mssql` and `pg`.
@@ -426,6 +627,19 @@ Things that go wrong with database spans:
   - `sp_set_session_context` with a `traceparent` key. Richer, but readable only from inside the same session, so it helps auditing triggers and procedures, not someone else's blocking query.
   - A comment in the SQL text in the style of **sqlcommenter** (an OpenTelemetry project that appends `/*traceparent='00-...'*/` to queries). It shows up wherever the text does, but a different comment per trace can make each statement look distinct to plan caching and Query Store; check the docs before using it on high-volume SQL Server or Azure SQL queries.
   - Whichever you choose, set it **per unit of work**: pooled connections are reused, so a value set once per connection will tag the wrong trace.
+
+**In plain English:** every SQL call becomes a span with its timing and (sanitised) query text. You can also stamp the trace ID onto the database session, so the database's own tools can point back at the trace.
+
+**The everyday analogy:** a ticket on the kitchen rail. The chef can see that a dish is slow, but only knows which table is waiting if the ticket carries the table number. Where the analogy breaks: pooled connections are reused like a ticket that never leaves the rail, so a stale table number is worse than none. Set it per unit of work.
+
+**A worked example: the 1.2-second lock.** The demo trace shows `SELECT balance WITH UPDLOCK` taking 1,210 ms, which says "slow" and nothing more. With `CONTEXT_INFO` set, the blocking query in the code section, run during a repeat test, shows the payout's session waiting on `LCK_M_U`, and its `blocking_session_id` resolves to a trace from the dashboard's balance refresh. Two traces, one lock, and the cause found in minutes instead of by reading code.
+
+> **Boundary check:** a SQL span measures what the client saw, including the network and any wait for a pooled connection. A slow span with a fast query in Query Store points at the pool or the network, not the database. And work the database does on its own (triggers, change tracking, index maintenance) carries no trace context at all.
+
+**Edge cases and exceptions:**
+
+- **Batched commands.** EF Core can send several statements in one round trip, so one span covers them all and can't say which insert was slow.
+- **Stored procedures** appear as one `EXEC` span. Session context and Query Store are the only way inside.
 
 > 🔗 **Deep dive:** once the trace has led you to a slow SQL span, the forensics are in the Databases track: [Blocking vs deadlock](#db-concurrency/h-blocking-vs-deadlock) for lock waits like the one in the flamegraph below, and [Parameter sniffing, step by step](#db-execution-plans/h-parameter-sniffing-step-by-step) for plans that are fast for one merchant and slow for another.
 
@@ -465,6 +679,36 @@ A few browser-specific notes:
 - **Expose the trace ID to support.** When an API call fails, show the trace ID (or a short reference that maps to it) in the error message. A merchant reading "reference 91ac3f" to Ashwini's support team saves an hour of searching. The `traceresponse` header (a W3C draft) or a plain custom response header can carry it back.
 - **Sample browsers deliberately.** A parent-based sampler in the API follows the browser's decision, so the browser's rate becomes your trace rate for that path.
 
+**In plain English:** to start the trace at the user's click, the browser must send `traceparent` to your API. Browsers treat it as a non-standard header, so the API has to say "yes, I accept that header" in a preflight first.
+
+**The everyday analogy:** a visa check before boarding. The traveller carries an extra document, and the airline checks whether the destination accepts it. If it isn't on the list, the traveller doesn't fly at all; they don't arrive without the document, they don't arrive. Where the analogy breaks: a successful check is cached for `Max-Age` seconds, so regular travellers aren't checked on every trip.
+
+**A worked example: break 1, before and after.**
+
+| | Before | After |
+|---|---|---|
+| The API's `Access-Control-Allow-Headers` | `authorization, content-type` | Adds `traceparent, tracestate` |
+| What the browser does | Blocks the POST; a CORS error in the console | Sends the POST with the header |
+| Server-side telemetry | Nothing: the POST never arrived | A `SERVER` span whose parent is the browser's fetch span |
+
+The frontend team's workaround, switching injection off, made the POST work again and made every trace start at the API.
+
+> **Boundary check:** browser telemetry is what one user's device saw, through ad blockers, flaky Wi-Fi and closed tabs. Spans from tabs that close mid-request never arrive, so browser data leans towards success. Use it to connect traces and to see client-side latency, not as an SLI on its own.
+
+**Edge cases and exceptions:**
+
+- **Ad blockers** block requests to well-known telemetry endpoints. Serve the browser OTLP endpoint from your own domain, and expect some loss anyway.
+- **Same-origin calls** need no preflight. Serving the API on the dashboard's own host (a path on one Front Door endpoint) removes the CORS step entirely.
+- **Credentials and wildcards.** With credentials allowed, CORS won't accept `*` for origins or headers. List them explicitly, as the API Management policy in the code section does.
+
+> **Mini-challenge:** API Management handles CORS for `merchant-api`. A developer adds `traceparent` to the ASP.NET Core CORS policy, deploys, and the browser still blocks the POST. Why?
+>
+> <details><summary>Answer</summary>
+>
+> API Management answers the preflight itself, from its own `cors` policy, so the backend's policy is never consulted. Add `traceparent` and `tracestate` to the `allowed-headers` list in the API Management policy too, as section 7 of the implementation shows.
+>
+> </details>
+
 ### One trace, from click to SQL
 
 By week 4 of month 1, every break on the payout path is fixed. Sayali asks for a demo: one payout, one trace, and a flamegraph that the CTO, **Sharad Gharpure**, can read without a glossary. Here's what it showed (times are from the trace, rounded):
@@ -502,6 +746,20 @@ Two things jumped out the moment the trace was whole:
 
 1. **The 1.2-second lock wait.** `CreatePayout` reads the merchant's balance with `UPDLOCK` so two payouts can't overdraw it. That's correct. But the dashboard's "refresh balance" call took the same lock inside a long transaction, so every payout waited behind it. The fix was in the dashboard query, not the payout path. Until the trace crossed from the browser into SQL, nobody could see that the merchant's own screen was slowing the merchant's own payout.
 2. **Queue time is visible.** The gap between the publish span and the process span is 740 ms of queue wait, which nobody had measured before. With producer and consumer spans in the same trace, queue time is simply `process.start - publish.end`, and you can chart it per queue. That's the number you'll want in the payouts SLO in [Chapter 4](#sre-slos).
+
+The same flamegraph as a critical path, from the gantt's own numbers:
+
+| Segment | Time | Share of 3,400 ms |
+|---|---|---|
+| API path to commit (1,210 ms of it the lock wait) | 1,360 ms | 40% |
+| Waiting for the relay's next two-second poll | 540 ms | 16% |
+| Publish | 60 ms | 2% |
+| Queue wait | 740 ms | 22% |
+| Worker (600 ms of it the bank call) | 700 ms | 21% |
+
+The relay's poll interval is now a visible design constant: it adds up to two seconds to every payout.
+
+> **Boundary check:** one trace is one sample. The lock wait was real for this payout; whether it's typical needs the same span's percentiles across thousands of traces, or a histogram metric. Never tune from a single flamegraph, and treat the gap between browser and server spans as approximate, because the browser's clock is the user's.
 
 > **Interview tip:** when asked "how do you trace through a message queue?", don't stop at "put the trace ID in a header". Say: per-message context in application properties or headers, per-message process spans, **parent for one cause, links for batches**, settlement as part of the trace, and a production check that counts orphaned consumer spans. That's the difference between having read the docs and having run it.
 
@@ -542,6 +800,10 @@ mindmap
 
 *Six families. Each has a test that catches it before production does.*
 
+Mapped onto the 41 edges from the review: the 13 custom receive loops and 3 scheduled jobs were **extract missing**; the 8 outbox relays were **inject missing**; the 6 Kafka edges were inject missing or **format mismatch**; the 5 fire-and-forget calls were **context not current**; the 4 browser edges were **stripped in transit** by CORS or never configured; the 2 webhooks were extract missing by nature.
+
+> **Boundary check:** the family tells you where to look, not what to do. A webhook can never be made to send your context back, so it needs a link through a correlation field, while a receive loop just needs an extract. And fixing an outer break often exposes an inner one: once the outbox carried context, the worker's batch span became the visible break. Re-run the end-to-end test after each fix.
+
 ### Testing propagation like a contract
 
 Propagation fails silently. Nothing throws, no request fails, and every individual service's telemetry looks healthy. So you test it the way you test an API contract, at three levels:
@@ -575,6 +837,10 @@ flowchart LR
 
 > **Try this yourself:** pick one queue in a system you know. Send one message with a known trace ID from a test harness, then search your trace back end for that trace ID. Count the services that appear. If the answer is "only the producer", you've found your first broken edge, and you've built the skeleton of your end-to-end test.
 
+**The everyday analogy:** smoke alarms. You press the test button (the unit test), run a fire drill (the end-to-end test), and keep a panel that flags any alarm that has gone quiet (the orphan rate).
+
+> **Boundary check:** tests prove propagation only on the paths they exercise. The synthetic payout covers the happy path, so a dead-letter, a replay or a rare message type can still break unseen. The orphan rate covers every path, but only for the consumers listed in the query. Use an always-on sampler in unit tests, or they fail at random.
+
 ## Boundaries, trade-offs and anti-patterns
 
 ### When to use it
@@ -607,6 +873,14 @@ flowchart LR
 - **Library drift.** SDK switches, package names and semantic conventions change between versions. Pin them, and let the end-to-end test catch regressions.
 
 > **Watch out!** The most dangerous propagation bug is the one that **half works**. A consumer that extracts context but doesn't make it current produces a process span with the right parent, and then every database and HTTP child span attaches to the *previous* current span (often the receive span, or nothing). The trace looks connected at the top and empty underneath. Unit-test the children, not just the process span.
+
+> **Mini-challenge:** a team lead proposes keeping 100% of traces for a week "to prove our traces are connected". What do you propose instead?
+>
+> <details><summary>Answer</summary>
+>
+> Connectedness doesn't need full sampling. The orphan rate (KQL 2) works on sampled data, because `ItemCount` says how many spans each stored row represents, and a broken edge is just as broken at 1% as at 100%. The end-to-end test proves specific paths. A week at 100% would multiply ingestion cost and still not tell you which edge is broken.
+>
+> </details>
 
 ## Templates, formulas and queries
 
@@ -644,10 +918,20 @@ The business key is the escape hatch. When a trace is broken (it will be, somewh
 For a message `m` with a producer span `P` and a consumer process span `C`:
 
 - **Queue time** = `C.start − P.end`. For the demo payout: 2,700 ms − 1,960 ms = **740 ms**.
-- **End-to-end latency** = `C.end − root.start`, where `root` is the trace's first span (the browser click). Demo payout: 3,395 ms − 0 ms ≈ **3.4 s**.
+- **End-to-end latency** = `C.end − root.start`, where `root` is the trace's first span (the browser click). Demo payout: 3,400 ms − 0 ms = **3.4 s**.
 - **Payout completion time** (what the payouts SLO measures) = `bank call success time − payout created time`, read from business events, not from spans, because spans can be sampled away and the SLO can't be. Sampling makes traces a **diagnostic** tool, not an **accounting** one. This point comes back in [Chapter 4](#sre-slos).
 
 Worked example: across one week, the `payouts` queue processed 92,000 messages. With per-message spans and parent links, the p50 queue time was 0.6 s and the p99 was 38 s. The p99 was all Monday mornings, when merchants request payouts in a burst after the weekend and `payout-worker` scales out from 2 to 12 replicas. That single number led to a KEDA scaler change that pre-scales at 07:45 on Mondays.
+
+> **Boundary check:** queue time from spans exists only where both the producer and consumer spans were kept, so the percentiles come from the sampled subset. That's fine for diagnosis and wrong for an SLO. Scheduled messages wait on purpose, so subtract their scheduled time, and for redelivered messages measure to the **first** process span.
+
+> **Mini-challenge:** a publish span ends at 09:00:00.050. The first process span starts at 09:00:02.000 and abandons the message after a bank `503`. The second starts at 09:00:32.000 and completes at 09:00:33.000. What's the queue time, and how long from publish to success?
+>
+> <details><summary>Answer</summary>
+>
+> Queue time to the first attempt: 2,000 − 50 = **1,950 ms**. Publish to success: 33,000 − 50 = **32,950 ms**. The 30-second difference is the retry, and that's why the payouts SLO measures completion from business events rather than from queue time alone.
+>
+> </details>
 
 ### KQL 1: follow a payout by business key, even across broken edges
 
@@ -1020,6 +1304,14 @@ static ActivityContext ExtractContext(ServiceBusReceivedMessage m)
     return ActivityContext.TryParse(traceParent, traceState, out var ctx) ? ctx : default;
 }
 ```
+
+> **Mini-challenge:** spot the bug. A teammate's version of the `notification-worker` handler wraps the email send in `try`, catches `Exception`, logs a warning, and calls `CompleteMessageAsync` after the `try` block, on every path.
+>
+> <details><summary>Answer</summary>
+>
+> It's the month-1 bug in C#: every failure is logged and then completed, so the message is deleted. The trace shows a process span with no error and a successful settle. Complete only on success, dead-letter permanent failures with a reason, abandon (or rethrow) transient ones so the delivery count rises, and record the exception on the span. The one improvement over month 1: the warning does carry trace IDs, because the processor's span is current.
+>
+> </details>
 
 ### 4. Python: the rewritten `payout-worker`
 
@@ -1593,6 +1885,56 @@ Look at a record's headers. No `traceparent`: the producer isn't injecting, so a
 **Q4. How do you get the browser into the same trace as the backend, and what can go wrong?**
 
 Use the OpenTelemetry web SDK's fetch instrumentation, or the Application Insights JavaScript SDK in W3C mode, and list exactly which API origins receive `traceparent`. Because it isn't a CORS-safelisted header, the API (and API Management, if it answers preflights) must allow `traceparent` and `tracestate`; otherwise the browser blocks the call and server-side telemetry never sees it. Ship the CORS change first and the browser change behind a flag, cache preflights, and return the trace ID in a response header for support.
+
+## Check your understanding
+
+1. What are the three ways context gets lost at an async hand-off?
+
+<details><summary>Answer</summary>
+
+Inject missing (the context was never written into the message, row or header), extract missing (nobody read it back), and context not made current (it was read, but child spans attach to something else).
+
+</details>
+
+2. A batch receive returns 40 messages from 40 traces. What span shape do you want?
+
+<details><summary>Answer</summary>
+
+A root receive span with up to 40 links, a process span per message whose parent is that message's own context, and settlement per message, inside its process span.
+
+</details>
+
+3. What happens if a consumer extracts the context but never makes it current?
+
+<details><summary>Answer</summary>
+
+The process span has the right parent, but its SQL and HTTP child spans attach to whatever was current before, or start new roots. The trace looks connected at the top and empty underneath.
+
+</details>
+
+4. A refund is issued from a support ticket six days after the payment. Parent or link?
+
+<details><summary>Answer</summary>
+
+A new root with a link to the payment's context. A six-day parent would distort durations and miss every sampling window.
+
+</details>
+
+5. Why can browser tracing make an API call fail outright?
+
+<details><summary>Answer</summary>
+
+`traceparent` isn't a CORS-safelisted header, so the browser sends a preflight. If the API (or API Management, when it answers preflights) doesn't allow the header, the browser blocks the real request, and server-side telemetry never sees it.
+
+</details>
+
+6. The orphan rate for one consumer jumps from 0.5% to 30% the morning after a release. What's your first check?
+
+<details><summary>Answer</summary>
+
+Peek a message and look for `Diagnostic-Id` or `traceparent`. Missing: the producer stopped injecting. Present: the consumer stopped extracting, or stopped making the context current. Then compare library versions and senders between the release and the one before.
+
+</details>
 
 ## Key takeaways
 

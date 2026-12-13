@@ -36,6 +36,8 @@ At 03:00 on a Tuesday in month 2, Anjali Wagh's phone goes off: `checkout-api CP
 
 She's wrong, and the system gave her no way to know. In those ten minutes, a cache node in Azure Managed Redis was failing over. Requests that missed the cache fell through to Azure SQL, and about **one checkout in fifty** took between 3 and 5 seconds. A Manchester homeware merchant running a flash sale lost dozens of shoppers at the payment page. None of that moved the average. None of it raised the error rate, because slow isn't an error. The only signal that fired was CPU, which isn't something users feel.
 
+By 09:00 the merchant's operations manager has emailed support: "Your checkout hung for four or five seconds all morning. Our basket abandonment doubled." Ashwini forwards it to the operations channel with one line: "Our dashboards say 118 ms. Which of us is wrong?" Nobody is. That's the problem.
+
 ### Tuesday 10:00: two true numbers, one war
 
 At 10:00 there's the weekly operations review. It has become a ritual of mutual frustration.
@@ -85,7 +87,7 @@ When the new SLIs are backfilled over the previous 30 days, the picture is clear
 | Checkout latency | 120 ms average | **98.5%** of successful requests under 800 ms | 99% | Failing |
 | Payout completion | Not measured | **99.1%** final within 15 minutes | 99.5% | Failing |
 
-Vidya isn't happy, because the numbers say PulsePay isn't as reliable as she thought. Chandrakant isn't happy either, because the numbers also say that **most weeks are fine**: nearly all the overspend came from two bad days: the Redis failover behind this morning's page, and a bad deploy that briefly broke card payments for one acquirer. (The week-1 blackout falls outside this rolling 30-day window; it is counted in its own postmortem.) A six-week freeze would have punished 26 good days for 4 bad ones. Both of them can work with that.
+Vidya isn't happy, because the numbers say PulsePay isn't as reliable as she thought. Chandrakant isn't happy either, because the numbers also say that **most weeks are fine**: nearly all the overspend came from two bad days: the Redis failover behind this morning's page, and a bad deploy that briefly broke card payments for one acquirer. (The week-1 blackout falls outside this rolling 30-day window; it is counted in its own postmortem.) A six-week freeze would have punished 28 good days for 2 bad ones. Both of them can work with that.
 
 > **Aha!** The SLO doesn't settle the argument by picking a winner. It settles it by giving the argument a **currency**. Vidya can spend budget on speed. Chandrakant can demand reliability work when the budget is gone. Neither has to win a debate in a meeting room any more.
 
@@ -113,6 +115,12 @@ flowchart LR
 ```
 
 *Everything hangs off the SLI. Get that wrong and every number downstream is precisely wrong.*
+
+**In plain English:** an SLO is a promise to yourselves about how often users get a good experience, measured in a way everyone agrees on, with an explicit allowance for things going wrong. The allowance is what makes it usable: it tells you how much risk you can still afford this month.
+
+Where the analogy breaks: a railway counts *trains*, so a late rush-hour train carrying 1,000 people counts the same as a late empty one at midnight. PulsePay's checkout SLI counts *requests*, which is closer to counting passengers. Which of the two you count is a real design choice, and it comes back below as request-based versus window-based SLIs.
+
+> **Boundary check:** an SLO doesn't make anything more reliable. It measures, and it decides priorities. A team that sets a beautiful SLO and changes nothing about how it releases, alerts or fixes will simply have a precise record of its unreliability.
 
 ### SLI design: good events over valid events
 
@@ -146,9 +154,30 @@ flowchart TB
 
 > **Watch out!** Every exclusion is a place to hide failure. "Exclude `404`s" is reasonable until a bad deploy breaks routing and every checkout returns `404`. PulsePay caps it: if `404`s on the checkout route exceed ten times their normal rate, they're counted as bad. Review your exclusions whenever an incident didn't show up in the SLI.
 
+**In plain English:** an SLI is a fraction: of the attempts that should have worked, how many did? The hard part isn't the division. It's agreeing which attempts count at all, and what "worked" means.
+
+**The everyday analogy:** a school's exam pass rate. Pupils who were ill and sat the paper later aren't in the denominator. A pupil who turned up and handed in a blank paper is, because the school was accountable for teaching them. Argue about the denominator in advance, calmly, and the pass rate means something. Argue about it on results day, and it means whatever the loudest person wants.
+
+**Edge cases and exceptions:**
+
+- **Retries inflate both sides.** A shopper who gets a `503`, then presses Pay again and succeeds, produces one bad event and one good one. That's usually right (they did hit a failure), but an aggressive client that retries five times turns one bad moment into five bad events. Know your clients' retry behaviour before you read the number.
+- **Client disconnects.** A shopper who closes the tab mid-request leaves a request with no response (some proxies log it as `499`). Count it as bad only if the server was already slow when they gave up, for example over the latency threshold; otherwise exclude it, or impatient shoppers become your outages.
+- **Partial success.** A checkout that takes the payment but fails to send the receipt email returned `201`. If the receipt matters to the journey, it needs its own SLI on the notification path, not a quiet asterisk on checkout's.
+- **Errors that hide as success.** A `200` with `{"status": "error"}` in the body is a failure the status-code rule can't see. Either fix the API to use proper codes, or count from a business event instead.
+
+> **Mini-challenge:** classify each checkout request as excluded, good or bad under PulsePay's rules: (a) a `422` for an expired card, (b) a `503` during a deploy, (c) a synthetic probe that got a `500`, (d) a `429` because one merchant's traffic was throttled, (e) a `404` in a minute when `404`s ran at 30 times their normal rate.
+>
+> <details><summary>Answer</summary>
+>
+> (a) Excluded: the shopper's input. (b) Bad: a deploy is PulsePay's change. (c) Excluded from the SLI, though the probe's own alert should still fire. (d) Bad: PulsePay throttled a real shopper. (e) Bad: the cap kicks in above ten times the normal rate, because a sudden `404` storm usually means broken routing, not shoppers typing bad URLs.
+>
+> </details>
+
 ### Where you measure decides what you can see
 
 The same checkout can be measured at four places, and each sees a different subset of failures.
+
+**In plain English:** a failure is only counted if the place doing the counting can see it. Measure too far inside the system and the failures in front of it vanish from your numbers.
 
 ```mermaid
 sequenceDiagram
@@ -184,9 +213,21 @@ sequenceDiagram
 
 Measuring at the edge is the right default for a customer-facing SLO. Service-level SLIs are still useful as **internal** SLOs for the teams that own each service, which is where dependency SLOs come from.
 
+**The everyday analogy:** judging a restaurant's service. At the kitchen pass, every plate looks on time. At the table, you see the plates that went cold while a waiter was busy. Standing on the pavement, you also see the people who gave up queueing at the door. Each vantage point is honest; each sees a different restaurant.
+
+> **Boundary check:** the edge sees only what reached the edge. DNS failures, a shopper's broken mobile connection and a browser blocking a request never arrive, so an edge SLI can be green while shoppers on one mobile network can't pay. That's why the browser view stays as a diagnostic trend, even though it's too noisy to be the official number.
+
+**Edge cases and exceptions:**
+
+- **Cached responses flatter the edge.** If the edge serves some responses from cache, they're fast and successful by definition. Keep cacheable routes out of an SLI meant to measure the origin, or give them their own.
+- **Platform health probes.** Load balancers and the edge send their own probes to origins. They aren't shoppers: exclude them by user agent or route, or a dead origin's probe failures count against the SLO twice.
+- **Two places, two numbers.** The edge says 99.82% and `checkout-api` says 99.95%. That gap isn't a bug: it's the failures in front of the service. Track the gap as a number of its own; a sudden widening means the edge, routing or network has changed.
+
 ### The latency SLI is a threshold, not an average
 
 A latency SLI counts **fast enough** events: "successful checkout requests served in under 800 ms". The SLO then says what share must be fast: 99%.
+
+**In plain English:** instead of asking "how fast are we on average?", ask "how many people waited too long?" The second question has an answer you can count and budget.
 
 That's mathematically the same statement as "p99 latency under 800 ms" over the same set of requests: if 99% of requests are under 800 ms, the 99th percentile is under 800 ms. But writing it as a ratio has three advantages:
 
@@ -195,6 +236,15 @@ That's mathematically the same statement as "p99 latency under 800 ms" over the 
 - It composes over time and across instances. You **can't average percentiles** (the mean of ten pods' p99s isn't the fleet's p99), but you can add up counts of fast requests from ten pods and divide by the total.
 
 For services where a single threshold is too blunt, use two: PulsePay's internal SLO for `fraud-svc` is "90% under 100 ms and 99% under 400 ms".
+
+**The everyday analogy:** a pizza shop that promises "delivered within 30 minutes". It doesn't track its average delivery time; it counts late pizzas. A night where most pizzas take 12 minutes and a few take 90 has a lovely average and a pile of refunds.
+
+> **Boundary check:** a threshold counts *whether* a request was slow, not *how* slow. A checkout at 900 ms and one at 30 seconds are both just "not fast". That's usually fine for budgeting, but it means a second, looser threshold (or a p99.9 watched on a dashboard) is worth having when the extreme tail matters.
+
+**Edge cases and exceptions:**
+
+- **Fast failures look fast.** If failed requests count in the latency SLI, an outage that returns instant `500`s *improves* latency. That's why PulsePay's latency SLI covers successful requests only, and failures are the availability SLI's job.
+- **Timeouts fall between the two.** A request that times out at the edge isn't successful, so it's out of the latency SLI; make sure the availability SLI counts it as bad, or it vanishes from both.
 
 ### Why averages lie: a worked example
 
@@ -240,6 +290,8 @@ Two more reasons averages mislead:
 >
 > </details>
 
+> **Boundary check:** a percentile needs enough data to mean anything. The p99 of 50 requests is the single slowest request, and the p99.9 of 500 is too. For quiet services or short windows, report the share under the threshold, which stays meaningful at any volume, instead of a high percentile.
+
 ### Computing percentiles honestly: histograms and bucket boundaries
 
 Production systems don't keep every request's latency. They keep a **histogram**: counts of requests in latency buckets. OpenTelemetry's `http.server.request.duration` is a histogram in seconds, and the semantic conventions recommend default bucket boundaries of 5, 10, 25, 50, 75, 100, 250, 500, 750 ms, then 1, 2.5, 5, 7.5 and 10 s.
@@ -253,9 +305,20 @@ Two more traps:
 - **Percentiles from sampled traces are estimates.** Application Insights stores sampled requests with an `ItemCount` weight. Use `percentilesw(DurationMs, ItemCount, 99)` in KQL, and prefer unsampled metrics for SLIs. Traces diagnose; metrics count. (Chapter 3 made the same point from the other side.)
 - **Don't compute an SLI from a percentile of percentiles.** Prometheus's `histogram_quantile` over summed buckets is fine; averaging per-pod p99 values isn't.
 
+**A worked example: how big the interpolation error can get.** Suppose, in a month with a long Redis failover, 500,000 successful checkouts land in the default 750 ms to 1 s bucket (illustrative). Linear interpolation assumes they're spread evenly, so it counts 20% of them (100,000) as under 800 ms and 400,000 as slow. If the cache-miss path actually clusters at about 780 ms, all 500,000 were fast. The estimate is out by 400,000 events, more than the latency SLO's whole budget of about 300,000 (1% of 30 million). Put a boundary at 800 ms and the error disappears.
+
+> **Boundary check:** an exact boundary makes the *count* exact; it does nothing for percentiles between boundaries, which stay estimates. And boundaries are fixed per instrument: if Product later moves the threshold to 600 ms, you need a new boundary and a full window of new data before the SLI is exact again.
+
+**Edge cases and exceptions:**
+
+- **Changing buckets mid-window.** Older data has no `le="0.8"` series, so a 30-day query silently counts only the days since the change. Add new boundaries alongside the old ones, note the date in the SLO document, and don't report the new SLI until a full window has passed.
+- **Units.** OpenTelemetry's HTTP duration is in seconds, so the boundary is `0.8`, not `800`. A boundary of `800` puts every request in the first bucket and reports a perfect latency SLI.
+
 ### Request-based vs window-based SLIs
 
 There are two ways to turn events into an SLI over 30 days.
+
+**In plain English:** you can count failed requests, or you can count broken minutes. The first measures how many people you let down; the second measures how long you were down.
 
 **Request-based (occurrences):** count all good and valid events in the window and divide. 29,946,000 ÷ 30,000,000 = 99.82%. Every request counts equally.
 
@@ -278,6 +341,15 @@ PulsePay uses request-based SLOs for checkout and payouts, a window-based measur
 
 > **Interview tip:** when asked "request-based or time-based?", give the 03:00 versus 12:30 example. It shows you understand that the choice decides whether your budget measures **people affected** or **time broken**, and that you'd pick deliberately per service.
 
+**The everyday analogy:** a train company can report delays as "passengers delayed" or as "minutes of delay on the line". A 20-minute signal failure at 08:15 and the same failure at 23:15 cost the same minutes and wildly different numbers of passengers. Neither report is dishonest; they answer different questions.
+
+> **Boundary check:** a window-based SLI is only as good as its slice rule, and every slice rule is a threshold you'll be asked to defend. A minute at 99.85% success is "bad" under a 99.9% rule and "good" under 99.8%, so the budget can jump with a one-character config change. Write the rule into the SLO document and change it only at a quarterly review.
+
+**Edge cases and exceptions:**
+
+- **Empty minutes.** KQL 4 below treats a minute with no requests as good. Measured at the service, a total outage in which no request arrives looks like a run of perfect, empty minutes. Measure window-based SLIs at the edge, or treat a minute as bad when traffic falls far below its normal level for that time of day.
+- **Low traffic makes request-based noisy and window-based coarse.** At 40 requests an hour, most minutes hold zero or one request, so one failure turns a whole minute bad. For such services, longer slices (five minutes) or a longer window (90 days) give a steadier number.
+
 ### Choosing SLO targets
 
 A target is a product decision dressed as an engineering number. Four inputs, in this order:
@@ -292,6 +364,26 @@ Then apply three rules of thumb:
 - **Start lower than you'd like, and tighten.** It's far easier to raise a target after three good months than to lower one after promising it.
 - **Not every service needs the same target.** The merchant dashboard's reports page doesn't need checkout's 99.9%.
 - **Fewer SLOs, taken seriously.** Two or three per user journey. An SLO nobody acts on is a dashboard, not an objective.
+
+**In plain English:** pick the lowest target at which users stay happy, check that today's system can roughly meet it, and only then ask whether a higher one is worth paying for.
+
+**A worked example: how checkout got 99.9%.** You and Sayali take the four inputs in order:
+
+| Input | What you found | Effect on the target |
+|---|---|---|
+| User need | Shoppers retry a failed payment once at most, then many abandon | Failures matter a lot: at least 99.9% |
+| Today's system | Backfill: 99.82%, 99.94%, 99.95% over three months | 99.9% is met two months in three: achievable with work |
+| Dependencies | Five hard components multiply to about 99.75% at face value | Needs fallbacks and two acquirers to reach 99.9% |
+| Cost of the next nine | 99.95% needs active-active for `payments-svc`, not funded | Stop at 99.9% this year |
+
+The answer isn't the highest number anyone could defend. It's the number where all four rows agree.
+
+> **Boundary check:** a target derived from history inherits history's blind spots. If the SLI was mismeasured last quarter (measured inside the service, say), backfilled performance looks better than it was, and the target you set from it is too tight. Fix the measurement first, then choose.
+
+**Edge cases and exceptions:**
+
+- **A new service with no history.** Set a provisional SLO from the user need, label it provisional, and review after one full window. Don't attach a budget policy until the number has settled.
+- **Seasonal peaks.** A rolling 30-day window that includes the peak sale weekend behaves differently from one that doesn't. Agree in advance whether the target is the same in peak season, rather than discovering in December that the budget has gone.
 
 ```mermaid
 quadrantChart
@@ -317,6 +409,8 @@ quadrantChart
 
 Each nine divides the budget by ten. Here's what that means in time and in failed checkouts, for PulsePay's volume of 30 million checkout requests per 30 days:
 
+**In plain English:** every extra nine in the target leaves you a tenth of the room for failure, and buying that tenth usually costs more than everything before it.
+
 | SLO | Bad allowed | Per 30 days | Per week | Per year (365 days) | Failed checkouts allowed per 30 days |
 |---|---|---|---|---|---|
 | 99% | 1% | 7 h 12 min | 1 h 40 min 48 s | 87 h 36 min (3.65 days) | 300,000 |
@@ -341,6 +435,18 @@ The cost grows **multiplicatively**, not additively: each nine typically means n
 
 > **Watch out!** 99.999% ("five nines") is 26 seconds a month. Unless your users are pacemakers or air-traffic control, a five-nines SLO for an internet service is a sign that nobody did the maths. Your users' own Wi-Fi and mobile networks fail far more often than that, so the extra investment buys a difference they can't perceive.
 
+**The everyday analogy:** getting to an important meeting on time. 99% is leaving with a sensible margin. 99.9% is leaving early and checking the trains. 99.99% is staying in a hotel next door the night before, with a second alarm and a backup outfit. Each step costs far more than the last and removes a smaller slice of risk.
+
+> **Boundary check:** the minutes in the table assume full outages at average traffic. A partial outage (2% of requests failing) uses budget fifty times more slowly than a full one, so "43 minutes" can be two days of a slow leak. That's why the budget is counted in events for request-based SLOs, and the minutes are only an intuition aid.
+
+> **Mini-challenge:** Vidya proposes tightening checkout to 99.95%. PulsePay's incidents over the last quarter took an average of 25 minutes from first bad request to full recovery, and there were about two a month. Can the new target work without changing how incidents are handled?
+>
+> <details><summary>Answer</summary>
+>
+> No. 99.95% over 30 days is 21 minutes 36 seconds, which is less than *one* average incident, before counting the second. To make 99.95% real, either incidents must be stopped much faster (automated rollback and canaries that halt within minutes), or they must hurt only a fraction of traffic (canaries at 5% use budget twenty times more slowly than a full outage), or both. Tighten the target after those exist, not before.
+>
+> </details>
+
 ### SLA vs SLO, and the 99.99% promise
 
 An **SLO** is an internal objective: you miss it, you change priorities. An **SLA** is a contract: you miss it, you pay. So the two must be different numbers, with the SLA looser, to leave a **safety margin**:
@@ -364,7 +470,20 @@ The three enterprise contracts promised **99.99%** with credits. Your review wit
 
 The outcome Sharad negotiates: the three merchants receive the credits they're owed for month 1 (illustrative: a few thousand pounds in total), and the contracts are amended at renewal to a standard SLA of **99.5% monthly availability**, measured at PulsePay's API edge, excluding announced maintenance, with a defined credit table. Sales gets a rule: **no SLA tighter than one nine below the internal SLO without the SRE lead's sign-off.** The sales director, to their credit, asks for a one-page explainer they can hand to prospects; Ashwini Kher writes it.
 
+**In plain English:** the SLO is the standard you hold yourselves to; the SLA is the much lower line below which you pay customers. The gap between them is your time to notice and fix things before money changes hands.
+
+**The everyday analogy:** a restaurant's kitchen aims to send mains out within 20 minutes. The menu promises a free dessert if a main takes more than 45. The kitchen misses 20 minutes most busy nights and fixes its process; it almost never gives away a dessert. If the menu promised 15 minutes, the kitchen would give away desserts every night while meeting its own goal.
+
+> **Boundary check:** a looser number isn't enough on its own. The SLA must also be *measured* the way you measure your SLO, or the two can disagree about the same month: an SLA counted per merchant can be breached for one large merchant whose integration routes through one failing acquirer, while the platform-wide SLO is green.
+
+**Edge cases and exceptions:**
+
+- **Maintenance exclusions.** Most SLAs exclude announced maintenance; most SLOs shouldn't, because shoppers still couldn't pay. Keep the exclusion in the contract and the honesty in the SLO.
+- **Claim-based credits.** Many SLAs pay credits only if the customer claims them. That isn't a reason to ignore breaches: report them proactively, which is what PulsePay did for the three merchants in month 2.
+
 ### Composite and dependency SLOs
+
+**In plain English:** if checkout needs five things to work at once, it can only be as reliable as all five together, which is less reliable than any one of them.
 
 Checkout doesn't run alone. A checkout request needs `checkout-api`, `payments-svc`, `fraud-svc`, Azure SQL and the card network, in series. Some dependencies are **hard** (if they fail, checkout fails) and some are **soft** (checkout degrades but succeeds).
 
@@ -393,7 +512,26 @@ What PulsePay does with that maths:
 
 > **Watch out!** A soft dependency whose fallback has never run is a hard dependency with optimism. PulsePay's Redis "fallback to SQL" existed in code for two years and had never been exercised at peak load; the month-2 failover showed it turned a cache outage into a 4-second checkout. Test fallbacks on purpose, with fault injection ([Chapter 9](#sre-postmortems-chaos)).
 
+**The everyday analogy:** old-fashioned Christmas lights wired in series. One dead bulb and the whole string goes dark, so a string of 50 good bulbs is less reliable than any one of them. Wire two strings side by side and the tree stays lit unless both fail at once. Hard dependencies are the series string; two acquirers with failover are the second string.
+
+> **Boundary check:** the multiplication assumes failures are independent. Two acquirers reached through the same network path, or two databases in the same zone, fail together, and the parallel maths ("both must fail") becomes wildly optimistic. Before you trust a redundancy figure, ask what single event could take out both halves.
+
+**Edge cases and exceptions:**
+
+- **Soft still costs latency.** A fallback that waits 2 seconds for Redis to time out before going to SQL keeps checkout *available* but spends the *latency* budget. Give soft dependencies short timeouts, or a breaker that skips them while they're down.
+- **Not every request uses every dependency.** Pay-by-link checkouts never touch the card networks. The composite maths applies per path; a blended figure across paths hides which path is weak.
+
+> **Mini-challenge:** each acquirer, measured from PulsePay's side, is 99.5% available, and failover between them is automatic. Assuming independent failures, how available is "the card network" for checkout? What happens to that number if both acquirers sit behind the same network provider, which is itself 99.9% available?
+>
+> <details><summary>Answer</summary>
+>
+> Both must fail together: 0.005 × 0.005 = 0.000025, so the pair is 99.9975% available. With a shared provider in series in front of them, multiply: 0.999975 × 0.999 ≈ 99.897%. The shared provider dominates, and the pair's impressive figure is mostly irrelevant. Redundancy only counts up to the first thing both halves share.
+>
+> </details>
+
 ### Error budgets: a spending allowance
+
+**In plain English:** the budget is the amount of failure the target allows, so anything that might cause failure, from a release to an experiment, is a purchase from it.
 
 The budget turns the SLO into something you can **spend**. Every bad event spends a little. Releases spend budget (most incidents start with a change). Experiments spend budget. Planned maintenance spends budget unless the SLI excludes it. When there's budget left at the end of the window, you were more careful than you needed to be, and could have shipped faster.
 
@@ -404,6 +542,17 @@ Three numbers drive every decision:
 - **Time to exhaustion** = budget remaining ÷ current burn rate, in window terms. "At today's rate, the budget runs out on the 19th."
 
 The window is **rolling 30 days** for PulsePay, not the calendar month. A calendar window resets on the 1st, which encourages risky releases on the 2nd and timid ones on the 28th. A rolling window has no reset day; a bad day stays on the books for exactly 30 days.
+
+**The everyday analogy:** a monthly mobile data allowance. 30 GB a month is the budget. Burn rate is how fast you're using it: streaming on a train on the 3rd is fine if you've barely touched it, and reckless if you're already at 28 GB. Nobody gets a prize for ending the month with 29 GB unused; you paid for data you didn't use.
+
+**A worked example: time to exhaustion, mid-window.** On day 10 of a fresh window, checkout has used 18,000 of its 30,000-event budget (60%, so 40% remains). Over the last 24 hours it spent 1,500 bad events, against the 1,000 a day that would exactly use the budget in 30 days: a burn rate of 1.5. Time to exhaustion = 0.4 × 30 days ÷ 1.5 = **8 days**. Check it directly: 12,000 events left ÷ 1,500 a day = 8 days. So without a change, checkout enters Frozen on about day 18, and the pipeline will say so, not a meeting.
+
+> **Boundary check:** in a rolling window the budget doesn't refill on a date; it refills as bad days age out. A big incident on day 1 hangs over every release decision for exactly 30 days, and then vanishes overnight. If your budget suddenly "recovers", check whether something got better or something old just left the window.
+
+**Edge cases and exceptions:**
+
+- **Negative budget.** Month 2 ended at −80%. Recovery then depends on history: the two bad days must roll out before the budget turns positive, whatever you fix today. The policy's Recovering state exists so teams aren't frozen for weeks after the cause is gone.
+- **Quiet hours exaggerate burn.** Ten failures out of 2,000 requests at 03:00 is a 0.5% error rate and a burn rate of 5, from a blip. Burn rates over short windows at low traffic need care, which is exactly what Chapter 5's multi-window rules handle.
 
 ### The error budget policy: freeze rules, release gating and exceptions
 
@@ -478,7 +627,29 @@ sequenceDiagram
 
 The canary half of that is covered in [Progressive delivery: canaries that judge themselves](#k8s-gitops/h-progressive-delivery-canaries-that-judge-themselves). The gate half, with the query and the script, is in the implementation section.
 
+**In plain English:** the policy is the rulebook you write while everyone is calm, so nobody has to invent rules during a crisis. It says, for each level of remaining budget, what may ship and what work comes first.
+
+**The everyday analogy:** the laws of a sport are agreed before the season, not argued about after each goal. A referee who made up the offside rule during the match would lose both teams' trust, however fair the decision.
+
+> **Boundary check:** a gate only governs what goes through it. In week 1, Mandar's config change was pushed by a script outside the pipeline, so no budget gate would have seen it. The policy must cover every path to production (code, config, feature flags, infrastructure), or the riskiest changes route round it.
+
+**Edge cases and exceptions:**
+
+- **Who freezes when a shared journey's budget runs out?** Checkout's budget is spent by several services. PulsePay freezes the services on the checkout path, and the postmortem decides which team's backlog carries the fix, so one team's incident doesn't silently stop another's unrelated work for long.
+- **Relabelling to dodge the freeze.** Once "reliability" changes are exempt, every change becomes a reliability change. Sayali reviews the change class of anything shipped during Frozen, and repeated mislabelling goes to Sharad.
+- **The gate's own failure.** If the budget query fails, the gate must still decide. PulsePay's script fails closed for features and open for fixes, because blocking a rollback fix during an outage is worse than the risk it guards.
+
+> **Mini-challenge:** checkout's budget stands at 22%. Mandar wants to ship a new saved-cards feature, and Ninad wants to ship a Collector configuration change that reduces trace sampling. What does the policy say for each?
+>
+> <details><summary>Answer</summary>
+>
+> 22% is Restricted. Mandar's feature needs Sayali's sign-off, and goes through the canary as usual. Ninad's change isn't on the checkout path, so checkout's state doesn't gate it, but it changes what the SLO's diagnosis depends on, so it should still be low-risk and reversible. Both go through the pipeline: a change that bypasses it is the week-1 mistake again.
+>
+> </details>
+
 ### The payouts SLO: counting what never arrives
+
+**In plain English:** to catch something that never happens, count from the moment it should have started, and treat silence as failure once its time is up.
 
 Checkout's SLI counts responses. Payouts are harder, because the failure that matters most is a payout that **never produces an event at all**. Month 1's lost payout would have been invisible to an SLI built from "payout completed" events: it never completed, so it was never counted.
 
@@ -499,6 +670,16 @@ So the payouts SLI is defined over **creations**, not completions:
 Under this definition, the lost £18,420 payout becomes a bad event **15 minutes** after it was created, not 3 days later when reconciliation ran. And a burn-rate alert on this SLI would have fired as soon as a batch of payouts stopped finalising. The cost is one extra source of truth: a regular count of payouts that are overdue and not final, read from the payouts table, because no telemetry event will ever announce a payout that was silently dropped.
 
 > **Aha!** The most important SLIs often measure **the absence of an event**. "Every payout created reaches a final state" is only measurable if you count from the creation side and treat silence as failure. Build SLIs from the denominator first.
+
+**The everyday analogy:** recorded post. The post office counts from the moment you hand the letter over and you get a receipt. A lost ordinary letter never announces itself; a lost recorded one shows up as "posted, never delivered", because the count started at the counter.
+
+> **Boundary check:** counting from creation needs a complete record of creations. If `payments-svc` can fail *before* the payout row is written, those payouts are invisible to this SLI too. Write the creation record in the same transaction as the payout itself (the outbox from Chapter 3 does this), so the denominator can't lose events.
+
+**Edge cases and exceptions:**
+
+- **Scheduled payouts.** A payout a merchant schedules for Friday shouldn't be "late" on Tuesday. Start the 15-minute clock at the scheduled release time, not at creation.
+- **Window edges.** A payout created at 23:58 on the last day finishes in the next window. KQL 5 handles this by only counting payouts that have had their full 15 minutes; any SLI defined over a deadline needs the same grace period.
+- **Retries that create new IDs.** If a failed payout is retried as a new payout, the original stays "never final" forever. Link retries to the original ID, and mark the original final when its retry succeeds.
 
 ```mermaid
 mindmap
@@ -705,9 +886,11 @@ In month 2 this chart has two towers (the bad-deploy day and the Redis failover 
 // Good minute: at least 99.9% of valid requests succeeded. Empty minutes count as good.
 let start = ago(30d);
 let finish = now();
+let client_errors = dynamic(["400","401","403","404","409","422"]);
 AppRequests
 | where TimeGenerated between (start .. finish)
 | where AppRoleName == "checkout-api" and Name == "POST /v1/checkouts" and isempty(SyntheticSource)
+| where ResultCode !in (client_errors)                                // valid events only
 | summarize Valid = sum(ItemCount), Good = sumif(ItemCount, toint(ResultCode) < 500 and ResultCode != "429")
           by Minute = bin(TimeGenerated, 1m)
 | summarize BadMinutes = countif(todouble(Good) / Valid < 0.999)
@@ -1043,7 +1226,7 @@ For a quick check from a terminal, the same query runs through the Azure CLI:
 ```bash
 az monitor log-analytics query \
   --workspace "$LAW_PULSEPAY_PROD_ID" \
-  --analytics-query "AppRequests | where TimeGenerated > ago(30d) | where AppRoleName == 'checkout-api' and Name == 'POST /v1/checkouts' | summarize Valid = sum(ItemCount), Bad = sumif(ItemCount, toint(ResultCode) >= 500) | extend RemainingPct = 100.0 - 100.0 * Bad / (0.001 * Valid)" \
+  --analytics-query "AppRequests | where TimeGenerated > ago(30d) | where AppRoleName == 'checkout-api' and Name == 'POST /v1/checkouts' | where ResultCode !in ('400','401','403','404','409','422') | summarize Valid = sum(ItemCount), Bad = sumif(ItemCount, toint(ResultCode) >= 500 or ResultCode == '429') | extend RemainingPct = 100.0 - 100.0 * Bad / (0.001 * Valid)" \
   --output table
 ```
 
@@ -1103,6 +1286,56 @@ Request-based counts every request equally, so the budget reflects how many peop
 **Q5. How does an error budget policy end the "ship faster" versus "freeze everything" argument?**
 
 It converts a debate into a rule agreed in advance. While budget remains, teams ship, through canaries with automatic rollback, so Product gets speed. As it runs low, the policy adds friction in steps (second reviewers, sign-offs), and when it's exhausted, feature releases stop until reliability work brings the budget back, so Operations gets a guaranteed brake. Exceptions (security fixes, legal deadlines, a small number of signed overrides) are written in before anyone needs them. The key is enforcement: the release pipeline computes the budget state and fails the job, and the CTO signs the policy, so the first freeze doesn't turn into the old argument.
+
+## Check your understanding
+
+1. Why does PulsePay's latency SLI include only *successful* requests?
+
+<details><summary>Answer</summary>
+
+Because failed requests are often fast. If they counted, an outage returning instant `500`s would improve latency. Failures belong to the availability SLI.
+
+</details>
+
+2. Checkout's histogram uses the OpenTelemetry default buckets, and the SLO threshold is 800 ms. What's wrong with the latency SLI?
+
+<details><summary>Answer</summary>
+
+800 ms isn't a boundary, so "under 800 ms" is interpolated from the 750 ms to 1 s bucket and can be wrong by more than the whole budget. Add 0.8 s as a boundary with a view.
+
+</details>
+
+3. A ten-minute total outage happens at 12:30, at about 6,000 checkouts a minute. How much of checkout's request-based budget does it use, and how much of a window-based one?
+
+<details><summary>Answer</summary>
+
+60,000 failures against 30,000 allowed is 200% request-based. Ten bad minutes out of 43.2 allowed is about 23% window-based.
+
+</details>
+
+4. Sales wants to offer a 99.9% SLA, the same as the internal SLO. What do you say?
+
+<details><summary>Answer</summary>
+
+No: the SLA must be looser, so you breach your own target and fix things before you owe credits. PulsePay's rule is at least one nine looser without the SRE lead's sign-off, with a written measurement definition.
+
+</details>
+
+5. On day 12, checkout has 30% of its budget left and is burning at 3. When does it run out, and what state is it in now?
+
+<details><summary>Answer</summary>
+
+0.3 × 30 days ÷ 3 = 3 days. At 30% it's in Caution: releases continue with a second reviewer for payment logic, and in about 3 days it'll pass through Restricted to Frozen unless something changes.
+
+</details>
+
+6. Why does the payouts SLI count from creation rather than completion?
+
+<details><summary>Answer</summary>
+
+A lost payout never completes, so it never produces a completion event to count. Counting from creation makes silence a failure after 15 minutes.
+
+</details>
 
 ## Key takeaways
 

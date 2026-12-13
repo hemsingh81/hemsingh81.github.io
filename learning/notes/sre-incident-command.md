@@ -26,11 +26,17 @@ The second half of this chapter is about the people who carry the pager. **On-ca
 
 Not every 3 AM outage happens at 3 AM. This one started at 17:48 on payday Friday, when PulsePay's merchants take more card payments than at any other hour of the month.
 
+At 17:52 Anjali Wagh is standing on a crowded train home when her phone buzzes twice: "Checkout SLO, fast burn, Sev1 alert". She gets off at the next stop, opens her laptop on a platform bench and tethers it to her phone. Around her, half of London is buying dinner with a card. Within a quarter of an hour, about one in six of those payments, if it goes through PulsePay, will fail.
+
+At its worst, checkout's technical success sat at 84%. Against the 99.9% SLO from [Chapter 4](#sre-slos), a 16% error rate is a burn rate of 160, and at that pace a whole 30-day error budget lasts 30 × 24 ÷ 160 = **4.5 hours**. Every minute of confusion that evening cost real money.
+
 ### Month 6, Friday 17:48: one card scheme slows down
 
 PulsePay sends card authorisations through two acquirers (the banks that connect merchants to the card networks; the [Finance track explains the four-party card model](#fin-payments/h-the-four-party-card-model)). Each card scheme has a primary acquirer and a secondary. For one of the two large schemes, call it **scheme B**, the primary is acquirer 1.
 
 At 17:48, acquirer 1's connection to scheme B degraded. Authorisations didn't fail outright. They got slow: p99 went from 600 ms to 9 seconds, and about 39% hit `payments-svc`'s timeout. Retries added load. Card payments on scheme B fell from a technical success rate of 99.6% to **61%**. Across all of checkout, technical success fell to **84%**.
+
+Where does 84% come from? Scheme B carried about 41% of card volume that evening (illustrative), and scheme A stayed at about 99.6%. The blend is 0.41 × 61% + 0.59 × 99.6% ≈ **84%**. A single scheme failing hard can push the *whole* checkout under the SEV1 line, which is why the severity changed mid-incident.
 
 ### 17:52 to 18:42: fifty minutes without a status update
 
@@ -106,6 +112,12 @@ Picture a house fire. The first fire engine to arrive doesn't hold a meeting. Th
 
 That's the Incident Command System, and it maps onto software incidents almost one to one. The fire is the outage. The hose crews are the engineers. The person talking to the press is the Communications Lead. The officer in command is the IC. The most important rule carries across unchanged: **the person in command does not fight the fire.**
 
+**In plain English:** an incident needs one person whose only job is to keep the whole response pointed the same way. Everyone else gets a narrower job, so nobody's attention is split between "fix this" and "run this".
+
+Where the analogy breaks: everyone at a fire can see the fire. On a bridge, most people see only their own dashboard, which is why an incident needs a Scribe and a status rhythm that a fire crew can do without.
+
+> **Boundary check:** incident command organises people. It doesn't diagnose anything, and it can't make up for missing telemetry or a missing failover path. On payday it would have saved most of the 68 wasted minutes, but the eight minutes of real fixing still needed Mandar's query and a second acquirer.
+
 ### Severity: how big a response?
 
 Severity answers one question: **how much of the organisation do we wake up?** It's based on customer and business impact, never on how interesting the bug is. PulsePay's matrix (in full in [Template 1](#sre-incident-command/h-template-1-the-pulsepay-severity-matrix)) has four levels:
@@ -137,6 +149,38 @@ Three rules make the matrix work:
 1. **Declare early, declare high.** The on-call engineer may declare any severity alone. Nobody gets criticised for a SEV1 that turns out to be a SEV2.
 2. **Severity is a human decision, not an alert label.** Azure Monitor alert rules have their own severities, Sev0 to Sev4, which describe the *alert*. The fast-burn rule is an Azure Sev1 alert; whether it becomes an incident SEV1 or SEV2 is decided by the on-call engineer against the matrix. Keep the two vocabularies visibly different (PulsePay writes incidents as "SEV1" and alerts as "Sev1 alert").
 3. **Severity can change.** The IC reassesses at every update. On payday, the scheme B incident was a SEV2 for its first eight minutes (one scheme), then a SEV1 once overall checkout success fell under 95%.
+
+**In plain English:** severity is the size of the alarm bell. A small bell brings the on-call engineer; a big one brings the IC rota, the comms lead and the CTO's attention. You choose the bell by how badly merchants are hurt, not by how strange the bug looks.
+
+**The everyday analogy:** an emergency department triages by danger, not by arrival time. A quiet patient with chest pain goes ahead of a loud one with a sprained ankle. Where the analogy breaks: incidents sometimes fix themselves in ten minutes, which tempts teams to wait and see. The matrix exists so nobody does.
+
+**Worked example: payday, classified minute by minute** (overall figures are illustrative points on the real curve):
+
+| Time | What the on-call engineer sees | The matrix says |
+|---|---|---|
+| 17:52 | Fast-burn page on the checkout SLO | SEV2 at least |
+| 17:55 | Scheme B 70%; overall checkout 96% | SEV2: one scheme degraded |
+| 17:58 | Overall falls to 94% | SEV2, and the 5-minute SEV1 clock starts |
+| 18:03 | Under 95% for five minutes | **SEV1**: page the Comms Lead, tell the CTO |
+| 19:04 | Overall back above 99.5% | Stay SEV1 in Monitoring; downgrade slowly |
+
+On the real payday it took about 20 minutes for anyone to say "SEV1". Those were the minutes between Ashwini needing to know and Ashwini knowing.
+
+> **Boundary check:** severity decides how many people you wake. It says nothing about how hard the bug is, who's at fault or how fast it will be fixed. Don't turn severity counts into a team KPI, or people will start declaring low.
+
+**Edge cases and exceptions:**
+
+- **You can't measure the impact.** If the telemetry pipeline is down in trading hours, you can't prove checkout is fine. Treat "we've lost sight of checkout" as at least a SEV2.
+- **One enterprise merchant is 100% down; overall is 99.8%.** The average hides them, which is exactly why the matrix has a row for one enterprise merchant.
+- **Two incidents at once.** Open a second incident with its own IC. Merge them only when evidence shows one cause.
+
+> **Mini-challenge:** at 02:10 on a Sunday, checkout is at 99.95%. A merchant writes in: 31 of their payouts went out twice overnight. Nothing has paged. What severity?
+>
+> <details><summary>Answer</summary>
+>
+> SEV1. The first question in the flowchart is "money moving wrongly?", and duplicate payouts are exactly that; healthy checkout is irrelevant. Declaring high costs a few people an hour of sleep. If the cause turns out to be contained to one merchant, the IC downgrades.
+>
+> </details>
 
 ### The four roles
 
@@ -178,6 +222,34 @@ The IC must **not** debug, type commands or read logs in detail. The moment the 
 **Subject-matter experts** (Ninad for AKS, someone from the fraud team) join when the Tech Lead asks, and leave when they're done. **Executives** don't join the bridge by default. They join the exec channel, where the Communications Lead posts updates every 15 minutes during a SEV1. If an executive has information or authority the incident needs (approving a costly mitigation, calling the acquirer's CEO), they talk to the IC. For long SEV1s, PulsePay also names an **executive liaison**, usually Chandrakant, who shields the room from executive questions and carries decisions that need authority.
 
 > **Aha!** The roles are about *attention*, not seniority. The IC can be junior to everyone on the bridge. What makes them the IC is that their whole attention is on the incident as a whole, while everyone else's attention is on one part of it. Google's SRE book calls this "clear lines of command"; the effect is that an incident with fifteen people runs faster than one with thirty.
+
+**In plain English:** four people, four jobs. One decides, one fixes, one talks, one writes things down. Nobody does two at once.
+
+**The everyday analogy:** a restaurant kitchen at 20:00. The head chef at the pass calls orders and checks plates but never cooks. The front-of-house manager talks to diners, so no diner wanders into the kitchen asking where their food is. Where the analogy breaks: a kitchen knows its menu before service. An incident writes its menu as it goes, so the IC must keep time-boxing theories.
+
+**Worked example: the same three moments, with and without roles.**
+
+| Moment | What happened on payday | What happens with roles |
+|---|---|---|
+| 18:05, the rollback | Chandrakant orders a `checkout-api` rollback on the bridge | He suggests it to the IC, who asks the Tech Lead for evidence. Mandar: "Only scheme B is failing; a checkout release doesn't explain that." Declined, and the 18:24 cold-cache burst never happens. |
+| 18:08, the CTO joins | Sharad questions engineers; four conversations start | Sharad reads the exec channel and asks the Comms Lead one question there |
+| 18:12, the CPU theory | Ninad spends twenty minutes on node CPU | The Tech Lead gives it five minutes. CPU rose after 17:48 and tracks the retry count: a symptom. Closed by 18:17. |
+
+> **Boundary check:** roles don't make anyone cleverer; they stop people colliding. They cost a few minutes and four people's evenings, which is why SEV3 collapses them into one person. If the rota is thin at night, fill IC and Tech Lead first and page the Comms Lead as soon as anything is customer-visible.
+
+**Edge cases and exceptions:**
+
+- **Only two people are awake.** The on-call engineer is IC and Scribe; the other is Tech Lead. The IC still doesn't debug.
+- **The IC and the Tech Lead disagree.** The IC decides, but the Tech Lead can ask for a time box. The Scribe records both, which keeps the postmortem honest.
+- **A role holder has to leave.** They hand over out loud. A role nobody holds is worse than one held badly, because everyone assumes someone has it.
+
+> **Mini-challenge:** at 18:20 Ninad says: "CPU is at 85% on the payments nodes. I'm scaling the node pool from 6 to 12." You're IC. What do you say?
+>
+> <details><summary>Answer</summary>
+>
+> "Ninad, hold that. Mandar, as Tech Lead, do you want that change?" Changes go through the Tech Lead, and the evidence says CPU is a symptom of retries: more pods means more connections to a struggling acquirer, at a cost, without touching the cause. The IC doesn't need to know that; they need to make sure someone with evidence decides first.
+>
+> </details>
 
 ### The first 15 minutes
 
@@ -221,6 +293,39 @@ Minute by minute:
 | 6–12 | Tech Lead | Run the forensics funnel from [Chapter 7](#sre-kql). Check "what changed". Assign theories to named people with a time box. |
 | 10–15 | IC | Hear options from the Tech Lead. Choose a mitigation. Reassess severity. Confirm the next update time. |
 
+**In plain English:** the first quarter hour is a script, so nobody thinks about *process* while they think about the problem.
+
+**The everyday analogy:** pilots drill "aviate, navigate, communicate" for an engine failure, so the order survives fear. Where the analogy breaks: pilots talk to the outside world last. Merchants are passengers who can't see out of the window, so the first status post goes out by minute 10, before anyone knows the cause.
+
+**Worked example: payday, actual against replay** (minute 0 is the 17:52 page):
+
+| Minute | Actual payday | Replay with the script |
+|---|---|---|
+| 3 | Bridge opens; no roles | SEV2 declared, IC rota paged |
+| 6 | Everyone reports their own dashboard | Sayali is IC; Mandar, Ashwini and Anjali have roles |
+| 8 | Nothing public | "Investigating" on the status page |
+| 10 | Theories in parallel | The evidence runbook's scheme-by-acquirer table is in the channel |
+| 11 | Still no severity | SEV1: under 95% for five minutes |
+| 13 | Chandrakant orders a rollback | The IC chooses between waiting and failing over |
+
+The replay needs nobody to be smarter. It needs the evidence to arrive before the opinions do.
+
+> **Boundary check:** the script gets the right people looking at the right evidence; it doesn't find the cause. If there's no mitigation by minute 15, the IC runs an options review: which generic mitigations do we have (fail over, roll back a change we can implicate, shed load), and what does each cost?
+
+**Edge cases and exceptions:**
+
+- **The page is real but harmless.** A broken synthetic test pages and checkout is fine: declare SEV4, close it in five minutes, ticket the rule's owner.
+- **Impact started before the page.** Record both times (17:48 and 17:52). The gap is a detection metric for [Chapter 5](#sre-burn-rate/h-detection-time-from-first-principles).
+- **A merchant reports it first,** as in week 1. The script starts from the report.
+
+> **Mini-challenge:** minute 9. Ashwini says: "I don't want to post yet, we don't know what's wrong." What does the IC say?
+>
+> <details><summary>Answer</summary>
+>
+> "Post 'investigating' now, with the next update time." That's a complete update: PulsePay knows, and merchants know when to check back. Silence makes them assume nobody has noticed.
+>
+> </details>
+
 ### War-room etiquette
 
 The war room is the incident channel plus, for SEV1 and SEV2, a voice bridge. Its rules exist to protect the attention of the people fixing the problem.
@@ -261,6 +366,24 @@ The ones that matter most, with the payday example behind each:
 
 > **Watch out!** The most senior person on the bridge has the strongest gravitational pull. If the CTO joins, everyone starts reporting to the CTO and the IC loses the room. PulsePay's rule, proposed by Sharad himself: executives join the exec channel, and if they join the bridge, they introduce themselves and say "I'm listening, the IC is in charge."
 
+**In plain English:** a few strict habits about who speaks, when and through whom, so the people fixing the problem can hear themselves think.
+
+**The everyday analogy:** air traffic control radio. Call sign, one short message, read back the instruction. Nobody chats on the frequency, because a chatty pilot can block a mayday. Where the analogy breaks: radio allows one speaker at a time by design; a video bridge doesn't, so etiquette has to do the hardware's job.
+
+**Worked example: one exchange, before and after.**
+
+| Before | After |
+|---|---|
+| "Has anyone looked at the acquirer? I think maybe it's them? What does everyone think?" | "Mandar, Tech Lead. Scheme B p99 is 9 seconds on acquirer 1 and normal on acquirer 2. I'd like approval to fail over." |
+| Three people answer at once | IC: "Approved. Run the routing runbook. Next update 19:00." Scribe: "18:52 Decision, failover approved, Sayali." |
+
+> **Boundary check:** etiquette protects attention but can't supply missing expertise, and applied rigidly it silences the quiet engineer who has the answer. At each review, the IC asks the quiet people "anything we're missing?"
+
+**Edge cases and exceptions:**
+
+- **Decisions made in voice never reach the channel.** Late joiners read the channel. The Scribe writes every decision there within a minute.
+- **A decision taken in a private message** didn't happen until the IC restates it in the channel.
+
 ### The status page rhythm
 
 Customers forgive outages much more readily than silence. On payday, merchants heard nothing for 50 minutes, and the enterprise merchants' account managers heard it from their merchants first. The fix is a **cadence**: the Comms Lead posts on a clock, whether or not there's news. "We're still working on it, next update at 18:30" is a real update; it tells merchants that someone is on it and when to check back.
@@ -296,6 +419,37 @@ Ashwini's rules for every public update:
 
 The templates are in [Template 3](#sre-incident-command/h-template-3-communications-templates).
 
+**In plain English:** a status update is a promise kept on a clock. You post when you said you would, even if all you can say is "still working on it".
+
+**The everyday analogy:** "The 18:15 to Leeds is delayed. Next announcement at 18:30." Passengers can live with a delay; a blank board makes them angry. Where the analogy breaks: rail passengers have nowhere else to go. Merchants can switch to a backup provider, so the post must say clearly what is and isn't affected.
+
+**Worked example: payday's posts, replayed** (the real technical timeline, as in Template 2; only the comms change):
+
+| Time | Post | Trigger |
+|---|---|---|
+| 18:05 | Investigating | 10 minutes after declaration |
+| 18:33 | Identified: one card network, rerouting | Evidence at 18:31 |
+| 19:00 | Rerouting applied, recovering | Failover at 18:58 |
+| 19:06 | Monitoring | Above 99.5% at 19:04 |
+| 19:34 | Resolved | Stable for 30 minutes |
+
+Five posts against the real evening's one, and none needed the root cause.
+
+> **Boundary check:** the status page talks to everyone at once. It doesn't satisfy contracts that require direct notice to a named merchant, or regulatory duties for security and data incidents. Those run on their own clocks.
+
+**Edge cases and exceptions:**
+
+- **A wrong post.** Post a correction; never silently edit. Someone has a screenshot of both.
+- **Only some merchants are affected.** Use components (card networks, payment links, payouts) so unaffected merchants can see they're fine.
+
+> **Mini-challenge:** at 18:35 Vidya asks Ashwini to add "fixed within 30 minutes". The failover isn't approved yet. What's wrong?
+>
+> <details><summary>Answer</summary>
+>
+> It's an ETA for a fix that hasn't started, breaking rule 3. If the failover is rejected or goes wrong (as the 18:50 hand edit did), the promise breaks in public. Ashwini gives the next update time instead.
+>
+> </details>
+
 ### Escalation: who next, and when
 
 Escalation has two directions. **Vertical** escalation brings in more authority: the IC rota, the Head of Operations, the CTO. **Functional** escalation brings in more expertise: the owning team of a failing service, the acquirer, Microsoft support.
@@ -322,6 +476,19 @@ PulsePay's rules:
 - **Functional escalation is evidence-led.** The ownership lookup from [Chapter 7](#sre-kql)'s query library tells the IC which team's on-call to page.
 - **Vendors need a contract and a number.** The acquirer escalation worked badly on payday because the priority line was in a document nobody could find. Now each acquirer's priority contact and the contract's response targets are pinned in the incident channel template. For Azure, the support case severity depends on your support plan; know which plan you have before you need it.
 - **Escalation is not blame.** Paging the Head of Operations means "this needs more authority", not "someone failed".
+
+**In plain English:** escalation is how an incident gets more help: more authority for big decisions, more expertise for problems outside the room. Timers make it automatic; evidence makes it targeted.
+
+**The everyday analogy:** a hospital ward at night: nurse, then junior doctor, then registrar, then consultant, each called if the last doesn't answer. Where the analogy breaks: on a ward, going up brings expertise and authority together. In an incident they're separate: the CTO has authority but not the acquirer's logs.
+
+**Worked example: a Sunday 03:10 page (illustrative).** The primary's phone is on silent. At 03:15 the page moves to the secondary automatically, who acknowledges at 03:17, declares SEV2 (payouts delayed) and pages the IC rota. At 03:24 the ownership lookup points to `payout-worker`, and the IC pages that team. Time to acknowledge was 7 minutes, over the 5-minute target: not a reprimand, a data point. Two misses in a month, and the rota checks phone settings and the paging policy.
+
+> **Boundary check:** escalation brings people, not answers. Paging three teams "just in case" recreates the 22-person bridge. Escalate vertically for decisions and horizontally for evidence.
+
+**Edge cases and exceptions:**
+
+- **Acknowledged, then silence.** Acknowledging stops the timer, not the incident. If the IC hears nothing in 15 minutes, they check in by name.
+- **Every team says "not us".** The IC gives temporary ownership to the team whose telemetry shows the first symptom, until evidence moves it.
 
 ### Handovers: never lose state
 
@@ -354,6 +521,37 @@ stateDiagram-v2
 **Rota handover** (shift change), a 15-minute call plus a written note: open incidents and their state, anything degraded but not an incident, risky changes scheduled this week, alerts that misbehaved, and how many pages the outgoing person took (feeding the alert budget). PulsePay does it on Mondays at 10:00, never on Fridays, and never during a SEV1 (the outgoing on-call stays until the IC releases them).
 
 > **Interview tip:** when asked "how do you run an incident?", candidates who list technical steps are describing the Tech Lead's job. Candidates who start with "first, someone declares a severity and takes command, then names the other roles and sets an update rhythm" are describing incident command. Staff-level interviewers listen for the second answer.
+
+**In plain English:** a handover is the moment state moves from one head to another. Anything not said or written then is lost.
+
+**The everyday analogy:** nurses hand over at the bedside at shift change, often in a fixed format so nothing is skipped. Where the analogy breaks: patients rarely change during a five-minute handover; incidents can, so the outgoing IC stays on the bridge until the new one says "I have IC".
+
+**Worked example (illustrative).** Suppose the incident had run past 20:00, with Sayali two hours in the chair:
+
+```plaintext
+IC HANDOVER · 20:05 BST
+From Sayali to Chandrakant
+Severity and impact:   SEV1. Scheme B on acquirer 2, 93%.
+Objective:             Keep scheme B above 95% until
+                       acquirer 1 confirms recovery.
+In flight:             Mandar watching acquirer 2, 20:15.
+Decisions made:        Failover 18:52. No rollback.
+Decision pending:      Fail back tonight, or wait.
+Next updates:          status 20:30, exec 20:15
+Accepted:              "Chandrakant has IC" at 20:07
+```
+
+Chandrakant spent two minutes on the Scribe's notes before accepting: cheaper than repeating a decision already made.
+
+> **Boundary check:** a handover moves state, not context that was never captured. And never hand over mid-change: finish it, or hand it over explicitly as "in flight, owned by Mandar".
+
+> **Mini-challenge:** at 19:58 Sayali hands IC to Chandrakant while Mandar's failback is half applied. What's wrong?
+>
+> <details><summary>Answer</summary>
+>
+> The new IC doesn't know whether to wait, continue or reverse. Sayali should keep IC until the failback is verified, or list it as "in flight, owned by Mandar, verify by 20:10" so Chandrakant's first decision is explicit.
+>
+> </details>
 
 ### On-call health: the pager is a load-bearing human
 
@@ -398,6 +596,25 @@ PulsePay is UK and EU only. Its engineering sites are an hour apart, so follow-t
 **4. Compensation and recovery (generic).** Being on call is work, even when the pager is silent. Common, fair patterns include a fixed allowance per on-call period, additional pay or time off in lieu for out-of-hours incidents, and a **rest rule** (after a night page, start late the next day; after a long night incident, take the day). The details depend on your employment contracts and local law on working time and rest; agree them with HR and check local requirements rather than copying another company's scheme. PulsePay publishes its policy in the on-call handbook, so nobody has to ask.
 
 > **War story:** *The hero rota.* At a previous employer of one of PulsePay's engineers, one senior engineer was "unofficially always on call" because she was the only one who understood the settlement batch. She answered every page for two years, then resigned with two weeks' notice. The first settlement incident after she left lasted nine hours. **Lesson:** a rota that depends on one person isn't a rota. Pair the expert with others on call, write the runbooks down, and treat "only X can fix this" as a top-priority risk.
+
+Where the analogy breaks: a bridge fails visibly; people fail quietly, as slower acknowledgements and 18:50-style typos. That's why PulsePay watches the survey score and time to acknowledge, not just page counts.
+
+**Worked example: Anjali's month-6 week.** 14 pages, 6 at night, against a budget of 5 and 2; 5 needed no action. Each of those five became a fix for the rule's owner, and because the budget had been blown two weeks running, alerting work went ahead of features. The rota maths is just as plain: 13 weeks a quarter ÷ 4 people ≈ 3.25 weeks each, so some do four (month 6); ÷ 7 ≈ 1.9, so two each (month 8).
+
+> **Boundary check:** the alert budget caps noise, not incidents. A real SEV1 pages even when the budget is spent. Never delay a genuine page to hit the number; fix the rules that made the noise.
+
+**Edge cases and exceptions:**
+
+- **A rota that's too quiet.** Skills fade and runbooks rot; [GameDays](#sre-postmortems-chaos/h-gamedays) keep people practised.
+- **One service makes most pages.** Route them to the owning team's rota, not a central one that can't fix it.
+
+> **Mini-challenge:** the payments team took 4 pages last week, inside budget, but 3 came from one flapping rule and needed no action. Healthy?
+>
+> <details><summary>Answer</summary>
+>
+> No. The budget is a ceiling, not a goal; the actionable-page target is 100%. The flapping rule gets fixed before next week.
+>
+> </details>
 
 ### Toil: the work that grows with you
 
@@ -453,6 +670,27 @@ Three principles:
 
 "Is it down?" tickets are mostly a communication problem: a status page that's updated on time and that merchants can subscribe to removes most of them.
 
+**In plain English:** toil is the boring operations work that grows with the business. Double the merchants, double the job: that's toil, and left alone it eats the team.
+
+**The everyday analogy:** washing up by hand in a restaurant that keeps getting busier. A dishwasher is automation, but first ask why every pan comes back burnt: fixing the recipe is elimination. Where the analogy breaks: a dishwasher can't burn the restaurant down; automation with production access can, which is why risky toil moves through stages.
+
+**Worked example: checking the 42%.** 92 ÷ 0.42 ≈ 219, so the team logged about 220 working hours in the fortnight. If merchants grow 4% a month (illustrative) and toil with them, 92 hours becomes 92 × 1.04⁶ ≈ 116 in six months: 53% of the same team, over Google's ceiling without a single bad week to notice. Remove the restarts (9 hours) and the DLQ re-drive (22 hours) entirely, and the fortnight drops to 61 hours, about 28%, under the 30% goal.
+
+> **Boundary check:** not all operational work is toil. Incident response, capacity planning and the alert review need judgement. Automating judgement is how you get the auto-restart that hid a leak for six weeks.
+
+**Edge cases and exceptions:**
+
+- **Automation that becomes toil.** A brittle script fixed every week has moved the toil, not removed it. Log its upkeep too.
+- **Toil you must keep.** Some access reviews stay human by design, for audit. Make them faster and better-evidenced, not automatic.
+
+> **Mini-challenge:** which is toil? (a) Designing the payouts SLO. (b) Renewing each merchant's custom-domain certificate by hand. (c) The Monday alert review.
+>
+> <details><summary>Answer</summary>
+>
+> Only (b): manual, repetitive and growing with every merchant who adds a domain. (a) has lasting value; (c) needs judgement and shrinks as alerting improves.
+>
+> </details>
+
 ### Runbook automation on Azure
 
 A **runbook** is a written procedure for a known situation: symptoms, checks, actions, verification and rollback. Automation turns the reliable parts into code, so the human at 3 AM makes decisions instead of typing commands.
@@ -494,6 +732,19 @@ Guardrails that make automation safe to run under pressure:
 
 > **Watch out!** Auto-remediation can hide problems. A Function that restarts a pod whenever memory crosses a threshold will keep a service "healthy" while a memory leak grows for weeks. Every automated action should emit an event that someone reviews; if the same automation fires every day, that's a bug report, not a success story.
 
+**In plain English:** runbook automation turns the reliable steps of a known procedure into code, so the person at 3 AM decides and clicks instead of typing JSON from memory.
+
+**The everyday analogy:** a bank's pre-printed transfer form with tick boxes and a second signature for large sums. Nobody can tick "acquirer-l" with a letter L. Where the analogy breaks: a form can't act on its own; automation can, so it also needs a rate limit and an audit trail.
+
+**Worked example: payday with the automation (illustrative replay).** Scheme B fails from 17:48. About 17:55, the next five-minute evaluation of the scheme alert sees scheme B on acquirer 1 well under 90% and fires. By 17:57 the evidence file is in the channel; by 17:58 the approval card waits for the IC. Sayali approves at 18:04 after Mandar checks the evidence, the Function writes one key, and `payments-svc` picks it up within about 30 seconds. Roughly 20 minutes of impact instead of 76, no typo, and an audit event at every step.
+
+> **Boundary check:** automation runs a *known* procedure. A new failure still needs humans, and a runbook never exercised outside real incidents will fail in one. Automation doesn't make a bad decision good; it executes it faster.
+
+**Edge cases and exceptions:**
+
+- **Both acquirers are degraded.** "The other acquirer" would move traffic from bad to bad. The card must show the target's current success rate, and the IC rejects if it's also failing.
+- **One alert, many dimensions.** If three schemes fail at once, the rule fires per combination. Group them into one card per incident, or the IC drowns in approvals.
+
 ### Azure SRE Agent: an assistant for the IC, not an IC
 
 **Azure SRE Agent** reached general availability in March 2026 (announced on 10 and 11 March 2026), is billed in Azure Agent Units, and gained a 30-day trial in August 2026. Some Learn FAQ pages may still say "preview"; trust the GA announcement and check the current docs for exact capabilities, supported resources, regions and pricing. Broadly, it's an AI-assisted operations service that can investigate alerts and incidents across Azure resources: reading metrics, logs and resource configuration, summarising what it finds, and proposing (or, with permission, taking) mitigation steps.
@@ -529,6 +780,27 @@ PulsePay's operating rules for the agent:
 5. **Measure it like a team member.** Track how often its first hypothesis was right, how often it was confidently wrong, and how much time it saved.
 
 > **Interview tip:** if asked whether AI agents will replace on-call engineers, the strong answer is about accountability and verification: an agent can shorten the evidence-gathering phase, but someone accountable has to decide on changes to production and own the communication. Name the controls: least privilege, approval gates, audit trails and evaluation against past incidents.
+
+**In plain English:** an AI assistant that reads your Azure telemetry and configuration much faster than a person and suggests what's wrong. Good at gathering evidence; never the person in charge.
+
+**The everyday analogy:** a fast, well-read junior doctor who can order every test and summarise the results, but needs the consultant's signature before surgery. Where the analogy breaks: the agent knows only what it can read, so it can be confidently wrong about anything outside that view, such as an acquirer's internals.
+
+**Worked example: the six-week pilot (illustrative).** On 23 SEV3 and SEV4 incidents, its first hypothesis matched the humans' final finding 14 times (61%). It was confidently wrong 3 times, each because the cause was outside its scope. Median time to a first evidence summary was 4 minutes against the on-call engineer's 11. Decision: assist on SEV1 and SEV2, read-only, its summaries marked "agent" in the timeline.
+
+> **Boundary check:** speed is only worth having if someone checks the evidence. The agent carries no accountability and can't talk to merchants, and its capabilities and pricing change quickly; check the current docs.
+
+**Edge cases and exceptions:**
+
+- **Log content is untrusted input.** Telemetry can carry attacker-controlled text, such as a user agent string. An AI reader might treat it as an instruction. Keep the agent read-only and verify its claims against the raw queries.
+- **It proposes an action outside the runbooks.** Reject it; if it's genuinely useful, add it to the runbook library through review later.
+
+> **Mini-challenge:** at 18:00 the agent says "root cause: high CPU on AKS nodes, recommend scale-out". What happens next?
+>
+> <details><summary>Answer</summary>
+>
+> The Scribe logs it as a hypothesis, not a finding, and the IC gives the Tech Lead five minutes to test it. CPU rose after the acquirer slowed and tracks retries, so it's a symptom and the scale-out is rejected. It's Ninad's 20-minute detour, made faster; the guard is the same.
+>
+> </details>
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -580,7 +852,7 @@ Security incidents with possible data exposure follow the security response proc
 
 The incident channel bot creates this document when an incident is declared. The Scribe fills it live; times are UK time with the zone stated.
 
-```text
+```plaintext
 INCIDENT  INC-2026-0612 · SEV1 · Card payments failing for one card scheme
 Status    Mitigating | Monitoring | Resolved
 IC        Sayali Jog            Tech Lead   Mandar Bhagwat
@@ -628,7 +900,7 @@ Ashwini keeps these in the status page tool as drafts, so the Comms Lead fills b
 
 **Status page: Investigating** (within 10 minutes of a SEV1, 15 of a SEV2)
 
-```text
+```plaintext
 Title: Card payments failing for some customers
 We're investigating failures and delays affecting some card payments made through
 PulsePay checkout. Other payment methods, payment links and payouts are working
@@ -638,7 +910,7 @@ Next update by [time] [UK time zone].
 
 **Status page: Identified**
 
-```text
+```plaintext
 Title: Card payments failing for one card network
 We've identified the cause: an upstream provider is experiencing problems processing
 payments for one card network. Some card payments on that network are failing or
@@ -649,7 +921,7 @@ Next update by [time] [UK time zone].
 
 **Status page: Still investigating** (when the clock says update and there's no news)
 
-```text
+```plaintext
 We're continuing to work on the issue affecting some card payments. We don't have
 new information yet. Payment links and payouts remain unaffected.
 Next update by [time] [UK time zone].
@@ -657,7 +929,7 @@ Next update by [time] [UK time zone].
 
 **Status page: Monitoring**
 
-```text
+```plaintext
 We've applied a fix and card payments are succeeding normally again. We're
 monitoring closely. If your customers saw a failed payment between [start] and
 [end], they can retry; no successful payment was charged twice.
@@ -666,7 +938,7 @@ Next update by [time] [UK time zone].
 
 **Status page: Resolved**
 
-```text
+```plaintext
 This incident is resolved. Between [start] and [end] [UK time zone], some card
 payments on one card network failed or were delayed. All payments are now
 processing normally. We'll publish a summary of what happened and what we're
@@ -675,7 +947,7 @@ changing within [n] working days.
 
 **Exec channel update** (every 15 minutes for SEV1)
 
-```text
+```plaintext
 [SEV1] INC-2026-0612 · update [n] · [time]
 Impact now:   Checkout technical success 84% (normal 99.9%). Scheme B failing.
 Trend:        Stable | Worsening | Improving
@@ -687,7 +959,7 @@ IC: Sayali · Comms: Ashwini
 
 **Enterprise merchant email** (named contact, within 30 minutes of a SEV1 that affects them)
 
-```text
+```plaintext
 Subject: PulsePay incident affecting card payments, [date]
 Hi [name],
 Since [start time], some card payments on one card network have been failing or
@@ -703,7 +975,7 @@ Rules attached to every template: no partner names in public; no root-cause spec
 
 **IC handover (spoken, then written by the Scribe):**
 
-```text
+```plaintext
 IC HANDOVER · [time]
 From [name] to [name]
 Severity and impact:   [one sentence]
@@ -717,7 +989,7 @@ Accepted:              "[new IC] has IC" at [time]
 
 **Weekly rota handover (Mondays 10:00):**
 
-```text
+```plaintext
 ON-CALL HANDOVER · week [n]
 Outgoing: [name]   Incoming: [name]   Secondary: [name]
 Open incidents and their state:
@@ -731,7 +1003,7 @@ Anything the incoming person should watch:
 
 ### Template 5: toil log and automation scoring
 
-```text
+```plaintext
 TOIL LOG (two weeks, every operational task over 5 minutes)
 Date | Person | Task | Category | Minutes | Trigger (page/ticket/schedule) | Toil? (Y/N)
 
@@ -759,6 +1031,8 @@ Stage: 1 runbook | 2 script | 3 approved automation | 4 automatic with guardrail
 | On-call survey score | 1–5, anonymous, monthly | ≥ 3.5 |
 
 The survey matters as much as the numbers. A rota can hit every target and still be miserable if pages are confusing or runbooks are wrong.
+
+**Worked example: month 8 (illustrative).** Four weeks, 16 pages, 4 at night: 4 a week and 1 night page a week, all needing action. p90 acknowledgement 3 minutes, toil about 28%, survey 3.9. Every row is green, so the review spends its time on the survey's comments, where the next problem usually shows first.
 
 ## Azure and code implementation
 
@@ -847,6 +1121,11 @@ AppDependencies
 ```
 
 This alert doesn't page on its own: the checkout burn-rate alert already pages. It **starts the runbooks**, so by the time the on-call engineer opens the incident channel, the evidence is attached and an approval card is waiting for the IC.
+
+**Edge cases and exceptions:**
+
+- **Quiet hours.** With `Attempts > 200`, a scheme failing completely at 03:00 on 150 attempts never fires this rule. That's deliberate (small numbers are noisy); the checkout burn-rate page is the safety net.
+- **Both acquirers fail for one scheme.** The rule fires once per acquirer, and the approval workflow must notice that the "other" acquirer is also failing.
 
 ### 2. The evidence runbook (Azure Automation, PowerShell)
 
@@ -987,6 +1266,12 @@ public sealed class AcquirerRoutingSwitch(ConfigurationClient config, ILogger<Ac
 
 Failback is the same call with the other acquirer, approved by the IC once the acquirer confirms recovery. PulsePay runs it on Flex Consumption; check the current Functions docs for plan details in your region.
 
+**Edge cases and exceptions:**
+
+- **The rate limit blocks a fast failback.** If acquirer 2 starts failing at 19:10, the Function refuses to switch back until 19:28, 30 minutes after the 18:58 change. That's the price of preventing flapping. PulsePay's break-glass: the IC and Tech Lead together run the stage-2 script, which writes the same audit event and is reviewed in the postmortem.
+- **Someone edits the key by hand mid-switch.** The ETag check turns the write into a 409, so the Function never silently overwrites a human. The IC re-reads and re-approves.
+- **`payments-svc` doesn't pick it up.** The Function only writes configuration; the Tech Lead verifies the effect in telemetry, not in the Function's reply.
+
 ### 4. The approval workflow (Logic Apps)
 
 The Logic App connects the alert to the IC. In outline (shape only: connector action names and payloads vary, so check the current Logic Apps and Teams connector docs):
@@ -1018,6 +1303,8 @@ alertsmanagementresources
 ```
 
 Pages are the alerts that route to a paging receiver; at PulsePay that's Azure alert severities Sev0 and Sev1 by convention. The night split (UTC 21:00 to 06:00 approximates UK 22:00 to 07:00 in summer) is computed in the workspace version of the query, where all date functions are available.
+
+> **Boundary check:** a stateful alert that stays fired for three hours counts as one page here, even if repeat notifications woke Anjali three times. When the numbers feel low, count notifications in the paging tool too.
 
 ### 6. Azure SRE Agent: a cautious rollout
 
@@ -1073,6 +1360,56 @@ Toil is operational work that's manual, repetitive, automatable, tactical, has n
 **Q4. How would you introduce an AI operations agent such as Azure SRE Agent without adding risk?**
 
 As an assistant to the incident process, not a participant with authority. Narrow scope, read-only permissions to start, findings delivered to the Scribe with evidence links, and any production change going through the same approved, audited runbooks humans use, with the IC approving. I'd pilot it on lower-severity incidents and GameDays, measure how often its first hypothesis was right or confidently wrong and how much time it saved, and track its cost. I'd also check the current documentation, because capabilities and pricing for these services change quickly.
+
+## Check your understanding
+
+1. **Recall:** what are the four incident roles, and which one must never debug?
+
+<details><summary>Answer</summary>
+
+Incident Commander, Tech Lead, Communications Lead and Scribe. The IC never debugs, because then nobody is watching the whole incident.
+
+</details>
+
+2. **What happens if** checkout is at 96% for twenty minutes because one scheme is failing?
+
+<details><summary>Answer</summary>
+
+SEV2: one scheme degraded, overall above 95%. If overall drops under 95% for five minutes, it becomes SEV1, and the Comms Lead and CTO come in.
+
+</details>
+
+3. **Which would you choose:** an "investigating" post at minute 8, or a post with the cause at minute 30?
+
+<details><summary>Answer</summary>
+
+Minute 8. The clock drives updates, not the news; merchants who hear nothing for 30 minutes assume nobody has noticed.
+
+</details>
+
+4. **What happens if** the CTO joins the bridge and questions engineers directly?
+
+<details><summary>Answer</summary>
+
+Parallel conversations start and the IC loses the room. Executives use the exec channel; on the bridge they say "I'm listening, the IC is in charge".
+
+</details>
+
+5. **Recall:** what single test separates toil from other operations work?
+
+<details><summary>Answer</summary>
+
+Whether it scales linearly with the service: double the merchants, and does the work double?
+
+</details>
+
+6. **Which would you choose** for acquirer routing: fully automatic failover on the alert, or automation the IC approves?
+
+<details><summary>Answer</summary>
+
+IC-approved, for now. It changes customer traffic, could move it onto a second failing acquirer, and has no track record yet. Fully automatic is stage 4, earned through GameDays and real runs.
+
+</details>
 
 ## Key takeaways
 
