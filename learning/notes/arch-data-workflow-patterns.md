@@ -19,7 +19,7 @@ By month 19, MelaPass is a set of small services on Azure Container Apps that ta
 
 ## The MelaPass moment
 
-Month 19. The **Monsoon Beats** concert tour goes on sale at 10:00 on a Saturday, and by 10:20 the first three cities show as sold out. On Monday, Rajendra Vaidya, on call all weekend, puts four problems on the big screen.
+Month 19. The **Monsoon Beats** concert tour goes on sale at 10:00 on a Saturday, and by 10:20 the first three cities show as sold out. It looks like a triumph until Monday at 08:15, when Rajendra Vaidya, on call all weekend and running on vending-machine coffee, opens the support inbox on the big screen. The top email reads: "You've taken my money. Where is my ticket? I've refreshed forty times." There are 36 more like it. Then he puts four problems on the screen.
 
 | # | What Rajendra found | Illustrative size |
 |---|---|---|
@@ -35,6 +35,10 @@ Ganesh Mirajkar, who wrote most of `booking-api`, goes quiet. Sudhir Karnik, the
 Pournima Lele, the junior developer, asks the question everyone is thinking. "Why can't we just wrap the whole booking in one database transaction, like we did in the monolith?"
 
 "Because the seat lives in Cosmos DB, the order in Azure SQL, the payment with the card payment partner, and the ticket is made by a worker," says Sudhir. "No transaction spans all four. Four problems, four patterns."
+
+Ganesh finally speaks. "In the monolith, one `SaveChanges` did all of it: order, seat, ticket row. If anything failed, the whole lot rolled back, and nobody ever saw half a booking."
+
+"Exactly," says Sudhir. "The single database quietly did two big jobs for us without being asked: it kept the steps of a booking together, and it kept the data and its side effects together. When we split it, we lost both. And we grew, so now we also need a cache and a cloakroom. Four jobs, four patterns, all done on purpose this time."
 
 He writes on the whiteboard:
 
@@ -72,6 +76,8 @@ Read it left to right: fans come in through Front Door and API Management, as in
 
 ### Saga: The Simple Concept
 
+**In plain English:** when one action needs several services to each do their part, you can't make them all succeed or fail together in one go. A saga does the parts one after another, and for each part that worked, it knows how to undo it if a later part fails. Someone (or something) is in charge of making sure the undo actually happens.
+
 Think about booking a family holiday through a travel agent. The agent books the flight, then the hotel, then the car. If the car company has nothing left, the agent does not say "sorry, you now own a flight and a hotel you can't use". The agent cancels the hotel, cancels the flight, and tells you. Each booking was a separate deal with a separate company. The agent's job is to know the order, and to know how to **undo** each step if a later one fails.
 
 That is a **saga**. A saga is a business action split into a chain of small steps. Each step is a normal, local transaction inside one service. Each step that can be undone has a matching **compensation**: a new action that reverses its effect in business terms. If step 3 fails, the saga runs the compensations for steps 2 and 1, newest first.
@@ -97,6 +103,8 @@ There are two ways to run a saga:
 - **Choreography**: there is no coordinator. Each service listens for events and reacts. `booking-api` publishes `SeatHeld`; `payments-api` hears it and charges the card; and so on. On Azure, the events travel over **Service Bus** topics.
 
 > **Aha!** A saga does not make failures go away. It makes them **visible and reversible**. The 1,180 stuck seats were not caused by declined cards. They were caused by nobody owning the step after the decline.
+
+**Where the analogy breaks:** a travel agent's cancellations are usually invisible to other customers. A saga's in-between states aren't. While a seat is held, other fans see it as taken; when it's released, it reappears. And some steps can't be truly undone at all: an email saying "your ticket is on its way" can only be followed by a second email saying "sorry, it isn't". Compensations fix the business outcome, not history.
 
 ### Saga: How It Works (The Flow)
 
@@ -144,6 +152,24 @@ Walk through it: the numbers match the steps above. The orchestrator in the midd
 - **The payment answer never comes (a timeout).** A timed-out capture is **unknown**, not failed. As in [Chapter 7](#arch-resilience), `payments-api` marks it pending, returns `202 Accepted`, checks the status with the card payment partner, and reconciliation cleans up the rest. The orchestrator waits for the final answer while the seat stays held for its 10 minutes.
 - **A compensation fails too.** A refund call can time out like any other call. Compensations must be **retried until they succeed**, and they must be **idempotent** (safe to run twice: refunding booking ORD-58213 twice must refund it once). If they still fail after many tries, the saga parks the booking in a **NeedsAttention** state and alerts Rajendra. A human finishes it. Sagas reduce manual work; they never remove it.
 
+- **The seat hold expires during a slow payment.** The hold lasts 10 minutes. If the card payment partner takes 12 minutes to confirm a capture that timed out, the seat is released at minute 10 and may be sold to someone else at minute 11, and then the first fan's payment succeeds. The timers must nest, like the timeouts in [Chapter 7](#arch-resilience/h-timeout): `ConfirmOrder` re-checks that the seat is still held by this booking, and if it isn't, the saga refunds rather than oversells.
+- **The fan cancels while the saga is running.** A "cancel" tap can arrive between the hold and the payment. The orchestrator treats it as an external event and decides by where the booking is: before the pivot, release and stop; after it, run the refund path. Never let a cancel request change the booking row directly behind the orchestrator's back.
+
+**A worked booking, minute by minute.** Here is the hardest path, the one where the money has moved and the ticket doesn't arrive, for booking ORD-58213 (times illustrative).
+
+| Time | What happens | Booking status | Seat ledger |
+|---|---|---|---|
+| 10:00:03 | Orchestrator starts, `HoldSeat` | Pending | `SeatHeld` |
+| 10:00:05 | `TakePayment` returns captured: the pivot is passed | Pending | Held |
+| 10:00:05 | `ConfirmOrder`, `OrderPlaced` written to the outbox | Confirmed | Held |
+| 10:00:06 | `tickets-worker` fails: the PDF service is down. It retries quietly | Confirmed | Held |
+| 10:15:05 | The durable timer fires first. Booking marked Cancelling | Cancelling | Held |
+| 10:15:06 | `RefundPayment` sends `RefundRequested`; the partner confirms | Cancelling | Held |
+| 10:15:09 | `ReleaseSeat` | Refunded | `SeatReleased` |
+| 10:15:40 | `tickets-worker`'s last retry checks the status, sees Refunded, and stops | Refunded | Released |
+
+The fan gets one honest email ("we couldn't issue your ticket, your money is on its way back") instead of a charge with no ticket. Notice the order in the last three rows: **mark, then compensate**. If the status changed after the refund, the worker's late retry could squeeze in between and issue a ticket for a refunded order.
+
 Here is the failure path as a sequence diagram, the picture Sudhir drew for the team:
 
 ```mermaid
@@ -177,6 +203,20 @@ sequenceDiagram
 | Best for | Ordered steps with compensations and deadlines | Simple fan-out where nobody needs to wait, like `OrderPlaced` going to email, loyalty and analytics |
 
 MelaPass uses **both**: orchestration for the booking itself, choreography for the fan-out after `OrderPlaced`. That combination is very common.
+
+#### Why the steps come in this order
+
+The order of a saga's steps is a design decision, not an accident, and it rests on one idea: sort the steps by how hard they are to undo. Every step is one of three kinds.
+
+| Kind of step | What it means | MelaPass example | Where it goes |
+|---|---|---|---|
+| **Compensatable** | Can be undone cheaply and quickly | `HoldSeat`, undone by `ReleaseSeat` | First |
+| **Pivot** | The point of no return; once it succeeds, the saga must finish | `TakePayment` | In the middle, once |
+| **Retriable** | Can't be undone sensibly, but will succeed if you keep trying | `ConfirmOrder`, issuing the ticket | After the pivot |
+
+Put the cheap undo steps first, so most failures happen while giving up is free. Put the pivot as late as you can. After it, use only steps that can be retried until they succeed, because undoing them would mean undoing the pivot too. That's why MelaPass holds the seat **before** charging the card: a declined card costs a two-second seat hold, not a refund. Imagine the reverse order: charge first, then find the seat has gone, and every "sold out" becomes a refund with fees and an annoyed fan.
+
+> 🔗 **Deep dive:** [Design Patterns: Saga](#dp-saga/h-pattern-orchestration) covers pivots and the isolation countermeasures in more depth.
 
 ### Saga: The Microsoft / Azure Stack
 
@@ -238,6 +278,7 @@ public static async Task<string> BookingSaga(
     }
     catch (TaskCanceledException) // the durable timer fired first
     {
+        await ctx.CallActivityAsync("MarkCancelling", booking); // first, so a late tickets-worker stops
         await ctx.CallActivityAsync("RefundPayment", booking); // compensation
         await ctx.CallActivityAsync("ReleaseSeat", booking);   // compensation
         return "Refunded";
@@ -279,6 +320,16 @@ Rupali Gadre, the mobile developer, gets a bonus: the status link lets the app s
 | Orchestration gives one place to read, test and monitor the flow | Orchestration adds a component to run and learn (Durable Functions, its storage, its replay rules) |
 | Choreography keeps services loosely coupled for simple fan-out | Choreography hides the flow; debugging needs good tracing |
 | Durable timers handle deadlines without hand-made schedulers | Compensations are business decisions (refund? voucher?), so product people must be involved |
+
+> **Boundary check:** a saga gives you **atomicity in business terms**, eventually. It gives you no **isolation**: other fans and services see every in-between state, so you design for it with statuses such as Pending and Held (a "semantic lock") rather than pretending it isn't there. And after the pivot, "undo" means a new business action, a refund, with its own cost and delay, not a rollback.
+
+> **Mini-challenge:** an earlier version of the orchestrator above went straight from the `catch` to `RefundPayment`, without `MarkCancelling`. The PDF service comes back at 10:15:04 and `tickets-worker`'s retry runs at 10:15:07. Predict what the fan ends up with, and why one line fixes it.
+
+<details><summary>Answer</summary>
+
+A refund **and** a ticket. The booking was still Confirmed when the worker checked at 10:15:07, so it issued the ticket, while the orchestrator was refunding the card. The fan gets a free seat and MelaPass loses the money. Marking the booking **Cancelling first** closes the gap: from that moment, the worker's status check says no. That's the general rule for compensations that race with late work: change the state that late workers check **before** you start undoing. The worker's check and the status change must also be atomic in `booking-api` (for example, a conditional update on the status), or two replicas can still race.
+
+</details>
 
 **Use it when:**
 
@@ -323,6 +374,8 @@ The **transactional outbox** fixes it in two moves:
 | Two copies of the same parcel arriving | A duplicate message, which consumers must ignore |
 
 > **In plain English:** never "save, then send". Always "save the thing and the note to send it, together; send the note later".
+
+**Where the analogy breaks:** a real van takes each parcel once. The software relay can take the same parcel twice: if it crashes after handing it over but before ticking it off, it can't tell, so it sends it again. A village post office would be embarrassed by that; an outbox is designed around it, which is why every receiver must be able to ignore a repeat.
 
 ### Transactional outbox: How It Works (The Flow)
 
@@ -384,6 +437,12 @@ The top half is the Monsoon Beats bug. The bottom half is the fix.
 - **The relay crashes after sending but before marking the row as sent.** When it restarts, it sends the same message again. This is the one duplicate the outbox cannot avoid. Two safety nets catch it. First, Service Bus **duplicate detection**, switched on for the topic, drops a second message with the same `MessageId` inside its detection window. Second, every consumer is **idempotent**: `tickets-worker` keeps a small "inbox" table of message ids it has already handled and skips repeats. Use both; the first is cheap, the second is your real guarantee.
 - **Service Bus is down for five minutes.** Nothing is lost. Bookings still commit, and `Outbox` rows pile up. The relay retries with backoff, and when the broker comes back the backlog drains. Fans get their tickets a few minutes late. Rajendra watches one number: the **age of the oldest unsent row**, with an alert at 60 seconds (illustrative).
 - **Two relays run at once** (for example, two replicas of `booking-api`). Both might grab the same rows. Either run the relay as a single leader (one replica holds a lease, for example a Blob Storage lease), or make each relay claim rows with a row lock that others skip. In SQL Server that is `UPDLOCK, READPAST`. Duplicates are still caught by the safety nets above, but you don't want to send everything twice.
+
+**Edge cases and exceptions:**
+
+- **One bad row stops the line.** If a single outbox row can never be sent (a body the broker rejects, say), the loop above throws on it every time, and every row behind it waits. Count attempts per row, and after a few failures mark it **Parked**, alert, and move on. Watching the oldest unsent row's age is what tells you this has happened.
+- **Out of order, not lost.** Two transactions can commit in a different order from their `CreatedUtc` times, and a relay batch can be sent while an earlier transaction is still committing. Nothing is lost (the late row is picked up next time), but `OrderCancelled` can reach a consumer before `OrderPlaced`. Consumers that care must tolerate disorder, or you use Service Bus sessions keyed on the booking id.
+- **A table that only grows.** Polling `WHERE SentUtc IS NULL` gets slower as sent rows pile up. A filtered index on unsent rows, and the clean-up job that deletes sent rows after a few days, keep the relay's query cheap.
 
 > **Watch out!** The outbox gives you **at-least-once** delivery: every message arrives one or more times. It does not give you exactly-once. Exactly-once *effects* come from idempotent consumers, not from the broker.
 
@@ -454,6 +513,15 @@ That is the whole pattern. Production code adds retries with backoff around the 
 
 > **Try this yourself:** run the relay locally, put a breakpoint just after `SendMessageAsync`, and stop the process there. Start it again and watch the same message go out twice. Then switch on duplicate detection for the topic and repeat. This five-minute test teaches the pattern better than any diagram.
 
+#### The inbox: the other half of the promise
+
+The outbox promises "at least once". The consumer turns that into "exactly once, in effect", with an **inbox**. Here's `tickets-worker` receiving `OrderPlaced` for ORD-58213, twice:
+
+1. The message arrives with `MessageId` `7c1e…`. In **one** database transaction, the worker inserts `7c1e…` into its `ProcessedMessages` table (the id is the primary key) and inserts the ticket row. It commits, then completes the message.
+2. The relay's duplicate arrives an hour later, after the detection window. The worker tries the same transaction. The insert into `ProcessedMessages` fails with a duplicate-key error, the whole transaction rolls back, and the worker completes the message without doing anything.
+
+The trick is the same as the outbox, in reverse: the record of "I handled this" and the effect of handling it are saved **together**. If they were two separate writes, a crash between them would bring back exactly the problem the outbox solved.
+
 ### Transactional outbox: Real-World Use Case
 
 **The problem.** Ganesh takes the 37 "paid, no ticket" fans personally. He finds the cause in an hour: Container Apps scaled `booking-api` in after the drop, and a replica was stopped between `SaveChangesAsync()` and `SendMessageAsync()`. In the monolith this never mattered, because ticket creation happened in the same database transaction as the order.
@@ -473,6 +541,17 @@ Rupali asks whether the mobile app needs to change. It doesn't. The outbox lives
 | Duplicates that reached a consumer and were skipped by its inbox | not measured | 2 |
 | Typical delay from commit to message on the topic | instant (when it worked) | under 1 second at the 99th percentile |
 
+**A worked throttle: the 40 seconds nobody noticed.** Here's what the relay's dashboard showed when Service Bus throttled at 10:02 (numbers illustrative, apart from the 3,100 rows from the review).
+
+| Time | New bookings committed | Rows sent | Unsent rows | Oldest unsent row |
+|---|---|---|---|---|
+| 10:01:50 | about 80 a second | about 80 a second | under 50 | under 1 s |
+| 10:02:00 | Service Bus starts returning "server busy" | almost 0 | climbing | climbing |
+| 10:02:40 | Throttling ends | Relay sends in full batches | 3,100 at the peak | 40 s |
+| 10:03:20 | about 80 a second | well above 80 a second, draining | back under 50 | under 1 s |
+
+Bookings never slowed down, because `booking-api` only talked to its own database. The 60-second alert didn't fire, and that was correct: fans got their tickets up to 40 seconds late, which nobody notices on a drop day. Had the backlog kept growing for minutes, the alert would have woken Rajendra before a single fan complained.
+
 Rajendra's favourite line in the post-drop review: "Service Bus was throttled for 40 seconds at 10:02. Nobody noticed. The outbox grew to 3,100 rows and drained in under a minute."
 
 **In other industries:** most online shops use an outbox (or a database change feed doing the same job) so that "order saved" and "warehouse told" can never disagree. Banks use the same idea when a payment record and its notification must always match.
@@ -486,6 +565,16 @@ Rajendra's favourite line in the post-drop review: "Service Bus was throttled fo
 | The API keeps working when the broker is down; the outbox absorbs the outage | One more table to clean up and one more loop to monitor |
 | Easy to understand and test with plain code | Running several relays safely needs a leader or row locking |
 | Works with Azure SQL, Cosmos DB (transactional batch or change feed) and others | The relay adds load to the database if it polls too often |
+
+> **Boundary check:** the outbox guarantees one thing: if the business change committed, its message **will** be published, eventually. It doesn't guarantee when, in what order, or that anyone handles it correctly, and it only covers writes to **your** database. A call to an outside API, such as the card payment partner, can't join the transaction; you can only put a **command** for it in the outbox and let a worker make the call idempotently.
+
+> **Mini-challenge:** a contractor adds a "venue welcome pack" to the `OrderPlaced` body for one venue: a 1.2 MB brochure encoded as text. On the next drop, ticket emails for **every** venue stop. No error appears in `booking-api`'s request logs. What happened, and what do you change?
+
+<details><summary>Answer</summary>
+
+At 1.2 MB, that venue's messages are over the broker's default size limit on either tier, so Service Bus rejects them. The relay loop throws on that row on every pass, and because it processes rows in `CreatedUtc` order, every later row waits behind it: head-of-line blocking. Requests still succeed, because the API only writes to its database, which is why the request logs look fine. The oldest-unsent-row alert is what fires. Fix the loop: catch per row, count attempts, **park** a row after a few failures and alert on parked rows, so one bad message can't hold up the rest. Then move the welcome pack out of the message: it's a job for a claim check.
+
+</details>
 
 **Use it when:**
 
@@ -506,6 +595,8 @@ Rajendra's favourite line in the post-drop review: "Service Bus was throttled fo
 ## Cache-aside
 
 ### Cache-aside: The Simple Concept
+
+**In plain English:** keep a quick copy of popular, slow-changing data close at hand. Look there first; only if it's missing, fetch the real thing, keep a copy, and set it to expire. When the real data changes, throw the copy away.
 
 Think of a busy restaurant kitchen. The chef keeps the most-used sauces in small pots right by the stove. When an order needs tomato sauce, the chef looks in the pot first. If it's there, it takes two seconds. If the pot is empty, the chef walks to the walk-in fridge, fetches the big tub, and refills the pot on the way back. The next ten orders are fast again. Every evening the pots are emptied and washed, so nothing in them is ever more than a day old.
 
@@ -534,6 +625,8 @@ Three words you'll need:
 | Every cook rushing to the fridge | A cache stampede on a hot key |
 
 > **Aha!** In [Chapter 5](#arch-cqrs), the event page got a **read model** that is pushed into Cosmos DB and Redis by events, before anyone asks for it. Cache-aside is the opposite: it is **pulled** in lazily, on the first miss. Use the read model for the one page that must survive 50,000 views a minute. Use cache-aside for the long tail: thousands of artist pages, venue pages and price bands that are read often and changed rarely.
+
+**Where the analogy breaks:** a chef can taste a pot and tell it's gone off. A cache can't tell that its copy is out of date; nothing in Redis knows the database changed. Only the TTL or your own invalidation code ends a stale entry's life, which is why both are needed.
 
 ### Cache-aside: How It Works (The Flow)
 
@@ -566,6 +659,26 @@ miss v     |
 Read it as two loops. The top loop (steps 1 and 2) is the fast path that serves almost every request. The bottom loop (steps 3 and 4) runs only on a miss, and it refills Redis so the next request takes the fast path.
 
 **Writes.** When Milind changes a price band in the admin screen, `catalogue-api` does two things in this order: (a) update the database, then (b) **delete** the Redis key. It deletes rather than overwrites, because the next reader will reload a fresh, complete copy. Deleting is also safe to repeat.
+
+**The race that "database first, then delete" doesn't close.** Deleting on write is right, but there's a gap a careful reviewer will spot. Watch two requests overlap:
+
+```mermaid
+sequenceDiagram
+  participant R as Fan request
+  participant C as catalogue-api
+  participant Redis as Azure Managed Redis
+  participant DB as Catalogue database
+  participant A as Admin change
+  R->>C: GET event 877
+  C->>Redis: GET key, a miss
+  C->>DB: Read event 877, old price band
+  A->>DB: Update price band
+  A->>Redis: DELETE key
+  C->>Redis: SET key with the OLD price band
+  Note over Redis: Stale until the TTL ends
+```
+
+The reader fetched the old row just before the update, and wrote it into the cache just after the delete. Nothing is broken; it's timing. The stale value then lives until its TTL ends. That's the deepest reason prices have a 60-second TTL: the TTL is the **only** thing that bounds this race. Stronger fixes exist (delete the key again a second or two after the write, or store a version number with the value and refuse to overwrite a newer one), but for MelaPass's prices a short TTL plus "never charge from the cache" was enough.
 
 **Choosing TTLs.** A TTL is a promise about how stale data is allowed to be. Ask Milind, not the code.
 
@@ -600,6 +713,26 @@ The fix has four parts, and MelaPass uses all of them. (a) **Single-flight**: on
 
 - **Redis is down or slow.** Every request becomes a miss, and the database gets the full load at once. Wrap Redis calls in a short timeout and a circuit breaker ([Chapter 7](#arch-resilience)), and cap how many requests may fall through to the database. A slower page is better than a dead database.
 - **A stale value survives.** The database update succeeded but the key deletion failed (a network blip). The TTL is the backstop: the stale value lives at most 60 seconds for prices. That is why short TTLs and invalidation go together.
+
+**Edge cases and exceptions:**
+
+- **Misses that never become hits.** A bot asking for events 1 to 1,000,000 that don't exist misses every time, and every miss hits the database. Cache "not found" too, briefly (say 30 seconds), and let the WAF rate limit handle the bot.
+- **One key, too hot.** On drop morning, one event key can get tens of thousands of reads a second, all on one Redis shard. A small in-process cache in front (HybridCache's local layer, a few seconds long) takes most of that load off Redis.
+- **A deploy changes the shape.** New code adds a field to `EventDetails`, but the cache still holds values written by the old code. Bump the version in the key (`:v1` to `:v2`) with any change to the cached shape, so old and new code never read each other's values.
+- **Memory fills up.** When Redis runs out of memory, it evicts keys under its eviction policy, and the hit ratio drops for reasons that look like a bug. Watch evictions as well as the hit ratio, and size for the working set of the busiest hour.
+
+#### TTLs in numbers: why short isn't expensive
+
+People fear that a short TTL means a low hit ratio. For hot data, the sums say otherwise. Take the 300 hot catalogue keys from the use case below, and 3,000 page reads a second across them on drop morning (illustrative).
+
+| TTL | Database reads a second, at most | Hit ratio |
+|---|---|---|
+| No cache | 3,000 | 0% |
+| 10 minutes | 300 keys ÷ 600 s = 0.5 | over 99.9% |
+| 60 seconds | 300 keys ÷ 60 s = 5 | over 99.8% |
+| 5 seconds | 300 keys ÷ 5 s = 60 | about 98% |
+
+For a hot key, the database sees **one read per key per TTL**, however many fans are reading. So cutting the price-band TTL from 10 minutes to 60 seconds cost five reads a second; it bought a ten-times-smaller stale window. The sums only turn against you for the long tail, where a key is read less often than once per TTL, and there a cache barely helps at any TTL. The 97% hit ratio in the outcome table is lower than these figures because the long tail is real.
 
 ### Cache-aside: The Microsoft / Azure Stack
 
@@ -695,6 +828,16 @@ Sudhir answered with a picture. "A bigger database is like hiring a second fridg
 | If Redis fails, the app still works, just slower (if you planned for it) | One more service to pay for, secure, size and monitor |
 | Simple to add to one endpoint at a time | Caching the wrong thing (live seats, prices you charge) causes real harm |
 
+> **Boundary check:** cache-aside makes reads fast and cheap; it never makes them **correct**. Every read can be up to one TTL out of date, by design and by the race above. It does nothing for write-heavy data or data with a low hit ratio, and when Redis fails, its failure mode is the database you were protecting, so the fallback needs a limit too.
+
+> **Mini-challenge:** Ganesh adds `AccessibilityNotes` to `EventDetails` and deploys `catalogue-api` at 14:00. Until about 14:12, venue pages show no accessibility notes, even when served by the new replicas. Nobody touched the database. Why, and which character in the code above would have prevented it?
+
+<details><summary>Answer</summary>
+
+The new replicas read cached values that the **old** code wrote, in the old shape. JSON deserialisation quietly fills the missing field with null, so the pages show no notes until those keys expire (10 minutes plus up to 2 of jitter: about 14:12). The fix is the version in the key: change `catalogue:event:{id}:v1` to `:v2` in the same release, and new code reads only values written by new code. The old keys just age out.
+
+</details>
+
 **Use it when:**
 
 - The same data is read far more often than it is written (10 reads per write or more is a good sign).
@@ -746,6 +889,8 @@ Message brokers are built for many small messages, moving fast. Blob Storage is 
 Even where large messages are allowed, they are a poor fit. Every retry, every redelivery after a failed handler and every subscriber moves the whole file again. Big messages slow the queue for the small, urgent ones behind them. And they cost broker capacity that you pay for whether you use it or not.
 
 > **In plain English:** messages should say "something happened, and here is where to look". They shouldn't carry the thing itself when the thing is big.
+
+**Where the analogy breaks:** a cloakroom keeps your coat until you come back, however late. Blob Storage keeps a file only as long as its lifecycle rules say, so a claim check can point at a coat that's already gone. And a copied cloakroom ticket is useless to a thief without your face; a copied SAS link works for anyone, which is why the links are short-lived and narrow.
 
 ### Claim check: How It Works (The Flow)
 
@@ -810,6 +955,12 @@ If you send your own Service Bus message instead of using Event Grid, the body i
 - **The same event arrives twice.** Event Grid delivers at least once, like Service Bus. `booking-api` records "imported seat-maps/42/v7 with this ETag" and skips repeats. Same idempotency idea as the outbox.
 - **A receiver isn't allowed to read the blob.** This shows up as `403 Forbidden` on the download. Give each receiver's managed identity the **Storage Blob Data Reader** role on the `seat-maps` container only, not the whole account.
 
+**Edge cases and exceptions:**
+
+- **Events out of order.** A venue uploads v7, spots a mistake and uploads v8 a minute later. Event Grid doesn't promise order, so `booking-api` may receive v8 first. If it imports whatever arrives, v7 can overwrite v8. Keep "latest imported version" per venue and ignore anything older.
+- **A file that's wrong, not missing.** Invalid JSON, a seat map with 25,000 seats and no price zones, or a 2 GB file. SAS links can't cap upload size, so check the size in the event **before** downloading, validate the content, and mark the version **Rejected** with a reason the venue can read. Consider malware scanning for files from outside parties (check the current docs for Defender for Storage).
+- **Slow processing behind a push.** Event Grid waits only a short time for a handler to answer, then retries (check the current docs for the timeout). Making tiles for a huge arena can take longer. Accept the event quickly, put a small job on a queue, and do the heavy work there.
+
 > **Watch out!** A SAS link is a bearer token: anyone who has it can use it. Keep SAS links short-lived, scoped to one blob and one action (write, or read), and signed with a user delegation key rather than the account key.
 
 ### Claim check: The Microsoft / Azure Stack
@@ -864,6 +1015,16 @@ public async Task Run([EventGridTrigger] EventGridEvent evt)
 
 > **Try this yourself:** create a Service Bus queue on the Standard tier and try to send a 300 KB message. Read the error. Then upload the same file to a blob container and send a message with only its URL. Compare how long each takes and how big each message is in the portal.
 
+#### Why not just split the file into small messages?
+
+Ganesh's second idea, after gzip, was to chop the 14 MB file into 60 messages of about 240 KB each and glue them back together on the other side. It fits the size limit. It's still a bad trade:
+
+- **Reassembly is a new system.** The receiver must collect all 60 parts, in any order, hold them somewhere, and know when it has them all.
+- **Partial failure is the normal case.** Part 37 is dead-lettered. Now 59 parts sit waiting, and someone has to decide whether to wait, re-send, or give up.
+- **Nothing gets smaller.** Every redelivery and every subscriber still moves the parts, and the queue is still clogged for the small, urgent messages.
+
+The claim check gives you all of that for free: Blob Storage stores the file in one piece, the upload either completes or it doesn't, and the message stays at about 1 KB. Splitting large data into messages makes sense only for true streams, where each part is useful on its own, and those belong on Event Hubs rather than a queue.
+
 ### Claim check: Real-World Use Case
 
 **The problem.** In month 20, a big arena joins MelaPass for the **Riverside T20** final next season. Its seat map is 14 MB. The venue sync job, written in a hurry in month 12 when seat maps were 40 KB, put the whole file inside a Service Bus message. The broker rejected it, and the job retried all weekend. Three venues had no seat map, and Milind couldn't open sales.
@@ -883,6 +1044,19 @@ Sudhir didn't say no. "You could. Then think about what happens next. The `ticke
 | Seat-map download on the phone app | 14 MB | 180 KB per section tile |
 | Versions kept for audits and disputes | None | Every version, by name |
 
+**A worked upload, by the bytes.** Here is what actually moved when the arena uploaded v7 (sizes from the table above, times illustrative).
+
+| Step | What moves | Size | Through |
+|---|---|---|---|
+| Ask for an upload link | A request and a SAS URL | under 2 KB | `catalogue-api` |
+| Upload | The seat map | 14 MB | Straight to Blob Storage |
+| `BlobCreated` | URL, size, ETag | about 1 KB | Event Grid |
+| Import to the seat ledger | The seat map, read once | 14 MB | Blob Storage to `booking-api` |
+| Make phone tiles | The seat map, read once; tiles written | 14 MB in, about 180 KB per tile out | Blob Storage to the function |
+| A fan opens the arena on the app | One section tile | 180 KB | Front Door's cache |
+
+The 14 MB file crosses the network three times in total, each time by a service that needs it. Not one byte of it goes through Service Bus or `catalogue-api`.
+
 Ujwala's comment in the review: "So the fix was to stop posting the sofa and post the address instead."
 
 **In other industries:** most insurance and claims systems send a "document uploaded" message with a link while the scanned PDFs stay in storage. Video platforms do the same: the upload goes to storage and only a "new video at this address" message starts the processing pipeline.
@@ -896,6 +1070,16 @@ Ujwala's comment in the review: "So the fix was to stop posting the sofa and pos
 | Each receiver fetches the file only if and when it needs it | Extra latency: a second network call to fetch the file |
 | Versioned blobs give a free audit trail | Security now spans two places: broker permissions and blob permissions |
 | Cheaper than paying for a broker tier sized for big messages | Lifecycle rules need thought, or you keep files for ever (cost) or delete them too soon (errors) |
+
+> **Boundary check:** a claim check separates **what happened** from **the data itself**, so they can drift apart: the blob can be deleted, replaced or unreadable when the receiver arrives. It adds a second permission model and a second network call. For payloads of a few KB it's pure overhead; for files that must arrive atomically with the message, it's the wrong tool.
+
+> **Mini-challenge:** a venue uploads seat map v7 at 11:00:00 and v8 at 11:00:40. Because of a retry, `booking-api` receives the v8 event at 11:00:42 and the v7 event at 11:00:45. It imports whatever arrives. What seat map does the arena have at 11:01, and what's the one-line rule that prevents it?
+
+<details><summary>Answer</summary>
+
+v7, the older and wrong one: it arrived last and overwrote v8. The import isn't wrong, only the order is. The rule: **only move forward**. `booking-api` stores the highest version it has imported for each venue and ignores any event with a lower version. Because every version has its own blob name, the version number is right there in the URL, so the check costs nothing.
+
+</details>
 
 **Use it when:**
 
@@ -926,6 +1110,8 @@ Ujwala's comment in the review: "So the fix was to stop posting the sofa and pos
 | 6 | Caching data that must be exact (live seats, the price you charge) | Fans see wrong availability or wrong prices at the moment of decision | Cache only data that is safe to be a little old; read money and stock from the source of truth |
 | 7 | Same TTL for every key, no stampede protection | Keys expire together and the database melts at 10:00:00 | Add jitter, pre-warm before drops, and use single-flight (for example HybridCache) on hot keys |
 | 8 | Overwriting the same blob name in a claim check | A receiver reads a newer file than the message described, or a half-replaced one | Give every version a new blob name, and include the version or ETag in the message |
+| 9 | Resetting a saga's status after starting its compensations | Late workers slip into the gap and act on a booking that is being undone | Change the status that late work checks **before** the first compensation runs |
+| 10 | Saving the inbox record and the effect in separate writes | A crash between them either repeats the effect or loses it | Insert the handled message id and the effect in one transaction |
 
 ## Key takeaways
 
@@ -975,6 +1161,22 @@ Not with cache-aside. Seat availability changes every second in a drop, and a 30
 <details><summary>Answer</summary>
 
 It is technically possible on Premium over AMQP if you raise the entity limit, but it is the wrong tool. Every redelivery and every subscriber moves 30 MB again, and big messages slow down the small, urgent ones. Use a claim check instead: the partner uploads the pack to Blob Storage with a short-lived SAS link, and the message (or Event Grid's `BlobCreated` event) carries only the URL, version and size.
+</details>
+
+**6. A booking's payment capture times out at minute 9 of its 10-minute seat hold. The partner confirms the capture at minute 12. What must happen, and which step checks it?**
+
+<details><summary>Answer</summary>
+
+The hold expired at minute 10, so the seat may already belong to someone else. When the saga resumes with "captured", `ConfirmOrder` must check that the seat is still held **by this booking** before confirming. If it is, confirm as normal. If it isn't, the saga runs the refund path and tells the fan honestly. Confirming without the check would sell one seat twice.
+
+</details>
+
+**7. `catalogue-api` serves 400 hot event keys, each read hundreds of times a second during a drop. Milind wants the price-band TTL cut from 60 seconds to 10. Roughly how many extra database reads a second does that cost at most, and is it worth it?**
+
+<details><summary>Answer</summary>
+
+At most one read per key per TTL: 400 ÷ 60 ≈ 7 a second today, 400 ÷ 10 = 40 a second after. About 33 extra reads a second, which a catalogue database barely notices. In return, the worst-case stale price shrinks from a minute to ten seconds. Usually worth it for prices. The real limit isn't the hot keys; it's making sure single-flight still protects each key when it expires.
+
 </details>
 
 ## Where to go deeper

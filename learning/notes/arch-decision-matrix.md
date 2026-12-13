@@ -7,6 +7,8 @@ summary: All 22 architecture patterns from the MelaPass story compared side by s
 
 ## In short
 
+It's 16:40 on a Thursday, twenty minutes before Sudhir's design review. Pournima has ten chapter tabs open and a sticky note saying "queue? cache? both?". "I want every trade-off on one sheet," she sighs. This page is that sheet.
+
 You've followed MelaPass from one App Service and one database to a two-region platform that sells out a festival in eleven minutes. Along the way you met 22 patterns. This page puts them all on one table so you can compare them quickly, the way you would before a design review or an interview.
 
 The ratings here are **judgement calls**, not measurements. They are relative to each other, and they come from what each chapter's "Trade-offs (Pros & Cons)" section says. Your own numbers will depend on your scale, your team and your traffic. Use the matrix to narrow a choice to two or three patterns, then read those chapters.
@@ -24,6 +26,8 @@ The ratings here are **judgement calls**, not measurements. They are relative to
 ## The master comparison table
 
 The matrix is split into two tables so it stays readable on a phone. The first gives the ratings. The second gives the best Azure tools and the "use it when" and "avoid it when" in one line each. The pattern names link to the exact section of the chapter that teaches it.
+
+**The everyday analogy:** a car comparison chart in a showroom, with economy, boot space and insurance side by side, so you can pick three to test-drive. Where the analogy breaks: a boot never changes size, but a pattern's ratings shift with your scale and team.
 
 **The key.**
 
@@ -91,6 +95,252 @@ The matrix is split into two tables so it stays readable on a phone. The first g
 
 > **Watch out!** Read the two tables together. A pattern rated "Low" on cost can still be expensive in **people**: a saga costs little on Flex Consumption, but every step needs a compensation and every consumer must be idempotent. Complexity is a cost too; it's just paid in salaries and 3 a.m. pages instead of on the Azure bill.
 
+### Part 3: each pattern up close
+
+Tables give the verdict; these cards give the feel.
+
+#### Monolith and layered (N-tier)
+
+**The everyday analogy:** a corner shop with one till, where the owner knows every shelf.
+
+> **Boundary check:** it scales out behind a load balancer for a long time. It runs out on **people and blast radius**, not traffic.
+
+**Edge cases and exceptions:**
+
+- A **modular monolith** gives most of the team benefit with no network calls. Try it before splitting.
+- One **risky feature** can move to its own worker without splitting the rest.
+
+#### Microservices
+
+**The everyday analogy:** a food court. One burnt grill doesn't close the sushi stall.
+
+> **Boundary check:** if most changes touch several services at once, you pay for independence and don't get it.
+
+**Edge cases and exceptions:**
+
+- A **shared database** turns services into a distributed monolith. Give every table one owner.
+- A screen that calls **five services in a row** is as slow as all five added up.
+
+#### Event-driven architecture
+
+**The everyday analogy:** the kitchen rail. The waiter pins the order and walks away.
+
+> **Boundary check:** it removes waiting, not work. "Did my card work?" stays a direct call.
+
+**Edge cases and exceptions:**
+
+- **Order:** reactions can finish in any order. Chain them (`TicketIssued` triggers the email) when order matters.
+- **The broker is unreachable** after the save: the event is lost without an outbox.
+
+#### Publish/subscribe
+
+**The everyday analogy:** a magazine, printed once, with a copy in every subscriber's letterbox.
+
+> **Boundary check:** it never tells the publisher who succeeded. "All four reactions done" is a saga.
+
+**Edge cases and exceptions:**
+
+- The **`$Default` rule** accepts everything; a filter added beside it changes nothing.
+- A **forgotten subscription** collects copies for ever. Give each one a time-to-live and an owner.
+
+#### Event sourcing
+
+**The everyday analogy:** a bank passbook: lines only added, the balance is their sum. Where the analogy breaks: the law can make you forget.
+
+> **Boundary check:** it pays off only where the history is the business. Elsewhere it triples the build effort.
+
+**Edge cases and exceptions:**
+
+- **Erasure requests:** keep personal details outside events, or encrypt them per fan and discard the key.
+- **Formats are for ever:** a renamed field needs a new event version, never an edit to old events.
+
+#### Serverless
+
+**The everyday analogy:** hiring a van by the hour: cheap for the odd move, dear if you drive it daily.
+
+> **Boundary check:** "Low cost" holds for spiky, short or scheduled work, not for steady all-day load or a cold-start-sensitive checkout.
+
+**Edge cases and exceptions:**
+
+- **Scale-out floods:** functions can outrun the database behind them. Cap instances or add a queue.
+- **Long jobs:** Durable Functions checkpoints each step, which is why the 9,000 refunds survived restarts.
+
+#### CQRS
+
+**The everyday analogy:** a specials board. Diners read the board, not the stock sheets.
+
+> **Boundary check:** it shields writes from reads, nothing more. Write contention stays, and reads lag a second or two.
+
+**Edge cases and exceptions:**
+
+- **"My tickets"** straight after paying must come from the write side.
+- **Never decide from the copy:** the command re-checks price and seat.
+
+#### API gateway
+
+**The everyday analogy:** a festival's main gate: wristbands checked once, signposts to every area.
+
+> **Boundary check:** it authenticates and routes. It doesn't authorise, and must never hold business rules.
+
+**Edge cases and exceptions:**
+
+- **IP-based limits behind Front Door** lump fans together. Limit by token subject or key.
+- **Services left public** let callers walk round the gate.
+
+#### Backend for frontend (BFF)
+
+**The everyday analogy:** a personal assistant who brings their director exactly one page.
+
+> **Boundary check:** it earns its hop only by combining, trimming or keeping tokens off the browser.
+
+**Edge cases and exceptions:**
+
+- **A slow optional call:** return a partial response (`ticketsPending`) instead of waiting.
+- **Logic drift:** a rule copied into two BFFs soon disagrees. Push it into a service.
+
+#### Retry
+
+**The everyday analogy:** redialling a busy line, with longer pauses, giving up after three tries.
+
+> **Boundary check:** for faults that fix themselves. Against overload, the retries **are** the overload.
+
+**Edge cases and exceptions:**
+
+- **`429` with `Retry-After`:** wait at least as long as the server asks.
+- **A payment retried without an idempotency key** can charge twice.
+
+#### Timeout
+
+**The everyday analogy:** "if the bus isn't here in ten minutes, I'll take a taxi."
+
+> **Boundary check:** it stops **your** waiting, not the remote work. The outcome is then unknown.
+
+**Edge cases and exceptions:**
+
+- **Inverted budgets:** an outer timeout shorter than the inner one leaves zombie work.
+- **Ignored `CancellationToken`:** the timeout fires but the thread stays busy.
+
+#### Circuit breaker
+
+**The everyday analogy:** a fuse box that trips before the wiring burns.
+
+> **Boundary check:** it needs enough traffic for a failure ratio to mean something.
+
+**Edge cases and exceptions:**
+
+- **Many replicas** each see a share of calls, so their breakers open at different moments.
+- **One breaker per partner** trips healthy endpoints with the sick one.
+
+#### Bulkhead
+
+**The everyday analogy:** a ship's watertight compartments. One hold floods; the ship floats.
+
+> **Boundary check:** each compartment must still absorb a normal spike, or you reject good traffic.
+
+**Edge cases and exceptions:**
+
+- **A hidden shared pool** (one database, one connection pool) defeats separate limits.
+- **Idle reserves:** size compartments from real peaks.
+
+#### Sidecar
+
+**The everyday analogy:** a motorbike sidecar that carries the luggage everywhere the bike goes.
+
+> **Boundary check:** for one or two .NET services, a library is simpler and has no extra hop.
+
+**Edge cases and exceptions:**
+
+- **Start-up order:** the app can call before its sidecar is ready. Wait for readiness.
+- **Upgrades reach every service at once.** Roll them out like a release.
+
+#### Ambassador
+
+**The everyday analogy:** an interpreter who knows one difficult client's quirks.
+
+> **Boundary check:** for one awkward system you can't change. A good modern SDK makes it an extra hop.
+
+**Edge cases and exceptions:**
+
+- It now **holds the old system's secrets**: keep them in Key Vault.
+- **App and ambassador both retrying** is a small retry storm.
+
+#### Saga
+
+**The everyday analogy:** booking a holiday; if the car falls through, cancel the hotel and flight. Where the analogy breaks: a sent email can't be unsent; compensation isn't rewind.
+
+> **Boundary check:** eventual consistency, not isolation: others briefly see a doomed hold.
+
+**Edge cases and exceptions:**
+
+- **A compensation fails:** a refund needs retries, an idempotency key and an alert.
+- **All data in one database:** use a transaction instead.
+
+#### Transactional outbox
+
+**The everyday analogy:** an out-tray on your desk, filled as you update the file, collected later.
+
+> **Boundary check:** it sends **at least once**, not exactly once.
+
+**Edge cases and exceptions:**
+
+- **The relay crashes before marking a row sent** and sends it again. Consumers absorb it.
+- **Sent rows pile up** without a clean-up job.
+
+#### Cache-aside
+
+**The everyday analogy:** the Wi-Fi password on a sticky note. Check the note; ask only when it's missing.
+
+> **Boundary check:** only for data that may be a little old; never money or seats at the moment of sale.
+
+**Edge cases and exceptions:**
+
+- **Stampede:** a hot key expires and everyone hits the database. Let one caller rebuild it.
+- **Cache "not found" briefly**, or requests for a deleted event bypass the cache every time.
+
+#### Claim check
+
+**The everyday analogy:** a cloakroom ticket instead of the coat.
+
+> **Boundary check:** a second fetch and store to secure; pointless for a few KB.
+
+**Edge cases and exceptions:**
+
+- **The coat goes missing:** a lifecycle rule deletes the blob before a slow consumer reads it.
+- **A short-lived SAS expires** while the message waits. Let the consumer use its own identity.
+
+#### Strangler fig
+
+**The everyday analogy:** renovating room by room while you still live in the house.
+
+> **Boundary check:** you pay to run old and new side by side for months.
+
+**Edge cases and exceptions:**
+
+- **Shared tables** freeze both sides. Move each route's data with the route.
+- **The last 10%** of routes are the oddest. Budget for them.
+
+#### Queue-based load levelling
+
+**The everyday analogy:** a theme-park queue. The ride runs at its safe pace, however long the line.
+
+> **Boundary check:** it trades waiting for survival; with steady load, it only adds delay.
+
+**Edge cases and exceptions:**
+
+- **Fans who leave:** expire their passes, or the line serves ghosts.
+- **Silent growth:** alert on the oldest item's age, not only the count.
+
+#### Deployment stamps
+
+**The everyday analogy:** a second restaurant branch from the same blueprint.
+
+> **Boundary check:** you run everything twice. If one scaled-out region still has room, wait.
+
+**Edge cases and exceptions:**
+
+- **Global data** such as fan accounts may span stamps. Decide what is shared first.
+- **Hand-built stamps drift**, as the 11 hard-coded names in [Anti-patterns to avoid](#arch-decision-matrix/h-anti-patterns-to-avoid) showed.
+
 ## How to read the ratings
 
 Four honest notes before you trust any cell in that table.
@@ -103,11 +353,40 @@ Four honest notes before you trust any cell in that table.
 
 **4. Latency cuts both ways.** Queue-based load levelling has a **Bigger hit** on purpose: fans wait in line. But the [year-two Diwali on the Common drop in Chapter 9](#arch-change-scale-patterns/h-queue-based-load-levelling) sold out with almost no errors, which no fan would trade for a faster error page. CQRS makes reads faster but lets the screen fall a second or two behind. Always ask "faster for whom, and slower for whom?"
 
+**The everyday analogy:** hotel stars. Three stars in a village and in central London are different hotels. Each cell is a fair label within these 22 patterns, never a measurement.
+
+#### One pattern, rated at two scales
+
+| Serverless for... | Ticket PDFs | An all-day price sync (hypothetical) |
+|---|---|---|
+| Load shape | Ten-minute bursts, then idle | Busy all day |
+| Pay-per-use billing | Pays only for the burst | Pays per use for something always in use |
+| Honest cost rating | Low | Probably higher than one always-on container |
+
+Same row, opposite answers: that's why the cell reads "Low (spiky work); High (steady load)".
+
+> **Boundary check:** the ratings assume MelaPass's size: a few teams, spiky UK traffic. At ten times the scale, or with one team of three, re-derive them.
+
+**Edge cases and exceptions:**
+
+- **Cost in people:** a Low-cost saga still needs a compensation per step.
+- **Ratings interact:** cache-aside cuts database load but adds a Medium-cost Redis. Judge the pair.
+
+> **Mini-challenge:** Milind reads "Serverless: Cost Low" and asks to move checkout to Azure Functions to save money. Using only the two tables, what do you say?
+
+<details><summary>Answer</summary>
+
+Low is for **spiky** work; checkout is busy for the whole drop. Part 2 says to avoid serverless on a latency-critical, always-busy path, and the clash table warns about cold starts at checkout. Keep checkout on Container Apps with minimum replicas.
+
+</details>
+
 > **Interview tip:** when you present a matrix like this, say "these are judgement calls" before anyone else does. Then explain one rating in depth, with the trade-off behind it. That shows you know the matrix is a summary of reasoning, not a replacement for it.
 
 ## Pick a pattern from your problem
 
 Most people don't arrive at a pattern by name. They arrive with a pain. Find the row that sounds like your pain, then read the chapter.
+
+**The everyday analogy:** a pharmacist's counter: describe the symptom, get a remedy or a referral.
 
 | The problem you have | Reach for | What happened at MelaPass | Chapter |
 |---|---|---|---|
@@ -170,9 +449,37 @@ flowchart TB
 
 > **Aha!** Notice that "a dependency misbehaves" splits in two. Retry is for the blip that fixes itself in a second. A circuit breaker is for the outage that won't. Using a retry on a dead partner is how one problem becomes 27 calls.
 
+#### One pain, walked through the table
+
+Organisers want a live sales dashboard, refreshed every five seconds, for about 40 staff (illustrative).
+
+1. **Name the pain:** a slow query on the booking database. It sounds like "reads swamp writes".
+2. **Measure it:** 40 viewers every 5 seconds is 8 queries a second. The query is slow because it adds up every sold seat each time.
+3. **Pick the smallest fix:** a summary table updated in the same transaction as each sale (simple CQRS). No new store, no lag.
+4. **Note the trigger for more:** thousands of viewers would justify a separate read model.
+
+The table chose the family; the numbers chose the size.
+
+> **Boundary check:** the table maps a symptom to its usual cure, not to its cause. A memory leak looks like "we need to scale"; a missing index looks like "we need CQRS". Profile first.
+
+**Edge cases and exceptions:**
+
+- **Two pains at once:** fix the one losing money before the one losing patience.
+- **Some pains are a missing safeguard**, not a missing pattern.
+
+> **Mini-challenge:** during a drop, some fans get two confirmation emails for one order. Milind asks, "Which row fixes this?"
+
+<details><summary>Answer</summary>
+
+None. Service Bus delivers at least once, so a `notify-worker` that restarts before completing a message gets it again. The fix is an **idempotent consumer** (record the order ID with each email and skip repeats), anti-pattern 6's fix, not a new pattern.
+
+</details>
+
 ## Patterns that work together and patterns that clash
 
 Patterns are rarely used alone. Some pairs are so common they're almost one pattern. Others look sensible on their own and hurt badly together.
+
+**The everyday analogy:** salt in the stock is good, salt in the sauce is good, and both together ruin the dish. Two good patterns can double one thing: retries, copies or misplaced logic. Where the analogy breaks: you taste salt at once; clashes hide until drop day.
 
 ### Combinations that work
 
@@ -203,11 +510,38 @@ Patterns are rarely used alone. Some pairs are so common they're almost one patt
 | **Gateway with business rules** | The gateway becomes a new monolith that every team must change | Keep the gateway to cross-cutting chores; Milind's early-bird discount went into `booking-api` |
 | **Retry without a breaker on a dead partner** | Every caller keeps knocking, threads fill and the whole app slows | Put a breaker in front of each remote dependency, behind a timeout |
 
+#### The 27 calls, worked through
+
+The card payment partner is down. Three layers each make up to three attempts, and every outer attempt starts a full set below it: 3 × 3 × 3 = **27** partner calls per tap.
+
+| Design | One tap | 1,000 taps (illustrative) |
+|---|---|---|
+| Three retrying layers | up to 27 calls | up to 27,000 |
+| One retry owner (`payments-api`, 2 retries); outer layers only time out | up to 3 | up to 3,000 |
+| The same, once the breaker opens | 0 | close to 0, plus trial calls |
+
+> **Boundary check:** pairs only work wired right: retry **inside** the breaker, and a total timeout longer than one attempt.
+
+**Edge cases and exceptions:**
+
+- **Retry layers you didn't write:** Azure SDK clients and sidecar policies can retry by default. Count them.
+- **Clashes that need a crowd:** unlimited serverless in front of a fragile partner passes every test, then floods it on drop day.
+
+> **Mini-challenge:** Ganesh proposes Redis in front of the seat-hold check "so holds are faster during drops". Combination or clash?
+
+<details><summary>Answer</summary>
+
+A clash: **cache-aside on decision data**. A second-old "F12 is free" could tell two fans they hold it. Holds are decided by the seat ledger's optimistic concurrency. Cache what fans browse, never what they buy.
+
+</details>
+
 > 🔗 **Deep dive:** for the strict boundaries between look-alike patterns, see [Boundary pairs people confuse](#dp-cheatsheet/h-boundary-pairs-people-confuse) in the Design Patterns cheat sheet, especially [Retry vs circuit breaker vs bulkhead](#dp-cheatsheet/h-retry-vs-circuit-breaker-vs-bulkhead) and [CQRS vs event sourcing](#dp-cheatsheet/h-cqrs-vs-event-sourcing).
 
 ## MelaPass from month 0 to year three
 
 Here is the whole journey again, this time as a record of decisions. Each row is one moment when a pain became bad enough to pay for a pattern.
+
+**The everyday analogy:** a home that grows with the family. Nobody builds six bedrooms on the wedding day.
 
 | When | Patterns added | The pain that forced them | Main Azure tools | Chapter |
 |---|---|---|---|---|
@@ -270,6 +604,21 @@ Read it as a list of the patterns in use. (1) Front Door routes fans to a **depl
 
 > **Aha!** Count the patterns on that one diagram: almost all 22. Yet in month 2, the right number was one. Architecture isn't about using the most patterns. It's about adding the next one at the right time.
 
+> **Boundary check:** MelaPass's pains set this order. A payments start-up might need event sourcing in month 1. Copy the habit, not the sequence.
+
+**Edge cases and exceptions:**
+
+- **Early for a reason:** had venues needed their own keys in month 3, the gateway would have come in month 3.
+- **Patterns leave too:** when the strangler fig's last route moves, remove the old routing rules.
+
+> **Mini-challenge:** Ujwala asks, "We were splitting in month 10 anyway. Wouldn't building the West Europe stamp then have been cheaper?"
+
+<details><summary>Answer</summary>
+
+No. With no EU fans yet, a second copy doubles running costs for nothing, and with hard-coded names and no template it drifts from day one. Stamps follow infrastructure as code and a real trigger.
+
+</details>
+
 ## Anti-patterns to avoid
 
 These are the mistakes this track saw most often, at MelaPass or on the way there. Each one has a fix.
@@ -287,6 +636,14 @@ These are the mistakes this track saw most often, at MelaPass or on the way ther
 
 > **War story:** before the West Europe stamp could be built, the team had to remove 11 hard-coded resource names from the code and pipelines, any one of which would have pointed the EU stamp at UK resources. The stamp took three weeks to build. The next one, from a clean template, should take far less.
 
+> **Mini-challenge:** spot the anti-patterns in this merchandise-shop proposal: five microservices for a team of three, sharing one Azure SQL database, with a "bundle discount" in an API Management policy.
+
+<details><summary>Answer</summary>
+
+**Microservices on day one** (1), **the distributed monolith** (2) and **the gateway that grew a brain** (9). Start with one service and put the discount in tested code.
+
+</details>
+
 ## Your learning path from here
 
 This track is the friendly front door. These pages take the same ideas further.
@@ -302,6 +659,48 @@ This track is the friendly front door. These pages take the same ideas further.
 | Knowing when it's broken | [The PulsePay story and cross-link map](#sre-story) | Tracing, SLOs, alerts and incident response for the systems these patterns build |
 
 > 🔗 **Deep dive:** if interviews are your goal, pair this page with [the Design Patterns principal interview bank](#dp-interview-principal) and practise explaining one rating from the matrix out loud, with its trade-off.
+
+## Check your understanding
+
+1. Retry is rated **Low** for scalability. Is it a weak pattern?
+
+<details><summary>Answer</summary>
+
+No. It's a **reliability** pattern, not a scaling one, and earns its place on transient blips.
+
+</details>
+
+2. What happens if cache-aside serves live seat counts at the moment of sale?
+
+<details><summary>Answer</summary>
+
+A slightly old count can call a just-sold seat free, so you risk selling it twice. Decide holds and prices from the source of truth.
+
+</details>
+
+3. A team of four launches a new product with one web app. Where do they start, and what would make them change?
+
+<details><summary>Answer</summary>
+
+A modular layered monolith, until a real pain (teams blocking each other, one feature crashing another) appears.
+
+</details>
+
+4. Queue-based load levelling is a **Bigger hit** on latency. Why accept it?
+
+<details><summary>Answer</summary>
+
+The alternative was errors, not speed. Fans waited their turn and the drop sold out with almost no errors.
+
+</details>
+
+5. EU fans' data must stay in the EU, but UK South has plenty of capacity. Do you need a stamp?
+
+<details><summary>Answer</summary>
+
+Yes. Capacity answers scale, not residency, and residency is one of the stamp triggers in Part 2.
+
+</details>
 
 ## Key takeaways
 

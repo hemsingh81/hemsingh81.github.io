@@ -24,6 +24,10 @@ This chapter follows MelaPass in **month 13** as three awkward jobs move to **Az
 
 ## The MelaPass moment
 
+At 06:40 on a grey Tuesday, Ganesh opens his laptop on the kitchen table. The terminal has stopped. The last line reads `Refunding order 4,112 of 9,000...` and the cursor blinks after it. Did 4,112 go through? Did 4,113 start? The laptop fell asleep in the night and left no note. By nine, a finance analyst is asking the question nobody can answer: "Which fans have their money back?"
+
+That morning is where this chapter starts.
+
 It is **month 13**. The `OrderPlaced` fan-out from [Chapter 3](#arch-event-driven) is working. Checkout is fast. `catalogue-api` has just moved to Container Apps, and `booking-api` follows next month; this chapter draws `booking-api` as it runs once it has. But three jobs keep Rajendra Vaidya, the on-call engineer, awake.
 
 **Job 1: ticket PDFs.** Since [Chapter 2](#arch-microservices), `tickets-worker` does two jobs for every order. It **issues** the ticket, which is a quick database write and a `TicketIssued` event. Then it **draws** the PDF with the fan's name, seat and QR code, which is heavy work: lots of memory and CPU for about a second per ticket. Because of the drawing, every `tickets-worker` replica needs a lot of memory, and its container image carries a large PDF library. At this year's **Holi Colour Run** drop, about 30,000 fans arrive in the first minute. `tickets-worker` scales out to its limit of 30 replicas, and the `tickets` subscription still backs up for several minutes. Fans wait for tickets that take milliseconds to issue, because the PDFs in front of them take seconds to draw. And the drawing code is the same kind of code that leaked memory and took down checkout back in month 9. Rajendra would like it to fail on its own, away from ticket issuing.
@@ -92,6 +96,12 @@ That is **serverless**: code that runs **when something happens**, scales with t
 
 > **In plain English:** serverless means "run my code when this happens, as many copies as needed, and none when nothing is happening".
 
+**Where the analogy breaks:** corridor lights never talk to anything else. Functions do. A crowd that switches on a hundred lights also sends a hundred instances knocking on the same database door.
+
+**A worked example: one night of payouts** (illustrative numbers). In the monolith, the payout job ran three times on machines that were on all day. As a function: at 01:59, zero instances. At 02:00 the timer fires and one instance starts, a cold start of a second or two. By 02:03 it has paid 138 venues. A few minutes later the instance is reclaimed and the count is zero again. MelaPass is billed for the run, not the night (check the current docs for how Flex Consumption meters it), and the cold start costs two seconds nobody is waiting on.
+
+> **Boundary check:** scale to zero saves money only when the work is idle most of the time. A job busy 20 hours a day gains little from switching off for four. Serverless also doesn't shrink the work: a slow render is just as slow; you stop paying only for the gaps.
+
 ### What serverless is, and what it is not
 
 Serverless is a **way of running code**, not a product. On Azure, three products offer it:
@@ -101,6 +111,12 @@ Serverless is a **way of running code**, not a product. On Azure, three products
 - **Azure Logic Apps**: workflows you draw in a designer, using ready-made connectors, with little or no code.
 
 Serverless is **not** "free", "infinitely fast" or "no operations". You still own your code, its logs, its alerts, its security and its bill. You just stop owning the machines.
+
+**The everyday analogy:** taking a taxi instead of owning a car. No servicing, insurance or parking, but you still choose the destination and pay the fare. Where the analogy breaks: no taxi firm sends 500 cabs because 500 friends texted at once. Functions will, unless you cap it.
+
+A real example of what you still own: the Azure Functions in-process model reached end of support on 10 November 2026, so any team still on it had to move to the isolated worker model that MelaPass uses. "Serverless" never meant "upgrade-free".
+
+> **Boundary check:** "serverless" describes who runs the machines, not how your code behaves. It doesn't make code stateless, fast or safe to retry; that is still your design.
 
 ### Triggers and bindings, the two ideas that make Functions feel easy
 
@@ -120,7 +136,26 @@ Serverless is **not** "free", "infinitely fast" or "no operations". You still ow
 
 For example, `RenderTicketPdf` is started by a **blob trigger**, which hands it the ticket data. It returns the PDF bytes, and a **blob output binding** saves them to the `tickets` blob container. The function body contains **only** the rendering code. No storage client, no upload code, no retry loop.
 
+**Where the analogy breaks:** a real in-tray never hands you the same letter twice. Triggers can. Most deliver **at least once**, so the same file or message can start your function twice. Write every function as if it might.
+
+**A worked example: one ticket through the bindings** (shape only — check the current docs for binding syntax). `tickets-worker` writes `ticket-data/T-7781-1.json`. The trigger's path pattern, `ticket-data/{ticketId}.json`, sets `ticketId` to `T-7781-1`. The function returns PDF bytes, and the output path `tickets/{ticketId}.pdf` saves them as `tickets/T-7781-1.pdf`. The name flows from in-tray to out-tray without a line of plumbing.
+
 > **Aha!** Bindings are why a function can be ten lines long. But they are also a trap for beginners: if you need fine control (custom retries, batching, transactions), use the SDK client directly instead. Bindings are for the simple path.
+
+> **Boundary check:** a binding is one read or one write with the platform's default behaviour. It gives you no transaction across two bindings: if the PDF output succeeds and a second output fails, the first is not rolled back. When two writes must agree, or you need conditional writes, batching or your own retry rules, use the SDK client.
+
+**Edge cases and exceptions:**
+
+- **Writing into the container you watch.** Every output becomes a new input and starts another run. Keep inputs and outputs in separate containers, as MelaPass does with `ticket-data` and `tickets`, and filter the event subscription to the input container.
+- **Overwrites fire again.** If a fan corrects their name and `tickets-worker` rewrites `T-7781-1.json`, a new "blob created" event arrives and the PDF is re-rendered. MelaPass wants that. If you don't, compare a version or hash in the file before doing the work.
+
+> **Mini-challenge:** Pournima writes a practice function. Trigger path: `ticket-data/{name}`. Output binding path: `ticket-data/{name}.pdf`, "so everything for one ticket sits together". In the test, the poison queue fills up as fast as tickets arrive. Why?
+
+<details><summary>Answer</summary>
+
+Each PDF is a new blob in the watched container, and `{name}` matches anything, so every PDF triggers the function again. It tries to read `T-7781-1.json.pdf` as ticket JSON, fails, retries and lands in the poison queue. Had the code been lenient, it would loop for ever. The fix: separate containers, a narrow path such as `ticket-data/{ticketId}.json`, and an Event Grid filter on the input container.
+
+</details>
 
 ## How It Works (The Flow)
 
@@ -167,6 +202,18 @@ MelaPass has three serverless flows. Each one shows a different idea.
 
 The diagram reads top to bottom. `tickets-worker` drops the ticket data in step (2) and moves on; it no longer renders anything. Event Grid rings the doorbell in step (3). The function app starts as many instances as the backlog needs in step (4), each one renders a PDF in step (5), and the output binding stores it in step (6). On Flex Consumption, the blob trigger uses Event Grid to learn about new files, which is why the Event Grid system topic sits in the middle; check the current docs for the exact setting.
 
+**In plain English:** the issuer drops a note in a tray and walks away; as many temporary helpers as there are notes turn them into PDFs.
+
+**The everyday analogy:** a wedding photographer snaps each guest at the door in a second, then sends the memory cards to a studio that prints the albums later. Nobody queues at the door for their prints. Where the analogy breaks: a studio has a fixed number of printers; the function app adds renderers by the dozen, up to the cap you set.
+
+> **Boundary check:** Event Grid gives you speed, not order and not uniqueness. PDFs finish in any order, and an event may arrive twice. The design also leans on the PDF being background work: if a fan had to wait for it at the gate, cold starts would matter again.
+
+**Edge cases and exceptions:**
+
+- **The same file, twice.** Event Grid delivers at least once. Rendering to a fixed name, `tickets/{ticketId}.pdf`, means a second run overwrites the file with identical bytes instead of creating a second ticket.
+- **The fan is faster than the renderer.** A fan who taps "Download PDF" at 10:00:05 may beat the file. The app shows "Your PDF is on its way", not a 404 page.
+- **Event Grid can't reach the function.** It retries with backoff for a limited time, then drops the event or sends it to a dead-letter destination if you configured one (check the current docs for the limits). A nightly sweep that compares `ticket-data` with `tickets` catches any ticket without a PDF.
+
 ### Flow 2: scale to zero and the cold start
 
 Here is a whole day of `RenderTicketPdf` instances, drawn as a rough chart.
@@ -208,6 +255,15 @@ There are four simple ways to soften it:
 
 > **Watch out!** "Scale to zero" and "always fast" pull in opposite directions. Every always-ready instance makes the first request faster and the bill bigger. Decide per function, not per app.
 
+**A worked example: sizing the lobby lamp** (illustrative numbers). Rajendra measures the refund webhook: about 1.8 seconds cold, most of it creating clients, and 40 ms warm. One always-ready instance for the HTTP group keeps `payments-api` off the slow path, at the price of one instance alive all month. He buys it for HTTP, and not for PDFs, where nobody is waiting.
+
+> **Boundary check:** always-ready instances remove cold starts only up to their count: if 50 requests arrive at once and one instance is ready, the rest may wait. Pre-warming helps only for spikes you can predict.
+
+**Edge cases and exceptions:**
+
+- **Functions scale in groups.** On Flex Consumption, HTTP functions in one app scale together, as do blob (Event Grid) functions and Durable functions; other triggers scale on their own. So `http=1` covers every HTTP function in the app (check the current docs for the group names).
+- **The cold start is often your own code.** Loading a big font set or fetching ten secrets at start-up all count. Measure start-up time in Application Insights before paying for always-ready instances.
+
 ### Flow 3: the nightly payout (timer that runs once)
 
 1. At 02:00 UTC, the **timer trigger** on `NightlyVenuePayouts` fires. The schedule is written as an NCRONTAB expression, `0 0 2 * * *` (seconds, minutes, hours, day, month, day of week).
@@ -232,6 +288,43 @@ public class NightlyVenuePayouts(IPayoutService payouts, ILogger<NightlyVenuePay
 
 The fix for Ganesh's triple payout was not "be more careful". It was moving the timer out of a service that scales and into a trigger that is designed to run once.
 
+**In plain English:** a scheduled job should run once per scheduled time, not once per copy of the app, and an idempotency key is the safety net if it ever runs twice anyway.
+
+**The everyday analogy:** a hotel's wake-up call desk. Three receptionists are on shift, but only the one holding the call book rings room 214 at 06:00. Without the book, all three ring, as the monolith did to the venues. Where the analogy breaks: the lock is a lease with a time limit. If the holder freezes rather than handing over, another instance can take the lease once it expires, so two runs can briefly overlap. That is why the idempotency key is not optional; [Leader election with a Blob lease, plus an epoch for fencing](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing) shows the full fencing story.
+
+```mermaid
+sequenceDiagram
+  participant I1 as Instance 1
+  participant I2 as Instance 2
+  participant LK as Lock blob in storage
+  participant PA as payments-api
+  I1->>LK: Take the 02:00 lock
+  LK-->>I1: Granted
+  I2->>LK: Take the 02:00 lock
+  LK-->>I2: Already held, skip this run
+  I1->>PA: Pay venue 17, key venue 17 plus date
+  PA-->>I1: Accepted
+  I1->>LK: Record the run and release
+```
+
+Both instances wake at 02:00. Only the one that wins the lock runs the job. The other skips quietly, and `payments-api` still checks the key on every payout.
+
+> **Boundary check:** the lock makes the **trigger** fire once per schedule within one function app. It doesn't stop a manual re-run or a second app sending the same payout; exactly-once money movement comes from the idempotency key. And a timer is the wrong tool for "run as soon as the last one finishes": that is a queue.
+
+**Edge cases and exceptions:**
+
+- **British Summer Time.** `0 0 2 * * *` is 02:00 UTC, which is 03:00 in London from late March to late October. Some plans support a time zone setting; check the current docs before relying on it on Linux.
+- **A catch-up run covers one missed day, not many.** The code works out "yesterday" from the clock, so a two-night outage can skip a day. Keep a record of days paid, and pay every unpaid day up to yesterday.
+- **`RunOnStartup` in production.** It runs the timer whenever the runtime starts, including restarts and scale-out. That is the monolith bug reborn. Keep it for local testing.
+
+> **Mini-challenge:** the function app is down for maintenance from 01:30 to 04:00 on Sunday. What happens to Sunday's 02:00 payout? Now suppose the outage runs on until 03:00 on Monday. Whose money goes missing?
+
+<details><summary>Answer</summary>
+
+Sunday: when the app comes back at 04:00, the timer sees a missed occurrence and runs once, paying Saturday's sales. Late, but correct. The long outage is the trap: Sunday's and Monday's 02:00 runs are both missed, the catch-up runs once on Monday at 03:00, and the code computes "yesterday" as Sunday. Saturday's sales are never paid, for every venue, and nothing errors. The fix is the "days paid" record: the job pays every unpaid day, and the idempotency key (venue plus date) makes paying a day twice impossible.
+
+</details>
+
 ### What happens when something goes wrong
 
 **Failure 1: a PDF render crashes.** One ticket has a fan name with characters the PDF library cannot draw, and the function throws. The blob trigger retries the file a few times. If it keeps failing, it is set aside on a **poison queue** rather than retried for ever (for the blob trigger, a storage queue called `webjobs-blobtrigger-poison`; check the current docs). Rajendra gets an alert, the library is patched and the file is re-sent. Every other PDF carried on normally.
@@ -239,6 +332,8 @@ The fix for Ganesh's triple payout was not "be more careful". It was moving the 
 **Failure 2: the whole app is cold when the drop starts.** At 10:00:00 the first few hundred PDFs wait a couple of extra seconds while instances start. Fans do not notice, because the QR code is already in the app from step (2). This is exactly why the PDF is a **background** job: a cold start there costs nothing that a fan can see.
 
 **Failure 3: a function runs too long.** Functions are for **short** work. A refund that has to wait hours for the card payment partner does **not** fit in a single function call; it will hit the time limit or waste money waiting. That problem has its own answer: **Durable Functions**, in Flow 4.
+
+> **Boundary check:** retries and poison queues protect you from **bad inputs** and **brief** blips. They do nothing for a dependency that is down for an hour: every file retries, fails and lands in the poison queue together. Alert on the poison queue's length, not just its existence, and keep a one-command way to re-send everything once the cause is fixed. A poison file can be innocent, too: if someone removes the app's role on the storage account, every file fails at once. [What makes a message "poison"](#messaging-failures/h-what-makes-a-message-poison) covers how to tell the two apart.
 
 ### Flow 4: the refund workflow with Durable Functions
 
@@ -257,7 +352,7 @@ Think of a **careful manager with a diary**. Before each step, they write in the
 
 Here is one order's refund:
 
-1. Finance marks the Monsoon Beats Manchester date as cancelled. An HTTP function starts one **orchestration** per order, with the instance ID `refund-{orderId}`. Starting the same ID twice does not create a second refund.
+1. Finance marks the Monsoon Beats Manchester date as cancelled. An HTTP function starts one **orchestration** per order, with the instance ID `refund-{orderId}`. The function first checks whether `refund-{orderId}` already exists and only starts it if not, so a double-clicked button or a retried request does not create a second refund (and a completed refund is never started again).
 2. The orchestrator records `RefundRequested` and calls the activity `RequestRefund`, which asks `payments-api` to refund the card. `payments-api` asks the card payment partner, using the order ID as the idempotency key.
 3. The orchestrator then **waits** for an external event, `RefundConfirmed`, with a **durable timer** of 24 hours as a deadline. While it waits, **nothing is running** and nothing is billed for compute. The state sits in storage.
 4. The partner confirms the refund to `payments-api`, which calls a small HTTP-triggered **webhook function** in the function app. The webhook **raises** `RefundConfirmed` on the instance `refund-{orderId}`.
@@ -306,6 +401,43 @@ The orchestrator on the left keeps a checklist, its history. Each tick in the bo
 
 > **Watch out!** Breaking the replay rule does not fail loudly on day one. It fails weeks later, when an orchestration replays and takes a different path from the first time. Most teams add the Durable Functions code analyser to the build to catch it early (check the current docs for the package name).
 
+**Where the diary analogy breaks:** a manager reads the diary once after an interruption. The orchestrator re-reads it **every time it wakes**, so a very long diary is slow to re-read. An orchestration that loops for ever must start a fresh diary now and then; Durable Functions calls this `ContinueAsNew`.
+
+**A worked example: refund-7781, wake-up by wake-up.** Each row is one time the orchestrator runs its code from the top.
+
+| Wake-up | Why it woke | What replay finds in the history | What it does next |
+|---|---|---|---|
+| 1 | The starter function started it | Nothing | Schedules `RequestRefund`, then sleeps |
+| 2 | `RequestRefund` finished | Refund requested | Starts the 24-hour timer and the wait for `RefundConfirmed`, then sleeps |
+| 3 | `RefundConfirmed` raised, six hours later (illustrative) | Requested, confirmed | Cancels the timer, schedules `ReleaseSeats`, sleeps |
+| 4 | `ReleaseSeats` finished | Requested, confirmed, seats released | Schedules `EmailFan`, sleeps |
+| 5 | `EmailFan` finished | Every step done | Returns `RefundCompleted` |
+
+The orchestrator's code runs five times. Each activity normally runs once. Between wake-ups, nothing runs at all.
+
+> **Boundary check:** Durable Functions makes the **orchestration** survive crashes; it doesn't make **activities** run exactly once. An activity can run again if a worker crashes after doing the work but before its result is saved. So `RequestRefund` carries the order ID as an idempotency key, and `payments-api` honours it.
+
+**Edge cases and exceptions:**
+
+- **The confirmation arrives before the orchestrator waits.** A quick partner can raise `RefundConfirmed` while the orchestrator is still on step 2. Durable Functions buffers the event and delivers it when the wait starts.
+- **Starting an ID that already finished.** Fixed instance IDs stop a second run while the first is going. Once `refund-7781` has completed, starting it again may begin a fresh run, depending on settings (check the current docs). So the starter checks the status first, and the key at `payments-api` is the backstop.
+- **Changing the code while 9,000 orchestrations wait.** Replay runs the **new** code against the **old** history. Inserting or reordering activity calls breaks every instance in flight. Deploy breaking changes side by side, under a new orchestrator name or in a new app, or let the old ones drain first.
+
+> **Mini-challenge:** to be kind to fans, someone adds three lines to `RefundOrder`, just before the email. A refund is confirmed at 21:58 UTC. What happens next?
+
+```csharp
+// Added to RefundOrder: don't email fans late at night
+if (DateTime.UtcNow.Hour >= 22)
+    await ctx.CreateTimer(ctx.CurrentUtcDateTime.AddHours(9), CancellationToken.None);
+await ctx.CallActivityAsync("EmailFan", orderId, retry);
+```
+
+<details><summary>Answer</summary>
+
+At 21:58 the hour is 21, so the orchestrator skips the timer and schedules `EmailFan`. When `EmailFan` finishes at, say, 22:00:30, the orchestrator wakes and replays from the top. Now `DateTime.UtcNow.Hour` is 22, so the replay takes the timer branch, which doesn't match the history ("next came `EmailFan`"). Durable Functions reports a non-deterministic orchestration and the instance fails. Use `ctx.CurrentUtcDateTime`, which returns the same recorded time on every replay. [Q38 on asynchronous request-reply with Durable Functions](#dp-interview-senior/h-q38-how-do-you-implement-asynchronous-request-reply-with-durable-functions-and-what-are-the-edge-cases) collects more edge cases like this one.
+
+</details>
+
 ## The Microsoft / Azure Stack
 
 ### Every component, mapped
@@ -325,6 +457,10 @@ The orchestrator on the left keeps a checklist, its history. Each tick in the bo
 | Secrets and identity | **Managed identity**, **Key Vault** `kv-melapass-prod-uks` | Identity-based connections, no keys in settings | Connection strings (avoid) |
 | Monitoring | **Application Insights** `appi-melapass-prod-uks` | Traces each function run and each orchestration | Any OpenTelemetry back end |
 
+**Why one function app for three jobs?** A function app is the unit you deploy and secure: its functions share one identity, one set of settings and one release. One small team owns all three jobs, so they live together.
+
+> **Boundary check:** one app means one blast radius for releases and one identity holding the union of every function's permissions: the PDF renderer could, in principle, read `sqldb-booking`, because the payout job needs to. When a job gets a different owner, security need or release rhythm, give it its own app.
+
 ### The hosting plans, in plain English
 
 Azure Functions can run on several **plans**. A plan decides how your functions get machines and how you pay. These are the facts that matter for a new app today:
@@ -340,6 +476,19 @@ Azure Functions can run on several **plans**. A plan decides how your functions 
 > **Watch out!** Many tutorials online still create Linux apps on the old Consumption plan. For a new app, choose **Flex Consumption**. If you inherit a Linux Consumption app, put its migration on the roadmap well before 2028-09-30.
 
 MelaPass picks **Flex Consumption** for `func-melapass-tickets-prod-uks`: its three jobs are spiky (PDFs), rare (refunds) and scheduled (payouts), which is exactly the "mostly idle, sometimes very busy" shape that scale to zero rewards. Rajendra keeps a single always-ready instance only for the HTTP functions, so `payments-api` never waits on a cold start when it reports a refund.
+
+**The everyday analogy:** mobile phone deals. Flex Consumption is pay as you go, with an optional bolt-on (always-ready instances). Premium is a contract with a minimum monthly spend. Dedicated is the family plan you already pay for. Linux Consumption is a tariff no longer sold. Where the analogy breaks: a tariff never changes how your calls behave, but a plan changes networking, scaling and limits, so test on the plan you'll run on.
+
+**Choosing for two candidates** (the second is hypothetical):
+
+| Candidate | Load shape | Plan | Why |
+|---|---|---|---|
+| `func-melapass-tickets-prod-uks` | Idle most of the day, huge spikes at drops | Flex Consumption | Scale to zero, fast scale-out, always-ready only for HTTP |
+| A seat-availability feed that partners poll every second, all day | Steady, never idle | Container Apps with a warm minimum, or Premium | It would never reach zero, so it would only pay the cold-start tax |
+
+**Edge cases and exceptions:**
+
+- **Linux only means Linux libraries.** A PDF library that depends on `System.Drawing` (Windows-only on modern .NET) won't render on Flex Consumption. Pick a cross-platform library before the move, and test on the plan, not on a Windows laptop.
 
 ### The serverless siblings: Container Apps and Logic Apps
 
@@ -400,6 +549,20 @@ flowchart LR
 
 One function app holds all three jobs. The PDF path runs from `tickets-worker` through storage and Event Grid into `RenderTicketPdf` and back to storage. The refund path runs from the orchestrator to `payments-api` for the card refund, back through the webhook when the refund is confirmed, and on to `booking-api` to release the seats. The payout timer reads orders from `sqldb-booking`. Every function signs in with the app's managed identity, reads secrets from Key Vault and reports to Application Insights.
 
+**In plain English:** Functions runs small pieces of your code, Container Apps runs whole containers that can sleep, and Logic Apps runs workflows you assemble from ready-made parts.
+
+**The everyday analogy:** feeding a wedding. Functions is a team of chefs who each cook one dish the moment it's ordered. Container Apps is a hired kitchen: bring your own equipment and recipes, and it shuts when empty. Logic Apps is a caterer with a fixed menu: quick to book, easy to change, but only what's on the menu.
+
+> **Boundary check:** Logic Apps connectors are someone else's code, with their own throttling limits, and a workflow that fans out to 9,000 orders will meet them. Container Apps at zero replicas has a cold start too, often longer than a function's, because a whole container must start. Business-owned flows still need an owner, run history and an exported definition in source control.
+
+> **Mini-challenge:** pick Functions, Container Apps or Logic Apps for each of three requests. (a) Every Friday, post a sales summary to the partnerships team's channel; the team wants to change the wording itself. (b) A Python service that re-scores fraud risk for every order: busy at drops, idle overnight, with a 1.5 GB model to load at start-up. (c) When a fan uploads a profile photo, make a small thumbnail.
+
+<details><summary>Answer</summary>
+
+(a) **Logic Apps**, Consumption: a schedule, a query and a post are all connectors, and the team can edit it. (b) **Container Apps**, with a KEDA rule on a Service Bus subscription. Zero replicas overnight is fine, because messages wait in the queue, but a 1.5 GB model is a slow cold start, so Rajendra raises the minimum to 1 before a drop. (c) **Functions** with a blob trigger through Event Grid: the same shape as `RenderTicketPdf`.
+
+</details>
+
 ### Build it: a Flex Consumption function app with the Azure CLI
 
 Shape only — check the current docs for exact flag names and supported runtime versions.
@@ -431,6 +594,10 @@ az functionapp config appsettings set -g $RG -n $APP --settings \
 ```
 
 Step 2 is easy to forget. Serverless scales **out** happily, but whatever it talks to (a database, a partner API) may not. A maximum instance count is a cheap seatbelt. In production, MelaPass keeps all of this in Bicep, not in a script.
+
+**A worked example: sizing the seatbelt** (illustrative numbers). If each instance's pool may open 10 connections to `sqldb-booking`, the cap of 100 instances allows 1,000 connections, far more than a small tier accepts (check the current docs for your tier's limit). Rajendra works backwards from what the database can spare. The cap is a number you derive, not one you guess.
+
+> **Boundary check:** the maximum instance count limits instances, not executions. One instance can run several executions at once, so limit per-instance concurrency too where the trigger allows it, and keep rate limits inside `payments-api` to protect the partner.
 
 ## Real-World Use Case
 
@@ -518,6 +685,21 @@ The PDFs and payouts tell the same story more quietly. At the next drop, `Render
 
 **Elsewhere in industry:** most photo-sharing and document apps use the same shape for thumbnails and previews: a file lands in storage, an event fires, a function makes the small version and goes back to sleep, so the app pays for image processing only when people upload.
 
+> **Boundary check:** the 41 minutes was a choice: batches of 50 kept the card payment partner comfortable. The partner's rate limit, not the platform, sets the pace. And the workflow guaranteed that every order ended in a **known** state, not that every refund succeeded: 23 still needed a person.
+
+**Edge cases and exceptions:**
+
+- **The partner confirms twice.** Partners retry their callbacks, so `RefundConfirmed` may be raised twice. Once the orchestrator is past the wait, the extra event is never used (check the current docs for your version). The webhook still returns success, or the partner keeps retrying.
+- **A late confirmation after "needs-human".** A few of the 23 confirm on day two, after their orchestrations have finished. Finance reconciles the partner's records against the "needs-human" list, so those fans are marked refunded, not refunded twice. See [Idempotency keys: making "pay" safe to retry](#fin-payments/h-idempotency-keys-making-pay-safe-to-retry).
+
+> **Mini-challenge:** halfway through the run, Rajendra restarts the function app to apply a setting. About 4,000 orchestrations are waiting for `RefundConfirmed`, and about 300 are in the middle of `RequestRefund`. What happens to each group?
+
+<details><summary>Answer</summary>
+
+The 4,000 waiting ones notice nothing: their state is in storage and they wake when their events arrive. The 300 are the interesting group. Any `RequestRefund` whose result wasn't saved runs again after the restart, so `payments-api` may be asked twice for one order. The idempotency key (the order ID) makes the partner return the first result instead of refunding again. That is the "nobody noticed" row in the table, and it works only because the key was there.
+
+</details>
+
 ## Trade-offs (Pros & Cons)
 
 | Pros | Cons |
@@ -551,6 +733,16 @@ The PDFs and payouts tell the same story more quietly. At the next drop, `Render
 
 **Rule of thumb:** go serverless for work that is spiky, short or scheduled; keep always-busy, user-facing paths on always-on compute.
 
+> **Boundary check:** these pros and cons are about the **shape of the load**, not fashion. The same function can be right in month 13 and wrong in year three, when a spiky job becomes constant. Scale to zero saves money only when there is a zero to scale to, so review the plan when the load shape changes, not only when the bill does.
+
+> **Mini-challenge:** Rupali has two image jobs: (a) resize a venue's uploaded logo, a few times a week; (b) draw a seat-map image on every event page view, tens of thousands a minute at a drop. Which belongs in a function, and what would you do with the other?
+
+<details><summary>Answer</summary>
+
+(a) is a textbook function: rare, short, and nobody waits on it. (b) is user-facing, constant during a drop, and draws the same map again and again. Don't render per view at all: render when seats change and serve the stored image from a cache. [Chapter 5](#arch-cqrs) applies the same "build the read once" idea to availability.
+
+</details>
+
 > 🔗 **Deep dive:** [2. Azure Functions: the taxi](#services-compute/h-2-azure-functions-the-taxi) places Functions among the other compute options, [Azure Functions](#azs-compute/h-azure-functions) gives the production configuration, and [Workflows: Logic Apps vs Functions vs Data Factory vs Fabric Data Factory](#azs-integration/h-workflows-logic-apps-vs-functions-vs-data-factory-vs-fabric-data-factory) compares the workflow tools side by side.
 
 ## Common mistakes
@@ -563,6 +755,7 @@ The PDFs and payouts tell the same story more quietly. At the next drop, `Render
 6. **Creating a new client on every run.** A new HTTP, Service Bus or Cosmos DB client per execution slows every call and can exhaust connections. **Fix:** create clients once, through dependency injection, and reuse them.
 7. **Treating "serverless" as "no operations".** Functions still fail, poison messages still pile up, costs still surprise. **Fix:** alerts on failures and poison queues, Application Insights on every app, and a budget alert on the resource group.
 8. **Forgetting idempotency.** Triggers retry, partners retry, people press buttons twice. **Fix:** give every external action an idempotency key (order ID, venue plus date) and use fixed orchestration instance IDs.
+9. **Writing a function's output into the container that triggers it.** Every output starts another run. **Fix:** separate input and output containers, narrow path patterns and an Event Grid filter on the input container.
 
 ## Key takeaways
 

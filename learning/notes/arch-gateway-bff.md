@@ -20,6 +20,8 @@ Once you have several services, every client needs to know where they live, how 
 
 ## The MelaPass moment
 
+Monday, 09:30. Rupali puts her phone in the middle of the meeting table, screen up, and starts a stopwatch. The event home screen shows a spinner. Somebody coughs. Somebody checks their own phone. At eight seconds, the page finally draws. "That," she says, "is what a fan sees at the gate of the Holi Colour Run. Most of them have given up by four."
+
 It is **month 16**. The event page is fast now, thanks to [Chapter 5](#arch-cqrs). But three different kinds of client are pulling MelaPass in three directions.
 
 **The phone app is slow at the festival.** **Rupali Gadre**, the mobile developer, brings her phone to the Monday meeting. She has throttled it to a weak 4G signal, like a crowded festival field. She opens the event home screen for the **Holi Colour Run**. It makes **six calls** to three services, one after another for some of them, and downloads about **180 KB** of JSON. The phone uses about a third of it. The screen takes **8 seconds** to draw.
@@ -77,6 +79,14 @@ On the left, every client talks to every service directly, so every service must
 
 This chapter covers two patterns that work together. The **API gateway** is the shared front door. The **backend-for-frontend** is the per-app helper behind it.
 
+> **Mini-challenge:** before you read on, make a guess. Of Rupali's 8 seconds on a festival field, what costs more: making six calls, or downloading 180 KB?
+
+<details><summary>Answer</summary>
+
+On a weak signal, usually the download. With illustrative festival numbers, three rounds of calls cost about 1.5 seconds and the 180 KB about 4.8 seconds. That's why `mobile-bff` both combines **and** trims. The full sum is in [Six calls versus one, worked through](#arch-gateway-bff/h-backend-for-frontend-how-it-works-the-flow).
+
+</details>
+
 ## API gateway
 
 ### API gateway: The Simple Concept
@@ -93,6 +103,8 @@ Thousands of people arrive. Nobody climbs the fence; everyone comes through the 
 - **Suppliers use a separate trade gate**, with their own passes and their own delivery slots, so a lorry never blocks the fans.
 
 An **API gateway** is that gate for your APIs. It is one address that every client calls. It checks who the caller is, slows down anyone going too fast, sends each request to the right service, answers some common questions from a cache, and keeps old versions of the API working while the services behind it change.
+
+Where the analogy breaks: a steward checks your wristband once, and then you roam. A gateway checks **every** request, thousands a second, so each check must be cheap. That's why API Management validates a token's signature against signing keys it has already fetched, rather than asking Entra ID about each call.
 
 | At the festival gate | In MelaPass |
 |---|---|
@@ -118,6 +130,14 @@ Let's define the five jobs in one line each.
 > **In plain English:** the gateway does the boring, repeated jobs once, at the door, so every service behind it can focus on its own work.
 
 What the gateway must **not** do is just as important. It doesn't decide prices, check seat availability or calculate refunds. Those are business rules, and they belong in services. The stewards at the gate don't cook the food.
+
+> **Boundary check:** a gateway protects only the traffic that passes through it. It can't help with a service that still has a public address, or with calls between services inside the network, and it can't make a slow backend fast. It's a door, not a doctor.
+
+**Edge cases and exceptions:**
+
+- **Caching something personal.** A cached "my tickets" response served to the next fan who asks the same URL is a data leak. Cache only public answers, or include the caller in the cache key.
+- **Big uploads.** A 14 MB seat-map file sent through the gateway uses its capacity and request limits (check the current docs). Let the client upload straight to Blob Storage with a short-lived link: the claim check from [Chapter 8](#arch-data-workflow-patterns).
+- **Versions in the path or a header?** `/v1` in the path is visible in every log and easy to cache. A version header keeps URLs tidy, but is easy to forget in cache keys and support tickets. MelaPass chose the path.
 
 ### API gateway: How It Works (The Flow)
 
@@ -179,6 +199,19 @@ How API Management organises all this, in beginner terms:
 
 > **Aha!** Policies run at **scopes**: all APIs, one product, one API, or one operation. MelaPass puts the Front Door check at the "all APIs" scope, the token check on the "MelaPass Apps" product and the per-venue limits on the "Venue Partners" product. Each rule lives in exactly one place.
 
+#### One call through the scopes, worked through
+
+A fan's `GET /mobile/v1/events/holi-colour-run/home` picks up rules from four levels, outermost first:
+
+| Scope | Rule that runs | If it fails |
+|---|---|---|
+| All APIs | The request came through MelaPass's Front Door | 403, before anything else |
+| "MelaPass Apps" product | The fan's token is valid | 401 |
+| "MelaPass Mobile" API | 20 calls every 10 seconds for this fan | 429 |
+| The `home` operation | Nothing extra; public parts could be cached here | — |
+
+The glue is the `<base />` element in each policy. It means "run the outer scope's rules here". Leave it out of one API's policy, and the outer rules, the Front Door check among them, quietly stop running for that API. Nothing errors. Review every policy change for a missing `<base />`.
+
 #### Auth offload is not one check for everyone
 
 The three kinds of client prove who they are in different ways, and the gateway treats each one correctly:
@@ -193,6 +226,12 @@ The phone and the web site differ because a browser is a risky place to keep tok
 
 > **Watch out!** Auth offload means the gateway **authenticates** the caller (who are you?). It doesn't mean services can skip **authorisation** (what may you do?). `booking-api` must still check that fan 1001 can't fetch fan 1002's tickets. The gateway checks the wristband; the stall still checks you ordered the food you're collecting.
 
+**Edge cases and exceptions:**
+
+- **A valid token for a blocked fan.** A signed token stays valid until it expires, even if support blocks the fan a minute after it was issued. The gateway can't know without asking. Keep access tokens short-lived, and let `booking-api` check account status for money and tickets.
+- **The certificate that expires on a Saturday.** Scanner client certificates have expiry dates. If a venue's certificate lapses on match day, every scan fails at the gate. Alert weeks ahead of expiry, per venue.
+- **A leaked venue key.** A key copied into a public script lets anyone scan "as" that venue, within its limits. Revoke it, issue a new one from the developer portal, and pair keys with the client certificate so a key alone isn't enough.
+
 #### When the gateway path goes wrong
 
 **A scanner goes wild again.** A venue's scanners start retrying in a loop. This time the "Venue Partners" product limits each venue's subscription to 20 calls a second. API Management answers the extra calls with **HTTP 429 Too Many Requests** and a `Retry-After` header. `booking-api` never sees the flood. The other eleven venues, and every fan, carry on as normal. Rajendra gets an alert naming the venue, and Milind calls the venue's IT team.
@@ -202,6 +241,33 @@ The phone and the web site differ because a browser is a risky place to keep tok
 **The gateway itself has trouble.** This is the real risk of a single front door: if API Management is down, everything is down. MelaPass runs it with more than one **unit** (a unit is one slice of gateway capacity), so one unit failing doesn't stop traffic, and Front Door health probes report trouble at once. In year two, the second deployment stamp in West Europe brings a second gateway, which [Chapter 9](#arch-change-scale-patterns) covers.
 
 **A token is expired or forged.** API Management rejects it with **401 Unauthorized** at the door. The request never reaches a service, never uses a database connection and never appears in a service log.
+
+#### A rate limit, worked through
+
+Two of the limits from this chapter, with a stopwatch (illustrative traffic):
+
+| Caller | Limit | Normal traffic | A bad minute |
+|---|---|---|---|
+| One signed-in fan | 20 calls every 10 seconds | 3 or 4 calls per screen | Pressing refresh 30 times: calls 21 to 30 get **429** with `Retry-After`, and nothing reaches `mobile-bff` |
+| One venue's scanners | 20 calls a second | 8 scanners, about 1 scan each a second | The retry bug: 1,200 calls a second, of which 20 pass and the rest get **429** |
+
+The limit turns "one caller misbehaving" into "one caller waiting". Everybody else never notices.
+
+> **Boundary check:** per-caller limits stop **one** noisy caller, not a crowd. 40,000 well-behaved fans, each under 2 calls a second, can still send up to 80,000 calls a second. A crowd needs queue-based load levelling, the virtual waiting room in [Chapter 9](#arch-change-scale-patterns), not a tighter limit.
+
+**Edge cases and exceptions:**
+
+- **A client that ignores `Retry-After`** keeps knocking and keeps getting cheap 429s. The gateway absorbs it, but the client's own users see errors, so publish the retry rules in the developer portal.
+- **A limit set from an average.** Limits sized from a quiet Tuesday throttle real traffic on the busiest day. Size them from the peak, with headroom, and watch how often good callers get 429.
+- **Shared identity.** If many devices share one key, they share one limit. Limit by the most specific identity you have: the fan, the device's certificate, then the venue.
+
+> **Mini-challenge:** Milind signs a stadium with 30 scanners at its main gate. At 18:00 the gates open, and each scanner reads about one ticket a second. The "Venue Partners" limit is 20 calls a second per venue. Predict the next ten minutes, and say what you'd change.
+
+<details><summary>Answer</summary>
+
+About 30 scans a second against a limit of 20: a third of scans get 429, scanners retry, the retries also count, and the queue at the gate grows. The limit is right for the venues it was sized for, and wrong for this one. Size each venue's limit from its scanner count and scan rate, with headroom (for example, separate products or subscriptions for small and large venues), and count calls per scanner certificate as well, so one faulty scanner can't use up the whole venue's allowance.
+
+</details>
 
 ### API gateway: The Microsoft / Azure Stack
 
@@ -254,7 +320,22 @@ The usual order, from the internet inwards, looks like this:
 
 Read it from the top. Front Door is the first thing a request meets, anywhere in the world. API Management applies the API rules. The Container Apps environment's built-in ingress gets the request to the right container, with a load balancer doing its job underneath, which you never manage yourself. Application Gateway would sit where API Management is if MelaPass had a regional web app that needed a WAF inside its own network, but it didn't need one.
 
+> **Boundary check:** these four stack; they don't replace each other. API Management doesn't have its own WAF, and Front Door doesn't know who the caller is. Asking one product to do another's job is how a design gets a gap nobody drew.
+
+**Edge cases and exceptions:**
+
+- **Two WAFs in one path.** Front Door's WAF plus an Application Gateway WAF behind it means two rule sets to tune and two places a good request can be blocked. Run one WAF on internet traffic unless you have a specific reason for two.
+- **Containers on AKS.** Teams on Kubernetes often meet **Application Gateway for Containers**, a newer regional option built for that platform. It's a regional front, like Application Gateway, not a replacement for API Management.
+
 > **Watch out!** Two retirements to know about. **Application Gateway v1** retired on 28 April 2026, so use v2 for anything new. **Azure Front Door (classic)** retires on 31 March 2027 and stopped accepting new profiles in August 2025, so new work uses Front Door Standard or Premium.
+
+> **Mini-challenge:** in year two, MelaPass builds a staff-only admin site for one region. It runs inside the virtual network, needs a web application firewall, and has no partners and no public API. Which of the four "front" services do you put in front of it?
+
+<details><summary>Answer</summary>
+
+**Application Gateway** (v2 with WAF): a regional, in-network web front with a firewall. Front Door is for global, internet-facing traffic, and API Management adds keys, products and versions that a single staff site doesn't need. Load Balancer can't read web requests at all.
+
+</details>
 
 #### API Management tiers, simply
 
@@ -269,6 +350,13 @@ API Management comes in two families. The **classic** tiers are Consumption, Dev
 | Premium v2 | Large, network-isolated or demanding workloads | Up to 30 units; in 35 regions as of November 2026 |
 
 MelaPass picked **Standard v2 with two units** for production, and a Developer tier instance for the test environment. Two units means one can fail without taking the front door down. A **unit** is a slice of capacity you pay for whether or not traffic arrives, so the gateway is a cost you pay for idle capacity, unlike Functions. Ujwala accepted that once Sudhir compared it with "one bad scanner update taking down a Saturday sale".
+
+> **Boundary check:** a tier is not a slider. Moving between the classic and v2 families is closer to a migration than a setting change (check the current docs for what can be changed in place), so choose the family with next year's networking and regions in mind.
+
+**Edge cases and exceptions:**
+
+- **The test gateway is a different product.** The Developer tier isn't for production and doesn't behave like Standard v2 in every way. Test networking and scaling on the same tier you run.
+- **Not every policy runs on every tier.** Consumption, classic and v2 tiers differ in the policies and features they support (check the current docs). Check before you design around one.
 
 The whole picture with Azure product names:
 
@@ -324,7 +412,7 @@ az apim api import \
   --service-url "https://mobile-bff.internal.<your-environment-domain>"
 ```
 
-Then the policy does the real work. This is the inbound and outbound policy on the "MelaPass Mobile" API. Shape only: check each policy's reference page.
+Then the policy does the real work. Below is the **effective** policy for the "MelaPass Mobile" API: the Front Door check (which really lives once at the All APIs scope) and the token check (on the product) are written out in one place so you can read the whole pipeline together. In the portal, each sits at its own scope and arrives here through `<base />`. Shape only: check each policy's reference page.
 
 ```xml
 <policies>
@@ -355,6 +443,14 @@ Line by line: `check-header` rejects anything that didn't come through MelaPass'
 
 > **Watch out!** Rate-limit counters in a gateway with several units are kept close to each unit, so limits are approximate, not exact. Treat them as a safety fence, not as billing. Check the current docs for how counters are shared in your tier.
 
+> **Boundary check:** an API Management instance lives in one region, so it's a regional front door. If UK South has a bad day, so does the gateway. More regions need a Premium tier or a second instance per stamp (check the current docs), which is what MelaPass does in year two.
+
+**Edge cases and exceptions:**
+
+- **Half a lock.** The `X-Azure-FDID` check stops casual bypass, but anyone who learns the ID could send the header themselves. Pair it with network rules that only accept traffic from Front Door (the `AzureFrontDoor.Backend` service tag), or a private connection.
+- **Portal edits are live edits.** A policy changed in the portal applies to every call at once. Use revisions to test a change before making it current, and keep the real copy in Git.
+- **Rotated secrets arrive late.** Named values backed by Key Vault are refreshed on a schedule, not the moment you rotate (check the current docs for the interval). Overlap old and new secrets during a rotation.
+
 ### API gateway: Real-World Use Case
 
 **The feature:** the **Venue Partners** API, which lets venue scanners check tickets at the gate, and the clean-up of every public address.
@@ -383,6 +479,13 @@ A month later, a different venue's scanners hit the same retry bug. Rajendra's p
 
 **Elsewhere in the industry.** Most banks that offer open-banking APIs publish them through an API gateway, where each partner app has its own key, quota and version, and the core banking systems are never exposed directly.
 
+> **Boundary check:** 10 to 15 ms per call is nothing on a fan's screen. It would add up fast on chatty service-to-service calls, which is why services call each other inside the Container Apps environment, never through the public gateway.
+
+**Edge cases and exceptions:**
+
+- **Revoking a key on match day.** Revoking a venue's key stops its scanners mid-entry. Agree a process with each venue, with a spare key, before you ever need it.
+- **The last 2% on `v1`.** When `/mobile/v1` finally retires, those phones should get a friendly "please update" response from the gateway, not a bare 404.
+
 ### API gateway: Trade-offs (Pros & Cons)
 
 | | Pros | Cons |
@@ -409,7 +512,22 @@ A month later, a different venue's scanners hit the same retry bug. Rajendra's p
 - you can't run it highly available; a single-unit gateway is a single point of failure for everything;
 - every millisecond matters for internal service-to-service calls; those should talk directly inside the network, not via the public gateway.
 
+> **Mini-challenge:** Ganesh needs to put something in front of a small internal API used by three of MelaPass's own services: no partners, no outside callers, no versions yet. Does it go behind `apim-melapass-prod-uks`?
+
+<details><summary>Answer</summary>
+
+No. That's internal service-to-service traffic, which should stay inside the Container Apps environment. If it needs routing later, a small reverse proxy such as YARP is enough. API Management earns its keep with many callers, outside parties, keys, quotas and versions, and this API has none of them.
+
+</details>
+
 **Rule of thumb:** put one gateway at the edge for cross-cutting chores (who, how often, where, which version) and keep it boring; if a policy needs an `if` about tickets, seats or prices, it belongs in a service.
+
+> **Boundary check:** a gateway's costs arrive on day one (units, a new skill, a critical component), while its benefits grow with each new client, partner and service. With one app and one API, you pay the cost and wait for benefits that may never come.
+
+**Edge cases and exceptions:**
+
+- **"Is it the gateway?"** When everything passes one door, every incident starts with that question. Give the gateway its own dashboard (429s, 401s, and gateway time against backend time) so the answer takes a minute, not an hour.
+- **The portal hotfix.** A policy fixed by hand in the portal and never copied to Git is undone by the next pipeline run. Fix it in Git, even at 3 a.m.
 
 > 🔗 **Deep dive:** the reception-desk view of API Management and its policies is in [Services: Azure API Management, the reception desk](#services-gateways/h-azure-api-management-the-reception-desk); what to offload and what never to offload is in [Design Patterns: Pattern Gateway Offloading](#dp-gateway-bff/h-pattern-gateway-offloading); production tiers and settings are in [Azure Services: Azure API Management](#azs-integration/h-azure-api-management).
 
@@ -424,6 +542,8 @@ The **managing director** wants a single page every morning: three numbers and a
 So each director has a **personal assistant**. Every morning, each assistant visits the departments **at the same time** (one rings sales while another email goes to finance), collects what their director needs, throws away the rest, and puts it in the format their director likes. If finance is late, the managing director's assistant still delivers the page, with "finance figures to follow" at the bottom.
 
 That is a **backend-for-frontend (BFF)**: a small service that works for **one kind of client**. It calls several services on the client's behalf, combines the answers, trims them to what that screen draws, and formats them the way that client likes.
+
+Where the analogy breaks: an assistant can wait all morning for finance. A BFF has a few hundred milliseconds, so it must decide in advance which parts of the page can be left out when a department is late.
 
 | In the company | In MelaPass |
 |---|---|
@@ -452,6 +572,13 @@ How does a BFF differ from the gateway?
 | MelaPass | `apim-melapass-prod-uks` | `web-bff` and `mobile-bff` |
 
 > **Aha!** A gateway and a BFF are not rivals. The gateway is the shared front door. Behind it, each app has its own assistant. MelaPass uses both, in that order.
+
+> **Boundary check:** a BFF cuts round trips **from the device**, not work **in the back end**. The same three service calls still happen; they just happen side by side, a few milliseconds apart, inside Azure. A BFF can hide a slow service from the screen, but it can't make it faster.
+
+**Edge cases and exceptions:**
+
+- **A BFF that starts keeping data.** It's tempting to cache event details inside `mobile-bff`. Then each app has its own copy of the truth, going stale at its own speed. Keep BFFs stateless; `web-bff`'s session store holds sessions, nothing else.
+- **A tablet app arrives.** A tablet usually shares `mobile-bff`, with an endpoint shaped for its bigger screen. Split it into its own BFF only when a separate team or very different screens demand it.
 
 ### Backend-for-frontend: How It Works (The Flow)
 
@@ -493,7 +620,54 @@ The phone makes one call (1), which reaches `mobile-bff` through the front door 
 
 Before the BFF, the phone made six calls over the mobile network, some of them one after another. Each call over weak 4G pays the full round trip to the data centre. After the BFF, the phone pays one round trip, and the other calls happen inside Azure, a few milliseconds apart.
 
+#### Six calls versus one, worked through
+
+Take a crowded festival field (illustrative): a 500 ms round trip and about 300 kbit/s of usable bandwidth.
+
+| | Before: six calls | After: `mobile-bff` |
+|---|---|---|
+| Round trips the phone waits for, one after another | 3 rounds: 3 × 500 ms = 1.5 s | 1 round: 0.5 s |
+| Data downloaded | 180 KB: about 4.8 s | 4 KB: about 0.1 s |
+| Service calls inside Azure | none | 3 in parallel, about 15 ms |
+| Plus connection set-up and drawing | about 8 s in all | about 1.2 s in all |
+
+The surprise is the second row: on a weak signal, the **payload** cost more than the number of calls. Trimming to what the screen draws mattered as much as combining.
+
 The web site does the same thing through `web-bff`, but with a different shape. The web page shows a seat map, the full description, the line-up and related events, so `web-bff` returns more data and calls more services. `web-bff` also does one job `mobile-bff` doesn't: it handles **sign-in for the browser**. The browser gets only a secure, HTTP-only session cookie; `web-bff` keeps the tokens on the server and attaches them when it calls services. That is the BFF approach that RFC 10017 ranks first for browser apps, because a token that never reaches the browser can't be stolen by a malicious script on the page.
+
+#### Browser sign-in through `web-bff`, step by step
+
+Here's what "the tokens stay in `web-bff`" means in practice:
+
+```mermaid
+sequenceDiagram
+  participant BR as Browser
+  participant W as web-bff
+  participant ID as Entra External ID
+  participant R as Redis sessions
+  participant B as booking-api
+  BR->>W: Sign in
+  W-->>BR: Redirect to the sign-in page
+  BR->>ID: Fan signs in
+  ID-->>BR: Redirect back with a one-time code
+  BR->>W: The code
+  W->>ID: Swap the code for tokens
+  ID-->>W: Access and refresh tokens
+  W->>R: Store tokens under a new session ID
+  W-->>BR: Secure HTTP-only cookie with the session ID
+  BR->>W: Show my tickets, with the cookie
+  W->>R: Look up the session
+  W->>B: Get tickets, with the access token
+  B-->>W: Two tickets
+  W-->>BR: Two tickets
+```
+
+The browser only ever holds a session ID in a cookie its scripts can't read. The tokens live in Redis, and `web-bff` attaches them to each service call. A malicious script on the page can still make requests while the fan is on the page, but it can't steal a token and use it elsewhere.
+
+**Edge cases and exceptions:**
+
+- **Cookies travel by themselves.** A browser sends the cookie with every request to `web-bff`, including ones started by another website. Use `SameSite` cookies and anti-forgery checks on anything that changes data, such as "hold this seat".
+- **Refresh in one place.** When an access token expires, `web-bff` uses the refresh token and updates the session. Two replicas refreshing the same session at once can race, so make the refresh safe to repeat.
 
 And the venue scanners? They don't get a BFF. Each scanner calls the **Venue Partners** product: `POST /partners/v1/scans` with the ticket code and its venue key. API Management checks the key and the venue's limits and sends the request straight to `booking-api`, which marks the ticket as used. The contract is small and stable, and it's written down in the developer portal.
 
@@ -550,6 +724,22 @@ The BFF asks for all three at once. The details and availability come back fast,
 **A required call fails.** If `catalogue-api` or the availability call fails, there's nothing useful to show, so `mobile-bff` returns an error quickly and the app shows a friendly "try again" message. A BFF should never hang while it waits; [Chapter 7](#arch-resilience) adds timeouts, retries and circuit breakers to these calls.
 
 **The BFF itself is overloaded.** During a drop, every phone's home screen hits `mobile-bff`. It runs on Container Apps with an HTTP scale rule, so it adds replicas as requests climb. Because it holds no data, it scales out easily. It is also a reason to keep the BFF thin: no database, no heavy work, just calls and shaping.
+
+> **Boundary check:** a partial response works only when the screen was designed for it. `ticketsPending` is a contract between `mobile-bff` and the app. An old app version that doesn't know the flag shows "You have no tickets", which is worse than a spinner. Add flags only alongside an app release that understands them.
+
+**Edge cases and exceptions:**
+
+- **Timeouts that don't nest.** The BFF's limits must be shorter than API Management's, which must be shorter than the app's. Otherwise the gateway gives up first and the BFF keeps working for nobody.
+- **Retries that multiply.** The standard resilience handler retries the required calls. If the app also retries the whole screen, one tap can become many back-end calls, as in the 27-call story in [Chapter 7](#arch-resilience). The optional tickets call, rightly, has no retries.
+- **Fan-out under load.** One phone call becomes three back-end calls. 25,000 fans opening the event at 10:00 means 75,000 back-end calls, which is why availability comes from Redis.
+
+> **Mini-challenge:** Rupali's next release adds a "friends going" panel, served by a new `social-api` that sometimes takes two seconds. Ganesh adds it to the event home endpoint as a fourth parallel call. What should `mobile-bff` do with it, and what happens to phones still on the previous app version?
+
+<details><summary>Answer</summary>
+
+Treat it as **optional**, like the tickets: a short timeout, no retries, and a `friendsPending` flag (or simply leave the panel out). Never let a social extra hold up the event page. Older apps are fine as long as the panel is an **added** field: they ignore what they don't know. Renaming or removing an existing field is what would break them.
+
+</details>
 
 ### Backend-for-frontend: The Microsoft / Azure Stack
 
@@ -647,6 +837,14 @@ What each part does:
 
 > **Try this yourself:** run `mobile-bff` locally with a fake `booking-api` whose `/me/tickets` sleeps for one second. Call the endpoint and check you get the event with `TicketsPending: true` in about 300 ms. Then make the fake `catalogue-api` return 500 and see the whole call fail, as it should.
 
+> **Boundary check:** header propagation forwards the fan's own token, so `booking-api` must accept tokens issued for the mobile API's audience. That's simple, but one token now opens two doors. The On-Behalf-Of flow narrows it to a token meant only for `booking-api`, at the cost of a token exchange (cached per fan).
+
+**Edge cases and exceptions:**
+
+- **Two timeouts on one client.** The `mine` client's 300 ms `Timeout` caps the whole request. Add the standard resilience handler to it later, and its own retries and timeouts sit inside those 300 ms and rarely get to run. Choose one place for the limit.
+- **The session store goes down.** If `redis-melapass-prod-uks` is unavailable, `web-bff` can't find sessions and every web fan looks signed out. Treat it as part of the sign-in path.
+- **Scale-out lags the crowd.** An HTTP scale rule reacts to requests, but new replicas take time to start, and a drop arrives in seconds. Raise the minimum replicas before a big drop.
+
 ### Backend-for-frontend: Real-World Use Case
 
 **The feature:** the event home screen in the phone app, and the matching page on the web site.
@@ -678,6 +876,13 @@ Ujwala's question was, as ever, cost. Two extra container apps cost very little,
 
 **Elsewhere in the industry.** Most streaming and shopping apps that run on phones, TVs and web browsers keep a separate backend for each kind of device, because a TV remote, a phone screen and a laptop need very different amounts of data from the same catalogue.
 
+> **Boundary check:** "the app team owns its BFF" works only if that team can run a service: deployments, logs and an on-call rota. Rupali's team got there by pairing with Ganesh. Without that, the BFF becomes nobody's, and slowly turns into everybody's.
+
+**Edge cases and exceptions:**
+
+- **Shared needs that aren't rules.** Both BFFs format prices for display. A small shared library for formatting is fine; a shared library holding **pricing rules** is a service in disguise.
+- **A screen used by both apps.** When the web and phone need the same new data, add it to the **service** once, then shape it in each BFF. Don't make one BFF call the other.
+
 ### Backend-for-frontend: Trade-offs (Pros & Cons)
 
 | | Pros | Cons |
@@ -704,7 +909,14 @@ Ujwala's question was, as ever, cost. Two extra container apps cost very little,
 - you would put business rules in it (prices, refunds, seat rules), because they would drift apart between BFFs;
 - the "client" is an outside party, such as a venue's scanner software; give them a stable partner API instead.
 
+**Edge cases and exceptions:**
+
+- **GraphQL instead of BFFs.** One GraphQL endpoint lets each client ask for exactly the fields it wants. It replaces per-app shaping with a shared schema, which then needs its own owner and its own limits on expensive queries. It's a different trade, not a free one.
+- **A BFF per platform.** iPhone and Android apps usually draw the same screens from the same team, so they share `mobile-bff`. Split by **experience** and **team**, not by operating system.
+
 **Rule of thumb:** one BFF per kind of user experience, owned by the team that builds that experience, holding no data and no business rules; if two BFFs start sharing logic, push that logic down into a service.
+
+> **Boundary check:** the case for a BFF grows with the difference between your clients. If the phone and web screens converge (a responsive web app, say), the second BFF stops paying for itself. Merge them when they're doing the same job.
 
 > 🔗 **Deep dive:** the strict version of the pattern, including who owns a BFF and how to version it, is in [Design Patterns: Pattern Backends for Frontends](#dp-gateway-bff/h-pattern-backends-for-frontends); a mobile BFF built with YARP plus aggregation is in [Services: The Mobile BFF in code](#services-gateways/h-the-mobile-bff-in-code-yarp-plus-aggregation); how a BFF keeps tokens out of the browser is in [Security: The BFF and token-handler pattern](#sec-oauth-flows/h-the-bff-and-token-handler-pattern-tokens-never-reach-the-browser).
 
@@ -736,6 +948,21 @@ Sudhir explained it with the festival gate. "Imagine the stewards at the gate st
 
 On the left, the gateway answers four questions about every request, and nothing about tickets. It changes rarely, and one team looks after it. On the right, every team's "quick" rule has landed in the same shared configuration. Now every change, for any team, goes through one file and one deployment, one bad edit can break every API, and the rules can't be unit-tested like normal code. Those are the exact problems [Chapter 1](#arch-monolith-layered) described in the monolith, back in the gateway.
 
+#### The early-bird discount, both ways
+
+Here's Milind's discount built in the two places it could live (line counts illustrative):
+
+| | As a gateway policy | In `booking-api` |
+|---|---|---|
+| Lines to write | About 10 of XML and expressions | About 40 of C#, plus tests |
+| Unit tests | None practical | Yes, for each loyalty tier and date |
+| Who reviews it | The platform team, who don't own prices | The booking team, who do |
+| A bug's blast radius | Every API behind that policy scope | Pricing only |
+| Rolling it back | Redeploy the shared gateway config | Turn off the feature flag |
+| The receipt and refund | Don't know the discount happened | Use the same price the fan paid |
+
+The last row is the quiet killer. A discount applied at the gateway is invisible to the code that writes receipts and calculates refunds, so they use the undiscounted price unless someone copies the rule there too, and then there are two copies to keep in step. The booking team's four days bought one price, used everywhere.
+
 **How to spot the trap early:**
 
 | Warning sign | What it means |
@@ -754,6 +981,22 @@ On the left, the gateway answers four questions about every request, and nothing
 - **Combining in BFFs.** Any "call several services and merge" logic lives in `web-bff` or `mobile-bff`, in C#, where it can be tested and debugged.
 - **Config as code.** API Management's APIs and policies are kept in Git and deployed by a pipeline (an approach often called **APIOps**). Each service team owns its own API definition in its own repository. The platform team owns only the global policies.
 - **The same rule for BFFs.** A BFF can turn into a small monolith too, if every team adds "just one more" feature to one shared BFF. One BFF per kind of client, owned by that client's team, and no business rules in any of them.
+
+> **Boundary check:** not every clever policy is business logic. Header rewrites, mapping versions, checking a request against its JSON schema, and sending 5% of traffic to a new version (a canary) are all about the request, not about tickets. The test: does the rule need to know what a ticket, a seat or a price **means**?
+
+**Edge cases and exceptions:**
+
+- **The emergency policy.** During an incident, a quick policy that blocks one venue or returns a maintenance message is fine. Put a removal date on it: temporary policies become permanent.
+- **The AI gateway.** In year three, API Management gains token limits for AI calls ([Chapter 10](#arch-ai-integration)). That's still "who, and how much": cross-cutting, not business logic.
+- **Transformations that grow.** Renaming one field for old phones in a policy looks harmless. Ten renames later, the gateway holds a second copy of the API's shape. Do it in `mobile-bff`.
+
+> **Mini-challenge:** four policies are proposed for API Management. Which stay at the gateway? (a) reject requests without MelaPass's `X-Azure-FDID`; (b) return 403 to any fan holding more than six tickets for an event; (c) send 5% of `web-bff` traffic to its new version; (d) give gold loyalty members a 10-minute head start on a drop.
+
+<details><summary>Answer</summary>
+
+(a) and (c) stay: one is about where traffic came from, the other about where it goes. (b) and (d) go to services. The six-ticket rule needs to know what a ticket is and how many this fan holds, so it belongs in `booking-api`. The head start is a business decision about who may buy when, so it belongs in the booking or waiting-room logic, behind a feature flag.
+
+</details>
 
 > **Interview tip:** if an interviewer asks "what are the downsides of an API gateway?", don't stop at "single point of failure" and "extra latency". Mention the **gateway monolith**: business logic and aggregation creeping into the gateway until every team is coupled through it. Then say how you'd prevent it: cross-cutting concerns only, rules in services, aggregation in BFFs, and gateway config in Git.
 
@@ -819,6 +1062,14 @@ A BFF serves your own front end and changes whenever that app's screens change. 
 <details><summary>Answer</summary>
 
 It's the first step towards a gateway monolith: business rules in a shared config that every team must change, that can't be unit-tested like normal code, and where one bad edit can break every API. The discount belongs in `booking-api`'s pricing code, with tests and a feature flag.
+
+</details>
+
+6. Every fan is limited to 20 calls every 10 seconds at the gateway. Does that protect `booking-api` when 40,000 fans arrive at 10:00?
+
+<details><summary>Answer</summary>
+
+No. The limit stops one noisy caller, but 40,000 polite callers can still send tens of thousands of calls a second. A crowd needs queue-based load levelling (the virtual waiting room in Chapter 9), with the gateway's limits as a safety fence for individual callers.
 
 </details>
 

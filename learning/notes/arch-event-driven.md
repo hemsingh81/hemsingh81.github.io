@@ -24,6 +24,8 @@ By the end, MelaPass's checkout will answer fans in under a second during a fest
 
 ## The MelaPass moment
 
+10:04, the morning the **Monsoon Beats** tour goes on sale. On the big screen in the ops corner, checkout's latency graph has turned from a flat line into a cliff face. Rajendra's phone buzzes, then buzzes again. The support inbox fills with one subject line, forty times a minute: "Did my order go through?" Nobody has touched checkout in weeks. The service gasping for breath is **loyalty points**, a small side project. So how did a side project stop thousands of people paying? Rewind a few weeks.
+
 It is **month 12**, and MelaPass is part-way through the split in [Chapter 2](#arch-microservices). `tickets-worker`, `notify-worker` and, this month, `payments-api` run on Azure Container Apps, each owning its own data; `catalogue-api` follows in month 13 and `booking-api` in month 14. Checkout still runs inside the monolith, but Ganesh has already walled it off as a booking module with its own tables, so this chapter calls it `booking-api`, and its database `sqldb-booking`, from the start: the code is the same before and after the move. The team has already taken one step towards events: `booking-api` publishes `OrderPlaced` to the Service Bus topic `orders`, and `tickets-worker` and `notify-worker` each read their own copy.
 
 Then, in month 11, Milind Dabholkar, the product manager, launched **loyalty points**, and the analytics team asked for a row per order. The launch date was close. The quickest path was two small direct calls from the monolith's checkout code, and Ganesh Mirajkar, the lead developer, added them in an afternoon. It was a reasonable shortcut at the time. So, once `payments-api` says the card payment went through, `booking-api` now does this before it replies to the fan:
@@ -105,6 +107,8 @@ That is the whole idea of **event-driven architecture**: parts of a system tell 
 | "Table 12 ordered" | A **fact** about the past | "Order 7781 was placed" |
 | "Grill, cook a steak" | A **command** to one station | "Issue ticket for order 7781" |
 
+Where the analogy breaks: a kitchen ticket is read once, by a station that's open. In software, a station may be closed for an hour, or be handed the same ticket twice, so the broker must store tickets safely and every station must cope with repeats.
+
 #### Messages, commands and events
 
 These three words get mixed up all the time. Here is the plain-English version.
@@ -122,6 +126,15 @@ The difference matters because it changes who depends on whom.
 
 > **Aha!** Name events in the past tense and commands in the imperative. If you find yourself writing an event called `SendWelcomeEmail`, it is really a command wearing an event's clothes, and only one service will ever want it.
 
+Four messages from a drop day, sorted:
+
+| Message | Kind | Why |
+|---|---|---|
+| `OrderPlaced` | Event | A fact; four teams care; nobody can refuse it |
+| `IssueTicket` for order 7781 | Command | One owner, and it can fail |
+| `PaymentDeclined` | Event | A fact, even though it's bad news |
+| `RecalculateSeatMap` | Command | An instruction, however "eventy" it feels |
+
 #### Producers, consumers and brokers
 
 A **producer** creates events and hands them to the broker without waiting for anyone to process them (`booking-api`). A **consumer** receives events and does something useful, and can be slow or offline for a while without stopping the producer. A **broker** sits in the middle, keeps events safe and hands them out: the kitchen rail, or the post office sorting room. On Azure, the brokers are Service Bus, Event Grid and Event Hubs.
@@ -137,6 +150,14 @@ Azure has three main services for moving events and messages. Beginners often pi
 | **Azure Event Hubs** | **A conveyor belt** | A fast, ordered stream of huge numbers of small facts that many readers can read at their own pace and **rewind**. Built for telemetry and clickstreams, not for jobs. | Clickstream from the web and mobile apps into `evhns-melapass-prod-uks` |
 
 > 🔗 For a longer tour of the same three services with a fourth (Storage Queues), see [The four Azure messaging services at a glance](#services-messaging/h-the-four-azure-messaging-services-at-a-glance). This chapter stays at the beginner level.
+
+> **Boundary check:** events decouple **time** (the producer doesn't wait) and **knowledge** (it doesn't know who listens). They don't decouple **data shape**: every consumer depends on the fields in `OrderPlaced`, and renaming one breaks listeners you can't see. Treat a public event like a public API.
+
+**Edge cases and exceptions:**
+
+- **An event that carries too little.** "Order 7781 placed", and nothing else, makes every consumer call `booking-api` back for details. At a drop that's four call-backs per order, and the coupling returns. Carry the IDs, counts and times consumers need.
+- **An event that carries too much.** Card details or a fan's address in `OrderPlaced` reach every subscriber, including the analytics loader. Keep personal and payment data out, and let the few who need it ask the owner.
+- **A broker chosen by habit.** Clicks on Service Bus or orders on Event Hubs both work on a slide. The first fails on volume, the second on per-message retries and dead-lettering.
 
 ### Event-driven architecture: How It Works (The Flow)
 
@@ -173,17 +194,47 @@ Here is a single ticket order at MelaPass after the change, step by step.
 
 Read it from the top. The fan waits only for steps (1) to (5): the request, the payment, the save, the publish and the reply. Everything below the Service Bus box, steps (6) to (8), happens after the fan already has their answer. A slow loyalty service or email partner can no longer hold up checkout, because checkout no longer waits for any listener.
 
+#### One order, timed
+
+The same flow with a stopwatch (illustrative numbers):
+
+| Steps | What happens | Time from the tap |
+|---|---|---|
+| (1) to (2) | Request arrives; `payments-api` takes the card | 0 to 350 ms |
+| (3) and (4) | Order saved; Service Bus confirms `OrderPlaced` is stored | about 390 ms |
+| (5) | The fan sees "Order confirmed" | about 400 ms |
+| (6) and (7) | Loyalty adds 120 points | about 0.5 s, or 7 minutes if loyalty is down |
+| (6) to (8) | Ticket issued, `TicketIssued` published | about 2 s |
+| (6) and (7) | Email delivered by the partner | seconds, or many minutes if throttled |
+
+Before the change, the loyalty and analytics calls sat inside the fan's 400 ms. At 10:04, loyalty alone added 6 seconds. Now the loyalty row can say "7 minutes", and the fan's row still says 400 ms.
+
 #### Eventual consistency, explained with a coffee shop
 
 You pay for a coffee by card. The till says "approved" straight away. But your banking app might not show the payment for a few seconds, or even a few minutes. For that short time, the till and your bank disagree. Nobody panics, because you know they **will** agree soon.
 
 That is **eventual consistency**: different parts of a system may be briefly out of step, but they catch up on their own, usually within seconds.
 
+Where the analogy breaks: the bank always catches up, because the card network guarantees it. A broken consumer, or a message parked in a dead-letter queue, may never catch up without a human. "Eventually" needs an alarm.
+
 > **In plain English:** eventual consistency means "correct soon", not "correct this instant".
 
 At MelaPass, after step (5), the order exists, but for a few seconds the ticket may not, the email has not arrived and the loyalty points are not on the fan's account yet. That is fine, **as long as the app says so honestly**. Rupali Gadre, the mobile developer, changes the confirmation screen from "Here are your tickets" to "Order confirmed. Your tickets will appear here in a moment", with a small spinner that turns into the ticket when `TicketIssued` arrives.
 
 > **Watch out!** Eventual consistency is a product decision, not just a technical one. Ask "what will the fan see during those seconds?" for every screen. If the answer is "a wrong number that looks final", fix the screen, not the broker.
+
+#### How long is "eventually" at MelaPass?
+
+Each listener has its own normal lag (illustrative numbers), and its own honest wording:
+
+| Listener | Normal lag | What the fan sees meanwhile |
+|---|---|---|
+| Tickets | about 2 seconds | "Your tickets will appear here in a moment" |
+| Loyalty | under a second | "Points on their way" |
+| Email | a few seconds | Nothing; nobody expects email instantly |
+| Analytics | up to a minute | Nothing; only staff see it |
+
+Write a lag budget like this for every listener. It shows where one shared "older than five minutes" alert is too loose (tickets) and where it's too noisy (analytics).
 
 #### When events go wrong
 
@@ -192,6 +243,24 @@ At MelaPass, after step (5), the order exists, but for a few seconds the ticket 
 **Failure 2: a message that can never succeed.** One `OrderPlaced` has a corrupt loyalty member number. The loyalty consumer tries, fails, tries again. After a set number of attempts (Service Bus calls this the **max delivery count**), Service Bus moves the message to a **dead-letter queue**: a side shelf for messages that need a human. The other messages keep flowing. Rajendra gets an alert, fixes the member number and resubmits the message.
 
 **Failure 3: the broker itself is unreachable.** If `booking-api` cannot publish `OrderPlaced` in step (4), it must not pretend all is well. The simplest beginner-safe answer is to fail the request and let the fan retry. The grown-up answer is the **transactional outbox**, which saves the order and the event in one database transaction and publishes later. That is in [Chapter 8](#arch-data-workflow-patterns).
+
+**Failure 4: events in the wrong order.** Suppose a fan cancels a minute after buying, and `booking-api` publishes `OrderCancelled`. The loyalty handler's first try at `OrderPlaced` failed, so that message went back on the subscription, and `OrderCancelled` is handled first: there's nothing to remove. Then `OrderPlaced` is retried and adds 120 points for an order that no longer exists. The fix lives in the consumer: remember the latest state per order ID, and ignore a late `OrderPlaced` for an order already marked cancelled. When one order's messages must stay in sequence, Service Bus **sessions**, with the order ID as the session ID, do it for you.
+
+> **Boundary check:** checkout no longer waits for **consumers**, but it still waits for **the broker**. Step (4) is a synchronous call to Service Bus, so a throttled or unreachable namespace is felt at checkout. Events move the dependency; they don't delete it.
+
+**Edge cases and exceptions:**
+
+- **Publish succeeds, the reply is lost.** The fan's signal drops after step (4). The order exists, the event is out, and the fan sees an error and presses **Pay** again. `booking-api` must recognise the repeat (an idempotency key on the request), or the fan is charged twice.
+- **Save succeeds, publish fails.** The order is in `sqldb-booking`, but no ticket will ever be issued. That's the dual-write gap the outbox closes.
+- **A side effect outside your database.** `notify-worker` hands the email to the partner, then crashes before completing. The redelivery sends a second email. Record what was sent, or pass the partner an idempotency key if it accepts one.
+
+> **Mini-challenge:** Milind wants the confirmation screen to show the fan's **new loyalty balance**. "It's one number. Can't `booking-api` just include it?" Predict what happens at the next drop if you say yes, and suggest something better.
+
+<details><summary>Answer</summary>
+
+To include the balance, `booking-api` must wait for loyalty to add the points, which puts loyalty back inside the fan's wait. That's the Monsoon Beats London checkout again: when loyalty slows, checkout slows. Better: show "about 120 points on their way" from the order total and a published points rule, and let the loyalty screen show the confirmed balance once `PointsAdded` (or the loyalty handler's own update) lands.
+
+</details>
 
 ### Event-driven architecture: The Microsoft / Azure Stack
 
@@ -210,6 +279,18 @@ A few facts worth knowing, from the Azure docs:
 - **Service Bus** has three tiers: Basic, Standard and Premium. Basic has no topics, so it cannot do the fan-out in the next section. The maximum message size is 256 KB on Standard. On Premium it is 1 MB by default, and up to 100 MB per entity over AMQP.
 - **Event Grid** has two tiers. **Basic** covers custom topics and system topics with push delivery. **Standard** adds namespaces, an MQTT broker and pull delivery.
 - **Event Hubs** has four tiers: Basic, Standard, Premium and Dedicated.
+
+#### Three new jobs, three brokers
+
+A good test of the post, doorbell and conveyor-belt picture is a new request. Three that reached the team in month 13 (illustrative):
+
+| New job | Broker | Why this one |
+|---|---|---|
+| Venue scanners report "gate 3: 412 scans a minute" every second | **Event Hubs** | A stream of small facts, read by several dashboards, worth rewinding after the show; no single reading matters |
+| Support tooling asks for "refund order 7781" | **Service Bus queue** | A command with one owner that must not be lost, and must be dead-lettered if it can't succeed |
+| An organiser uploads a new seat-map file | **Event Grid** system topic | Azure raises the event for free; the doorbell rings, and the file stays in storage |
+
+If you can't say which promise you need (never lose it, tell me it happened, or keep a replayable stream), you aren't ready to pick a broker.
 
 ```mermaid
 flowchart LR
@@ -280,6 +361,14 @@ app.Run();
 
 Three things to notice. The client uses `DefaultAzureCredential`, so in Azure it signs in with the container app's managed identity, and the identity needs the **Azure Service Bus Data Sender** role on the topic. The `MessageId` is built from the order ID, so a retry produces the same ID. And the API returns **202 Accepted** with honest wording, because the tickets are not ready yet. In a real service you would create the sender once and reuse it; it is created inline here to keep the snippet short.
 
+> **Boundary check:** managed identity removes secrets, not permission mistakes. Assign **Azure Service Bus Data Sender** on the `orders` topic, not the whole namespace, or one bug can publish to any queue MelaPass owns.
+
+**Edge cases and exceptions:**
+
+- **Works on your laptop, fails in Azure.** Locally, `DefaultAzureCredential` signs in as **you**, and you may have rights the app's identity lacks. Test the role assignment in a real environment. Many teams use `ManagedIdentityCredential` directly in production, so start-up doesn't try several credential types in turn.
+- **A message over the size limit** (256 KB on Standard) fails at send time, not at the consumer. Send a reference instead: the claim check in [Chapter 8](#arch-data-workflow-patterns).
+- **Event Grid retries too.** A system-topic subscriber that's down gets the event again later, within Event Grid's retry window (check the current docs for its schedule), so `catalogue-api` must handle a repeated "seat map uploaded".
+
 ### Event-driven architecture: Real-World Use Case
 
 **The live drop dashboard.**
@@ -292,13 +381,20 @@ Sudhir shakes his head. "You don't send every footstep by registered post. Click
 
 The team makes three changes:
 
-1. The web and mobile apps send click events (`page_viewed`, `seat_map_opened`, `checkout_started`) to Event Hubs in `evhns-melapass-prod-uks`, partitioned by event (the festival or match), so all clicks for one drop stay in order.
+1. The web and mobile apps send click events (`page_viewed`, `seat_map_opened`, `checkout_started`) to Event Hubs in `evhns-melapass-prod-uks`, partitioned by session ID, so each fan's clicks stay in order while a drop's traffic spreads across every partition. (Partitioning by event would put a whole drop, thousands of clicks a second, on one partition and hit its throughput limit.)
 2. A small consumer reads the stream, counts clicks per minute and writes the totals to a dashboard.
 3. Because Event Hubs keeps events for a retention period, the analytics team can **rewind** the stream after a drop and re-run new reports over the same clicks.
 
 **The outcome** (illustrative numbers): at the next big drop, the **Monsoon Beats** Birmingham date, about 25,000 fans arrive in the first minute. The clickstream peaks at about 3,000 events a second. Azure SQL's load from clicks drops to zero, and checkout's database time falls by roughly a third. Milind watches the funnel live and spots that fans on one phone model abandon at the seat map. Rupali fixes it before the next drop.
 
 **Elsewhere in industry:** most ride-hailing apps use the same shape: the phone streams location pings into an event stream, while trip bookings, which must never be lost, travel through a reliable message queue. Two kinds of data, two kinds of broker.
+
+> **Boundary check:** "rewind" has a horizon. Event Hubs keeps events only for its retention period, which depends on the tier (check the current docs). To replay last year's drops, turn on **Event Hubs Capture**, which writes the stream to storage as files.
+
+**Edge cases and exceptions:**
+
+- **One hot partition.** Partitioning by event keeps a drop's clicks in order, but sends them all to **one** partition, and a partition's throughput is capped (check the current docs for your tier). If one drop outgrows it, key by fan session instead: order per fan is what a funnel needs.
+- **Counted twice.** Producers can resend after a timeout, so a dashboard may count a click twice. Fine for a funnel chart; never use it for billing.
 
 ### Event-driven architecture: Trade-offs (Pros & Cons)
 
@@ -327,7 +423,17 @@ The team makes three changes:
 - Nobody will own **operations**: alerts, dead-letter queues and tracing. Events without operations become lost events.
 - **Cost** matters more than decoupling at your scale: a broker is cheap at low volume, but it is never free, and Premium tiers mean paying for capacity whether you use it or not.
 
+> **Boundary check:** the pros arrive only with the operations. A team that adds a broker but no tracing, no dead-letter alerts and no idempotent consumers keeps every con and loses most of the pros.
+
 **Rule of thumb:** call directly when you need an answer; announce an event when you only need others to know.
+
+> **Mini-challenge:** sort these four MelaPass interactions into "direct call" or "event": (a) checking a seat is free before holding it, (b) sending a receipt email, (c) updating the organiser's sales dashboard, (d) telling the fan their card was declined.
+
+<details><summary>Answer</summary>
+
+Direct calls: (a) and (d), because the fan can't carry on without the answer. Events: (b) and (c), because nobody is waiting, and a few seconds of delay is fine. Notice that (d) is also a perfect **event** for other listeners (`PaymentDeclined` for fraud checks), published **after** the fan has their answer.
+
+</details>
 
 > 🔗 **Deep dive:** [Messages, events and commands: three kinds of letters](#services-messaging/h-messages-events-and-commands-three-kinds-of-letters) for the vocabulary in more depth, [Three products, three promises](#messaging-choosing/h-three-products-three-promises) for how to choose between brokers, and [Azure Event Hubs](#azs-integration/h-azure-event-hubs) for production settings.
 
@@ -342,6 +448,8 @@ The magazine is printed once. The publisher does not phone each reader to read t
 Some readers only want part of it. A sports fan asks for "the sports pull-out only", and the distribution centre sends them just that.
 
 That is **publish/subscribe**, or **pub/sub**: a publisher announces something once, and a broker delivers a separate copy to every subscriber who signed up for it.
+
+Where the analogy breaks: a magazine arrives once, and a letterbox never overflows. Service Bus may deliver the same copy twice, and a subscription that nobody empties keeps growing until it hits its limits.
 
 | In the magazine world | In software | At MelaPass |
 |---|---|---|
@@ -368,6 +476,26 @@ So at MelaPass, when 18,000 `OrderPlaced` events arrive in ten minutes:
 - Inside the `email` subscription, three copies (replicas) of `notify-worker` share those 18,000 emails between them. A fan gets one email, not three.
 
 > **Aha!** A topic multiplies messages *across* subscriptions; replicas divide them *within* a subscription. If a fan gets three emails, you probably pointed three different subscriptions at the same worker, not three replicas at one subscription.
+
+#### Counting the copies
+
+One London drop, ten minutes, 18,000 orders (illustrative), with 40% of fans in the loyalty scheme:
+
+| Subscription | Filter | Copies stored |
+|---|---|---|
+| `tickets`, `email`, `analytics` | Everything | 3 × 18,000 = 54,000 |
+| `loyalty` | Members only | 7,200 |
+| **Total** | | **61,200 copies of 18,000 events** |
+
+At a few hundred bytes each, that's tens of MB: trivial. The lesson is the multiplier. Every new subscription adds a full copy of the stream, and the filter is what keeps `loyalty` from storing 10,800 messages it would only throw away.
+
+> **Boundary check:** a topic copies each message into the subscriptions that exist **when it arrives**. A subscription created at 10:05 gets nothing from 10:00. Pub/sub has no memory of the past; a new listener that needs history must replay from the source (the order database or an event stream).
+
+**Edge cases and exceptions:**
+
+- **A filter on a property nobody sets.** Filters read application properties, not the body. If a new version of `booking-api` forgets `hasLoyaltyId`, the loyalty subscription silently receives nothing. Alert when a subscription's intake drops to zero during a drop.
+- **Parallel replicas lose order.** Three `notify-worker` replicas send emails in parallel, so order 7782's email can beat 7781's. Fine for email. When one fan's messages must stay in order, use Service Bus **sessions** with the fan ID as the session ID.
+- **Quotas.** A topic has limits on subscriptions and on filter rules (check the current docs). A "subscription per venue" design for thousands of venues can hit them; use one subscription and route inside the consumer.
 
 ### Publish/subscribe: How It Works (The Flow)
 
@@ -425,6 +553,8 @@ At a coffee shop, the cashier stamps your loyalty card. A careful cashier writes
 
 A consumer that behaves like that careful cashier is **idempotent**: doing the same thing twice has the same result as doing it once.
 
+Where the analogy breaks: the cashier has one card in one hand. Three replicas have no shared hand, so the "card" must be a database with a unique key, never a list kept in one replica's memory.
+
 > **In plain English:** an idempotent consumer can safely receive the same message twice, because it remembers what it has already done.
 
 There are two common ways to do it:
@@ -463,6 +593,40 @@ Service Bus also has a **duplicate detection** setting on the topic. It drops a 
 **Failure 1: one subscriber is slow.** During the Monsoon Beats Birmingham drop, the email partner starts throttling MelaPass. This time, only the `email` subscription grows: it peaks at 22,000 waiting messages. The other three subscriptions stay near zero, and checkout does not notice at all. `notify-worker` scales out on the backlog and clears it in about 12 minutes once the partner recovers. Fans get their emails late, not never.
 
 **Failure 2: a forgotten subscription.** Six weeks later, Rajendra spots that the namespace is filling up. Someone created a `test-sms` subscription on `orders` for a demo and never connected a consumer. Every `OrderPlaced` since then has been copied into it, and nothing ever reads it. The fix: delete it, give every subscription a **message time-to-live** and **dead-letter on expiry**, and alert when any subscription's count keeps rising.
+
+> **Boundary check:** a natural key makes a **database write** idempotent, because the check and the write share one transaction. An effect outside your database (an email, a partner call) can't join that transaction. There's always a tiny window, so use the partner's idempotency key where one exists.
+
+**Edge cases and exceptions:**
+
+- **The lock runs out mid-work.** A handler that takes longer than the message lock loses it, and another replica starts the same message. Let the processor renew locks automatically (check the current docs for lock duration and renewal settings), and keep handlers short.
+- **An outage looks like poison.** If the loyalty database is down, **every** message fails, reaches the max delivery count and lands in the dead-letter queue. The max delivery count is for bad messages, not outages. When a dependency is down, pause the processor or back off (a circuit breaker from [Chapter 7](#arch-resilience)).
+- **Resubmitting to the topic.** Sending a fixed dead-lettered loyalty message back **to the topic** delivers it to all four subscriptions: a second ticket attempt, a second email. That's harmless only if every consumer is idempotent. Safer: let a repair tool process it for loyalty alone.
+
+> **Mini-challenge:** spot the bug. A tidy-minded developer rewrites the loyalty handler like this:
+
+```csharp
+async Task HandleOrderPlaced(ServiceBusReceivedMessage msg, LoyaltyDb db, ILogger log)
+{
+    try
+    {
+        var order = msg.Body.ToObjectFromJson<OrderPlaced>();
+        db.PointsEntries.Add(new PointsEntry(order.OrderId, order.LoyaltyId, Points: 120));
+        await db.SaveChangesAsync();
+    }
+    catch (Exception ex)
+    {
+        log.LogError(ex, "Loyalty failed");   // log it and move on
+    }
+}
+```
+
+The loyalty database is down for five minutes during a drop. What happens to those fans' points?
+
+<details><summary>Answer</summary>
+
+They vanish. The handler swallows every exception and returns normally, so the processor **completes** each message: no retry, no dead-letter queue, just a log line nobody reads. Catch only the duplicate-key case (that really is "already done"), and let every other exception escape, so Service Bus abandons the message and delivers it again.
+
+</details>
 
 ### Publish/subscribe: The Microsoft / Azure Stack
 
@@ -539,6 +703,14 @@ az servicebus topic subscription rule delete -g $RG --namespace-name $NS \
 
 Step 3 has a trap: every new subscription starts with a rule called `$Default` that accepts **everything**. If you add your filter and forget to delete `$Default`, the loyalty handler still gets every order. In production, MelaPass keeps this in Bicep, not in a script, so the topic can be rebuilt exactly.
 
+> **Boundary check:** Premium gives dedicated, predictable capacity, not unlimited capacity. A namespace has a set number of messaging units, so scale them up before a big drop, or set up autoscale (check the current docs).
+
+**Edge cases and exceptions:**
+
+- **Duplicate detection is a creation-time choice.** It can only be set when the topic is created (check the current docs). Turning it on later means a new topic and a move.
+- **A resend after the window** (`PT10M` here) counts as a new message. Duplicate detection narrows the gap; idempotent consumers close it.
+- **The seven-day time-to-live.** A consumer that's down for eight days doesn't lose orders: with dead-lettering on expiry, they wait in the dead-letter queue. Expect your "above zero" alert to fire with thousands.
+
 ### Publish/subscribe: Real-World Use Case
 
 **The `OrderPlaced` fan-out, before and after.**
@@ -575,6 +747,13 @@ Ujwala Sabnis, the CEO, has one question in the review: "Did anything get lost?"
 
 **Elsewhere in industry:** most online shops do the same thing at checkout: one "order placed" announcement fans out to the warehouse, the email service, the recommendations engine and finance, so a slow recommendations engine can never stop people from paying.
 
+> **Boundary check:** two-second polling suits a handful of fans per second. At a 40,000-fan drop, it's 20,000 status calls a second (illustrative), so the status endpoint must read from a cache or a read model, never from `sqldb-booking`. At that size, pushing the update to the app (for example with Azure SignalR Service) starts to pay.
+
+**Edge cases and exceptions:**
+
+- **The ticket never comes.** If `tickets-worker` dead-letters the message, the app's minute of polling ends with nothing. Show "still on its way; we'll email you", and make the dead-letter alert page someone.
+- **Email before ticket.** The `email` subscription can finish first. Either the email links to the app rather than attaching the ticket, or the email listens for `TicketIssued` instead of `OrderPlaced`.
+
 ### Publish/subscribe: Trade-offs (Pros & Cons)
 
 | Pros | Cons |
@@ -602,7 +781,17 @@ Ujwala Sabnis, the CEO, has one question in the review: "Did anything get lost?"
 - Your team is not yet ready to write **idempotent** consumers (**team skills**). Duplicate effects will cost more than the decoupling saves.
 - At very small scale, the **cost** and **complexity** of a Premium namespace and four subscriptions outweigh a single method call.
 
+> **Boundary check:** pub/sub frees the publisher from knowing **who** listens, not from **how many**. Each subscription adds stored copies, a consumer to run and a dead-letter queue to watch. Ten subscriptions nobody owns are worse than one direct call somebody does.
+
 **Rule of thumb:** one fact, many listeners, nobody waiting: use a topic. One job, one worker: use a queue.
+
+> **Mini-challenge:** for Milind's live venue feed, Pournima suggests letting each venue's own system subscribe directly to the `orders` topic. "It's pub/sub, isn't it? That's the point." What do you answer?
+
+<details><summary>Answer</summary>
+
+Use pub/sub **inside** MelaPass, not across the boundary. Venues would need credentials to your namespace, would see every venue's orders unless you build a filter per venue, and would turn `OrderPlaced` into a public contract you can never change. Add one internal `venue-feed` subscription whose consumer pushes each venue only its own sales, through the partner API with its own keys and limits. And remember: it receives orders from the moment it's created, not before.
+
+</details>
 
 > 🔗 **Deep dive:** [Step 6: the fan-out moment, from queue to topic](#messaging-why/h-step-6-the-fan-out-moment-from-queue-to-topic) shows the same move in code, [Topics, subscriptions and the $Default trap](#messaging-service-bus/h-topics-subscriptions-and-the-default-trap) goes deeper on rules and filters, and [Idempotency: making repeats harmless](#messaging-delivery/h-idempotency-making-repeats-harmless) covers inbox tables and idempotency keys properly.
 
@@ -617,6 +806,8 @@ Every time you pay in or take out money, the bank prints **a new line** in the b
 Because every line is kept, you can answer questions the balance alone never could: "Why did my balance drop on the 3rd?" "What did I have on 1 March?"
 
 That is **event sourcing**: instead of storing only the **current state** of something (the balance), you store **every event that changed it** (the lines), in order, forever. The current state is calculated by reading the events from the start.
+
+Where the analogy breaks: a passbook has one writer, the bank clerk. A block's stream has thousands of fans racing to write the next line at once, which is why "the next line number" becomes the lock.
 
 | In the passbook | In event sourcing | At MelaPass |
 |---|---|---|
@@ -655,6 +846,14 @@ stateDiagram-v2
 ```
 
 Each seat inside the block has only three states, and the only way to move between them is to append one of three events. `SeatReleased` does double duty: it ends an expired hold, and, after a refund ([Chapter 4](#arch-serverless) runs the refund workflow), it puts a sold seat back on sale.
+
+> **Boundary check:** event sourcing makes history **permanent**, not **correct**. A wrong event (a `SeatSold` for the wrong fan) stays in the stream for ever. You fix it with a new, compensating event, and every read model must understand the fix.
+
+**Edge cases and exceptions:**
+
+- **Rules that cross streams.** "At most six seats per fan" is checked inside one block's stream. A fan holding four seats in Block F and four in Block G at the same moment passes both checks. Either check again at payment, or keep a small per-fan stream for the limit.
+- **Events someone must remember to write.** A hold expires only when something appends `SeatReleased`. If the timer that writes it stops, holds never expire and seats look held for ever. Alert on holds older than the hold time.
+- **Streams that never end.** A block's stream for a sold-out show is finished. Close it when the event is over, instead of folding it for ever.
 
 ### Event sourcing: How It Works (The Flow)
 
@@ -723,10 +922,22 @@ Dictionary<string, SeatState> Fold(IEnumerable<SeatEvent> events)
 
 **A snapshot** is a saved "summary page": the folded state at a given sequence number. Next time, you start from the snapshot and only fold the events after it. Snapshots are an optimisation for **long** streams, and a block stream gets long during a drop: every hold, release and sale in a 400-seat block lands in the same passbook, and popular blocks pass 3,000 events in the first hour (illustrative). Folding 3,000 events on every tap is slow and uses throughput for nothing. So `booking-api` saves a snapshot document for each block every 200 events, in the same partition, and the projectors skip anything whose type is "Snapshot". A snapshot is only a shortcut: if it is lost, you fold from the start and save a new one.
 
+#### A snapshot, worked through
+
+A popular block at 10:45 on drop day (illustrative): 2,610 events, snapshots every 200.
+
+| | Without snapshots | With snapshots |
+|---|---|---|
+| What `booking-api` reads | Events 1 to 2,610 | The snapshot at 2,600, then events 2,601 to 2,610 |
+| Items read per tap | 2,610 | 11 |
+| If the snapshot is corrupt | n/a | Ignore it, fold from 1, save a new one |
+
+The snapshot changes the **cost** of a read, never its **answer**. That's why it's safe to throw away.
+
 **The change feed** is Cosmos DB's ordered list of changes to a container. You read it with the **change feed processor** library or an **Azure Functions Cosmos DB trigger**, and it remembers where each reader got to (in a small **lease** container). Two facts from the docs:
 
 - The default mode is **latest version**, which shows the latest version of each changed item. Events are written once and never changed, so for events that means every one of them. It is a natural fit.
-- An **all versions and deletes** mode is generally available for the NoSQL API. It needs continuous backup and only shows changes within the backup window, so it is not a way to replay years of history.
+- An **all versions and deletes** mode exists for the NoSQL API (check the current docs for its status and limits). It needs continuous backup and only shows changes within the backup window, so it is not a way to replay years of history.
 
 The change feed keeps the order **within one partition key value**: all of Block F's events arrive in order. It does not promise an order **across** blocks, and you should not need one.
 
@@ -739,6 +950,22 @@ The change feed keeps the order **within one partition key value**: all of Block
 **Failure 2: a bug in the projector.** In month 13, a bug makes the seat map show some sold seats as "Held". The events are fine; only the view is wrong. Ganesh fixes the projector, builds a **new** copy of the view by reading the change feed from the beginning with a fresh lease, waits for it to catch up and then switches the screens across. Nobody touches the events. That is replay doing its job.
 
 **Failure 3: the projector falls behind.** During a drop, the view may trail the events by a second or two. A fan might see F12 as Available and then get "someone has just picked that seat". That is eventual consistency again, and the append rule in step 5 keeps it **safe** even when the screen is a little stale.
+
+> **Boundary check:** optimistic concurrency queues every write in a block behind "the next line number". At a few writes a second per block, conflicts are rare and cheap. At hundreds of writes a second to one stream, retries would climb steeply, and the fix is **smaller streams**, not a bigger database.
+
+**Edge cases and exceptions:**
+
+- **Snapshots in the fold.** Snapshot documents live in the same partition as the events. Leave them out of the events you pass to `Fold` (they have no `Seat`), and start the fold from the latest snapshot's state instead.
+- **Retrying a 409 blindly.** After a conflict, `booking-api` must re-read and re-check before writing line 25. Retrying the same `SeatHeld` without re-folding could hold a seat someone else has just taken.
+- **Two projectors, one name.** Change feed processors that share a lease container **and** a processor name split the work between them. That's how you scale one view; it's a surprise if you meant two separate views. Give each view its own processor name.
+
+> **Mini-challenge:** a developer changes `TryAppendAsync` to use `UpsertItemAsync` instead of `CreateItemAsync`, "so a retry never throws". Two fans race for line 24 of Block F. What happens?
+
+<details><summary>Answer</summary>
+
+Both writes succeed. An upsert **replaces** an item with the same ID, so the second fan's line 24 silently overwrites the first. The first fan was told "you hold F12", but the stream no longer says so, and if they wanted different seats, one hold has simply vanished. The 409 was the whole safety mechanism; keep `CreateItemAsync`.
+
+</details>
 
 ### Event sourcing: The Microsoft / Azure Stack
 
@@ -813,6 +1040,14 @@ async Task<bool> TryAppendAsync(Container seatEvents, string eventId, string blo
 
 `CreateItemAsync` only creates; it never overwrites. That is what makes the conflict detection work. The `Container` comes from a `CosmosClient` built once at start-up with `DefaultAzureCredential`.
 
+> **Boundary check:** Session consistency gives read-your-own-writes within one client session. A **different** `booking-api` replica may read a stream that's a moment behind. That's safe here: a stale read leads to an attempt at an old line number, which gets a 409, never a double sale. Correctness comes from the unique ID, not from the read.
+
+**Edge cases and exceptions:**
+
+- **Two items, one decision.** To append an event and its snapshot together, use a **transactional batch**, which is atomic within one partition key value. It can't span two blocks.
+- **The wrong partition key.** One stream per **festival** would put a whole drop's writes on one logical partition, against its throughput ceiling. One per **block** spreads them out.
+- **Folding costs request units.** Every fold is a read of the stream. Snapshots keep long streams cheap, so watch RU use per hold during a drop.
+
 ### Event sourcing: Real-World Use Case
 
 **The seat ledger, and the F12 question answered.**
@@ -834,7 +1069,14 @@ The ledger then pays off in ways nobody planned:
 
 **What it cost:** Ganesh estimates the seat ledger took three times as long to build as the old seats table. The team also had to learn folding, optimistic concurrency, snapshots, event versioning and the change feed. Sudhir is clear in the review: "We did this for **seats** because seats are disputed, raced for and audited. We are **not** doing it for venue addresses or fan profiles."
 
+**Edge cases and exceptions:**
+
+- **The heat map counts test holds.** Load tests and staff checks write real events too. Mark them (a test flag or a reserved fan range) so replays can leave them out.
+- **Replays read every version.** A new projector replaying from the first event must understand every shape `SeatHeld` has ever had, not just today's.
+
 **Elsewhere in industry:** most banks and payment ledgers work this way under the hood: an append-only list of transactions, with balances calculated from it, because "show me how we got here" is a legal requirement, not a nice-to-have.
+
+> **Boundary check:** replay answers questions about what you **recorded**. The ledger showed what `booking-api` did and when. The late payment came from the partner's own messages, not from the stream. Event sourcing explains your own decisions, not everyone else's.
 
 ### Event sourcing: Trade-offs (Pros & Cons)
 
@@ -861,6 +1103,25 @@ The ledger then pays off in ways nobody planned:
 - You must **delete personal data** on request and have no plan for it (for example, keeping personal details outside the events, or encrypting them per fan so the key can be thrown away).
 - The team is new to events and the **deadline** is close: the **complexity** and **operations** cost (projections, replays, snapshots, versioning) will land at the worst time.
 - **Latency** for reads must be instant everywhere and you are not ready to build and run read models.
+
+#### Changing an event's shape, worked through
+
+In month 14 (illustrative), Milind wants to know whether holds come from the app or the web site, so new `SeatHeld` events gain a `Channel` field. Thousands of old ones don't have it, and never will: events are never edited.
+
+| | `SeatHeld` version 1 | `SeatHeld` version 2 |
+|---|---|---|
+| Fields | Seat, fan, seats free | Seat, fan, seats free, **channel** |
+| What readers see | Channel "unknown" | Channel as written |
+
+Three rules make this safe. **Add** fields; never rename or remove them. Put a **version number** on each event. And have readers turn an old shape into the new one as they read (often called **upcasting**), so the rest of the code sees one shape.
+
+> **Boundary check:** versioning lets you **add** meaning, not **change** it. If `SeatReleased` quietly starts meaning "released or refunded", old readers misread new events. A new meaning deserves a new event type.
+
+**Edge cases and exceptions:**
+
+- **Erasure, done properly.** Keep only the fan ID in events and personal details in a profile store you can delete from. Or encrypt personal fields with a per-fan key, and delete the key on request: the events stay, unreadable. Take legal advice on what counts as erased for you.
+- **Growth across years.** One block's stream is small, but every block of every show adds up. Archive closed streams to cheaper storage once the dispute window has passed.
+- **An older projector meets a newer event.** A projector deployed before version 2 must ignore fields it doesn't know, not crash on them. Test old readers against new events before you publish them.
 
 **Rule of thumb:** event-source the few things people argue about; store everything else the normal way.
 
@@ -929,6 +1190,14 @@ Both read Block F's stream at sequence number 23 and both try to create an item 
 <details><summary>Answer</summary>
 
 **Replay.** Fix the projector, build a **new** read model by reading the change feed from the beginning with a fresh lease, let it catch up while the old one keeps serving, then switch the screens across. The events never change, so they are the source you rebuild from.
+
+</details>
+
+6. Milind's new `venue-feed` subscription on `orders` is created at 11:00. Will its consumer see the orders placed at 10:00 that morning?
+
+<details><summary>Answer</summary>
+
+No. A topic copies each message only into the subscriptions that exist when the message arrives. To give the venue feed earlier orders, replay them from the source of truth (`sqldb-booking`), not from the topic.
 
 </details>
 

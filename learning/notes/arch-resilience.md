@@ -22,6 +22,12 @@ Every service you call will be slow or broken some day. Resilience patterns are 
 
 ## The MelaPass moment
 
+Saturday, 10:04. Rajendra is at his kitchen table with the on-call laptop, a cold paratha and two browser tabs. The left tab is MelaPass's dashboard, where the checkout line has gone from green to amber to red in ninety seconds. The right tab is the card payment partner's status page, which says, in cheerful green letters, **"All systems operational."**
+
+His phone lights up. It's Milind: "Fans are saying the site is frozen. Even the seat map. Is it us?"
+
+Rajendra looks at the two tabs and can't answer. Nothing in MelaPass has crashed. Nothing is throwing errors. Everything is just... waiting.
+
 Month 18. MelaPass now runs as services on Azure Container Apps in `cae-melapass-prod-uks`: `catalogue-api`, `booking-api`, `payments-api`, `tickets-worker`, `notify-worker`, and the two BFFs behind `apim-melapass-prod-uks` from [Chapter 6](#arch-gateway-bff). Milind has sold the biggest drop of the year: tickets for the **Riverside T20** final, on sale at 10:00 on a Saturday.
 
 At 10:00 the fans arrive. About 25,000 people reach checkout in the first five minutes (illustrative). For the first ninety seconds everything is green.
@@ -69,6 +75,14 @@ Pournima asked the question everyone was thinking: "Why not just add a bigger se
 
 > **In plain English:** a slow dependency is often worse than a dead one. A dead one fails fast. A slow one quietly eats every resource you have while it makes you wait.
 
+> **Mini-challenge:** look again at step 6. Container Apps tripled the number of `payments-api` replicas during the drop. Did that help the fans, hurt them, or make no difference? And what did it do to the partner?
+
+<details><summary>Answer</summary>
+
+It hurt. Each new replica filled up with stuck calls just like the old ones, so fans saw no improvement. Worse, three times as many replicas meant up to three times as many calls waiting on the partner at once, adding load to a partner that was already struggling. Scaling out helps when **your** code is the bottleneck. When the bottleneck is someone else, more replicas just means more people queuing at their door.
+
+</details>
+
 ## How the patterns stack together
 
 You almost never use just one pattern. You wrap them around each call, like layers of an onion.
@@ -102,6 +116,29 @@ Read it from the inside out. One call to the partner gets its own **timeout**, s
 
 Two more pieces complete the picture: an **overall time budget** (MelaPass allows 6 seconds for a card capture, retries included, illustrative) and a **fallback**, the friendly answer the fan sees when every layer says no. That is graceful degradation, covered next.
 
+#### One fan click, three kinds of morning
+
+Here's the same "Pay" tap going through the onion on three different days (all numbers illustrative, settings from this chapter):
+
+| The partner is... | What happens inside `payments-api` | Which layer acted | What the fan sees, and when |
+|---|---|---|---|
+| Healthy | One attempt, answered in 300 ms | None needed | "You're going!" in under a second |
+| Having a blip | Attempt 1 gets a `503`; wait about 200 ms; attempt 2 succeeds | Retry | "You're going!" in about a second, never knowing |
+| Slow for minutes | Attempts time out at 2 s; after enough failures the breaker opens, and later calls fail in microseconds | Timeout, then breaker | "Seats held, payment is slow, try again shortly" within 6 s at most; in under a second once the breaker is open |
+| Slow, and 5,000 fans are paying | Same as above, but the 201st waiting capture is turned away at once | Bulkhead | The same friendly message, straight away |
+
+Notice that none of the patterns makes the partner faster. They decide **how** MelaPass fails: quickly, politely, with the seats still held, and without dragging the event page down too.
+
+> **Boundary check:** the onion protects **your** resources and your fans' patience. It can't create payment capacity that the partner doesn't have, and it doesn't make an operation safe to repeat; that still needs an idempotency key. The deeper rules on ordering and composing these layers are in [Design Patterns · How these patterns combine](#dp-resilience/h-how-these-patterns-combine).
+
+> **Mini-challenge:** a new developer wires the pipeline as "timeout of 2 s **around** the retry", instead of a 2-second timeout on each attempt. The partner takes 1.9 s on the first attempt and then returns `503`. What happens to the retries?
+
+<details><summary>Answer</summary>
+
+They never get a chance. The first attempt used 1.9 of the 2 seconds; the retry waits about 200 ms, and the outer 2-second timeout fires before attempt 2 even starts. The fan gets a timeout, although a second try might well have worked. That's why the attempt timeout goes **innermost** (each try gets its own 2 s) and a separate, longer total budget (6 s) goes outside the retry.
+
+</details>
+
 > **Watch out!** The .NET standard resilience handler nests them, from outside in, as: rate limiter (the bulkhead), **total** timeout, retry, circuit breaker, **attempt** timeout. So its breaker sits just *inside* the retry and counts every attempt. The effect for the fan is the same: when the breaker opens, the retry stops and the call fails fast. What matters is an attempt timeout innermost and a total budget outside. Check the current docs.
 
 > 🔗 **Deep dive:** [The order inside one pipeline: Polly's rule](#dp-resilience/h-the-order-inside-one-pipeline-polly-s-rule) · [Double retries: the multiplication audit](#dp-resilience/h-double-retries-the-multiplication-audit) · [Polly v8 resilience with Microsoft.Extensions.Http.Resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience)
@@ -129,6 +166,16 @@ The rule MelaPass adopted:
 - **Liveness**: "is the process responding?" Nothing else.
 - **Readiness**: "can this replica do useful work?" Never check a dependency that all replicas share, or they all go "not ready" together.
 - **Dependency health** (is the partner slow?): dashboards, alerts and circuit breakers, never probes.
+
+**The everyday analogy:** a nurse on a ward asks a patient two different questions. "Can you hear me?" decides whether to call the crash team (liveness). "Are you up to seeing visitors?" decides whether to let people in (readiness). If the hospital's lifts are broken, the nurse doesn't call the crash team for every patient. Where the analogy breaks: the platform asks thousands of times a day with no judgement, so a badly chosen question is acted on, instantly and everywhere, every time.
+
+> **Boundary check:** a probe sees one replica from the inside. It can say "this copy is alive and ready"; it can't say "fans can buy tickets". For that you need outside checks, such as availability tests that run a fake purchase journey, and alerts on real error rates.
+
+**Edge cases and exceptions:**
+
+- **Every replica not ready at once.** A readiness check on something all replicas share (the database, Redis) makes them all "not ready" together, and the platform has nowhere to send traffic. Fans get errors from the platform instead of a degraded page from your app.
+- **A liveness probe that's too impatient.** At 10:00 on drop day a replica is busy, and a probe with a one-second timeout may not get an answer. The platform restarts a perfectly healthy replica, at the worst moment. Give liveness generous timeouts and several failures before acting.
+- **Slow starts.** If a replica takes 40 seconds to warm up and the liveness probe starts after 10, it's restarted forever. That's what the startup probe is for.
 
 ### Graceful degradation: decide what "half working" looks like
 
@@ -161,6 +208,22 @@ The BFF chooses between a full response and a degraded one. If the dependency an
 
 > **In plain English:** a degraded page that loads in half a second is better than a perfect page that never loads.
 
+> **Boundary check:** not everything may degrade. A cached event page that says "12 seats left" when there are 9 is fine, because the seat hold checks again. A cached "payment confirmed" is never fine. For each feature, decide whether a stale answer is a small inconvenience or a broken promise; only the first kind gets a cached fallback.
+
+**Edge cases and exceptions:**
+
+- **A fallback that calls the same sick thing.** If the "degraded" event page still asks Cosmos DB for one small field, it's just as stuck as the full page. A fallback must avoid the failing dependency entirely.
+- **An empty cache.** The fallback is the Redis copy, but if Redis was flushed an hour ago, there's nothing to fall back to. Plan the fallback's fallback: a plain "busy, please refresh" page that needs nothing at all.
+- **Fallbacks nobody tests.** Code that runs only during outages rots quietly. Switch fallbacks on deliberately in a load test before every big drop.
+
+> **Mini-challenge:** during a slow spell, Milind suggests showing fans the cached **price** of each seat band from Redis, which may be up to a minute old. Is that safe? What one rule would make it safe?
+
+<details><summary>Answer</summary>
+
+It's safe **if** the price the fan pays is checked again by `booking-api` when they hold seats, and shown to them before they pay. A minute-old price on a browsing page is a small inconvenience if it's caught at checkout. It would be a broken promise if the fan were charged the cached price without a fresh check, or charged a different price than the one on their payment screen. The rule: **browse from the cache, decide from the source.**
+
+</details>
+
 > 🔗 **Deep dive:** [Pattern: Health Endpoint Monitoring](#dp-ops-security/h-pattern-health-endpoint-monitoring) · [Why a liveness probe that checks the database kills the whole cluster](#k8s-pod-lifecycle/h-why-a-liveness-probe-that-checks-the-database-kills-the-whole-cluster) · [Health checks, liveness vs readiness](#services-observability/h-step-9-health-checks-liveness-vs-readiness)
 
 ## Retry
@@ -170,6 +233,8 @@ The BFF chooses between a full response and a degraded one. If the dependency an
 You ring a friend and the line is busy. You do not give up forever, and you do not hit redial a hundred times a second. You wait a little, try again, and if it is still busy you wait a bit longer. If the phone company tells you "this number does not exist", you stop at once, because trying again will not help.
 
 That is the **retry** pattern. When a call fails for a reason that is probably **temporary**, wait a moment and try again. When it fails for a reason that is **permanent**, stop and report the failure.
+
+Where the analogy breaks: a busy tone tells you for certain that your friend never heard you. A software timeout doesn't: your request may have arrived and been acted on, and only the answer got lost. That's why retrying anything with side effects needs the extra care described below.
 
 A **transient fault** is a temporary failure that often fixes itself in seconds: a dropped connection, a server that is briefly overloaded, a "try again later" reply. A **permanent fault** will fail the same way every time: a bad request, a declined card, a missing record.
 
@@ -227,6 +292,14 @@ Three attempts: "busy", no reply in time, then success. The waits grow each time
 
 - **Retrying a permanent fault.** The partner says "card declined" (HTTP 402). Retrying it three times just wastes time and may look like fraud to the card scheme. The fix: retry only on a known transient list.
 - **Retry storms.** `web-bff` retries 3 times, `booking-api` retries 3 times, `payments-api` retries 3 times. One fan click becomes 3 × 3 × 3 = **27** calls to a partner that is already struggling. The fix: retry at **one** layer per hop, usually the one closest to the failing dependency, and keep a total time budget.
+
+> **Boundary check:** retries rescue **short** blips: the three attempts above span well under a second of waiting. A fault that lasts two minutes outlasts every retry, and if the fault is overload, retries add to it. Retry is for "try again in a moment", never for "keep trying until it works". For the deeper version, with retry budgets that cap the extra load, see [Design Patterns · Pattern: Retry with exponential backoff and jitter](#dp-resilience/h-pattern-retry-with-exponential-backoff-and-jitter).
+
+**Edge cases and exceptions:**
+
+- **The partner says when.** A `429` or `503` often carries a `Retry-After` header. Waiting at least that long is both polite and more likely to work than your own guess.
+- **A `429` is about you.** "Too many requests" means MelaPass is over the partner's limit. Retrying immediately spends more of the same limit; fewer calls, not more, is the cure.
+- **No time left.** If 5.5 of the 6 seconds are gone, a retry that needs a 0.4-second wait plus a 2-second attempt can't finish. Stop early and give the fan an answer.
 
 ### Retry: The Microsoft / Azure Stack
 
@@ -307,6 +380,14 @@ The test came in a quieter week: the **Holi Colour Run** drop, when the partner 
 
 Rupali found that the mobile app re-sent "Pay" after 5 seconds. She changed it to show "still working..." and to reuse the same order id on any repeat tap.
 
+> **Mini-challenge:** in the Holi blip, about 9 in 10 affected captures were rescued by retries. Why weren't the other 1 in 10? And suppose Rupali hadn't fixed the app, so each automatic re-send after 5 seconds carried a **new** order id. What could go wrong, even with the server-side idempotency key?
+
+<details><summary>Answer</summary>
+
+The blip lasted two minutes, and all three attempts happen within a few seconds at most (the 6-second total budget). Captures that landed in the worst part of the blip failed all three attempts, because the fault outlasted the retry window. Those fans got the "busy, seats held" message instead. As for the app: the idempotency key is `capture-{order id}`, so a **new** order id means a **new** key. The partner would treat the re-send as a brand-new payment, and a fan could be charged twice. The key only protects you if every repeat of the same intent carries the same key, starting from the phone.
+
+</details>
+
 **Elsewhere in the industry:** most food-delivery and ride-hailing apps retry the "place order" call with an idempotency key generated on the phone, so a flaky mobile connection never creates two orders.
 
 ### Retry: Trade-offs (Pros & Cons)
@@ -335,6 +416,8 @@ Cost: nothing to add, but every retry is another call during an incident. Team s
 
 **Rule of thumb:** retry transient faults a few times, with backoff and jitter, at one layer only, and never retry money without an idempotency key.
 
+> **Boundary check:** the retry count limits the damage **per request**, not per second. When every request is failing, "2 retries" still means three times the traffic to the partner. That's fine for a few seconds; for anything longer, the circuit breaker has to take over.
+
 > 🔗 **Deep dive:** [Retries done right](#services-resilience/h-retries-done-right) · [How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works) · [Retry budgets: the multiplication nobody does](#messaging-failures/h-retry-budgets-the-multiplication-nobody-does)
 
 ## Timeout
@@ -342,6 +425,8 @@ Cost: nothing to add, but every retry is another call during an incident. Team s
 ### Timeout: The Simple Concept
 
 You book a taxi that says "5 minutes". After 20 minutes it is still not there, so you cancel and book another way. Your evening has a deadline, so your patience has a limit.
+
+Where the analogy breaks: when you cancel a taxi, the driver turns round. When your code stops waiting, the other side usually doesn't know and carries on, unless you pass cancellation down, and even then a remote partner may finish the job anyway.
 
 A **timeout** is that limit for a call: "if this does not answer within 2 seconds, stop waiting". It sounds too simple to be a pattern, but it is the one that would have saved MelaPass on the Riverside T20 morning, because a waiting call holds resources that other fans need.
 
@@ -390,6 +475,14 @@ Each bar is shorter than the one above it, so the inner call always gives up fir
 - **The unknown outcome.** The capture timed out after 2 seconds. Did the partner charge the card or not? You do not know. A timeout means "I stopped waiting", not "it did not happen". MelaPass handles this by marking the payment **pending**, checking its status with the partner a few seconds later using the same idempotency key, and letting a reconciliation job tidy up anything left over.
 
 > **Watch out!** Never treat a timeout on a money call as "failed, so release the seats". Treat it as "unknown, so check". Releasing seats after a capture that in fact succeeded means a fan who paid has no ticket.
+
+> **Boundary check:** a timeout frees **your** waiting, not the other side's work, and in .NET it only frees your resources if the code actually listens to the `CancellationToken`. Code that ignores the token, or blocks with `.Result`, keeps holding its thread after the timeout has "fired". [Design Patterns · Pattern: Timeout](#dp-resilience/h-pattern-timeout) tells the deeper story of a timeout that didn't save a thread pool.
+
+**Edge cases and exceptions:**
+
+- **An outer limit shorter than an inner one.** If someone sets `booking-api` to 12 seconds behind API Management's 9, the gateway gives up first and `booking-api` keeps working on an answer nobody will receive. Always check the whole chain, not one hop.
+- **Databases have clocks too.** SQL commands have their own timeout (30 seconds by default in SqlClient), far longer than a fan waits. Set it per query to fit inside the request's budget.
+- **Normal slowness, not failure.** If the partner's p99 creeps up from 1.2 to 1.9 seconds after one of their releases, a 2-second timeout starts failing healthy calls. Review timeouts against fresh p99 data every few months.
 
 ### Timeout: The Microsoft / Azure Stack
 
@@ -470,6 +563,14 @@ At the **Monsoon Beats** drop the partner had a 40-second wobble. Slow captures 
 
 **Elsewhere in the industry:** online banks and airline booking sites set strict per-hop timeouts and show "we are confirming your payment" pages for unknown outcomes, rather than guessing.
 
+> **Mini-challenge:** after a few fans complain about "payment is slow" messages, Milind asks for every timeout to be doubled "so fewer fans see errors". The mobile app goes to 20 s, the partner attempt to 4 s and the total to 12 s. Using Little's Law (calls in flight equal arrivals times waiting time), what happens to `payments-api` during the next partner wobble at 100 captures a second?
+
+<details><summary>Answer</summary>
+
+With a 6-second total, a stuck capture holds a slot for at most 6 seconds: 100 × 6 = about 600 captures in flight across MelaPass. With 12 seconds it's about 1,200: twice the memory, connections and bulkhead slots, for the same partner that isn't answering anyway. Fans don't see fewer errors; they see the same errors **later**, after staring at a spinner twice as long, and the bulkhead fills sooner. A small number of fans who would have succeeded in seconds 6 to 12 are rescued, at the cost of everyone else's wait. Better: keep the timeouts and improve the "payment is slow" message.
+
+</details>
+
 ### Timeout: Trade-offs (Pros & Cons)
 
 | Pros | Cons |
@@ -496,6 +597,8 @@ Cost: none. Complexity: low in code, medium to plan across hops. Latency: much l
 
 **Rule of thumb:** every call gets a timeout shorter than its caller's, set from real p99 data, and a timeout on a money call means "unknown", never "failed".
 
+> **Boundary check:** a timeout doesn't reduce the number of failures; it makes each failure cheap and quick. If you set it below the dependency's healthy p99, you **create** failures: 1 in 100 perfectly good calls is cut off, and those cut-offs then count towards opening the breaker.
+
 > 🔗 **Deep dive:** [Pattern: Timeout](#dp-resilience/h-pattern-timeout) · [Timeouts and deadlines](#services-resilience/h-timeouts-and-deadlines)
 
 ## Circuit breaker
@@ -515,6 +618,8 @@ A **circuit breaker** in software works the same way. It sits in front of a call
 | How long before you try the switch | **Break duration**: for example 15 seconds |
 
 Failing on purpose protects both sides: your service stops holding resources for calls that will fail anyway, and the dependency gets room to recover instead of being hammered by retries.
+
+Where the analogy breaks: a house has one fuse box, so everyone agrees whether the power is on. MelaPass has one breaker **per replica**, and six replicas can disagree for a few seconds: one has tripped, the others are still sending calls.
 
 > **In plain English:** when something is clearly broken, stop asking it for a while, and check back later with one small question.
 
@@ -573,6 +678,14 @@ While closed, calls reach the partner and failures are counted. Once the thresho
 
 - **One breaker for everything.** If `payments-api` used a single breaker for captures and for the partner's "list saved cards" endpoint, a failure in one would block the other. Use one breaker per dependency, and sometimes per endpoint.
 - **A breaker with no fallback.** An open breaker turns a slow failure into a fast failure. That is better, but the fan still needs a useful answer. Pair every breaker with a fallback: cached data, a queued action, or a clear message.
+
+> **Boundary check:** a breaker can only open if it sees enough calls. With a minimum of 50 calls in 30 seconds, it's blind on a quiet night. And it decides from **past** results, so the first few dozen fans of every bad spell still pay the full timeout before it trips. It shortens an outage's damage; it never prevents it.
+
+**Edge cases and exceptions:**
+
+- **Counting the wrong failures.** A declined card (`402`) is a correct answer, not a sick partner. If the breaker counted declines, a wave of fraud attempts could trip it and block honest fans. The standard handler counts only transient faults by default; keep it that way.
+- **The single trial call.** In half-open, one unlucky slow trial reopens the breaker for another 15 seconds, even if the partner has mostly recovered. That's the price of caution; the alternative, letting everyone back at once, can knock a recovering partner straight over.
+- **A breaker shared by unrelated work.** If one breaker guarded the whole partner and only the saved-cards endpoint was failing, captures would be blocked too. Narrow breakers, one per endpoint that fails independently, avoid that.
 
 ### Circuit breaker: The Microsoft / Azure Stack
 
@@ -659,6 +772,14 @@ At the year-two **Diwali on the Common** drop, a few months later (the one with 
 
 **Elsewhere in the industry:** streaming services commonly put a breaker around the "recommendations" service and show a generic top-ten list when it opens, so the home page always loads.
 
+> **Mini-challenge:** 03:00 on a Tuesday. The partner goes completely down for an hour. MelaPass has 2 replicas of `payments-api`, and about 20 captures a minute arrive (late-night shoppers buying cricket tickets), so roughly 5 per replica in any 30-second window. The breaker trips at 30% failures **over at least 50 calls in 30 seconds**. Does it ever open? What do those fans experience, and what would you change?
+
+<details><summary>Answer</summary>
+
+It never opens: each replica sees about 5 calls per window, far below the minimum of 50, so the breaker never has enough evidence. Every fan waits the full 6-second budget and gets "payment is slow". That's not a disaster at this volume, because timeouts still protect the replicas, but fans wait needlessly and nobody is paged by a breaker alert. Two fixes: alert on the **failure ratio** of captures (which is 100% here), not only on breaker state; and if you want the breaker to help at night too, lower the minimum throughput, accepting that it may trip on bad luck at quiet times.
+
+</details>
+
 ### Circuit breaker: Trade-offs (Pros & Cons)
 
 | Pros | Cons |
@@ -685,6 +806,8 @@ Cost: none in Azure. Complexity: medium, because of the fallbacks. Latency: much
 
 **Rule of thumb:** put one breaker in front of each remote dependency, always behind a timeout, and decide the fallback before you need it.
 
+> **Boundary check:** a breaker protects you from a dependency that is failing **for everyone**. It can't tell "the partner is down" from "our network path to the partner is broken", and it doesn't help when the problem is inside your own service. The finer points (sampling windows across many replicas, how wide one breaker should be, breakers that never close) are in [Design Patterns · Pattern: Circuit Breaker](#dp-resilience/h-pattern-circuit-breaker).
+
 > 🔗 **Deep dive:** [Pattern: Circuit Breaker](#dp-resilience/h-pattern-circuit-breaker) · [Circuit breakers: the fuse box](#services-resilience/h-circuit-breakers-the-fuse-box) · [Circuit breakers for consumers: pause, don't burn](#messaging-failures/h-circuit-breakers-for-consumers-pause-don-t-burn)
 
 ## Bulkhead
@@ -696,6 +819,8 @@ A large ship is split into watertight compartments called **bulkheads**. If the 
 In software, a **bulkhead** gives each kind of work its own limited pool of resources, so one kind of work that goes wrong cannot use up everything. The "resources" might be connections, threads, request slots, replicas or memory.
 
 A food court works the same way: if the pizza oven breaks, the pizza queue grows, but you can still buy noodles.
+
+Where the analogy breaks: a ship's compartments are built once, by engineers, and never need resizing. Software compartments are numbers someone picked, and a wrong number fails both ways: too big and it protects nothing; too small and it turns away healthy work on a busy but normal day.
 
 | Ship or food court | Software |
 |---|---|
@@ -738,12 +863,32 @@ During the Riverside T20 drop, there were no compartments. Every kind of request
 
 Inside one `payments-api` replica there are two compartments, each with its own limit and its own connection pool. When the partner slows, the capture compartment fills and starts rejecting extra work at once, while the refunds compartment carries on unaffected.
 
+#### Where "150" came from
+
+Limits should come from arithmetic, not instinct. Here's how the team sized the capture compartment (illustrative numbers):
+
+1. **What the partner allows.** MelaPass's agreement lets it have about 600 captures in flight at once.
+2. **How many replicas.** `payments-api` runs at most 4 replicas, so each replica's share is 600 ÷ 4 = **150**.
+3. **What 150 can carry on a good day.** Little's Law: in flight equals arrivals times time per call. At 300 ms a capture, 150 slots carry 150 ÷ 0.3 = **500 captures a second** per replica, far more than even a big drop needs.
+4. **What 150 does on a bad day.** At 6 seconds a capture (the total timeout), the same 150 slots carry only 25 a second per replica. Everything above that is turned away at once with "busy, seats held".
+5. **The queue of 50.** A capture that waits in the queue still has to fit inside the fan's time budget, so the queue is kept short. A long queue is just a slower way to say no.
+
+The same number does two jobs: on a good day it's never reached; on a bad day it's what keeps the replica, and the partner, from drowning.
+
 Bulkheads also exist at larger levels: separate container apps per service, refund batches on `func-melapass-tickets-prod-uks` ([Chapter 4](#arch-serverless)), one Service Bus subscription per consumer ([Chapter 3](#arch-event-driven)), and later a second region ([Chapter 9](#arch-change-scale-patterns)).
 
 **What goes wrong:**
 
 - **The compartment is too big.** A limit of 10,000 is not a bulkhead; it is a suggestion. Size each limit from what the dependency can actually handle.
 - **Rejected work with no message.** Rejecting the 201st capture is right, but the fan must see the same "busy, seats held" answer as an open breaker, not a raw error.
+
+> **Boundary check:** a bulkhead keeps a flood in one compartment; it doesn't drain the flood. The capture compartment still fails during a partner outage. What the bulkhead buys is that seat holds, refunds and the event page **don't**.
+
+**Edge cases and exceptions:**
+
+- **Per-replica limits multiply when you scale.** The limit of 150 is per replica. If someone raises the maximum from 4 replicas to 8, MelaPass can now send 1,200 captures at once to a partner that agreed to 600. Change the replica limit and the per-replica cap together, exactly as with the ambassador later in this chapter.
+- **One pool still shared underneath.** Two named clients get two connection pools, but if both call through the same overloaded gateway or share one database connection pool, the compartments meet again further down. Follow the call all the way to the bottom.
+- **The important thing in the small box.** If gate scans and analytics share a compartment, a burst of analytics can block scans at the turnstiles. Group work by how much it matters, not by which code happens to call it.
 
 ### Bulkhead: The Microsoft / Azure Stack
 
@@ -829,6 +974,14 @@ At the next big drop, the partner wobbled again. Captures hit their limit for ab
 
 **Elsewhere in the industry:** most online shops run their checkout on separate compute from their product search, so a search spike from a viral post cannot stop people paying.
 
+> **Mini-challenge:** during the same wobble, the refund workflow sends 30 refund calls in one burst. The refunds compartment allows 20 in flight with a queue of **0**, so 10 are rejected at once. Is that a bug? Would you raise the queue to 50 "so nothing is rejected"?
+
+<details><summary>Answer</summary>
+
+It isn't a bug. Refunds run in the background through Durable Functions, which simply tries the rejected ones again a little later; no fan is staring at a spinner. Raising the queue to 50 would let refunds sit waiting for slots while holding memory and time, and would hide the pressure instead of showing it. Rejecting fast and retrying later is exactly right for background work. The queue of 50 on captures exists only because a fan **is** waiting and a short wait may be better than an instant "busy".
+
+</details>
+
 ### Bulkhead: Trade-offs (Pros & Cons)
 
 | Pros | Cons |
@@ -853,6 +1006,8 @@ At the next big drop, the partner wobbled again. Captures hit their limit for ab
 Cost: in-code bulkheads are free; separate compute means paying for idle capacity in each compartment. Complexity: medium. Latency: protects everything outside the sick compartment. Operations and team skills: each limit needs a dashboard, an owner and someone who thinks about capacity.
 
 **Rule of thumb:** give every remote dependency its own client and limit, and give every critical workload its own compute, so a flood stays in one compartment.
+
+> **Boundary check:** bulkheads trade efficiency for safety. Ten idle slots in the refunds compartment can't help a full capture compartment, even on a day when refunds are quiet. If every compartment is sized for its own worst day, the total is bigger than a shared pool would need, and that extra capacity is the price of isolation.
 
 > 🔗 **Deep dive:** [Pattern: Bulkhead](#dp-resilience/h-pattern-bulkhead) · [Bulkheads, fallbacks and load shedding](#services-resilience/h-bulkheads-fallbacks-and-load-shedding)
 
@@ -882,6 +1037,8 @@ The **sidecar pattern** puts a helper process right next to your app, in the sam
 You do not have to use Dapr to use the pattern. A **plain sidecar container** is just your own extra container in the same app, such as a log shipper or the ambassador in the next section. Container Apps supports several containers per app, plus **init containers** that run once before the app starts. Check the current docs for the limits.
 
 > **In plain English:** a sidecar is a helper that lives next to your app and does the plumbing, so your code only does the business.
+
+Where the analogy breaks: a real sidecar has its own wheel. A software sidecar shares the replica's CPU and memory with your app, so a greedy helper slows the rider down, and if the helper stops, your app can't reach anything it used the helper for.
 
 ### Sidecar: How It Works (The Flow)
 
@@ -916,6 +1073,14 @@ The app and the Dapr sidecar share one replica and talk over `localhost`. The si
 
 - **The app starts before the sidecar is ready.** The first publish fails because nothing is listening on the Dapr port yet. Wait for the sidecar's health endpoint at start-up, or let the Dapr client wait for it.
 - **Double retries.** If `notify-worker` uses Polly retries *and* Dapr retries on the same call, one failure becomes many attempts. Pick one owner per call. MelaPass rule: Dapr owns retries for Dapr calls, Polly owns retries for direct HTTP calls such as the card partner.
+
+> **Boundary check:** a sidecar moves plumbing out of your code; it doesn't make your code correct. If `notify-worker` sends the same email twice when a message is redelivered, the sidecar will faithfully deliver it twice. Idempotent handlers are still your job.
+
+**Edge cases and exceptions:**
+
+- **Shutting down in the wrong order.** When a replica is removed during scale-in, the app may still be finishing a message while the sidecar is already stopping, so the "complete" never reaches Service Bus and the message is redelivered later. That's safe only if the handler is idempotent.
+- **The sidecar's own budget.** The sidecar's CPU and memory come out of the replica's allocation. A replica sized tightly for the app alone may start throttling once the sidecar is switched on; re-check sizes after enabling it.
+- **Upgrades you didn't schedule.** On Container Apps, the platform manages the Dapr version. A new version can change defaults; read the release notes and watch the sidecar's metrics after each platform update.
 
 ### Sidecar: The Microsoft / Azure Stack
 
@@ -1001,6 +1166,14 @@ Rajendra added one thing: an alert on the sidecar's resiliency metrics. "Dapr re
 
 Over the following months every app got a Dapr sidecar, mostly for pub/sub and secrets. On `payments-api`, though, the partner call kept its carefully tuned Polly pipeline, and the sidecar was given no retry policy for it. Retries on both would have doubled them: one owner per call.
 
+> **Mini-challenge:** months later, a developer switches `booking-api`'s call to `payments-api` over to Dapr service invocation and, "to be safe", gives it a Dapr resiliency policy of 3 attempts. Inside `payments-api`, the partner call still has Polly's 3 attempts (1 try plus 2 retries). The partner times out on every attempt. How many partner calls can one fan's "Pay" now cause, and which retry should go?
+
+<details><summary>Answer</summary>
+
+Each of Dapr's 3 attempts reaches `payments-api`, which makes up to 3 partner attempts: up to 3 × 3 = **9** partner calls, three times the agreed maximum. It also breaks the time budget: three 6-second captures don't fit inside `booking-api`'s 7 seconds. Remove the Dapr retry on that call (keep a Dapr timeout if you like). The retry belongs in `payments-api`, the one layer that knows the capture is safe to repeat and owns the idempotency key.
+
+</details>
+
 **Elsewhere in the industry:** many teams that run services in several languages use a sidecar, a service mesh proxy or Dapr, so every service gets the same mutual TLS, retries and telemetry without each team writing it.
 
 ### Sidecar: Trade-offs (Pros & Cons)
@@ -1029,6 +1202,8 @@ Cost: each sidecar uses some of the replica's CPU and memory. Complexity: medium
 
 **Rule of thumb:** use a sidecar when the same plumbing repeats across services, and choose one owner for retries on every call.
 
+> **Boundary check:** a sidecar pays off when the **same** plumbing repeats across several services or languages. For one service in one language, a well-tested library does the same job with one process fewer, and the sidecar's main gift, "write it once for everyone", has nobody to give to.
+
 > 🔗 **Deep dive:** [Pattern: Sidecar](#dp-sidecar-ambassador/h-pattern-sidecar) · [Dapr on Azure Container Apps](#messaging-dapr-keda/h-6-dapr-on-azure-container-apps) · [Resiliency as configuration, and the metric that makes it visible](#messaging-dapr-keda/h-4-resiliency-as-configuration-and-the-metric-that-makes-it-visible)
 
 ## Ambassador
@@ -1052,6 +1227,8 @@ The **ambassador pattern** is a special sidecar: a helper that sits next to your
 A sidecar can do anything for the app. An ambassador does one thing: it represents the app **to one outside system**.
 
 > **In plain English:** an ambassador is a polite, well-trained proxy that does all the talking to one difficult system on your behalf.
+
+Where the analogy breaks: a country has one ambassador per foreign capital. MelaPass has one ambassador **per replica**, so four replicas means four ambassadors who don't talk to each other. Any limit they must respect together has to be split between them by hand.
 
 ### Ambassador: How It Works (The Flow)
 
@@ -1091,6 +1268,14 @@ Here is the flow when `tickets-worker` pushes a sold seat:
 
 - **The session budget is forgotten when scaling.** If someone raises `tickets-worker` to 10 replicas, ten ambassadors with 3 sessions each make 30 sessions, and the box office falls over. The maximum replica count and the per-ambassador cap must be changed together.
 - **Retrying a call that is not idempotent.** "Mark seat sold" is safe to repeat. A call like "issue a paper ticket" might not be. The ambassador must retry only the calls known to be safe.
+
+> **Boundary check:** an ambassador protects the old system only from the callers that go **through** it. If the venue's own counter terminals also use some of those 12 sessions, MelaPass's real share is smaller, and only the venue can tell you how much. And an ambassador can't make a slow system fast; it can only make sure MelaPass waits politely and never piles on.
+
+**Edge cases and exceptions:**
+
+- **Retries stacked on redelivery.** The ambassador retries twice, and if it finally fails, Service Bus redelivers the `OrderPlaced` to `tickets-worker`, which calls the ambassador again. One sale can become many box-office calls. Keep the ambassador's retries few and let redelivery be the slow, outer retry.
+- **The ambassador is down, the app isn't.** If the proxy container crashes, `tickets-worker` still runs but can't reach the box office. Make the worker treat "ambassador unreachable" as transient, so messages wait in Service Bus rather than dead-lettering.
+- **Translation bugs hide in the middle.** A seat id that the XML builder mangles is accepted by the box office as a different seat. Log what was sent, not just that something was sent, as Rajendra's seat-id search later shows.
 
 ### Ambassador: The Microsoft / Azure Stack
 
@@ -1174,6 +1359,14 @@ Later, `booking-api` needed live availability checks from the same box office. I
 
 And when a venue phoned again about a double-sold seat, Rajendra searched Application Insights by seat id and showed, within a minute, that MelaPass had sent the sale 40 minutes before the counter sold the same seat. The venue fixed its counter process (illustrative).
 
+> **Mini-challenge:** when `booking-api` got its own copy of the ambassador image, Rajendra had to re-split the 12 sessions. But `booking-api` scales up to 20 replicas during a drop ([Chapter 2](#arch-microservices)). Can a per-replica ambassador work for it? If not, how would you deploy that copy of the image?
+
+<details><summary>Answer</summary>
+
+Not per replica: even 1 session each gives 20 sessions at full scale, and sessions can't be split into fractions. Deploy the image instead as its own small container app with a **fixed** replica count, say 2 replicas × 3 sessions = 6, which every `booking-api` replica calls. That's the "separate container app shared by several callers" alternative in the table above. Then shrink `tickets-worker` to 6 as well (for example 3 replicas × 2 sessions), and write "total 12" next to every one of those settings. If the box office is slow, `booking-api`'s check should time out quickly and fall back to MelaPass's own seat ledger rather than leave a fan on a spinner.
+
+</details>
+
 **Elsewhere in the industry:** banks and airlines often put an ambassador-style proxy in front of decades-old core systems, so modern apps call clean JSON APIs while the proxy speaks the old protocol and protects the old system's limits.
 
 ### Ambassador: Trade-offs (Pros & Cons)
@@ -1202,6 +1395,8 @@ Cost: a small container per replica. Complexity: low to medium. Latency: a local
 
 **Rule of thumb:** when one outside system needs special handling, give it an ambassador, and tie the ambassador's limit to your replica count.
 
+> **Boundary check:** an ambassador is right for **one** awkward system and a handful of callers. Once three or four apps each carry a copy and keep re-splitting the same 12 sessions, the per-replica design is fighting you: move to one shared proxy (its own small container app, or API Management) that holds the single limit for everyone.
+
 > 🔗 **Deep dive:** [Pattern: Ambassador](#dp-sidecar-ambassador/h-pattern-ambassador) · [The session budget: an ambassador's most important number](#dp-sidecar-ambassador/h-the-session-budget-an-ambassador-s-most-important-number) · [How these patterns combine](#dp-sidecar-ambassador/h-how-these-patterns-combine)
 
 ## Putting the six together at MelaPass
@@ -1216,6 +1411,22 @@ Here is where each pattern ended up after month 18, in one view:
 | Bulkhead | Named clients, separate apps, Functions for refunds, API Management limits | Capture 150 + queue 50, refunds 20 per replica | Seat holds, event page and gate scans |
 | Sidecar | Dapr on `notify-worker` and `tickets-worker` | Resiliency policy on Service Bus pub/sub | Ticket emails from the dead-letter queue |
 | Ambassador | `boxoffice-ambassador` next to `tickets-worker` | 3 sessions per replica, max 4 replicas | The old venue box-office system |
+
+#### The Riverside T20 morning, replayed with all six
+
+Sudhir's favourite exercise at the review: run the bad morning again, minute by minute, with the new settings (illustrative):
+
+| Time | What the partner does | What MelaPass does now | What fans see |
+|---|---|---|---|
+| 10:00 | Healthy | Nothing special; every layer is idle | Fast checkout |
+| 10:02 | Slows to 20 to 30 s | Each capture attempt is cut off at 2 s; one retry each, then "pending" or "busy" at 6 s | A few seconds' wait, then "seats held, try again shortly" |
+| 10:02:30 | Still slow | The breaker on each replica sees 30% failures over 50 calls and opens | "Busy" in under a second, seats held |
+| 10:03 | Still slow | Bulkheads keep captures in their own compartment; seat holds, the event page and refunds use their own pools | Browsing and seat holds stay fast |
+| 10:03 onwards | Still slow | Half-open trials every 15 s fail; liveness stays green because it checks only the process; no restarts | A countdown on the held seats and a "Try again" button |
+| 10:25 | Recovers | A half-open trial succeeds and the breakers close one replica at a time | Payments work again; most held fans pay within minutes |
+| 10:25 onwards | Healthy | No backlog of stuck calls to drain | Normal checkout straight away |
+
+The partner had exactly the same bad morning. The difference is that MelaPass no longer had one with it: no 23 minutes of frozen checkout, and no extra ten minutes to drain.
 
 > **War story:** at the review after the year-two Diwali on the Common drop, Rajendra put up two graphs side by side: the Riverside T20 morning and Diwali. Both had a partner slowdown. On the first, every service went red. On the second, only one line moved: the breaker on the partner, opening and closing. "That is what resilience looks like on a dashboard," Sudhir said. "Boring."
 

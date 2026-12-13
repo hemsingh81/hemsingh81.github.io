@@ -23,6 +23,12 @@ summary: Split MelaPass's monolith into catalogue-api, booking-api, payments-api
 
 ## The MelaPass moment
 
+Thursday, 16:40, a week after the drop. Pournima's fix is one letter long: the confirmation email says "Diwali on the Commons".
+
+Ganesh glances at the release calendar and winces. "Next window is Tuesday. Forty-five-minute build, full regression, and we restart checkout to fix a typo in an email."
+
+Behind them, Rajendra's phone buzzes. The nightly payout job has started early and the event page has gone slow again. Twelve people, one app, one release queue, one process that every bad day shares.
+
 **Month 10. Monday. A few weeks after the Diwali on the Common drop.**
 
 The hotfix from [Chapter 1](#arch-monolith-layered) has held. The memory leak is gone. But nobody at MelaPass believes the problem is solved, because the post-incident review found five problems, not one: shared fate, background jobs fighting with fans, slow deploys, merge conflicts and scaling everything together.
@@ -44,6 +50,10 @@ Sudhir draws the month-9 monolith on the whiteboard, then draws walls through it
 ### The plan: one service at a time
 
 Sudhir is firm on one point: **no big-bang rewrite**. The team will take one piece out at a time, starting with the piece that hurt most, while the rest of the monolith keeps running.
+
+**In plain English:** you take the app apart in slices. Each slice moves into its own service while the old app keeps serving everything you haven't moved yet, so fans never see a "closed for rebuilding" sign.
+
+**The everyday analogy:** renovating a house while you live in it. You start with the bathroom that leaks, you keep cooking in the old kitchen until the new one works, and you never knock every wall down on the same weekend. Where the analogy breaks: rooms don't phone each other. Moved services do, over the network, so every slice you move adds a call that can fail.
 
 ```text
  Month 10    Month 11    Month 12    Month 13    Month 14
@@ -90,6 +100,26 @@ flowchart LR
 
 The left side is month 9: one app, one database, everything sharing. The right side is month 14: five services, each with its own data, joined by HTTP calls and Service Bus messages. What remained of the monolith's database, mostly orders, became `sqldb-booking`. The seats themselves had already moved, in month 12, to an event-sourced ledger in Cosmos DB ([Chapter 3](#arch-event-driven)).
 
+#### One extraction, week by week
+
+Here's how the first slice, ticket PDFs, actually came out in month 10 (weeks illustrative):
+
+| Week | What changes | Who draws the PDF? | How you'd undo it |
+|---|---|---|---|
+| 1 | PDF code copied into a new container app, `tickets-worker`, reading a queue nobody writes to yet | The monolith | Delete the new app |
+| 2 | After saving a paid order, the monolith posts a small message ("order 4127 is paid") instead of drawing the PDF, but only for one quiet theatre event, behind a feature flag. | The worker for that event; the monolith for the rest | Flip the flag off |
+| 3 | PDFs from both paths compared; flag turned up to every event | The worker | Flip the flag off |
+| 4 | PDF code deleted from the monolith | The worker only | Redeploy last week's monolith |
+
+If the leak comes back, it can only crash `tickets-worker`, and PDFs simply wait in the queue. Every week had a one-step way back, which made the next extraction feel routine rather than brave.
+
+> **Boundary check:** slicing works when there's a **seam** you can route by: a URL path, a message, a scheduled job. It doesn't work for code that everything calls in-process, such as pricing rules shared by catalogue and booking; that needs a clean module boundary first ([Chapter 1](#arch-monolith-layered)). During the move you also run, and monitor, two systems.
+
+**Edge cases and exceptions:**
+
+- **Both paths fire for one order.** If the flag is checked in two places, the monolith and the worker can both draw the PDF. Check the flag once, when the message is sent, and make the worker skip any order it has already issued.
+- **The data stays behind.** Moving code is the easy half. If the new service still reads the monolith's tables, you've moved the work but not the ownership; plan the data move as its own step.
+
 ## The Simple Concept
 
 ### The analogy: from one restaurant to a food court
@@ -106,6 +136,8 @@ Now picture a **food court** in a shopping centre:
 - When the lunch rush hits the noodle bar, it can add two more cooks **without** the dessert counter hiring anyone.
 
 That's microservices. Each stall is a service. The whole food court is the product.
+
+Where the analogy breaks: in a food court you can see the dosa cook nod when you ask a question across the counter. Between services, a question can vanish, arrive twice or get an answer after you've stopped listening, and you often can't tell which. Most of this track is about living with that.
 
 ### Mapping the analogy to software
 
@@ -147,6 +179,33 @@ Here is how MelaPass's five services pass that test:
 
 The twelve developers became three teams of four: **Discover**, **Checkout** (led by Ganesh) and **Fulfilment** (where Pournima works). Rupali works with all three on the mobile app.
 
+#### Worked example: where do promo codes live?
+
+In month 14, Milind wants promo codes: `MONSOON10` takes 10% off for the first 500 fans. Which service owns it? The team runs Sudhir's rules over each part.
+
+| Part of the feature | What it changes with | Which rule decides | Owner |
+|---|---|---|---|
+| Defining a code: discount, dates, limit of 500 | Event prices, edited by the organiser | Rule 2: changes together | `catalogue-api` |
+| Counting redemptions, so use 501 is refused | Every order, contested like seats | Rule 3: one promise, one service | `booking-api` |
+| Recording which code an order used | The order | Rule 5: owns its data | `booking-api` |
+
+So the code's **definition** lives in Catalogue, and its **use** lives in Booking. Catalogue publishes "code created" and "code changed" events, and Booking keeps the small copy it needs to check a code at checkout. A separate `promo-api` was dropped: it would have added a synchronous call to every checkout.
+
+> **Boundary check:** the five rules are heuristics, not a proof. You'll get one or two wrong, and moving a boundary later means moving data between databases: weeks, not minutes. Proving boundaries first as modules in a monolith is far cheaper.
+
+**Edge cases and exceptions:**
+
+- **The same word, two meanings.** Catalogue's "event" has a description, a seat map and prices. Booking's "event" is an `EventId` plus a few facts copied at purchase time. That's correct, not duplication: each context keeps only what it needs.
+- **The "and" that isn't two jobs.** "Holds **and** sells seats" sounds like two services, but both protect one promise: no seat is sold twice. Split them and that promise needs a network call in the middle. Rule 3 bends when one invariant needs both halves.
+
+> **Mini-challenge:** Pournima suggests splitting `booking-api` into `holds-api` (the 10-minute seat holds) and `orders-api` (paid orders), "so each is smaller". Using the five rules, would you agree? What would break on drop day?
+
+<details><summary>Answer</summary>
+
+No. Holds and orders change together and protect one promise: a seat is held, then sold, never both to two fans. Split them and every confirmation needs a network call to check the hold, during the busiest ten minutes of the year; if it fails, the order is stuck between "paid" and "seat confirmed". Keep one service, with holds and orders as tidy modules **inside** it.
+
+</details>
+
 > **Aha!** Ganesh's modular monolith work in month 9 made this table easy. Each module already had a clear edge and its own tables. Extracting a module that already "keeps to itself" is a few weeks of work. Extracting one tangled into everything can take months. In the language of domain-driven design, each of these is a **bounded context**: an area of the business where words have one clear meaning. ("Ticket" in Fulfilment means a PDF with a QR code. In Catalogue, a "ticket type" means a price band.)
 
 ### Words you need before the flow
@@ -187,6 +246,26 @@ Let's follow one purchase through the month-14 design. A fan wants two tickets f
 7. **`notify-worker` tells the fan.** It receives `OrderPlaced` from the `email` subscription and sends the confirmation email, with a link to the tickets.
 
 Steps 1 to 5 happen while the fan waits, usually in well under a second. Steps 6 and 7 happen a few seconds later, in the background. That's **eventual consistency** in action: for a few seconds, the order exists but the PDF doesn't yet.
+
+**The everyday analogy:** buying a suit that needs taking in. You pay at the till and walk out with a receipt today; the tailor does the alterations in the back room and texts you when it's ready. The till never waits for the tailor. Where the analogy breaks: a tailor remembers your face; a worker remembers nothing, so the message must wait in the broker until the work is done.
+
+A rough budget for a calm afternoon (illustrative): of the fan's 365 ms or so, about 300 ms is one hop, the card payment partner. Everything MelaPass owns adds up to about 65 ms. So a faster database would barely help, a second partner call on this path would double the wait, and the first timeout belongs on the payment call.
+
+> **Boundary check:** steps 1 to 5 look like one action to the fan, but they're five separate writes and calls with no transaction around them. A crash between any two leaves the system half-done, and nothing in this design tidies it up yet. Chapter 8's saga and outbox exist precisely for that gap.
+
+**Edge cases and exceptions:**
+
+- **The fan double-taps "Buy".** Two `POST /orders` arrive 200 ms apart and could hold four seats. The app sends a request ID it generated once per tap of the button; `booking-api` treats a second request with the same ID as the first.
+- **The payment call times out.** `booking-api` doesn't know whether the fan was charged. It must not release the seats and must not charge again with a new key. It asks again **with the same order ID**, and `payments-api` returns the original result ([Fintech · Capture with an idempotency key and an unknown outcome](#fin-payments/h-2-capture-with-an-idempotency-key-and-an-unknown-outcome)).
+- **The hold expires mid-payment.** If the partner takes 11 minutes on a bad day, the 10-minute hold has lapsed and the seats may be resold. `booking-api` must check the hold is still valid when it confirms, and refund if it isn't.
+
+> **Mini-challenge:** during a drop, `booking-api` gets "approved" from `payments-api`, then its copy is killed by a scale-in before step 5 runs. What does the fan see, where is their money, and what happens to their seats ten minutes later?
+
+<details><summary>Answer</summary>
+
+The fan sees an error or a spinner that never finishes. Their money **has** been taken, but no order is confirmed and no `OrderPlaced` is published. Ten minutes later the hold expires and the seats can be resold: money without seats, the worst outcome in ticketing. A retry with the same order ID gets the original "approved" (no second charge) and can confirm; without one, only a reconciliation job hunting for approved payments with no order will find it. Chapter 8's saga replaces that safety net.
+
+</details>
 
 ### The picture
 
@@ -251,6 +330,32 @@ In the top half, `booking-api` asks a question and holds the line until `payment
 
 **Sudhir's rule:** use a synchronous call only when the caller truly can't continue without the answer. Use a message for everything that can happen "a bit later". And never build a **long chain** of synchronous calls (A calls B calls C calls D), because the whole chain is only as fast as the slowest link and only as available as the weakest one.
 
+"Only as available as the weakest one" is actually generous. Availabilities in a synchronous chain **multiply**. Suppose each service is up 99.9% of the time (illustrative):
+
+| Synchronous chain | Availability of the whole | Downtime a year, roughly |
+|---|---|---|
+| `booking-api` alone | 99.9% | 9 hours |
+| `booking-api` → `payments-api` | 99.8% | 17.5 hours |
+| Four services in a row | about 99.6% | 35 hours |
+| Same four, but two of them reached by a message | about 99.8% for the fan's request | 17.5 hours, plus some late emails |
+
+Each synchronous hop takes uptime from the fan; each hop turned into a message turns its outages into **delay** instead. ([Services · The availability maths of a call chain](#services-messaging/h-the-availability-maths-of-a-call-chain) has the full working.)
+
+> **Boundary check:** async doesn't make work disappear. It moves failure to later, out of sight, so you need backlog alerts, dead-letter handling and a way to tell the fan when a promise wasn't kept. And it's no use when someone is waiting for a decision: you can't post "is my card approved?" as a letter.
+
+**Edge cases and exceptions:**
+
+- **Fire-and-forget in memory isn't async.** `Task.Run(() => SendEmail())` inside `booking-api` doesn't wait, but it's lost the moment the copy restarts. Asynchronous means a durable broker holds the work.
+- **Order isn't guaranteed by default.** `OrderPlaced` and a quick `OrderCancelled` can be processed in the wrong order by two worker copies. Use Service Bus **sessions** keyed by order ID when order matters, or have consumers check a version number.
+
+> **Mini-challenge:** Rupali wants the "You're going!" screen to show the ticket QR code straight away, so fans can screenshot it. Ganesh suggests `booking-api` calls `tickets-worker` synchronously before answering. What does that do to checkout on drop day, and what would you build instead?
+
+<details><summary>Answer</summary>
+
+It puts PDF and QR generation, the part that caused the month-9 outage, back inside the fan's wait. Checkout's latency becomes payment time plus ticket time, and a sick `tickets-worker` now fails checkout. Instead, keep the message. Show "You're going! Tickets in a few seconds", and update the screen when `TicketIssued` arrives, by a push notification or a short poll of the order's status.
+
+</details>
+
 > **Interview tip:** When asked "how should services communicate?", don't say "always async" or "always REST". Say "it depends on whether the caller needs the answer to continue", then give one example of each. That's the answer interviewers are looking for.
 
 > 🔗 **Deep dive:** [Chapter 3](#arch-event-driven) covers events, topics and subscriptions properly. For phone calls versus letters in more depth, see [Services Ch 6 · Two ways to talk: the phone call and the letter](#services-messaging/h-two-ways-to-talk-the-phone-call-and-the-letter).
@@ -258,6 +363,10 @@ In the top half, `booking-api` asks a question and holds the line until `payment
 ### Data per service: every stall keeps its own fridge
 
 The rule that makes microservices independent is also the one teams break most often: **each service owns its data, and nobody else touches it**.
+
+**In plain English:** a service's database is private, like its code. Other services may ask the owner, or hear news from it, but never reach in and read or change the rows themselves.
+
+**The everyday analogy:** the pizza chef wants to know if the dosa stall has paneer left. He asks the dosa cook. He doesn't open their fridge, because the cook may have promised that paneer to an order already, and only the cook knows. Where the analogy breaks: a real fridge has a door you can see someone open. A database doesn't, so in software the "door" is permissions: each service's identity can reach its own database and nothing else.
 
 ```text
 +-------------+   +-------------+   +--------------+
@@ -289,6 +398,34 @@ What it costs you:
 
 > **Watch out!** "Each service owns its data" doesn't mean "each service needs its own server". MelaPass's three Azure SQL databases share one logical server, `sql-melapass-prod-uks`, which is cheaper. What matters is that each service has its **own database and its own identity**, and no service has permission to read another service's database.
 
+#### Worked example: a refund reaches "My orders"
+
+A fan cancels two Holi Colour Run tickets. Here's how the news travels without anyone touching anyone else's tables:
+
+1. `booking-api` checks the event's refund rules and calls `payments-api`: "refund order 6031".
+2. `payments-api` refunds through the card payment partner and records it in `sqldb-payments`, the **source of truth** for money.
+3. `payments-api` publishes `RefundCompleted` for order 6031.
+4. `booking-api` receives it, marks order 6031 `Refunded` in **its own** `sqldb-booking`, and releases the seats.
+5. "My orders" reads from `booking-api` and shows "Refunded".
+
+For about a second, between steps 2 and 4, the two databases disagree. Both are right about what they know, and that second is the price of never coupling their schemas.
+
+> **Boundary check:** database per service buys independent change, not free data. Every local copy is a little stale and must cope with missed, late and duplicated events. Cross-service questions ("revenue per event, after refunds") need a purpose-built copy. And a shared server means one noisy database can still slow its neighbours.
+
+**Edge cases and exceptions:**
+
+- **No foreign keys across services.** `sqldb-booking` stores an `EventId`, but it can't enforce that the event exists in `sqldb-catalogue`. If an organiser deletes an event, orders point at nothing. Catalogue should cancel, not delete, and publish `EventCancelled` so Booking can act.
+- **Copy the price, don't look it up.** An order must store the price the fan **paid**, copied at purchase time. Looking it up from `catalogue-api` later shows today's price.
+- **A missed event never heals itself.** If a `RefundCompleted` is dead-lettered and forgotten, the order says "paid" for ever. A nightly check comparing both sides catches it.
+
+> **Mini-challenge:** an organiser wants a live portal tile: "tickets sold, gross revenue and refunds for my event, right now". The data sits in three databases. Ganesh suggests the portal reads `sqldb-booking` and `sqldb-payments` directly and joins the results in its own code, "since they're on the same server anyway". What's wrong with that, and what would you build?
+
+<details><summary>Answer</summary>
+
+It recreates the shared-database coupling: the Checkout and Payments teams could no longer change their tables without breaking the portal, and the portal's queries hit two live production databases, competing with checkout during a drop. Instead, build a small read model for the portal (CQRS, [Chapter 5](#arch-cqrs)), fed by `OrderPlaced` and `RefundCompleted`, holding exactly the counts the tile needs. It's a few seconds behind, which an organiser watching sales won't notice.
+
+</details>
+
 > 🔗 **Deep dive:** [Services Ch 3 · The shared-database trap](#services-data/h-the-shared-database-trap) explains the trap in detail, and [Services Ch 3 · Querying across services: three patterns](#services-data/h-querying-across-services-three-patterns) shows how to answer questions that span services.
 
 ### Independent deploys: change one stall's menu
@@ -317,6 +454,35 @@ A developer changes only `booking-api`. Its pipeline builds and tests just that 
 
 The catch: services now call each other through **contracts** (the shape of an API or a message). A deploy can't break another service's deploy, but it **can** break another service's **calls** if the contract changes. So the team follows one rule: add fields freely, never remove or rename a field in the same release. Old and new versions must be able to run side by side.
 
+**The everyday analogy:** a contract is a railway timetable. The operator can add an 08:40 whenever it likes, but it can't quietly cancel the 08:15 that commuters plan around; it announces, runs both, then withdraws the old one. Where the analogy breaks: code that calls you reads no notices, so you need telemetry or contract tests to know who still uses the old field.
+
+#### Worked example: renaming a field without breaking anyone
+
+Checkout wants to rename `total` in `OrderPlaced` to `totalPence`, because a refund bug came from someone reading pounds as pence. Three releases, about a week apart (illustrative):
+
+| Release | `booking-api` publishes | Consumers read | Safe because |
+|---|---|---|---|
+| 1. Expand | Both `total` and `totalPence` | `total`, as before | Nothing removed; old readers are untouched |
+| 2. Migrate | Both | `tickets-worker` and `notify-worker` switch to `totalPence`, one at a time | Each consumer deploys alone, and either field works |
+| 3. Contract | `totalPence` only | `totalPence` | Every consumer has moved, **and** no old-format message still waits in any subscription or dead-letter queue |
+
+Teams forget that last condition: a dead-lettered message from release 1 can be replayed weeks later. The same expand-and-contract dance applies to database columns; see [Database migrations · Expand and contract: the four phases](#db-schema-migrations/h-expand-and-contract-the-four-phases).
+
+> **Boundary check:** independent **deploys** aren't independent **features**. A feature spanning `catalogue-api` and `booking-api` still needs coordination, usually both shipped dark behind one feature flag. And percentage traffic splitting only steers HTTP ingress; workers that pull from a queue don't get "10% of traffic".
+
+**Edge cases and exceptions:**
+
+- **Two revisions, one database.** During a 90/10 split, revisions 41 and 42 share `sqldb-booking`. A schema change must work for both, so it follows the same expand-and-contract steps as the message.
+- **Workers with two active revisions compete.** Both revisions of `tickets-worker` pull from the same subscription, so the new one sees a share of messages decided by replica counts, not by a percentage you set.
+
+> **Mini-challenge:** the Checkout team notices that `booking-api` no longer uses `EventId` in `OrderPlaced`, so they remove it. Their tests pass, the canary looks clean, they go to 100%. Twenty minutes later, Pournima's dead-letter alert fires. What happened, and which rule was broken?
+
+<details><summary>Answer</summary>
+
+`tickets-worker` uses `EventId` to print the event name and venue on each PDF. Every new `OrderPlaced` now fails in the worker, is retried until it hits the subscription's maximum delivery count, and lands in the dead-letter queue. The canary looked clean because the break was downstream. The broken rule: a field is removed only once every consumer has stopped reading it. A consumer-driven contract test in the pipeline would have caught it.
+
+</details>
+
 ### What goes wrong (two failure cases)
 
 **Failure 1: a worker is down. Nothing bad happens.** Suppose `tickets-worker` is restarting during a deploy, or has crashed. Fans keep buying tickets, because checkout doesn't depend on it. `OrderPlaced` messages wait safely in the `tickets` subscription. When the worker comes back, it works through the backlog.
@@ -343,6 +509,33 @@ sequenceDiagram
 The sequence shows the async link doing its job. The fan gets an answer before `tickets-worker` even knows the order exists. The message waits in the broker while the worker is down, then arrives when it returns. Compare that with month 9, where a PDF problem took checkout down with it.
 
 **Failure 2: a synchronous dependency is slow. Things get bad fast.** Now suppose the card payment partner slows down, so `payments-api` takes 20 seconds to answer instead of 300 milliseconds. Every `booking-api` request now waits 20 seconds too. Each waiting request holds a connection and some memory. At a drop's **throughput**, thousands of requests pile up in a minute, and `booking-api` runs out of room, even though nothing in `booking-api` is broken. The slowness spreads backwards up the synchronous call. This is exactly what happens to MelaPass in month 18, and the fixes (timeouts, retries, circuit breakers and bulkheads) are the subject of [Chapter 7](#arch-resilience). The short version: **every synchronous call needs a timeout**, set from day one.
+
+#### The arithmetic of a pile-up
+
+Little's Law says the number of requests in flight equals the arrival rate times how long each one takes (illustrative numbers):
+
+| | Arrivals | Time per request | Requests in flight inside `booking-api` |
+|---|---|---|---|
+| Normal drop | 50 orders a second | 0.4 s | 20 |
+| Partner slow, no timeout | 50 orders a second | 20 s | 1,000, and climbing as fans retry |
+| Partner slow, 3-second timeout | 50 orders a second | at most 3 s | at most 150, then a clear error |
+
+Only the waiting changed, and waiting is what fills memory and the connection pool. ([Services · Little's Law](#services-scale/h-little-s-law-the-most-useful-equation-you-ll-ever-learn) works through more examples.)
+
+> **Boundary check:** an asynchronous link protects the caller, not the work. If `tickets-worker` is down for six hours, checkout is fine but six hours of fans have no PDFs: a debt you pay later. Async isolates failures; it doesn't remove them.
+
+**Edge cases and exceptions:**
+
+- **The poison message.** One malformed `OrderPlaced` fails every time. Service Bus retries it up to the subscription's maximum delivery count, then moves it to the **dead-letter queue**. Alert on that queue, or nobody looks.
+- **"Up" isn't "working".** A worker whose emails are silently rejected has an empty backlog and a full complaints inbox. Monitor outcomes, not just backlog.
+
+> **Mini-challenge:** during a drop, which hurts `booking-api` more: `payments-api` being completely **down** (connections refused at once), or `payments-api` being **slow** (answers in 20 seconds)? Why?
+
+<details><summary>Answer</summary>
+
+Slow hurts more. A refused connection fails in milliseconds and frees the request at once. A slow answer holds every request open for 20 seconds, so they pile up until `booking-api` runs out of memory or connections and fails **every** request, even ones that never needed payments. A timeout turns slow failure into fast failure.
+
+</details>
 
 > **Try this yourself:** Draw your own app's services (or modules) as boxes. Draw every call between them as an arrow, solid for synchronous and dashed for asynchronous. Count the longest chain of solid arrows. If it's more than two, ask which of those calls could become a message.
 
@@ -434,6 +627,21 @@ az containerapp create --name tickets-worker --resource-group $RG --environment 
 
 Step 4 is the one Rajendra loves. The scale rule (Container Apps uses KEDA under the hood for this) watches the `tickets` subscription. With no messages, the worker scales to zero and costs nothing. When a drop starts and messages pile up, it adds roughly one copy per 50 waiting messages, up to 30. After the build, the team grants each app's managed identity its roles: for example, "Azure Service Bus Data Sender" on the namespace for `booking-api`, and "Azure Service Bus Data Receiver" for the two workers.
 
+> **Boundary check:** scale to zero isn't free. The scaler polls the backlog rather than reacting instantly, and a new copy must start before it works, so the reaction takes seconds to tens of seconds. Fine for PDFs; never fine for `booking-api`.
+
+**Edge cases and exceptions:**
+
+- **The scaler needs its own permission.** The scale rule reads the message count separately from your code, so it needs its own credentials (check the current docs for managed identity support). One that can't read the count quietly never scales.
+- **`messageCount` is per copy, not a trigger.** "50" means "aim for about 50 waiting messages per copy". If one PDF takes 2 seconds, 50 messages is 100 seconds of queue per copy; tune the number to how long fans will tolerate waiting.
+
+> **Mini-challenge:** to save money, Milind asks why `booking-api` can't scale to zero overnight like the workers. Rajendra says no. Give two reasons.
+
+<details><summary>Answer</summary>
+
+First, cold start: the first fan after a quiet spell waits for a copy to start, on the path of every purchase. Second, resilience: with one copy or none, any restart or platform update takes checkout down until a new copy is ready. Two warm copies let one be replaced while the other serves.
+
+</details>
+
 ### Build it: the code inside booking-api
 
 This is the shape of `booking-api`'s purchase endpoint on .NET 10. It shows one synchronous call and one asynchronous message.
@@ -468,6 +676,14 @@ Three things to notice. `http://payments-api` works because apps in the same Con
 
 > **Watch out!** Steps 3 and 4 are two separate writes: one to `sqldb-booking`, one to Service Bus. If the app crashes between them, the order is saved but no `OrderPlaced` is ever sent, so no tickets are issued. This is called the **dual-write problem**. MelaPass lives with it in month 14 and fixes it properly with the **transactional outbox** in [Chapter 8](#arch-data-workflow-patterns).
 
+> **Boundary check:** this endpoint is right for the happy path and for retries that carry the same order ID. It isn't atomic, and it relies entirely on `payments-api` honouring the idempotency key.
+
+**Edge cases and exceptions:**
+
+- **The resilience handler may retry a `POST`.** By default the standard handler's retry can apply to any HTTP method, including the charge (check the current docs for its defaults; there's an option to switch retries off for unsafe methods). Here that's safe **only** because the order ID travels as an idempotency key. On any `POST` without one, turn retries off for that client.
+- **A declined card leaves seats held.** After a `402` the seats stay blocked for up to 10 minutes of a drop. Release the hold straight away.
+- **A new sender per request.** `ServiceBusSender` is meant to be created once and reused. One per order works, but adds set-up cost at the busiest moment; register one at start-up instead.
+
 ### Container Apps now, AKS later (maybe)
 
 In month 10, Ganesh asks the question every team asks.
@@ -494,6 +710,8 @@ MelaPass writes down the signals that would make AKS worth it **later**:
 - Compliance or networking rules need controls only a full cluster gives.
 
 Even then, options like **AKS Automatic**, generally available since September 2025, take much of the cluster management off the team's plate. Because MelaPass's services are ordinary containers, moving them later is a change of hosting, not a rewrite.
+
+> **Boundary check:** Container Apps hides the Kubernetes API, so anything that needs it (custom resources and operators, per-node agents, your own admission rules) simply isn't available. You accept those limits in exchange for not running a cluster. If you hit one in year one, that's a real signal; if you only might hit one in year three, it isn't. And note the fine print on "not a rewrite": the images move unchanged, but scale rules, ingress settings and traffic splits are Container Apps settings that must be rewritten as Kubernetes manifests. Budget days, not minutes.
 
 > 🔗 **Deep dive:** [Kubernetes Ch 11 · AKS vs Azure Container Apps](#k8s-aks-vs-aca) compares the two across twelve dimensions, and [Azure Services Field Guide · Azure Container Apps](#azs-compute/h-azure-container-apps) covers production settings.
 
@@ -527,6 +745,14 @@ Afterwards, Ganesh puts it in one line at the review.
 > **Ganesh:** "The PDF stall's griddle broke again. The rest of the food court kept serving."
 
 There's a cost side too, and Sudhir makes sure Ujwala hears it. The Azure bill went up, the team spent much of five months on the move rather than features, and debugging now means following a request across several services. Rajendra had to learn distributed tracing, and the first two months had more small incidents, not fewer. For MelaPass, with three teams and spiky drops, the trade was worth it. For a team of four, it wouldn't have been.
+
+> **Mini-challenge:** at 10:20, the email bug was contained because `tickets-worker` and `notify-worker` each had **their own subscription** on the `orders` topic. Suppose instead someone had wired both workers to read from **one shared queue**. What would fans have seen that morning, even before the email bug?
+
+<details><summary>Answer</summary>
+
+On one queue, the two workers are **competing consumers**: each message goes to whichever worker grabs it first. Roughly half the orders would have produced tickets but no email, and the other half an email but no tickets, because each `OrderPlaced` was handled by only one of them. A topic gives each subscription **its own copy**. Queue: one job shared by many workers. Topic: one fact told to many services.
+
+</details>
 
 ### The same pattern elsewhere
 
@@ -562,6 +788,16 @@ Most large food-delivery and ride-hailing apps are built this way: separate serv
 - You don't yet have the operational basics: automated deployments, centralised logs and tracing, on-call.
 
 **Rule of thumb:** Split into microservices when team or scaling pain is real and you can name the boundaries; split as few services as you need, give each its own data, and make every synchronous call earn its place.
+
+> **Boundary check:** "under 8 to 10 developers" is a rough guide, not a law. A small team can still justify one separate service for a hard reason (very different security needs or load) and keep the rest in one app. The real question is "which **parts** earn their own process?"
+
+> **Mini-challenge:** in year two, Ujwala funds a side product: a simple booking site for school plays, built by a team of four, with no idea yet how schools will use it. Pournima, fresh from the migration, proposes five services on day one "so we don't have to split it later". What would you advise?
+
+<details><summary>Answer</summary>
+
+Start with a modular monolith on App Service: one deployable, one database, clear modules for catalogue, booking and payments ([Chapter 1](#arch-monolith-layered)). The team is small, the boundaries are guesses, and every service would add a pipeline, an identity, a database and network failure modes before a single school has signed up. If one part later earns its own process, the modules make it a few weeks of work, exactly as MelaPass found.
+
+</details>
 
 > 🔗 **Deep dive:** [Services Ch 2 · Step 6: know when NOT to use microservices](#services-breaking-monolith/h-step-6-know-when-not-to-use-microservices) and [Services Ch 2 · The distributed monolith: the worst of both worlds](#services-breaking-monolith/h-the-distributed-monolith-the-worst-of-both-worlds) go deeper on when not to split.
 
