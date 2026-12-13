@@ -32,6 +32,8 @@ Key facts to anchor on:
 
 ### Month 9, Monday: the letter from the colocation provider
 
+At 08:50 on Monday of month 9, Prakash Bhandari drops a PDF into the database channel with four words: "Read page two, please." Page two is a table with one row in bold: the last day of month 10, after which the provider will cut power to ShopScale's cage. Gangadhar opens the server inventory beside it. Two SQL Server nodes, bought before the company had a logo, hold every order ShopScale has ever taken, and one of them pays the merchants every hour. Kamala counts squares on the wall calendar. "Eight weeks," she says. "And payouts can't miss a single hour of them."
+
 ShopScale's oldest database still lives where the company started: a two-node SQL Server failover cluster in a rented colocation datacentre. It holds the **order warehouse**, every order since day one plus the reporting tables that finance, merchant support and the fraud team query all day. It also holds a smaller database for the **payouts** service, which calculates what ShopScale owes each merchant and pays them hourly.
 
 On Monday of month 9 the colocation provider confirms that ShopScale's cage contract ends at the close of month 10 and won't be renewed in that hall. The servers are out of hardware support anyway. Prakash Bhandari sets two goals in one sentence: "Both databases are in Azure by the end of month 10, and no merchant notices."
@@ -101,11 +103,23 @@ You set three rules for both migrations, and Prakash signs them:
 
 Rukmini Oak adds a fourth: every cutover is rehearsed end to end at least twice, against production-sized data, with the real runbook, and timed.
 
+> **Mini-challenge:** someone from finance proposes a shortcut for the warehouse: "Restore Friday's full backup into Hyperscale over the weekend, then apply the log backups taken since." Which of your rules does this break, and is there a target where the idea would work?
+>
+> <details><summary>Answer</summary>
+>
+> It fails before it reaches your rules: Azure SQL Database, Hyperscale included, can't restore a native SQL Server backup or apply log backups. That's what Managed Instance's log replay service does. Even on Managed Instance the plan breaks rule 2, because log replay has no built-in way back, so "rollback" would mean restoring the old server from backup.
+>
+> </details>
+
 ## Storage engine and core mechanics
 
 ### The seven steps, and why the log is the hero
 
+**In plain English:** you copy the database once while it keeps running, then keep copying whatever changes after that, until the copy trails by seconds. Then you pause writes for a few minutes, let the copy take the last changes, and point the application at it, with a way back already running.
+
 Think of moving a busy shop to a new building without closing. You don't move the stock in one night. You fit out the new shop, copy the stock list at 9 a.m. exactly, and move everything on that list. Meanwhile the old shop keeps selling, and every sale or delivery after 9 a.m. goes onto a running **change list**. You replay the change list at the new shop until it's only minutes behind. Then you put a "back in five minutes" sign on the old door, process the last few changes, and move the sign to the new door. And you keep the old shop's keys, with someone copying the new shop's changes back to it, in case the new building's roof leaks.
+
+Where the analogy breaks: a shop's change list is written by people, who forget the odd sale. The transaction log can't forget. A change that isn't in the log never committed, which is why you replay the log rather than trusting the application to tell you what changed.
 
 In a database, the "9 a.m. stock list" is a **snapshot at a known log position**, and the "change list" is the **transaction log** itself: the SQL Server log identified by **LSNs** (log sequence numbers), or the PostgreSQL **WAL** identified by its own LSNs. The log is the hero of every online migration, because it's the one ordered, complete record of everything that changed.
 
@@ -149,7 +163,43 @@ Two properties make the replay safe:
 - **Commit order.** Changes must be applied in the order the source committed them, at least per row and usually per transaction, or an update can land before the insert it modifies.
 - **Idempotency.** If the apply step crashes and replays a few changes twice, the result must be the same. That's why apply steps upsert by primary key, and why **every replicated table needs a primary key**. The assessment found nine tables without one; each got a key (with the expand and contract method from [Chapter 9](#db-schema-migrations)) before any replication was configured.
 
+#### Worked example: the handover on payouts
+
+Here is rehearsal 2's payouts load, with the log positions simplified to small numbers (real LSNs are long hexadecimal triples):
+
+| Time | What happens | Log position |
+|---|---|---|
+| 01:00 | CDC enabled on `dbo.Payouts` and `dbo.PayoutItems`; capture starts | 1,000 |
+| 01:05 | The initial load opens its snapshot | 1,200 |
+| 01:05 to 03:40 | 2.5 hours of live payouts keep committing on the source | 1,200 to 9,800 |
+| 03:40 | The load finishes; the source is now at 9,800 | 9,800 |
+| 03:41 | Apply starts from **1,200**, the snapshot's position, in commit order | 1,201 onwards |
+
+Changes 1,000 to 1,200 are already inside the snapshot; replaying them would be harmless, because apply upserts by key. Now imagine apply had started at 9,800, "where the source is now". Every payout written between 01:05 and 03:40 would be missing, with no error anywhere.
+
+Order matters inside the replay too. Payout 88123 is inserted at position 5,000 and marked `Paid` at 5,003. Applied out of order, the update upserts a `Paid` row, then the late insert overwrites it with the older `Pending` version. The payout looks unpaid on the target forever.
+
+> **Boundary check:** the log records what happened **inside the database**: rows, and on some methods DDL. It doesn't carry logins, Agent jobs, server settings, files on disk or tables you didn't enable for capture. And a perfect replay copies data, not meaning: case-insensitive data arrives in a case-sensitive engine still looking identical.
+
+**Edge cases and exceptions:**
+
+- **`TRUNCATE TABLE` stops working.** SQL Server refuses it on tables published for transactional replication or enabled for CDC. A nightly job that truncates a staging table fails on the first night of the migration. Find these jobs in the assessment and switch them to batched deletes, or leave the table out of replication and reload it at cutover.
+- **The source log can't truncate past unread changes.** If capture stops, the log keeps growing (`log_reuse_wait_desc` shows `REPLICATION`) until the disk fills. Alert on log use, not just on pipeline lag.
+- **Never hand over by timestamp.** Two transactions can commit in the same millisecond, and server clocks drift. Use the log position; it's the only total order there is.
+
+> **Mini-challenge:** Kamala's first prototype started the CDC connector *after* the snapshot finished, "to keep the capture tables small". In validation, counts matched for every day except one. Which day, and why?
+>
+> <details><summary>Answer</summary>
+>
+> The day the load ran. Changes committed while the snapshot was being copied were in neither the snapshot nor the stream, so that day's buckets came up short. Every other day was either fully in the snapshot or fully in the stream. Start capture first, record the snapshot's position, and apply from exactly there.
+>
+> </details>
+
 ### Step 1: assess
+
+**In plain English:** before you move anything, find everything that will break: features the target lacks, programs nobody told you connect, and how long the copy and the catch-up will take on the network you actually have.
+
+**The everyday analogy:** a removals surveyor walks every room before quoting. They find the piano in the loft (a CLR assembly), the shed at the bottom of the garden nobody mentioned (four reports on a forgotten VM), and measure the front door (the network link). Where the analogy breaks: a surveyor sees the whole house in one visit. Database callers only appear when they connect, so the audit must run long enough to catch the monthly ones.
 
 The assessment answers four questions. Tools help, but the questions are the same with or without them.
 
@@ -163,7 +213,28 @@ The assessment answers four questions. Tools help, but the questions are the sam
 
 > **Watch out!** Assessment tools report **features**. They don't report **behaviour**: case sensitivity, rounding, date arithmetic, error handling inside procedures. Rehearsal with real traffic finds those. Budget for both.
 
+#### Worked example: the warehouse in numbers
+
+Gangadhar's sizing note, with the arithmetic shown:
+
+| Question | Working | Answer |
+|---|---|---|
+| Copy time over the VPN | 6 TB is 48,000 gigabits; at 1 Gbps that's 48,000 seconds, about 13.3 hours; at 65% real efficiency about 20 hours | Matches the 19 hours the dry run measured |
+| Log generated during the 30-hour load | About 40 GB a busy day, so about 50 GB in 30 hours | Capture must hold and replay about 50 GB after the load |
+| Does CDC retention cover it? | The default CDC retention is three days; the load takes 30 hours | Yes, once. A failed load restarted on day 2 doesn't fit, so raise retention before you start |
+
+> **Boundary check:** an assessment is a photograph of a moving estate. Schema changes made after it, callers added in month 9, and quarterly or year-end jobs that didn't run during the 30-day audit are all invisible to it. Re-run the blocker queries before each rehearsal, and ask finance what only runs at year-end.
+
+**Edge cases and exceptions:**
+
+- **Dynamic SQL hides dependencies.** A three-part name built in a string never appears in `sys.sql_expression_dependencies`. Search the code and the procedure text as well as the catalogue.
+- **Hard-coded addresses.** A connection string with the old server's IP address ignores your DNS flip. Search configuration repos for the old name *and* address.
+
 ### Choosing the target: Hyperscale or Managed Instance?
+
+**In plain English:** keeping the SQL Server engine still leaves a choice about how much of the old instance comes with you. The more compatible the landing spot, the less you rewrite now and the more you run yourself later.
+
+**The everyday analogy:** three places to live after selling the family house. A serviced flat (Hyperscale) is effortless and grows with you, but the garden shed, the workbench and the piano don't fit. A serviced house (Managed Instance) takes most of your furniture. Buying a house (a VM) takes everything, and the boiler is your problem at 2 a.m.
 
 For the order warehouse, the choice was between three landing spots for the same engine:
 
@@ -198,9 +269,34 @@ ShopScale chose **Hyperscale** and paid the refactoring bill up front:
 - The 12 Agent jobs moved to scheduled Azure Functions and elastic jobs (check the current docs for elastic jobs' feature set).
 - The four CLR and linked-server dependencies were rewritten in the application or replaced with CDC feeds.
 
-Gangadhar's note in the decision record is worth copying: "If we had two months instead of eight weeks, or ten times as many Agent jobs, we would choose Managed Instance with the MI link and modernise later. The MI link's built-in failback is a real advantage for rollback." Remember too that Hyperscale is a one-way door for the purchasing model: a Hyperscale database **can't move back to the DTU model**. ShopScale was already on vCore, so that was acceptable.
+Gangadhar's note in the decision record is worth copying: "If we had two months instead of eight weeks, or ten times as many Agent jobs, we would choose Managed Instance with the MI link and modernise later. The MI link's built-in failback is a real advantage for rollback." Remember too that leaving Hyperscale is restricted: a reverse migration goes only to General Purpose, and only for a limited window after you moved in (check the current docs for the window and conditions). After that, the way out is an export or a copy into a new database. ShopScale was already on vCore and planned to stay on Hyperscale, so that was acceptable.
+
+#### Worked example: what the 61 findings cost on each target
+
+The instance-level findings in the pie chart decide most of the answer:
+
+| Findings | On Managed Instance | On Hyperscale |
+|---|---|---|
+| 14 cross-database queries | Mostly run unchanged | Schema merge into `OrderWarehouse` |
+| 12 Agent jobs | Run in the instance's own Agent | Rebuilt as Functions and elastic jobs |
+| 4 CLR and linked-server dependencies | Mostly supported (check limits) | Rewritten or replaced with CDC feeds |
+| 9 tables without a primary key | Fixed either way | Fixed either way |
+| 8 unknown callers | Re-pointed either way | Re-pointed either way |
+
+Thirty of the 61 findings nearly vanish on Managed Instance; on Hyperscale they become the three-week refactor in the plan. ShopScale paid those three weeks once to get read scale-out and less to operate for years.
+
+> **Boundary check:** this comparison is for one read-heavy reporting workload. Don't reuse the verdict for a write-heavy OLTP database where commit latency matters more than read replicas, and don't read "Hyperscale" as "no limits": each size still has log rate and compute ceilings (check the current docs).
+
+**Edge cases and exceptions:**
+
+- **Agent jobs that run operating-system steps** (CmdExec or PowerShell) can't become elastic jobs, which run T-SQL. Move them to Functions or Azure Automation, and give each a managed identity.
+- **The server clock.** Azure SQL Database always runs on UTC, while Managed Instance lets you pick a time zone when you create it. A source on local time is one more point for Managed Instance if you can't fix the `GETDATE()` callers in time.
 
 ### Step 2: convert the schema
+
+**In plain English:** create the tables, types and code on the target. Same engine, it's a deployment. Different engine, it's a translation, and a translation needs tests like any new code.
+
+**The everyday analogy:** translating a contract. A word-for-word translation can be grammatical and mean something different: "table a motion" means "discuss it" in London and "shelve it" in Washington. Where the analogy breaks: a human translator can ask what you meant. A conversion tool can't, so characterisation tests ask on its behalf.
 
 **Same engine (warehouse).** Extract the schema as a `.dacpac` with SqlPackage, deploy it to the target, and apply the refactoring above as normal migrations. Deploy **without** non-clustered indexes, foreign keys and triggers on the target at first: indexes slow the bulk load, foreign keys fail on partially loaded tables, and triggers would fire on replicated changes. All three are added after the initial load, online.
 
@@ -233,7 +329,30 @@ erDiagram
 
 *The PostgreSQL payouts model. Every comment marks a translation decision that a mechanical conversion would have got wrong.*
 
+#### Worked example: a characterisation test, run once
+
+Kamala's suite feeds the same inputs to the T-SQL original and the PL/pgSQL translation and diffs the outputs. One run on the payout calculation, with illustrative numbers:
+
+| Input set | Cases | Matched | Differed | Cause |
+|---|---|---|---|---|
+| Random merchant-hours from production | 450 | 450 | 0 | |
+| Merchants whose refunds exceed sales | 20 | 12 | 8 | `money` rounding vs `numeric` |
+| Merchants in zones that changed clocks that week | 30 | 27 | 3 | Offset lost in `timestamptz` |
+
+The random sample found nothing; every difference came from the odd cases chosen on purpose. Each became a written decision.
+
+> **Boundary check:** characterisation tests prove the new code does what the old code did, bugs included. They don't prove the old code was right, and they only cover the inputs you chose, so choose the strange ones deliberately.
+
+**Edge cases and exceptions:**
+
+- **Generated columns.** PostgreSQL rejects explicit values for a `GENERATED ALWAYS AS (...) STORED` column, so the CDC sink must leave such columns out of its inserts.
+- **Identifier length.** PostgreSQL truncates names to 63 bytes, while SQL Server allows 128 characters. Two long names that differ only after character 63 become the same name.
+
 ### Step 3: the initial load
+
+**In plain English:** copy a picture of every table, frozen at one moment, as fast as the target can absorb it, and write down exactly which moment the picture shows.
+
+**The everyday analogy:** moving a library. Sixteen vans carrying different shelf ranges beat one van making trips, and you put books on bare shelves first and print the catalogue cards (the indexes) afterwards. Where the analogy breaks: this library keeps lending during the move, so you also need the log position that says which loans the vans already know about.
 
 The load copies a consistent snapshot as fast as the target can absorb it:
 
@@ -245,7 +364,23 @@ The load copies a consistent snapshot as fast as the target can absorb it:
 
 ShopScale's load times (illustrative, from rehearsal 2): the warehouse snapshot took about 30 hours over ExpressRoute with 16 parallel streams, and the payouts snapshot took under 3 hours. Neither number matters to merchants, because both happen while the source stays fully live.
 
+#### Worked example: one stream per table vs sixteen by range
+
+Three tables held most of the warehouse's 6 TB. The first rehearsal plan copied each table in its own single stream, and the largest table alone set the finish time: on the order of three days (illustrative). Splitting the three large tables into key ranges and running 16 streams brought the whole load to about 30 hours. Going to 32 streams didn't help: the target's log write rate was already at its ceiling.
+
+> **Boundary check:** parallel streams help until the network or the target's log rate saturates; past that, more streams only add waiting. And streams that start at different moments don't share one snapshot position: hand over at the **earliest** stream's position and let idempotent upserts absorb the overlap.
+
+**Edge cases and exceptions:**
+
+- **Heaps can't be split by key.** A table with no clustered key has no ranges to parallelise on, one more reason the nine keyless tables got primary keys first.
+- **Throttling looks like slowness.** On Azure SQL, log rate governance shows up as `LOG_RATE_GOVERNOR` waits and a high `avg_log_write_percent` in `sys.dm_db_resource_stats`. Check those before adding streams.
+- **PostgreSQL needs statistics after `COPY`.** Run `ANALYZE` on loaded tables before validation, or the first queries plan against empty statistics and look like a performance failure.
+
 ### Step 4: change capture and replication
+
+**In plain English:** after the snapshot, something must carry every later change to the target, in order, until cutover. Which something depends on the target, and on how you plan to come back.
+
+**The everyday analogy:** post redirection after a house move. Log shipping sends a sack of letters every 15 minutes that the new house can't open until you move in. The MI link is a pneumatic tube. Transactional replication is a courier who delivers each letter in order, but only in one direction. A CDC pipeline is a courier firm you run yourself, which can drive both ways. Where the analogy breaks: a lost letter gets noticed eventually; a dropped change is only caught by validation.
 
 Once the snapshot is in place, something must carry every later change across. The options depend on the target, and each has a different rollback story. Treat every row in this table as "check the current docs for your exact versions", because support matrices change.
 
@@ -262,11 +397,36 @@ ShopScale's choices:
 - **Warehouse to Hyperscale:** transactional replication, with the on-premises instance as publisher and distributor and Hyperscale as a push subscriber. It's mature, it applies changes in commit order, and the DBAs knew it. For the rollback path (Azure back to on-premises), they built a **CDC-based reverse pipeline** from the Hyperscale database (check the current docs for CDC support on your tier) into the old instance, tested in both rehearsals.
 - **Payouts to PostgreSQL:** CDC on the SQL Server `Payouts` database, read by a Debezium SQL Server connector, through Event Hubs' Kafka-compatible endpoint, applied to PostgreSQL by a sink that upserts by primary key. The reverse path for rollback was the mirror image: PostgreSQL logical decoding, a Debezium PostgreSQL connector, and a sink into SQL Server.
 
+#### Worked example: the purge that made lag climb
+
+During rehearsal 2 a monthly job purged 12 million old rows from a warehouse reporting table in one `DELETE` (illustrative numbers). On the source it took four minutes. Transactional replication delivers each row change as its own command at the subscriber, so the purge reached Hyperscale as 12 million single-row deletes. Lag climbed from 2 seconds to 40 minutes and took two hours to drain.
+
+The fixes were boring, which is the point: the purge was rewritten as 50,000-row batches with a short pause, and the go/no-go lag criterion was measured across the month-end week, not a quiet Tuesday.
+
+> **Boundary check:** change capture keeps the target current; it doesn't make it correct, and its ordering promise has a scope. Transactional replication applies in commit order; a Kafka-style pipeline only guarantees order **within a partition**, so key each topic by primary key. Anything outside the captured tables (new tables, sequences, and on most methods DDL) doesn't travel.
+
+**Edge cases and exceptions:**
+
+- **A new column on a CDC table isn't captured.** A CDC capture instance is fixed to the columns that existed when it was created. Adding a column needs a second capture instance and a switch-over in the connector, so agree a schema freeze.
+- **Parents and children travel separately.** Each table has its own topic, so a `PayoutItems` row can arrive before its `Payouts` row. Keep foreign keys off the target until cutover, then add and validate them ([the two-step constraint](#db-schema-migrations/h-5-postgresql-lock-timeout-ddl-with-retries-and-the-two-step-constraint)).
+
+> **Mini-challenge:** the payouts sink reads the `PayoutItems` topic with 8 partitions keyed by `PayoutItemId`, in parallel. Rehearsal shows rare foreign-key violations from `payout_items` to `payouts`, and once an item whose amount went backwards. Two problems, two causes: what are they?
+>
+> <details><summary>Answer</summary>
+>
+> The foreign-key violations come from **cross-topic** ordering: an item can arrive before its payout, because the two tables' topics are independent. Drop the constraint until cutover, or park the item and retry until its parent exists. The amount going backwards is an **in-partition** problem: if the sink applies one partition's messages in parallel or out of order, two updates to the same item can swap. Apply each partition strictly in order, or compare the source log position and ignore older changes.
+>
+> </details>
+
 > **Aha!** The direction you'll *need* replication in after cutover is the opposite of the direction you set up first. Design the reverse path at the same time as the forward path. If the target can't publish (Azure SQL Database can't publish transactional replication), you need a different mechanism for the way back, and you want to know that in month 9, not on cutover night.
 
 ### T-SQL to PL/pgSQL: the four traps that break migrations
 
 Rehearsal 1's four bugs are the classic set. Each looks like a detail and behaves like an outage.
+
+**In plain English:** the two engines use the same words for things that behave differently. A translation that compiles can still hand out a duplicate id, miss a match, shift a time or roll back far too much.
+
+**The everyday analogy:** British and American English. "First floor", "pants" and "table a motion" are all valid in both, and mean different things. Where the analogy breaks: in a conversation someone frowns and asks. A database answers confidently and wrongly, and only a test with real data notices.
 
 #### Identity columns and sequences
 
@@ -285,6 +445,13 @@ SELECT setval(pg_get_serial_sequence('payouts.payouts', 'payout_id'),
 Add a safety gap (ShopScale jumped by 1,000,000) so that a straggling replicated insert can't collide with a new one. Logical replication in PostgreSQL before version 19 doesn't replicate sequence values at all; PostgreSQL 19 adds logical replication of sequences, but on Azure Database for PostgreSQL flexible server version 19 is a single-region preview today, so plan for 18 and set sequences yourself.
 
 Related translations: `SCOPE_IDENTITY()` becomes `INSERT ... RETURNING payout_id`; `@@IDENTITY` (which can return an id from a trigger's insert) has no equivalent and should never have been used; sequence gaps from rolled-back transactions and cached values are normal in both engines, so no business rule may depend on ids being gapless.
+
+> **Boundary check:** resetting the sequence fixes collisions, not ordering. Ids from a cached sequence aren't handed out in commit order, so "the highest id is the latest payout" was never safe in either engine. Order by a timestamp or the log position instead.
+
+**Edge cases and exceptions:**
+
+- **"MAX plus one" tables.** Some old tables have no identity; the application reads `MAX(id) + 1`. There's no sequence to reset, and the same race exists under concurrency on both engines. Replace it with a sequence during translation.
+- **Several sequences per table.** Generate every `setval` from the catalogue, not by hand, so none is forgotten.
 
 > **Watch out!** The same trap fires in reverse during a rollback. PostgreSQL-generated ids replicated back into SQL Server arrive with `IDENTITY_INSERT`, which advances the identity, so SQL Server is usually fine, but check with `DBCC CHECKIDENT ('dbo.Payouts', NORESEED)` as a step in the rollback runbook rather than assuming.
 
@@ -310,6 +477,11 @@ Other collation-shaped differences to test:
 - **Identifiers.** PostgreSQL folds unquoted identifiers to lower case. `PayoutId` becomes `payoutid` unless quoted everywhere forever. Convert names to `snake_case` once, in the schema translation.
 - **Reverse replication.** If PostgreSQL ever accepts two values that differ only in case, replicating them back into a case-insensitive unique index in SQL Server fails. Keep uniqueness rules identical on both sides for as long as the rollback path is live.
 
+**Edge cases and exceptions:**
+
+- **Accents are a separate setting.** `und-u-ks-level2` is case-insensitive but accent-sensitive, which matches `CI_AS`. Level 1 would also make `José` equal `Jose`, which the source never did.
+- **Near-duplicates already in the data.** Check the source for values differing only in case before adding a case-insensitive unique rule, or the load fails halfway.
+
 #### Date and time precision, offsets and the server clock
 
 | SQL Server type | Precision | PostgreSQL target | What changes |
@@ -325,6 +497,11 @@ The fixes ShopScale applied:
 - Keep the offset where it has business meaning. Payout cut-offs are shown to merchants in their local time, so the PostgreSQL model has `cutoff_utc timestamptz` plus the merchant's IANA time zone, from which the local time is derived correctly through daylight-saving changes.
 - **Know your server clock.** The on-premises instance ran on local time, so `GETDATE()` and every `datetime` column it defaulted held local time, with a repeated hour every autumn. Azure SQL Database runs on **UTC**: the same `GETDATE()` returns a different time after the move, even with no engine change. The warehouse migration converted those columns to UTC during the load (interpreting the ambiguous autumn hour by a documented rule) and replaced `GETDATE()` defaults with `SYSUTCDATETIME()`.
 - In PostgreSQL, `now()` is the **start of the transaction**, while `clock_timestamp()` is the actual current time. A T-SQL `SYSUTCDATETIME()` inside a long loop translates to `clock_timestamp()`, not `now()`.
+
+**Edge cases and exceptions:**
+
+- **The spring gap.** On the night clocks go forward, local times such as 01:30 never existed. Converting server-local `datetime` values to UTC needs a rule for those too, not only for the repeated autumn hour.
+- **Values the old side can't hold.** PostgreSQL accepts dates before 1753 and the special value `infinity`; SQL Server's `datetime` accepts neither. A rollback that replicates one of them back fails, so add check constraints on the target for as long as reverse replication runs.
 
 #### Transactions inside procedures
 
@@ -360,6 +537,13 @@ END $$;
 
 Two cautions. Each `EXCEPTION` block starts a subtransaction, and very large numbers of subtransactions inside one transaction have known performance costs in PostgreSQL, which is one more reason to commit per merchant. And the caller must invoke it with `CALL` outside an explicit transaction; through Npgsql, that means not wrapping the call in a `BeginTransaction()`.
 
+> **Boundary check:** the procedure pattern needs a procedure, not a function, called outside any transaction block. Anything that wraps every database call in a transaction, as some data-access layers do, silently turns `COMMIT` into an error.
+
+**Edge cases and exceptions:**
+
+- **Savepoints.** T-SQL's `SAVE TRANSACTION` has no direct equivalent inside PL/pgSQL, which doesn't accept `SAVEPOINT` commands. A nested `BEGIN ... EXCEPTION ... END` block is the way to roll back part of the work.
+- **Return codes.** A T-SQL integer return status becomes an `INOUT` parameter (`OUT` from PostgreSQL 14), so callers change too.
+
 #### The smaller traps
 
 | T-SQL | PostgreSQL | The trap |
@@ -377,9 +561,19 @@ Two cautions. Each `EXCEPTION` block starts a subtransaction, and very large num
 | `@@ROWCOUNT` | `GET DIAGNOSTICS n = ROW_COUNT` or `FOUND` | Must be read immediately after the statement |
 | `RAISERROR` or `THROW` | `RAISE EXCEPTION ... USING ERRCODE` | Application code that matched SQL Server error numbers must match SQLSTATE codes |
 
+> **Mini-challenge:** the night after a rehearsal flip, merchant support complains that the portal's "oldest unpaid first" list now shows merchants who have never been paid at the **end** of the list instead of the top. The query is unchanged apart from `TOP` becoming `LIMIT`. What happened, and what's the fix?
+>
+> <details><summary>Answer</summary>
+>
+> NULL ordering. Never-paid merchants have a NULL `last_payout_at`. SQL Server sorts NULLs first in ascending order; PostgreSQL sorts them last. Add `NULLS FIRST` to the `ORDER BY`, and add the query to the dual-read sample, because no schema diff would ever have flagged it.
+>
+> </details>
+
 ### Step 5: dual-read validation
 
 You never trust a migration because the tool said "completed". You trust it because you compared the data three ways.
+
+**The everyday analogy:** a wine importer checking a shipment. Count the cases on each pallet; open a sample case and check every label against the manifest; then taste a few bottles. Counting finds the missing pallet, labels find the swapped bottle, and only tasting finds the wine that turned. Where the analogy breaks: a shadow read costs no bottle, only load on the target, which is why it's sampled.
 
 **Layer 1: counts per bucket.** Row counts per day (for time-based tables) or per key range, on both sides, compared continuously. Cheap, and finds missing ranges.
 
@@ -408,9 +602,18 @@ sequenceDiagram
 
 ShopScale's rule for layer 3: shadow reads compare **after a short delay** (5 seconds) so that replication lag isn't reported as a mismatch, and every mismatch class gets a ticket. Rehearsal 2 still produced 23 mismatch classes; all were explained or fixed before go/no-go.
 
+> **Boundary check:** validation proves the copies agreed at the moments you looked, on the paths you exercised. Shadow reads never test write paths (a default, a trigger, a procedure), and a quiet fortnight says nothing about month-end, which is why criterion 3 demands a business peak.
+
+**Edge cases and exceptions:**
+
+- **Today's bucket never holds still.** Hash only closed buckets, older than the lag plus a margin, and re-check a mismatch once before raising it.
+- **Pages are lists; compare sets.** Collations sort names differently, so rows near a page boundary hop between pages. Compare shadow results by key, and give every paged `ORDER BY` a unique tie-breaker.
+
 ### Step 6: the cutover runbook
 
 The cutover is a short, boring, rehearsed sequence. Boring is the goal.
+
+**The everyday analogy:** a Formula 1 pit stop. Every person has one job, the order never varies, and the two seconds come from hundreds of rehearsals, not from hurrying. Where the analogy breaks: a pit stop never runs backwards. Yours must, which is step 7.
 
 ```mermaid
 gantt
@@ -476,9 +679,41 @@ The runbook's structure, which is the same for both migrations:
 8. **Unfreeze**, then watch error rates, latency, reconciliation and reverse lag.
 9. **Decide:** go-forward confirmed, or rollback. The decision owner is named in the runbook.
 
+#### Worked example: the warehouse freeze budget
+
+The warehouse target was under 15 minutes. Rehearsal 2 blew it at 24, and the timed log showed why:
+
+| Step | Rehearsal 2 | Rehearsal 3 | What changed |
+|---|---|---|---|
+| Pause schedulers, APIs to read-only | 2 min | 2 min | |
+| Drain replication to zero lag | 3 min | 2 min | Freeze started only when lag was under 5 seconds |
+| Final counts and hashes | 14 min | 4 min | Hash only the last 48 hours of hot tables; older buckets were already proven |
+| Identity check, stop forward, start reverse | 3 min | 3 min | |
+| Flip and smoke tests | 2 min | 2 min | |
+| **Total** | **24 min** | **13 min** | |
+
+None of the steps got faster by trying harder. The freeze shrank because work moved out of it.
+
+> **Boundary check:** read-only mode freezes only the writers you control. Anything that writes straight to the database (a forgotten job, a spreadsheet) must be fenced at the database, or the "final log position" you record isn't final.
+
+**Edge cases and exceptions:**
+
+- **Pooled connections outlive the flip.** Re-pointing configuration doesn't close connections already open to the old server. Fence the old source and clear pools or restart instances as a runbook step.
+- **In-flight transactions.** A write that began before read-only can commit after you note the final position. Record it only when no write transactions are open on the source.
+
+> **Mini-challenge:** at 02.22 lag reads zero, but today's payouts bucket differs by one row between the engines. Gangadhar's instinct is "flip now, chase it tomorrow". You're the decision owner. What do you do?
+>
+> <details><summary>Answer</summary>
+>
+> Don't flip. Wait a minute and re-hash; if the row still differs, find it. One row after zero lag means an unfenced writer or a dropped change, and any unexplained mismatch is red: unfreeze the source and try another night.
+>
+> </details>
+
 ### Step 7: instant rollback with reverse replication
 
-A rollback that needs a restore isn't instant; a rollback that loses the orders taken since cutover isn't a rollback. Reverse replication solves both: from the moment of the flip, every change on the new target streams back to the old source, so the old source is always seconds behind and a flip back loses nothing.
+A rollback that needs a restore isn't instant; a rollback that loses the orders taken since cutover isn't a rollback. Reverse replication solves both: from the moment of the flip, every change on the new target streams back to the old source, so the old source is always seconds behind and a flip back loses nothing. Lag here behaves like any replica's lag ([replication lag anomalies](#sd-replication-sharding/h-replication-lag-three-anomalies-and-how-to-fix-them)).
+
+**The everyday analogy:** a trapeze net. It goes up before the first jump, someone checks it for holes, and it stays up until the act is over. A net folded in a box under the ring isn't a net. Where the analogy breaks: a net just hangs there. A reverse pipeline is a live system that can fall behind, which is why its lag is a rollback trigger in its own right.
 
 ```mermaid
 stateDiagram-v2
@@ -517,6 +752,21 @@ flowchart LR
 
 Rollback triggers were written down before the night, so nobody had to argue at 03:00: payout reconciliation mismatches above zero that can't be explained within 30 minutes; payouts API error rate above 1% for 10 minutes; p95 latency above twice the baseline for 15 minutes; or the reverse pipeline lagging more than 5 minutes (because then the rollback itself would lose data).
 
+> **Boundary check:** reverse replication protects you from the new **platform** failing. It doesn't protect you from bad **data**: a bug that writes wrong amounts on PostgreSQL replicates faithfully back to SQL Server. And if PostgreSQL itself is down, the changes the reverse pipeline hadn't sent yet are stuck there; your rollback loses whatever the lag was.
+
+**Edge cases and exceptions:**
+
+- **Schema changes during the soak.** A column added on PostgreSQL in week one has nowhere to go on SQL Server. Keep a schema freeze, or additive changes only with a reverse mapping, until decommission.
+- **Loops.** Forward and reverse running on the same tables bounce changes between engines forever. Stop one before starting the other.
+
+> **Mini-challenge:** day 9 of the soak. A deploy writes wrong amounts to 3,000 payouts on PostgreSQL before anyone notices. Someone says, "Roll back to SQL Server!" Will it help?
+>
+> <details><summary>Answer</summary>
+>
+> No. The reverse pipeline has already copied the wrong amounts to SQL Server, so you'd roll back to the same bad data. Fix forward: revert the deploy and correct the affected payouts with compensating entries checked against `ledger.entries`. Rollback is for a misbehaving platform, not for data your own code got wrong.
+>
+> </details>
+
 > **Watch out!** Reverse replication must carry the same type, collation and identity rules as the forward path, in the opposite direction. A PostgreSQL `timestamptz` going back into a `datetimeoffset` column arrives as UTC with offset zero; that's correct as an instant, but any report on the old side that showed local offsets changes. Decide which differences are acceptable during a rollback window and write them down.
 
 ### Go/no-go criteria
@@ -536,6 +786,8 @@ Rollback triggers were written down before the night, so nobody had to argue at 
 
 Any single red is a no-go. The payouts cutover was a no-go once, in week 6, because criterion 6 was red: the reverse sink had never been tested with a PostgreSQL-generated id. That cost a week and avoided a rollback that would have failed.
 
+> **Boundary check:** the board only measures what you wrote on it. Every criterion needs a number and a source on the night ("within 120% of source p95", not "performance acceptable"), and each rehearsal's surprise should become a new row, never a waiver.
+
 ### The tools, with their hedges
 
 The steps above are deliberately tool-neutral, because tools change faster than migrations take. As of this chapter's date:
@@ -549,6 +801,8 @@ The steps above are deliberately tool-neutral, because tools change faster than 
 - **Azure Data Factory** for bulk copy at scale between many sources and sinks; check the current docs for performance guidance on your source and sink.
 
 Whatever the tools, the plan should still read correctly if you cross out every product name. If it doesn't, you've written a tool manual, not a migration plan.
+
+> **Boundary check:** "supported" in a docs matrix means a scenario works, not that it meets your freeze target at your size. A tool earns its place in the runbook in a timed rehearsal with production-sized data.
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -579,6 +833,14 @@ Whatever the tools, the plan should still read correctly if you cross out every 
 - **The old source must be fenced at flip.** If any forgotten caller can still write to it, you have two primaries. Make it read-only for users at the database level.
 
 > **How to choose:** start from the write freeze the business accepts and the rollback it needs. Hours of freeze and "restore is fine": backup and restore. Minutes of freeze, same engine: the platform's replication (MI link for Managed Instance, transactional replication into Azure SQL Database) plus a CDC reverse path where the platform has none. Minutes of freeze, different engine: CDC both ways, characterisation tests for every procedure, and a dual-read period long enough to cover a business peak.
+
+> **Mini-challenge:** three more databases are in the cage. (a) An 80 GB internal HR database that may be offline for four hours on a Sunday. (b) A 2 TB archive of merchant statements, appended once a month. (c) A 900 GB SQL Server fraud database with 40 Agent jobs and CLR, a 10-minute freeze, and a rollback requirement. Which approach for each?
+>
+> <details><summary>Answer</summary>
+>
+> (a) An offline copy rehearsed to fit the window: backup and restore if the target is Managed Instance or a VM, an export and import otherwise. (b) Copy, validate, switch, then land the next monthly append on the new side; there's nothing to capture in between. (c) Managed Instance with the MI link: the Agent jobs and CLR come along, the link gives minutes of freeze, and its failback (version-dependent, check the current docs) gives the rollback.
+>
+> </details>
 
 ## Cross-engine comparison
 
@@ -742,12 +1004,19 @@ public async Task<IReadOnlyList<PayoutDto>> GetPayoutsAsync(long merchantId, Can
     {
         _ = Task.Run(async () =>
         {
-            await Task.Delay(TimeSpan.FromSeconds(5));                     // let replication catch up
-            var shadow = await _postgresRepo.GetPayoutsAsync(merchantId, CancellationToken.None);
-            var diff = PayoutComparer.Diff(primary, shadow);                // by key, canonical values
-            if (diff.Count > 0)
-                _log.LogWarning("Shadow mismatch {MerchantId} {Primary} {Shadow} {Sample}",
-                    merchantId, primary.Count, shadow.Count, diff.Take(3));
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(5));                 // let replication catch up
+                var shadow = await _postgresRepo.GetPayoutsAsync(merchantId, CancellationToken.None);
+                var diff = PayoutComparer.Diff(primary, shadow);            // by key, canonical values
+                if (diff.Count > 0)
+                    _log.LogWarning("Shadow mismatch {MerchantId} {Primary} {Shadow} {Sample}",
+                        merchantId, primary.Count, shadow.Count, diff.Take(3));
+            }
+            catch (Exception ex)                                            // a failing target is evidence too
+            {
+                _log.LogError(ex, "Shadow read failed {MerchantId}", merchantId);
+            }
         });
     }
     return primary;                                                         // users only ever see the source
@@ -881,6 +1150,48 @@ Sequences that aren't advanced by explicit-id loads, so the first new insert col
 **Q4. The runbook you inherited uses Azure Data Studio and classic DMS. What now?**
 
 Both are retired: Azure Data Studio and its migration extension on 2026-02-28, and the classic DMS SQL Server scenarios on 2026-03-15. Microsoft points to the MSSQL extension for VS Code and the current Azure Database Migration Service, whose online and offline support differs by target, so I'd check the current docs. More importantly, I'd rewrite the runbook in tool-neutral steps first and then map tools onto them, so the next retirement changes one line, not the plan. For SQL Server to PostgreSQL there's no confirmed first-party tool, so it's third-party or manual tooling with characterisation tests. More scenarios are in [Tier 3](#db-interview-tier3).
+
+## Check your understanding
+
+1. Change capture starts at 01:00, the snapshot opens at 01:05 and finishes at 03:40. From which point must apply start?
+
+<details><summary>Answer</summary>
+
+From the snapshot's log position (01:05). Earlier is harmless with idempotent upserts; later leaves a silent gap.
+
+</details>
+
+2. Why does the warehouse rollback need a CDC pipeline when the forward path uses transactional replication?
+
+<details><summary>Answer</summary>
+
+Azure SQL Database, Hyperscale included, can't publish transactional replication, so the way back needs a different mechanism.
+
+</details>
+
+3. What happens to the first native insert after loading 300 million payouts with explicit ids into PostgreSQL, and when do you prevent it?
+
+<details><summary>Answer</summary>
+
+It collides, because explicit inserts don't advance the sequence. Set the sequences inside the cutover freeze, after the last replicated change, with a safety gap.
+
+</details>
+
+4. Counts and hashes are clean, but shadow reads show mismatches on merchant searches by email. Data problem or behaviour problem?
+
+<details><summary>Answer</summary>
+
+Behaviour: case-insensitive matching on SQL Server, case-sensitive on PostgreSQL. Only dual reads of real queries catch this.
+
+</details>
+
+5. The reverse pipeline is lagging 8 minutes during the soak. Why is that a rollback trigger rather than a curiosity?
+
+<details><summary>Answer</summary>
+
+Because a rollback right now would lose up to 8 minutes of payouts. A lagging way back is a broken way back.
+
+</details>
 
 ## Key takeaways
 

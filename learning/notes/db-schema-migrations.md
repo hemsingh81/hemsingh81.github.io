@@ -34,6 +34,8 @@ Key facts to anchor on:
 
 ### Month 8, Tuesday 14:05: a one-line migration
 
+At 14:06 on a quiet Tuesday, Rukmini is halfway through a sandwich when her phone lights up: checkout error rate 38%. She opens the dashboard. CPU 12%. Log write 4%. Data IO almost flat. The database looks bored. In the deploy channel, one line from the pipeline, posted a minute earlier, reads "Migration 20260804_TidyCustomerEmail: running". Nobody has connected the two yet.
+
 ShopScale's checkout database is now an Azure SQL Database on the vCore model. `dbo.Orders` holds about **400 million rows**; `dbo.OrderLines` holds about **2 billion**. The fraud team wants every order to carry a customer email so they can match orders across merchants. The column `dbo.Orders.CustomerEmail` already exists, but it's `nvarchar(256) NULL`, and a developer on the fraud squad tidies it up in an EF Core migration:
 
 ```csharp
@@ -134,6 +136,8 @@ pie title Where the 12 minutes went
 
 ### Two questions for every DDL statement
 
+**In plain English:** every schema change has two costs. One is the work it does to the data. The other is the lock it needs while it does it. Small work can still cause a big outage if the lock is hard to get.
+
 Think of a table as a library shelf. Some changes only edit the **catalogue card** at the front desk: "this shelf now also has a section called *Notes*, currently empty". That takes a second, whatever the size of the shelf. Other changes mean **walking the shelf and touching every book**: re-binding them in a new cover, or checking that each one has a title page. That takes as long as the shelf is long.
 
 But both kinds of change need the librarian to **close the shelf** while the card is edited, so nobody borrows a book described by the old card. Closing the shelf is quick, unless somebody is already standing there reading, in which case the librarian waits at the end of the aisle with a "closing" sign, and everyone who arrives after the sign goes up has to wait too.
@@ -160,7 +164,29 @@ flowchart TB
 
 *Even the green path needs a lock timeout. The lock queue is the trap that catches metadata-only changes.*
 
+**A worked example: four ShopScale changes through the two questions.**
+
+| Change | Q1: lock, and can it be blocked? | Q2: touches every row? | Verdict |
+|---|---|---|---|
+| Add `dbo.Orders.FraudScore decimal(5,2) NULL` | Sch-M, briefly; yes, by any long query | No | Safe with a lock timeout |
+| Widen `CustomerEmail` from `nvarchar(256)` to `nvarchar(320)`, nothing else | Sch-M, briefly; yes | No, unless an index on it must be rebuilt | Safe with a lock timeout, if no index needs rebuilding |
+| Make `CustomerEmail` `NOT NULL` | Sch-M; yes | Yes, every row is checked | Expand and contract |
+| Change `OrderLines.Price` from `money` to `decimal(19,4)` | Sch-M; yes | Yes, every row is rewritten | Expand and contract |
+
+The 14:05 migration bundled rows two and three, plus an index drop, into one transaction. The harmless half hid the dangerous half.
+
+> **Boundary check:** the two questions tell you what the *engine* will do. They don't tell you what your *callers* will do. A rename is a "safe" catalogue edit that breaks every query using the old name, so it needs expand and contract for an entirely different reason.
+
+**Edge cases and exceptions:**
+
+- **"Metadata-only" can quietly become "rebuild".** Widening a column that's part of an index, a computed column or a schema-bound view can force those objects to be dropped and rebuilt, as EF Core did at 14:05. Read the generated SQL, not the C#.
+- **Compression and special column types change the rules.** Compressed tables, sparse columns and columnstore have their own exceptions; treat them as "check the current docs" every time.
+
 ### The lock queue, step by step
+
+**In plain English:** a waiting request for the strongest lock blocks everybody who arrives after it, even if they only want to read. The DDL hasn't started yet, and the table is already frozen.
+
+**The everyday analogy:** a level crossing. A long goods train (the finance report) is going through. A road crew (the migration) wants to close the road entirely and waits at the barrier. Every car that arrives afterwards (checkout) queues behind the crew, even though cars and trains share the crossing happily all day. The crew's waiting is what builds the queue.
 
 Here is the 14:05 freeze as a sequence diagram. The same shape happens in PostgreSQL with ACCESS SHARE and ACCESS EXCLUSIVE in place of Sch-S and Sch-M.
 
@@ -193,7 +219,29 @@ Two facts make this worse than it looks:
 - **Sch-S is taken by nearly everything.** Every query that compiles or runs against the table takes Sch-S. A `SELECT` under RCSI takes no row S locks but still takes Sch-S. In PostgreSQL every `SELECT` takes ACCESS SHARE, which conflicts with ACCESS EXCLUSIVE only, but that's exactly the lock most `ALTER TABLE` forms need.
 - **Waiting requests block later compatible requests.** In both engines, a new Sch-S request is compatible with the *granted* Sch-S, but it is not allowed to jump ahead of the *waiting* Sch-M. That rule prevents DDL from starving forever, and it's why the queue forms.
 
+**A worked example: how fast the queue grows.** Suppose checkout and order history together send about 6 queries a second to `dbo.Orders` on a quiet Tuesday afternoon (illustrative). With no lock timeout:
+
+| Seconds after 14:05 | Requests queued behind the Sch-M | What the callers see |
+|---|---|---|
+| 3 | about 18 | A blip, nobody notices |
+| 30 | about 180 | p99 latency alarms, some HTTP timeouts and client retries |
+| 240 | well over 1,000 with retries | Connection pools exhausted across 40 pods, 1,800 blocked sessions at 14:09 |
+
+With `SET LOCK_TIMEOUT 3000`, the table stops at the first row: 18 queries wait for three seconds, then the migration gives up and they all run.
+
+> **Boundary check:** a lock timeout protects everyone *else*. It doesn't get your DDL through. If a 20-minute report runs every time you try, the migration will fail every time, and you need to move the report (to a readable replica) or schedule around it.
+
+**Edge cases and exceptions:**
+
+- **An earlier statement in the same transaction keeps its locks while a later one waits.** If a migration takes Sch-M on table A, then waits for table B, table A is frozen for the whole wait. Put one risky DDL per transaction.
+- **PostgreSQL's anti-wraparound autovacuum doesn't step aside.** Ordinary autovacuum cancels itself when DDL needs the table; the wraparound-prevention kind doesn't, so your `ALTER` waits behind it. Check `pg_stat_activity` for it before a migration on a large, old table.
+- **Query compilation takes Sch-S too.** Even a query that hasn't started reading holds Sch-S while it compiles, so a burst of recompiles can delay DDL.
+
 ### Lock levels you need to know
+
+**In plain English:** databases have several strengths of table lock. Normal queries take the weakest kind, most DDL needs the strongest kind, and the strongest kind can't share with anything.
+
+**The everyday analogy:** a museum. Visitors wear day badges (Sch-S, ACCESS SHARE) and can all be inside at once. The removal crew needs the building empty (Sch-M, ACCESS EXCLUSIVE). A cleaner with a floor polisher (SHARE in PostgreSQL) lets visitors look but not touch the exhibits.
 
 **SQL Server and Azure SQL.** For DDL, three table-level lock modes matter:
 
@@ -214,7 +262,11 @@ Two facts make this worse than it looks:
 
 > **Watch out!** A plain `CREATE INDEX` in PostgreSQL takes a SHARE lock: reads carry on, but every `INSERT`, `UPDATE` and `DELETE` on the table waits until the whole build finishes. On the 2-billion-row `events.page_views` table that's an hour of blocked writes. In production, the only index build is `CREATE INDEX CONCURRENTLY`.
 
+> **Boundary check:** these are *table-level* locks. Row locks, RCSI and optimized locking (see [Chapter 4](#db-concurrency/h-optimized-locking-tid-locking-and-lock-after-qualification)) live underneath and don't change how DDL locks conflict. Tuning isolation levels never fixes a schema lock queue.
+
 ### SQL Server and Azure SQL: metadata-only or size-of-data?
+
+**In plain English:** some SQL Server changes just edit the table's description; others have to visit every row. The table below tells you which is which, so you can spot the dangerous ones in review.
 
 Microsoft's docs use the phrase **size-of-data operation** for anything whose cost grows with the number of rows. The table below is the one ShopScale now pins in the pull-request template. Treat edge cases (LOB types, sparse columns, compressed tables, columnstore) as "check the current docs".
 
@@ -238,7 +290,26 @@ An analogy for the `NOT NULL DEFAULT` trick: instead of writing "0" on every pag
 
 > **Aha!** "Metadata-only" is a statement about **work**, not about **locks**. `sp_rename` and `ADD` nullable column are instant once they have their Sch-M lock. Getting that lock is a separate problem, and it's the problem that caused the first five minutes of the freeze.
 
+**A worked example: the 14:05 migration, statement by statement.**
+
+| Statement | Class | What it cost on 400 million rows |
+|---|---|---|
+| `DROP INDEX IX_Orders_CustomerEmail` | Metadata-only, Sch-M | Seconds of work, but took the lock that froze checkout until the end of the transaction |
+| `UPDATE ... SET CustomerEmail = N'' WHERE ... IS NULL` | Size-of-data | Writes every null row, fully logged, under log rate governance |
+| `ALTER COLUMN ... nvarchar(320) NOT NULL` | Scan to validate | Reads every row under Sch-M |
+| `CREATE INDEX` (offline) | Size-of-data | Rebuilds a 400-million-row index while writes wait |
+
+Only the widening was cheap. Three of the four lines were size-of-data, and the transaction joined them all under one Sch-M.
+
+**Edge cases and exceptions:**
+
+- **`NOT NULL DEFAULT` on a LOB column is not metadata-only.** `nvarchar(max)` and friends don't get the catalogue-default trick; the add writes every row.
+- **`int` to `bigint` on a key column drags its relatives along.** Every foreign key, index and partition function that uses the column has to change too, which is why that particular change usually ends up as a [shadow table](#db-schema-migrations/h-shadow-tables-when-the-shape-changes-too-much).
+- **`WITH NOCHECK` foreign keys stay untrusted until you fix them.** The optimiser then can't eliminate joins through them; make them trusted later in a quiet window.
+
 ### PostgreSQL: metadata-only, scan, or rewrite?
+
+**In plain English:** PostgreSQL sorts DDL into three buckets: catalogue edits, scans that check every row, and rewrites that copy the whole table. The rewrite bucket is the one that hurts, and it's bigger than most teams expect.
 
 PostgreSQL's catalogue tricks are similar but not identical. The big ones:
 
@@ -261,7 +332,23 @@ The two-step constraint pattern is PostgreSQL's best gift to zero-downtime work.
 
 > **Interview tip:** when asked "is `ALTER TABLE ADD COLUMN` safe?", the strong answer starts "it depends on the default and the engine version" and ends "but on any busy table, wrap it in a lock timeout with retries, because even a metadata-only change needs the exclusive lock".
 
+**A worked example: Kamala's ledger amounts.** The payments team wants `ledger.entries.amount` to carry four decimal places instead of two.
+
+- **The tempting one-liner:** `ALTER TABLE ledger.entries ALTER COLUMN amount TYPE numeric(19,4)`. Changing the *scale* isn't binary-coercible, so PostgreSQL rewrites the table and rebuilds every index under ACCESS EXCLUSIVE. On the ledger, that's the ledger offline for hours.
+- **What Kamala does instead:** add `unit_amount_usd numeric(19,4)` (metadata-only), backfill in batches, add `CHECK (unit_amount_usd IS NOT NULL) NOT VALID`, `VALIDATE CONSTRAINT` without blocking writes, then `SET NOT NULL`. That's script 5 below.
+
+> **Boundary check:** "binary-coercible" is a narrow club. Widening `varchar(n)`, or removing its limit, qualifies. Raising a `numeric` column's precision without changing its scale qualifies too; changing the scale does not. When in doubt, test on a restored copy and watch whether the table's file node changes (`pg_relation_filenode`): a new one means a rewrite.
+
+**Edge cases and exceptions:**
+
+- **Volatile defaults hide in function names.** `now()` is stable inside a transaction, so `DEFAULT now()` is metadata-only; `clock_timestamp()` is volatile and rewrites. Check the function's volatility, not its name.
+- **`SET NOT NULL` only skips the scan for a *valid* check.** A `NOT VALID` constraint that was never validated proves nothing, and `SET NOT NULL` scans anyway under ACCESS EXCLUSIVE.
+
 ### Lock timeouts: the one setting that would have saved five minutes
+
+**In plain English:** tell the database "if you can't get the lock in three seconds, give up". A failed attempt costs nothing; a waiting one freezes the table.
+
+**The everyday analogy:** knocking on a meeting-room door. If nobody answers in a few seconds, you come back later. You don't stand in the doorway, blocking the corridor, until the meeting ends.
 
 Every DDL session must declare how long it is prepared to wait.
 
@@ -295,7 +382,28 @@ stateDiagram-v2
 
 *The retry loop is the difference between "the deploy took four minutes longer than usual" and "checkout was down for twelve".*
 
+**A worked example: a retry schedule with jitter.** ShopScale's runner uses a 3-second lock timeout, five attempts, and a base backoff that doubles (illustrative):
+
+| Attempt | Waits for lock up to | Then backs off | Worst-case blocking of others so far |
+|---|---|---|---|
+| 1 | 3 s | 2 s, plus up to 1 s of jitter | 3 s |
+| 2 | 3 s | 4 s, plus jitter | 6 s |
+| 3 | 3 s | 8 s, plus jitter | 9 s |
+| 4 | 3 s | 16 s, plus jitter | 12 s |
+| 5 | 3 s | Stop, page a human with the blocker's session id | 15 s |
+
+Fifteen seconds of short pauses, spread over about a minute, in the very worst case. Compare that with twelve minutes.
+
+> **Boundary check:** the timeout caps how long *each attempt* blocks others, not the total. A runner that retries forever with no limit can still stutter checkout all afternoon. Cap the attempts and escalate.
+
+**Edge cases and exceptions:**
+
+- **In SQL Server, error 1222 cancels the statement, not the transaction.** Unless `XACT_ABORT` is on, the transaction stays open, still holding any locks it already took. The runner must roll back explicitly before it retries.
+- **In PostgreSQL, a lock timeout aborts the whole transaction block.** Everything before the failed statement in that transaction is rolled back too, which is another reason for one risky statement per transaction.
+
 ### Online index operations in SQL Server and Azure SQL
+
+**In plain English:** an online build makes the new index in the background while the table keeps working, and only needs the table to itself for two brief moments, at the start and the end.
 
 An **online** index build lets the table stay readable and writable while the index is built. The analogy is building a new card index for the library while it stays open: you build the new index in the back office from a snapshot, keep a log of books borrowed and returned in the meantime, apply the log, and then swap the new index in, which needs the shelf closed for only a moment.
 
@@ -306,6 +414,18 @@ Mechanically, `CREATE INDEX ... WITH (ONLINE = ON)`:
 3. Takes a **short Sch-M lock** at the end to swap metadata.
 
 Costs: extra space (roughly the size of the new index, plus sort space in tempdb or the user database with `SORT_IN_TEMPDB`), extra log, and slower DML during the build. On Azure SQL Database, online index operations are available in every service tier.
+
+**A worked example: building `IX_OrderLines_OrderId_Sku` on 2 billion rows** (illustrative timings):
+
+| Night | What happens | Table state |
+|---|---|---|
+| 1, 01:00 | Build starts; short S lock for a moment | Writable |
+| 1, 02:00 | `MAX_DURATION` reached, build pauses itself at 31% | Writable; writes also maintain the partial index |
+| 2, 01:00 | `RESUME`; carries on from 31% | Writable |
+| 2, 02:20 | A planned failover; the build pauses, not lost | Writable |
+| 3, 01:00 | `RESUME`; finishes at 01:48, short Sch-M to swap metadata | Writable, new index live |
+
+An offline build would have blocked every write for the whole build. The online one blocked nothing but two short moments.
 
 **Resumable** operations go one step further. `RESUMABLE = ON` makes the build restartable: it can be paused, it survives a failover, and it can be limited with `MAX_DURATION` so it pauses itself at the end of a maintenance window.
 
@@ -323,7 +443,18 @@ Progress lives in `sys.index_resumable_operations` (`percent_complete`, `state_d
 
 > **Watch out!** A paused resumable build is not free. It keeps its partial index and, while paused, it holds back **version cleanup** and log truncation in some configurations, and every write still maintains the partial structure. Treat "paused" as "in progress", and don't leave one paused for days. Check the current docs for exactly what a paused operation retains on your platform.
 
+> **Boundary check:** "online" means the table stays usable, not that the operation is cheap or lock-free. The final Sch-M still queues like any other, so pair online builds with `WAIT_AT_LOW_PRIORITY` or a lock timeout on busy tables. And every online build still writes its whole index to the log under the tier's log rate.
+
+**Edge cases and exceptions:**
+
+- **Resumable and `SORT_IN_TEMPDB = ON` don't mix.** A resumable build sorts in the user database; check the current docs for the full list of options a resumable operation rejects.
+- **Online doesn't mean every index type.** Some index and column types have had online restrictions over the versions; check the current docs for your exact target before you promise "online".
+
 ### `CREATE INDEX CONCURRENTLY` and how it fails
+
+**In plain English:** PostgreSQL builds the index in two passes while the table stays writable, and waits in between for older transactions to finish. If anything goes wrong, it leaves a broken index behind rather than cleaning up.
+
+**The everyday analogy:** repainting the lane markings on a motorway at night with traffic still flowing. One pass to paint, a pause while the cars that saw the old markings clear the stretch, then a second pass to touch up what the traffic smudged. If the crew is called away halfway, you're left with half-painted lines that confuse everyone.
 
 PostgreSQL's online build is different in mechanism and in failure modes:
 
@@ -350,6 +481,7 @@ What you need to remember:
 - **Failure leaves an INVALID index.** If the build is cancelled, deadlocks, or a unique build finds a duplicate, the index stays in the catalogue with `pg_index.indisvalid = false`. The planner ignores it, but **every write still maintains it**, so you pay the cost and get no benefit. And for a unique index, the uniqueness rule is already enforced on other transactions from the start of the second scan, so a half-built unique index can reject inserts.
 - **Re-running the same statement fails** ("relation already exists"). You must `DROP INDEX CONCURRENTLY` the invalid one first, or use `REINDEX INDEX CONCURRENTLY` to rebuild it.
 - **Partitioned tables** need care: you can't build `CONCURRENTLY` on the partitioned parent. Build on each partition concurrently, create the parent index with `ON ONLY`, then `ATTACH PARTITION` each child index.
+- **A lock timeout can cancel the build during its waits.** The waits for older transactions are lock waits, so a short `lock_timeout` set for safety can abort a concurrent build part-way and leave an invalid index. Check the behaviour on your version; if it bites, raise the timeout for that one statement and rely on the clean-up path below.
 
 A query to find the leftovers, which ShopScale now runs as a nightly check:
 
@@ -362,7 +494,11 @@ JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE NOT i.indisvalid;
 ```
 
+> **Boundary check:** `CONCURRENTLY` protects writers, not your timetable. It costs two full scans, can wait indefinitely behind one long transaction, and still takes SHARE UPDATE EXCLUSIVE, so it can't run alongside a `VACUUM` or another concurrent build on the same table.
+
 ### Expand and contract: the four phases
+
+**In plain English:** never swap the old shape for the new one in a single move. Add the new shape beside the old, run both for a while, move everyone across, and only then remove the old one.
 
 Expand and contract (also called **parallel change**) is how you replace a part of a running machine without stopping it. Think of replacing a road bridge: you don't close the old bridge and build a new one. You build the new bridge **next to** the old one, open it, send traffic over both while you check the new one carries load, move all traffic across, and only then demolish the old bridge. At every moment there is a bridge open.
 
@@ -381,6 +517,8 @@ stateDiagram-v2
 ```
 
 *Every arrow before Contract is reversible by a flag or a redeploy. Contract is the only one-way door, so it happens last and after a soak.*
+
+Where the analogy breaks: a bridge carries traffic one way at a time. Your two schema shapes are written *simultaneously* by different app versions, so unlike two bridges they can drift apart. That drift is the backfill race, below.
 
 The rules that make it work:
 
@@ -401,7 +539,25 @@ Here is the compatibility matrix ShopScale wrote for the `Price` to `UnitPriceUs
 
 The table tells you the deploy order without debate: schema S2 before app N; app N everywhere before the backfill; S3 before app N+1; app N-1 gone from every environment and every rollback plan before S4.
 
+> **Boundary check:** expand and contract buys safety with time and temporary complexity: four releases, two write paths, a flag and a repair job, for weeks. It also assumes you control every writer. A writer you don't know about (another team's job, a vendor tool) breaks the compatibility matrix without appearing in it.
+
+**Edge cases and exceptions:**
+
+- **N-1 lives on in queues and caches.** Messages produced by app N-1 can sit in a queue for hours after the last N-1 pod has gone, and a consumer on N must still handle their old shape. "Zero N-1 instances" isn't "zero N-1 data".
+- **Scheduled jobs and other services are app versions too.** A nightly batch job that writes `Price` is an N-1 writer until it's redeployed. Put it in the matrix.
+- **Rollback windows outlive deploys.** If your release process can roll back two versions, the schema must support N-2 as well until that window closes.
+
+> **Mini-challenge:** Vasant proposes saving a release by shipping the expand (add `UnitPriceUsd`) and app N (dual-write) in one deployment, "schema first, then pods". Using the matrix, what can go wrong?
+>
+> <details><summary>Answer</summary>
+>
+> If the schema step fails or is slow (a lock timeout and three retries), the pods may roll out first, and app N against schema S1 is a "breaks" cell: every write fails because `UnitPriceUsd` doesn't exist. A combined release also blurs what "roll back" means: the pipeline can revert the pods, but not the schema. Separate releases make each step's failure boring and its rollback obvious.
+>
+> </details>
+
 ### Renaming a column on 2 billion rows
+
+**In plain English:** renaming is easy for the database and hard for everything that talks to it. The safe rename is really "add a new column, move everyone over, delete the old one".
 
 The engine can rename a column in milliseconds (`sp_rename`, `RENAME COLUMN`). The danger is everything outside the engine: the application, stored procedures, views, reports, ETL jobs, the fraud team's notebooks, and the version of the application that's still running in the other half of the rolling deploy. A pure rename breaks every one of them at the same instant.
 
@@ -465,7 +621,19 @@ ALTER INDEX PK_OrderLines ON dbo.OrderLines
 >
 > </details>
 
+> **Boundary check:** this plan handles a rename plus a type change on one table. It doesn't, on its own, update anything that reads the database outside the application: reports, ETL, CDC consumers and the fraud team's notebooks all need their own move from `Price` to `UnitPriceUsd` before the contract.
+
+**Edge cases and exceptions:**
+
+- **CDC capture instances don't notice new columns.** On SQL Server and Azure SQL, an existing change data capture instance keeps capturing the old column list. Create a second capture instance that includes `UnitPriceUsd`, move consumers, then drop the first.
+- **Schema-bound views and functions block the drop.** `DROP COLUMN Price` fails while a `SCHEMABINDING` object references it. Find them early with `sys.sql_expression_dependencies`.
+- **`SELECT *` callers see the new column at once.** A consumer that maps columns by position, not name, breaks at expand time, not contract time.
+
 ### Splitting a 2-billion-row table
+
+**In plain English:** the columns only the warehouse cares about move to their own table, so the rows everyone else reads get smaller.
+
+**The everyday analogy:** moving the winter coats out of the hall cupboard and into the loft. The coats are still yours, but you stop squeezing past them every morning. Where the analogy breaks: fetching a coat from the loft is a trip (a join) every time you need one.
 
 The second change was a **vertical split**: move the fulfilment columns out of `dbo.OrderLines` into their own table. The reason is physical. Every order line row carried a warehouse id, two timestamps and a gift message of up to 500 characters. Checkout and order history never read those columns, but they paid for them on every page read, because SQL Server stores the row on the clustered index's leaf page. Narrower rows mean more rows per 8 KB page, fewer pages per query, and more of the hot set fitting in the buffer pool (see [Chapter 1](#db-storage-internals)).
 
@@ -498,6 +666,17 @@ erDiagram
 
 *After the split: checkout reads narrow `ORDERLINES` rows, and fulfilment reads a one-to-zero-or-one side table keyed by the same id.*
 
+**A worked example: what the split buys** (illustrative; measure `avg_record_size_in_bytes` before you plan yours):
+
+| | Before the split | After the split |
+|---|---|---|
+| Average `OrderLines` row | about 330 bytes | about 110 bytes |
+| Rows per 8 KB page | about 24 | about 70 |
+| Pages for 2 billion rows | about 83 million (about 670 GB) | about 29 million (about 230 GB) |
+| Pages read by a 40-line order-history query, cold | up to 2 | usually 1 |
+
+Checkout's hot set shrinks by roughly two thirds without changing a single query plan.
+
 The phases are the same four, with table-shaped details:
 
 1. **Expand.** `CREATE TABLE dbo.OrderLineFulfilment` with `OrderLineId` as its clustered primary key and a foreign key to `dbo.OrderLines`. Creating a new table locks nothing that's in use. Add the foreign key `WITH NOCHECK` first if you need it immediately, and make it trusted later in a quiet window, or add it only after the backfill.
@@ -505,9 +684,20 @@ The phases are the same four, with table-shaped details:
 3. **Backfill.** Insert missing rows in key-range batches: `INSERT ... SELECT ... WHERE OrderLineId BETWEEN @from AND @to AND NOT EXISTS (...)`. Only about 70% of lines have fulfilment data; the rest are skipped. The backfill **never overwrites** a row that exists, because a row that exists was written by the dual-write and is newer.
 4. **Verify, flip reads, stop old, contract.** As before, ending with `DROP COLUMN` on the four old columns and an online resumable rebuild that shrinks the clustered index.
 
+> **Boundary check:** a vertical split helps only if most queries don't need the moved columns. Anything that does now pays a join, and a report that reads both tables for every line can get slower. The space isn't reclaimed until the contract's rebuild, either: dropping columns alone leaves the old rows just as wide on disk.
+
+**Edge cases and exceptions:**
+
+- **Mostly-null wide columns cost less than they look.** A `GiftMessage` that's null on 95% of rows takes almost no space on those rows. Measure real row sizes before you justify a split by the declared column widths.
+- **Deletes must reach both tables.** Once fulfilment rows exist, deleting an order line must also delete (or cascade to) its fulfilment row, in N and N+1 alike, or the new table collects orphans.
+
 ### The backfill race you must design out
 
 There is one race in every backfill, and it comes from the rolling deploy, not from the database.
+
+**In plain English:** while the backfill copies old values into the new column, an old app instance can still change the old column and not the new one. The copy is then out of date the moment it's made.
+
+**The everyday analogy:** repainting a fence panel by panel while a child with crayons is still drawing on panels you've already done. Either take the crayons away first (gate on the fleet), or walk the fence again at the end (verify and repair).
 
 ```mermaid
 sequenceDiagram
@@ -536,9 +726,20 @@ Three ways to close the gap, in order of preference:
 
 > **Aha!** The backfill is idempotent by construction: "copy where the target is missing or `NULL`" can run twice, stop at any batch, and resume from a checkpoint. Any backfill you can't safely re-run from the middle is a backfill you'll be afraid to stop, and you will need to stop it.
 
+> **Boundary check:** verify and repair catches drift only for rows whose source of truth is still the old column. Once reads have flipped and N+1 writes only the new column, a repair from `Price` would overwrite good data with stale data. Repair runs before the flip, never after.
+
+**Edge cases and exceptions:**
+
+- **Deletes race too.** A row deleted by N-1 after the split's backfill copied it leaves an orphan in `dbo.OrderLineFulfilment`. The verify pass must check both directions: missing in the new table *and* present without a parent.
+- **Bulk fixes bypass the app.** A support engineer's one-off `UPDATE` script is an N-1 writer that no deployment dashboard will show. Freeze ad hoc writes to the table during the backfill, or use a trigger.
+
 ### Backfilling in batches with throttling
 
 The 14:05 migration tried to change 400 million rows in one statement. A backfill does the same work as 200,000 small statements, with a brake.
+
+**In plain English:** do the big job as thousands of tiny jobs, each finished and committed before the next, and slow down whenever the database looks busy.
+
+**The everyday analogy:** filling a swimming pool from the same mains that supplies the houses on your street. Open the valve fully and everyone's shower goes cold. Fill it slowly overnight, and turn it down whenever someone runs a bath.
 
 **Why batches.** Each batch is its own short transaction: row locks are held for a fraction of a second, lock escalation (5,000 locks on one statement, see [Chapter 4](#db-concurrency)) can be avoided by keeping batches below that or by relying on the key-range predicate, the log can be truncated between batches, and the job can stop and resume at any batch boundary.
 
@@ -577,11 +778,23 @@ gantt
 
 *About four and a half weeks from the first DDL to the last. The dates are placeholders; read the axis as "week 1 of month 8" onwards.*
 
-The PostgreSQL version of a backfill has one extra cost to plan for: **every updated row is a new row version**. Backfilling `unit_price_usd` on 2 billion rows writes 2 billion new tuples and leaves 2 billion dead ones for autovacuum. Unless the column is unindexed and the page has room (a **HOT** update), every index also gets a new entry. Keep batches small, let autovacuum keep up between them (watch `n_dead_tup` in `pg_stat_user_tables`), and consider a lower `fillfactor` on the table before a big backfill so HOT updates have room. [Chapter 5](#db-postgres-mvcc) explains why bloat follows.
+> **Boundary check:** throttling protects users by making the job slower, sometimes much slower. If the brake fires all day, the backfill can take weeks; that's the trade you're choosing. And batches only stay small if the key range is dense: a keyset range over sparse keys can hold almost nothing, or far more than you planned.
+
+**Edge cases and exceptions:**
+
+- **Lock escalation on SQL Server without optimized locking.** A single 10,000-row `UPDATE` takes more than 5,000 row locks and may escalate to a table lock that blocks checkout. Azure SQL Database's optimized locking avoids that by holding one lock per transaction; on SQL Server without it, keep batches under about 4,000 rows or measure escalation before you start.
+- **Gaps and skew in the key.** Identity gaps make some batches empty (cheap); a range dominated by merchant 40017's lines can be dense and slow. Size batches by rows affected, adapting as you go, rather than by key width alone.
+- **Readable secondaries feel it too.** Every batch replays on every replica; a reporting replica behind on redo serves stale reports. Include its lag in the brake.
+
+The PostgreSQL version of a backfill has one extra cost to plan for: **every updated row is a new row version**. Backfilling `unit_price_usd` on 2 billion rows writes 2 billion new tuples and leaves 2 billion dead ones for autovacuum. Unless the column is unindexed and the page has room (a **HOT** update), every index also gets a new entry. Keep batches small, let autovacuum keep up between them (watch `n_dead_tup` in `pg_stat_user_tables`), and consider a lower `fillfactor` on the table before a big backfill so HOT updates have room. [Chapter 5](#db-postgres-mvcc) explains why bloat follows. Note that `fillfactor` only applies to pages written after you set it, so it helps newly written pages and a later rewrite, not the existing table on its own; see [HOT updates and fillfactor](#db-postgres-mvcc/h-hot-updates-and-fillfactor-the-update-that-skips-the-indexes).
 
 ### Shadow tables: when the shape changes too much
 
 Expand and contract in place works when you're adding columns or tables. Sometimes the change is to the table's **physical identity**: a new clustered key, a move from a random GUID key to a sequential one, partitioning an existing heap, or a column type change on the primary key itself. You can't "add a second clustered index". For those, you build a **shadow table**: a full copy with the new shape, kept in sync, then swapped in.
+
+**In plain English:** when the table itself must change shape, build a complete new copy next to it, keep the copy up to date while you fill it, and then switch the names over in one blink.
+
+**The everyday analogy:** building a new house next door while you keep living in the old one, forwarding the post to both, then moving the furniture across in one afternoon.
 
 ```mermaid
 flowchart LR
@@ -618,7 +831,16 @@ In PostgreSQL the same pattern is what the `pg_repack` extension automates for a
 
 > **Watch out!** A shadow-table migration doubles the table's storage until the old one is dropped, and on Azure SQL it doubles the log volume of every write during the sync. Check you have headroom on max size, on log rate, and on tempdb before you start, not at 80% copied.
 
+> **Boundary check:** the swap is instant, but everything bound to the *old* table's object id is not carried across: foreign keys, permissions, triggers and Query Store history stay with the renamed old table. Plan each one, and rehearse the swap on a restored copy.
+
+**Edge cases and exceptions:**
+
+- **The copy and the sync collide.** The batch copy can insert a row the trigger already inserted. Make both writes upserts keyed on the primary key, with the trigger's (newer) value winning.
+- **Identity values need reseeding.** If the shadow table has its own identity, set its seed above the live table's current value before the swap, or new rows collide with copied ones.
+
 ### Cosmos DB: schema evolution without `ALTER`
+
+**In plain English:** Cosmos DB won't stop you writing any shape, so the job of knowing which shapes exist moves entirely into your code.
 
 Cosmos DB for NoSQL never asks you for a schema, which tempts teams to think they don't have one. They do: it lives in the application's deserialisation code, and it changes every time a property is renamed. Jyoti Mahajan's catalogue and cart team hit this in month 8 as well, when the payments rounding work meant cart lines also had to move from `price` to `unitPriceUsd` plus an explicit `currency`.
 
@@ -647,6 +869,16 @@ flowchart TB
 
 *Lazy migration handles the active documents; the change feed handles the rest. The processor's own writes come back through the feed, so it must recognise and skip version-2 items.*
 
+**The everyday analogy:** a country changing its passport design. Old passports stay valid; each one is replaced with the new design when its holder next renews (lazy migration). Before the old design's final expiry date, the office writes to everyone who still hasn't renewed (the change feed backfill).
+
+**A worked example: one cart line, before and after.**
+
+| | Version 1 | Version 2 |
+|---|---|---|
+| Document | `{"sku": "77120", "quantity": 1, "price": 249.99}` with no `schemaVersion` | `{"sku": "77120", "quantity": 1, "unitPriceUsd": 249.99, "currency": "USD"}` with `"schemaVersion": 2` |
+| Who upgrades it | The cart service on its next write, or the backfill | Nobody; already current |
+| What a reader does | Treats missing `schemaVersion` as 1 and maps `price` to `unitPriceUsd` | Reads it directly |
+
 Cosmos-specific details that matter:
 
 - **RU cost.** Rewriting a document costs write RUs proportional to its size and indexed properties. A backfill of millions of documents is a real line on Narendra Bhide's bill. Mark backfill requests **low priority** with **priority-based execution** (GA, provisioned throughput only, not serverless), so user traffic is throttled last when the container is busy.
@@ -656,7 +888,24 @@ Cosmos-specific details that matter:
 
 Modelling choices like which properties to embed are [Chapter 8](#db-cosmos-modeling)'s subject; partition key choice and RU economics are [Chapter 7](#db-cosmos-partitioning)'s.
 
+> **Boundary check:** lazy migration never finishes on its own; documents nobody touches stay at version 1 forever. Every reader must accept every version that still exists, and you can only delete the version-1 code once the backfill has run and a query for `schemaVersion` below 2 returns nothing.
+
+**Edge cases and exceptions:**
+
+- **An old app version can downgrade a document.** If app N-1 reads a version-2 cart, doesn't know `unitPriceUsd`, and writes the cart back, the property can vanish. Preserve unknown properties when you deserialise (an extension-data dictionary), or make sure N-1 is gone before any version-2 write.
+- **Queries and stored procedures filter on property names.** A query on `c.lines.price` silently misses version-2 documents. Search queries, stored procedures and triggers for the old name before flipping.
+
+> **Mini-challenge:** the backfill processor upgrades a cart and gets `412 Precondition Failed`. Should it re-read the cart and try again?
+>
+> <details><summary>Answer</summary>
+>
+> No need. A 412 means someone changed the cart after the processor read it, and with app N live that write was a version-2 write, so the cart is already upgraded. The new version will also come through the change feed, where the processor will see version 2 and skip it. Retrying would just spend RUs to rediscover that.
+>
+> </details>
+
 ### Feature flags and deploy ordering
+
+**In plain English:** you can undo a code release in a minute, but not a dropped column, so the schema moves first when adding and last when removing.
 
 The schema and the application are two systems that change at different speeds, and **the database is the one you can't roll back**. You can redeploy the previous container image in a minute; you can't un-drop a column. That asymmetry gives the ordering rule:
 
@@ -688,6 +937,15 @@ How ShopScale wired it:
 - **Migrations run as a separate pipeline stage**, never at application start-up. Forty pods each calling `Database.Migrate()` at boot is forty racing schema changes. (On AKS, a pre-deployment job is the usual home; see the [Kubernetes track](#k8s-gitops).)
 - **Each stage has a gate.** The expand stage checks the migration with a linter for risky statements. The backfill stage checks the fleet version. The contract stage checks the soak timer and requires a human approval from Gangadhar or Kamala.
 - **Flags are removed after contract.** A flag that outlives its migration becomes a second, untested code path.
+
+**The everyday analogy:** changing a theatre set between scenes. New scenery is wheeled on behind the curtain first; the actors move to it on cue (the flag); the old scenery leaves only after the scene has played. Wheel the old set off first and the actors walk into an empty stage.
+
+> **Boundary check:** a flag can switch reads instantly; it can't switch the data. If reads flip to `UnitPriceUsd` before the backfill is verified, the flag happily serves wrong prices. Flags make the risky moment reversible, not the wrong moment safe.
+
+**Edge cases and exceptions:**
+
+- **Flags are cached.** App Configuration clients refresh on an interval, so pods flip over seconds or minutes, not at once. For a while, some pods read old and some read new; both must be correct.
+- **Several services, one table.** If the fraud service also reads `Price`, it needs its own flag or its own release before the contract. The table has one schema; its readers have many deploy schedules.
 
 > **Try this yourself:** take the last three schema changes your team shipped. For each, write the compatibility matrix (schema versions down, app versions across). If any cell says "breaks" for an app version that could have been running during the deploy or a rollback, you had a zero-downtime bug that just didn't fire.
 
@@ -741,6 +999,14 @@ quadrantChart
 
 *Nothing safe is free. The upper-left quadrant is nearly empty, which is why the lock timeout, the one cheap control, matters so much.*
 
+> **Mini-challenge:** for each change, pick the technique. (a) Add a nullable `ReturnReason` column to the 400-million-row `dbo.Orders`. (b) Change the 2,000-row `dbo.Currencies.Code` from `char(3)` to `varchar(3)`. (c) Move `dbo.Payouts` from a GUID clustered key to a `bigint`.
+>
+> <details><summary>Answer</summary>
+>
+> (a) One step: it's additive and metadata-only, so the expand *is* the change. Just wrap it in a lock timeout with retries. (b) In place, inside a lock timeout: small and cold enough that a rewrite takes milliseconds, though any caller relying on the padded `char` behaviour needs checking. (c) A shadow table: the clustered key is the table's physical identity, and you can't expand and contract a second one into place.
+>
+> </details>
+
 ## Cross-engine comparison
 
 | Concern | Azure SQL / SQL Server | PostgreSQL (flexible server) | Cosmos DB for NoSQL |
@@ -757,6 +1023,14 @@ quadrantChart
 | Backfill cost driver | Log rate governance, replica lag | Dead tuples, WAL volume, replica lag | RU/s; use low priority |
 
 The three engines fail in different places. **Azure SQL** forgives most additive DDL and punishes waiting: its sharpest edges are the lock queue and the log rate. **PostgreSQL** gives you the best online constraint tooling of the three (`NOT VALID` and `VALIDATE`), but its `ALTER COLUMN TYPE` is the most dangerous common statement in either relational engine, and every backfill has an MVCC bloat bill. **Cosmos DB** has no locks to queue on, so the schema change moves entirely into the application: versioned reads, idempotent upgrades and an RU budget. In all three, the deploy order and the compatibility matrix are the same.
+
+> **Mini-challenge:** the same backfill (fill a new column on 2 billion rows) runs on Azure SQL and on PostgreSQL. What's the first resource to watch on each, and what's the clean-up bill afterwards?
+>
+> <details><summary>Answer</summary>
+>
+> **Azure SQL:** log write percentage (log rate governance) and replica lag; afterwards, nothing much, because the update is in place, though a rebuild may be needed if rows grew and pages split. **PostgreSQL:** dead tuples and WAL volume, plus replica lag; afterwards, 2 billion dead tuples for autovacuum to clean, and possibly a `REPACK (CONCURRENTLY)` or `pg_repack` run if the table bloated.
+>
+> </details>
 
 ## Scripts and Azure tuning
 
@@ -915,9 +1189,9 @@ FROM pg_stat_user_tables WHERE relname = 'entries';
 
 ```sql
 SET lock_timeout = '3s';
-DROP INDEX CONCURRENTLY IF EXISTS events.ix_page_views_tenant_ts;   -- remove any invalid leftover
-CREATE INDEX CONCURRENTLY ix_page_views_tenant_ts
-  ON events.page_views_2026_08 (tenant_id, viewed_at);              -- one partition at a time
+DROP INDEX CONCURRENTLY IF EXISTS events.ix_page_views_2026_08_tenant_ts;   -- remove any invalid leftover
+CREATE INDEX CONCURRENTLY ix_page_views_2026_08_tenant_ts
+  ON events.page_views_2026_08 (tenant_id, viewed_at);              -- one partition at a time, one name each
 
 SELECT phase, blocks_done, blocks_total, tuples_done, tuples_total
 FROM pg_stat_progress_create_index;
@@ -1088,6 +1362,56 @@ It waits for old transactions, so an idle-in-transaction session stalls it. It c
 Version every document with a `schemaVersion`. Readers accept every live version and upgrade in memory; writers always write the newest. For the long tail, a change feed processor from the beginning replaces old-version items with an `If-Match` ETag so a concurrent user write wins, using low-priority requests to protect user traffic. If the partition key itself must change, evaluate the GA change partition key feature against a container-to-container copy (with all versions and deletes mode if deletes matter).
 
 The backfill race, lock-queue forensics and a full 2-billion-row split are interview scenarios in [Tier 3](#db-interview-tier3); lock modes and isolation basics are in [Tier 1](#db-interview-tier1).
+
+## Check your understanding
+
+**1. An `ADD` nullable column is metadata-only. Why can it still cause an outage?**
+
+<details><summary>Answer</summary>
+
+It still needs Sch-M (or ACCESS EXCLUSIVE). If a long query holds Sch-S, the `ALTER` waits, and every query that arrives after it queues behind the waiting request. The fix is a lock timeout with retries.
+
+</details>
+
+**2. What happens if the backfill starts while some app N-1 instances are still running?**
+
+<details><summary>Answer</summary>
+
+N-1 can update `Price` on a row after the backfill copied it, without touching `UnitPriceUsd`, so the two columns drift. Gate the backfill on zero N-1 instances, and run verify and repair before flipping reads.
+
+</details>
+
+**3. In PostgreSQL, how do you make a column `NOT NULL` on a huge table without a long ACCESS EXCLUSIVE scan?**
+
+<details><summary>Answer</summary>
+
+Add `CHECK (col IS NOT NULL) NOT VALID`, run `VALIDATE CONSTRAINT` (which takes SHARE UPDATE EXCLUSIVE, so reads and writes continue), then `SET NOT NULL`, which trusts the valid check and skips its own scan.
+
+</details>
+
+**4. A `CREATE INDEX CONCURRENTLY` was cancelled. The next deploy runs `CREATE INDEX CONCURRENTLY IF NOT EXISTS` with the same name. What do you get?**
+
+<details><summary>Answer</summary>
+
+Nothing new: the invalid index exists by name, so the statement is skipped. Writes keep maintaining an index the planner won't use. Drop it concurrently first (or `REINDEX INDEX CONCURRENTLY`), and alert on `indisvalid = false`.
+
+</details>
+
+**5. Why does ShopScale relax `Price` to nullable before app N+1 ships, and not after?**
+
+<details><summary>Answer</summary>
+
+App N+1 stops writing `Price`. If the column is still `NOT NULL`, every N+1 insert fails. Relaxing first works with both N (which still writes it) and N+1 (which doesn't).
+
+</details>
+
+**6. A 2-billion-row backfill on Azure SQL: throttle on CPU, log write percentage, or replica lag?**
+
+<details><summary>Answer</summary>
+
+Log write percentage and replica lag first, plus user latency. Log rate governance is the ceiling in Azure SQL, and unthrottled lag silently stretches your RPO. CPU is rarely the first thing a backfill exhausts.
+
+</details>
 
 ## Key takeaways
 

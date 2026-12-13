@@ -42,7 +42,9 @@ But the best fix is the one that removes the reason for two plans: an index that
 
 ### Month 2, Tuesday 07:12: the page
 
-**Rukmini Oak** gets the page at 07:12. ShopScale's checkout p95 latency has gone from 180 ms to 30 seconds. The Azure SQL Database that holds `dbo.Orders` and `dbo.OrderLines` is at **100% CPU**, and has been since 07:00, when the morning shopping traffic arrived. Nothing was deployed overnight. No configuration changed. The application servers are idle, waiting on the database.
+07:12 on a grey Tuesday. **Rukmini Oak** is on a station platform, coffee in hand, when her phone buzzes twice and then won't stop. She reads the first alert, turns round, and walks home faster than the train would have taken her to the office. On the way she types one line into the incident channel: "Nothing deployed overnight. So what changed?"
+
+Here's what the page said. ShopScale's checkout p95 latency has gone from 180 ms to 30 seconds. The Azure SQL Database that holds `dbo.Orders` and `dbo.OrderLines` is at **100% CPU**, and has been since 07:00, when the morning shopping traffic arrived. Nothing was deployed overnight. No configuration changed. The application servers are idle, waiting on the database.
 
 She opens the Azure portal's **Query Performance Insight** blade. One query is eating most of the CPU: the **checkout search**, which **Vasant Purohit**'s team owns. Every checkout calls it once to find the merchant's open orders for the shopper, so it can merge a returning shopper's pending items and check reserved stock. It runs about 4,000 times a minute.
 
@@ -151,7 +153,9 @@ flowchart LR
 
 ### From SQL text to a cached plan
 
-A query optimiser is a **satnav**. You give it a destination (the result set). It knows the road network (tables, indexes, statistics) and estimates the traffic on every road (row counts). It picks the route with the lowest estimated cost and saves it, so the next driver going to the same place doesn't have to wait for a new route. The satnav is only as good as its traffic data, and it doesn't re-route when a road it thought was empty turns out to be jammed.
+**In plain English:** the database doesn't run your SQL directly. It first works out a step-by-step method for answering it, which is the plan, and then keeps that method so it doesn't have to work it out again next time.
+
+**The everyday analogy:** a query optimiser is a **satnav**. You give it a destination (the result set). It knows the road network (tables, indexes, statistics) and estimates the traffic on every road (row counts). It picks the route with the lowest estimated cost and saves it, so the next driver going to the same place doesn't have to wait for a new route. The satnav is only as good as its traffic data, and it doesn't re-route when a road it thought was empty turns out to be jammed. Where the analogy breaks: a satnav plans a fresh route from each driver's own street. A cached plan is handed to every later driver, wherever they're starting from.
 
 In SQL Server and Azure SQL, a query goes through these stages:
 
@@ -180,7 +184,33 @@ A few mechanics matter for everything that follows:
 
 > **Aha!** ShopScale's incident started with a *good* event: statistics got refreshed. Fresh statistics invalidated the plan, and the recompile happened to see merchant 40017's value first. Refreshing statistics doesn't only change estimates. It reshuffles which caller gets to choose the plan.
 
+#### One query's life, Monday to Tuesday
+
+The checkout search through the plan cache's eyes. Times before 02:00 are illustrative:
+
+| When | What happens | Cache | Whose values built the plan |
+|---|---|---|---|
+| Monday 15:00 | Compiled after a routine statistics update | Miss, compile | A typical merchant's |
+| Monday 15:00 to Tuesday 02:00 | Millions of executions reuse it | Hit | Nobody new |
+| Monday night | Inserts push `dbo.Orders` past its statistics threshold | No change yet | The statistic is only *marked* stale |
+| Tuesday 02:00 | Merchant 40017's job needs the statistic, which updates and invalidates the plan | Miss, compile | Merchant 40017's |
+| Tuesday 07:00 | 4,000 calls a minute arrive | Hit | They all inherit 40017's plan |
+
+Nothing in that table is a fault. Each row is the engine doing what it was designed to do.
+
+> **Boundary check:** the plan cache lives in memory on one replica. It doesn't survive a restart, a failover or an Azure SQL scale operation, readable secondaries keep their own, and plans are keyed by text **and** `SET` options. The same statement from two clients with different `SET` options holds two plans.
+
+**Edge cases and exceptions:**
+
+- **"Fast in SSMS, slow in the app."** SSMS turns `ARITHABORT` on by default and most drivers don't, so your test compiles a fresh plan with your own value and looks fine. Read the app's plan from Query Store instead of trusting a rerun.
+- **Literal values instead of parameters.** Each distinct literal gets its own plan, and thousands of single-use plans crowd the cache. Parameterise in the app; the ad hoc workload settings only soften the memory cost.
+- **After a scale-up, the cache starts empty.** The first caller of every query after Prakash's tier change gets the deciding vote. Query Store remembers the old plans; the plan cache doesn't.
+
 ### Estimated plans, actual plans and live plans
+
+**In plain English:** an estimated plan is what the engine *intends* to do. An actual plan is the same thing with a record of what really happened attached. A live plan is that record while it's still being written.
+
+**The everyday analogy:** a builder's quote and the final invoice. The quote lists the jobs with guessed hours; the invoice lists the same jobs with the hours actually worked and the surprise skip hire. Where the analogy breaks: an invoice's totals are real. An actual plan's cost percentages are still the quote's guesses.
 
 There are three kinds of plan:
 
@@ -194,7 +224,21 @@ The cached plan in `sys.dm_exec_query_plan` is an **estimated** plan, even thoug
 
 > **Watch out!** The **cost percentages** in a plan ("Clustered Index Scan, 87%") are **estimated** costs, even in an actual plan. If the estimates are wrong, the percentages point you at the wrong operator. Gangadhar's first rule: ignore the percentages until the row counts make sense.
 
+At 11:30 that rule mattered. The cached (estimated) plan for merchant 40017 said 9 rows on the seek and gave the key lookup a tiny cost share. The actual plan showed 612,000 rows and 612,000 lookup executions. Only the second told the truth, and only because Gangadhar compared rows before percentages.
+
+> **Boundary check:** an actual plan means *running* the query, side effects and all. The actual plan of an `UPDATE` updates the rows. For a write you can't repeat, use the last actual plan, or run it on a copy inside a transaction you roll back.
+
+**Edge cases and exceptions:**
+
+- **The query never finishes.** There's no actual plan until it does. Use the live plan, or `sys.dm_exec_query_profiles`, and look for the operator whose row count keeps climbing.
+- **The last actual plan is the last caller's.** If the florist ran last, you see 14 rows and conclude all is well. Capture the bad population's execution deliberately.
+- **Full profiling costs CPU.** Collecting actual plans for every session on a busy server is measurable overhead; capture targeted queries, then switch it off.
+
 ### How to read an actual plan
+
+**In plain English:** a plan is a tree of small steps. Rows start at the leaves, which read tables and indexes, and flow towards the root, which hands them to you. Reading a plan means following the rows and checking at each step whether the engine guessed their number correctly.
+
+**The everyday analogy:** a restaurant kitchen drawn from the pass backwards. On the right are the store cupboards (index reads); in the middle, the stations that combine ingredients (joins, aggregates); on the left, the pass where plates leave (`SELECT`). Arrow thickness is how laden the trolleys are. Where the analogy breaks: under nested loops the inner station is re-run for every single plate, like a chef walking to the cupboard once per order.
 
 Read a graphical plan **right to left, top to bottom**. Data starts at the operators on the far right (the ones that touch tables and indexes) and flows left through joins, aggregates and sorts to the `SELECT` on the far left. The **arrows** carry rows, and their thickness shows how many: a fat arrow is a lot of rows.
 
@@ -218,6 +262,35 @@ Now read each operator with four questions:
 2. **How many times did it run?** "Number of Executions" on the inner side of a nested loop equals the number of rows from the outer side. A key lookup that ran 612,000 times is 612,000 random page reads.
 3. **Seek or scan, and with what predicate?** Look at the **Seek Predicates** (the part of the filter the index can navigate to) and the **Predicate** (a residual filter applied to every row the seek or scan returns). A seek with a weak seek predicate and a strong residual predicate is a scan in disguise.
 4. **Any warnings?** A yellow triangle or red exclamation on an operator, or on the `SELECT` operator, means: implicit conversion affecting cardinality or seek plans, spill to tempdb, missing join predicate, excessive or insufficient memory grant, or no statistics.
+
+#### Worked example: the four questions on the forced plan
+
+Gangadhar's 11:30 reading of the same forced plan for two callers:
+
+| Question | Florist | Merchant 40017 |
+|---|---|---|
+| Estimated vs actual rows on the seek | 9 vs 14: fine | 9 vs 612,000: a 68,000-times gap |
+| Executions of the key lookup | 14 | 612,000 random reads into `PK_Orders` |
+| Seek or scan, which predicate? | Seek on `MerchantId` and `Status` | The same seek, returning a quarter of the table's open orders |
+| Warnings | None | None |
+
+The last row is the lesson. A plan can be catastrophic with no warning triangle at all; the danger was only in the row counts.
+
+> **Boundary check:** a plan shows what the engine did, not why it waited. A query blocked on a lock for 20 seconds shows a neat plan with small row counts. Elapsed time far above CPU time is the clue; the waits in Query Store, or `WaitStats` in the actual plan, are the answer.
+
+**Edge cases and exceptions:**
+
+- **Parallel plans sum the threads.** Actual rows are totals across threads; open the per-thread breakdown, because one thread doing all the work is a skew problem, not a parallel plan.
+- **Fixed guesses.** Multi-statement table-valued functions and table variables were long estimated at a fixed small number of rows. Newer compatibility levels add interleaved execution and deferred compilation; check the current docs, and distrust any estimate of exactly 1 or 100.
+- **Elapsed time per operator.** Row-mode operators report time including their children; batch-mode operators report their own. Don't subtract blindly.
+
+> **Mini-challenge:** an inner-side seek shows *Estimated Number of Rows Per Execution* 1, *Number of Executions* 50,000 and *Actual Number of Rows for All Executions* 50,000. Is the estimate wrong?
+>
+> <details><summary>Answer</summary>
+>
+> No. One row per execution times 50,000 executions is 50,000. The seek itself was estimated perfectly. The question to ask is one operator to the right: did the optimiser expect 50,000 rows on the outer side? If it expected 9, the join choice was wrong even though this seek was right.
+>
+> </details>
 
 #### Seek vs scan
 
@@ -257,11 +330,15 @@ Hash joins, hash aggregates and sorts need workspace memory. The engine reserves
 
 ### Joins: nested loops, hash match and merge
 
-Three physical join algorithms answer the same logical question ("match these rows to those rows"), and each wins in a different place. Think of three ways to find which of your 30 guests are on a 10,000-name allergy list:
+**In plain English:** a join pairs rows from two inputs. The engine has three physical ways to do it, and which one is right depends almost entirely on how many rows arrive and whether they're already sorted.
+
+Three physical join algorithms answer the same logical question ("match these rows to those rows"), and each wins in a different place. **The everyday analogy:** think of three ways to find which of your 30 guests are on a 10,000-name allergy list:
 
 - **Nested loops:** for each guest, look them up in the list's alphabetical index. Thirty quick lookups. Brilliant for 30 guests, terrible for 3 million.
 - **Hash match:** copy the guest list onto index cards in labelled boxes by first letter (the **build** input), then read the 10,000-name list once and check each name against its box (the **probe** input). Costs setup time and table space, but scales linearly.
 - **Merge:** if both lists are already in alphabetical order, walk down both at the same time with a finger on each. The cheapest of all, if someone already sorted them.
+
+Where the analogy breaks: you'd count the guests before choosing a method. The optimiser chooses from an *estimate* of the count, and never looks up from the plan to check.
 
 ```mermaid
 flowchart TD
@@ -289,6 +366,26 @@ flowchart TD
 
 The **Adaptive Join** operator (batch mode only) defers the choice until runtime: if the row count stays under a threshold, it switches from hash to nested loops. That makes it a partial cure for sniffing on joins. Batch mode on rowstore has eligibility rules, so check the current docs.
 
+#### Worked example: the crossover in page reads
+
+Illustrative, assuming about 4 page reads per seek and lookup, and that the open orders for one merchant sit in a contiguous range:
+
+| Merchant | Open orders | Nested loops (seek, lookup, inner seek) | Hash join (scan the ranges once) |
+|---|---|---|---|
+| Florist | 14 | About 170 reads, a millisecond or two | Tens of thousands of reads, plus a memory grant |
+| Mid-sized shop | 30,000 | About 360,000 reads, mostly random | Similar order of magnitude, mostly sequential |
+| Merchant 40017 | 612,000 | About 7 million random reads | Far fewer, sequential, parallel-friendly |
+
+Nested loops grow with the outer rows; hash grows with the size of the inputs. Somewhere in the middle the lines cross, and where depends on hardware, caching and indexes.
+
+> **Boundary check:** don't fix a wrong join with a join hint. A hint written in the `FROM` clause (`INNER LOOP JOIN`) also fixes the join order for the whole query, so it can repair one join and wreck three others. Fix the estimate that chose it.
+
+**Edge cases and exceptions:**
+
+- **Inequality joins** (`o.CreatedAt BETWEEN p.StartsAt AND p.EndsAt`) can't use hash or merge. A big range join is nested loops or nothing, so index the inner side well.
+- **The wrong build side.** A hash join builds from the input it *thinks* is smaller. If the estimate is backwards, it builds a table from the big input and spills.
+- **Prefetch softens nested loops.** Plans can issue read-ahead for the inner side (look for the prefetch properties on the join). It helps with cold pages, but 612,000 lookups are still 612,000 lookups.
+
 > **Mini-challenge:** the florist's plan is seek, key lookup and nested loops into `OrderLines`. Merchant 40017's plan is a parallel scan with a hash join. For a merchant with 30,000 open orders, which plan is better, and why can't a single cached plan know?
 >
 > <details><summary>Answer</summary>
@@ -298,6 +395,10 @@ The **Adaptive Join** operator (batch mode only) defers the choice until runtime
 > </details>
 
 ### Parameter sniffing, step by step
+
+**In plain English:** the engine plans a query once, using the values in the call that triggered the compile, and reuses the plan for everyone after. "Sniffing" is that first look at the values.
+
+**The everyday analogy:** a wedding caterer who plans every booking's menu from the first RSVP to arrive. If it says "party of 400", every later booking for a table of two gets a 400-cover buffet delivered by lorry. Where the analogy breaks: a caterer would notice the mismatch. The engine never checks whether later callers resemble the first, unless PSP is on.
 
 Here is the mechanism, in the order it happened at ShopScale:
 
@@ -328,6 +429,18 @@ Three facts make sniffing worse than it looks:
 2. **The plan flips at random times.** Every invalidation (statistics update, failover, memory pressure, scaling) hands a random caller the deciding vote.
 3. **Restarting fixes it, which teaches the wrong lesson.** A flush or failover recompiles the plan, and if the next caller is typical, the problem disappears until the next unlucky invalidation.
 
+> **Boundary check:** sniffing applies to the parameters of parameterised statements, `sp_executesql` and stored procedures. It doesn't see local variables, except with `OPTION (RECOMPILE)`, which lets the optimiser use their current values. And sniffing only harms you when the data is skewed; on an evenly spread column, every caller deserves the same plan anyway.
+
+**Edge cases and exceptions:**
+
+- **Branches in a procedure.** A stored procedure is compiled as a whole on its first call, including branches that call didn't take, all using the sniffed values. A branch written for "no merchant given" gets planned with whatever merchant arrived first. Split such branches into separate procedures.
+- **Primary and secondary disagree.** A readable secondary has its own plan cache, so the same query can be sniffed for the florist on one replica and for 40017 on the other. "Fast on the replica, slow on the primary" is often this.
+- **ORMs sniff too.** EF Core sends captured variables as parameters, so its queries are sniffed like any others. Forcing a value into the SQL text as a constant (EF Core 8 added `EF.Constant`) trades sniffing for a plan per value.
+
+#### Worked example: the tally of one bad plan
+
+From 07:00 to 08:05 the giant plan ran about 4,000 times a minute for 65 minutes: roughly 260,000 executions. At about 2.5 seconds each (the florist's timing in the diagram above), that's around 180 hours of database time to return a handful of rows per call. The 02:00 compile that caused it took milliseconds.
+
 #### How to prove it's sniffing
 
 Gangadhar's checklist:
@@ -338,6 +451,10 @@ Gangadhar's checklist:
 - **The column is skewed.** The statistics histogram shows a few values with huge `EQ_ROWS` and most with tiny ones.
 
 ### Parameter sniffing fixes, ranked
+
+**In plain English:** the fixes all try to stop one caller's values deciding the plan for everyone else. The best ones let the engine keep more than one plan; the worst ones pin a single plan by hand and hope.
+
+**The everyday analogy:** back to the caterer. PSP hires one who reads each booking's party size and picks one of three set menus. OPPO adds a rule for "party size not given". A Query Store hint is an instruction pinned to the kitchen wall. A hint in code rewrites the booking form. A plan guide is a sticky note that falls off the moment the form's font changes. Where the analogy breaks: extra set menus cost almost nothing; every extra plan variant costs compile time and cache memory.
 
 The ranking below orders fixes by how much they help with the least risk and effort, assuming you've already checked that a better index can't make one plan good for everyone.
 
@@ -431,9 +548,40 @@ The arithmetic for `RECOMPILE` at ShopScale: 4,000 executions a minute is about 
 
 A **plan guide** attaches hints or a fixed plan to a statement that matches a given text exactly (or a template for forced parameterisation). It was the only no-code option before Query Store. It's brittle: a whitespace change, a different ORM version or an added column in the `SELECT` list breaks the match **silently**, and the guide stops applying with no error. Prefer Query Store hints or Query Store plan forcing. Use a plan guide only on an old SQL Server without Query Store hints and with code you can't change.
 
+#### Worked example: what ShopScale did with each fix
+
+| Fix | Decision | Why |
+|---|---|---|
+| Covering index | Built in the week after | Made the seek path cheap enough for mid-sized merchants too |
+| PSP | Compatibility 160, after a Query Store before-and-after test | Two variants: the large merchants and everyone else |
+| OPPO | Evaluated for `dbo.usp_OrderSearch` | Waiting on confirmed availability in Azure SQL Database |
+| Query Store hint | `RECOMPILE` at 12:10 Tuesday, removed once PSP was verified | No deployment needed during the incident |
+| `OPTIMIZE FOR` | Rejected | The "typical" merchant drifts as merchants grow |
+| Plan guide | Not used | Query Store hints made it unnecessary |
+
+> **Boundary check:** every fix here changes *which* plan runs. None changes how much work the best plan must do. If the best plan for merchant 40017 still has to read 612,000 rows, no hint makes that checkout fast; that needs a different design, such as paging or a pre-aggregated open-orders table.
+
+**Edge cases and exceptions:**
+
+- **A hint that can't apply fails quietly.** An `OPTIMIZE FOR` naming a parameter the query doesn't have is recorded as a hint failure, not raised as an error. Check `last_query_hint_failure_reason_desc` in `sys.query_store_query_hints` after setting one.
+- **`RECOMPILE` plans aren't kept in the plan cache**, so cache-based dashboards undercount them. Monitor those queries in Query Store.
+- **Forced plans and PSP interact.** If a query already has a forced plan, unforce it before you measure what PSP does for it; check the current docs for how forcing applies to variants.
+
+> **Mini-challenge:** on Wednesday Narendra asks: "The `RECOMPILE` hint works. Why remove it?"
+>
+> <details><summary>Answer</summary>
+>
+> Because the arithmetic scales with traffic. At 67 executions a second and about 5 ms per compile, it costs about a third of a core. On Black Friday at ten times the traffic, that's more than three cores spent recompiling one query, on a database already busy. PSP gets most of the benefit with plan reuse, and a hint nobody owns tends to outlive the reason it was added.
+>
+> </details>
+
 > **Interview tip:** interviewers love "how do you fix parameter sniffing?" The weak answer lists hints. The strong answer starts with diagnosis (prove it's sniffing with Query Store and compiled vs runtime values), then removes the cause (index or query shape), then uses the engine's features (PSP at compatibility 160, OPPO for optional parameters), and only then reaches for hints, preferring Query Store hints because they need no deployment and survive restarts.
 
 ### Implicit conversions: the seek that became a scan
+
+**In plain English:** if the value you search with isn't the same type as the column, the engine has to convert one of them. If it converts the column, it must convert every row before comparing, and the index's ordering becomes useless.
+
+**The everyday analogy:** a phone book sorted by surname in English, and someone asks you to find a name written in another script. You can't open it at the right page; you transliterate every entry and compare. Where the analogy breaks: with a Windows collation the engine can sometimes work out the range of possible matches, so it's a slower seek rather than reading the whole book.
 
 SQL Server can only compare two values of the same data type. When they differ, it converts one to the other, following **data type precedence**: the lower-precedence type is converted to the higher one. `nvarchar` has higher precedence than `varchar`. So when a `varchar(20)` column is compared with an `nvarchar` parameter, SQL Server converts **the column**, on every row:
 
@@ -472,9 +620,37 @@ modelBuilder.Entity<Order>()
 
 Payment callback CPU fell from 22% of the server to under 1%, and its latency from 400 ms to 2 ms.
 
+| | Before the fix | After the fix |
+|---|---|---|
+| Parameter sent | `nvarchar(20)` | `varchar(20)` |
+| Plan | Index scan of `IX_Orders_OrderRef` | Index seek |
+| Rows read per callback | About 180 million | 1 |
+| Latency at normal load | 400 ms | 2 ms |
+| Share of server CPU at peak | 22% | Under 1% |
+
 > **Aha!** Implicit conversions are a **schema-and-code contract** problem, not a SQL problem. Nobody writes `CONVERT_IMPLICIT`. It appears because two layers disagree about a type. The cheapest place to catch it is a CI test that captures plans for the top queries and fails on `PlanAffectingConvert` warnings.
 
+> **Boundary check:** the precedence rule protects seeks; it doesn't make mismatched types safe. Narrowing goes the other way too: once the app sends `varchar`, any character outside the column's code page becomes `?` before it reaches the server, so a value can silently match the wrong row or none.
+
+**Edge cases and exceptions:**
+
+- **Lengths matter as well as types.** `AddWithValue` sizes a string parameter to the value's length, so `nvarchar(7)` and `nvarchar(8)` are different statements to the plan cache. Declare the column's length.
+- **Joins convert too.** A `varchar` key joined to an `nvarchar` key converts whichever side has lower precedence, which may be the 900-million-row table. Align the schema, not the query.
+- **The warning isn't always shown.** A conversion on the parameter side is harmless and often has no warning; one on the column side inside a view or function can hide in a nested operator. Search the plan XML, as script 4 does.
+
+> **Mini-challenge:** a column is `CustomerEmail nvarchar(256)` and the app sends the parameter as `varchar(256)`. Seek or scan?
+>
+> <details><summary>Answer</summary>
+>
+> Seek. `nvarchar` has higher precedence, so the **parameter** is converted once, and the column stays bare. It's the reverse case, a `varchar` column with an `nvarchar` parameter, that converts every row.
+>
+> </details>
+
 ### Non-SARGable predicates
+
+**In plain English:** if you change a column before comparing it, the index can't help you find it, because the index is sorted by the unchanged value.
+
+**The everyday analogy:** a dictionary is sorted by word. "Words beginning with RE" means opening at R. "Words whose third letter is R" means reading every page. Where the analogy breaks: the engine has a few built-in exceptions, such as casting a `datetime` column to `date`, which it can still turn into a range seek.
 
 A predicate is **SARGable** (from "Search ARGument-able") when the engine can use it as a seek predicate on an index. Wrapping the column in a function, arithmetic or a conversion usually makes it non-SARGable, because the index is sorted by the column's raw value, not by the function's result.
 
@@ -489,9 +665,32 @@ A predicate is **SARGable** (from "Search ARGument-able") when the engine can us
 
 The pattern: **move the arithmetic to the parameter side, leave the column bare.** In the plan, a non-SARGable predicate shows up under **Predicate** rather than **Seek Predicates**, and `Actual Rows Read` is far larger than `Actual Number of Rows`. If you can't rewrite it, index a **persisted computed column** on the expression.
 
+#### Worked example: SARGability is per key column
+
+`IX_Orders_MerchantId_Status_CreatedAt` with `WHERE MerchantId = 40017 AND Status = 1 AND YEAR(CreatedAt) = 2026`:
+
+- `MerchantId` and `Status` are bare, so they become the **Seek Predicates**. The engine still seeks to merchant 40017's open orders.
+- `YEAR(CreatedAt)` becomes a residual **Predicate**, tested on every one of those rows.
+- Rewritten as a range, `CreatedAt` joins the seek, and the engine reads only this year's rows of that range. For a merchant with years of history, `Actual Rows Read` drops by the share of its orders that are older (illustratively, from all its open orders to a fraction of them).
+
+A function doesn't always cause a full scan. It stops the seek at the first wrapped column.
+
+> **Boundary check:** a SARGable predicate *allows* a seek; it doesn't promise one. If the range covers most of the table, a scan is still the right plan, and the optimiser will pick it.
+
+**Edge cases and exceptions:**
+
+- **`OR` across columns** (`OrderRef = @r OR CustomerEmail = @e`) can't seek one index. The engine may combine two seeks or give up and scan; a `UNION` of two seekable queries is the reliable rewrite.
+- **A parameterised `LIKE @p`** is planned before the pattern is known. The plan seeks a dynamic range, which widens to everything when a caller passes a leading `%`.
+- **`COLLATE` on the column side** changes the sort order the comparison uses, so it blocks the seek just like a function does.
+- **Computed-column indexes need deterministic expressions.** `GETDATE()`-based expressions can't be indexed; keep the time on the parameter side.
+
 > 🔗 **Deep dive:** the full SARGability story, including composite column order and why `YEAR(OrderDate)` defeated "My order history", is in [Chapter 2 · Indexing mastery](#db-indexing). This chapter shows how to spot it in a plan.
 
 ### Statistics: the optimiser's traffic data
+
+**In plain English:** the optimiser can't count rows before every query, so it keeps a small summary of each column's values and estimates from that. Good summaries mean good plans; stale or coarse ones mean confident guesses that are wrong.
+
+**The everyday analogy:** a town census summary. It can't list every household, so it names the biggest streets and gives averages for the rest. Where the analogy breaks: a census runs on a calendar. Statistics refresh when a change counter crosses a line *and* a query happens to need them.
 
 Every estimate comes from **statistics**. A statistics object, created automatically for every index and for columns used in predicates, holds:
 
@@ -520,13 +719,37 @@ Two consequences that surprise people:
 1. **Stale isn't updated until something compiles.** Crossing the threshold only marks the statistic as out of date. The update happens when a query that needs it is compiled (synchronously by default, so that unlucky query waits for the update; or in the background if `AUTO_UPDATE_STATISTICS_ASYNC` is on). That's what happened at 02:00 on Tuesday.
 2. **On huge tables, the default sample is small.** Auto-update samples a fraction of the rows that shrinks as the table grows. A small sample of a skewed column can miss the skew entirely. You can update with a larger sample and keep it with `PERSIST_SAMPLE_PERCENT = ON`, so later auto-updates use the same rate.
 
+#### Worked example: how often does `dbo.Orders` re-roll the dice?
+
+At 180 million rows the dynamic threshold is about 424,000 modifications. At about 40 orders a second (week 1's normal rate, illustrative for month 2), that's 144,000 inserts an hour, so the statistic goes stale roughly every three hours. Each refresh invalidates the plans that used it. Plan re-rolls aren't rare accidents at ShopScale; they happen several times a day, and Tuesday's was simply the first to land on merchant 40017.
+
 #### The ascending key problem
 
 `CreatedAt` only ever grows, so every row inserted since the last statistics update sits **above the histogram's last step**. The legacy cardinality estimator (compatibility below 120) estimated about **one row** for such ranges. The newer estimator assumes some rows exist out there, which is better but still blind to a flash sale. At 11:00 it estimated about 9,000 recent rows for merchant 40017 when there were 612,000, so the memory grant was too small and the plan spilled. The remedies are more frequent updates on hot ascending columns, filtered statistics for a hot subset, and a covering index that doesn't depend on the estimate being right.
 
 > **Watch out!** Updating statistics **with FULLSCAN** on a 180-million-row table is a heavy operation that competes with production IO, and on Azure SQL it uses your vCores like any other query. Schedule it, sample sensibly, and watch the log and tempdb while it runs. "Update all stats with fullscan every hour" is a common overreaction after an incident like this one.
 
+> **Boundary check:** statistics describe one column's distribution well, plus densities for column prefixes. They don't capture correlation between columns or across tables, so "merchant 40017 *and* status Open" is two separate guesses combined. The newer estimator softens the multiplication, but it's still a guess.
+
+**Edge cases and exceptions:**
+
+- **Filtered statistics go stale slowly.** Their threshold is counted against the whole table, not the filtered rows, so a small hot subset can change completely before they refresh. Update them on a schedule.
+- **Async auto-update changes who waits, not who votes.** The compiling query uses the old statistic and doesn't wait; the refresh then invalidates the plan, and the *next* caller compiles.
+- **Rebuild and reorganise differ.** An index rebuild refreshes that index's statistics with a full scan; a reorganise doesn't touch them.
+
+> **Mini-challenge:** Gangadhar turns on `AUTO_UPDATE_STATISTICS_ASYNC`. Would 02:00 have gone differently?
+>
+> <details><summary>Answer</summary>
+>
+> Probably not. The first 40017 call would compile with the old statistics instead of waiting, and the background refresh would then invalidate that plan. The next call, very likely another 40017 fulfilment centre from the same job, would compile again with 40017's value. Async protects the latency of the unlucky caller. It doesn't change which population gets to choose the plan.
+>
+> </details>
+
 ### Query Store: the flight recorder
+
+**In plain English:** Query Store is a history book inside the database: which queries ran, which plans they used, and how fast each plan was, hour by hour.
+
+**The everyday analogy:** an aircraft's flight data recorder. It records all the time, it travels inside the aircraft, and it survives the crash that wipes everything else. Where the analogy breaks: a flight recorder keeps every reading. Query Store aggregates into time intervals, and in `AUTO` capture mode it skips trivial and rarely run queries.
 
 **Query Store** captures, inside the user database itself:
 
@@ -577,7 +800,32 @@ It answers "what plan did this query use last Monday, and how fast was it?" in o
 
 Its costs: it uses space in the database (set `MAX_STORAGE_SIZE_MB` and a cleanup policy), and capture mode `ALL` fills it with ad hoc noise, which is why `AUTO` is the default. When Query Store fills up, it silently switches to **read-only**, so alert on `actual_state_desc`.
 
+#### Worked example: Tuesday, as Query Store saw it
+
+| Interval | `query_id` 48213 | What it tells you |
+|---|---|---|
+| Monday afternoon | Plan 1, seek and nested loops, low CPU per execution | The baseline |
+| 02:00 to 03:00 | Plan 2 appears: parallel scan and hash join | A recompile; plan 2's XML says compiled for `(40017)` |
+| 07:00 to 08:00 | Plan 2, 4,000 executions a minute, CPU far above plan 1 | The regression |
+| 08:00 to 09:00 | Plan 1 marked forced | Automatic plan correction acted |
+| 11:00 to 12:00 | Plan 1, duration bimodal: milliseconds and 30 seconds | Two populations, one plan |
+| From 12:10 | A `RECOMPILE` hint on the query | The human fix |
+
+Every row of the incident timeline can be read back from those views, days later, after any number of failovers.
+
+> **Boundary check:** Query Store records what ran and how long it took. It doesn't record the parameter values of each execution or who called. To tie a slow interval to merchant 40017 you need the compiled values in the plan, application telemetry or an Extended Events session.
+
+**Edge cases and exceptions:**
+
+- **The database context decides where a query is recorded.** A query run from another database's context against `orders.dbo.Orders` lands in that other database's Query Store, not this one.
+- **A forced plan can fail to apply** after a schema change. Check `force_failure_count` and `last_force_failure_reason_desc` in `sys.query_store_plan`; the query compiles normally in the meantime.
+- **Intervals blur short spikes.** A five-minute storm inside an hour-long interval is averaged away; shorten the interval on hot databases, and check the current docs for the default.
+
 ### Automatic plan correction
+
+**In plain English:** the database watches for a query that suddenly got slower after its plan changed, and switches it back to the plan that was fast.
+
+**The everyday analogy:** a thermostat with a memory. If the new boiler setting leaves the house colder, it quietly goes back to yesterday's setting. Where the analogy breaks: a house has one temperature. A parameter-sensitive query has two groups of residents who want opposite settings.
 
 **Automatic tuning** in Azure SQL Database has three options. Their defaults in Azure are `FORCE_LAST_GOOD_PLAN = ON`, `CREATE_INDEX = OFF` and `DROP_INDEX = OFF`. Automatic plan correction is the first one, and it works on Query Store data:
 
@@ -607,9 +855,29 @@ A newer option, `FORCE_LAST_GOOD_PLAN_EXTENDED_CHECK`, adds a longer (5-minute) 
 
 Why it couldn't save ShopScale: it treats a query as having **one best plan**. For a parameter-sensitive query it sees "plan B is worse than plan A on average", forces A, and A is a disaster for merchant 40017. Automatic plan correction is excellent at **plan regressions** (an upgrade, a stats update or a new index made a query worse for everyone). It's the wrong tool for **parameter sensitivity**, which is PSP's job.
 
+> **Boundary check:** it works only from Query Store data, so it stops when Query Store is read-only or off. It judges plans by CPU across all executions, and it can only force a plan Query Store has already seen. It never invents a better plan.
+
+**Edge cases and exceptions:**
+
+- **Too few executions, no action.** A query that runs a dozen times a day rarely gives enough evidence to act on. Those regressions are yours to find.
+- **The forced plan may stop applying.** Drop or rename an index it uses and forcing fails; the query compiles normally, and the recommendation records why.
+- **It undoes your experiment.** Forcing a plan by hand and letting automatic correction manage the same query makes it hard to tell who changed what. Pick one owner per query.
+
+> **Mini-challenge:** Query Store shows a forced plan whose duration chart is two lines, one at 3 ms and one at 30 seconds. Do you unforce it first?
+>
+> <details><summary>Answer</summary>
+>
+> Not first. Unforcing hands the plan choice back to whichever caller compiles next, a coin toss. Put the per-population fix in place first (PSP at compatibility 160, a covering index or a Query Store hint), verify both populations are fast, *then* unforce. That's the order ShopScale used.
+>
+> </details>
+
 > **Interview tip:** "We have automatic plan correction on, so plan regressions are handled" is half right. Say which half: it fixes regressions where one plan is better for everyone. It can make a parameter-sensitive query worse for the minority population, and you'll see that as a forced plan in Query Store with a bimodal duration distribution.
 
 ### PostgreSQL, for comparison
+
+**In plain English:** PostgreSQL also plans queries from estimates, and suffers the same killers. The differences are where plans are cached (per connection, for prepared statements) and how you read them (an indented text tree).
+
+**The everyday analogy:** in SQL Server the whole office shares one satnav and its saved routes. In PostgreSQL every desk has its own satnav that remembers only the routes that desk has driven. Where the analogy breaks: behind a connection pooler, "your desk" is whichever server connection you were handed.
 
 PostgreSQL's optimiser is also cost-based, and it has the same performance killers under different names. Its plans are text trees read **inside out**: the most indented nodes run first and feed their parents.
 
@@ -625,7 +893,8 @@ WHERE e.merchant_id = 40017
 Index Scan using ix_entries_merchant_created on entries e
     (cost=0.57..18234.12 rows=9120 width=24)
     (actual time=0.041..412.880 rows=611870 loops=1)
-  Index Cond: ((merchant_id = 40017) AND (created_at >= (now() - '1 day'::interval)))
+  Index Cond: ((merchant_id = 40017) AND
+    (created_at >= (now() - '1 day'::interval)))
   Buffers: shared hit=402118 read=61233
 Planning Time: 0.214 ms
 Execution Time: 448.302 ms
@@ -652,9 +921,35 @@ PostgreSQL's node names map onto SQL Server's:
 
 Parameter sniffing in PostgreSQL appears with **prepared statements**. For the first five executions PostgreSQL plans each call with the actual values (a **custom plan**). After that it compares the average custom-plan cost with a **generic plan** that ignores the values, and switches to the generic plan if it isn't much more expensive. A skewed value can then get a generic plan built for an average merchant. The setting `plan_cache_mode` (`auto`, `force_custom_plan`, `force_generic_plan`) controls it, per session, per role or per database.
 
+#### Worked example: the generic plan arrives on call six
+
+Kamala's ledger API prepares `WHERE merchant_id = $1 AND created_at >= $2` on each connection. Illustrative:
+
+| Call on one connection | Merchant | Plan | Result |
+|---|---|---|---|
+| 1 to 5 | Small merchants | Custom plan each time: index scan, a few rows | Fast |
+| 6 | Small merchant | Generic plan costed for an average merchant is close to the custom average, so PostgreSQL switches | Fast |
+| 7 | Merchant 40017 | Generic plan, sized for an average merchant | Slow, with no plan change anywhere you'd notice |
+
+> **Boundary check:** `plan_cache_mode` only affects prepared statements, including those a driver prepares for you. Queries sent with literal values through the simple protocol are planned fresh every time, with no sniffing and no reuse.
+
+**Edge cases and exceptions:**
+
+- **Poolers and prepared statements.** In transaction pooling, a statement prepared on one server connection may not exist on the next one you're handed. Check your pooler's prepared-statement support ([transaction pooling pitfalls](#db-postgres-scale/h-transaction-pooling-pitfalls-session-state-doesn-t-travel)).
+- **`EXPLAIN ANALYZE` runs the statement.** For an `UPDATE` or `DELETE`, wrap it in `BEGIN` and `ROLLBACK`.
+- **Generic plans and partitions.** A generic plan can't prune partitions at planning time; it prunes at execution, shown as `Subplans Removed`. Pruning is still happening, just later.
+
 Beyond that, PostgreSQL's autovacuum runs `ANALYZE` on a table after about **50 rows + 10%** change by default, so huge tables need lower per-table scale factors, and **extended statistics** (`CREATE STATISTICS`) fix estimates for correlated columns. Community PostgreSQL has **no built-in hints** (teams use the `pg_hint_plan` extension); PostgreSQL 19 adds `pg_plan_advice` and `pg_stash_advice`, so check the current docs before relying on them. PostgreSQL 18 added B-tree **skip scan**, and made `BUFFERS` part of `EXPLAIN ANALYZE` output by default.
 
 Cosmos DB has no plans in this sense. Instead, you diagnose a query from its **request charge** (RU) and from the query and index metrics the SDK returns ([Chapter 7](#db-cosmos-partitioning)).
+
+> **Mini-challenge:** in a PostgreSQL plan, an inner `Index Scan` under a `Nested Loop` shows `actual ... rows=4 loops=612000`. How many rows did it return in total?
+>
+> <details><summary>Answer</summary>
+>
+> About 2.4 million: actual rows are per loop, so multiply by `loops`. It's the same trap as SQL Server's per-execution estimates, and the same shape as merchant 40017's order lines.
+>
+> </details>
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -717,7 +1012,19 @@ mindmap
 
 *Every branch shows up in the actual plan as a gap between estimated and actual rows, or as a warning.*
 
+> **Mini-challenge:** pick the tool. (a) A query got slower for every caller after a compatibility upgrade. (b) A report is slow on some Mondays and fine on others. (c) A lookup scans although a perfect index exists. (d) A merchant back-office search with six optional filters.
+>
+> <details><summary>Answer</summary>
+>
+> (a) A plan regression: automatic plan correction or a forced plan, then work out what the new level changed. (b) Parameter sensitivity after a statistics refresh: Query Store, compiled values, then PSP or an index. (c) Look for `CONVERT_IMPLICIT` on the column, or a function around it. (d) The optional-parameter pattern: OPPO where available, otherwise `RECOMPILE` or dynamic SQL built from parameters only.
+>
+> </details>
+
 ## Cross-engine comparison
+
+**In plain English:** all three engines decide *how* to answer your query from an estimate. They differ in how much of that decision you can see and steer.
+
+**The everyday analogy:** three taxi firms. One shows you the route, lets you pin a favourite and switches back if a new route is slower (SQL Server). One shows the route but won't take instructions, so you improve the map (PostgreSQL). One has no route to show and bills by the mile, so the cheap trip is the one where you start in the right postcode (Cosmos DB).
 
 | Concern | Azure SQL / SQL Server | PostgreSQL | Cosmos DB for NoSQL |
 |---|---|---|---|
@@ -979,6 +1286,7 @@ LOAD 'auto_explain';
 SET auto_explain.log_min_duration = '500ms';
 SET auto_explain.log_analyze = on;
 SET auto_explain.log_buffers = on;
+SET auto_explain.log_nested_statements = on;  -- the queries inside DO are nested
 
 DO $$
 DECLARE r record;
@@ -1073,6 +1381,56 @@ Nested loops for a small outer input with an indexed inner side; cost grows with
 **Q5. Automatic plan correction is on. Why did a query still regress for some customers?**
 
 Because it chooses one plan per query: it detects that a new plan is worse than an old one and forces the old one. For a parameter-sensitive query, the forced plan is good for the majority and bad for the minority. I'd look for a forced plan with a bimodal duration distribution in Query Store, then use PSP, a covering index or a targeted hint, and unforce.
+
+## Check your understanding
+
+**1. Nothing was deployed, yet the checkout search changed plans at 02:00. What triggered the recompile, and why did merchant 40017 get to choose?**
+
+<details><summary>Answer</summary>
+
+`dbo.Orders` had crossed its statistics threshold. The next query needing that statistic, merchant 40017's reconciliation call, triggered the update, which invalidated the cached plan, and the same call compiled the replacement with its own value.
+
+</details>
+
+**2. A key lookup's cost share in the actual plan is 2%. Can you ignore it?**
+
+<details><summary>Answer</summary>
+
+No. Cost percentages are estimates even in an actual plan. Check Number of Executions and actual rows first: 612,000 lookups at "2%" was most of Tuesday's work.
+
+</details>
+
+**3. What happens if you copy the procedure's parameters into local variables "to fix sniffing"?**
+
+<details><summary>Answer</summary>
+
+The optimiser can't see local variable values, so it estimates from the density vector: an average merchant. Everyone gets one mediocre plan, it's invisible in code review, and the merchants far from average are still badly served.
+
+</details>
+
+**4. A `varchar(20)` column, an `nvarchar` parameter and a SQL collation. Seek or scan, and what's the fix?**
+
+<details><summary>Answer</summary>
+
+Scan: precedence converts the column on every row. Declare the column's real type in the ORM (`IsUnicode(false)` and its length), or set `SqlDbType.VarChar` and the length on raw parameters.
+
+</details>
+
+**5. Which would you choose for a hot OLTP query with skewed equality filters on compatibility level 150: a `RECOMPILE` hint or raising the level?**
+
+<details><summary>Answer</summary>
+
+Raise the level to 160 after a Query Store before-and-after test, so PSP keeps plans per cardinality range with plan reuse. Use the hint only as a stop-gap during the incident, with a ticket to remove it.
+
+</details>
+
+**6. In PostgreSQL, why might call seven on a connection be slow when calls one to six were fast?**
+
+<details><summary>Answer</summary>
+
+After five custom plans PostgreSQL may switch a prepared statement to a generic plan costed for an average value. A skewed value arriving afterwards gets that generic plan. `plan_cache_mode = force_custom_plan` for the API role is the targeted fix.
+
+</details>
 
 ## Key takeaways
 

@@ -29,7 +29,9 @@ Key facts to anchor on:
 
 ### Month 4, Monday 07:40: the storage alert
 
-**Rukmini Oak** gets the first page at 07:40 on a Monday. It isn't a latency alert. It's a storage alert: the payments ledger server, an Azure Database for PostgreSQL flexible server running PostgreSQL 18, has used 92% of its provisioned storage. Storage autogrow kicked in twice over the weekend, so the disk is now twice the size it was a month ago. **Narendra Bhide** will see that on the invoice.
+07:40 on a Monday in month 4. **Rukmini Oak** is halfway through the weekend handover notes when the first page arrives, and it's the wrong colour: amber for disk, not red for latency. "Ledger server, storage at 92 per cent," she reads aloud to an empty office. "Who fills a ledger disk over a weekend?" Nobody had. Something had been quietly *not emptying* it for eleven days.
+
+It isn't a latency alert. It's a storage alert: the payments ledger server, an Azure Database for PostgreSQL flexible server running PostgreSQL 18, has used 92% of its provisioned storage. Storage autogrow kicked in twice over the weekend, so the disk is now twice the size it was a month ago. **Narendra Bhide** will see that on the invoice.
 
 Rukmini forwards the alert to **Kamala Sundaram**, who owns the ledger. Kamala runs the first query every PostgreSQL engineer runs in this situation:
 
@@ -48,9 +50,14 @@ LIMIT  5;
 The top row stops her:
 
 ```text
- relname | heap   | indexes | total  | n_live_tup | n_dead_tup  | last_autovacuum
----------+--------+---------+--------+------------+-------------+------------------------
- entries | 288 GB | 112 GB  | 400 GB | 310412877  | 1184220391  | 2026-..-.. (4 days ago)
+-[ RECORD 1 ]---+------------------------
+relname         | entries
+heap            | 288 GB
+indexes         | 112 GB
+total           | 400 GB
+n_live_tup      | 310412877
+n_dead_tup      | 1184220391
+last_autovacuum | 2026-..-.. (4 days ago)
 ```
 
 The ledger has about **310 million live rows** and about **1.18 billion dead ones**. The live rows need roughly 60 GB of heap and index space if packed tightly. The table and its indexes take 400 GB.
@@ -69,9 +76,12 @@ FROM   pg_stat_progress_vacuum;
 A worker is on `ledger.entries`, in the "scanning heap" phase, for the fourth time in four days. The server log, which flexible server streams to Log Analytics, tells the rest of the story. Every autovacuum run on the table ends with a line like this:
 
 ```text
-automatic vacuum of table "payments.ledger.entries": index scans: 0
-tuples: 0 removed, 1494633268 remain, 1184220391 are dead but not yet removable
-removable cutoff: 2318440117, which was 1061220419 XIDs old when operation ended
+automatic vacuum of table "payments.ledger.entries":
+  index scans: 0
+tuples: 0 removed, 1494633268 remain,
+  1184220391 are dead but not yet removable
+removable cutoff: 2318440117, which was
+  1061220419 XIDs old when operation ended
 ```
 
 "Dead but not yet removable" is the key phrase. Autovacuum found 1.18 billion dead row versions and **wasn't allowed to remove any of them**. The "removable cutoff" is the xmin horizon, and it's over a billion transaction IDs old.
@@ -170,29 +180,27 @@ To understand why each of those works, you need to see how PostgreSQL stores a r
 
 ### One process per connection: PostgreSQL vs SQL Server
 
-Think of a restaurant. **SQL Server** is one big kitchen with a fixed brigade of cooks (worker threads), grouped under head chefs (schedulers, one per CPU). Orders (connections) arrive at the pass, and whichever cook is free picks up the next task. A thousand diners don't need a thousand cooks. SQL Server's **SQLOS** layer schedules those threads cooperatively inside a single `sqlservr` process. [Chapter 1](#db-storage-internals) covers that engine.
+**In plain English:** SQL Server runs every connection inside one big program, sharing a fixed team of workers. PostgreSQL starts a separate program for every connection. That one difference explains why PostgreSQL cares so much about how many connections you open.
 
-**PostgreSQL** gives every diner their own private cook. When a client connects, the main server process, the **postmaster**, forks a brand-new operating-system process, called a **backend**, that serves that one connection for its whole life. The backend parses, plans and executes every query for that client, and then exits when the client disconnects.
+**The everyday analogy:** think of a restaurant. **SQL Server** is one big kitchen with a fixed brigade of cooks (worker threads), grouped under head chefs (schedulers, one per CPU). Orders (connections) arrive at the pass, and whichever cook is free picks up the next task. A thousand diners don't need a thousand cooks. SQL Server's **SQLOS** layer schedules those threads cooperatively inside a single `sqlservr` process. [Chapter 1](#db-storage-internals) covers that engine.
+
+**PostgreSQL** gives every diner their own private cook. When a client connects, the main server process, the **postmaster**, forks a brand-new operating-system process, called a **backend**, that serves that one connection for its whole life. The backend parses, plans and executes every query for that client, and then exits when the client disconnects. Where the analogy breaks: a private cook who's waiting costs only wages. An idle backend also slows everyone else down a little, because every new snapshot has to glance at it.
 
 ```mermaid
 flowchart TB
   C1["Client 1"] --> PM["postmaster<br/>listens on 5432, forks"]
-  C2["Client 2"] --> PM
-  C3["Client 900"] --> PM
+  C3["Clients 2 to 900"] --> PM
   PM --> B1["Backend process 1<br/>own memory: work_mem, caches"]
-  PM --> B2["Backend process 2"]
-  PM --> B3["Backend process 900"]
+  PM --> B3["Backend processes 2 to 900<br/>one per client"]
   subgraph SHM["Shared memory"]
     SB["Shared buffers<br/>8 KB pages"]
     WB["WAL buffers"]
     LK["Lock table, proc array,<br/>snapshot data"]
   end
   B1 --> SHM
-  B2 --> SHM
   B3 --> SHM
   subgraph BG["Background processes"]
-    CK["Checkpointer"]
-    BW["Background writer"]
+    CK["Checkpointer and<br/>background writer"]
     WW["WAL writer"]
     AV["Autovacuum launcher<br/>and workers"]
     IO["IO workers, PG 18 and later"]
@@ -218,11 +226,33 @@ What that means in practice:
 
 > **Aha!** The SQL Server instinct "connections are cheap, threads are the limit" is upside down in PostgreSQL. In PostgreSQL the connection *is* the thread, so the number of connections is the number of things the CPU is juggling.
 
+#### Worked example: 900 connections and one bad minute
+
+Illustrative, with `work_mem` at 16 MB. ShopScale's ledger server has 900 client connections open, most of them idle. At month-end, 200 of them run the same report query, which has three hash joins:
+
+| Item | Arithmetic | Memory |
+|---|---|---|
+| Idle backends | 700 × a few MB of private memory each | A few GB doing nothing |
+| The report burst | 200 × 3 hash nodes × 16 MB | Up to 9.6 GB, granted without a queue |
+| SQL Server equivalent | Grants from one shared pool, extra queries wait on `RESOURCE_SEMAPHORE` | Capped, at the price of waiting |
+
+PostgreSQL doesn't make the 201st query wait for memory. It lets the operating system find out the hard way.
+
+> **Boundary check:** the process model is why *server-side connection count* matters, not client count. A pooler lets 900 clients share 50 backends. It doesn't make a single slow query cheaper, and it can't share a backend that's sitting inside an open transaction.
+
+**Edge cases and exceptions:**
+
+- **Parallel workers are processes too.** A parallel query borrows extra backends, each with its own `work_mem`, so one query can use several times the memory you planned for.
+- **Connection storms.** After a failover or a deploy, every client reconnects at once, and forking plus TLS plus token checks for hundreds of backends can take seconds of CPU. Stagger reconnects with jitter.
+- **Out-of-memory kills one process, then all.** If the operating system kills a backend, the postmaster restarts every backend to protect shared memory. One greedy query becomes a server-wide blip.
+
 ### Shared buffers and the OS cache: two caches, one page
+
+**In plain English:** PostgreSQL keeps recently used pages in its own memory area, and the operating system keeps another copy in its file cache. A page can be in both, either or neither.
 
 PostgreSQL stores tables and indexes in **8 KB pages**, the same size as SQL Server's pages. When a backend needs a page, it looks first in **shared buffers**, a fixed-size array of 8 KB slots in shared memory. If the page isn't there, PostgreSQL asks the operating system to read it from the data file. And here is where PostgreSQL differs from SQL Server: it uses **buffered I/O** by default, so the operating system keeps its own copy in the **OS page cache**.
 
-The analogy is a desk and a bookshelf. Shared buffers is your desk: small, right in front of you, and you decide what stays on it. The OS page cache is the bookshelf behind you: bigger, quick to reach, but someone else (the kernel) decides what's on it. The disk is the library across town.
+**The everyday analogy:** a desk and a bookshelf. Shared buffers is your desk: small, right in front of you, and you decide what stays on it. The OS page cache is the bookshelf behind you: bigger, quick to reach, but someone else (the kernel) decides what's on it. The disk is the library across town. Where the analogy breaks: you'd never photocopy a book onto your desk while leaving the original on the shelf, but PostgreSQL often holds the same page in both caches at once.
 
 ```mermaid
 flowchart LR
@@ -248,7 +278,23 @@ Points that matter for tuning:
 
 You can look inside shared buffers with the `pg_buffercache` extension. During the crisis Kamala found that 61% of shared buffers held pages of `ledger.entries`, and most of those pages were mostly dead rows. **Bloat isn't only a disk problem. It wastes cache.** A table that's 85% garbage needs almost seven times as much memory to keep its live rows hot.
 
+#### Worked example: what bloat did to the cache
+
+Illustrative arithmetic. With 61% of shared buffers holding `ledger.entries` pages, and only about 15% of each page live, roughly 9% of the whole cache held live ledger rows. After pg_repack the same rows fit in about a sixth of the pages. Without buying any memory, the ledger's working set suddenly fitted, and the "shared read" numbers in `EXPLAIN (ANALYZE, BUFFERS)` fell accordingly.
+
+> **Boundary check:** a high buffer hit ratio doesn't mean a healthy database. It means the pages you asked for were in memory, including the dead ones you shouldn't have needed. Look at what the hits are *of*.
+
+**Edge cases and exceptions:**
+
+- **Sequential scans use a small ring buffer.** A big scan, or a `VACUUM`, reuses a small set of buffers instead of flushing your hot pages out. One huge report doesn't wipe the cache, but it does lean on the OS cache.
+- **A restart empties shared buffers.** The first minutes after a failover read from disk. `pg_prewarm` can reload a known set of relations; check that it's available on your server.
+- **Big shared buffers aren't free on writes.** A larger cache holds more dirty pages, so each checkpoint has more to write. Tune checkpoints alongside it.
+
 ### The write-ahead log: write the diary first
+
+**In plain English:** before PostgreSQL changes anything in its data files, it writes a note describing the change to a log. After a crash it replays the notes, so nothing committed is lost.
+
+**The everyday analogy:** a ship's captain writes each course change in the log book before turning the wheel. If the ship's instruments fail, the log tells you exactly where it should be. Where the analogy breaks: a captain's log is kept for ever. WAL is recycled once a checkpoint makes it unnecessary, unless something such as a replication slot says "keep it for me".
 
 PostgreSQL's **WAL** is the same idea as SQL Server's transaction log, which [Chapter 1](#db-storage-internals) covers. Before a changed data page may be written to its data file, the WAL record describing the change must be safely on disk. On commit, only the WAL has to be flushed. The data pages can be written later, at leisure, by the background writer and the checkpointer.
 
@@ -284,11 +330,42 @@ Facts to keep:
 - **`synchronous_commit`** controls whether a commit waits for the WAL flush (and, with synchronous replication, for the standby). Turning it off for one transaction (`SET LOCAL synchronous_commit = off`) risks losing the last few hundred milliseconds of commits on a crash, but never corrupts data. That can be acceptable for page-view events. It's never acceptable for the ledger.
 - **On flexible server with zone-redundant high availability**, commits are also confirmed by the standby in another zone before they're acknowledged, so commit latency includes a cross-zone round trip. The BCDR side of that is in [Databases and messaging: DR is a data problem first](#az-bcdr/h-databases-and-messaging-dr-is-a-data-problem-first).
 
+#### Worked example: what a ledger commit waits for
+
+One status change on `ledger.entries`, illustrative timings on flexible server with zone-redundant HA:
+
+| Step | Rough cost |
+|---|---|
+| Write the new tuple and WAL record into memory | Microseconds |
+| Flush WAL to the primary's disk on `COMMIT` | Around a millisecond |
+| Wait for the standby in another zone to confirm | A cross-zone round trip, often another millisecond or two |
+| Write the data page to its file | Not now: the checkpointer does it later |
+
+That's why ledger commits were never the problem in month 4. The cost of MVCC arrives later, as vacuum work, not at commit time.
+
+> **Boundary check:** WAL makes committed changes survive a crash. It doesn't protect you from a bad `UPDATE`, which is logged and replayed just as faithfully. Undoing human error needs point-in-time restore, not crash recovery.
+
+**Edge cases and exceptions:**
+
+- **`UNLOGGED` tables skip WAL.** They're fast, but they're emptied after a crash and aren't copied to standbys. Fine for scratch data, never for the ledger.
+- **Vacuum makes WAL.** Freezing and pruning dirty many pages, and the first change to each page after a checkpoint writes the whole 8 KB page. The month-4 `VACUUM FREEZE` produced a WAL surge, so replicas lagged while it ran.
+- **A slow standby slows commits.** With synchronous HA, commit latency includes the standby, so a struggling standby shows up as slow commits on the primary.
+
 > **Watch out!** A **replication slot** guarantees its consumer never misses WAL by stopping the server from recycling it. That's a promise with no expiry. ShopScale's orphaned `cdc_trial` slot held 41 GB of WAL. If nobody had looked, it would have kept growing until the disk was full. Since PostgreSQL 13, `max_slot_wal_keep_size` can cap it; check whether your flexible server version and configuration allow you to set it.
+
+> **Mini-challenge:** suppose nobody had found `cdc_trial`. With storage autogrow on, and no `max_slot_wal_keep_size`, what happens over the next few months?
+>
+> <details><summary>Answer</summary>
+>
+> WAL keeps accumulating at the server's write rate, and autogrow keeps buying disk, which on Premium SSD can't be given back. If growth ever hits a limit, a server that can't write WAL can't commit anything. With `max_slot_wal_keep_size` set, PostgreSQL would instead invalidate the slot once it fell too far behind: the trial's consumer loses its place, and the ledger keeps working. An alert on retained WAL catches it first.
+>
+> </details>
 
 ### MVCC: every row is a stack of dated photographs
 
-Picture a noticeboard where nobody is allowed to rub anything out. To change a notice, you pin a new copy next to it and write "replaced on Tuesday" on the old one. Anyone who walked into the room on Monday keeps reading the Monday version, because their view of the board is frozen at the moment they walked in. Someone who arrives on Wednesday reads the new one. Later, a caretaker takes down the old notices that no one in the room could still be reading.
+**In plain English:** PostgreSQL never overwrites a row. A change writes a new copy and labels the old one with when it stopped being current. Each reader sees the copies that were current when its snapshot was taken.
+
+**The everyday analogy:** picture a noticeboard where nobody is allowed to rub anything out. To change a notice, you pin a new copy next to it and write "replaced on Tuesday" on the old one. Anyone who walked into the room on Monday keeps reading the Monday version, because their view of the board is frozen at the moment they walked in. Someone who arrives on Wednesday reads the new one. Later, a caretaker takes down the old notices that no one in the room could still be reading. Where the analogy breaks: on a real noticeboard the old notices sit beside the new one. In PostgreSQL the new version can land on a completely different page, so the old one carries a forwarding address.
 
 That's PostgreSQL's MVCC. The notices are **tuples** (row versions), the dates are **transaction IDs**, your view of the board is a **snapshot**, and the caretaker is **VACUUM**.
 
@@ -377,9 +454,42 @@ stateDiagram-v2
 
 *Month 4 in one picture: 1.18 billion tuples sat in "dead, not removable", and the only exit from that state was closing one transaction.*
 
+#### Worked example: one payment, four versions
+
+Entry 900000123 through its life, before the quarter's redesign:
+
+| Transaction | Change | Versions on disk for this entry |
+|---|---|---|
+| T1 | `INSERT`, status `pending` | 1 live |
+| T2 | `authorised` | 1 live, 1 dead |
+| T3 | `captured` | 1 live, 2 dead |
+| T4 | `settled`, with `settlement_batch_id` | 1 live, 3 dead |
+
+Multiply by 310 million live entries and the 1.18 billion dead tuples stop looking mysterious: about four versions per payment, three of them waiting for a vacuum the horizon wouldn't allow.
+
+> **Boundary check:** MVCC stops readers and writers blocking each other. It doesn't stop writers blocking writers: two updates to the same row still queue on the row lock. And under Read Committed each *statement* takes a fresh snapshot, so two statements in one transaction can see different data.
+
+**Edge cases and exceptions:**
+
+- **Sequences aren't MVCC.** `nextval()` isn't rolled back, so a rolled-back insert leaves a gap in the IDs. Never promise auditors gap-free IDs from a sequence.
+- **Row locks write to the row.** `SELECT ... FOR UPDATE` records the locker in the tuple's `xmax`. It makes no dead tuple, but it dirties the page and generates WAL.
+- **Subtransactions have a ceiling.** Each `SAVEPOINT` that writes gets its own XID, and past 64 in one transaction a per-backend cache overflows, which slows visibility checks, notably on replicas. ORMs and PL/pgSQL exception blocks create savepoints quietly.
+
+> **Mini-challenge:** Kamala runs the `ctid` demo above on production, gets called into a meeting before `COMMIT`, and stays there for an hour. What does her open transaction do?
+>
+> <details><summary>Answer</summary>
+>
+> Two things. Her `UPDATE` holds a row lock on entry 900000123, so the ledger API's next status change for that payment waits, and with `statement_timeout` at 5 s for `ledger_api`, fails. And her transaction holds the xmin horizon for an hour, so vacuum can't remove anything newer anywhere in the database. Her own role needs an `idle_in_transaction_session_timeout` too. Demos belong on a copy.
+>
+> </details>
+
 > **Aha!** A `ROLLBACK` in PostgreSQL is instant, unlike SQL Server, where the engine has to undo the logged changes (Azure SQL's accelerated database recovery shortens that a lot). PostgreSQL just marks the transaction aborted in the commit log, and every tuple it wrote becomes dead. The bill arrives later, as vacuum work.
 
 ### HOT updates and fillfactor: the update that skips the indexes
+
+**In plain English:** if an update doesn't change any indexed column and there's room on the same page, PostgreSQL can skip touching the indexes entirely. Fillfactor is how you keep that room free.
+
+**The everyday analogy:** a library whose catalogue cards say "shelf 12, slot 7". If a book's new edition goes on the same shelf, with a note in slot 7 saying "the newer edition is next to me", no catalogue card changes. Put it on another shelf, and the title, author and subject catalogues all need new cards. Where the analogy breaks: readers follow the note chain on every lookup, so PostgreSQL prunes those chains whenever it visits the page.
 
 A normal update creates a new tuple, possibly on a different page, with a new `ctid`. Every index on the table points to tuples by `ctid`, so **every index** needs a new entry pointing at the new version, even indexes on columns that didn't change. On `ledger.entries`, with six indexes, one status change meant one new heap tuple plus six new index entries, and later seven things for VACUUM to clean up.
 
@@ -426,15 +536,44 @@ Before the fix, `ledger.entries` showed a HOT percentage of 3%. Changing fillfac
 - `updated_at` was never indexed, so with free space on the page, status changes became HOT.
 - And in the quarter's redesign, status transitions moved to an append-only `ledger.entry_events` table, which is what a ledger should have been in the first place.
 
+#### Worked example: the write bill for one payment
+
+Three status changes per payment, six indexes on the table:
+
+| | Heap writes | Index entries written | Cleanup later |
+|---|---|---|---|
+| Before: `status` indexed, fillfactor 100 | 3 | 18 | 3 dead tuples plus 18 dead index entries |
+| After: `status` out of every index, fillfactor 85 | 3 | 0 when the update is HOT | Pruned on the page, often without waiting for vacuum |
+
+Per payment that's 21 writes down to 3, and at a few hundred payments a second it's the difference between six indexes bloating and six indexes sitting still.
+
+> **Boundary check:** HOT works within one page. If the page is full the update moves, and every index gets an entry even though nothing indexed changed. PostgreSQL 16 added `n_tup_newpage_upd` to `pg_stat_user_tables`: a high value means fillfactor, not indexes, is what's stopping HOT.
+
+**Edge cases and exceptions:**
+
+- **Writing the same value is fine.** ORMs often send every column. PostgreSQL compares old and new values of indexed columns, so `status = status` doesn't block HOT, though it still writes a whole new tuple.
+- **One new index can switch HOT off.** Indexing `updated_at` for a "recently changed" screen makes every update non-HOT again, because every update changes it.
+- **Fillfactor costs space up front.** At 85, the table is about 15% larger on day one. That's paid on purpose; don't let a bloat report flag it.
+
+> **Mini-challenge:** a developer on the ledger team asks for a B-tree index on `updated_at` to power a "changed in the last hour" screen. What do you suggest instead?
+>
+> <details><summary>Answer</summary>
+>
+> Read it from the append-only `ledger.entry_events` table, indexed on its creation time, which never changes after insert. An index on `ledger.entries.updated_at` would make every status change non-HOT and bring back the month-4 index churn.
+>
+> </details>
+
 > **Watch out!** `ALTER TABLE ... SET (fillfactor = 85)` only affects pages written **after** the change. Existing full pages stay full until the table is rewritten, by `VACUUM FULL`, `pg_repack` or `REPACK`. ShopScale's rewrite in week 1 applied the new fillfactor to the whole table at once.
 
 > **Try this yourself:** create a table with one indexed column and one unindexed column, insert 100,000 rows, then update only the unindexed column twice. Compare `n_tup_hot_upd` with fillfactor 100 and fillfactor 80. Then update the indexed column and watch HOT drop to zero.
 
 ### Bloat: what it is and how to measure it
 
+**In plain English:** bloat is disk space a table or index keeps hold of that contains nothing anyone can read.
+
 **Bloat** is space in a table or index that holds no live data: dead tuples not yet removed, plus free space left behind by VACUUM that hasn't been reused. Some is healthy. A table with frequent updates and fillfactor 85 *should* have free space. The problem is bloat that keeps growing, or that you're paying to cache and scan.
 
-Why VACUUM doesn't shrink the file: plain VACUUM marks dead tuples' space as free and records it in the **free space map** (FSM), so later inserts and updates can reuse it. It only gives space back to the operating system when whole pages at the **end** of the table are empty, which in a busy table almost never happens. Think of a car park: VACUUM repaints the empty bays as available, but it can't make the car park smaller while there are cars scattered across every level.
+Why VACUUM doesn't shrink the file: plain VACUUM marks dead tuples' space as free and records it in the **free space map** (FSM), so later inserts and updates can reuse it. It only gives space back to the operating system when whole pages at the **end** of the table are empty, which in a busy table almost never happens. **The everyday analogy:** a car park. VACUUM repaints the empty bays as available, but it can't make the car park smaller while there are cars scattered across every level. Where the analogy breaks: a car park can at least close an empty top floor. PostgreSQL can only hand back empty pages at the very end of the file, which in a busy table are almost never empty.
 
 **Index bloat** is its own problem. A B-tree page that's half empty stays allocated. VACUUM removes dead index entries and can recycle **completely** empty index pages, but it doesn't merge half-empty ones. Indexes on ever-increasing keys with deletes behind them, and indexes on frequently updated columns, bloat the most. PostgreSQL 13's B-tree **deduplication** and PostgreSQL 14's **bottom-up index deletion** reduce index bloat from non-HOT updates, but don't eliminate it.
 
@@ -462,7 +601,31 @@ WHERE  schemaname = 'ledger' AND relname = 'entries';
 
 For indexes the fix is cheap and online: **`REINDEX INDEX CONCURRENTLY`** (PostgreSQL 12 and later) builds a fresh copy and swaps it in. If it fails part way, it leaves an `INVALID` index named with a `_ccnew` suffix, which you must drop.
 
+#### Worked example: the 400 GB, before and after
+
+Using the pie chart's numbers:
+
+| Stage | On disk | Live data | Reusable space inside the files |
+|---|---|---|---|
+| Monday 07:40 | 400 GB | 60 GB | Little: 172 GB of it is dead tuples nobody may remove |
+| After the horizon is released and VACUUM runs | Still 400 GB | 60 GB | About 340 GB, now free for new rows |
+| After pg_repack at fillfactor 85 | 71 GB | 60 GB | The 15% headroom, deliberately |
+
+The middle row is the surprise for most teams: the cleanup worked, and the disk graph didn't move.
+
+> **Boundary check:** some bloat is the design working. A table at fillfactor 85, or one with steady updates, *should* carry free space it reuses. Measure bloat against what the table needs, not against zero, or you'll rewrite healthy tables for nothing.
+
+**Edge cases and exceptions:**
+
+- **Statistics can vanish after a failover.** Dead-tuple counts aren't replicated, so a new primary may start believing every table is clean, and autovacuum waits. Run `VACUUM (ANALYZE)` on the biggest tables after a failover.
+- **TOAST has its own bloat.** Large values live in a separate TOAST table with its own dead tuples; check it too, not just the main relation.
+- **Indexes regrow if the cause stays.** `REINDEX CONCURRENTLY` on an index fed by non-HOT updates buys weeks, not a cure.
+
 ### Autovacuum: the caretaker's rota
+
+**In plain English:** autovacuum is a background scheduler. It decides which tables need cleaning, then cleans them slowly enough not to hurt your queries.
+
+**The everyday analogy:** a hotel's housekeeping rota. Three cleaners, a rule that a floor is cleaned once 20% of its rooms have checked out, and a limit on rooms per hour. Fine for a guesthouse. For a hotel with 310 million rooms, 20% is 62 million dirty rooms before anyone picks up a mop. Where the analogy breaks: hotel cleaners can clean a vacated room at once. Vacuum can't clean a room while any guest who checked in earlier might still look into it.
 
 **Autovacuum** is a launcher process that wakes every `autovacuum_naptime` (1 minute by default), looks at each database's statistics, and starts up to `autovacuum_max_workers` (3 by default) worker processes on the tables that need attention. A worker on a table does what `VACUUM` does, and also `ANALYZE` if enough rows changed.
 
@@ -471,9 +634,17 @@ For indexes the fix is cheap and online: **`REINDEX INDEX CONCURRENTLY`** (Postg
 A table is vacuumed when **any** of these is true:
 
 ```text
-dead tuples       > autovacuum_vacuum_threshold        + autovacuum_vacuum_scale_factor        * reltuples
-inserted tuples   > autovacuum_vacuum_insert_threshold + autovacuum_vacuum_insert_scale_factor * reltuples   (PG 13+)
-age(relfrozenxid) > autovacuum_freeze_max_age                                                                  (anti-wraparound)
+dead tuples >
+    autovacuum_vacuum_threshold
+  + autovacuum_vacuum_scale_factor * reltuples
+
+inserted tuples (PG 13+) >
+    autovacuum_vacuum_insert_threshold
+  + autovacuum_vacuum_insert_scale_factor
+    * reltuples
+
+age(relfrozenxid) (anti-wraparound) >
+    autovacuum_freeze_max_age
 ```
 
 And analysed when changed rows exceed `autovacuum_analyze_threshold + autovacuum_analyze_scale_factor × reltuples`.
@@ -527,9 +698,40 @@ Global settings apply to every table. The ledger and the events table are the ex
 
 A table with its own cost limit or delay is excluded from the shared balancing, so its worker gets the full budget. That's exactly what you want for one critical table, and exactly what you don't want for fifty tables at once.
 
+#### Worked example: earlier and faster, in numbers
+
+| | Defaults | ShopScale's per-table settings for `ledger.entries` |
+|---|---|---|
+| When it starts | 50 + 20% of 310 million: about 62 million dead rows | 10,000 + 1% of 310 million: about 3.1 million |
+| Throttle ceiling | 200 points per 2 ms: about 5,000 dirtied pages a second, about 40 MB/s | 2,000 points per 1 ms: about 100,000 dirtied pages a second |
+| What really limits it | The throttle | The storage's IOPS and throughput |
+
+The new ceiling is a ceiling, not a speed. Once the throttle stops being the bottleneck, the disk is, which is exactly where you want the limit to be.
+
+> **Boundary check:** tuning changes *when* vacuum starts and *how fast* it may go. It can't remove tuples the horizon protects, and it never shrinks a file. If the log says "dead but not yet removable", no setting on this page helps.
+
+**Edge cases and exceptions:**
+
+- **Manual VACUUM isn't throttled by default.** `vacuum_cost_delay` is 0 for manual runs, so script 4's raised `vacuum_cost_limit` only matters if a delay is set. An unthrottled manual vacuum at peak can saturate storage; run it off-peak or set a small delay.
+- **Anti-wraparound vacuums don't step aside.** An ordinary autovacuum cancels itself when someone wants a conflicting lock. An anti-wraparound one doesn't, so an `ALTER TABLE` queues behind it and everything queues behind the `ALTER`.
+- **Tables that are always locked never finish.** Frequent DDL, `LOCK TABLE` or `TRUNCATE` on a table keep cancelling its autovacuum. Look for repeated "canceling autovacuum task" lines in the log.
+- **Big tables hog workers.** With three workers busy on three huge tables, a small, hot queue table can wait hours. More workers need more budget, or per-table limits.
+
+> **Mini-challenge:** someone raises `autovacuum_max_workers` from 3 to 6 and leaves the cost limit at 200. Does vacuum finish twice as fast?
+>
+> <details><summary>Answer</summary>
+>
+> No. The budget is shared, so six workers each run at roughly half the speed three did. Total throughput barely changes; you just have more tables half-vacuumed at once. Tables with their own per-table cost limit are the exception, because they're excluded from the sharing.
+>
+> </details>
+
 > **Interview tip:** when someone says "autovacuum can't keep up", ask which of three things is true: it starts too late (scale factor), it runs too slowly (cost limit and delay, workers), or it runs but **can't remove anything** (the horizon). The third looks like the first two on a dashboard and no amount of tuning fixes it.
 
 ### The xmin horizon: who's holding it back
+
+**In plain English:** the xmin horizon is the oldest snapshot anything on the server might still need. VACUUM may only remove row versions that died before it. Move the horizon and cleanup resumes; freeze it and cleanup stops everywhere.
+
+**The everyday analogy:** a museum that may not bin any retired exhibit while a visitor who arrived before its retirement is still in the building, even if that visitor is asleep on a bench in the café. Where the analogy breaks: museum guards walk the rooms. PostgreSQL can see the sleeper too, in `pg_stat_activity`, but by default nobody is told to look.
 
 Four things hold the horizon back, and you should check all four whenever "dead but not yet removable" appears:
 
@@ -563,9 +765,39 @@ The cures are mostly timeouts and ownership:
 - **Read replicas and `hot_standby_feedback`.** With feedback on, a long query on the replica holds back vacuum on the **primary**, which brings the month-4 problem straight back. With it off, the replica may cancel long queries with "canceling statement due to conflict with recovery". Reporting replicas need a deliberate choice. [Chapter 6](#db-postgres-scale) picks up replicas.
 - **Slots need owners and alerts.** Drop slots nobody consumes, alert on retained WAL, and cap it with `max_slot_wal_keep_size` where you can.
 
+#### Worked example: which guard rail would have caught day 0?
+
+The finance session opened `REPEATABLE READ`, ran its extract, then sat idle with the lid closed:
+
+| Setting on `finance_reporting` | Value | What would have happened |
+|---|---|---|
+| `idle_in_transaction_session_timeout` | 15 min | Session ended 15 minutes after the lid closed; the horizon moved the same morning |
+| `transaction_timeout` | 2 h | Ended after two hours, idle or not |
+| `statement_timeout` | 30 min | Nothing: the session wasn't running a statement |
+
+One line of configuration would have turned an eleven-day incident into a "please refresh" message for one analyst.
+
+> **Boundary check:** timeouts end sessions; they don't make long reports possible. A report that genuinely needs a three-hour consistent snapshot needs a replica with feedback off, an export or an analytics store, not a longer timeout on the primary.
+
+**Edge cases and exceptions:**
+
+- **Plain idle connections are harmless.** 400 pooled connections in state `idle` hold no snapshot. Only `idle in transaction` sessions, and active ones, appear with a `backend_xmin`.
+- **Long statements count, not just long transactions.** A 40-minute analytics query in Read Committed holds its snapshot for 40 minutes, exactly like a `REPEATABLE READ` transaction would.
+- **Backups can hold it too.** `pg_dump` takes one consistent snapshot for the whole dump, so a three-hour logical backup of a big database holds the horizon for three hours.
+
+> **Mini-challenge:** which of these hold the horizon? (a) 400 pooled connections in state `idle`. (b) A 40-minute report in Read Committed. (c) A physical slot left by a deleted replica that had `hot_standby_feedback` on. (d) A `REPEATABLE READ` session, idle in transaction, that has only run `SELECT`s.
+>
+> <details><summary>Answer</summary>
+>
+> (a) No. (b) Yes, for 40 minutes. (c) Yes: the slot keeps the last xmin its standby reported, and it pins WAL as well. (d) Yes: reading is enough; its snapshot is held until the transaction ends. That was month 4's culprit.
+>
+> </details>
+
 ### Transaction ID wraparound and freezing
 
-Transaction IDs are 32-bit numbers, so there are about 4.2 billion of them, and PostgreSQL compares them in a **circle**: for any transaction, roughly 2.1 billion IDs are "in the past" and 2.1 billion are "in the future". Picture a clock face. Everything in the half behind the hand is the past.
+**In plain English:** transaction numbers are finite and reused in a circle. Before a row's number gets too old to compare safely, VACUUM must stamp it "frozen", which means "older than everything", so its number stops mattering.
+
+Transaction IDs are 32-bit numbers, so there are about 4.2 billion of them, and PostgreSQL compares them in a **circle**: for any transaction, roughly 2.1 billion IDs are "in the past" and 2.1 billion are "in the future". **The everyday analogy:** picture a clock face. Everything in the half behind the hand is the past. Where the analogy breaks: a clock's hand moves at a steady pace. The XID hand moves as fast as you write, which is why batching inserts slowed ShopScale's clock by more than 80%.
 
 The danger: if a row's `xmin` stays unchanged while the counter advances more than about 2.1 billion, the comparison flips and that committed row suddenly looks like it was written **in the future**. It would vanish from every query. That's data loss without a single byte changing on disk.
 
@@ -610,9 +842,21 @@ The **visibility map** helps here. It keeps two bits per heap page: "all visible
 >
 > </details>
 
+> **Boundary check:** freezing protects visibility; it removes nothing and shrinks nothing. And transaction IDs aren't the only counter: **multixact IDs**, used when several transactions share a row lock, have their own 32-bit space and their own wraparound protection. Graph `mxid_age(datminmxid)` alongside XID age (script 2 does).
+
+**Edge cases and exceptions:**
+
+- **Temporary tables can't be autovacuumed.** Only the session that owns a temp table can vacuum it, so a long-lived session that keeps one can hold `datfrozenxid` back. The fix is to end the session or drop the table.
+- **Failing over doesn't reset the clock.** A physical replica is a copy of the same XID history, so promoting it inherits the same age.
+- **Schedule freezing before it schedules itself.** An anti-wraparound vacuum on a huge table can start at peak and won't yield to locks. A manual `VACUUM (FREEZE)` off-peak means it rarely has to.
+
 To reduce XID burn at source, the event pipeline's single-row auto-commit inserts were batched: 500 rows per transaction using a multi-row `INSERT` or `COPY`. XID consumption on the server dropped by more than 80% overnight. A transaction ID is only assigned to a transaction that writes, so read-only traffic doesn't burn them.
 
 ### VACUUM FULL vs pg_repack vs REPACK (CONCURRENTLY)
+
+**In plain English:** to give space back, the table must be copied into a fresh, compact file and swapped in. The three tools differ in how long nobody can use the table while that happens.
+
+**The everyday analogy:** moving house. `VACUUM FULL` closes the house while you pack and move everything. pg_repack moves the furniture while you carry on living there, with a helper noting every change you make so it can be repeated in the new house, then a short pause to hand over the keys. `REPACK (CONCURRENTLY)` is the same service offered by the landlord, with no outside helper. Where the analogy breaks: you can see a removal van. pg_repack's van is a full second copy of the table, and it needs that disk space before you start.
 
 After the horizon was released and a manual `VACUUM` removed the dead tuples, `ledger.entries` was clean but still **400 GB**, now mostly free space. To make it small again, something must write the live rows into a new, compact file and swap it in. There are three ways.
 
@@ -652,6 +896,36 @@ quadrantChart
 *Plain VACUUM keeps the space for reuse inside the table, which is usually what you want. You only rewrite when the bloat won't be reused, as after a one-off event like month 4.*
 
 > **Watch out!** On flexible server with Premium SSD storage, **provisioned storage can grow but can't shrink**. pg_repack got ShopScale's table down to 71 GB (60 GB live plus 15% fillfactor headroom), but the two autogrow steps over the weekend stayed on the bill. Check the current docs for what your storage type allows, and treat storage autogrow alerts as incidents, not housekeeping.
+
+#### Worked example: day 6, the pg_repack run
+
+Illustrative timings; sizes from the incident:
+
+| Phase | What happens | Lock |
+|---|---|---|
+| Start | Log table and trigger created | Brief strong lock, seconds |
+| Copy | 60 GB of live rows written at fillfactor 85 | None blocking normal traffic |
+| Index builds | Six indexes built on the new table | None blocking normal traffic |
+| Replay | Changes logged during the copy are applied | None blocking normal traffic |
+| Swap | Last changes applied, files swapped, old ones dropped | Brief strong lock, seconds |
+
+Free disk needed before starting: room for the live table plus its indexes. The result was 71 GB.
+
+> **Boundary check:** a rewrite reclaims space once. If the cause is still there, such as non-HOT updates or a stuck horizon, the table regrows, and you've spent a day of I/O resetting a clock.
+
+**Edge cases and exceptions:**
+
+- **No DDL during the run.** pg_repack holds a lock that conflicts with `ALTER TABLE`, so a migration started mid-run waits, and every query behind the migration waits with it. Freeze schema changes for the window.
+- **Rewrites generate WAL.** Copying 60 GB writes roughly that much WAL, so replicas lag and the WAL archive grows during the run.
+- **The log table can bloat.** On a very busy table, the trigger's log of changes grows during a long copy, and replaying it extends the run. Run off-peak.
+
+> **Mini-challenge:** the server has 50 GB of free storage and the live table plus indexes need about 70 GB. Can you run pg_repack today?
+>
+> <details><summary>Answer</summary>
+>
+> No; it needs room for the full new copy before it can drop the old one. Options: rebuild the bloated indexes first with `REINDEX INDEX CONCURRENTLY`, one at a time, which frees space index by index; archive or partition out old rows; or grow storage, knowing that on Premium SSD you can't shrink it back. Don't reach for `VACUUM FULL`: it needs the same space and blocks the table as well.
+>
+> </details>
 
 ### How ShopScale got out: the first week
 
@@ -735,7 +1009,19 @@ quadrantChart
 
 *The bottom-right is where MVCC hurts. Most fixes move a table up (indexes and fillfactor) or left (redesign to append-only).*
 
+> **Mini-challenge:** pick the treatment. (a) A `jobs` queue polled with `SKIP LOCKED`, 2,000 updates a second. (b) A 90-day retention rule on an audit table. (c) A product view counter incremented on every page view. (d) A nightly finance extract that needs one consistent snapshot for two hours.
+>
+> <details><summary>Answer</summary>
+>
+> (a) Aggressive per-table autovacuum, a low fillfactor and no index on the state column, or a broker if volume keeps growing. (b) Time-based partitions you drop whole, not a nightly `DELETE`. (c) Don't update one row: batch increments in memory or in an append-only table and roll them up. (d) A read replica with `hot_standby_feedback` off, or an export, never a two-hour snapshot on the primary.
+>
+> </details>
+
 ## Cross-engine comparison
+
+**In plain English:** all three engines let readers see a stable picture while writers carry on. The difference is where they keep the old copies, and so who has to clean them up.
+
+**The everyday analogy:** three offices keeping yesterday's newspapers. SQL Server files them in a separate archive room and clears it itself. PostgreSQL leaves them on the desks where they were read, and sends a cleaner round. Cosmos DB doesn't let you keep yesterday's paper at all; you just get today's, with its edition number.
 
 All three engines give readers a consistent view without blocking writers, but they keep old versions in very different places, and that decides who cleans up and what goes wrong.
 
@@ -757,6 +1043,14 @@ How to read the table:
 - **Cosmos DB hides all of this**, and charges for it in RU/s and storage instead. There's no vacuum to tune and no wraparound to fear, but there are no multi-statement snapshots either. Its versioning surface is the `_etag` for optimistic concurrency and the change feed, covered in [Chapter 8](#db-cosmos-modeling).
 
 > **Interview tip:** "Why does PostgreSQL need VACUUM and SQL Server doesn't?" Good answer: because PostgreSQL stores old row versions in the table and SQL Server stores them in a separate version store that it cleans up itself. Great answer: adds that SQL Server's version store has its own failure mode under long transactions, and that PostgreSQL's design makes rollback free and updates cheap when HOT applies.
+
+> **Mini-challenge:** Prakash asks again: "If the ledger had been on Azure SQL, would the finance tool's eleven-day `REPEATABLE READ` transaction have been harmless?"
+>
+> <details><summary>Answer</summary>
+>
+> No, it would have hurt differently, and sooner. In SQL Server `REPEATABLE READ` is lock-based: it holds shared locks on every row it read until it ends, so ledger updates to those rows would have *blocked* on day 0, a visible outage instead of silent bloat. Under `SNAPSHOT` isolation instead, the version store would have grown for eleven days. Long transactions are expensive in every engine; only the symptom changes.
+>
+> </details>
 
 ## Scripts and Azure tuning
 
@@ -1051,6 +1345,56 @@ XIDs are 32-bit and compared on a circle, so a row's `xmin` can only be about 2.
 **Q4. A 400 GB table has 60 GB of live data. How do you get the space back without downtime?**
 
 First make sure the dead tuples are removable and removed: release the horizon and run VACUUM. That makes space reusable but doesn't shrink the file. To shrink, rewrite online: pg_repack (trigger-based, short locks at the start and end, needs a primary key and free space for a copy), or on PostgreSQL 19, `REPACK (CONCURRENTLY)`. Not `VACUUM FULL`, which holds an `ACCESS EXCLUSIVE` lock throughout. Rebuild bloated indexes with `REINDEX CONCURRENTLY`. Then fix the cause, or it'll bloat again. And on managed storage, check whether provisioned disk can shrink at all.
+
+## Check your understanding
+
+**1. Autovacuum ran four times in four days on `ledger.entries` and removed nothing. Why didn't raising its cost limit help?**
+
+<details><summary>Answer</summary>
+
+Because it wasn't slow; it was forbidden. The xmin horizon was held by an eleven-day-old snapshot, so every dead tuple newer than it was "dead but not yet removable". Only ending that transaction let vacuum remove anything.
+
+</details>
+
+**2. What two conditions make an update HOT, and which one did the ledger fail first?**
+
+<details><summary>Answer</summary>
+
+No indexed column changes, and the new version fits on the same page. The ledger failed the first, because `status` was indexed; fillfactor 100 meant it would have failed the second too.
+
+</details>
+
+**3. After the horizon was released and VACUUM ran, why was the table still 400 GB?**
+
+<details><summary>Answer</summary>
+
+Plain VACUUM marks space reusable inside the file; it only returns trailing empty pages to the operating system. Shrinking needs a rewrite: pg_repack today, `REPACK (CONCURRENTLY)` on PostgreSQL 19.
+
+</details>
+
+**4. What happens if XID age reaches about 3 million short of wraparound on PostgreSQL 14 or later?**
+
+<details><summary>Answer</summary>
+
+PostgreSQL refuses to assign new transaction IDs, so no writes succeed until a vacuum freezes enough old rows. For ShopScale that would have meant no payments.
+
+</details>
+
+**5. Which would you choose to stop a repeat of day 0: a global `statement_timeout`, or `idle_in_transaction_session_timeout` on the reporting role?**
+
+<details><summary>Answer</summary>
+
+The idle-in-transaction timeout on the role. The session wasn't running a statement, so `statement_timeout` would never have fired, and a global value would also cut off legitimate long maintenance jobs.
+
+</details>
+
+**6. A read replica has `hot_standby_feedback` on and runs six-hour reports. What happens on the primary?**
+
+<details><summary>Answer</summary>
+
+The replica reports its oldest snapshot to the primary, and vacuum on the primary honours it, so the primary bloats as if the reports were running there. Turn feedback off for reporting replicas and accept some query cancellations, or use a separate analytics copy.
+
+</details>
 
 ## Key takeaways
 
