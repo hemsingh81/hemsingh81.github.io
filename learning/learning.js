@@ -689,7 +689,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261213a";
+  const V = "20261213b";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -1662,6 +1662,7 @@ const OVERLAPS = [
     const pane = detail.querySelector(".pane");
     pageNav(x, pane, prose);
     searchBar(pane, prose, query, section);
+    callouts(prose);
     learnLayer(x, pane, prose);
     jump();
     if (!blocks.length) return;
@@ -1681,6 +1682,46 @@ const OVERLAPS = [
   };
 
 
+
+  /* ---------- Callouts: give each kind of box its own look ----------
+     Labels already used in the notes ("War story:", "Boundary check:", "Mini-challenge:"...) pick a family. */
+  const CALLOUT = [
+    ["story", "🔥", "Real story", /^(production )?war story|^real[- ]world (scenario|example)|^real[- ]life example|^the setting|^lesson\b|^what actually happened|example:$/i],
+    ["plain", "💬", "In plain English", /plain[- ]english|^in one line|^the idea\b|^what it is\b|^the (everyday )?analogy|analogy\b|^picture this|^think of it/i],
+    ["limits", "🚧", "Limits and exceptions", /boundary|^hard boundaries|^watch out|^avoid it when|^when not to|^ivory tower|^common mistake|exception|edge case|^gotcha|^caveat|where it breaks|^the catch|^red flags|^don't use it/i],
+    ["challenge", "🧩", "Your turn", /mini-challenge|^try this|^quick check|^interview check|^your turn|^puzzle|^predict|^spot the bug/i],
+    ["tip", "💡", "Tip", /^rule of thumb|tip$|^how to choose|^why it works|^remember|^key idea|^the rule\b|^use it when|^when to use/i],
+  ];
+  const callouts = (prose) => {
+    const kindOf = (el) => {
+      const b = el.firstElementChild;
+      if (!b || b.tagName !== "STRONG" || el.firstChild !== b && el.firstChild.textContent.trim()) return null;
+      const label = b.textContent.trim().replace(/:$/, "");
+      if (label.length > 48) return null;
+      const hit = CALLOUT.find(([, , , re]) => re.test(label));
+      return hit ? { hit, label } : null;
+    };
+    prose.querySelectorAll("blockquote").forEach((bq) => {
+      const p = bq.querySelector("p");
+      const k = p && kindOf(p);
+      if (!k) return;
+      bq.classList.add("co", "co-" + k.hit[0]);
+      bq.dataset.ico = k.hit[1];
+    });
+    prose.querySelectorAll(":scope > p").forEach((p) => {
+      const k = kindOf(p);
+      if (!k || !["plain", "limits", "story"].includes(k.hit[0])) return;
+      p.classList.add("co-line", "co-" + k.hit[0]);
+      p.dataset.ico = k.hit[1];
+    });
+    // Answers: a tap-to-reveal card
+    prose.querySelectorAll("details").forEach((d) => {
+      const sm = d.querySelector("summary");
+      if (!sm || d.closest(".toc")) return;
+      d.classList.add("reveal");
+      if (/^(answer|show answer|solution|hint)$/i.test(sm.textContent.trim())) sm.dataset.hint = "tap to reveal";
+    });
+  };
   /* ---------- What you've learned: highlights, "explain more" asks, notes and ratings ----------
      Everything stays in this browser (localStorage). "Copy for Claude" turns your asks into a
      message you can paste into a chat, so the right passages get a fuller explanation. */

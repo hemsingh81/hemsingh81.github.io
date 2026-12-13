@@ -35,9 +35,13 @@ So DocuMind's architecture is **RAG as the backbone**, plus two targeted hybrids
 
 Three weeks after the demo in [Chapter 1](#rag-llm-internals), Jayashree Mokashi walks into the architecture review with a printout. A model vendor's newsletter says the latest models read a million tokens at once. Over the weekend, a consultant had also told her that "serious AI companies fine-tune on their own data".
 
+The meeting room on the second floor still has last week's whiteboard on it: "lost in the middle", "TTFT", "429" in Pradyumna's square capitals. Jayashree puts the printout on the table, headline up, and taps it twice. On the wall screen behind her is the sales pipeline: a large insurer's procurement team wants a written answer to one question by the end of the month, "Explain your approach to model customisation and data isolation." The deal is worth more than everything DocuMind billed last quarter.
+
 "I've read your Monday note," she says to you. "Tokens, the middle of the prompt, the proxy. Fine. But it sounds like we're building a lot of plumbing. **Why don't we just fine-tune a model on all 50,000 PDFs?** Or, if the window is a million tokens now, **why don't we stuff everything into the prompt** and skip search altogether?"
 
 It's a good question. It's the question every customer's CTO will ask DocuMind's sales team, so it needs an answer that survives scrutiny, not a preference. Anand Deshmukh gives you until Friday to bring a comparison: cost, latency, freshness, citations, access control and compliance.
+
+"And not a slide that says 'it depends'," Anand adds on the way out. "Tell me what it depends *on*, with numbers."
 
 ### The constraints on the whiteboard
 
@@ -77,15 +81,21 @@ Nobody in the room thinks Jayashree's question is naive, and you shouldn't eithe
 
 The task this week is to show, with numbers and with the five constraints above, where each option works and where it breaks. That's this chapter.
 
+Notice something about the whiteboard: every constraint is a **veto**, not a preference. An option that's cheap but leaks HR documents isn't "cheap with a downside"; it's unshippable. So the method is elimination first (which options break a hard constraint, per feature?) and optimisation second (of the survivors, which is cheapest and fastest?).
+
 ## Under the hood
 
 ### 1. Knowledge injection vs behavioural adaptation
+
+**In plain English:** you might want to change **what a model knows** when it answers (this contract, this week's recall notice) or **how it behaves** (format, tone, always citing a page). The first is best handed to the model fresh each time; the second can be trained in. Most bad decisions here use the second tool for the first job.
 
 #### The analogy: three ways to sit an exam
 
 - **RAG is an open-book exam with a good index.** The student looks up the relevant pages for each question and quotes them. If the book is updated, the next answer uses the new edition. The student can show you the page.
 - **Long context is reading the whole library during the exam.** It works for one book. For a library, there isn't time, it costs a fortune, and the student skims the middle chapters (the "lost in the middle" effect from [Chapter 1](#rag-llm-internals)).
 - **Fine-tuning is months of coaching before the exam.** The student comes out with better habits: the right format, the right tone, the right way to structure an answer. Some facts stick. Many don't, some get muddled with other facts, and the student can't tell you where they learned any of them.
+
+Where the analogy breaks: a coached student can usually say "I'm not sure". A fine-tuned model produces the muddled fact in exactly the same confident voice as the memorised one.
 
 #### What fine-tuning actually changes
 
@@ -130,7 +140,37 @@ mindmap
 
 > **Aha!** The question "RAG or fine-tuning?" is usually a category error. Ask two questions instead: "Where should the **facts** live?" (almost always outside the model, for anything that changes, needs citations or has permissions) and "Is **prompting** enough to get the behaviour I want?" (often yes; when it isn't, a small fine-tune on examples of the behaviour, not on the corpus, is the tool).
 
+#### Worked example: the notice period that blurred
+
+Reason 3, made concrete with **illustrative** numbers. The corpus holds 3,000 supply agreements built from a few templates, and their termination clauses differ only in the number of days:
+
+| Notice period in the clause | Contracts (illustrative) |
+|---|---|
+| 30 days | 900 |
+| 60 days | 1,700 |
+| 90 days | 399 |
+| 45 days | 1, contract C-1180, a negotiated exception |
+
+Mrunal asks: "What's the notice period in C-1180?"
+
+1. **Fine-tuned model:** it saw "60 days" 1,700 times and "45 days" once, beside an ID like thousands of others. It answers **"60 days"**, fluently and with no source: the most common value, not the right one.
+2. **RAG:** the contract ID pulls the clause from C-1180 (a `doc_id` filter, or plain BM25 on the ID), and the model answers **"45 days [C-1180, page 12]"**. Mrunal checks it in ten seconds.
+3. **Long context:** correct if C-1180 is the document in the window; at risk if 40 similar contracts are (section 7).
+
+The negotiated exception is exactly what a legal customer pays DocuMind to find, and exactly what fine-tuning is worst at keeping.
+
+> **Boundary check:** "fine-tuning is for behaviour" is a strong default, not a law. A fine-tune does pick up vocabulary and the general shape of a contract; what it can't give you is **specific, current, attributable, permissioned** facts. Equally, no amount of retrieved context makes a model reliably emit a 40-field schema it can't already follow.
+
+**Edge cases and exceptions:**
+
+- **A small, stable, public fact set** (200 product names in six languages): a fine-tune can learn it, but a cached glossary in the prompt is cheaper to change. Fine-tune only if it's too big for the prompt and evaluation shows a gain.
+- **New skills, not new facts.** Reading an unusual notation or a legacy log format is behaviour. That's where fine-tuning earns its keep, and retrieval can't help.
+
 ### 2. The cost and latency maths, worked
+
+**In plain English:** a model is billed and timed by how much it reads and writes, on every call. Nothing it read last time is free this time unless a cache says so. Send fewer tokens per question and you're cheaper and faster; the only question is what you must build to send fewer.
+
+**The everyday analogy:** you pay an expert barrister by the page read. **RAG** is the paralegal who sends the five relevant pages. **Long context** is couriering the whole filing cabinet to chambers for every question. **Prompt caching** is the barrister keeping one binder open on the desk for the next half hour, so follow-ups about *that* binder are billed at a fraction of the rate. Where the analogy breaks: the barrister remembers the binder after half an hour; a model's cache simply expires.
 
 All prices below are **illustrative, not real prices**: input £2.00 per million tokens, cached input £0.20 per million, output £8.00 per million. Check the current Azure price list for your model, deployment type and region. The point of the maths is the **shape**: which option grows with what.
 
@@ -159,9 +199,22 @@ Assume a 400-token answer and the same 20,000 questions per working day as in Ch
 
 Three observations:
 
-1. **RAG is cheaper per question by one to two orders of magnitude**, because it sends about 0.5% of the tokens of a single whole contract.
+1. **RAG is cheaper per question by one to two orders of magnitude**, because it sends about 4% of the tokens of a single whole contract (3,600 of 90,000).
 2. **Prompt caching changes long-context economics dramatically, but only on a hit.** A hit needs the same long prefix, byte for byte, within the cache lifetime. That's realistic when one user asks many questions about one document in a session. It isn't realistic when 20,000 different questions each need a different set of documents.
 3. **On GPT-5.6 and later, cache writes can be billed** (`cache_write_tokens`). Caching a 900,000-token prompt that's used once costs extra and buys nothing.
+
+#### When does caching pay? A napkin break-even
+
+Take the 90,000-token contract at the illustrative prices: **£0.183** per uncached question, about **£0.025** per cache hit. Some models also bill the first question's cache write. That rate isn't in this track's fact base, so assume an **illustrative** £0.50 per million written tokens (£0.045 extra).
+
+| Questions in the session | Uncached total | Cached total (illustrative write premium) | Winner |
+|---|---|---|---|
+| 1 | £0.18 | £0.23 | Uncached |
+| 2 | £0.37 | £0.25 | Cached |
+| 5 | £0.92 | £0.33 | Cached |
+| 20 | £3.66 | £0.70 | Cached, by about 5× |
+
+Caching **loses on one-question sessions and wins from the second question on**, provided that question arrives before the cache expires. So the number to watch isn't the overall hit rate; it's the **distribution of questions per session**.
 
 RAG has fixed costs that long context doesn't, and you must count them honestly:
 
@@ -208,6 +261,10 @@ sequenceDiagram
 
 *Retrieval adds a few hundred milliseconds; a long prefill can add many seconds. For chat, RAG wins on time to first token unless the long prompt is already cached.*
 
+Users judge speed by the **first** word. Streaming hides generation time; nothing hides prefill. Pradyumna's 2-second p95 target is really a budget for *reading*, and RAG spends almost none of it. Two exceptions: at 09:00 peak, queueing for capacity is part of TTFT whatever the design, so measure at peak; and for overnight batch jobs TTFT is irrelevant, so long context may simply be the easiest design.
+
+> 🔗 **Deep dive:** why prefill grows with prompt length (attention over every token, the KV cache) is in [Chapter 1 · Context windows, the KV cache and why long prompts are slow](#rag-llm-internals/h-5-context-windows-the-kv-cache-and-why-long-prompts-are-slow). Measuring TTFT and tuning caches in production is in [Chapter 11 · Prompt caching and prefix caching](#rag-multimodal-latency/h-prompt-caching-and-prefix-caching).
+
 #### Step 4: the fine-tuning cost structure (hedged)
 
 Fine-tuning has a different cost shape. The structure below is general; **which current models can be fine-tuned on Azure, the training methods offered, and the prices change often, so check the current docs** and [Training and hosting costs](#azure-models/h-training-and-hosting-costs).
@@ -224,9 +281,28 @@ Fine-tuning has a different cost shape. The structure below is general; **which 
 
 The biggest line isn't on the price list: **freshness and erasure force repeated retraining**, and each run must be evaluated before release. For a static, stable behaviour (a format, a tone), you train rarely and the cost is modest. For a changing corpus, the cost never stops.
 
+> **Boundary check:** these tables compare **token bills at one volume and one price list**. They leave out engineering time, the cost of a wrong answer, retries after `429`s and hidden reasoning tokens (typically billed as output; check the current pricing page). When prices fall, the *ratios* between designs barely move, which is why the shape matters more than the pounds.
+
+**Edge cases and exceptions (cost):**
+
+- **Low volume flips the answer.** At 50 questions a day, whole-contract prompting costs about £9 a day at the illustrative rates, which may be less than a search service. For a small internal tool, no index can be the cheaper *total*.
+- **One changed byte kills the cache.** A timestamp or user name before the document, or a PDF re-extracted with different whitespace, and every call pays full price.
+
+> **Mini-challenge:** a tenant admin wants "chat with our HR handbook": 40,000 tokens, identical for every employee, about 300 questions a day. RAG or long context with caching? What single fact would change your answer?
+
+<details><summary>Answer</summary>
+
+Long context with caching: small enough for a quick prefill, one permission set, and reused all day, so a byte-identical prefix will mostly hit. Confirm the quality on a golden set. The fact that flips it to RAG is **permissions**: a managers-only section means different employees need different context, and you're back to filtering per user.
+
+</details>
+
 ### 3. Freshness: how fast can a change reach an answer?
 
 Satish's support articles change weekly. A product recall notice must be answerable **the same day**.
+
+**In plain English:** freshness is the delay between "the truth changed" and "the answers changed". Every design has one. Your job is to know its size and to make sure *every* place an old answer can hide is part of it.
+
+**The everyday analogy:** a railway station. **RAG** is the departure board: update it and the next person sees the new platform. **Long context** is phoning the signal box for every question: always current, but slow and expensive. **Fine-tuning** is the guard who memorised last month's timetable; a refresher course takes weeks, and under pressure he may still blurt out the old platform. Where the analogy breaks: an index updates when the indexer next runs, not the moment someone types.
 
 ```mermaid
 sequenceDiagram
@@ -255,9 +331,33 @@ sequenceDiagram
 | Removing an outdated fact | Delete or supersede the chunk; filter by effective date | Stop including the document | The old fact may persist in the weights even after retraining with the new one |
 | Version-aware answers ("what did the policy say in March?") | Yes, with effective-date metadata ([Chapter 5](#rag-chunking)) | Yes, if you choose the right version | Very hard |
 
+#### Worked example: the recall notice, hour by hour
+
+A firmware setting is withdrawn at 11:00 because it can overheat one device model, and the editor uploads a revised KB-1187 at 11:05. **Illustrative** settings: the indexer runs hourly on the half hour, and answers are cached for 4 hours.
+
+| Time | An agent asks "should I enable fast-charge mode?" and gets | Why |
+|---|---|---|
+| 11:10 | The **old** advice | The indexer hasn't run yet |
+| 11:35 | The **new** advice, for a fresh question | The 11:30 run picked up the change |
+| 11:35 | The **old** advice, if the same question was cached earlier | The answer cache serves it for up to 4 hours |
+| 11:35 | The **old** advice, in an open conversation | The earlier chunk is still in the chat history |
+
+The index was fresh by 11:35; the *system* wasn't. Old answers can be cached right up to 11:30, so the worst case is the indexing delay **plus** the cache TTL: about four and a half hours. DocuMind's fix: urgent articles go through the **push API** at upload, every upsert **purges** cached answers that cite the article, and flagged topics are re-retrieved rather than answered from history.
+
+> **Boundary check:** RAG's freshness is bounded by the **slowest copy**: index, answer cache, chat history, exports. Long context has zero lag, but only for the documents you chose to include.
+
+**Edge cases and exceptions:**
+
+- **Deletes are the forgotten change.** An indexer only removes a withdrawn article if it can *see* the deletion, through a deletion-detection policy (a soft-delete flag or blob soft delete, for example; check the current docs). Without one, the article stays searchable.
+- **Future effective dates.** A policy approved today for 1 January must be indexed now but filtered out until then: query on `effective_from <= today`.
+
 ### 4. Citations and provenance
 
 Mrunal's requirement is non-negotiable for contract analysis: **every claim must point to a clause and a page** in a specific version of a specific document.
+
+**In plain English:** a citation is a promise that a human can check the answer in seconds. Provenance (document, version, page, passage) is what makes the promise keepable.
+
+**The everyday analogy:** an expert witness. A good one says "Exhibit 14, page 41", and the judge turns to it. A fine-tuned model is the witness who says "I'm sure I read it somewhere". Where the analogy breaks: a dishonest witness knows they're inventing; a model doesn't, so a made-up citation sounds exactly like a real one. The checking has to be done by code.
 
 ```mermaid
 flowchart LR
@@ -276,9 +376,33 @@ flowchart LR
 - **Long context** can cite if you tag each document and page in the prompt and ask for references. It's weaker in practice: models misattribute page numbers in very long prompts, and lost in the middle affects citations too.
 - **Fine-tuning** can't provide provenance. Asking a fine-tuned model "where does it say that?" produces a plausible-looking reference that may not exist. For a legal product, that's disqualifying on its own.
 
+#### Worked example: three citations, three verdicts
+
+Mrunal asks, "Can the supplier terminate for convenience in MSA v3?" The draft answer makes three claims, and the citation checker runs before anything reaches the screen:
+
+| Claim in the draft | Cited id | Was the id retrieved? | Does the chunk support the claim? | Verdict |
+|---|---|---|---|---|
+| "Yes, on 90 days' written notice" | `c-88213` | Yes | Yes: clause 14.4 says 90 days | Shown, linked to page 41 |
+| "No termination fee applies" | `c-88213` | Yes | **No**: 14.4 is silent on fees | Claim removed, flagged "not supported" |
+| "Notice must go to the registered office" | `c-90114` | **No**: never retrieved | Can't be checked | Claim removed, logged as a fabricated citation |
+
+Checking that the id was retrieved is cheap and exact. Checking that the chunk *supports* the claim needs a grounding check; [Chapter 3 · Grounding and citations you can check](#rag-context-engineering/h-grounding-and-citations-you-can-check) builds both. Only RAG gives you the inputs to run either.
+
+> **Boundary check:** a valid citation proves the source *exists and was read*, not that it was read correctly. Citations make errors **detectable in seconds**; they don't make them impossible.
+
+**Edge cases and exceptions:**
+
+- **PDF page vs printed page.** PDF page 43 is often printed "page 41", and lawyers quote printed pages. Store both at ingestion ([Chapter 4](#rag-ingestion) shows where page numbers come from).
+- **Untagged long context.** Raw text gives the model no page markers, so it guesses. Insert unique tags such as `[C-2291 v3 p17]`; a plain `[page 17]` is ambiguous when 40 contracts all have a page 17.
+- **Citing what the user can't open** is both a leak and a dead link. Citations need the same access check as retrieval ([Chapter 10](#rag-memory-security/h-citations-that-respect-access)).
+
 ### 5. Access control: why you can't fine-tune ACLs
 
 Ketaki's constraint is the one that ends the fine-tuning debate for DocuMind's corpus.
+
+**In plain English:** the model only ever sees text the person asking may read. Not "the model is told not to repeat it"; not "we check the answer afterwards". The forbidden text never reaches the model, for that person, on that question.
+
+**The everyday analogy:** a hotel. **Security trimming** is the key-card system: every door checks your card, every time. **Fine-tuning** is a concierge who has read every guest's file and has been asked nicely not to mention any of it; a clever enough question gets an answer. Where the analogy breaks: the concierge at least knows who he's talking to. A model knows only what's in the prompt, and anyone can write anything there.
 
 #### The problem
 
@@ -322,11 +446,43 @@ Two caveats from the docs: ACLs are **indexed snapshots** (ADLS ACLs refresh rou
 
 > **Watch out!** "We'll fine-tune one model per tenant" doesn't solve access control *within* a tenant, and it multiplies training, hosting, evaluation and erasure costs by the number of tenants. It's the most expensive way to get a partial answer.
 
+#### Worked example: one question, two employees, two answers
+
+Two people at the same customer ask at 14:00: "What's the enhanced redundancy package this year?"
+
+| | HR business partner | Platform engineer |
+|---|---|---|
+| Groups in their token | `hr-all`, `staff-all` | `eng-platform`, `staff-all` |
+| Candidates before trimming | 50 chunks, including the confidential HR paper on the restructure | The same 50 |
+| Candidates after trimming, inside the query | 50: the HR paper plus the public staff handbook | 12: only chunks from the staff handbook |
+| Answer | "The enhanced package is N weeks per year of service, capped at … [HR-2026-14, p3]" | "The staff handbook describes the statutory redundancy process [HB-7, p22]. I can't find details of an enhanced package in documents you can access." |
+
+The engineer's answer doesn't say "there's a confidential paper you can't see", which would itself leak that a restructure is planned, and it doesn't refuse. Both come from trimming **before** retrieval returns.
+
+> **Boundary check:** trimming in the query protects the **retrieval path** only. Chat history from before a permission change, a shared answer cache, a summary built earlier from restricted documents, and a tool that fetches by id all need the same check. And indexed ACLs are only as current as the last sync.
+
+**Edge cases and exceptions:**
+
+- **Revoked access, cached index.** ADLS ACLs refresh roughly daily, so someone removed from the HR project at 09:00 may still see HR chunks at 10:00. For leavers, trigger an explicit resync, or apply a short-lived deny-list filter until the index catches up.
+- **Shared caches.** A semantic cache keyed only by question text hands the HR partner's answer to the engineer. Key it by tenant *and* effective permissions ([Chapter 11](#rag-multimodal-latency/h-semantic-caching-reusing-answers-carefully)), and prove it with leak tests ([Chapter 10](#rag-memory-security/h-leak-tests-prove-it-continuously)).
+
+> **Mini-challenge:** a developer proposes: "Retrieve the top 5 with the app's own token, then drop any chunk the user can't read before calling the model." It passes every functional test. Name two ways it fails in production.
+
+<details><summary>Answer</summary>
+
+**Recall collapses** for restricted users: if all 5 top chunks are restricted, the engineer gets nothing, although permitted chunks ranked 6 to 50 would have answered. Trimming inside the query returns the best *permitted* chunks instead. And **it fails open on bugs**: any path that forgets the post-filter (a new endpoint, a fallback, the chat history) sends restricted text to the model, which is the month-9 incident in Chapter 10.
+
+</details>
+
 ### 6. GDPR right to erasure vs model weights
 
 DocuMind is UK-based with EU and UK customers, so UK GDPR and EU GDPR apply. **Article 17** gives people the right to have their personal data erased in many circumstances, and controllers generally must respond within **one month**. Contracts, HR policies and support tickets contain personal data: names, signatures, email addresses, sometimes health or salary details.
 
 This isn't legal advice; Ketaki and DocuMind's counsel own the legal analysis. The engineering question is simple: **when Ketaki receives an erasure request, can we actually remove the data, and prove it?**
+
+**In plain English:** data stored somewhere you can point at can be deleted, and you can prove it. Data absorbed into something you can't take apart can only be removed by rebuilding that thing without it.
+
+**The everyday analogy:** an index is the **larder**: if a jar of eggs is off, you bin it. A fine-tuned model is the **cake**: once the eggs are baked in, the only honest fix is a new cake. Where the analogy breaks: every slice has egg in it, but a model doesn't memorise every example equally. Most text leaves no recoverable trace; some rare strings come out word for word, and you can't easily prove which.
 
 ```mermaid
 flowchart TB
@@ -354,11 +510,37 @@ The side-channels apply to every option, and teams forget them:
 - **Semantic and answer caches** (for example in Azure Managed Redis or API Management): key them so you can purge by tenant and document.
 - **Logs and evaluation sets.** Don't log prompt content by default, and keep golden sets free of real personal data where you can.
 
+#### Worked example: one erasure request, end to end
+
+A former employee of one of DocuMind's customers asks for erasure, and the customer, as controller, asks DocuMind to act. Counts are **illustrative**:
+
+| Step | RAG backbone | If a fine-tune had been trained on the corpus |
+|---|---|---|
+| 1. Find | Search the tenant's index and sources for the name, email and employee number: 37 documents, 112 chunks | Same search over the sources, plus: which training runs included any of the 37 documents? |
+| 2. Remove | Redact or delete the 37 sources; delete the 112 chunks by `doc_id`; reindex the redacted versions | Remove the 37 documents from the training set |
+| 3. Side-channels | Purge answer-cache entries citing those documents; delete stored responses; check logs | The same |
+| 4. The model | Nothing to do: the model never stored them | Retrain from the cleaned set, rerun the golden set, redeploy, retire the old version |
+| 5. Prove | A log of deleted ids, plus a query showing zero hits for the person's identifiers | Training-run lineage showing the new model's data excluded them; the old model's retirement record |
+| Elapsed | Hours | Days to weeks, per batch of requests |
+
+The RAG column finishes in hours, with evidence, well inside the one-month window. The fine-tune column finishes only when a retraining run happens, and every request waits for it.
+
+> **Boundary check:** deleting from the index isn't the whole job: sources, backups, logs, caches, evaluation sets and any uploaded fine-tuning files all hold copies. And Article 17 has exceptions (for example for legal claims or compliance with a legal obligation); deciding whether one applies is counsel's job, not the pipeline's.
+
+**Edge cases and exceptions:**
+
+- **Embeddings come from personal data.** Research has shown that text can sometimes be partly reconstructed from embeddings, so delete vectors with their chunks; don't keep "anonymous" vectors.
+- **One person, many identifiers.** A name, an email address and an employee number may all be the same person. Search on all of them and have a human confirm the match.
+
 > 🔗 **Deep dive:** the same problem in an event-streaming system, with crypto-shredding as the pattern, is in [GDPR in an append-only world](#messaging-kafka/h-gdpr-in-an-append-only-world). Training-data risks more broadly are in [LLM04 Data and Model Poisoning](#sec-owasp-llm/h-llm04-data-and-model-poisoning).
 
 ### 7. Hallucination profiles: how each option fails
 
 All three options hallucinate. They fail in **different, recognisable ways**, and those differences decide which failures you can detect and contain.
+
+**In plain English:** no design makes a model always right. A design decides what a wrong answer looks like, and whether anything can notice it before a customer does.
+
+**The everyday analogy:** three unreliable witnesses. The **RAG** witness grabbed the wrong folder: wrong, but you can see which folder. The **long-context** witness was handed the whole cabinet and skimmed past the right page. The **fine-tuned** witness answers from memory and has blended a dozen cases into one that never happened. Where the analogy breaks: people who misremember often hedge; models rarely do, so detection has to be built.
 
 | | RAG | Long context | Fine-tuning |
 |---|---|---|---|
@@ -388,7 +570,19 @@ quadrantChart
 
 *Fine-tuning's failures cluster top left: high impact and hard to detect. RAG's failures cluster right, where retrieval scores and citation checks can catch them.*
 
+> **Boundary check:** "detectable" means the **signals exist**, not that anyone is watching. RAG's failures only move right on that chart if you log retrieval scores, verify citations in code and alert on rising "not found" rates.
+
+**Edge cases and exceptions:**
+
+- **The model ignores good context** and answers from prior knowledge when a document contradicts the usual meaning (a contract's unusual definition of "business day"). A grounding check catches it; an id check alone may not.
+- **Near-duplicates fool every design.** Two versions of one policy, or 40 contracts from one template, need metadata filters (version, effective date, contract id), not a cleverer prompt.
+- **A fine-tune can damage RAG.** Train on target answers containing facts that aren't in their context, and the model learns to answer *beyond* its sources, so abstention gets worse.
+
 ### 8. The decision tree
+
+**In plain English:** the tree turns the previous sections into yes-or-no questions, asked in the order that eliminates options fastest: vetoes (does it fit? same permissions?) before optimisations (reused? fast enough?).
+
+**The everyday analogy:** a triage nurse in A&E asks "is the patient breathing?" before "how's the pain?", because one answer ends the conversation. Where the analogy breaks: a patient is triaged once; a feature should be re-triaged whenever a document grows, permissions change or prices move.
 
 ```mermaid
 flowchart TB
@@ -419,7 +613,26 @@ Applied to DocuMind's features:
 | Contract clause extraction to DocuMind's schema | Behaviour; prompting plus strict structured outputs meets the bar on the golden set | **Prompting** for now; fine-tune is the fallback |
 | Support reply tone in six languages | Behaviour; prompting is inconsistent in two languages | Candidate for a **small fine-tune**, evaluated first |
 
+> **Boundary check:** the tree says which options are *allowed and affordable*, not which is *good enough*; the golden set in section 10 decides that. And features can straddle branches: a 700-page agreement is a user-chosen document that doesn't fit comfortably, so it becomes RAG **scoped to that one document**.
+
+**Edge cases and exceptions:**
+
+- **"Fits comfortably" is a latency judgement, not the window size.** 600,000 tokens fits under the limit but blows a 2-second TTFT uncached, so DocuMind's ceiling is 300,000 tokens.
+- **Comparing two documents** ("how does v3 differ from v2?") doubles the tokens and needs a permission check on *both*. Retrieving the matching clauses from each is often better.
+
+> **Mini-challenge:** the tenant's board pack for next week is 12 documents, about 80,000 tokens, all readable by all 8 board members, who'll ask about 40 questions over the week. Walk the tree. What do you build?
+
+<details><summary>Answer</summary>
+
+Facts → fits → same permissions → many questions on the same documents → **long context with prompt caching**, documents first in a fixed order with document and page tags. Two caveats: questions spread over a week will often miss a 30-minute cache, so measure questions per session before paying for cache writes; and replacing one document changes the prefix. No index needed.
+
+</details>
+
 ### 9. Hybrid approaches that actually ship
+
+**In plain English:** real products give each option the narrow job it's best at, and keep the boundaries sharp so that one option's weakness never leaks into another's territory.
+
+**The everyday analogy:** a newsroom. Reporters find and source the facts (RAG). Sub-editors enforce house style on every story (a small fine-tune). For the one leaked 300-page report, a journalist reads it cover to cover (long context with caching). Where the analogy breaks: a sub-editor who sneaks in a fact gets caught by the reporter; a fine-tune that learned to add facts does it silently, hence the strict rules below.
 
 #### Hybrid 1: RAG for facts, a small fine-tune for format or tone
 
@@ -440,7 +653,7 @@ sequenceDiagram
   participant U as Contract analyst
   participant API as DocuMind API
   participant M as Azure OpenAI
-  U->>API: open MSA C-2291, about 150,000 tokens
+  U->>API: open MSA C-3107, about 150,000 tokens
   API->>API: permission check once, load cleaned text with page tags
   U->>API: question 1
   API->>M: instructions, then document with cache breakpoint, then question 1
@@ -455,6 +668,26 @@ sequenceDiagram
 *The first question pays to write the cache; every later question in the session reads it at a fraction of the input price, with a much faster first token. Shape only for the breakpoint fields; they apply to GPT-5.6 and later.*
 
 On models before GPT-5.6, caching is implicit (identical first 1,024+ tokens) and you can pass `prompt_cache_key` as a routing hint. On GPT-5.6 and later, you can mark an explicit breakpoint after the document and pick a `30m` or `12h` TTL (Responses and Decisions APIs). Measure `cached_tokens` and `cache_write_tokens` per session; if most sessions are one question long, caching costs more than it saves.
+
+#### Worked example: Sushma's Tuesday afternoon
+
+Sushma watches a pilot user work through a 150,000-token master services agreement. The session log (illustrative):
+
+| Time | Question | Prompt shape | `cached_tokens` | Felt like |
+|---|---|---|---|---|
+| 14:02 | "Summarise the termination rights." | Instructions, document, question | 0 (cache write) | A noticeable wait before the first word |
+| 14:05 | "Which of those survive termination?" | Same prefix, new question | about 150,000 | Near-instant first word |
+| 14:09 | "Does Schedule 3 change any of that?" | Same prefix | about 150,000 | Near-instant |
+| 14:51 | "What's the liability cap?" | Same prefix | 0: the 30-minute TTL expired during a meeting | A wait again, and a new cache write |
+
+Four questions, two cache writes, two hits. The fix is a product decision as much as a platform one: a `12h` TTL when the user pins a contract for the day, `30m` for casual opens.
+
+> **Boundary check:** Hybrid 1 is safe only while the fine-tune's training data holds no facts beyond its context and no personal data. Hybrid 2 is safe only while the permission checked at session open is still true. Neither helps with global questions across thousands of documents ([Chapter 8](#rag-agentic-graphrag)).
+
+**Edge cases and exceptions:**
+
+- **The document changes mid-session.** Pin the session to the version it opened (and say so in the UI), or reload and accept a new cache write. Silently mixing versions is the one wrong answer.
+- **Too big for the ceiling.** A 400-page agreement with exhibits falls back to RAG **filtered to that `doc_id`**, not RAG over the tenant's whole corpus.
 
 #### The DocuMind target architecture
 
@@ -478,6 +711,10 @@ flowchart LR
 ### 10. Evaluation: decide with a golden set, not a debate
 
 You can't settle Jayashree's question by argument alone. Before Friday, you and Gitanjali Sathe build a small **golden set** and run each option against it. The full discipline (LLM-as-judge, CI gates, online monitoring) is covered in the [LLMOps and AI Evaluation track](#llmops-story). For an architecture decision, a small, honest set is enough.
+
+**In plain English:** a golden set is a fixed exam, written by people who know the answers, that every candidate design sits under the same conditions. It turns "I think RAG is better" into a number.
+
+**The everyday analogy:** a driving test: the same route and checklist for everyone, including hazards designed to catch you out. The 20 unanswerable questions are the hidden junctions; a design that confidently answers them has driven through a red light. Where the analogy breaks: a golden set must grow every time production finds a failure it didn't cover, or it becomes a test of last year's problems.
 
 **The golden set:** 150 questions written with Mrunal, Satish and Sushma: 50 contract questions (including 15 that need two clauses), 50 support questions (including 10 about articles changed in the last week), 30 policy questions with version dates, and 20 questions whose answer **isn't** in the corpus. Each has the expected answer and the IDs of the chunks that contain it.
 
@@ -520,6 +757,25 @@ The Friday results, **illustrative**:
 
 Two things stand out. The fine-tune pilot is fast and cheap per question and wrong most of the time, confidently. And long context, even when retrieval picks the right **documents**, loses to chunk-level RAG on correctness and abstention, because the model has to find the passage inside 10 whole documents. Jayashree reads the table and says, "So the plumbing is the product." That sentence goes on the wall.
 
+#### How sure can you be with 150 questions?
+
+Gitanjali asks the uncomfortable question: is 84% against 71% real, or luck? The standard error of the difference is about √(0.84 × 0.16 ÷ 150 + 0.71 × 0.29 ÷ 150) ≈ 0.048, so the 13-point gap is about **2.7 standard errors**: very unlikely to be chance. The abstention row is shakier. With 20 questions each is worth 5 points, so 17 against 12 is suggestive, not conclusive. Friday's honest summary: "RAG wins on correctness with confidence; double the unanswerable set before we quote abstention to a customer."
+
+> **Boundary check:** a golden set measures only the questions in it. Questions written by experts use the documents' own words, so retrieval looks better than it will for real users. Grade blind: a judge who knows which design answered grades differently.
+
+**Edge cases and exceptions:**
+
+- **Leakage into the fine-tune.** If its synthetic training pairs came from the same passages as the golden questions, its score is inflated. Hold out documents, not just questions.
+- **Evidence chosen by the retriever.** If the expected chunk ids were picked by accepting what the retriever returned, the set measures the retriever against itself. Domain owners pick the evidence.
+
+> **Mini-challenge:** after a reranker change, the four worked-example questions find their first correct chunk at ranks 2, 2, not found and 1. Compute MRR and recall@1. Did the change help?
+
+<details><summary>Answer</summary>
+
+MRR = (1/2 + 1/2 + 0 + 1) ÷ 4 = **0.5**, up from 0.458. Recall@1 = **0.25**, and recall@3 is unchanged at 0.75. The evidence moved slightly higher without anything new being found. On four questions that's noise until you run all 150 and look at which questions changed rank.
+
+</details>
+
 ## Boundaries, trade-offs and anti-patterns
 
 ### When to use it
@@ -553,6 +809,14 @@ Two things stand out. The fine-tune pilot is fast and cheap per question and wro
 - **Don't build RAG for a single small static document** that every user may read. Put it in the prompt and cache it.
 - **Don't decide by vendor benchmark or newsletter.** Advertised context lengths and leaderboard scores aren't your task. Run your golden set.
 - **Don't treat "RAG" as one design.** Naive RAG (Nilesh's prototype) loses to long context on some questions. The comparison that matters is *good* RAG (hybrid search, reranking, metadata, chunking that respects clauses) against the alternatives. [Chapters 4](#rag-ingestion) to [8](#rag-agentic-graphrag) build that.
+
+> **Mini-challenge:** spot the anti-pattern in each proposal. (1) "Send each tenant's 30 most recent documents with every question; it's simpler than search." (2) "Fine-tune on last year's support tickets so the bot knows the common fixes." (3) "Build an ingestion pipeline and an index for our 12-page onboarding guide, which is the same for every customer."
+
+<details><summary>Answer</summary>
+
+**(1)** is long context as a substitute for search: "most recent" is a retrieval policy, just a poor one, and it ignores permissions. **(2)** puts a changing, personal corpus in the weights: tickets hold names and emails (erasure), fixes change (freshness), and nothing can be cited. Train on redacted reply examples if you want the style; the fixes belong in indexed articles. **(3)** is the reverse mistake: RAG for one small static document everyone may read. Put it in the prompt and cache it.
+
+</details>
 
 ### Hard boundaries and failure modes
 
@@ -596,6 +860,8 @@ Two things stand out. The fine-tune pilot is fast and cheap per question and wro
 | Single-contract analysis session | Long context with caching | RAG over the same contract for very long documents | Whole-document questions; many turns |
 | Clause extraction to schema | Prompting with structured outputs | Small fine-tune on extraction examples | Behaviour, not knowledge |
 | "Top 5 themes across 10,000 contracts" | Neither plain RAG nor long context | GraphRAG or map-reduce summarisation ([Chapter 8](#rag-agentic-graphrag)) | Global questions need aggregation, not lookup |
+
+Read the two tables together: an option with a "No" in a row the feature needs is out, however good its other cells look. Only among the survivors do cost and latency decide.
 
 ### Who owns which risk
 
@@ -674,6 +940,8 @@ public static class CostModel
 
 Put the illustrative prices in configuration, label them, and replace them with your negotiated or list prices before anyone quotes the output.
 
+> **Boundary check:** this model prices one question in isolation, without fixed costs, reasoning tokens, retries or cache misses. Feed it a week of real `usage` logs instead of one typical question, and it becomes a forecast instead of a sketch.
+
 ### 2. Route each request to the right strategy
 
 ```python
@@ -697,6 +965,14 @@ def choose(feature: str, doc_tokens: int | None, user_can_read_doc: bool) -> Str
 ```
 
 The permission check for the single-document path happens **once, when the session opens**, against the same source of truth the index uses. Long context never means "skip access control".
+
+> **Mini-challenge:** an analyst opens a 420,000-token agreement in a contract session. Trace `choose()`. What comes back, and what must the caller do that the function doesn't enforce?
+
+<details><summary>Answer</summary>
+
+The permission check passes, 420,000 exceeds `MAX_SINGLE_DOC_TOKENS`, and `choose()` returns `Strategy.RAG`. The caller must scope that search to the one `doc_id` (plus the usual trimming), or the "this contract" session quietly mixes in clauses from other contracts. A safer design returns the scope with the strategy, for example a `RAG_SINGLE_DOC` value, so no caller can forget. Count `doc_tokens` with the target model's tokenizer on the tagged text, too: a document near the ceiling can land on either side of it.
+
+</details>
 
 ### 3. Security-trimmed retrieval in Azure AI Search
 
@@ -919,6 +1195,56 @@ Weights are shared by every caller; there's no query-time filter on what a model
 **Q5. How would you decide between the options with evidence?**
 
 Build a golden set of 100–200 real questions with the domain owners, including multi-part, recently changed and unanswerable ones, with the expected answer and the IDs of the evidence. Run each option; score recall@k and MRR for retrieval, answer correctness, citation precision, correct abstention, cost per question and p95 TTFT. Decide per feature against an agreed bar, then keep the set as the regression suite.
+
+## Check your understanding
+
+**1. Recall.** Name the four constraints that fine-tuning on DocuMind's corpus fails at once.
+
+<details><summary>Answer</summary>
+
+Freshness (every change needs a training run), citations (weights have no provenance), access control (one set of weights serves every caller) and GDPR erasure (removing a person's data means retraining).
+
+</details>
+
+**2. What happens if…** a contract session puts the user's name and the time in the instructions *before* the document?
+
+<details><summary>Answer</summary>
+
+Every prefix differs, so the cache never hits: full input price and full prefill on every question, plus any cache-write charges. Per-user and per-request text goes after the document.
+
+</details>
+
+**3. Which would you choose?** A bot over 3,000 policies, where HR policies are restricted to HR staff: long context with a 1M-token window, or RAG?
+
+<details><summary>Answer</summary>
+
+RAG, with trimming inside the search query. The corpus probably doesn't fit, and different users need different context anyway. Whatever chose the documents for each user's long prompt would itself be a security-trimmed retriever.
+
+</details>
+
+**4. What happens if…** a support article is withdrawn and the indexer has no deletion-detection policy?
+
+<details><summary>Answer</summary>
+
+Its chunks stay searchable and the bot keeps citing a withdrawn article. Configure deletion detection, or delete chunks by `doc_id` through the push API, and purge cached answers that cite it.
+
+</details>
+
+**5. Recall.** On the illustrative prices, when does a cache breakpoint on a 90,000-token contract start to pay?
+
+<details><summary>Answer</summary>
+
+From the **second** question in a session, if it arrives within the cache lifetime. A one-question session costs more than not caching at all.
+
+</details>
+
+**6. Which would you choose?** Prompting with structured outputs already meets the bar for clause extraction. Fine-tune anyway, "for robustness"?
+
+<details><summary>Answer</summary>
+
+No. A fine-tune adds a training pipeline, versioning and a rebuild every time the base model retires. Keep it as the fallback and keep the golden set running.
+
+</details>
 
 ## Key takeaways
 

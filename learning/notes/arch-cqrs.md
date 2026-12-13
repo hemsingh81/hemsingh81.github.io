@@ -20,6 +20,12 @@ Most apps read far more than they write. During a ticket drop, MelaPass reads ab
 
 ## The MelaPass moment
 
+10:03, and the room has gone quiet in the way only a drop day can make it.
+
+Rajendra's left monitor shows one line pressed flat against the top of its chart: **database CPU, 100%**. His right monitor shows the support inbox, filling with the same sentence in a dozen spellings: "It took my money and then said something went wrong." Milind is reading them out loud without meaning to. Nobody has been sold a seat twice. Everybody is waiting.
+
+Rewind five minutes.
+
 It is **month 15**. MelaPass now runs as services on **Azure Container Apps** (Chapter 2), events flow through a **Service Bus** topic (Chapter 3), and spiky jobs run on **Azure Functions** (Chapter 4). Things feel calm. Then the **Monsoon Beats** concert tour announces an extra London date.
 
 At 09:58 you are standing behind **Rajendra Vaidya**, the on-call engineer, looking at his dashboard. **Milind Dabholkar**, the product manager, has promised the promoter a smooth sale. At 10:00 the sale opens.
@@ -69,9 +75,21 @@ On the left, browsing and booking share one road and one database, so a crowd of
 
 > **In plain English:** stop asking the booking database to answer every "how many are left?" question. Write the answer down somewhere cheap and fast, and update it whenever a seat changes.
 
+Notice the shape of that morning. Bookings didn't cause the crash; they were its victims. Almost every CQRS story starts like this: a cheap question asked so often that it starves an expensive, important answer.
+
+> **Mini-challenge:** at 10:03, seat holds were still quick, but saving a paid order took 9 seconds. Both happen inside `booking-api`. Why did one stay fast and the other crawl? And what would doubling the database size have done to each?
+
+<details><summary>Answer</summary>
+
+Holds append to `seat-events` in Cosmos DB, which the crowd never touched. Orders go to `sqldb-booking`, which was answering 250,000 availability queries a minute. A bigger database does nothing for holds and buys orders a few minutes, as Rajendra saw, because the crowd grows and the database doesn't. Move the crowd; don't enlarge the room.
+
+</details>
+
 ## The Simple Concept
 
-Think about a busy curry house on a Friday night.
+**In plain English:** CQRS handles "change something" and "show me something" with separate code, and often separate data, because the two jobs want opposite things: care for changes, speed for showing.
+
+**The everyday analogy:** think about a busy curry house on a Friday night.
 
 At the **order window**, one careful person takes each order. They check the kitchen really has the dish, take the money and write the ticket. They can only serve one customer at a time, and they must never sell the last lamb curry twice.
 
@@ -83,6 +101,8 @@ Two more details make the analogy complete:
 
 - The board can be **a few seconds behind**. It might still show "2 lamb curries left" just after the last one sold. That is fine, because the order window checks again before taking money. The board is for looking; the window is for deciding.
 - The board is **shaped for readers**. It doesn't list the recipe, the supplier or the stock in grams. It shows exactly what a diner needs, in the order they read it.
+
+Where the analogy breaks: one waiter updates the board in the right order. In software the news can arrive twice, late or out of order, so the updater must be cleverer than a waiter with chalk (see [When things go wrong](#arch-cqrs/h-when-things-go-wrong)).
 
 Here is how the restaurant maps to MelaPass:
 
@@ -106,6 +126,27 @@ Let's pin down the words.
 - The **read model** is shaped for screens: one document per event page, already joined, already counted, ready to send.
 - A **projection** (or projector) is the code that turns changes on the write side into updates on the read side. It "projects" the facts onto the board.
 
+#### Commands and queries in the wild
+
+Real requests don't arrive labelled. Four from drop day:
+
+| Request | Command or query? | Why |
+|---|---|---|
+| `POST /holds` "hold F12 for me" | Command | It changes the ledger and can be refused |
+| `GET /events/{id}/availability` | Query | Asking twice changes nothing |
+| `GET /me/tickets` | Query, but read from the **write** side | The fan must see a purchase made a second ago |
+| `POST /holds/{id}/extend`, returning the new expiry | Command | A small return value is fine; it still changes something |
+
+The test: **"if this ran twice, would the world be different?"** If yes, it's a command and belongs on the careful side. If no, it can be served from a copy.
+
+**Edge cases and exceptions:**
+
+- **A command that returns data.** Placing an order may return the order ID or a refusal reason. It shouldn't return a freshly built page, or the command path is doing the query path's job.
+- **A query that must be exact.** "Is my payment through?" is a query the fan is about to act on. Read it from the write side, never from the read model.
+- **A command dressed as a query.** "Show me the price and lock it for ten minutes" creates a promise. Treat it as a hold.
+
+CQRS lifts Bertrand Meyer's older **command-query separation** rule (a method either changes state or answers, never both) from methods to whole models. It promises separation, nothing more.
+
 > **Aha!** CQRS is not a product or a framework. It is one decision: "the code and data that change things are separate from the code and data that show things." Everything else is detail about how far apart you put them.
 
 There are two sizes of CQRS, and you should know both.
@@ -121,13 +162,27 @@ There are two sizes of CQRS, and you should know both.
 
 Most teams should start with **simple CQRS** and move to **full CQRS** only for the screens that need it. MelaPass did exactly that, and only the event page and the "what's on" listing went fully separate. The rest of the app stayed simple.
 
+> **Boundary check:** separating code makes nothing faster by itself. Full CQRS moves read load off the write store only for screens that get read models, at the price of a copy that can lag, drift and need rebuilding. It never makes a write safer: correctness lives entirely on the command side.
+
 > **Interview tip:** when asked "what is CQRS?", give the one-line answer first ("separate the model that changes data from the model that reads it"), then say there are two levels, one database or separate stores, and that you'd start with the first. Interviewers listen for whether you know CQRS does **not** require event sourcing or a second database.
+
+> **Mini-challenge:** Milind wants a "selling fast" badge driven by page views. Ganesh's first idea is to add one line to the availability query handler: increment a `ViewCount` column in `sqldb-booking` on every call. What does this do to the CQRS split, and what would you suggest instead?
+
+<details><summary>Answer</summary>
+
+It quietly turns the hottest query into a command: 830 writes a second to the booking database, all on the **same row**, queuing on its lock. That's 10:03 again. Keep the query pure. Send a clickstream event from the app (MelaPass already has Event Hubs for clickstream), count views elsewhere, and let the projector write `badge` into the read model like any other field.
+
+</details>
 
 ## How It Works (The Flow)
 
 MelaPass took the two steps Sudhir promised. Step one, simple CQRS, went live in the first week. Step two, full CQRS, went live before the second Monsoon Beats date. Walk through both, because you will meet both in real jobs.
 
 ### Step one: simple CQRS, same stores
+
+**In plain English:** keep one database, but give "show me" code and "change it" code separate classes and models, plus a small pre-counted table so reads never count from scratch.
+
+**The everyday analogy:** the curry house keeps one kitchen, but the cooks keep a running tally on a clipboard by the pass: "lamb curry: 2 left". Askers get the clipboard figure, not a fresh count of the fridge. Where the analogy breaks: the clipboard still hangs in the busy kitchen, so every glance still costs the kitchen attention, which is why step one helps but doesn't finish the job.
 
 In the first week, Ganesh and Pournima changed only code and one table. Nothing new was deployed in Azure.
 
@@ -158,11 +213,34 @@ The diagram shows one service with the code split down the middle. Commands go t
 
 In a load-test rehearsal the database CPU dropped from 100% to about 60% at the same traffic. That is a real win for a week's work, and it is why simple CQRS is always the first step.
 
+The arithmetic behind that drop, for one peak minute:
+
+| | Before step one | After step one |
+|---|---|---|
+| Page loads in the minute | 50,000 | 50,000 |
+| Availability queries per page load | 5 | 1 |
+| Availability queries reaching `sqldb-booking` | about 250,000 | about 50,000 |
+| Rows touched by the heaviest query | about 20,000 seats, counted | 12 summary rows, read |
+| Extra write work | none | one summary-row update per seat event, in the projector's existing transaction |
+
+Queries fell by four-fifths and rows per read by over a thousand times. Yet 50,000 queries a minute still reach the booking database, and that number still rises one for one with the crowd.
+
 But it was not enough. Milind's marketing plan for the second date was bigger, and 60% at today's traffic meant 100% again at tomorrow's. Browsing and paid orders still shared one CPU, one memory and one transaction log. Azure SQL Database keeps row versions by default (read committed snapshot isolation is on), so readers don't block writers with locks. They still compete for the same machine, though.
 
 > **Watch out!** A tempting middle step is a **read-only copy** of the same database, such as a Hyperscale named replica in Azure SQL Database (up to 30 per primary). It moves read CPU off the primary, which helps. It does **not** change the shape of the data, so you still run joins and counts for every page view. It is a good fit for reports, less so for a page hit 830 times a second.
 
+> **Boundary check:** simple CQRS buys clarity and cheaper queries, never isolation: one CPU, one log, one connection pool, so a big enough crowd hurts the writes again. It has no stale reads only because the summary changes **in the same transaction** as the seat rows. Update it "later" (a timer, a queue) and you've built a small full CQRS without its monitoring.
+
+**Edge cases and exceptions:**
+
+- **Someone edits seat rows by hand.** A support script that bypasses the projector leaves the summary wrong. Route every change through the projector, and run a nightly recount that alerts on any difference.
+- **Two writers on one summary row.** Parallel projector workers would queue on Block F's row lock. Keep one writer per block, as the change feed's per-partition order already does.
+
 ### Step two: full CQRS, separate stores
+
+**In plain English:** give the busy screen its own small store holding the answer already worked out, kept current by listening for every change. Browsing then never touches the booking database.
+
+**The everyday analogy:** the curry house moves the specials board out to the pavement, where the queue forms, and a runner carries each "lamb curry is gone" out to it. Where the analogy breaks: a runner who drops a note or swaps two notes goes unnoticed until a diner complains, so software needs alarms and replay tools a restaurant never bothers with.
 
 For the second date, the event page got its own store, shaped exactly like the page. Here is a seat hold and a page view, step by step. The numbers match the diagram below.
 
@@ -220,9 +298,32 @@ Everything the availability panel needs is already counted. `booking-api` return
 
 > **Aha!** Here, CQRS lives **inside one service**. `booking-api` owns the commands, the seat ledger, the projector, the read model and the query endpoints. Seat events stay private to booking, as Chapter 3 insisted. The query endpoints run in the same container app, but they only touch Redis and Cosmos DB, so a crowd of browsers can't slow down a paid order. If read traffic ever crowds out the commands, the query endpoints can move into their own container app without changing the read model.
 
+#### One second of the second drop, worked through
+
+Page loads and hit rate come from the outcome table later on; the seat-event counts are illustrative.
+
+| What happens in the second | How many | Where it lands |
+|---|---|---|
+| Page loads asking for availability | about 1,030 (62,000 a minute) | `booking-api` query endpoint |
+| Cache misses (0.4%), answered by a point read | about 4 | `event-page-view`; the rest are Redis hits |
+| Seat events appended (holds, sales, releases) | say 25 | `seat-events`, by the command side |
+| Projector writes after grouping by block | say 8 patches and 8 Redis writes | `event-page-view` and Redis |
+| Queries reaching `sqldb-booking` | 0 | nowhere |
+
+Notice that the projector's work grows with **seat changes**, not **page views**. Double the crowd in the same arena and the projector barely notices.
+
+> **Boundary check:** one document per page works because the page is small. A **per-seat** map of 20,000 seats would push towards Cosmos DB's 2 MB item cap (check the current docs); use one document per block instead. And the read side only shields the write side from **reads**: a crowd pressing "Hold" still lands on the seat ledger.
+
+**Edge cases and exceptions:**
+
+- **The quiet-event stampede.** The Redis key expires 30 seconds after the last write. If a surge arrives just after a quiet spell, every request misses at once. The one-second in-memory copy softens this; letting one request per replica refill the key removes it. See [the cache stampede](#sd-caching/h-6-failure-mode-1-the-cache-stampede-thundering-herd).
+- **A seat event before the page exists.** If a test hold arrives before the document is created, the patch fails with 404, not 412, and the projector doesn't catch it. Create the document inside the "put on sale" command, before any hold is possible.
+
 ### Two ways to carry the news: change feed or Service Bus
 
 The read side must hear about every change. MelaPass had two good options.
+
+**The everyday analogy:** the change feed is a shop's **till roll**: every sale printed automatically, in order, in the shop's own codes. Service Bus is the shop's **newsletter**: someone must write it, but in plain language that anyone may subscribe to. Where the analogy breaks: many readers can read a change feed from different points at once, each with its own bookmark (lease).
 
 | | **Cosmos DB change feed** | **Service Bus topic** |
 |---|---|---|
@@ -237,13 +338,38 @@ The read side must hear about every change. MelaPass had two good options.
 
 MelaPass reads seat events from the **change feed**, because they already live in `seat-events` and the read model belongs to the same service. If another service, such as `catalogue-api`, had owned the event page, it would subscribe to a public event on Service Bus instead, because it must never read booking's ledger. Either works. Pick **one** source for each field on the page, or two sources will fight over the same number.
 
+#### One `SeatSold`, carried both ways
+
+| Step | Change feed road (what MelaPass built) | Service Bus road (the alternative) |
+|---|---|---|
+| 1 | `booking-api` appends `SeatSold` to `seat-events` | `booking-api` appends `SeatSold` to `seat-events` |
+| 2 | Nothing else: Cosmos DB records the change by itself | `booking-api` must **also** publish a message to a topic |
+| 3 | Crash between steps? The change is already in the feed; nothing is lost | Crash between steps 1 and 2? The seat is sold but the message never leaves, and the page shows F12 free until something else touches Block F |
+
+Row 3 is the whole argument: saving and then sending are two actions, and a crash can land between them. That's the **dual-write problem**, cured by the transactional outbox in [Chapter 8](#arch-data-workflow-patterns/h-transactional-outbox). The change feed sidesteps it because the write **is** the news.
+
+> **Boundary check:** in its default **latest version** mode, the change feed may show only the last of several quick updates to an item, and never shows deletes. That's harmless for `seat-events`, where events are only ever appended (the snapshot documents do change, and the projector skips them). For items edited in place it would be a real gap; the **all versions and deletes** mode covers it but needs continuous backup (check the current docs).
+
+**Edge cases and exceptions:**
+
+- **Out of order on Service Bus.** Without sessions, `SeatSold` (seq 1288) can arrive before `SeatHeld` (seq 1287). The `seq` check makes order irrelevant: the older event is skipped.
+- **The source is Azure SQL.** There's no change feed for a SQL table. Use the outbox, or a SQL change-tracking feature, and publish from there.
+
+> **Mini-challenge:** the catalogue team wants a "sold out" ribbon on their search results, which `catalogue-api` owns. Their lead says, "Just give us read access to the `seat-events` change feed; it's already there and it's free." What do you answer, and what do you offer instead?
+
+<details><summary>Answer</summary>
+
+No, kindly. Reading booking's private store would freeze its internal event format for ever, and it breaks Chapter 3's rule that seat events stay private. Offer a small public event, such as `EventSoldOut`, published on Service Bus through the outbox. The catalogue team keeps its own tiny read model; booking keeps the freedom to change its ledger.
+
+</details>
+
 > **In plain English:** the change feed is Cosmos DB telling you "here's what changed". Service Bus is your own code telling everyone "here's what changed". Use the one that's already there, and that you're allowed to read.
 
 ### Stale reads, in plain words
 
-A **stale read** means you looked at something a moment before it was updated. You see the old answer, briefly.
+**In plain English:** a **stale read** means you looked at something a moment before it was updated. You see the old answer, briefly.
 
-You already live with stale reads. The departure board at a railway station says "on time" for a few seconds after the driver radios in a delay. Your banking app shows yesterday's balance until a payment clears. Nobody calls those bugs, because the board and the app are for **looking**. The decision (boarding, paying) is checked somewhere that is always current.
+**The everyday analogy:** you already live with stale reads. The departure board at a railway station says "on time" for a few seconds after the driver radios in a delay. Your banking app shows yesterday's balance until a payment clears. Nobody calls those bugs, because the board and the app are for **looking**. The decision (boarding, paying) is checked somewhere that is always current. Where the analogy breaks: a read model can be stale by **any** amount, from milliseconds to a whole projector outage, and nothing on screen says which.
 
 In MelaPass the gap between a seat being held and the page showing it is usually **under two seconds**, and the system is built so a stale page can't cause a wrong booking:
 
@@ -286,9 +412,41 @@ Three rules keep stale reads harmless:
 - **Show honest wording.** "Fewer than 10 left" ages better than "3 left". MelaPass shows bands, not exact numbers, once a block drops below 50.
 - **Read your own writes from the write side.** After you book, your "My tickets" screen reads your orders from `sqldb-booking`, not from the read model. You never see your own booking disappear. (Some teams instead update the screen straight away in the app and let the read model catch up.)
 
+#### How stale is stale? Adding up the gap
+
+"Under two seconds" is a sum of small delays, each with its own knob. Illustrative figures for a busy drop:
+
+| Part of the gap | Typical | What stretches it |
+|---|---|---|
+| Change feed delivers the event | well under a second while events flow | A quiet spell: the trigger waits a few seconds between empty polls (check the current docs) |
+| Projector patches the document and Redis | tens of milliseconds | Throttling (429s); a backlog after a restart |
+| `booking-api`'s in-memory copy | up to 1 second | Nothing: it's fixed |
+| The fan's screen | instant | A phone left open on the page without refreshing |
+
+Rajendra alerts on the **end-to-end** gap: event timestamp versus the moment it lands in the read model.
+
+> **Boundary check:** "eventually" has no built-in ceiling. A ten-minute projector outage means a ten-minute-stale page, and nothing breaks loudly. That's acceptable only because no decision is made on the read side. Never let a stale value become a **promise**: the price on the page is re-checked by the order command, and the fan sees the final price before paying.
+
+**Edge cases and exceptions:**
+
+- **Numbers that go backwards.** Each replica keeps its own one-second copy, so refreshes landing on different replicas can show an older count after a newer one. Return each block's `seq` and have the app ignore anything older than what it shows: cheap "monotonic reads".
+- **A hold that expires.** An unpaid hold produces `SeatReleased` after ten minutes and the count goes **up**. Word it "currently sold out" until the event closes.
+
+> **Mini-challenge:** a fan emails support: "Your page said Block F had 4 seats, I refreshed and it said 6, I refreshed again and it said 4. Is your system broken?" Rajendra checks: the projector is healthy and the lag is 1.2 seconds. What's going on, and is it a bug?
+
+<details><summary>Answer</summary>
+
+Not a correctness bug. Either the counts really moved (two holds expired, then two new holds), or the refreshes hit replicas whose one-second copies were taken at different moments. Every number was true recently, but it feels broken. Send each block's `seq` and let the app keep the newest; bands ("fewer than 10 left") hide the rest.
+
+</details>
+
 > **Interview tip:** say "eventual consistency" and then explain it in one breath: "the read side will match the write side shortly, usually within a second or two, and every decision that matters is checked on the write side." That second half is what interviewers are waiting for.
 
 ### When things go wrong
+
+**In plain English:** full CQRS adds new failures, but nearly all are **read-side**: the page goes stale, slow or wrong while bookings carry on. Notice quickly, then repair the copy from the truth.
+
+**The everyday analogy:** the runner takes a tea break. The pavement board freezes, but the order window keeps selling correctly, and when he returns he works through the notes on the pass. Where the analogy breaks: a runner knows when he drops a note; a projector that skips an event doesn't, so alarms matter more than diligence.
 
 **The projector stops.** One evening a bad deploy makes the projector throw on every batch. The availability panel freezes at its old numbers. Bookings carry on perfectly, because they never touch the read side. Rajendra's alert fires when the change feed lag (how far the projector is behind) passes 30 seconds. He rolls back, and the projector carries on from its last saved position, which the Functions trigger stores in a small **lease** container. It catches up in under a minute with no data lost. That is the beauty of a change feed: progress is saved, so a stopped reader resumes rather than restarts.
 
@@ -298,9 +456,39 @@ Three rules keep stale reads harmless:
 
 **The read model is wrong.** A bug in a new projector version writes bad counts for an hour. The seat ledger is fine, because the read model is only a copy. Pournima fixes the projector, builds a fresh copy of `event-page-view` by reading the change feed from the beginning with a new lease, waits for it to catch up and switches the query endpoint across. This is the same replay you saw in Chapter 3.
 
+> **Watch out!** "Carries on from its last saved position" assumes a failed batch isn't checkpointed. With the Azure Functions Cosmos DB trigger, check the current docs for how an unhandled exception is treated; if the lease moves on anyway, the batch is skipped. MelaPass gives `ProjectEventPage` a retry policy with exponential backoff (check which retry options the trigger supports). Because every event carries the block's **absolute** count, a skipped event heals at the block's next event, but a block that goes quiet stays wrong.
+
+#### Rebuilding without a blackout
+
+Pournima's rebuild, step by step (timings illustrative):
+
+1. **Create a fresh container**, `event-page-view-v2`, same `/eventId` partition key.
+2. **Start a second projector** on it, with a **new lease prefix**, reading from the beginning, and with its **Redis writes switched off**, or it would push weeks-old counts into the live cache. The old projector keeps serving fans meanwhile.
+3. **Let it catch up.** About 20 minutes for a season of seat events in rehearsal.
+4. **Check it.** Recount free seats per block from the ledger for a sample of events. Zero differences, or no switch.
+5. **Switch** the query endpoint by configuration, flush the Redis keys, and retire the old container a day later.
+
+> **Boundary check:** a rebuild is only as good as its source. It works because the seat ledger keeps every event; a broker that deletes messages after days can't replay, so you'd recompute from the write store instead. Rebuild time grows with history: re-measure it.
+
+**Edge cases and exceptions:**
+
+- **A poison event.** One malformed event makes every retry throw, blocking that block's updates for ever. Catch per-event errors, park the bad event in a "failed events" container with an alert, and carry on.
+- **A block missing from the document.** For a late-added Block M, `c.blocks.M.seq` doesn't exist, so the condition is never true and every Block M event is **silently** skipped with 412. The command that adds a block must add it to the read model at `seq` 0.
+- **Parallel instances racing in Redis.** Once `seat-events` spans several partition ranges, Blocks A and F can be projected by different instances at once, each writing the **whole page** to Redis. If the older page lands last, Block F shows an old count until the next write or expiry. Add a version check in Redis, or delete the key instead (see the projector's mini-challenge).
+
+> **Mini-challenge:** after the bad-projector hour, someone suggests a shortcut: "Don't build a new container. Just reset the lease on the existing projector so it replays from the beginning into `event-page-view`. Same result, less work." Predict what happens to the bad counts.
+
+<details><summary>Answer</summary>
+
+Nothing happens to them. The buggy projector wrote wrong **counts** with correct `seq` values. On replay, no event is newer than what's stored, so every patch is refused with 412 and the wrong numbers survive untouched. That's why Pournima rebuilds into a fresh container where every block starts at `seq` 0. The guard that blocks duplicates also blocks the repair.
+
+</details>
+
 > **Watch out!** A read model is a copy. Any copy can drift. Always have a way to **rebuild** it from the source of truth, and test that rebuild before you need it.
 
 ## The Microsoft / Azure Stack
+
+**In plain English:** this is the shopping list: each job in the flow gets one Azure service that does it cheaply and well.
 
 Every box in the flow maps to one Azure service. Most of them MelaPass already had. CQRS added one container, one function and a cache.
 
@@ -323,6 +511,24 @@ A few notes for beginners:
 - **Why Azure Managed Redis and not Azure Cache for Redis?** Azure Cache for Redis is retiring. Basic, Standard and Premium retire on 30 September 2028, and Enterprise tiers on 31 March 2027. Every new design should use **Azure Managed Redis**. Its in-memory tiers are Memory Optimized, Balanced and Compute Optimized, which differ in how much memory you get for each vCPU. MelaPass picked **Balanced**, a sensible middle for a small, very busy cache.
 - **Which consistency level?** Cosmos DB offers five, from strongest to weakest: Strong, Bounded staleness, Session (the default), Consistent prefix and Eventual. The read model is already a second behind by design, so the default **Session** level is fine. Paying for Strong here would buy nothing.
 - **Why a function for the projector?** On Flex Consumption, non-HTTP triggers such as the Cosmos DB trigger scale on their own, separate from the HTTP functions in the same app (check the current docs for per-function scaling). MelaPass hosts the projector as the function `ProjectEventPage` in `func-melapass-tickets-prod-uks`, next to the ticket-PDF and refund functions from [Chapter 4](#arch-serverless). The booking team owns it: it is part of the booking service, which is why it may read the private seat ledger. The seat map projector from Chapter 3 stays inside `booking-api`. Flex Consumption is the plan to pick: it is GA and Linux-only, and Linux Consumption gets no new features and retires after 30 September 2028.
+
+#### Sizing it on the back of an envelope
+
+Sudhir made Pournima size the read side first (illustrative figures):
+
+1. **Peak reads:** 62,000 page loads a minute is about 1,030 a second.
+2. **Cache misses:** at a 99.6% hit rate, about 4 a second reach Cosmos DB.
+3. **Cost of a miss:** a point read costs about 1 RU per KB (check the current docs), so a 3 KB page is about 3 RU, and misses cost about 12 RU/s. Tiny.
+4. **The dangerous case:** Redis restarts empty and every read misses: 1,030 reads at 3 RU is about 3,100 RU/s, all on **one logical partition**. That fits under the roughly 10,000 RU/s one logical partition can take, which is why `/eventId` is a safe key and why the in-memory copy exists as a second shield.
+
+Pournima's note to herself: "Size for the **cold cache**. The warm cache is the easy day."
+
+> **Boundary check:** this stack is tuned for **one busy page per event**, owned by one service. If many services need seat availability, feed their read models from a public Service Bus event, not the private change feed. If one event's cold-cache traffic could exceed a logical partition's throughput, you need a stronger shield in front, not a bigger Cosmos DB.
+
+**Edge cases and exceptions:**
+
+- **Session consistency, but whose session?** Read-your-own-writes holds **within one client's session**. The projector writes and the query endpoint reads, so the reader gets weaker guarantees (check the current docs). Fine for a page designed to lag.
+- **The projector can't scale past its leases.** Each partition range is read by one instance at a time, so extra instances don't speed up a backlog beyond the number of ranges. Measure catch-up time; don't assume it.
 
 Here is the whole read and write picture with Azure product names:
 
@@ -371,7 +577,11 @@ az cosmosdb sql container create \
   --partition-key-path /eventId
 ```
 
+> **Boundary check:** a partition key can't be changed after creation; for a read model, the fix is simply a rebuild into a new container. The command sets no throughput, so the container shares the database's throughput or runs serverless, depending on the account (check the current docs). For the container that takes a cold-cache crowd, decide that on purpose.
+
 ### Build it: the projector
+
+**In plain English:** a small function that wakes on new seat events, keeps the newest per block, and writes each count into the page only if it is newer than what's stored.
 
 This is the heart of full CQRS: a function that reads seat events from the change feed and updates the page. It is C# on .NET 10, Azure Functions isolated worker model. Shape only: check the current docs for exact attribute and option names.
 
@@ -425,6 +635,14 @@ The `CosmosClient` and Redis connection are registered once in `Program.cs` with
 
 > **Try this yourself:** run the projector locally against the Cosmos DB emulator, insert two `SeatEvent` items for the same block with `Seq` 5 and then `Seq` 3, and watch the second one get skipped. Then insert the `Seq` 5 event again. Nothing changes. You have just tested idempotency.
 
+> **Mini-challenge:** Ganesh reviews the projector and proposes one change: instead of **writing** the new page into Redis, just **delete** the key `event-page:{eventId}` and let the next reader refill it from `event-page-view`. "Simpler, and no risk of writing an old page over a new one." Is he right? What do you trade?
+
+<details><summary>Answer</summary>
+
+He's right about the race: deleting can't put an old page back. But this page changes several times a second, so every change would trigger a burst of misses at one logical partition: a small stampede, over and over. Delete-on-change suits pages that change rarely. Middle path: keep writing, but only if the page's version is newer than the one in Redis (a tiny compare inside the cache).
+
+</details>
+
 ## Real-World Use Case
 
 **The feature:** the event page for the second Monsoon Beats London date, and the "what's on" listing that links to it.
@@ -463,7 +681,27 @@ Ujwala's question was about cost. The team scaled `sqldb-booking` back down to i
 
 **Elsewhere in the industry.** Most large online shops work this way: product pages and search results come from read-optimised stores and search indexes, while the checkout writes to a transactional database that checks stock and payment. Many banking apps do the same, showing your balance from a read copy while every payment is checked against the ledger itself.
 
+#### What CQRS did not fix
+
+At the retrospective, Rajendra showed a graph nobody had watched during the sale: the seat ledger. At 10:00:30, Block F, nearest the stage, took several hundred hold attempts in a few seconds. Only one append can win each sequence number in a stream, so the losers re-read and tried again, and some fans waited noticeably.
+
+"That's the next problem," Sudhir said, "and it isn't a read problem. CQRS gave the reads their own road. It can't widen the road for writes that all want the same seat." Queuing writers fairly is the waiting room in [Chapter 9](#arch-change-scale-patterns/h-queue-based-load-levelling).
+
+> **Boundary check:** CQRS removed read load from the write store completely. It did nothing for write contention, payment-provider speed or the ledger's one-winner-per-sequence rule within each block. Your own read-to-write ratio, page size and hit rate decide whether the same split pays off for you.
+
+> **Mini-challenge:** Milind expects 200,000 page views a minute for a third date, in the same 20,000-seat arena. Rank these by how worried you are: Redis, the projector, `event-page-view`, `sqldb-booking`, the seat ledger.
+
+<details><summary>Answer</summary>
+
+Most worried: **the seat ledger**, because hold attempts grow with the crowd and pile onto hot blocks, a write problem CQRS doesn't solve. Next: **`event-page-view` on a cold cache**: about 3,300 reads a second at about 3 RU is close to 10,000 RU/s on one logical partition, so strengthen the in-process copy and rehearse a cold start. Then **Redis**: one hot key lives on one shard, so more shards won't help; lean on the in-process copy. Least: **the projector** (its work follows seat changes) and **`sqldb-booking`** (page views never reach it).
+
+</details>
+
 ## Trade-offs (Pros & Cons)
+
+**In plain English:** CQRS swaps one difficulty for another: instead of a database doing two jobs badly, you look after a copy that must be kept fresh, watched and sometimes rebuilt.
+
+**The everyday analogy:** a shop window kept in step with the stockroom. It sells better than a sign saying "ask inside", but someone must update it, check it daily and redo it after a burst pipe. Where the analogy breaks: nobody looks at a read model the way a shopkeeper looks at a window, so "check it daily" must be an alert.
 
 CQRS solved MelaPass's problem, but it is not free. Every benefit below has a matching cost.
 
@@ -494,6 +732,8 @@ CQRS solved MelaPass's problem, but it is not free. Every benefit below has a ma
 - you can't yet monitor and rebuild a read model, because then a silent drift becomes a silent bug;
 - you want it "because it's best practice". It is a fix for a specific pain, not a default.
 
+> **Boundary check:** costs don't grow evenly. The first read model is expensive (store, projector, alerts, rebuild runbook); later ones reuse the same events and alerts. So the honest question is "is the **first** one worth it, and will others follow?"
+
 ### When CQRS is overkill
 
 Most of MelaPass does **not** use full CQRS, and that is deliberate. A quick test, from Sudhir's whiteboard:
@@ -510,6 +750,19 @@ Three MelaPass screens that failed the test:
 - **The venue admin portal**, where venue staff edit gate times and parking notes. A few dozen users, a few hundred edits a week. Plain CRUD, one model.
 - **Refund requests.** Rare, and the person asking wants to see their request straight away. Simple CQRS at most.
 - **"My tickets".** Reads are frequent, but each fan reads only their own few tickets, and they must see a fresh purchase at once. A good index and reading from the write side does the job.
+
+**Edge cases and exceptions:**
+
+- **You already have CQRS and didn't call it that.** A search index, an overnight reporting database, a cached page: each is a read model. Give them the same care: one owner, lag alerts, a rebuild path.
+- **The test passes for one field, not the whole screen.** Seat counts needed a read model; titles and prices didn't. Split by field when fields have different needs.
+
+> **Mini-challenge:** organisers want a live sales dashboard during drops: tickets sold so far, revenue so far, sales per block, refreshed every five seconds. About 40 organiser staff watch it at once. Run Sudhir's four-question test. Simple CQRS, full CQRS, or plain CRUD?
+
+<details><summary>Answer</summary>
+
+40 people every 5 seconds is 8 reads a second, far fewer than the drop's writes, so question 1 says stop. But each read sums every order of the event on `sqldb-booking` in the busiest minute of the year. Use step one's trick: a small per-block sales summary updated in the same transaction as each order, and point the dashboard at it. If it ever becomes a public "sold so far" ticker for thousands of fans, re-run the test: it would pass.
+
+</details>
 
 > **Watch out!** CQRS is often sold together with event sourcing. They are separate patterns. MelaPass's seat ledger is event-sourced (Chapter 3) and its event page uses CQRS, but you can have either without the other. Plenty of good CQRS systems keep a normal SQL write model.
 
@@ -538,6 +791,8 @@ Three MelaPass screens that failed the test:
 - A **stale read** is seeing an answer a moment before it updates. It is safe as long as every decision is re-checked on the write side.
 - The projector must be **idempotent**, because events can arrive twice or out of order.
 - Always be able to **monitor** and **rebuild** a read model. A copy you can't rebuild is a liability.
+
+- Staleness is a sum of small delays with no built-in ceiling. Measure it end to end, alert on it, and never let a stale value become a promise.
 - CQRS does not need event sourcing, and event sourcing does not need CQRS, though they work well together.
 - Use Azure Managed Redis, not Azure Cache for Redis, in every new design.
 
@@ -580,6 +835,14 @@ Each event carries the new "seats free" value and a sequence number. The project
 <details><summary>Answer</summary>
 
 Redis is fast but is a cache: it can restart empty or evict keys. Cosmos DB is a durable read store that can refill Redis in seconds with cheap point reads. Without it, a cold cache would send the whole crowd back to the booking database, which is the problem CQRS was solving.
+
+</details>
+
+6. At 10:01 on drop day, Azure Managed Redis restarts and comes back empty. Walk through the next ten seconds. What protects `sqldb-booking`, and what could still go wrong?
+
+<details><summary>Answer</summary>
+
+Every request misses Redis and falls back to point reads on `event-page-view`, softened by each replica's one-second in-memory copy. The projector and the readers refill the keys within seconds. `sqldb-booking` is never touched: the query side has no path to it. The risk is throttling (429s) on that event's logical partition if the crowd is big enough, making pages slow. Bookings carry on regardless.
 
 </details>
 
