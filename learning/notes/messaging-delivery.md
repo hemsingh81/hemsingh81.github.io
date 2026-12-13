@@ -21,7 +21,7 @@ Then came the Tuesday that taught QuickCart the three pillars, all in one aftern
 
 **12:41.** A networking event in one availability zone causes about 90 seconds of packet loss between the worker pods and Service Bus. Nothing goes fully down. Connections stutter, a few health probes fail, Kubernetes restarts some pods. On the dashboards it looks like a blip. Nobody is paged.
 
-**12:43.** Everything looks normal again.
+**12:43.** Everything looks normal again. Tarun glances at the wall of green ticks, says "Azure hiccup", and goes back to his sandwich. Nobody writes it down.
 
 **Thursday, 09:15.** The support inbox has 340 emails titled some version of "Where is my order?" The orders exist in the database with status `Confirmed`. They were never sent to the warehouse. Tarun digs into the fulfilment worker, written in a hurry in year 1, and finds this:
 
@@ -69,7 +69,18 @@ The broker keeps a message until it is acked. That is how it knows whether to gi
 
 > **Do you ack before the work, or after it?**
 
-Think of a restaurant kitchen. A ticket comes in. The chef can either spike the ticket *before* cooking (if the chef faints, nobody knows the dish was ever ordered) or spike it *after* the dish leaves the pass (if the chef faints after plating but before spiking, the next chef sees the ticket and cooks it again). There is no third option. You choose which failure you would rather have.
+**The everyday analogy:** think of a restaurant kitchen. A ticket comes in. The chef can either spike the ticket *before* cooking (if the chef faints, nobody knows the dish was ever ordered) or spike it *after* the dish leaves the pass (if the chef faints after plating but before spiking, the next chef sees the ticket and cooks it again). There is no third option. You choose which failure you would rather have. Where the analogy breaks: a second plate of pasta is a nuisance; a second €1,249 capture is a refund, a complaint and a regulator's question. The kitchen picks by taste; you pick by what a repeat costs.
+
+**The same order, both ways.** Here is Ishita's QC-20417 at 12:42 under each choice, with the pod killed at the worst possible moment:
+
+| Choice | The pod dies after... | What the broker does next | What Ishita sees |
+|---|---|---|---|
+| Ack **before** the work | The ack, before the capture | Nothing: the message is already deleted | No charge, no laptop, no email. A "where is my order?" ticket on Thursday |
+| Ack **after** the work | The capture, before the ack | Redelivers when the lock expires | Two charges, unless the consumer is idempotent |
+
+You can engineer away the second row's problem with a key. The first row leaves no trace to engineer against. That is why business messages always take the second row.
+
+> **Boundary check:** this one decision covers the hop between the broker and **one** consumer. It says nothing about the producer's hop (did the send really land?) or about the database write inside the work. Each hop makes its own ack-before-or-after choice, and the end-to-end guarantee is only as strong as the weakest hop.
 
 ### At-most-once: ack first
 
@@ -94,6 +105,17 @@ sequenceDiagram
 ```
 
 That is exactly what `ReceiveAndDelete` did to 1,100 QuickCart orders. At-most-once is legitimate for **telemetry, metrics and cache-invalidation hints**: anything where losing 0.01% is genuinely fine *and you have measured that it is fine*. It is never acceptable for orders, payments or anything a customer will ask about.
+
+**The everyday analogy:** a leaflet pushed through a letterbox. The moment it drops through the slot, the person delivering it has moved on. If the dog eats it, nobody will ever know, and for a pizza menu that is fine. You would never send a court summons that way.
+
+**A legitimate at-most-once flow at QuickCart.** The product pages send a "price changed for SKU LAP-15" hint to every web pod so they drop the cached price. Suppose 10,000 hints an hour (illustrative) and the pods lose 1 in 10,000 during restarts. The cost of a lost hint is one stale price for at most 60 seconds, because the cache entry expires anyway. Measured, bounded, harmless: that is what earns a flow the right to ack first.
+
+> **Boundary check:** at-most-once is only safe when **something else** repairs the loss: a TTL, the next periodic update, a reconciliation job. If nothing would ever notice or repair a lost message, you have not chosen at-most-once; you have chosen "silently wrong".
+
+**Edge cases and exceptions:**
+
+- **Prefetch plus `ReceiveAndDelete`.** Prefetched messages are already deleted from the broker while they sit in the client's memory. A pod restart loses the whole prefetch buffer, not just the one in flight. Never combine the two for anything you care about.
+- **Kafka auto-commit with a slow handler.** Auto-commit commits the offsets returned by `poll`, on a timer, whether or not your handler has finished. A crash mid-batch skips records you never processed. Turn auto-commit off for business topics.
 
 ### At-least-once: ack after
 
@@ -139,6 +161,23 @@ Duplicates come from more places than crashes:
 | Offsets expired or reset | Kafka group idle over a holiday restarts from the beginning |
 | Manual replay | Someone resubmitted the dead-letter queue |
 
+**The everyday analogy:** a courier delivering a parcel that needs a signature. If the signature doesn't reach the depot's system, the depot assumes the parcel never arrived and sends another van tomorrow. You end up with two identical boxes on your doorstep. Annoying, but nothing was lost. Where the analogy breaks: the courier's second van comes **after** the first. A broker's redelivery can arrive **while the first worker is still working**, because an expired lock doesn't stop the first worker. Your duplicates can be simultaneous, not just sequential.
+
+> **Boundary check:** at-least-once promises the message reaches **a** consumer at least once while it is retained. It does not promise that your handler **succeeds**, that it runs only once, or that it runs in order. After `MaxDeliveryCount` (Service Bus) or a delivery limit (RabbitMQ quorum queues) the broker stops trying and dead-letters, so "at least once" really means "at least once, at most N times, then a human".
+
+**Edge cases and exceptions:**
+
+- **Concurrent duplicates.** A lock expires mid-handler and two workers process one message at once. A unique key still saves you: the second insert waits, then fails. A "check then insert" without a unique constraint does not.
+- **Duplicates that arrive late.** The redelivery of message 3 can land after message 4 was processed. Idempotency handles the repeat; only versions (below) handle the lateness.
+
+> **Mini-challenge:** the payments worker's lock duration is 60 seconds and PayGate sometimes takes 70 seconds to answer during its own incidents. Lock renewal is switched off. What happens to an order during one of PayGate's bad minutes, and which two settings would you change?
+>
+> <details><summary>Answer</summary>
+>
+> At second 60 the lock expires and a second worker receives the same order while the first is still waiting on PayGate. Both call PayGate, so without an idempotency key the customer is charged twice. Turn on lock renewal (`MaxAutoLockRenewalDuration` above the slowest realistic call), and give the PayGate call a timeout shorter than that, so a stuck call fails cleanly instead of outliving its lock.
+>
+> </details>
+
 ### Exactly-once: the myth and the careful version
 
 "Can we just turn on exactly-once?" Tarun asks. It is the right question and it has a precise answer.
@@ -171,6 +210,17 @@ The broker may hand you the same message five times. Your consumer checks a key,
 
 > **Watch out!** "Does your system do exactly-once?" is a trap question in interviews. A flat "yes, Kafka has exactly-once" is the wrong answer. The right answer **names the boundary**: exactly-once inside the broker, effectively-once end to end, and here is the idempotency key that makes it true.
 
+**In plain English:** nobody can stop a message arriving twice. What you can stop is the **effect** happening twice. Exactly-once is a property of the outcome, earned by the consumer, not a switch on the broker.
+
+**The everyday analogy:** a bank cashier handed the same cheque twice. The cashier can't stop you walking up to the counter again. But the first time, they stamp the cheque number in the ledger as "PAID". The second time, they look it up, see the stamp, and hand it back. The stamp is the inbox row. The cheque number is the message ID.
+
+> **Boundary check:** Kafka's transactional exactly-once covers records and offsets **inside Kafka**, and only for consumers reading with `isolation.level=read_committed`. Anything the processing step does outside Kafka, such as an email, a PayGate call or a database write, is not part of the transaction and can still happen twice when a transaction aborts and retries.
+
+**Edge cases and exceptions:**
+
+- **Readers that ignore transactions.** A consumer left on the default `read_uncommitted` sees records from aborted transactions. Your exactly-once pipeline then looks like at-least-once to that reader. Set `read_committed` on every downstream consumer of a transactional topic.
+- **Zombie producers.** A paused instance wakes up after its replacement has taken over. Kafka fences it by `transactional.id` and epoch, so it can't commit. That fencing only works if the `transactional.id` is stable per input partition or per instance, not random per start.
+
 ### Ordering: what goes wrong without it
 
 Manoj's order shows the problem perfectly. Two messages, sent in order:
@@ -184,11 +234,20 @@ You run ten consumer instances for throughput. Message 1 goes to instance A, mes
 
 Ordering is not about delivery. It is about **sequence**.
 
+**The everyday analogy:** you post two letters to your bank on the same morning: "Please pay this month's rent to my landlord", then, an hour later, "Cancel that, I paid in cash." Two different postmen, two different sorting offices. If the cancellation is opened first, the clerk shrugs ("cancel what?") and files it. Then the transfer is opened and processed. Both letters arrived. The bank still did the wrong thing.
+
+> **Boundary check:** a broker can only preserve the order it was **given**. If two checkout API instances publish events for the same order, or the producer retries a failed send after sending the next one, the order in the queue is already wrong before any consumer touches it. Ordering starts at the producer.
+
+**Edge cases and exceptions:**
+
+- **Timestamps are not order.** Sorting by `CreatedAt` across machines trusts clocks that drift by milliseconds or more, and Manoj's two events were three seconds apart on different pods. Use a per-entity sequence number assigned by one writer.
+- **Producer retries.** A Kafka producer with several requests in flight can reorder on retry unless idempotence is on, which keeps order per partition. A Service Bus sender that retries message 1 after message 2 succeeded has reordered them; send sequentially per entity if order matters.
+
 ### Why a key gives you ordering
 
 The fix is to make sure both messages for QC-20488 are handled by **the same worker, one after the other**. Every broker does this differently, but the idea is identical: *group related messages, then let only one worker touch a group at a time.*
 
-Think of supermarket tills. Everyone in *your* queue is served in order. Four tills run at the same time, so the shop is fast. You are only ever waiting for the people in front of you, not for the other queues. A **key** (the order ID) decides which till you join, and you always join the same one.
+**The everyday analogy:** think of supermarket tills. Everyone in *your* queue is served in order. Four tills run at the same time, so the shop is fast. You are only ever waiting for the people in front of you, not for the other queues. A **key** (the order ID) decides which till you join, and you always join the same one.
 
 ```mermaid
 flowchart TB
@@ -211,6 +270,26 @@ Three facts combine into the guarantee:
 
 And here is the beautiful part: QC-20455 is in lane 0, processed by worker A **at the same time**. You get ordering *within* each order and full parallelism *across* orders.
 
+Where the till analogy breaks: in a shop you may hop to a shorter queue. Here you must never. The moment a message for QC-20488 "hops" to another lane, the guarantee is gone, which is exactly what partition expansion does (incident K10, below).
+
+**Manoj's order, replayed with sessions.** Both messages carry `SessionId = QC-20488`:
+
+| Time | Worker A (holds session QC-20488) | Worker B |
+|---|---|---|
+| 12:41:58 | Receives `OrderPlaced`, starts work | Busy with QC-20455 |
+| 12:42:01 | Still working (the blip slows it) | `OrderCancelled` for QC-20488 **is not offered to B**: the session is locked by A |
+| 12:42:04 | Completes `OrderPlaced`, receives `OrderCancelled` | |
+| 12:42:05 | Cancels the order before it reaches the warehouse | |
+
+The cancellation waited three seconds. Manoj got his refund instead of a parcel.
+
+> **Boundary check:** the guarantee is "in order, one at a time, **per key**". It is not "in order across keys", and it holds only while the key-to-lane mapping stays fixed and only one worker owns a lane. Change the partition count, or let two consumers share a lane, and it silently stops being true.
+
+**Edge cases and exceptions:**
+
+- **Head-of-line blocking.** If `OrderPlaced` for QC-20488 keeps failing, `OrderCancelled` waits behind it forever. Ordering and retries fight; a poison message wedges the whole lane. [Chapter 8](#messaging-failures/h-the-wedged-partition-skip-park-or-stop-the-line) covers skip, park or stop.
+- **Ownership moves.** A Kafka rebalance or an expired session lock hands the lane to a new worker, which restarts from the last committed position. Order survives, but the last few messages are processed again, so idempotency is still required.
+
 ### Choose the smallest unit that needs ordering
 
 | Kind of ordering | Example | Realistic? |
@@ -220,6 +299,18 @@ And here is the beautiful part: QC-20455 is in lane 0, processed by worker A **a
 | **None** | Independent events (page views, emails) | Yes, and it is the cheapest. Take it whenever you can. |
 
 > **Aha!** Ordering always costs parallelism. So the design question is never "do we need ordering?" It is **"what is the smallest unit that needs to be ordered?"** Usually it is one order, one account or one device. Make that your key and pay for ordering only there.
+
+**What the choice is worth, in numbers.** Say each order event takes 50 ms to handle (illustrative). One global lane caps you at about 20 events a second, whatever you spend on pods. Per-order keys across 32 partitions or sessions lift that ceiling to about 640 a second, and you can raise it further by adding lanes. At QuickCart's year-2 peak, global ordering isn't a design choice; it's an outage.
+
+> **Boundary check:** per-entity ordering assumes the entities are independent. When a rule spans entities ("a customer may have at most three unpaid orders"), per-order keys can't enforce it, because two orders for one customer run in parallel. Enforce cross-entity rules where the data lives (a database constraint or a single owning service), not through message order.
+
+> **Mini-challenge:** QuickCart's loyalty service awards points on `OrderPaid` and removes them on `OrderRefunded`. The team proposes keying the loyalty stream by `customerId` "because points belong to the customer". Is per-customer ordering really needed, or would per-order do?
+>
+> <details><summary>Answer</summary>
+>
+> Per-order is enough if the points arithmetic is per order: award for order O, then reverse for order O. Those two events share an order ID. Two different orders for the same customer can be applied in any order, because adding 100 and subtracting 40 gives the same balance either way. Per-customer ordering would only be needed if a rule depends on the running balance, such as "never let the balance go negative", and then the cheaper fix is often to check that rule in the database update rather than through ordering.
+>
+> </details>
 
 ### The whale customer problem
 
@@ -248,6 +339,17 @@ flowchart TB
   Q2 -->|"no"| F3
 ```
 
+**The everyday analogy:** a coach party of sixty arrives at a motorway service station and all of them join till 3, because their tour guide said so. Tills 1, 2 and 4 sit idle. The fix is not more tills; it's telling the coach party they may use any till, or opening a till just for them.
+
+**The arithmetic of skew.** With 32 lanes and even keys, each lane carries about 3% of traffic. Key by customer with the reseller at 40%, and one lane carries at least 40%. Its worker needs nearly 13 times the capacity of an average lane, and autoscaling can't help: adding pods adds lanes nobody uses. Sub-sharding the whale across 16 lanes brings each of its lanes down to 2.5%, close to the rest.
+
+> **Boundary check:** sub-sharding trades away exactly what you asked for. With `customerId:shard`, two orders from the reseller in different shards can be processed in either order. That's fine for anything that is really per order, and wrong for anything that is really per customer, such as a credit limit.
+
+**Edge cases and exceptions:**
+
+- **Promoting a customer to "hot".** The day a customer joins the hot list, its new events get composite keys while older events still sit in the old lane. For a short window the two can overtake each other. Make the switch at a quiet moment, or let in-flight events drain first.
+- **Hot keys you didn't predict.** A flash sale can make one SKU or one order ID hot for an hour. Watch per-partition lag, not just total lag, so you see skew as it starts.
+
 ### A safety net: make consumers tolerant of disorder
 
 Keys and sessions give you order *inside the broker*. But orders can still get scrambled by a producer bug, a replay, a partition expansion or a second producer. So the best teams add a **second line of defence in the consumer**:
@@ -257,6 +359,24 @@ Keys and sessions give you order *inside the broker*. But orders can still get s
 - **Tombstones for deletes.** If `OrderCancelled` arrives for an order you have never seen, store a "cancelled" marker so that the late `OrderPlaced` finds it and stops.
 
 Manoj's order would have been saved by the tombstone alone.
+
+**The everyday analogy:** a hospital chart. A nurse handed a note saying "start the drip" checks the chart first. If the chart already says "drip stopped by the consultant at 14:00", a note written at 13:30 is old news, whatever time it reached the ward.
+
+**Manoj's order with a tombstone and versions:**
+
+| Arrives | Event | Version | Stored view before | Decision | Stored view after |
+|---|---|---|---|---|---|
+| 1st | `OrderCancelled` | 2 | none | Unknown order: store a tombstone | `Cancelled`, version 2 |
+| 2nd | `OrderPlaced` | 1 | `Cancelled`, v2 | 1 is not above 2: ignore | `Cancelled`, version 2 |
+
+No pick list is ever sent. The warehouse never hears of QC-20488.
+
+> **Boundary check:** versions only work if **one writer** assigns them for each entity, usually the service that owns the order. If two services both increment `orderVersion`, you get two different "version 7"s, and the consumer will throw one of them away.
+
+**Edge cases and exceptions:**
+
+- **Gaps.** Version 5 arrives and the stored view is at 3. Either park the event briefly and wait for 4, or fetch the current state from the owner. Don't silently apply 5 if 4 changes the meaning.
+- **Tombstones pile up.** A cancel for an order that never arrives leaves a tombstone forever. Give tombstones an expiry longer than your longest redelivery or replay window.
 
 ### Idempotency: making repeats harmless
 
@@ -275,12 +395,27 @@ Natural idempotency examples:
 - `UPDATE orders SET status = 'Captured' WHERE id = @id AND status = 'AwaitingPayment'` is idempotent: the second run matches zero rows.
 - Sending a pick list keyed by order ID to a warehouse API that upserts is idempotent. Appending a line to a CSV is not.
 
+> **Boundary check:** idempotent is not the same as order-safe. `SET status = 'Shipped'` is harmless twice in a row, but a duplicate that arrives **after** `SET status = 'Delivered'` moves the order backwards. Natural idempotency handles repeats; only versions or a one-way state machine handle late repeats.
+
+> **Mini-challenge:** which of these handlers is safe to run twice? (a) `UPDATE stock SET reserved = reserved - 1 WHERE sku = @sku`; (b) send a "your order has shipped" email; (c) upsert the row for order QC-20417 in the search index with the full order document.
+>
+> <details><summary>Answer</summary>
+>
+> Only (c). (a) releases two units on a repeat; it needs an inbox or a per-order reservation row instead of a counter. (b) sends two emails; record the send under a key such as `QC-20417:shipped-email` first, or pass that key to an email provider that dedupes. (c) writes the same document twice, which is harmless, as long as a late older version can't overwrite a newer one.
+>
+> </details>
+
 ### The rules for idempotency keys
 
 1. **The key must be deterministic.** Derive it from the business event: `QC-20417:OrderPlaced`, `QC-20417:capture`. Never `Guid.NewGuid()` at send time: a retry generates a new GUID and defeats the whole mechanism.
 2. **Record the key and do the work in the same transaction.** If they can drift apart, they will. Record first in a separate transaction and crash, and you have marked work "done" that never happened, which is strictly worse than a duplicate.
 3. **When the work is an external call, pass the key downstream.** PayGate (like most serious payment providers) accepts an `Idempotency-Key` header. Send `QC-20417:capture` and PayGate itself refuses to capture twice.
 4. **Keep keys longer than your longest redelivery window.** That includes DLQ replays and Kafka offset resets, so think days or weeks, not minutes.
+
+**Edge cases and exceptions:**
+
+- **One order, several of the same action.** A second, partial refund on QC-20417 must not collide with the first. Key the **action instance**, such as `QC-20417:refund:2`, where the number comes from your own refunds table, not a timer.
+- **Same key, different body.** A retry that reuses the key with a changed amount is a bug. Many payment providers reject it (check yours); store a payload hash in your inbox to spot it too.
 
 ### Where to store "already processed"
 
@@ -296,7 +431,7 @@ Natural idempotency examples:
 
 In a synchronous call chain, a stack trace tells you what led to what. In a messaging system there is no stack. A message is published, sits in a queue for 3 seconds or 3 hours, and is processed by a different process on a different machine. To follow Ishita's checkout you need **IDs that travel with the message**.
 
-Think of a letter with a reference number. Every reply quotes "your ref" and "our ref", so anyone can reconstruct the conversation from the filing cabinet.
+**The everyday analogy:** think of a letter with a reference number. Every reply quotes "your ref" and "our ref", so anyone can reconstruct the conversation from the filing cabinet. Where the analogy breaks: letters form a chain, but messages fan out. One `OrderPlaced` causes three messages in three services, so causation is a tree, and the trace is only complete if every branch copies the IDs.
 
 | ID | Question it answers | Example | Lives in |
 |---|---|---|---|
@@ -318,6 +453,11 @@ flowchart TB
 With these four IDs, one query in Application Insights shows Ishita's whole checkout: API, both payment attempts, the duplicate that was dropped, the shipment. Chapter 4 of the Services track covers the tracing side in depth ([Observability and correlation IDs](#services-observability)); here we focus on getting the IDs **into and out of messages**.
 
 > **Watch out!** The most common way to break a trace is a consumer that starts processing without reading the incoming `traceparent`. The trace stops at the queue, and the dashboard shows two unrelated halves. Always extract the context on receive and start your span as its child.
+
+**Edge cases and exceptions:**
+
+- **Batches.** A consumer that handles 50 messages in one go has 50 parents. A single parent would hide 49 of them; OpenTelemetry's answer is one span with **links** to each message's context.
+- **Baggage leaks.** Trace baggage travels to every downstream service and often to third parties. Never put customer data in it; IDs only.
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
@@ -369,6 +509,14 @@ Same physics, three different toolkits.
 | Strict ordering on a small, simple flow | **RabbitMQ single active consumer** | Easiest to reason about | One worker per queue |
 | Producer-side dedupe for free | **Service Bus** duplicate detection or **Kafka** idempotent producer | Both remove retry duplicates at the broker | Neither removes consumer-side duplicates |
 | End-to-end effectively-once | **Any of them** + idempotent consumer | The consumer is where correctness lives | You write and test the inbox |
+
+> **Mini-challenge:** Tarun says, "We turned on Service Bus duplicate detection with a seven-day window, so we can drop the inbox table." Ishita's double charge happened again the following month. Why?
+>
+> <details><summary>Answer</summary>
+>
+> Duplicate detection drops repeated **sends** with the same `MessageId`. Ishita's duplicate was a **redelivery** of one message after a lost `Complete`; there was only ever one send. Broker dedupe protects the producer's side; the inbox protects the consumer's side. You need both.
+>
+> </details>
 
 ## The Azure and C# implementation
 
@@ -600,6 +748,14 @@ await sessionProcessor.StartProcessingAsync();
 
 > **Watch out!** Sessions cap concurrency at the number of active sessions. QuickCart's first load test used 8 test orders and 60 pods: 52 pods sat idle while the backlog grew (incident A3). Load-test with realistic session cardinality, and cap the autoscaler near the real number of concurrent orders.
 
+> **Mini-challenge:** in the session handler above, the pod dies after `SetSessionStateAsync` but before `CompleteMessageAsync`. What does the next worker see, and what must `handler.ApplyAsync` therefore do?
+>
+> <details><summary>Answer</summary>
+>
+> The session state already records the step as done, but the message comes back, because it was never completed. So `ApplyAsync` receives a message whose effect the progress object already contains. It must recognise that (for example, the progress holds the last applied message ID or version) and return the progress unchanged. Session state and settlement are two separate writes, so the handler still has to be idempotent.
+>
+> </details>
+
 ### 5. A keyed Kafka producer (for the analytics stream in Chapter 5)
 
 **The algorithm:**
@@ -642,11 +798,11 @@ For the whale customer, the key becomes a composite only when you have agreed to
 
 ```csharp
 string KeyFor(Order o) => _hotCustomers.Contains(o.CustomerId)
-    ? $"{o.CustomerId}:{(uint)o.Id.GetHashCode() % 16}"    // 16 ordered lanes for the whale
+    ? $"{o.CustomerId}:{XxHash32.HashToUInt32(Encoding.UTF8.GetBytes(o.Id)) % 16}"  // 16 ordered lanes for the whale
     : o.Id;                                                 // everyone else: per-order ordering
 ```
 
-> **Watch out!** `string.GetHashCode()` is randomised per process in .NET. Use a stable hash (for example `XxHash32` from `System.IO.Hashing`) whenever the result must be the same across machines and restarts.
+> **Watch out!** `string.GetHashCode()` is randomised per process in .NET. Use a stable hash (for example `XxHash32` from `System.IO.Hashing`, as above) whenever the result must be the same across machines and restarts. With `GetHashCode()`, two producer pods would put the same order in different shards, and per-order ordering for the whale would quietly break.
 
 ### 6. A consumer that survives disorder anyway
 
@@ -799,7 +955,13 @@ docker run -d --name rabbit -p 5672:5672 -p 15672:15672 rabbitmq:4-management
 
 > **Try this yourself:** do step 1 against a Service Bus dev namespace (or the Service Bus emulator; check its current status and feature support) with `MaxAutoLockRenewalDuration = TimeSpan.Zero` and a handler that sleeps longer than the lock duration. You will see the lock expire and the message delivered to your second receiver while the first is still "working".
 
-> **Mini-challenge:** in step 3, move the inbox insert into a *separate* transaction committed **before** the work, then kill the process between the two. What happens to the message? (Answer: it is marked processed but the work never happened, so it is lost. That is why rule 2 says *same transaction*.)
+> **Mini-challenge:** in step 3, move the inbox insert into a *separate* transaction committed **before** the work, then kill the process between the two. What happens to the message?
+>
+> <details><summary>Answer</summary>
+>
+> It is marked processed but the work never happened, so it is lost. The redelivery hits the unique key and is skipped as a "duplicate". That is why rule 2 says *same transaction*.
+>
+> </details>
 
 ## Production war stories
 
@@ -825,6 +987,56 @@ First ask whether ordering is per customer or really per order; per order usuall
 
 **Q: Why must the idempotency key be deterministic?**
 Because a retry must produce the same key. `Guid.NewGuid()` at send time gives each retry a new identity, so neither duplicate detection nor your inbox can recognise it.
+
+## Check your understanding
+
+1. A consumer acks, then writes to the database, then crashes. Which guarantee did it pick?
+
+<details><summary>Answer</summary>
+
+At-most-once. The broker deleted the message at the ack, so the lost write is never retried.
+
+</details>
+
+2. What can't the broker tell apart after a lost ack?
+
+<details><summary>Answer</summary>
+
+"Died before the work" and "died after the work, before the ack". So it redelivers, and you get a duplicate.
+
+</details>
+
+3. What happens if the idempotency key is `Guid.NewGuid()` created at send time?
+
+<details><summary>Answer</summary>
+
+Every retry gets a new key, so neither broker duplicate detection, your inbox nor PayGate can recognise the repeat.
+
+</details>
+
+4. Analytics adds partitions to `orders.v1` on a busy afternoon. What breaks?
+
+<details><summary>Answer</summary>
+
+`hash(key) % partitions` changes, so an order's new events can land in a new partition while old ones are in flight: one order, two consumers, wrong order (incident K10).
+
+</details>
+
+5. Service Bus sessions or Kafka partition keys for per-order ordering with saga state, retries and a DLQ?
+
+<details><summary>Answer</summary>
+
+Service Bus sessions: session state, `MaxDeliveryCount` and dead-lettering are built in. The price is concurrency capped by active sessions.
+
+</details>
+
+6. Your inbox insert and the business write are in one transaction. Do you still need a version check?
+
+<details><summary>Answer</summary>
+
+Yes. The inbox stops the same message twice; it does nothing about an older, different message arriving late. Versions or a one-way state machine handle that.
+
+</details>
 
 ## Key takeaways
 

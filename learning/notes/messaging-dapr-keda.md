@@ -27,7 +27,7 @@ On the Black Friday of year 3 it went like this:
 
 - **17:58**: traffic starts climbing two hours earlier than last year, because of a TV advert nobody told engineering about.
 - **18:20**: Service Bus `payment-commands` has 180,000 messages waiting. Consumer lag on Kafka `clickstream` is at 40 minutes.
-- **18:24**: Chetan's team is scaling services by hand, row by row. By the time they reach row 31, rows 1 to 10 need scaling again.
+- **18:24**: Chetan's team is scaling services by hand, row by row. By the time they reach row 31, rows 1 to 10 need scaling again. Somebody reads the numbers aloud, somebody types, and somebody else keeps asking, "Which row are we on?" It looks less like a cloud platform and more like a pub quiz with a pager.
 - **19:05**: the backlog finally drains. Order confirmation emails arrived **47 minutes late**. Support got 6,000 "did my order go through?" tickets.
 - **The following Tuesday**: Pallavi, the payments lead, notices the bill. Eleven services were never scaled back down. They ran at Black Friday size for four days, processing nothing.
 
@@ -85,7 +85,9 @@ KEDA had scaled the consumers. Nothing had scaled the database.
 
 ### Dapr: the universal travel adapter
 
-When you travel abroad, you don't rewire your laptop for every country's sockets. You carry a **travel adapter**. Your laptop has one plug; the adapter deals with whatever the wall offers.
+**In plain English:** Dapr is a helper process that runs next to your service and does the talking to the broker for it. Your code learns one way to publish and subscribe; a configuration file decides which broker is on the other end.
+
+**The everyday analogy:** when you travel abroad, you don't rewire your laptop for every country's sockets. You carry a **travel adapter**. Your laptop has one plug; the adapter deals with whatever the wall offers. Where the analogy breaks: an adapter changes the plug shape, not the voltage. Dapr changes the API, not the broker's physics. Delivery is still at-least-once, ordering is still whatever the broker gives, and a Service Bus lock still expires.
 
 Dapr (the Distributed Application Runtime) is a travel adapter for distributed systems. It runs as a **sidecar**: a small process called `daprd` that sits beside your app, in the same Kubernetes pod or the same Container App. Your app talks to the sidecar on `localhost`, over HTTP or gRPC. The sidecar talks to the real infrastructure.
 
@@ -127,6 +129,14 @@ Dapr has several **building blocks**. The ones that touch messaging:
 
 Most teams adopt **pub/sub only**, and that's the sensible place to start.
 
+> **Boundary check:** the sidecar is a second process in every pod, with its own startup, memory, logs and upgrade cycle. Dapr removes broker code from your service; it doesn't remove the need to understand the broker. Every incident still ends with someone reading the broker's metrics.
+
+**Edge cases and exceptions:**
+
+- **Two processes, two lifecycles.** The app can start before `daprd` is listening, and `daprd` can exit before the app has settled its messages. Both happened to QuickCart (see the war stories); the fixes are a health wait at startup and a block-shutdown duration at exit.
+- **The sidecar is on the hot path.** If `daprd` is starved of CPU by a tight limit, every publish and every delivery slows down, and your app's own metrics look fine. Give the sidecar requests and watch its latency separately.
+- **Jobs and functions.** A short-lived batch job finishes before its sidecar is even ready, or leaves the sidecar running after the job exits. Short jobs usually suit the native SDK better.
+
 ### The pub/sub building block: publish, subscribe and three answers
 
 **Publishing** is one call: component name, topic name, payload. Broker-specific behaviour that survives the abstraction travels as metadata. The important one is `partitionKey`, which becomes the Kafka message key or the Service Bus `SessionId`, so per-order ordering still works.
@@ -146,7 +156,8 @@ Then comes the part everyone must understand. **Dapr decides what happens next f
 | `200 OK` with `{"status": "SUCCESS"}` | Acknowledges; the message is done |
 | `200 OK` with `{"status": "RETRY"}` | Redelivers according to the resiliency policy |
 | `200 OK` with `{"status": "DROP"}` | Discards it with a warning log |
-| Any non-2xx status, or an unhandled exception | Treated as **RETRY** |
+| `404 Not Found` | Logged as an error and **dropped** |
+| Any other non-2xx status, or an unhandled exception | Treated as **RETRY** |
 
 Here's that conversation between the sidecar and your handler:
 
@@ -160,7 +171,7 @@ sequenceDiagram
   alt SUCCESS
     APP-->>SC: 200 OK, status SUCCESS
     SC->>BR: Acknowledge, the message is done
-  else RETRY, any non-2xx, or an escaped exception
+  else RETRY, most non-2xx, or an escaped exception
     APP-->>SC: status RETRY, or a 500
     SC->>APP: Redeliver per the resiliency policy
   else DROP
@@ -170,6 +181,24 @@ sequenceDiagram
 ```
 
 > **Watch out!** That last row is a trap. An unhandled `NullReferenceException` becomes a 500, which Dapr reads as RETRY, which becomes a retry loop that looks exactly like a broker problem. **Never let an exception escape a Dapr handler.** Catch everything, classify it ([Chapter 8](#messaging-failures)), and return an explicit status.
+
+**One message, three endings.** Ishita's `OrderConfirmed` for QC-20417 reaches the shipping worker on three different days:
+
+| Day | What the handler hits | It returns | What happens next |
+|---|---|---|---|
+| Monday | Nothing unusual | `SUCCESS` | Acked. Shipment created once |
+| Tuesday | The warehouse API times out | `RETRY` | The resiliency policy waits and redelivers; the second try succeeds |
+| Wednesday | The payload has no address (a producer bug) | `DROP`, after parking it | No retry loop. The parked copy waits for a human |
+
+The difference between Tuesday and Wednesday is a classification decision your code makes. Dapr only obeys it.
+
+> **Boundary check:** `RETRY` doesn't move the message aside. On Kafka, a message being retried holds up the partition behind it, so a long retry policy on one bad record stalls every order in that lane. Keep inbound retry policies short, and let the dead-letter topic take the rest.
+
+**Edge cases and exceptions:**
+
+- **A renamed route.** Move the handler from `/orders/confirmed` to `/orders/v2/confirmed` without updating the subscription, and Dapr gets a 404 for every message, logs an error and drops them. Treat subscription routes like a public API, and alert on dropped counts.
+- **The handler is slower than the sidecar will wait.** The Service Bus component renews locks for you, but it also gives each delivery a handler timeout (`handlerTimeoutInSec`; check the default for your version). A handler slower than that counts as failed, so the message is redelivered while the first attempt may still be running: duplicates, exactly as in [Chapter 2](#messaging-delivery).
+- **Programmatic and declarative subscriptions for the same topic.** Two definitions for one topic and app are confusing at best. Pick one style per app.
 
 > **Watch out!** Whether a `DROP` is forwarded to your dead-letter topic or simply discarded has varied across Dapr versions and components. **Test it on your version.** If you must keep a permanently failed message, either let retries exhaust into the dead-letter topic, or publish it to your own parking topic before returning `DROP`.
 
@@ -184,6 +213,10 @@ These are the reasons to adopt Dapr beyond portability, and they're underrated:
 - **mTLS between sidecars**, secret references in components, and **scopes** so a component is visible only to named apps.
 - **Bulk publish and subscribe** for throughput-heavy paths (check their status for your version).
 
+**The everyday analogy:** a serviced apartment. You could rent an empty flat and buy your own kettle, bedding and Wi-Fi router. The serviced one has them on day one, all the same model, all maintained by somebody else. You lose the freedom to pick your own kettle; for forty teams who kept buying broken ones, that's a fair trade.
+
+> **Boundary check:** "free" means you didn't write it, not that it costs nothing. Every one of these features is configuration that someone must review, test and upgrade, and a resiliency policy with the wrong numbers fails as quietly as a hand-written retry loop with the wrong numbers.
+
 ### The intersection problem: what you give up
 
 Here's the uncomfortable truth. An API that must work on Service Bus, Kafka, RabbitMQ, Redis Streams, NATS, Pulsar and more can only offer **what they all have in common**. Whatever made you choose your broker is exactly what the abstraction is most likely to hide.
@@ -197,7 +230,7 @@ Here's the uncomfortable truth. An API that must work on Service Bus, Kafka, Rab
 | Kafka | Exactly-once transactions within Kafka | ❌ Gone: no transactional producer API |
 | Kafka | Partition key ordering | ✅ Kept, via `partitionKey` metadata |
 | Service Bus | Managed, zero broker ops | ✅ Kept, though you now operate a sidecar |
-| Service Bus | **Sessions and session state** | ❌ Historically unsupported or partial: verify for your version before relying on it |
+| Service Bus | **Sessions and session state** | ⚠️ Newer Service Bus components can require sessions (a `requireSessions` metadata setting), but session state and fine control of session locks are not exposed: check the component docs for your Dapr version |
 | Service Bus | **Scheduled messages**, Defer, dead-letter with a custom reason | ❌ Not first-class: you get success/retry/drop |
 | Service Bus | SQL subscription filters on the broker | ↔️ Replaced by sidecar routing rules: you pay for the delivery, then discard |
 | RabbitMQ | Simple work queues, low latency | ✅ Fine |
@@ -209,6 +242,20 @@ There's a rule from earlier in this course: *"Don't build a lowest-common-denomi
 1. **You didn't build it.** The warning is about the cost of building and maintaining your own abstraction forever. A community-maintained runtime is a different proposition.
 2. **It gives back more than portability.** DLQs on Kafka, declarative resiliency, an outbox and cross-language tracing are things you'd otherwise build anyway.
 3. **The warning still holds where it hurts.** You still lose the broker-defining features. Dapr just makes the trade explicit.
+
+**The everyday analogy:** a universal TV remote. It has the buttons every television shares: power, volume, channel. It doesn't have your particular set's picture-in-picture button, and the moment you need that button, you reach for the original remote.
+
+**A real request, under Dapr.** Year 4, a Tuesday. A bug in the recommendations service has written bad scores since Friday. Meghna asks the obvious question: "Can we reprocess clickstream from Friday 09:00?" On the native Kafka consumer, that's an offset reset for one consumer group, a few minutes' work ([Chapter 5](#messaging-kafka/h-replay-moving-the-bookmark)). On the Dapr-based consumer, the sidecar owns the offsets and offers no "rewind to Friday" call. The options are an out-of-band reset done behind Dapr's back, or a separate native replay job. Either way, the abstraction is no longer abstracting.
+
+> **Boundary check:** the intersection is per feature and per version. Components gain metadata options over time, so a feature that was missing two releases ago may exist now, often as broker-specific metadata. Check the component reference for your version before you write a feature off, and before you rely on one.
+
+> **Mini-challenge:** the finance team wants invoices to go out at 06:00 local time in each country, using Service Bus scheduled messages, and they want to move the invoicing service onto Dapr "like everyone else". What would you advise?
+>
+> <details><summary>Answer</summary>
+>
+> Keep invoicing on the native Service Bus SDK. Scheduled enqueue is a broker-defining feature that isn't first-class through Dapr's pub/sub API, so the team would either lose it or reach past Dapr to get it, which is the tell from the "when not to use" list below. Dapr can still serve the team's other, simpler topics.
+>
+> </details>
 
 ### The CloudEvents envelope
 
@@ -232,9 +279,29 @@ flowchart LR
   env -.->|"fresh id on every publish"| idem["Useless as an<br/>idempotency key"]
 ```
 
+**The everyday analogy:** a sorting office that puts every letter inside its own branded envelope, with a tracking label on the front. Recipients who use the sorting office's letter-opener get the original letter out cleanly. Recipients who don't open the outer envelope, read the tracking label and conclude the letter is nonsense.
+
 You can opt out per message with `rawPayload: "true"`, at the price of the tracing the envelope carried. **Decide before the first message ships**: changing the envelope on a live topic is a breaking schema change ([Chapter 10](#messaging-schemas)).
 
+> **Boundary check:** raw payloads fix the reader, not the identity problem. A raw message still needs your own deterministic ID in the payload or a header, and it loses the trace context the envelope carried, so put `traceparent` back yourself if you care about the trace.
+
+**Edge cases and exceptions:**
+
+- **Raw on one side only.** If the publisher sends raw but a Dapr subscriber expects an envelope, the subscriber must be told the payload is raw too (subscription metadata; check the names for your version). Agree the setting per topic, on both sides.
+- **Two publishers, one topic.** A Dapr publisher and a native publisher on the same topic produce two different shapes. Every consumer must then handle both, which is how a "temporary" mixed state becomes permanent.
+- **Envelope fields used for routing.** Declarative routing rules match on envelope fields such as `event.type`. Switch a topic to raw and those rules may stop matching. Test routing after any envelope change.
+
+> **Mini-challenge:** after Meghna's outage, one engineer proposes fixing the analytics consumer to "just read `data` if the record has a `specversion` field". Good fix or bad fix?
+>
+> <details><summary>Answer</summary>
+>
+> As an emergency patch it's fine, and it stops the DLQ filling. As the permanent fix it's weak: it bakes a guess about Dapr's envelope into a native consumer, and the next publisher change breaks it again. The lasting fix is an agreed envelope decision per topic, recorded in the schema contract, with the publisher either sending raw or every consumer committing to CloudEvents.
+>
+> </details>
+
 ### KEDA: a thermostat that reads the queue
+
+**In plain English:** KEDA counts the work waiting in the queue and sets the number of workers to match, including zero workers when there's nothing to do.
 
 Kubernetes' standard autoscaler (the HPA) scales on CPU and memory. For a message consumer, that's the wrong signal.
 
@@ -271,6 +338,27 @@ flowchart TB
 ```
 
 > **Aha!** KEDA doesn't speak Dapr. It reads the broker **directly**, so it needs its own credentials for Service Bus, Kafka or RabbitMQ. The abstraction leaks at the autoscaler. That's fine; just plan for it.
+
+**A quiet Sunday, then an email campaign** (illustrative timings, with the section 9 settings: poll every 10 seconds, 20 messages per replica):
+
+| Time | Messages waiting | What KEDA and the HPA do | Replicas |
+|---|---|---|---|
+| 06:00:00 | 0 | Nothing to do | 0 |
+| 06:00:04 | 1,200 | Marketing sends a campaign; nobody notices yet | 0 |
+| 06:00:10 | 1,200 | Poll sees the backlog above activation: first replica | 1 |
+| 06:00:25 | 1,150 | HPA target says 58; the scale-up policy allows doubling | 2, then 4, 8, 16... |
+| 06:01:30 | 300 | Replicas catch up; desired count falls | 32 |
+| 06:07:00 | 0 | Slow scale-down begins | 32, shrinking |
+
+The first message waited about ten seconds for KEDA to notice, plus the cold start. Every later message rode a fleet that was already growing.
+
+> **Boundary check:** KEDA sees **how much** work is waiting, not **how hard** it is. A thousand 50 ms messages and a thousand 30-second messages produce the same replica count. If your messages vary that much, split them into different queues or scale on a rate instead of a depth.
+
+**Edge cases and exceptions:**
+
+- **What the count includes.** The Service Bus scaler counts active messages; scheduled, deferred and dead-lettered ones don't trigger scaling. A DLQ filling up will never wake a consumer, which is right, but it means DLQ depth needs its own alert.
+- **Two clocks.** KEDA's polling interval and the HPA's own sync period both add delay. Polling every second doesn't make scaling instant, and it multiplies the metric calls against the broker.
+- **At zero, the HPA isn't involved.** Activation (0 to 1) is KEDA's decision alone. A replica that starts, finds nothing and stays idle until the cooldown ends is normal behaviour, not a bug.
 
 ### The real ceilings: partitions, sessions, brokers and databases
 
@@ -320,13 +408,43 @@ The first pilot configuration had `maxReplicaCount: 1000` "just to be safe" and 
 
 Across the whole fleet, QuickCart does reach about **a thousand replicas** on Black Friday night: 120 for clickstream (one per partition), 60 for payments, dozens each for notifications, recommendations, image processing and the rest. Every number is calculated, not guessed.
 
+**The everyday analogy:** a motorway that widens from two lanes to ten, then funnels into a single toll booth. Widening the motorway doesn't move more cars past the booth; it moves the queue from the motorway to the booth, and makes it longer. The database was QuickCart's toll booth.
+
+> **Boundary check:** Little's Law holds for a steady state. Under overload, "time per item" isn't fixed: when the database saturates, each handler waits longer for a connection, so busy handlers rise, so KEDA adds replicas, so the database saturates further. Size with the time per item you see **under peak load**, not on a quiet afternoon.
+
+**Edge cases and exceptions:**
+
+- **Retries inflate the arrival rate.** At 3,000 commands a second with 10% failing and retrying twice, the handlers really see about 3,600 a second. Feed Little's Law the attempts, not the orders.
+- **Shared databases need a shared budget.** If payments, checkout and refunds use one database, their pools add up. The session limit is divided between services by agreement, not by whoever scales first.
+- **Averages hide the tail.** Use a high percentile for time per item. A 0.2-second average with a 2-second p99 means some handlers hold connections ten times longer than the napkin assumes.
+
+> **Mini-challenge:** the notifications worker peaks at 2,500 emails a second, 0.15 seconds each, 32 handlers per replica, `maxReplicas: 20` (the sizing sheet in section 10). Then the email provider announces a new limit of 2,000 sends a second (illustrative). Chetan says, "We only need 375 handlers, so 20 replicas is fine." Is the provider safe?
+>
+> <details><summary>Answer</summary>
+>
+> No. The peak itself, 2,500 a second, is already above the new limit. And twenty replicas with 32 handlers is 640 concurrent sends; at 0.15 seconds each that's about 4,270 sends a second at full stretch. Replicas cap concurrency, not rate. Either cut handlers or replicas so 2,000 ÷ (1 ÷ 0.15) gives the cap (about 300 concurrent handlers, so about 9 replicas of 32), or add a client-side rate limiter in front of the provider, and let the queue absorb the rest.
+>
+> </details>
+
 ### Cold starts, pre-warming and graceful scale-in
 
 Scale-to-zero saves money, but the first message pays a price: KEDA's polling interval, plus scheduling a pod, pulling the image, starting .NET, starting the Dapr sidecar, and connecting to the broker. That's seconds to tens of seconds. **Measure yours.**
 
 - For **latency-critical** consumers (payment captures), keep `minReplicas` at 1 or 2. Scale-to-zero is for the batch jobs and the 3 AM quiet.
 - For **known peaks** (Black Friday, the TV advert), **pre-warm** with a cron scaler: "from 17:00 to 02:00, at least 40 replicas". KEDA uses the **highest** value across all triggers, so the queue-based rule still scales above the floor.
+**The everyday analogy:** a restaurant that opens at 18:00 doesn't start chopping onions when the first diner sits down. The prep happens at 17:00, because everyone knows when dinner is. Pre-warming is prep; scale-to-zero is closing the kitchen on a quiet Monday.
+
+**A cold start, timed** (illustrative, for a .NET worker with a Dapr sidecar): KEDA polls and notices, about 0 to 10 seconds; the pod is scheduled, 1 to 2 seconds, or 30 seconds or more if a new node is needed; the image is pulled, from 0 if cached up to tens of seconds; .NET and `daprd` start and the broker connection opens, 2 to 5 seconds. A payment capture waiting behind all of that is waiting far longer than any buyer will.
+
 - **Scale-in must be graceful.** When KEDA removes a replica, the replica receives SIGTERM. It must stop receiving, **finish and settle in-flight messages**, commit offsets or close the session cleanly, and exit before the grace period ends. Otherwise every scale-in causes lock expiries, redeliveries and Kafka rebalances.
+
+> **Boundary check:** pre-warming only works for peaks you know about. The TV advert nobody told engineering about isn't on any cron schedule, so the queue-based rule and a sensible `minReplicas` still have to carry the surprise.
+
+**Edge cases and exceptions:**
+
+- **Time zones and clock changes.** A cron rule in `Europe/Berlin` shifts by an hour against UTC twice a year. Check that the window still covers the peak in the week the clocks change.
+- **Node capacity.** KEDA can ask for 40 replicas; the cluster must have room for them. On AKS, the node autoscaler adds minutes. Pre-warm nodes too, or keep headroom.
+- **Scale-in during a deploy.** A rollout and a scale-in can both send SIGTERM at once. Graceful shutdown must handle both the same way.
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
@@ -352,6 +470,14 @@ Scale-to-zero saves money, but the first message pays a price: KEDA's polling in
 | **Gotcha** | Counts messages, not sessions: 40 pods for 8 sessions wastes 32 | Every scale event is a rebalance: use cooperative-sticky and slow scale-down | Lag is measured from **checkpoints**, so checkpoint regularly or KEDA over-scales | Message-rate mode needs the management API |
 | **Auth on Azure** | Workload or managed identity | SASL secret | Workload or managed identity (check metadata names) | Connection string secret |
 
+> **Mini-challenge:** the Event Hubs clickstream consumer checkpoints once every 10 minutes "to save storage calls". Every evening KEDA scales it to the maximum even though the consumer is keeping up. Why?
+>
+> <details><summary>Answer</summary>
+>
+> The Event Hubs scaler measures unprocessed events from the **checkpoints**. With a 10-minute checkpoint, up to 10 minutes of events look unprocessed even after they've been handled, so the scaler sees a huge "backlog" and scales out. Checkpoint every few seconds or every few thousand events, and the lag KEDA sees matches the real lag.
+>
+> </details>
+
 ### Dapr vs the alternatives
 
 Dapr isn't the only way to stop forty teams reinventing retries. For a .NET-heavy shop like QuickCart, it isn't automatically the first choice.
@@ -368,6 +494,8 @@ Dapr isn't the only way to stop forty teams reinventing retries. For a .NET-heav
 | **Best when** | Polyglot estate, real multi-broker or multi-cloud need | .NET shop wanting patterns without a sidecar | .NET shop wanting vendor support | .NET shop wanting a lean OSS option | One broker, strong platform team |
 
 QuickCart's honest assessment: **most** services are .NET, but the recommendations team writes Python and the warehouse scanners' gateway is Go. The polyglot edge, plus "Kafka DLQs for free", tipped it to Dapr for **event-style** topics, with the native SDK kept for the payments sagas and Meghna's replayable analytics.
+
+> **Boundary check:** the table compares how you write consumers, not how you run brokers. None of these options sizes partitions, sets `maxReplicas` or protects the database. Whichever you pick, KEDA's ceilings and Little's Law still apply.
 
 ### When to use Dapr, and when not to
 
@@ -389,6 +517,14 @@ QuickCart's honest assessment: **most** services are .NET, but the recommendatio
 - **Non-Dapr consumers share your topics** and you haven't settled the CloudEvents question.
 
 > **Aha!** **The tell that Dapr is costing more than it saves: you're using Dapr, but reaching past it for native broker features.** The moment someone adds a Kafka client next to `DaprClient` to reset offsets, or the Service Bus SDK to use sessions, drop Dapr **for that service**. That's not failure. It's information.
+
+> **Mini-challenge:** the NorthStar warehouse team (all .NET, RabbitMQ only, with priority queues for urgent pick lists and a migration off RabbitMQ planned for next year) asks whether to adopt Dapr now "so the migration is just a YAML change". What do you tell them?
+>
+> <details><summary>Answer</summary>
+>
+> Not for the priority-queue flows: priority is flattened under Dapr, so they'd lose it today to save effort later. The migration argument is real but smaller than it looks, because the target broker's own features (sessions, partitions) will need design work anyway. A reasonable split: Dapr for the plain work queues that will move unchanged, native client for the priority flows until the migration design decides their future.
+>
+> </details>
 
 ## The Azure and C# implementation
 
@@ -648,6 +784,12 @@ scopes:
 
 Those `match` rules give you content-based routing on **every** broker, including Kafka, which has none natively. They run in the sidecar, so you pay for each delivery before it's discarded.
 
+**Edge cases and exceptions:**
+
+- **Check, work, mark is not atomic.** Two deliveries of one message arriving together both pass `AlreadyProcessedAsync` and both create a shipment. Make `CreateShipmentAsync` naturally idempotent (a unique constraint on the order ID), or insert the idempotency record first inside the same transaction as the work, as in [Chapter 2](#messaging-delivery/h-2-the-idempotent-consumer-with-an-ef-core-inbox).
+- **The parking publish can fail.** If publishing to `orders-parked` throws inside the `catch`, the exception escapes and becomes an implicit RETRY. That is the safe direction (nothing is lost), but it can loop; alert on it.
+- **`default: /orders/unknown` needs a handler.** A route with no endpoint returns 404, and the message is dropped. Give unknown events a real handler that parks them.
+
 ### 4. Resiliency as configuration, and the metric that makes it visible
 
 ```yaml
@@ -719,6 +861,8 @@ await dapr.ExecuteStateTransactionAsync("orders-store",
 ```
 
 > **Watch out!** The Dapr outbox couples your persistence to Dapr's **state API**. If your data access is EF Core with a rich domain model, you'll usually keep your own outbox table and relay, exactly as in [Chapter 3](#messaging-outbox). The Dapr outbox shines for simple key/value state.
+
+> **Boundary check:** the outbox guarantees the message is published if the state committed. It doesn't make the subscriber idempotent, and the relay can still publish a message twice after a crash, so consumers need the same idempotency key as always: put it in the state value, not the envelope.
 
 ### 6. Dapr on Azure Container Apps
 
@@ -870,6 +1014,11 @@ template: {
 
 > **Watch out!** Container Apps caps replicas per app; check the current limit before you plan a 1,000-replica night on a single app. QuickCart's thousand replicas were spread across forty apps, which is the right shape anyway.
 
+**Edge cases and exceptions:**
+
+- **The cron rule runs every day.** `0 17 * * *` means every evening, not "Black Friday". Without an expiry it quietly becomes the seven-week bill in the war stories below.
+- **Several rules, one answer.** The app gets the **highest** replica count any rule asks for, so a cron floor of 40 overrides a quiet queue but never caps a busy one. `maxReplicas` remains the only ceiling.
+
 ### 9. KEDA on AKS, with workload identity
 
 **The algorithm in plain English:**
@@ -974,6 +1123,14 @@ Triggers for the other brokers follow the same shape. Check every metadata name 
 
 > **Aha!** For Kafka, the slow scale-down policy isn't cosmetic. Every replica removed triggers a **consumer-group rebalance**. Remove ten replicas in ten seconds and you get ten back-to-back rebalances, each pausing the group. Use cooperative-sticky assignment ([Chapter 5](#messaging-kafka)) and shrink gently.
 
+> **Mini-challenge:** look at the `ScaledObject` above. Which setting does nothing at all, and why?
+>
+> <details><summary>Answer</summary>
+>
+> `cooldownPeriod: 300`. It only controls the scale from 1 replica back to **zero**, and `minReplicaCount: 2` means this worker never goes to zero. Scale-down between 60 and 2 replicas is governed by the HPA `scaleDown` behaviour instead. It's harmless, but a reader may think it slows scale-down, which it doesn't.
+>
+> </details>
+
 ### 10. Size it with arithmetic, guard it in code
 
 The scaler's `maxReplicaCount` is one guard. Put the database guard **in the app**, so a misconfigured scaler can't take the database down:
@@ -1031,6 +1188,8 @@ public sealed class PaymentsWorker(ServiceBusProcessor processor) : BackgroundSe
 ```
 
 The timeouts must nest, from the inside out: **slowest handler < `ShutdownTimeout` < Dapr block-shutdown duration < `terminationGracePeriodSeconds`**. Get the order wrong and the outer one kills the inner one mid-message.
+
+> **Boundary check:** graceful shutdown settles the messages already in flight. It can't help a handler that is slower than the whole grace period; that message will be redelivered after the pod dies, so the handler still has to be idempotent.
 
 Here's one replica being removed, in time order:
 
@@ -1096,6 +1255,12 @@ sequenceDiagram
 4. Let the queue drain and wait out the cooldown. Watch it return to zero.
 
 > **Mini-challenge:** set `maxReplicas` to 10 and give your consumer a database connection pool of 50 against a small dev database. Send 5,000 messages. Do you hit the database's connection limit before KEDA hits `maxReplicas`? Now apply the Little's Law sizing and cap the pool. That's the 1,000-pod meltdown, safely, at lab scale.
+>
+> <details><summary>Answer</summary>
+>
+> On most small dev tiers, yes: ten replicas with pools of 50 can ask for 500 connections, well above what a small database accepts (check your tier's limit). You'll see connection-refused errors before the scale-out finishes. With the pool capped at, say, 10 and handlers at or below the pool size, the worst case is 100 connections and the backlog simply drains more slowly.
+>
+> </details>
 
 ## Production war stories
 
@@ -1131,6 +1296,56 @@ Dapr wraps payloads in an envelope by default, which breaks native consumers on 
 
 **KEDA scaled your consumers and the database fell over. What went wrong, and how do you design it properly?**
 `maxReplicas` was a guess, and connection pools weren't capped. Size with Little's Law against the tightest downstream limit, cap pools in the app, scale up fast and down slowly. The [principal interview bank](#messaging-interview-principal) has a full scaling design question.
+
+## Check your understanding
+
+1. A Dapr handler throws an unhandled exception. What does the sidecar do?
+
+<details><summary>Answer</summary>
+
+It sees a 500 and treats it as RETRY, so the message is redelivered under the resiliency policy. Catch everything and return an explicit status.
+
+</details>
+
+2. Why can't the CloudEvents `id` be your idempotency key?
+
+<details><summary>Answer</summary>
+
+Dapr generates a fresh one on every publish, so a republished duplicate looks brand new. Use your own deterministic ID inside the payload.
+
+</details>
+
+3. Your payments worker waits on PayGate at 5% CPU while the queue grows. What would a CPU-based autoscaler do, and what does KEDA do?
+
+<details><summary>Answer</summary>
+
+The CPU autoscaler sees calm and does nothing. KEDA reads the queue length and adds replicas.
+
+</details>
+
+4. A topic has 12 partitions and `allowIdleConsumers: false`. KEDA computes 30 replicas from lag. How many run?
+
+<details><summary>Answer</summary>
+
+Twelve. Extra replicas would sit idle and cause rebalances, so the scaler caps at the partition count.
+
+</details>
+
+5. You need Kafka replay and Service Bus sessions in one service. Dapr or native SDKs?
+
+<details><summary>Answer</summary>
+
+Native SDKs. Both are broker-defining features that Dapr's common API hides.
+
+</details>
+
+6. Put these in order, shortest first: `terminationGracePeriodSeconds`, slowest handler, `ShutdownTimeout`, Dapr block-shutdown duration.
+
+<details><summary>Answer</summary>
+
+Slowest handler, `ShutdownTimeout`, Dapr block-shutdown duration, `terminationGracePeriodSeconds`.
+
+</details>
 
 ## Key takeaways
 

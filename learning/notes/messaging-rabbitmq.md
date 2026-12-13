@@ -30,6 +30,8 @@ NorthStar's messaging estate was one RabbitMQ cluster: three nodes on virtual ma
 
 Overnight, a firmware update froze the handheld scanners, so the pick-list consumer stopped acknowledging messages. By morning the `pick.list.work` queue held **48,000 messages**. The fix looked obvious.
 
+At 07:15 the Berlin shift supervisor rings Shipping: forty pickers are standing by empty trolleys, and the screens on the warehouse wall say "No work available". Upstairs, QuickCart's dashboard says 48,000 picks are waiting. Both are telling the truth.
+
 "Scale the pickers," said Tarun, who now led Checkout and had volunteered to help with the integration. "We've got capacity. Twenty pods."
 
 At 09:40 the Kubernetes deployment showed **twenty healthy pods**. The queue drained at exactly the same speed as before. One pod sat at 100% CPU. **Nineteen were idle.**
@@ -116,7 +118,7 @@ flowchart TB
   subgraph BINDINGS["Bindings, the sorting rules"]
     B1["shipment.*.allocated"]
     B2["shipment.eu.*"]
-    B3["#"]
+    B3["the hash wildcard<br/>matches every key"]
   end
   Q1["Queue: pick.list.work"]
   Q2["Queue: eu.customs.work"]
@@ -140,6 +142,15 @@ rabbitmqadmin declare binding source=shipments destination=fraud.review routing_
 
 **Zero changes to the publisher. Zero deploys. Zero coordination meetings.** Messages start arriving seconds later.
 
+Where the analogy breaks: a real sorting office keeps undeliverable letters in a dead-letter office. RabbitMQ's sorting room, by default, drops them on the floor. And it never sorts letters retroactively: the fraud queue sees only shipments published **after** its binding exists.
+
+> **Boundary check:** routing decouples who **receives**, not what the message **means**. Fraud still depends on the shape of `AllocateShipment` and on the routing-key convention. Change either and you break consumers the publisher has never heard of ([Chapter 10](#messaging-schemas)).
+
+**Edge cases and exceptions:**
+
+- **Each binding is a full copy.** Four bound queues means four stored copies of every matching message, each using memory and disk. Cheap at 50 a second, not at 50,000.
+- **Consumers with admin rights can break each other.** If any team may declare bindings anywhere, a typo can route the warehouse's work into the wrong queue. Give each team configure rights only on its own queue names (see Security below).
+
 > **Aha!** The publisher writes an address on the envelope; the exchange is the sorting office; adding a new recipient means updating the sorting rules, not retraining the person who wrote the letter. Kafka has no equivalent: a consumer reads the whole topic and filters in its own code. Service Bus gets partway there with subscription filters, but those live on one topic and are managed centrally.
 
 The protocol behind all this is **AMQP 0-9-1**, an open wire protocol. RabbitMQ also speaks AMQP 1.0, MQTT and STOMP, but 0-9-1 is the one almost every .NET team uses, through the `RabbitMQ.Client` library.
@@ -158,6 +169,17 @@ There's also the **default exchange**, an exchange with an empty name (`""`). Ev
 Two more routing tools worth knowing:
 - **Exchange-to-exchange bindings.** An exchange can be bound to another exchange, so `shipments` can forward `shipment.eu.#` into a separate `eu.shipments` exchange that the EU team manages on its own.
 - **Alternate exchange.** When a message matches no binding, it goes here instead of vanishing. More on this shortly, because vanishing is the default.
+
+**One message, four exchanges.** `shipment.eu.allocated` for QC-20417, with header `priority=high`:
+
+| Exchange type | Bound queues and their rules | Who gets a copy |
+|---|---|---|
+| direct | `pick.list.work` on `shipment.eu.allocated`; `eu.customs.work` on `shipment.eu` | Only `pick.list.work`: exact match |
+| topic | `shipment.*.allocated`, `shipment.eu.*`, `shipment.us.*` | The first two |
+| fanout | Any three queues | All three, key ignored |
+| headers | `x-match: all` with `region=eu`, `priority=high` | Only if the message carries **both** headers |
+
+> **Boundary check:** topic matching is fast for normal topologies, but every binding is checked on every publish. Thousands of bindings on one exchange, or headers exchanges with many rules, cost broker CPU per message. If routing needs real business logic ("orders over €500 from new customers"), compute a routing key in the publisher rather than encoding it in bindings.
 
 ### Design routing keys like an address: entity.region.event
 
@@ -182,6 +204,20 @@ With that shape, every future question has an obvious binding:
 
 > **Watch out!** Routing keys are a contract. Renaming `shipment.eu.allocated` to `shipment.europe.allocated` silently breaks every binding that matched `shipment.eu.*`. Treat key changes like schema changes. [Chapter 10](#messaging-schemas) covers how.
 
+**Edge cases and exceptions:**
+
+- **`#` matches zero words.** `shipment.#` matches `shipment.eu.allocated` and also a bare `shipment`. `shipment.*` matches neither of those.
+- **Dots inside values.** A region code like `eu.west` adds a word and shifts every position: `shipment.eu.west.allocated` no longer matches `shipment.*.allocated`. Normalise values (`eu-west`) before they go into keys.
+- **Key length.** Routing keys are limited to 255 bytes. Keep identifiers like order IDs out of keys; they belong in properties.
+
+> **Mini-challenge:** Using QuickCart's bindings (`pick.list.work` on `shipment.*.allocated`, `eu.customs.work` on `shipment.eu.*`, `audit.all` on `#`, and fraud on `shipment.eu.*`), which queues receive `shipment.eu.cancelled`, and which receive `return.eu.received`?
+>
+> <details><summary>Answer</summary>
+>
+> `shipment.eu.cancelled` reaches `eu.customs.work`, `fraud.review` and `audit.all`, but not `pick.list.work`, because `allocated` doesn't match `cancelled`. `return.eu.received` reaches only `audit.all`. If nothing were bound with `#`, that return would match no binding and be dropped, which is why `mandatory: true` matters.
+>
+> </details>
+
 ### The mailboxes: classic, quorum and stream queues
 
 | Queue type | How it's stored and replicated | Use it for |
@@ -193,6 +229,14 @@ With that shape, every future question has an obvious binding:
 **Why classic mirrored queues are gone.** Older RabbitMQ could "mirror" a classic queue across nodes. During a network partition, both halves of the cluster could keep accepting writes. When the network healed, one half's messages were **discarded**. That's documented behaviour, and it's why mirroring was deprecated and then **removed in RabbitMQ 4.0**.
 
 Quorum queues fix this with Raft. Raft is like a committee that only acts on a majority vote: with three replicas, any two agree on the truth, and the lone node on the wrong side of a split simply refuses to accept writes. A partition becomes a slow-down, not data loss.
+
+**What a node loss looks like.** NorthStar's target cluster has three nodes, one per zone, and every quorum queue has three replicas:
+
+| Nodes up | `pick.list.work` | What publishers see |
+|---|---|---|
+| 3 of 3 | Normal | Normal |
+| 2 of 3 (one zone lost) | A new leader is elected in seconds; still a majority | A short pause, then normal |
+| 1 of 3 | No majority: refuses writes and deliveries | Publishes fail or time out; nothing is lost |
 
 Here's the same network split under both designs:
 
@@ -216,15 +260,32 @@ flowchart LR
 
 > **Aha!** If a cluster still has classic mirrored queues, migrating them isn't a style preference. It's a blocker for upgrading to RabbitMQ 4.x, and it's a data-loss risk today.
 
+> **Boundary check:** quorum queues trade throughput and features for safety. Every write goes to a majority over the network, so they use more disk and network than classic queues, and some classic features (exclusive queues, non-durable queues, the full range of priorities) don't apply. Use them for anything you'd be upset to lose, and accept the cost.
+
 **Streams** deserve a special mention because they answer the question Thursday's crisis raised: *what if we genuinely need to keep messages to re-read later?* A stream keeps messages after they're read, retained by size or age. Each consumer picks a starting offset (`first`, `last`, `next`, a timestamp, or a specific offset), and **super streams** split one logical stream into partitions for parallelism.
 
 Streams are RabbitMQ's answer to "I need a bit of Kafka". They're much newer and less battle-tested than the rest of the product, and they're not a seven-year archive. For serious replay, [Chapter 5](#messaging-kafka) is still the right tool.
 
 **Priority.** Classic queues support real priority queues (`x-max-priority`, technically up to 255 levels, but keep it to 10 or fewer). Recent 4.x quorum queues add a simpler two-level priority, normal and high; check the docs for your version. Neither Kafka nor Service Bus has priority at all. If paid-tier jobs must jump the line, RabbitMQ is the only one of the three that does it natively.
 
+**Edge cases and exceptions:**
+
+- **Streams don't ack per message.** A stream consumer tracks an offset. There's no per-message nack or dead-lettering, so poison handling is yours, as on Kafka.
+- **Priority starves the low tier.** If high-priority work never stops arriving, normal work waits indefinitely. Watch the age of the oldest normal message, not just queue depth.
+
+> **Mini-challenge:** Jayant wants `pick.list.work` to survive the loss of **two** of its nodes at once. How many replicas does it need, and what does that cost?
+>
+> <details><summary>Answer</summary>
+>
+> Five. A Raft majority of five is three, so two can fail and three still agree. It means five copies of every message, writes waiting for three acknowledgements, and a five-node cluster spread across zones. For most queues, three replicas and fast node replacement are the better trade.
+>
+> </details>
+
 ### The acknowledgement contract
 
 When RabbitMQ hands a message to a consumer, the message becomes **unacknowledged**. It's invisible to every other consumer until this one settles it:
+
+**The everyday analogy:** a dry cleaner's ticket. While you hold the ticket, the shirt is set aside for you and nobody else can claim it. Hand the ticket back ("done") and it's gone for good. Lose the ticket (your connection drops) and the shirt goes back on the rail for someone else.
 
 | Call | What happens |
 |---|---|
@@ -234,6 +295,8 @@ When RabbitMQ hands a message to a consumer, the message becomes **unacknowledge
 | *(connection drops)* | Every unacknowledged message returns to the queue with `redelivered = true`. |
 
 That third row is a trap worth saying loudly. A message that **always** fails (malformed JSON, say) gets requeued to the head and redelivered instantly, forever. It pins a CPU core at 100%, blocks everything behind it, and fills the log disk. That's the **requeue poison loop**, and [Chapter 8](#messaging-failures) is built around it.
+
+**QC-20417's allocation, step by step.** The pick-list worker receives it with delivery tag 7 on its channel. The warehouse API times out. The worker publishes a copy to `pick.list.work.retry.30s`, waits for the confirm, then acks tag 7. Thirty seconds later the copy is back in `pick.list.work`, delivered with a **new** tag on whichever channel receives it. Tags are per channel and per delivery, never a message identity; that's what `MessageId` is for.
 
 The whole contract as a message's lifecycle, including the ways it can leave through the dead-letter exchange (covered below):
 
@@ -256,6 +319,14 @@ stateDiagram-v2
 
 And never use `autoAck: true` for work you care about. With auto-ack, the broker deletes the message the moment it writes it to the socket, **before your code has even seen it**. A crash at that point means the message is simply gone. That's **at-most-once**, as [Chapter 2](#messaging-delivery) explains.
 
+> **Boundary check:** an ack tells the broker "delete it", not "it was processed correctly". If the handler acks first and does the work second, or acks after swallowing an exception, the broker can't know. The contract is only as good as the order of your code.
+
+**Edge cases and exceptions:**
+
+- **Acking on the wrong channel.** A delivery tag is only valid on the channel that received it. Acking it on another channel triggers `PRECONDITION_FAILED - unknown delivery tag`, which closes that channel and returns all its unacked messages. That's NorthStar's "noise".
+- **`multiple: true` with concurrent handlers.** It acks every earlier tag on the channel too, including messages another handler is still working on. Use it only when you process in order on one thread.
+- **Redelivered is a hint, not a count.** `redelivered = true` says "this may have been delivered before". It doesn't say how often; use the quorum queue's delivery count header or your own idempotency store.
+
 ### Prefetch: how many letters a postman carries
 
 **Prefetch** (set with `basic.qos`) is how many unacknowledged messages the broker will push to one consumer at once. Think of it as the size of the postman's sack.
@@ -263,6 +334,8 @@ And never use `autoAck: true` for work you care about. With auto-ack, the broker
 - **Unlimited (the default, `0`).** The first postman to arrive takes every letter in the building. Everyone else stands around. That was Tuesday. And those letters now count against the broker's memory budget, which feeds straight into Thursday's problem.
 - **Too small (say 1).** The postman carries one letter, walks to the door, delivers it, walks back, collects one more. Most of his time is spent walking, not delivering.
 - **About right.** Enough to keep the postman busy during the round trip, not so many that one hoards the work.
+
+**Tuesday, in numbers.** Say each pick list takes about 100 ms, so one pod handles 10 a second (illustrative). With unlimited prefetch, one pod holds all 48,000 and drains them at 10 a second: about 80 minutes, which is roughly what 09:40 to 11:05 looked like. With prefetch 20 and twenty pods, 400 messages are in flight, the rest wait in the queue for whoever is free, and the drain runs at about 200 a second: four minutes.
 
 A useful rule of thumb from the repo's runbooks:
 
@@ -280,9 +353,26 @@ How do you know if you got it wrong? RabbitMQ exposes a metric almost nobody kno
 
 | `consumer_utilisation` | Meaning | Action |
 |---|---|---|
-| ~1.0 | Consumers are saturated: genuinely too slow | Scale out, or make the handler faster |
-| ~0.3 | Consumers are idle, waiting for messages | **Prefetch is too low**; raise it |
-| ~0.0 | Consumers are attached but not consuming | Stuck in the handler; take a thread dump |
+| \~1.0 | Consumers are saturated: genuinely too slow | Scale out, or make the handler faster |
+| \~0.3 | Consumers are idle, waiting for messages | **Prefetch is too low**; raise it |
+| \~0.0 | Consumers are attached but not consuming | Stuck in the handler; take a thread dump |
+
+Newer releases may show this as **consumer capacity**; check the name in your version's UI and metrics.
+
+> **Boundary check:** prefetch spreads work; it doesn't make a slow handler fast. If every consumer is busy (`consumer_utilisation` near 1.0), raising prefetch just moves messages from the queue into consumer memory.
+
+**Edge cases and exceptions:**
+
+- **`global` means different things.** In RabbitMQ, `global: false` applies the limit per consumer, and `global: true` shares it across the whole channel. Other AMQP brokers use the opposite meaning. Always pass it explicitly.
+- **Very slow handlers.** With 10-minute PDF jobs, prefetch 20 lets one pod reserve over three hours of work while new pods sit idle, and it risks `consumer_timeout`. Use 1 for minute-long jobs.
+
+> **Mini-challenge:** After the fix, `pick.list.work` has twenty consumers at prefetch 20, `consumer_utilisation` reads 0.25, and the queue holds 30,000 ready messages that drain slowly. Each handler takes 5 ms; the broker is in another zone, 20 ms away. What's wrong?
+>
+> <details><summary>Answer</summary>
+>
+> Prefetch is too low for the round trip. Each consumer can handle 200 a second but spends most of its time waiting for the next batch. The rule of thumb gives 200 × 0.02 × 2 = 8 as a minimum, but with 5 ms handlers the table's 50 to 200 is a better start. Raise it, watch utilisation climb towards 1.0, and stop when it stops helping.
+>
+> </details>
 
 ### Durability is three switches, not one
 
@@ -302,6 +392,14 @@ And a fourth switch that isn't about restarts but loses just as many messages:
 
 Without confirms, `BasicPublish` is fire-and-forget into a socket buffer. It returns success even if the broker crashes a microsecond later. Confirms make the broker reply "I've got it, and it's on disk on a majority of replicas". Persistence plus confirms costs throughput, roughly 4× on small messages in the repo's measurements. Pay it on the order path; skip it for telemetry you can afford to lose.
 
+**The everyday analogy:** sending something valuable by post. A sturdy envelope (persistent message) is pointless if the sorting office burns down overnight (non-durable queue), and both are pointless if you never got a receipt (confirms). And a receipt for a letter with no matching address (no `mandatory`) is just a receipt for the bin.
+
+> **Boundary check:** these switches protect against a broker **restart** and a lost publish. On a single-node classic queue, a lost disk still loses everything; only quorum replication protects against a dead node. And none of them protect against a consumer that acks and then fails to do the work.
+
+**Edge cases and exceptions:**
+
+- **An unroutable message still gets a confirm.** With `mandatory`, the broker sends `basic.return` **and then** an ack. Code that only checks confirms marks it published. Handle returns, as the publisher below does.
+
 > **Production war story:** NorthStar's binding typo, `return.eu.receive` instead of `return.eu.received`, meant the returns exchange had no matching queue. RabbitMQ dropped every message without an error. Publishers logged success. **Six hours** of returns were gone and unrecoverable, because they had never been stored anywhere. `mandatory: true` would have turned that silence into an alert in the first second.
 
 ### The emergency brake: memory and disk alarms
@@ -312,6 +410,8 @@ RabbitMQ keeps messages in memory until they're consumed or paged to disk, which
 - **`disk_free_limit`.** When free disk drops below this, publishing also blocks. Set it to at least the memory limit, because a memory flush has to land somewhere.
 
 Before the alarm, RabbitMQ also uses **flow control**: a credit system that slows down an individual connection publishing faster than the broker can write. Flow control is a tap being turned down; the memory alarm is the main valve slamming shut.
+
+**Why one queue blocked everything.** The memory watermark is a **node-wide** budget, and the alarm blocks publishing connections across the **whole cluster**, not just to the queue that caused it. Twelve million telemetry messages of a few hundred bytes each are several gigabytes once you add per-message overhead (illustrative), easily past 60% of an 8 GB node. Shipping's publisher had never sent a message to `forklift.telemetry`, and it was blocked anyway.
 
 **The fix that would have prevented Thursday** is one pair of arguments per queue:
 
@@ -330,6 +430,13 @@ Now one queue that grows too large rejects new publishes **to itself**, instead 
 
 > **Aha!** A bounded queue converts a cluster-wide outage into a single, visible, local failure. That's the single most valuable line of RabbitMQ configuration you'll ever write.
 
+> **Boundary check:** a bound moves the pain, it doesn't remove it. With `reject-publish`, the telemetry publisher now gets nacks and must decide what to do: drop, buffer locally, or alert. And a length bound doesn't cap memory if messages are huge; add `x-max-length-bytes` for queues with variable payload sizes.
+
+**Edge cases and exceptions:**
+
+- **Quorum queues support fewer overflow modes.** They support `drop-head` and `reject-publish` but not `reject-publish-dlx` (check your version). A policy that sets it on a quorum queue won't behave as you expect.
+- **One node's disk alarm blocks every node's publishers.** Alarms are cluster-wide even when only one node is short of disk. Alert per node.
+
 Thursday, replayed with and without the bound:
 
 ```mermaid
@@ -347,11 +454,26 @@ flowchart TB
   end
 ```
 
+> **Mini-challenge:** Jayant proposes bounding `forklift.telemetry` with `x-overflow: drop-head` instead of `reject-publish`, "because telemetry is fine to lose". Is he right, and what would you ask first?
+>
+> <details><summary>Answer</summary>
+>
+> Probably, for telemetry. Ask who reads it and what for. If it's a live dashboard, dropping the oldest readings is exactly right: newest wins. If anyone uses it for billing, safety audits or forklift maintenance records, dropping silently is data loss and `reject-publish` (with the publisher buffering or alerting) is safer. The real question is the one behind Thursday: should this data be in a queue at all?
+>
+> </details>
+
 ### Connections, channels and threads
 
 - A **connection** is a TCP socket: expensive. Use **one per process** (or a small number).
 - A **channel** is a lightweight session inside a connection: cheap. Use many.
 - **A channel is not thread-safe.** Two threads publishing or acking on the same channel corrupt its **delivery-tag** sequence, so acks land on the wrong messages. That was NorthStar's "unknown delivery tag" mystery: some messages were acknowledged without ever being processed.
+
+**The everyday analogy:** a connection is one phone line into the building; channels are separate calls on a switchboard. Lines are expensive to install; calls are cheap. But two people talking on the same call at once garble each other's orders, and nobody on the other end can tell whose "yes" was whose.
+
+**Edge cases and exceptions:**
+
+- **Connection churn.** Opening a connection per publish (the classic serverless mistake) costs a TCP and TLS handshake each time and can exhaust broker file handles at peak. Keep connections long-lived.
+- **A channel error closes the channel.** A `406` or `404` from one bad call closes the channel and returns its unacked messages. Code that keeps using a closed channel fails on every later call; recreate it.
 
 Rule: **one channel per thread or per worker, never shared.** Hide that rule behind your shared library's API so nobody has to remember it.
 
@@ -368,7 +490,18 @@ A queue can name a **dead-letter exchange** (`x-dead-letter-exchange`). A messag
 
 When RabbitMQ dead-letters a message, it adds an **`x-death`** header: a list recording the original queue, the original exchange and routing key, the reason, a count and a timestamp. That's the richest failure audit trail of the three brokers. Service Bus gives you a reason and a description; Kafka gives you nothing unless you build it.
 
+**The everyday analogy:** a post office's returned-letter section, if it stapled a slip to every envelope: "tried at this address, refused, three times, on these dates". You don't have to guess why it came back.
+
+**QC-20417's parked copy.** After its last retry fails, the parked message's newest `x-death` entry says queue `pick.list.work`, reason `rejected`, with the original exchange `shipments` and routing key `shipment.eu.allocated`. Entries for the retry tiers' expirations can sit below it, so the header reads like the message's travel history (how republished copies carry earlier entries has changed between versions; check yours).
+
 Unlike Service Bus, dead-lettering in RabbitMQ is **not automatic**. You wire the dead-letter exchange and its parking queue yourself. A few lines of topology buy you an excellent audit trail.
+
+> **Boundary check:** dead-lettering on quorum queues is **at-most-once** by default: if the dead-letter target is unavailable at that moment, the message can be lost. RabbitMQ offers an at-least-once dead-letter strategy for quorum queues, which requires `overflow: reject-publish` (check the docs for your version). Use it for business queues.
+
+**Edge cases and exceptions:**
+
+- **The DLX doesn't exist.** If `x-dead-letter-exchange` names an exchange nobody declared, dead-lettered messages are silently dropped. Declare it in the same topology code, and test it.
+- **Dead-letter cycles.** A message dead-lettered round a loop back to the same queue with no rejection in between is dropped by the broker to stop infinite cycles. The TTL retry trick avoids this because each round includes a real consumer rejection or republish.
 
 ### Delayed retry: the TTL trick, and the plugin
 
@@ -380,6 +513,8 @@ Core RabbitMQ has no "deliver this in 30 seconds". The standard idiom uses two f
 4. Thirty seconds later the TTL expires, the message is dead-lettered, and it lands **back in `pick.list.work`**, and only there.
 
 Delayed retry, with no scheduler and no timer service. For **exponential backoff**, declare several retry queues per work queue with increasing TTLs (`.retry.30s`, `.retry.5m`, `.retry.30m`) and pick one based on an `x-retry-count` header.
+
+**The everyday analogy:** a "try again later" tray with an egg timer. You put the failed job in the tray, the timer rings after 30 seconds, and the job slides back into the in-tray. One tray per timer length, so a 30-second job never waits behind a 30-minute one.
 
 > **Watch out!** Many tutorials (including older versions of QuickCart's own notes) dead-letter the retry queue back into the **main exchange**. That has two bugs. First, a dead-lettered message keeps the routing key it was published to the retry queue with, which is the retry queue's name, so it no longer matches the original bindings. Second, even with the right key, it's routed to **every** queue bound to that key, so a retry for the pick-list worker also lands in customs and audit a second time. One retry queue per work queue, dead-lettering straight back to that queue, avoids both.
 
@@ -400,13 +535,38 @@ flowchart TB
 
 There's also a community plugin, **`rabbitmq_delayed_message_exchange`**, which adds a delayed exchange type. It's convenient but has real limits: delayed messages are held on a single node rather than replicated, so a node loss can lose them, and it's not designed for millions of pending messages. Check it's compatible with your 4.x version before relying on it. For anything business-critical, QuickCart uses the TTL queues.
 
+**How long until QC-20417 is parked?** With the consumer's tiers (30 s, 30 s, 5 m, 5 m, 30 m), a message that fails every time is retried five times over about 41 minutes, then parked on the sixth failure. If the warehouse API recovers at minute 8, the third retry at about minute 6 still fails, and the fourth, about 11 minutes in, succeeds.
+
+> **Boundary check:** TTL expiry only happens at the **head** of a queue. A queue where every message has the same TTL works perfectly; a queue where messages carry different per-message TTLs can hold a 30-second message behind a 30-minute one. That's why each delay gets its own queue.
+
+**Edge cases and exceptions:**
+
+- **Retries reorder messages.** A retried message goes to the back of the work queue, behind newer ones. If order matters per order ID, TTL retry breaks it; park instead, or use a design that keeps order ([Chapter 8](#messaging-failures/h-the-wedged-partition-skip-park-or-stop-the-line)).
+- **Retry queues need bounds too.** A downstream outage sends everything into `.retry.30m`. Bound retry queues with the same policy, or they become the next Thursday.
+
+> **Mini-challenge:** Tarun changes the retry tiers to 1 s, 1 s, 1 s, 1 s, 1 s "so customers aren't kept waiting". The warehouse API goes down for 10 minutes during a busy hour. What happens?
+>
+> <details><summary>Answer</summary>
+>
+> Every failing message burns through five retries in about 5 seconds and lands in the parking queue. Within a minute or two, nearly everything published during the outage is parked, so recovery needs a human-run replay instead of happening by itself. Retry tiers should span the outages you expect to recover from on their own; that's why QuickCart's tiers reach 30 minutes.
+>
+> </details>
+
 ### consumer_timeout: the broker hangs up on slow consumers
 
 If a consumer holds an unacknowledged message longer than **`consumer_timeout`** (30 minutes by default), the broker **cancels that consumer** and returns its messages to the queue. The nasty part is that the client library often doesn't make this obvious. The pod stays up, logs nothing alarming, and consumes nothing. Dashboards show a growing queue with **zero consumers** next to perfectly healthy pods.
 
+**The everyday analogy:** a restaurant that releases your table if you haven't ordered within 30 minutes. Fair enough, unless you were still reading the menu and nobody told you the table had gone.
+
 Two defences:
 1. Set `consumer_timeout` to match your real worst-case handler time.
 2. Handle the consumer-cancelled event in code: log it, and **exit the process** so Kubernetes restarts it cleanly.
+
+> **Boundary check:** raising `consumer_timeout` to hours hides stuck handlers and keeps messages locked away from healthy consumers. If a job genuinely takes longer than about 30 minutes, ack it early into your own job store and track progress there, rather than holding a message open.
+
+**Edge cases and exceptions:**
+
+- **Per-queue overrides.** Newer versions let you set the timeout per queue through a policy or argument (check yours). Long-running PDF queues can get a longer limit without loosening it everywhere.
 
 Here's the difference that second defence makes:
 
@@ -436,6 +596,22 @@ sequenceDiagram
 - **Never stretch one cluster across regions.** Inter-node latency causes false partitions. Connect regions with **federation** (links exchanges or queues between independent clusters and tolerates latency) or **shovel** (moves messages from A to B; ideal for migrations and replaying dead letters).
 - **Restart one node at a time.** A quorum queue with three replicas needs two alive. Restart all five at once and every queue loses its majority simultaneously.
 
+**The everyday analogy:** a committee that needs a quorum to vote. Send three of five members on the same coffee break and the committee can't decide anything, however good the remaining two are.
+
+> **Boundary check:** spreading three nodes across three zones survives one zone outage, not two. And an AKS node-pool upgrade drains nodes on its own schedule; without a PodDisruptionBudget of `maxUnavailable: 1`, it can take two RabbitMQ pods at once.
+
+**Edge cases and exceptions:**
+
+- **Zonal disks pin pods.** Azure managed disks are zonal, so a RabbitMQ pod can only restart in the zone where its disk lives. Keep spare capacity in each zone, not just in the cluster.
+
+> **Mini-challenge:** During a planned AKS upgrade, two of NorthStar's three RabbitMQ pods are evicted at the same time. What happens to publishers and to the messages already in `pick.list.work`?
+>
+> <details><summary>Answer</summary>
+>
+> With one of three replicas left, quorum queues have no majority. Publishes to them fail or time out, and consumers get nothing, for as long as the second pod is down. The messages are safe on disk and reappear when a majority returns. A PodDisruptionBudget with `maxUnavailable: 1` would have made the upgrade wait for each pod to rejoin before evicting the next.
+>
+> </details>
+
 ### A queue is a working set, not an archive
 
 Thursday's real root cause wasn't a missing setting. It was a **design mistake**: a requirement to "keep telemetry for replay" had been implemented as a queue nobody consumed. Queues are built to be **empty most of the time**. Thousands of messages is normal; tens of millions is an emergency.
@@ -452,6 +628,12 @@ Thursday's real root cause wasn't a missing setting. It was a **design mistake**
 
 Every concept above exists in some form in all three brokers, but each makes a different trade-off.
 
+**One request, three brokers.** Fraud wants "high-value EU shipments" without touching Shipping:
+
+- **RabbitMQ:** fraud declares `fraud.review` and binds it to `shipment.eu.*`. Done in minutes, by the fraud team. "High value" still needs the publisher to put a value in a header or the key, or fraud filters in code.
+- **Service Bus:** a new subscription on the `shipments` topic with a SQL filter on `region = 'eu' AND value > 500`. Filters can read properties, so "high value" is possible, but the subscription is created through the platform team's Bicep.
+- **Kafka:** fraud consumes the whole `shipments` topic and discards everything except EU high-value events in its own code. Easiest to start; it reads and pays for every message.
+
 | Concept | RabbitMQ | Azure Service Bus | Kafka / Event Hubs |
 |---|---|---|---|
 | **Routing** | **Best of the three.** Four exchange types, wildcard patterns, exchange chains; consumers add bindings themselves | Topic subscriptions with **SQL or correlation filters**, managed on the topic | **None.** Consumers read the whole topic and filter in code, or you split into more topics |
@@ -466,7 +648,7 @@ Every concept above exists in some form in all three brokers, but each makes a d
 | **Request/reply** | **Native** (`ReplyTo`, `CorrelationId`, direct reply-to) | Possible with sessions and reply queues | Awkward; not its shape |
 | **Replication** | Raft (quorum queues, streams) | Managed by Azure | In-sync replicas, `acks=all` + `min.insync.replicas` |
 | **Consumer ceiling** | **None.** Any number of consumers per queue. | None, unless sessions | **Partition count** |
-| **Latency** (rough, repo load tests) | **p99 ~5–15 ms** | p99 ~100–200 ms | p99 ~10–50 ms |
+| **Latency** (rough, repo load tests) | **p99 \~5–15 ms** | p99 \~100–200 ms | p99 \~10–50 ms |
 | **Managed on Azure** | No first-party service | **It's only managed** | Event Hubs (Kafka protocol), Confluent Cloud |
 
 ### When RabbitMQ is the right call
@@ -481,9 +663,11 @@ Every concept above exists in some form in all three brokers, but each makes a d
 ### When it isn't
 
 - **Long retention or replay.** Streams help; Kafka is better.
-- **Sustained throughput above ~50k msg/sec.** Possible with effort, but it's fighting the product.
+- **Sustained throughput above \~50k msg/sec.** Possible with effort, but it's fighting the product.
 - **Many independent readers of the same data.** Every bound queue is a **full copy**, so ten readers means ten copies in memory and on disk. Kafka's fan-out is nearly free.
 - **Nobody owns operations.** On Azure you run it yourself. Memory watermarks, partitions, prefetch and queue-depth discipline are ongoing work.
+
+> **Boundary check:** "fastest" and "best router" are true per message and per binding. They don't make RabbitMQ the right choice for a workload that needs a week of replay or a dozen independent readers, where its copy-per-queue model costs more than a log.
 
 ### The honest one-liners
 
@@ -511,6 +695,14 @@ quadrantChart
 
 ---
 
+> **Mini-challenge:** Meghna wants every shipment event available for a nightly analytics job **and** replayable for the last 7 days. Jayant suggests binding a new `analytics.all` quorum queue with `#`. What do you recommend?
+>
+> <details><summary>Answer</summary>
+>
+> Not a quorum queue. Data that sits waiting for a nightly job is the Thursday design again: a queue used as an archive, growing all day. For a few days of replay inside RabbitMQ, a stream bound with `#` works, since reading doesn't delete and retention is by age or size. If analytics is the start of a bigger replay need, bridge the events to Event Hubs or Kafka ([Chapter 5](#messaging-kafka)) and keep RabbitMQ for routing work.
+>
+> </details>
+
 ## The Azure and C# implementation
 
 ### Azure architecture at a glance
@@ -533,7 +725,6 @@ flowchart TB
   RQ -.->|"bridge, Chapter 10"| SB["Service Bus"]
 ```
 
-
 ### Where RabbitMQ lives on Azure
 
 Azure has no first-party managed RabbitMQ, so you choose how to run it:
@@ -547,6 +738,8 @@ Azure has no first-party managed RabbitMQ, so you choose how to run it:
 | **Hosted RabbitMQ provider** (e.g. CloudAMQP, via Azure Marketplace; check availability) | Near zero | Small teams that want RabbitMQ semantics without running it | Plan limits, region choice, data residency |
 
 **Licensing.** RabbitMQ is open source under the **Mozilla Public License 2.0**, with no per-node fees. Broadcom (formerly VMware) sells a commercial edition, Tanzu RabbitMQ, with support and extra features. Prices aren't public.
+
+> **Boundary check:** running RabbitMQ yourself means you own what Service Bus gives you for free: patching, Erlang and RabbitMQ upgrades, backups of definitions, capacity, certificates and on-call. Budget the people, not just the VMs.
 
 QuickCart's target layout for the NorthStar estate:
 
@@ -652,6 +845,10 @@ spec:
 4. Declare the parking queue and bind it to the dead-letter exchange.
 5. Declare the retry queues, one set per work queue: TTL, no consumer, dead-lettering through the default exchange straight back to their own work queue.
 6. Run this at startup and in CI. Declaring is idempotent, but declaring the **same name with different arguments** throws a `406 PRECONDITION_FAILED` and kills the channel, so a CI test catches drift before production does.
+
+**Edge cases and exceptions:**
+
+- **Changing a queue's arguments.** You can't redeclare `pick.list.work` with a new `x-delivery-limit`. Either move the setting into a policy (policies can change live) or create a new queue, bind it, and shovel the old one across.
 
 ```csharp
 // Shape only — check names against the RabbitMQ.Client version you install (v7+, async API).
@@ -853,6 +1050,11 @@ sequenceDiagram
 
 > **Try this yourself:** comment out `mandatory: true`, publish with a routing key nobody binds (`shipment.mars.allocated`), and watch the publish "succeed". Put it back, and watch `OnReturnedAsync` fire. That one flag is the difference between a log line and six lost hours.
 
+**Edge cases and exceptions:**
+
+- **One publish at a time.** The lock plus an awaited confirm means one message in flight per publisher. At 5 ms per confirm (illustrative), that's about 200 messages a second. Enough for the Shipping bridge; for more, publish a batch and await all its confirms together, or use several channels.
+- **Blocked connections.** When the memory alarm fires, `BasicPublishAsync` simply waits. Without a cancellation token with a timeout, the relay hangs silently. Pass a token, and log the connection's blocked event.
+
 ### The consumer
 
 **The algorithm, in plain English:**
@@ -950,6 +1152,10 @@ public sealed class PickListConsumer(IConnection conn, IIdempotencyStore seen, I
             await seen.MarkProcessedAsync(id, ct);
             await ch.BasicAckAsync(ea.DeliveryTag, multiple: false, ct);
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // Shutting down: neither ack nor nack. Closing the channel returns the message to the queue.
+        }
         catch (JsonException ex)
         {
             log.LogError(ex, "Unparseable {Id}: parking", id);                   // never retry garbage
@@ -1003,6 +1209,20 @@ public sealed class PickListConsumer(IConnection conn, IIdempotencyStore seen, I
 
 > **Watch out!** Test the retry path in CI, end to end: fail a message on purpose, wait for the TTL, and assert it comes back to **this** queue exactly once and to no other queue. A retry that dead-letters into the main exchange instead (the common mistake) either loses its routing key or duplicates into every bound queue. The code also records `x-original-routing-key`, so a parked message can always be replayed to the right place.
 
+**Edge cases and exceptions:**
+
+- **Shutdown mid-message.** When the pod stops, the token is cancelled and the handler throws `OperationCanceledException`. The handler neither acks nor nacks it, so closing the channel returns the message to the queue for another pod, rather than parking a perfectly good message.
+- **Two deliveries of one message at once.** After a reconnect, a redelivery can arrive while the first copy is still in a handler on another pod. "Check, then mark" lets both through. Make `MarkProcessedAsync` an insert that fails on a duplicate key, in the same transaction as the pick list.
+- **Handlers run one at a time per channel by default.** The v7 client dispatches one delivery at a time unless you raise its consumer dispatch concurrency (check the option name). Prefetch 20 doesn't mean 20 in parallel.
+
+> **Mini-challenge:** The warehouse API is down for 45 minutes. Using the consumer's tiers, what happens to a message first received at minute 0, and what would you change if outages like this are common?
+>
+> <details><summary>Answer</summary>
+>
+> It retries at about 0.5, 1, 6, 11 and 41 minutes, fails each time, and is parked at the sixth failure, around minute 41, a few minutes before the API recovers. Someone must replay it. If 45-minute outages are normal, add a longer tier (or two 30-minute tiers), or let the consumer pause consuming while a circuit breaker on the warehouse API is open, so messages wait in the queue instead of burning retries ([Chapter 8](#messaging-failures)).
+>
+> </details>
+
 ### Parked-queue triage and replay
 
 **The algorithm, in plain English:**
@@ -1040,6 +1260,10 @@ rabbitmqctl set_parameter shovel replay-picklist \
 | **Data** | Encrypt disks (Azure managed disks do by default); encrypt PII **in the payload**, because RabbitMQ has no message-level encryption. |
 | **Compliance** | Entirely on you. There's no inherited certification as there is with Service Bus, a real cost difference that rarely appears in comparisons. |
 
+**Edge cases and exceptions:**
+
+- **Tokens expire; connections don't.** An Entra ID token presented at connect time expires, typically after an hour or so. A long-lived AMQP connection must refresh its credentials before then, or the broker closes it. Check how your client version supports updating the secret on an open connection.
+
 ### Monitoring: the alerts that would have caught both crises
 
 Use the built-in **`rabbitmq_prometheus`** plugin (port 15692) and scrape it with **Azure Monitor managed Prometheus**, visualised in **Azure Managed Grafana**. **Never poll the management HTTP API** for machine monitoring: it aggregates across every queue and is expensive. On a cluster with tens of thousands of queues it can use more CPU than the actual traffic. The management API is for humans; the Prometheus endpoint is for machines.
@@ -1054,6 +1278,10 @@ Use the built-in **`rabbitmq_prometheus`** plugin (port 15692) and scrape it wit
 | **Network partition** (page) | `sum(rabbitmq_cluster_partition_count) > 0` | Split brain |
 | **Parked queue not empty** (ticket to owner) | `rabbitmq_queue_messages{queue=~".*parked"} > 0` for 15m | Poison messages need a human |
 | **Unroutable messages** (page) | Counter from your `BasicReturn` handler `> 0` | Binding typos, missing queues |
+
+Metric names change between plugin versions; check each expression against your cluster's `/metrics` output before trusting the alert.
+
+**Thursday with these alerts.** Three days before the outage, the forklift consumer scaled to zero: "Queue has messages but no consumers" pages within 5 minutes. Ignore that, and "Queue not draining" pages once the backlog passes 10,000. Ignore that too, and "Memory near watermark" fires well before 13:52. Three chances, three days early, instead of 37 minutes of nothing shipping.
 
 ### Production guardrails
 
@@ -1137,6 +1365,56 @@ Stabilise first: are publishers blocked? Then decide whether the data is still w
 During a partition both sides could accept writes, and on heal one side's messages were discarded. **Quorum queues** use Raft: only the majority side accepts writes, so a partition degrades availability instead of losing data.
 
 ---
+
+## Check your understanding
+
+1. Twenty consumer pods, one at 100% CPU and nineteen idle. What's the most likely cause?
+
+<details><summary>Answer</summary>
+
+Unlimited prefetch. The first consumer took every message into its own buffer, leaving nothing for the others. Set a per-consumer prefetch (start at 20) and restart.
+
+</details>
+
+2. Why did a forklift telemetry backlog stop Shipping, which never published to that queue?
+
+<details><summary>Answer</summary>
+
+The memory high watermark is node-wide and the alarm blocks publishers across the whole cluster. One unbounded queue used up the shared memory budget.
+
+</details>
+
+3. A publish with `mandatory: true` matches no binding. What does the publisher receive?
+
+<details><summary>Answer</summary>
+
+A `basic.return` with reply code 312 `NO_ROUTE`, followed by a confirm. Code that checks only the confirm would wrongly mark it published.
+
+</details>
+
+4. Why does each retry tier dead-letter through the default exchange instead of back to `shipments`?
+
+<details><summary>Answer</summary>
+
+Through `shipments` the message would carry the retry queue's name as its key and match nothing, or, with the right key, be copied to every bound queue. The default exchange sends it to its own work queue only.
+
+</details>
+
+5. You need 7 days of replay for shipment events. Quorum queue, stream or Kafka?
+
+<details><summary>Answer</summary>
+
+Not a quorum queue: that's a queue used as an archive. A stream is enough for a few days inside RabbitMQ; Kafka or Event Hubs if replay needs grow.
+
+</details>
+
+6. A five-node cluster restarts all nodes at once during an upgrade. What happens to quorum queues?
+
+<details><summary>Answer</summary>
+
+No queue has a majority, so none can elect a leader. They're unavailable until enough nodes rejoin. Restart one node at a time.
+
+</details>
 
 ## Key takeaways
 

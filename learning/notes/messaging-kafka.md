@@ -25,7 +25,7 @@ Tarun Bhatia found the bug in nine minutes. The fix was one line.
 
 "Great," said Naina. "Ship it, then rebuild the scores from Monday."
 
-There was a pause long enough to hear the air-conditioning.
+There was a pause long enough to hear the air-conditioning. Somebody's phone buzzed with a Slack notification and nobody looked at it.
 
 "Rebuild them from *what*?" Tarun said quietly. "Those events came through Service Bus subscriptions. The projector completed each message. **Complete means delete.** That's the whole point of a queue. The events from Monday are gone."
 
@@ -82,18 +82,28 @@ That is Kafka: a **distributed, replicated, append-only log**. Producers append.
 Compare how a queue and a log behave when three teams want the same message:
 
 ```text
-QUEUE — deletes on read
-  [ msg3 ][ msg2 ][ msg1 ] ──► Payments takes msg1 ──► msg1 is DELETED
-                                Inventory wanted it too. Too late.
+QUEUE: deletes on read
+  [msg3][msg2][msg1] --> Payments takes msg1
+                         msg1 is DELETED
+  Inventory wanted it too. Too late.
 
-LOG — keeps everything, hands out bookmarks
-  [ msg1 ][ msg2 ][ msg3 ][ msg4 ][ msg5 ]   ← nothing is removed on read
-              ▲                       ▲
-     Analytics is here          Payments is here
-     (offset 2, catching up)    (offset 5, real-time)
+LOG: keeps everything, hands out bookmarks
+  [msg1][msg2][msg3][msg4][msg5]  <- nothing removed
+        ^                 ^
+        |                 Payments: offset 5, real-time
+        Analytics: offset 2, catching up
 ```
 
 > **Aha!** The only per-reader state a Kafka broker keeps is **one number per partition**: "this group has read up to here". Adding a fourth team means adding a fourth number. The data isn't copied, and no existing reader is affected. That's why the eleventh consumer group costs almost nothing.
+
+Where the analogy breaks: a ship's logbook is kept for ever. A Kafka log is trimmed by **retention**, by age or size, whether or not anyone has read it.
+
+> **Boundary check:** "nothing is removed when it's read" is not "nothing is ever removed". If a reader falls further behind than retention, the records it hasn't read yet are deleted from under it, and the broker never warns the reader that it missed anything.
+
+**Edge cases and exceptions:**
+
+- **A bookmark that points at deleted pages.** A consumer behind retention gets "offset out of range", and `auto.offset.reset` decides what happens: `earliest` jumps to the oldest record still there (a silent gap), `latest` skips to now (a bigger silent gap). Alert when any group's lag approaches retention.
+- **A brand-new reader.** A new group has no bookmark, so it also follows `auto.offset.reset`. Decide deliberately: a new analytics job probably wants `earliest`; a new alerting job probably doesn't want seven days of old alarms.
 
 ### Three superpowers — and the bill that comes with them
 
@@ -114,6 +124,15 @@ And three limits follow just as directly, because **a log is a file**, and files
 | The broker doesn't track individual messages | **A native dead-letter queue** — you build it yourself |
 
 These aren't features someone forgot. They are structurally incompatible with "a file you append to". Keep both lists in your head and most Kafka design decisions become obvious.
+
+**The everyday analogy:** a library's reference copy versus its lending copy. The reference copy stays on the shelf, and anyone can read it, as often as they like (a log). The lending copy leaves with one borrower, and the next person waits or goes without (a queue). Nobody expects the reference copy to remind them when it's due back.
+
+> **Boundary check:** fan-out is nearly free on **storage**, not on **network**. Ten consumer groups reading the full clickstream move the bytes off the brokers ten times. On Event Hubs that shows up as egress against your throughput or processing units; on self-hosted Kafka, as broker network load.
+
+**Edge cases and exceptions:**
+
+- **The slow reader hurts the fast ones.** A group replaying last week reads old segments from disk and pushes recent data out of the page cache. Real-time readers on the same brokers then read from disk too. Schedule big replays off-peak, or throttle them with client quotas.
+- **Replay only reaches back as far as retention.** Seven days of retention means a bug found on day eight can't be replayed from the log. Capture or tiered storage extends the reach.
 
 ### Topics, partitions and offsets — the logbook has many volumes
 
@@ -136,9 +155,37 @@ So how do you keep all events for **order QC-20417** in order? You give each mes
 
 > **Aha!** Ordering and parallelism aren't enemies in Kafka — as long as you choose the *smallest* thing that needs ordering. Key by `orderId`, and a million orders spread across 120 partitions while each order's events stay in sequence. Key by `"all"`, and you've built a single-lane road.
 
+**Worked example: three orders on `orders.v1`** (partition numbers illustrative):
+
+| Event, in the order produced | Key | Partition | Offset in that partition |
+|---|---|---|---|
+| `OrderPlaced` | QC-20417 | 7 | 1,044,235 |
+| `OrderPlaced` | QC-30001 | 93 | 881,102 |
+| `PaymentCaptured` | QC-20417 | 7 | 1,044,236 |
+| `OrderShipped` | QC-20417 | 7 | 1,044,240 |
+
+QC-20417's three events are in order in partition 7. Whether QC-30001's event is "before" or "after" them has no meaning: different volume, different line numbers.
+
+> **Boundary check:** the broker keeps the order the producer **delivered**. If a producer retries a failed batch after a later one succeeded, the order on disk is already wrong. Idempotent producers keep per-partition order even with several requests in flight; without idempotence, set `max.in.flight.requests.per.connection=1` or accept reordering.
+
+**Edge cases and exceptions:**
+
+- **A `null` key.** Records with no key are spread across partitions in batches. That's fine for independent events and useless for anything that needs order.
+- **Offsets aren't counts.** Transaction markers and compaction leave gaps, so "end offset minus start offset" overstates the number of records. Use it for lag, not for reconciliation.
+
+> **Mini-challenge:** Meghna must key `clickstream.v1`. The options are `sessionId`, `productId` or no key. Recommendations need each session's views in order. Which one, and what's the risk?
+>
+> <details><summary>Answer</summary>
+>
+> `sessionId`: it's the smallest unit that needs order, and there are millions of sessions, so load spreads well. `productId` would create hot partitions on Black Friday's best-sellers. No key loses session order. The risk with `sessionId` is a bot session generating huge volumes on one partition; filter or sub-shard bots.
+>
+> </details>
+
 ### Brokers, replicas, leaders, followers and the ISR
 
 A logbook kept on one ship sinks with the ship. So each partition is **replicated** to several brokers — usually three.
+
+**In plain English:** every partition is kept on three machines, one of which is in charge. Only copies that are fully up to date are allowed to take over.
 
 - One replica is the **leader**: it accepts all writes and serves reads.
 - The others are **followers**: they continuously pull new records from the leader.
@@ -177,9 +224,20 @@ flowchart TB
 
 Two groups, one copy of the data, two completely independent sets of bookmarks. Payments can be real-time while Recommendations replays last week.
 
+**The everyday analogy:** a wedding planner keeps the master guest list, and two assistants copy every change into their own notebooks. If the planner loses her phone, an assistant whose notebook is **up to date** takes over. An assistant who stopped copying an hour ago is not allowed to, or guests would vanish. The up-to-date assistants are the ISR.
+
+> **Boundary check:** replication protects you from losing a **broker**, not from bad **data**. A producer bug that writes nonsense, or a poison record, is copied faithfully to all three replicas within milliseconds. Replication is not a backup; retention, Capture and the outbox are your recovery tools.
+
+**Edge cases and exceptions:**
+
+- **Three replicas, one zone.** If all replicas of a partition sit in the same availability zone, a zone outage takes them all. Strimzi's rack awareness (and Event Hubs zone redundancy) spread them out.
+- **A follower that is slow, not dead.** A follower that falls behind for longer than a broker setting (`replica.lag.time.max.ms`) is dropped from the ISR. A cluster with a slow disk can therefore shrink its ISRs without any broker going down.
+
 ### `acks` and `min.insync.replicas` — the durability contract
 
 When a producer sends a record, **when is it "written"?** That's the `acks` setting:
+
+**In plain English:** you decide how many copies must exist before Kafka tells the producer "saved". The answer decides what a broker failure can cost you.
 
 | `acks` | Producer waits for | Risk |
 |---|---|---|
@@ -225,11 +283,40 @@ sequenceDiagram
 
 One more broker setting belongs in this contract: `unclean.leader.election.enable=false`. If it's `true`, an **out-of-sync** replica may become leader when no in-sync one is left — and it will silently discard every record it hadn't copied. Keep it off. Turn it on only as a signed-off, written-down, data-losing decision during an incident.
 
+**The everyday analogy:** a company account that needs two signatures on every payment. If only one signatory is in the office, the bank refuses the cheque rather than accept it with one signature. Annoying on the day, and exactly why the account was set up that way.
+
+**Worked example: a careless rolling restart.** Replication factor 3, `min.insync.replicas=2`:
+
+| Moment | In-sync replicas | Writes with `acks=all` |
+|---|---|---|
+| Normal | 3 | Accepted |
+| Broker 1 restarting | 2 | Accepted |
+| Broker 2 restarted **before broker 1 has caught up** | 1 | **Rejected**: `NOT_ENOUGH_REPLICAS` |
+| Broker 1 back in sync | 2 | Accepted again |
+
+The rejection is the system working. The lesson for operations: a rolling restart must wait until the previous broker is back **in sync**, not merely back **up**. Strimzi does this check for you.
+
+> **Boundary check:** `min.insync.replicas` only constrains producers that ask for `acks=all`. A producer configured with `acks=1` ignores it completely, so one team's "faster" setting can quietly undo the cluster's durability promise for their topic.
+
+**Edge cases and exceptions:**
+
+- **`min.insync.replicas` equal to the replication factor.** RF 3 with a minimum of 3 means any single broker restart blocks writes. Keep the minimum one below RF.
+- **RF 2.** With a minimum of 2 you can't lose a broker for writes; with a minimum of 1 you can lose acknowledged data. RF 3 exists because neither is acceptable for orders.
+
 ### KRaft — the cluster's memory
 
 Someone has to remember *which broker leads which partition*, which topics exist and who's in the ISR. For years that was a separate ZooKeeper ensemble. Modern Kafka uses **KRaft** — a small set of **controller** nodes inside Kafka itself, agreeing via the Raft consensus protocol. ZooKeeper was removed entirely in **Kafka 4.0**.
 
 What it means for you: fewer moving parts, faster failover, and much higher partition counts per cluster. Run **three** controllers (tolerates losing one) — never two, because two can't form a majority after losing one.
+
+**The everyday analogy:** a club committee that votes on decisions. Three members can outvote one absentee. Two members can't decide anything if one is ill, and four are no more resilient than three, because losing two still leaves a tie.
+
+> **Boundary check:** controllers manage **metadata**: who leads what, which topics exist. If the controller quorum is lost, existing leaders may keep serving reads and writes for a while, but nothing can change: no new leaders when a broker dies, no topic changes. Treat lost quorum as an emergency even when traffic looks normal.
+
+**Edge cases and exceptions:**
+
+- **Upgrading an old ZooKeeper cluster.** You can't jump straight to Kafka 4.0; the cluster must first migrate to KRaft on a 3.x release that supports the migration. Plan it as its own project.
+- **Combined mode.** Running controller and broker in one process is fine on a laptop. In production, separate controllers so a busy broker can't starve the quorum.
 
 ### Producers: keys, idempotence, batching and compression
 
@@ -245,6 +332,17 @@ And then: **await the delivery report.** A message sitting in the producer's in-
 
 > **Watch out!** Idempotence removes duplicates **caused by the producer retrying**. It does *not* stop your application from calling `Produce` twice for the same business event (for example, after a crash and restart). That's what an idempotency key in a header plus an idempotent consumer is for — see [Chapter 2](#messaging-delivery).
 
+**The everyday analogy:** a postman who runs to the post box with each letter, versus one who waits five minutes to fill his bag. The second delivers many more letters a day, and each letter is a few minutes later. `linger.ms` is those few minutes, measured in milliseconds.
+
+**Worked example: clickstream at 8,000 events a second** (illustrative). With `linger.ms=0`, the producer sends whenever it can, so each request carries a handful of records and the brokers handle thousands of small requests a second. With `linger.ms=5`, each request carries batches of dozens of records per partition, and compression works much better on a full batch of similar JSON. Same events, a fraction of the requests, about 5 ms more latency on a stream nobody reads in real time.
+
+> **Boundary check:** idempotence is per producer **session**. A restarted process gets a new producer ID, so the broker can't recognise a record it already accepted from the old one. Duplicates across restarts are the application's problem, which is why the outbox relay sends a `message-id` header.
+
+**Edge cases and exceptions:**
+
+- **The buffer fills up.** If brokers are slow, `Produce` eventually fails with a local "queue full" error instead of blocking for ever. Back off and retry, or let the outbox hold the backlog.
+- **Messages that time out in the buffer.** After `message.timeout.ms`, an unsent record fails in its delivery report. If nobody awaits the report, it's lost silently.
+
 ### Transactions — exactly-once, but only inside Kafka
 
 Kafka has real transactions: a producer can write to several partitions **and** commit the consumer offsets it read from, **atomically**. Either all of it happens or none of it does. Readers with `isolation.level=read_committed` never see the half-finished output.
@@ -252,6 +350,21 @@ Kafka has real transactions: a producer can write to several partitions **and** 
 That gives you **exactly-once processing for Kafka-to-Kafka** pipelines: read from `orders.v1`, compute, write to `payments.v1`, commit — as one unit.
 
 The boundary is sharp: **a Kafka transaction does not include your database, an HTTP call or an email.** The moment anything outside Kafka is in the loop, you're back to at-least-once plus idempotency. Teams that read "exactly-once semantics" on a slide and assume it covers their SQL write learn this the expensive way.
+
+**The everyday analogy:** a shop till that prints your receipt and updates the stock book in one action: either both happen or neither. But the till can't make the delivery van leave. Anything outside the till still needs its own safeguard.
+
+**Edge cases and exceptions:**
+
+- **A hung transaction stalls readers.** `read_committed` consumers can't read past the oldest open transaction in a partition. A producer that stalls mid-transaction holds them back until `transaction.timeout.ms` aborts it. Keep that timeout modest and alert on consumer lag in transactional pipelines.
+- **Zombies need a stable id.** Fencing works only if the restarted instance uses the **same** `transactional.id`. Generate it from a GUID and two instances can both commit.
+
+> **Mini-challenge:** a pipeline reads `orders.v1`, writes `payments.v1` in a Kafka transaction, and also inserts a row into Azure SQL. It crashes after the SQL insert but before `CommitTransaction`. What does the restarted pipeline do, and what ends up in SQL?
+>
+> <details><summary>Answer</summary>
+>
+> The transaction aborts, so neither the `payments.v1` records nor the offsets were committed. The restarted pipeline reprocesses the batch and writes `payments.v1` again, exactly once as far as Kafka readers can tell. SQL gets the row **twice**, unless the insert is idempotent (a unique key on the message ID). Kafka's exactly-once stopped at the edge of Kafka.
+>
+> </details>
 
 ### Consumers, consumer groups and offsets
 
@@ -275,9 +388,30 @@ One detail to tattoo somewhere: the offset you commit is **"the next record I wa
 
 > **Aha!** The group name *is* the bookmark's identity. Rename the group, or derive it from a hostname or a GUID, and you start from scratch — either flooding yourself with history (`earliest`) or silently skipping everything (`latest`). Treat group IDs as production configuration.
 
+**The everyday analogy:** a warehouse with twelve aisles and a team of pickers. Each aisle is assigned to one picker, who works down it in order and ticks a clipboard at the end of the aisle. Hire a fifteenth picker and three stand by the door, because there are only twelve aisles.
+
+**Worked example: scaling past the partition count.** The recommendations projector reads a 12-partition topic. Lag rises on Black Friday, and the autoscaler goes from 6 pods to 20:
+
+| Pods | Partitions per pod | Pods doing work |
+|---|---|---|
+| 6 | 2 | 6 |
+| 12 | 1 | 12 |
+| 20 | 1 or 0 | 12, with 8 idle and still billed |
+
+Beyond 12, more pods add cost and rebalances, not throughput. Cap the autoscaler's maximum at the partition count.
+
+> **Boundary check:** one consumer per partition means one **slow** record holds back its whole partition. The group can't hand the next record in that partition to an idle colleague. That's the price of ordering, and the reason poison records need the bounded retry and DLQ topic from section 3.
+
+**Edge cases and exceptions:**
+
+- **`auto.offset.reset` runs rarely.** It applies only when a group has **no** committed offset (a new group, or expired offsets), not on every restart. Teams test it once and forget it, then meet it again after a long weekend (incident K5).
+- **Committing from the wrong thread.** Offsets for a partition must be committed by the consumer that owns it. Hand records to a worker pool and commit out of order, and a crash can skip records that weren't finished.
+
 ### Rebalancing — when the team changes
 
 When a member joins, leaves or is declared dead, the group **rebalances**: partitions are redistributed. How that happens matters enormously:
+
+**In plain English:** whenever the team of readers changes, Kafka reshuffles who reads which partition, and reading pauses while it does.
 
 | Strategy | What happens | Effect on a rolling deploy |
 |---|---|---|
@@ -309,6 +443,21 @@ sequenceDiagram
 ```
 
 The fix is **`max.poll.interval.ms`** (raise it above the realistic worst case) and **`max.poll.records`** (make each batch smaller) — **not** `session.timeout.ms`, which is the wrong turn almost everyone takes first. Heartbeats are fine; your processing is slow. And if the work is genuinely long — minutes per item — it's probably a **job-queue** workload that belongs on Service Bus or RabbitMQ, not on the log.
+
+> **Boundary check:** cooperative rebalancing shrinks the pause but doesn't remove it: the partitions that move still stop briefly. Static membership trades the other way: a pod that **crashes** keeps its partitions reserved until `session.timeout.ms` passes, so those partitions sit unread for up to that long.
+
+**Edge cases and exceptions:**
+
+- **Switching from eager to cooperative.** You can't flip the assignor in one deploy; old and new members must agree. The usual route is two rolling deploys, the first listing both strategies. Check your client's documentation.
+- **The newer rebalance protocol.** Recent Kafka versions move assignment to the broker side (KIP-848), which reduces client-side stop-the-world behaviour. Check support in your Kafka version, client and managed service before relying on it.
+
+> **Mini-challenge:** the projector polls up to 500 records, and on a bad night each takes 1 second to apply. `max.poll.interval.ms` is the 5-minute default. Predict what happens, then pick the cheapest fix.
+>
+> <details><summary>Answer</summary>
+>
+> 500 seconds per batch exceeds 300 seconds, so the member is evicted mid-batch, the group rebalances, and the batch starts again: the sawtooth. The cheapest fix is `max.poll.records=100` (about 100 seconds a batch, with margin). Raising `max.poll.interval.ms` also works, but makes real failures slower to detect.
+>
+> </details>
 
 ### Retention, compaction and tiered storage
 
@@ -347,6 +496,15 @@ flowchart TB
 
 **Tiered storage** moves old log segments from broker disks to cheap object storage (S3, Azure Blob) while keeping them readable. It turns "we can afford 7 days" into "we can afford a year" — and it's the long-term cure for full disks.
 
+**The everyday analogy:** `delete` is a CCTV recorder that overwrites footage older than 30 days. `compact` is your phone's contacts list: it keeps only each person's latest number, and deleting a contact removes them.
+
+> **Boundary check:** compaction is lazy. The active segment is never compacted, and the cleaner runs on its own schedule, so readers can see several old values for a key before the newest. A compacted topic promises "at least the latest value per key", not "only" the latest.
+
+**Edge cases and exceptions:**
+
+- **Retention is per segment, not per record.** A segment is deleted only when its newest record passes `retention.ms`. On a quiet topic with large segments, data can live well beyond the configured retention. Tune `segment.ms` if that matters.
+- **Tombstones don't last for ever.** A tombstone is kept for `delete.retention.ms` (a day by default), then removed. A consumer offline for longer never sees the delete, and keeps the deleted key in its own copy.
+
 ### GDPR in an append-only world
 
 "Delete everything about this customer" collides head-on with "you can't edit the middle of a file". There are three honest answers:
@@ -356,6 +514,15 @@ flowchart TB
 3. **Short retention on personal-data topics** — keep PII 30 days; keep anonymous aggregates forever. Design the split up front.
 
 Don't promise erasure on an event topic without one of these in place. Retrofitting it is a project, not a patch.
+
+**The everyday analogy:** crypto-shredding is destroying the only key to a safe-deposit box. The box stays in the vault, but nobody can ever open it again.
+
+> **Boundary check:** crypto-shredding covers only the fields you encrypted. If the customer's email is the **record key**, or sits in a header, it's still readable. Never use personal data as a key; use an opaque customer ID.
+
+**Edge cases and exceptions:**
+
+- **Copies downstream.** Capture files, data-lake tables, DLQ topics and read models all hold copies. Erasure has to reach them, or each one becomes the place the data survives.
+- **The key store is now critical.** Lose the key store and you've crypto-shredded **everyone**. Back it up, and test restoring it.
 
 ### Replay — moving the bookmark
 
@@ -367,6 +534,23 @@ Two production rules make replay safe:
 - **Replay into a new place, then switch.** Rebuild a fresh read model alongside the old one, verify it, then flip traffic — don't overwrite the live one while customers read it.
 
 > **Production war story:** Incident **K5**. Tuesday after a long holiday weekend, a consumer group suddenly started reprocessing **seven days** of history — 40 million duplicate messages. Why? `offsets.retention.minutes` defaults to **7 days**. The group had been idle over the break, its committed offsets expired, and `auto.offset.reset=earliest` did exactly what it was told. **Idempotency absorbed the damage**; without it, this would have been a data-corruption incident. Fix: raise offset retention to **14 days or more**, and alert when any group's committed offset disappears.
+
+**The everyday analogy:** rewatching a recorded football match. Rewinding the recording is harmless. Phoning the bookmaker again about every goal is not. Replay re-reads events; whatever your consumer **does** with them happens again.
+
+> **Boundary check:** replay is safe for consumers that **rebuild state** (a read model, a cache, a search index). It's dangerous for consumers with **side effects** (emails, payments, partner APIs). Never reset the offsets of a side-effecting group without a replay mode that switches the side effects off.
+
+**Edge cases and exceptions:**
+
+- **Timestamps you didn't set.** "Reset to Monday 06:00" uses record timestamps, normally set by the producer's clock. A producer with a skewed clock makes the cut-off imprecise. Start a little earlier and rely on idempotency.
+- **History older than retention.** The offsets no longer exist. Replay from Capture or tiered storage instead, which is a different code path you should test before you need it.
+
+> **Mini-challenge:** after fixing the projector bug, Tarun proposes resetting **every** group on `orders.v1` to Monday 06:00 "to be safe". Which groups would you leave alone?
+>
+> <details><summary>Answer</summary>
+>
+> Every group with side effects: the email sender would re-send four days of order confirmations, and Payments would see four days of orders again (safe only if it's perfectly idempotent, and still a needless risk). Reset only the broken projector, preferably by starting a new group into a fresh container.
+>
+> </details>
 
 ### Partition count — the number you can't take back
 
@@ -396,18 +580,39 @@ flowchart TB
 The sizing rule that works:
 
 ```text
-partitions = ceil(peak_msgs_per_sec / msgs_per_sec_one_consumer_can_handle) × 2
+partitions = ceil(peak_msgs_per_sec
+                  / msgs_per_sec_one_consumer_handles)
+             x 2
 ```
 
-The ×2 is headroom. For QuickCart's clickstream — about 100,000 events/sec at Black Friday peak, one consumer handling ~2,000/sec — that's 50 consumers, so 100+ partitions. Round to a number with useful factors (**120**) so consumer counts divide evenly.
+The ×2 is headroom. For QuickCart's clickstream — about 100,000 events/sec at Black Friday peak, one consumer handling \~2,000/sec — that's 50 consumers, so 100+ partitions. Round to a number with useful factors (**120**) so consumer counts divide evenly.
 
 And watch for **skew**: if one key dominates (a giant B2B customer, a `null` key that always hashes to the same place, a constant like `"EU"`), one partition does all the work while the rest idle. Adding consumers changes nothing. Fix it by keying on the *real* ordering unit (usually the order, not the customer) or by sub-sharding the hot key.
+
+> **Boundary check:** more partitions aren't free. Each one is open files and replication work on the brokers, more leader elections when a broker fails, and on Event Hubs a number bounded by your tier. "Size for peak × 2" is a ceiling for one stream, not a habit for every topic.
+
+**Edge cases and exceptions:**
+
+- **Changing the count on Event Hubs.** Whether you can increase partitions at all depends on the tier; check the quotas page. Assume the number you pick at creation is the number you live with.
+- **Expanding safely.** If you must expand a keyed topic, pause producers for the affected keys, let consumers drain, then expand. Or create a new topic with the right count and migrate consumers deliberately.
+
+> **Mini-challenge:** a new `inventory.v1` stream peaks at 30,000 events a second, and one consumer handles 1,500 a second. How many partitions?
+>
+> <details><summary>Answer</summary>
+>
+> 30,000 / 1,500 = 20 consumers, × 2 for headroom = 40. Round up to a number with useful factors, such as 48 or 60, so 6, 8, 12 or 24 consumers divide evenly.
+>
+> </details>
 
 ### Share groups — "Queues for Kafka"
 
 Historically, a Kafka partition is owned by **one** consumer in a group, which makes Kafka awkward for job-queue workloads: you can't have 200 workers on a 12-partition topic, and one slow message blocks everything behind it in that partition. **Share groups** (KIP-932, nicknamed "Queues for Kafka") let many consumers cooperatively read the **same** partition with per-record acknowledgement and redelivery — much more queue-like.
 
 It's new. It arrived as early access in Kafka 4.0 and has been maturing since. Before you bet a production workload on it, **check its maturity in the Kafka version you run, and whether your managed provider (Event Hubs, Confluent) supports it.** For now, the honest default is still: queue workloads go to a queue.
+
+**The everyday analogy:** a post office with one snaking queue feeding every counter, instead of a separate line per counter. Whoever is free serves the next customer, and a slow customer at counter 3 holds up nobody else.
+
+> **Boundary check:** share groups give up **per-key ordering**: two records for QC-20417 can be processed at the same time by different consumers. They also don't add per-message TTL, scheduling or sessions. If you need ordering, a classic consumer group is still the tool; if you need those features, use Service Bus.
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
@@ -427,6 +632,17 @@ It's new. It arrived as early access in Kafka 4.0 and has been maturing since. B
 | **Per-reader state on broker** | One offset per partition per group | Lock + delivery count per message | Unacked set per channel |
 
 The one-sentence version: **Kafka is superb at "many readers of one durable stream" and mediocre at "a list of jobs with retry rules".** Service Bus and RabbitMQ are the opposite.
+
+**Worked example: one `OrderPlaced`, three teams that need it** (Payments, Inventory, Recommendations):
+
+| | Kafka or Event Hubs | Service Bus | RabbitMQ |
+|---|---|---|---|
+| Copies stored | 1 (times replication) | 3 subscriptions, one copy each | 3 queues, one copy each |
+| Broker state per team | 1 offset per partition | Lock and delivery count per message | Unacked set per channel |
+| Recommendations replays Monday | Reset its offsets | Impossible: completed means deleted | Impossible on classic and quorum queues |
+| A fourth team joins | Add a group; reads history if it wants | Add a subscription; sees only new messages | Add a queue and binding; sees only new messages |
+
+> **Boundary check:** the throughput row in the table above is order-of-magnitude guidance, not a benchmark. Message size, partitions, tier and client settings move each number by a factor of ten in either direction. Load-test your own payloads before you choose on throughput alone.
 
 > **Production war story:** A team used Kafka as a job queue for PDF generation. Some PDFs took 4 minutes; `max.poll.interval.ms` was the 5-minute default. Under load, a batch of slow jobs exceeded it, the consumer was evicted mid-job, the group rebalanced, the jobs restarted — forever. They reported it as "Kafka is dropping our jobs". Kafka dropped nothing. The workload — long-running, individually-retriable jobs with no fan-out — was a **queue** workload. They moved it to a queue and kept Kafka for the event stream. That hybrid split is the right answer far more often than people expect (more in [Chapter 7](#messaging-choosing)).
 
@@ -452,6 +668,13 @@ The one-sentence version: **Kafka is superb at "many readers of one durable stre
 
 > **Watch out!** Event Hubs is **Kafka-compatible**, not Kafka. Your producer code will usually work unchanged — but features have landed tier by tier and some are still in preview. Teams have committed to Event Hubs as a drop-in Kafka and *then* discovered a feature they relied on wasn't available on their tier. **Check the current compatibility list against your actual feature needs before choosing.**
 
+**The everyday analogy:** a serviced flat versus a house you own. The serviced flat has the same rooms and you can move your furniture in, but you can't knock down a wall or change the boiler settings. You also never fix the boiler.
+
+**Edge cases and exceptions:**
+
+- **Client defaults tuned for self-hosted Kafka.** Timeouts and metadata refresh intervals that suit your own brokers can misbehave against a PaaS endpoint. Microsoft publishes recommended Kafka client settings for Event Hubs; check them.
+- **Throttling looks like slowness.** When you exceed your throughput or processing units, Event Hubs throttles rather than failing loudly. Kafka clients see slower requests and retries. Alert on throttled requests, as section 9 shows.
+
 Event Hubs tiers, in shape (never quote limits from memory — check the quotas page on the day):
 
 | Tier | What you get | Good for |
@@ -473,6 +696,18 @@ Event Hubs tiers, in shape (never quote limits from memory — check the quotas 
 Don't pick HDInsight for new Kafka work; the managed options above are where the investment is.
 
 > **Aha!** The cost line nobody puts in the spreadsheet is **engineering time**. A serious self-hosted cluster needs roughly half to one full-time engineer — upgrades, rebalancing, certificate rotations, 3 AM pages. The crossover where self-hosting beats managed is usually around that one engineer's cost. Do the arithmetic honestly, on-call included.
+
+**Worked example: QuickCart's choice.** Meghna's shortlist and the deciding question for each:
+
+| Option | The deciding question | QuickCart's answer |
+|---|---|---|
+| Event Hubs | Does our feature list fit? | Yes: producers, consumers, Capture, compaction. No Connect or Streams yet |
+| Confluent Cloud | Do we need the ecosystem? | Not yet |
+| Strimzi on AKS | Do we have a Kafka team? | No: Chetan has one SRE for everything |
+
+Event Hubs Premium won, with a written trigger to revisit: "the day we need managed Connect or Flink".
+
+> **Boundary check:** this decision goes stale. Prices, tiers and Event Hubs' Kafka feature list change several times a year. Write the trigger for revisiting it into the decision record, as QuickCart did.
 
 The four options on two axes. These placements are judgement calls from the table above, not measurements:
 
@@ -506,6 +741,14 @@ quadrantChart
 | Azure-native, minimal ops, Kafka clients already written | **Event Hubs** | Change a connection string, not your code |
 
 **The decision rule:** *If the question is "who else needs to know this happened, now and later?", use a log. If the question is "who will do this job, exactly once, with retries?", use a queue.* QuickCart ended up with both: **Event Hubs** for clickstream, inventory and order **events**, and **Service Bus** for commands like `CapturePayment` and `GenerateInvoice`.
+
+> **Mini-challenge:** place each workload: (a) `GenerateInvoice`, a 40-second PDF job per order; (b) `PriceChanged`, which 12 services cache and new services must bootstrap from; (c) change data capture from the orders database.
+>
+> <details><summary>Answer</summary>
+>
+> (a) Service Bus: a long, individually retried job with no fan-out. (b) A compacted log topic: many readers, and a newcomer reads from offset 0 to get every current price. (c) A log: CDC is naturally an ordered stream of changes, usually through Debezium and Kafka Connect (self-hosted Connect workers if you're on Event Hubs).
+>
+> </details>
 
 ```mermaid
 flowchart TB
@@ -679,7 +922,7 @@ public sealed class OrderEventPublisher : IAsyncDisposable
 5. For each record, check the **idempotency key** first. Seen it? Skip to committing.
 6. Do the work and **record the key** — ideally in the same database transaction.
 7. On failure: retry **a few times** with backoff (keep the total well under the poll interval). Still failing? Publish to a **dead-letter topic** with the reason in headers, then **commit past it**. Never let one bad record wedge a partition.
-8. **Commit in batches** (every ~100 records), and always commit on partition revoke and on shutdown.
+8. **Commit in batches** (every \~100 records), and always commit on partition revoke and on shutdown.
 9. On shutdown, **`Close()`** — it leaves the group cleanly so the rebalance takes milliseconds, not a 45-second timeout.
 
 ```csharp
@@ -831,6 +1074,14 @@ public sealed class RecommendationsProjector : BackgroundService
 
 > **Watch out!** `StoreOffset` + `Commit()` works only with `EnableAutoOffsetStore = false` (set in the config above) — otherwise the client stores offsets as records are *delivered*, not when you finish them. Either do that, or commit explicit `TopicPartitionOffset(result.TopicPartition, result.Offset + 1)` values like the repo samples do. Pick one approach and test it with a kill-mid-batch test.
 
+> **Mini-challenge:** the DLQ topic is briefly unavailable, so `DeadLetterAsync` throws. Trace what happens to the record and to the service.
+>
+> <details><summary>Answer</summary>
+>
+> The exception escapes `HandleAsync` and the loop. The `finally` block commits only offsets already **stored**, which excludes this record, then closes the consumer. In recent .NET versions an unhandled `BackgroundService` exception stops the host by default, so the pod restarts and the record is redelivered. Nothing is lost, which is the right failure. Make it loud: alert on restarts, and consider retrying the DLQ produce a few times first.
+>
+> </details>
+
 ### 4. The Event Hubs-native way: `EventProcessorClient` with Blob checkpoints
 
 If you're on Event Hubs and don't need the Kafka protocol, the native SDK handles partition ownership, load balancing across instances and checkpointing for you.
@@ -844,6 +1095,7 @@ If you're on Event Hubs and don't need the Kafka protocol, the native SDK handle
 5. Handle errors in the error handler — never let an exception escape the event handler.
 
 ```csharp
+using System.Collections.Concurrent;
 using Azure.Identity;
 using Azure.Messaging.EventHubs;
 using Azure.Messaging.EventHubs.Consumer;
@@ -867,7 +1119,8 @@ processor.PartitionInitializingAsync += args =>                               //
     return Task.CompletedTask;
 };
 
-var sinceCheckpoint = new Dictionary<string, int>();
+// Partitions are processed concurrently, so the counter map must be thread-safe.
+var sinceCheckpoint = new ConcurrentDictionary<string, int>();
 
 processor.ProcessEventAsync += async args =>                                  // step 4
 {
@@ -897,6 +1150,8 @@ processor.ProcessErrorAsync += args =>
 
 await processor.StartProcessingAsync();
 ```
+
+> **Boundary check:** the event handler above logs a failure and moves on, so the next checkpoint carries the partition past the failed event. That's deliberate (one bad event must not wedge a partition), but it means a failure is skipped for good unless you also send it to a DLQ hub. Logging alone is not a dead-letter queue.
 
 ### 5. Kafka clients on the Event Hubs Kafka endpoint, with Entra ID
 
@@ -1064,7 +1319,7 @@ offsets.retention.minutes: 20160        # 14 days — K5
 group.initial.rebalance.delay.ms: 3000  # let a rolling deploy settle
 ```
 
-Also: three KRaft controllers, brokers spread across availability zones (rack awareness), a **PodDisruptionBudget**, and a JVM heap of only ~20–25% of container memory — Kafka wants the **page cache**, not a giant heap. A 6 GB heap in a 32 GB container is right; 24 GB will thrash.
+Also: three KRaft controllers, brokers spread across availability zones (rack awareness), a **PodDisruptionBudget**, and a JVM heap of only \~20–25% of container memory — Kafka wants the **page cache**, not a giant heap. A 6 GB heap in a 32 GB container is right; 24 GB will thrash.
 
 Put together, the self-hosted layout looks like this:
 
@@ -1211,6 +1466,56 @@ It's Kafka-protocol-compatible PaaS, so clients mostly work unchanged — but it
 
 **Q: How do you rebuild a corrupted read model from Kafka?**
 Fix and deploy the consumer stopped, create a fresh target, reset a group's offsets to a timestamp before the bug (or use a new group starting there), replay idempotently, verify, then switch reads. Use Capture or tiered storage for history beyond retention. → [Principal bank](#messaging-interview-principal)
+
+## Check your understanding
+
+1. Three teams consume `orders.v1` in three consumer groups. How many copies of each record does Kafka store, and what per-team state does it keep?
+
+<details><summary>Answer</summary>
+
+One copy (times the replication factor), and one committed offset per partition per group. That's why another group costs almost nothing.
+
+</details>
+
+2. `acks=all` is set and the ISR has shrunk to the leader alone. With `min.insync.replicas=1`, what happens to the next write? With 2?
+
+<details><summary>Answer</summary>
+
+With 1, it's acknowledged after one copy, and lost if that broker dies (incident K3). With 2, it's rejected with `NOT_ENOUGH_REPLICAS`: loud, and the outbox retries later.
+
+</details>
+
+3. A consumer group's throughput draws a sawtooth all night. Which setting do you change first, and which one is the trap?
+
+<details><summary>Answer</summary>
+
+Lower `max.poll.records` or raise `max.poll.interval.ms`: processing is too slow between polls. Raising `session.timeout.ms` is the trap; heartbeats were fine all along.
+
+</details>
+
+4. A topic goes from 60 to 120 partitions. What breaks?
+
+<details><summary>Answer</summary>
+
+Keys remap, so new events for an in-flight order can land in a different partition, read by a different consumer, and be processed out of order (incident K10).
+
+</details>
+
+5. You must erase a customer's data, and their email address is the record key on `customers.v1`. Does crypto-shredding the value fields solve it?
+
+<details><summary>Answer</summary>
+
+No. The key is still readable. Use opaque IDs as keys, and on a compacted topic write a tombstone for the key as well.
+
+</details>
+
+6. Long-running invoice PDFs (minutes each, no fan-out, individual retries): Kafka or Service Bus?
+
+<details><summary>Answer</summary>
+
+Service Bus. It's a job-queue workload: lock renewal, per-message settlement and a native DLQ, with no rebalance loop.
+
+</details>
 
 ## Key takeaways
 

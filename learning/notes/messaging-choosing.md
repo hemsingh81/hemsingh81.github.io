@@ -19,7 +19,7 @@ Most systems at scale have **two shapes of traffic** (a firehose and a stream of
 
 ### Monday, 07:30 — the slide nobody wanted
 
-Nine weeks before Black Friday in year 3, QuickCart's quarterly board review reached slide 14. **Hema Wadhwa**, the CFO, had titled it "Messaging: why three?"
+Nine weeks before Black Friday in year 3, QuickCart's quarterly board review reached slide 14. The coffee was still hot, the projector fan was the loudest thing in the room, and three logos sat side by side on the screen like suspects in a line-up. **Hema Wadhwa**, the CFO, had titled it "Messaging: why three?"
 
 | Line item | Monthly | Owner |
 |---|---|---|
@@ -88,6 +88,23 @@ flowchart LR
   end
 ```
 
+**In plain English:** before you compare products, decide what you need the broker to promise. "Keep everything so anyone can reread it", "make sure exactly one worker does this job" and "send copies to whoever asked" are three different jobs, and each product is built around one of them.
+
+> **Boundary check:** the promises are about how you **use** a product, not hard walls between products. RabbitMQ has streams, Kafka is gaining queue-style share groups ([Chapter 5](#messaging-kafka/h-share-groups-queues-for-kafka)), and Service Bus topics route. A product's secondary promise is usually weaker than another product's primary one, so choose by the primary promise and treat the rest as a bonus.
+
+**Edge cases and exceptions:**
+
+- **One message, two promises.** `OrderPlaced` is a fact many teams observe (log) **and** the trigger for work with one owner (queue). That's not a contradiction; it's the reason the recommendation later in this chapter has a bridge.
+- **Small but precious.** An audit trail of refunds is only a few messages a minute, yet it must be re-readable for years. Volume doesn't decide the promise; the need for history does.
+
+> **Mini-challenge:** QuickCart's web pods need a "price changed for SKU LAP-15" hint so they drop a cached price. Every pod must get it, nobody needs last week's hints, and a lost hint only means a stale price for up to a minute. Which promise is this?
+>
+> <details><summary>Answer</summary>
+>
+> The router: every subscriber needs its own copy, and there's no history or single owner. A lightweight fan-out (a Service Bus topic with one subscription per pod group, Event Grid, or a Redis pub/sub channel) fits. A log would work but keeps history nobody wants; a queue would give the hint to only one pod.
+>
+> </details>
+
 > **Aha!** Most arguments about brokers are really arguments about which promise you need. "We need Kafka" usually means "we need replay". "We need Service Bus" usually means "we need retries and a dead-letter queue we don't have to build". Say the promise out loud, and half the debate ends.
 
 ### Two shapes of traffic
@@ -106,6 +123,12 @@ Look at what actually flows through a system like QuickCart's, and it splits int
 
 If your system has only one shape, use one broker. If it has **both**, forcing them onto one product means rebuilding the other product's strengths in your own application code, badly and forever. Teams that put job queues on Kafka end up hand-building retry topics, scheduling, priority and dead-lettering. Teams that put clickstreams on Service Bus get throttled and a five-figure bill.
 
+**The everyday analogy:** a city has both a river and a postal service. The river carries enormous volume, nobody signs for a single drop, and anyone downstream can draw from it. The post carries far less, but every registered letter has one addressee, a receipt, and a return-to-sender path when the address is wrong. Nobody pipes letters down the river, and nobody posts the river.
+
+**QuickCart's Black Friday, sorted by shape.** At the planned peak, about 100,000 events a second are facts: clicks, `OrderPlaced`, `InventoryLevelChanged`. Only about 3,000 a second are commands: `CapturePayment`, `ReserveStock`, `AllocateShipment`. The commands are 3% of the traffic and nearly all of the money. Put them on the log and you hand-build retries and dead-lettering for the 3% that matters most. Put the facts on the queue and you pay per-operation or per-unit for the 97% that matters least.
+
+> **Boundary check:** the split isn't by volume alone. A low-volume system with both shapes (a few hundred facts and commands a second) still has two shapes, but one well-chosen broker usually covers both at that size. The two-broker answer earns its extra operations cost only when the volume or the replay requirement makes one product painful.
+
 ### Question zero: do you need a broker at all?
 
 Before choosing **which** broker, check that you need one. Tick every statement that's true:
@@ -118,15 +141,38 @@ Before choosing **which** broker, check that you need one. Tick every statement 
 
 **Zero or one tick:** you probably don't need a broker. A synchronous call, a database table polled by a worker, or a scheduled batch job is simpler and easier to debug. Under about **100 messages a second with one consumer**, a table really is a fine queue ([Chapter 1](#messaging-why) explains why). **Two or more:** keep going.
 
+**The everyday analogy:** you don't hire a removal company to carry one chair to the flat next door. A broker is a removal company: brilliant for the big move, absurd overhead for the chair.
+
+**A real "no broker" decision at QuickCart.** The nightly supplier price import loads about 40,000 rows, one consumer reads them, and nobody else cares. It ticks one box (the consumer can be down). The team uses a `PriceImports` table: the importer inserts rows with status `Pending`, and a worker claims a batch with `UPDATE TOP (100) ... OUTPUT ... WITH (READPAST)` (Azure SQL) or `SELECT ... FOR UPDATE SKIP LOCKED` (PostgreSQL). No broker bill, no new pager, and the "queue" is visible with one `SELECT`.
+
+> **Boundary check:** a table makes a fine queue only while polling stays cheap and one team owns it. Past a few hundred messages a second, polling contention, index churn and "who else wants these rows?" arrive together, and that's the signal to move.
+
+**Edge cases and exceptions:**
+
+- **Stuck claims.** A worker that claims rows and dies leaves them `InProgress` forever. Store a claim time and let another worker reclaim rows older than a timeout: you've just rebuilt a lock duration.
+- **A second reader appears.** The day another team wants the same rows, you need fan-out, and the table becomes a log in disguise. Revisit question zero then.
+
 ### The five questions, in order
 
 1. **Do several teams need the same message, at different times, with history?** Yes → question 2. No → question 4.
-2. **Is sustained peak above ~50k messages per second?** Yes → **Kafka or Event Hubs**. No, but replay still matters → question 3.
+2. **Is sustained peak above \~50k messages per second?** Yes → **Kafka or Event Hubs**. No, but replay still matters → question 3.
 3. **Are you all-in on Azure and want zero brokers to operate?** Yes → **Event Hubs** for the log (plus **Service Bus** if you also have commands). No → **Kafka** (managed if possible).
 4. **Do you need per-message scheduling, per-message TTL, priority, or routing that changes without a redeploy?** Yes → **Service Bus** on Azure (scheduling, TTL, sessions), **RabbitMQ** off Azure or when rich routing and priority matter most. No → question 5.
 5. **Is a small ops team your hard constraint?** Yes, on Azure → **Service Bus**. Yes, not on Azure → a **managed** RabbitMQ or queue. No → **RabbitMQ** is a fine, portable choice.
 
 **The tie-breaker:** if two options survive, pick the one **your team can debug at 3 AM**. Operational familiarity beats a 15% benchmark win every time.
+
+**Two QuickCart messages, walked through.** `ProductViewed`: several teams want it with history (Q1 yes); peak is far above 50k a second (Q2 yes): **Event Hubs or Kafka**. `SendOrderConfirmationEmail`: one owner (Q1 no); it needs "send at 09:00" scheduling and a per-message expiry (Q4 yes), and QuickCart is on Azure: **Service Bus**. Two messages, two answers: the first sign of a hybrid.
+
+> **Boundary check:** the 50k-a-second line is a planning guide, not a physical limit. Service Bus Premium and RabbitMQ can be pushed past it with enough units or clusters; the question is whether you want to pay for that rather than use a product built for it. Re-run the numbers for your message sizes.
+
+> **Mini-challenge:** the image team wants a broker for thumbnail jobs: about 200 a second, one owner per job, jobs take 5 to 40 seconds, paying customers' images should jump the queue, and QuickCart is on Azure. Walk the five questions. Where do you land, and what's the catch?
+>
+> <details><summary>Answer</summary>
+>
+> Q1 no (one owner, no history), so Q4: priority is needed. On Azure, the tree says Service Bus, but Service Bus has no real priority queues. The usual Azure answer is two queues, `thumbnails-paid` and `thumbnails-free`, with more consumers (or first claim) on the paid one. If true priority within one queue matters more than staying fully managed, RabbitMQ is the honest alternative. Either way, not Kafka: long, individually retried jobs are a queue.
+>
+> </details>
 
 ### What decides harder than features
 
@@ -169,6 +215,15 @@ Three habits keep the exit affordable, and all are cheap up front and expensive 
 - **Keep messages self-describing**, with type, version and id in the body or standard headers.
 - **Make every consumer idempotent.** That's what makes every incremental migration in [Chapter 10](#messaging-schemas) possible.
 
+**The everyday analogy:** buying a racing car when nobody in the family can service it. It wins every comparison in the brochure and spends most of the year at a garage two counties away. The family hatchback that anyone can fix is the faster car over a year.
+
+> **Boundary check:** "managed" lowers the operations burden; it doesn't remove it. Event Hubs still has partition counts you can't lower, Service Bus still throttles when its units are spent, and both still need dashboards, alerts and someone who understands them at 3 AM. Score managed options as "low ops", never "no ops".
+
+**Edge cases and exceptions:**
+
+- **The one-person estate.** Jayant knows NorthStar's RabbitMQ better than anyone, and he's the only one. A broker that only one person can run scores as "nobody can run it" the week he's on holiday.
+- **Skills you can hire.** In some job markets Kafka engineers are easy to find and RabbitMQ specialists rare, or the reverse. Hiring is part of "your team".
+
 ### Reasons that are not reasons
 
 | The argument | Why it fails |
@@ -183,6 +238,14 @@ Three habits keep the exit affordable, and all are cheap up front and expensive 
 
 The test is simple: **does the reason survive being written down?** "We chose Kafka because two of us have run it in production and we need replay" is a good decision record. "We chose Kafka because it's the standard" is a regret waiting for a date.
 
+> **Mini-challenge:** a draft decision record reads: "We chose RabbitMQ because it has the lowest latency, it's free and open source, and NorthStar's warehouse team already runs it in production." Which reasons survive being written down?
+>
+> <details><summary>Answer</summary>
+>
+> Only the last one, and it's a strong one: real production experience. "Lowest latency" survives only if a measured latency budget needs it (QuickCart's checkout budget is dominated by PayGate, so it doesn't). "Free and open source" is the licence, not the cost; the engineers who run it are the cost.
+>
+> </details>
+
 ---
 
 ## How Service Bus, Kafka and RabbitMQ handle it
@@ -190,6 +253,8 @@ The test is simple: **does the reason survive being written down?** "We chose Ka
 ### The side-by-side table
 
 Latency and throughput figures are **rough planning numbers from load tests in the source material, not vendor guarantees**. Measure your own workload before you rely on them.
+
+**In plain English:** this table is a map, not a verdict. Read it to find where each product is strong and where it makes you write code, then go back to your own requirements to decide which rows matter.
 
 | Attribute | Apache Kafka | Azure Service Bus | RabbitMQ |
 |---|---|---|---|
@@ -201,7 +266,7 @@ Latency and throughput figures are **rough planning numbers from load tests in t
 | **Routing / filtering** | None: filter in the consumer | **SQL and correlation filters** on subscriptions | **Best**: four exchange types, wildcards, chains |
 | **Dead-lettering** | You build it | **Built in**, with reason | Dead-letter exchange + `x-death` audit trail |
 | **Per-message TTL / scheduling / priority** | No / no / no | **Yes / yes** / no | **Yes** / plugin or TTL trick / **yes** |
-| **Throughput shape** | Millions/sec on a tuned cluster | Planning figure ~1k msgs/sec per messaging unit (Premium scales in 1, 2, 4, 8, 16 units) | ~20k–50k/sec per cluster with quorum queues |
+| **Throughput shape** | Millions/sec on a tuned cluster | Planning figure \~1k msgs/sec per messaging unit (Premium scales in 1, 2, 4, 8, 16 units) | \~20k–50k/sec per cluster with quorum queues |
 | **Latency p99 (rough)** | 10–50 ms | 100–200 ms | **5–15 ms** |
 | **Consumer ceiling** | **Partition count** | None, unless sessions | None |
 | **Max message size** | 1 MB default (tunable; large messages hurt) | Large on Premium (up to 100 MB; check current limits) | 128 MB technically; keep ≪ 1 MB |
@@ -211,6 +276,13 @@ Latency and throughput figures are **rough planning numbers from load tests in t
 | **Cost drivers** | Compute, disk, network, **engineers** | Messaging units (Premium) or **operations** (Standard) | Compute, **engineers** |
 | **Ecosystem** | Connect, Streams, Flink, Debezium, schema registries | Azure Functions, Logic Apps, Container Apps, KEDA | Plugins, federation, shovel, many protocols |
 | **Signature outage** | **Rebalance loop** | **Lock-expiry storm** and throttling | **Blocked publishers** |
+
+> **Boundary check:** every row assumes the product is used for its own shape of traffic and configured sensibly. Kafka's fan-out is free only for readers that keep up within retention; Service Bus's ordering is cheap only with many active sessions; RabbitMQ's latency holds only while queues stay short. Push a product off its shape and its row in this table stops describing it.
+
+**Edge cases and exceptions:**
+
+- **Big messages.** All three are built for small messages. A 5 MB order document hurts all of them, in different ways. Use the claim-check pattern ([Chapter 4](#messaging-service-bus/h-big-messages-the-claim-check-pattern)) whatever you choose.
+- **Units are steps, not slopes.** Service Bus Premium moves from 8 to 16 messaging units in one step. A workload at 8.5 units' worth pays for 16. Plan around the steps.
 
 ### The rest of the Azure family
 
@@ -226,6 +298,13 @@ Service Bus isn't Azure's only messaging service, and two of the cheapest are of
 | **What it lacks** | Not full Kafka: no managed Connect or Streams runtime; check the current feature list for compaction (Premium/Dedicated) and transactions | Not a work queue: no sessions, no long-lived backlog for slow consumers | Small messages (64 KB), no topics, no sessions, no dead-letter queue built in |
 | **Watch out** | Partition count: fixed at creation on Standard; can be **increased but never decreased** on Premium/Dedicated (check) | Subscribers must be reachable and fast, or events pile into dead-letter storage | Per-queue throughput targets (around 2,000 small messages/sec; check current targets) |
 
+**The everyday analogy:** a hospital doesn't use one kind of message for everything. The bleep (Event Grid) says "something happened, come now". The patient's notes (Event Hubs) are the full history anyone can read. The porter's job list (Service Bus) gives each task to exactly one porter. The pigeonhole by the door (Storage Queues) is for the small, unhurried stuff.
+
+**Edge cases and exceptions:**
+
+- **Event Grid and a slow subscriber.** Push delivery means Event Grid calls you. If your endpoint is slow or down, it retries with backoff and eventually dead-letters to Blob Storage, where nobody looks unless you've set up an alert. For slow consumers, put a Service Bus or Storage queue behind the push.
+- **Storage Queues' 64 KB limit.** A message that grows past it fails at send time, usually the day a customer has an unusually long order. Store large payloads in a blob and queue the reference.
+
 > **Aha!** "Azure-native" doesn't mean "Service Bus only". Azure itself splits messaging into a log (Event Hubs), a queue (Service Bus) and a router (Event Grid), the same three promises from the start of this chapter. The cloud provider made the same decision you're about to make.
 
 ### Reading the table honestly
@@ -234,11 +313,11 @@ Service Bus isn't Azure's only messaging service, and two of the cheapest are of
 
 | Hop | Typical | Share of a 1-second budget |
 |---|---|---|
-| Client → Front Door → Order API | 20–80 ms | ~8% |
-| Order API → database write (with outbox row) | 5–20 ms | ~2% |
+| Client → Front Door → Order API | 20–80 ms | \~8% |
+| Order API → database write (with outbox row) | 5–20 ms | \~2% |
 | **Broker publish → consume** | **3–200 ms** | **0.3%–20%** |
 | Payment worker → PayGate | **200–800 ms** | **20%–80%** |
-| Payment worker → database write | 5–30 ms | ~3% |
+| Payment worker → database write | 5–30 ms | \~3% |
 
 The same checkout in time order, with the slowest hop marked:
 
@@ -268,6 +347,8 @@ The payment provider's bad day costs more than any broker choice. Optimise the b
 
 **Consumer ceiling** is the row that bites in year two. Kafka and Event Hubs parallelism is capped by a partition count you chose in year one.
 
+> **Boundary check:** the latency argument flips when the broker sits **inside** a tight loop. A request/reply over messaging that makes five broker hops per user action pays the broker's p99 five times. If your design does that, latency is a real selection criterion again, or a sign the design needs fewer hops.
+
 ### Choose by workload
 
 Find the row that matches what you're building, and **read the "why" column**. If your situation differs from the reason, the recommendation doesn't hold.
@@ -288,8 +369,16 @@ Find the row that matches what you're building, and **read the "why" column**. I
 | **Event sourcing / audit log** | **Kafka** (+ tiered storage) or Event Hubs + **Capture** | Retention measured in years is a log problem |
 | **React to Azure resource events** (blob uploaded → resize) | **Event Grid** | Push, built-in system topics, no infrastructure |
 | **Low-volume, simple background work** | **Storage Queues** (or a database table) | Cheapest thing that works |
-| **Absorb a flash-sale spike** | Any; **Event Hubs / Kafka** above ~50k/sec | Every broker buffers; only logs buffer at that rate |
+| **Absorb a flash-sale spike** | Any; **Event Hubs / Kafka** above \~50k/sec | Every broker buffers; only logs buffer at that rate |
 | **Competing consumers, no ordering** | Any; pick what you already run | The easiest problem in messaging; don't over-engineer it |
+
+> **Mini-challenge:** the fraud team wants every `PaymentCaptured` event from the last 90 days to train a model, re-trained weekly, and also wants an alert job to "process each new capture exactly once". Which row (or rows) of the table apply?
+>
+> <details><summary>Answer</summary>
+>
+> Both are readers of the same fact, so it's the log: `PaymentCaptured` already lives on Event Hubs in QuickCart's design. The weekly training reads 90 days through Capture in the Data Lake (Standard keeps at most 7 days; check the current limits for Premium and Dedicated). The alert job is just another consumer group with its own checkpoint and an idempotent handler. "Exactly once" is effectively-once, as in [Chapter 2](#messaging-delivery). No new broker, no queue.
+>
+> </details>
 
 ### One problem, three ways
 
@@ -319,11 +408,18 @@ Find the row that matches what you're building, and **read the "why" column**. I
 
 **No column wins every row.** That's the whole lesson. Kafka wins analytics outright and loses retry ergonomics outright; Service Bus is the exact inverse. When a system needs both, two brokers is a design decision, not a failure to choose.
 
+> **Boundary check:** the "2–3 weeks" for Kafka's missing pieces is the build. Running them is forever: the retry topics need monitoring, the DLQ tool needs an owner, and every new consumer team must learn your home-grown conventions. Price the maintenance, not just the sprint.
+
 ### Three archetypes that fool people
 
 - **"It's just a queue" that's actually a stream.** Someone asks for a queue; six months later four teams want copies and one wants last month's. That was always a log. The tell at design time: *"Could another team ever want this data?"* If nobody can firmly say no, it's a log.
 - **"It's a stream" that's actually a job queue.** High volume suggests Kafka, but if each message is a long-running, individually retried unit of work, that's a queue, whatever the volume.
 - **"We need real time" that means "within five minutes".** Real time is expensive; five-minute freshness is nearly free. Ask what breaks if the data is a minute old. Usually nothing, and the answer changes the design.
+
+**Edge cases and exceptions:**
+
+- **A queue that's really two things.** A "notifications" queue where one team also wants a 30-day history for complaints is a queue **and** a log. Keep the queue for sending, and publish a `NotificationSent` fact to the log for history.
+- **Real time that really is real time.** Fraud checks inside checkout truly need sub-second answers. Those usually aren't messaging problems at all: they're a synchronous call with a timeout and a fallback.
 
 ---
 
@@ -355,6 +451,8 @@ You spent the first week on requirements, because **prioritisation is the whole 
 
 Everything else is a trade-off. Those three are **constraints**: an option that fails one is out, however well it scores elsewhere.
 
+**The everyday analogy:** hiring a delivery driver. A driving licence isn't a score out of five; without one, a brilliant interview doesn't matter. Punctuality, local knowledge and manners are the scores, and you only compare them between candidates who can legally drive.
+
 Drawn out, the three constraints act as filters before any scoring happens:
 
 ```mermaid
@@ -379,7 +477,7 @@ flowchart TB
 
 **Explicit non-requirements**, written down because they save months:
 - **Global ordering.** Not needed; **per-order** ordering is enough. That's the difference between a feasible design and an impossible one.
-- **Synchronous inventory for every SKU.** Only the ~2% of genuinely scarce items. The rest can be eventually consistent and reconciled.
+- **Synchronous inventory for every SKU.** Only the \~2% of genuinely scarce items. The rest can be eventually consistent and reconciled.
 - **Real-time analytics.** Five minutes of lag to the warehouse is fine.
 - **Zero RPO across regions.** Impossible with asynchronous replication. Sixty seconds is agreed and signed.
 
@@ -406,7 +504,7 @@ flowchart TB
 ```
 
 - **Ordering:** free per order with `key = orderId`. **Analytics:** Kafka Connect to Parquet in the lake. **GDPR:** per-customer encryption keys, so deleting the key "erases" the data in an append-only log (**crypto-shredding**).
-- **Where it hurts:** no native dead-lettering, retry backoff or scheduling, so 2–3 weeks of building plus maintenance. **Operational weight:** a serious multi-region Kafka estate is 1–1.5 engineers. **Partition count is a one-way door:** 120 chosen now (100k/sec ÷ ~1.6k per consumer, ×2 headroom) can never be lowered.
+- **Where it hurts:** no native dead-lettering, retry backoff or scheduling, so 2–3 weeks of building plus maintenance. **Operational weight:** a serious multi-region Kafka estate is 1–1.5 engineers. **Partition count is a one-way door:** 120 chosen now (100k/sec ÷ \~1.6k per consumer, ×2 headroom) can never be lowered.
 
 ### Candidate B: Azure-native (Event Hubs + Service Bus)
 
@@ -471,7 +569,7 @@ Scored 1–5 against the prioritised requirements. **A failed constraint isn't c
 | 1 | No lost orders | P0 | 5: outbox + RF 3 | 5: outbox + managed | 5: outbox + quorum |
 | 2 | No double charges | P0 | 5: idempotency | 5: idempotency + dup detection | 5: idempotency |
 | 3 | 100k events/sec | P0 | **5** | **5** (Event Hubs) | **2: five federated clusters** |
-| 4 | p99 < 1 s critical path | P0 | 5: ~50 ms broker | 3: ~200 ms broker | 5: ~15 ms broker |
+| 4 | p99 < 1 s critical path | P0 | 5: \~50 ms broker | 3: \~200 ms broker | 5: \~15 ms broker |
 | 5 | Multi-region | P0 | 4: cluster linking | 4: independent namespaces | 3: federation |
 | 6 | GDPR erasure | P0 | 3: crypto-shredding needed | 5: transient by design | 4: transient |
 | 7 | PCI scope | P0 | 5: tokens only | 5 | 5 |
@@ -482,9 +580,19 @@ Scored 1–5 against the prioritised requirements. **A failed constraint isn't c
 | 12 | Cost (people included) | P2 | 4 | 3 | 4 |
 | — | **Operational burden** | — | **2: highest** | **5: lowest** | 3 |
 | — | **Portability** | — | 5 | **1: total lock-in** | 5 |
-| — | **Time to first production** | — | 2: ~4 months | **4: ~2 months** | 3: ~3 months |
+| — | **Time to first production** | — | 2: \~4 months | **4: \~2 months** | 3: \~3 months |
 
 **Totals: A = 64, B = 63, C = 57.** The totals are close and mostly beside the point: **C fails two constraints outright**, and that ends its candidacy.
+
+> **Boundary check:** a one-point gap between A and B is noise. Change one judgement, say Kafka's multi-region from 4 to 3, and the "winner" flips. Scorecards are for making the reasoning visible and arguable, not for producing a number to obey. When totals are this close, the decision moves to the things the table can't weigh: the team, the exit cost and what you'd give up.
+
+> **Mini-challenge:** Vinod reads the scorecard and says, "A wins, 64 to 63. Done." What do you say?
+>
+> <details><summary>Answer</summary>
+>
+> That one point is inside the error of the scoring, and the rows aren't weighted by priority: a P2 row counts as much as a P0 row. Weight the P0s double and the gap doesn't move at all: both score 32 on the P0 rows. What separates A and B for QuickCart is operational burden (2 against 5) with a platform team of four, and time to production (about four months against two) with Black Friday nine weeks away. Those decide it, and they point to B or the hybrid built on it.
+>
+> </details>
 
 **What the table doesn't show:**
 - Kafka's weakest area, **dead-letter and retry ergonomics**, isn't a requirement, so it doesn't score, but it's weeks of real work.
@@ -538,6 +646,12 @@ Tested against real QuickCart messages:
 | `SendOrderConfirmationEmail` | **Queue** | Scheduled, retried, dead-lettered |
 | `ProductViewed` | **Log** | Firehose; loss of a few is survivable |
 
+**Edge cases and exceptions:**
+
+- **A command that others want to watch.** Finance wants to see every `CapturePayment` for reconciliation. Don't put the command on the log; let the payments service publish the **outcome**, `PaymentCaptured` or `PaymentFailed`, as a fact. Commands stay private; outcomes become public.
+- **A fact one consumer must retry.** Shipping reads `OrderPlaced` from the log but needs retries and a dead-letter path for its own work. That's exactly what the bridge is for: the fact stays on the log, and a command for shipping goes to a queue.
+- **`OrderCancelled`.** It's past tense and many teams care, so it's a fact on the log. The **work** it triggers (`RefundCustomer`, `ReleaseStock`) is commands. One cancellation, three messages, two brokers.
+
 > **Aha!** **Past-tense facts go to the log; imperative commands go to the queue.** It's a surprisingly reliable rule, and much easier to teach than any feature comparison.
 
 **The four rules that keep a hybrid sane:**
@@ -554,6 +668,8 @@ Tested against real QuickCart messages:
 | A new message type has an obvious home | Every new message type is a meeting |
 | Two brokers **chosen** | Two brokers **accumulated** |
 
+> **Boundary check:** two brokers double some things that don't show on the diagram: two identity setups, two sets of quotas, two upgrade calendars, two places a message can be "stuck". The hybrid pays off only while the traffic really has two shapes. If the firehose shrinks or moves elsewhere, revisit whether one broker would now do.
+
 ### If you must pick one
 
 - **On Azure, and operations capacity is the constraint** → **Candidate B**. It meets every P0. Accept the latency and the lock-in.
@@ -564,7 +680,7 @@ Tested against real QuickCart messages:
 
 | SLO | Target | Error budget | Measured as |
 |---|---|---|---|
-| Order acceptance availability | 99.95% | ~21 min/month | Successful submissions ÷ attempts |
+| Order acceptance availability | 99.95% | \~21 min/month | Successful submissions ÷ attempts |
 | Order → payment authorised | p99 < 1 s | 1% over | End-to-end trace |
 | Order → shipped notification | p99 < 5 min | 1% over | End-to-end trace |
 | **Order loss** | **0** | **None** | Orders in DB vs fulfilled or cancelled |
@@ -572,6 +688,8 @@ Tested against real QuickCart messages:
 | Analytics freshness | < 5 min | 5% over | Lake watermark vs event time |
 
 The two zero-budget SLOs are **business commitments**, not engineering targets. Any breach is an incident review, however brief.
+
+> **Boundary check:** no broker meets "order loss 0" or "duplicate charges 0" on its own. Those two rows are met by the outbox, idempotent consumers and a daily reconciliation that **proves** them, the same reconciliation that would have caught the lost orders in [Chapter 2](#messaging-delivery) days earlier.
 
 ### The honest cost method
 
@@ -591,6 +709,8 @@ Self-hosted looks cheaper on infrastructure alone, and that's the number that en
 
 **The Service Bus modelling mistake.** On the **Standard** tier you pay per **operation**, not per message. One message through a topic with three subscriptions, all completed, is **1 send + 3 deliveries + 3 completions = 7 operations**. Teams under-model Standard by 5–10× because they count messages. At firehose volume, **Premium's** flat per-unit price, or a log, is the answer.
 
+> **Boundary check:** the method is only as honest as its inputs. "People" means loaded cost, on-call included; "infrastructure" means peak-sized capacity unless you've planned the scale-down dates; and every figure here is indicative. The method survives price changes; the numbers don't.
+
 | Cost driver | Risk | Control |
 |---|---|---|
 | Cross-region transfer | Grows quietly with replication | Replicate only what the other region needs |
@@ -607,6 +727,12 @@ Self-hosted looks cheaper on infrastructure alone, and that's the number that en
 3. One **Service Bus Premium** namespace per region, with **one queue per command**: sessions on the payment queue, duplicate detection on every queue, a sensible `MaxDeliveryCount`.
 4. Every app uses a **managed identity** with the narrowest data-plane role: Event Hubs Data Sender/Receiver, Service Bus Data Sender/Receiver. **No connection strings.** Disable local (SAS) auth.
 5. Turn on **diagnostic settings** on day one; you can't add history retroactively.
+
+**Edge cases and exceptions:**
+
+- **The partition ceiling per event hub.** If the peak needs more partitions than the tier allows, adding processing units won't help. Split the stream (for example clicks and orders in separate event hubs) or move to Dedicated.
+- **Disabling local auth breaks old tools.** A forgotten script or partner integration with a SAS connection string stops working the day `disableLocalAuth` ships. Inventory the callers first.
+- **Sessions on a queue are decided at creation**, like duplicate detection ([Chapter 2](#messaging-delivery)). Changing your mind means a new queue and a migration.
 
 ```bicep
 // Shape only — check API versions and property names against current Bicep docs.
@@ -657,6 +783,8 @@ resource capturePayment 'Microsoft.ServiceBus/namespaces/queues@2024-01-01' = {
 ### The bridge: events in, commands out
 
 The bridge is the highest-risk part of the design, so it gets the most care.
+
+**The everyday analogy:** a dispatcher who reads the morning newspaper and turns each relevant story into a work order. The newspaper isn't changed or torn up; other readers still get their copy. If the dispatcher reads the same story twice, the work order number is the same, so the depot spots the duplicate.
 
 **The algorithm, in plain English:**
 1. Read `orders` from Event Hubs with its **own consumer group** (`bridge`), using a **checkpoint store** in Blob Storage.
@@ -787,6 +915,22 @@ public sealed record ReserveStock(string OrderId, IReadOnlyList<OrderLine> Lines
 
 > **Watch out!** The checkpoint counter above is shared across partitions, which is fine to show the shape but sloppy in production: keep a counter **per partition**, and checkpoint on a timer as well, so a quiet partition doesn't sit un-checkpointed for hours. And don't let a send failure silently skip an event: the processor **doesn't retry a failed event for you**. The Service Bus client already retries transient errors; if a send still fails after that, alert loudly and stop the processor so it restarts from the last checkpoint. Deterministic ids absorb the re-sends.
 
+> **Boundary check:** the bridge preserves per-order order **within** each command queue, because it sends one order's commands in log order with the same `SessionId`. It doesn't order **across** queues: `ReserveStock` can be processed before `CapturePayment`. Any rule that spans the two ("don't reserve until paid") belongs in a saga ([Chapter 8](#messaging-failures)), not in the bridge.
+
+**Edge cases and exceptions:**
+
+- **A parked event, then its sequel.** If `OrderPlaced` for an order is parked as unmappable, a later `OrderCancelled` for the same order still flows and produces commands for an order nobody started. Consumers must tolerate that ([Chapter 2](#messaging-delivery)), and fixing a parked event means replaying it before or alongside its sequels.
+- **The bridge's speed limit.** The bridge is one consumer group, so its parallelism is the partition count. If Service Bus slows down, the bridge's lag grows on every partition at once. Alert on bridge lag separately from the log's other readers.
+- **Throttling on the queue side.** When Service Bus throttles, the bridge's sends fail after the client's retries. Stopping the processor (as the Watch out says) is right: the log keeps the events safely until the queue recovers.
+
+> **Mini-challenge:** an engineer "simplifies" the bridge by checkpointing **before** sending the commands, "so we never send anything twice". What happens on a crash between the checkpoint and the sends?
+>
+> <details><summary>Answer</summary>
+>
+> The checkpoint already says the event was handled, so on restart the bridge skips it, and the commands are never sent. That order is never charged, reserved or shipped: a lost order, the one SLO with a zero budget. Send first, checkpoint second, and let deterministic message IDs absorb the duplicates. Duplicates are a nuisance; losses are an incident.
+>
+> </details>
+
 > **Watch out!** Duplicate detection only covers its **time window**. Replays older than the window (a bridge restored from an old checkpoint, a deliberate reprocess) will create real duplicates in Service Bus. Consumer idempotency ([Chapter 2](#messaging-delivery)) is the guarantee; duplicate detection is the cheap first filter.
 
 ### The decision tree
@@ -821,6 +965,8 @@ flowchart TB
 
 If your answers land on **both** a log and a queue for different messages, that's the hybrid signal. Apply the boundary rule.
 
+> **Boundary check:** the tree assumes you've already settled hard constraints such as "must run on-premises" or "must not leave Azure". Apply those first; they remove branches before you start walking.
+
 ### The decision record
 
 You ended the review with one page that went into the repo next to the code, and into Hema's board pack:
@@ -829,8 +975,8 @@ You ended the review with one page that went into the repo next to the code, and
 |---|---|
 | **We chose** | Event Hubs (the log) + Service Bus Premium (the queue). RabbitMQ is retired from the platform after NorthStar's migration. |
 | **Because** | Two traffic shapes; both products are managed, so operations cost is near zero; Capture meets 7-year retention; Service Bus gives sessions, scheduling and dead-lettering with no code |
-| **We gave up** | Portability (Service Bus is Azure-only); ~150 ms of latency budget versus RabbitMQ; full Kafka features (Connect, Streams) unless we add Confluent later; one fewer skill set to hire for |
-| **We assumed** | Peak 100k events/sec for 4 h; ~3k commands/sec; a platform team of 4; 7-year analytics |
+| **We gave up** | Portability (Service Bus is Azure-only); \~150 ms of latency budget versus RabbitMQ; full Kafka features (Connect, Streams) unless we add Confluent later; one fewer skill set to hire for |
+| **We assumed** | Peak 100k events/sec for 4 h; \~3k commands/sec; a platform team of 4; 7-year analytics |
 | **Ordering unit** | Per order (`orderId` as partition key and `SessionId`) |
 | **Idempotency key** | `{orderId}:{command}`, checked against a multi-region Cosmos DB store |
 | **DLQ owner** | Each command queue's owning team; the bridge-parked queue belongs to Platform |
@@ -838,6 +984,8 @@ You ended the review with one page that went into the repo next to the code, and
 | **Cost at 3× volume** | Event Hubs processing units scale by config; Service Bus 8 → 16 messaging units is the step to plan for |
 | **We will revisit if** | Sustained volume grows 10×; we need Kafka Streams or Connect; we leave Azure; or the team that made this call has fully turned over |
 | **Leaving would cost** | The command tier is a rewrite (Service Bus is Azure-only); the log tier is moderate (Kafka protocol) |
+
+> **Boundary check:** a decision record protects the decision only if someone reads it when things change. "We will revisit if" needs a named owner and a calendar date, or it becomes a historical document the day it's merged.
 
 > **Aha!** If the **"we gave up"** row is empty, the analysis isn't finished. Every option costs something, and a decision record that claims otherwise is one nobody has finished thinking about.
 
@@ -876,6 +1024,12 @@ Vinod wasn't quite done. "And if we need Kafka later?"
 6. **Fill in the decision record** table above for your system. Pay special attention to **"we gave up"**.
 
 > **Mini-challenge:** find one message in your system that's on the "wrong" broker today: a fact stuck in a queue that someone has asked to replay, or a command on a log with a home-grown retry loop. Write a three-line proposal for moving it, using the boundary rule as the justification.
+>
+> <details><summary>Answer</summary>
+>
+> A model answer, from QuickCart's own history: "**Move** `RenderInvoicePdf` jobs from Kafka to a Service Bus queue. **Because** each is a command with one owner, long-running, individually retried and dead-lettered, and our home-grown retry topics duplicate what Service Bus does natively. **Keep** an `InvoiceIssued` fact on the log for the teams that observe invoices." Yours should name the message, the rule it breaks today, and what stays behind on the original broker.
+>
+> </details>
 
 ---
 
@@ -927,11 +1081,61 @@ It's **Kafka-protocol compatible**: most Kafka clients connect and produce and c
 
 ---
 
+## Check your understanding
+
+1. Name the three promises a broker can make, with one product for each.
+
+<details><summary>Answer</summary>
+
+The log (Kafka, Event Hubs): re-readable history for many readers. The queue (Service Bus): one owner per job, retries and dead-lettering. The router (RabbitMQ exchanges, Event Grid): copies by rules.
+
+</details>
+
+2. A team has 60 messages a second and one consumer. What do you ask first?
+
+<details><summary>Answer</summary>
+
+Question zero: do they need a broker at all? At that volume with one reader, a database table polled by a worker is often the simpler answer.
+
+</details>
+
+3. Why does seven-year analytics retention rule out Service Bus as the only broker, whatever its TTL?
+
+<details><summary>Answer</summary>
+
+Service Bus deletes a message once it's completed, and it has no replay. TTL only limits how long an unconsumed message waits.
+
+</details>
+
+4. One message through a Service Bus Standard topic with three subscriptions, all completed. How many billable operations?
+
+<details><summary>Answer</summary>
+
+Seven: one send, three deliveries and three completions. Count operations, not messages.
+
+</details>
+
+5. `RefundCustomer`: log or queue? `PaymentCaptured`?
+
+<details><summary>Answer</summary>
+
+`RefundCustomer` is an imperative command with one owner that must never be replayed: queue. `PaymentCaptured` is a past-tense fact others react to: log.
+
+</details>
+
+6. The bridge crashes after sending commands but before checkpointing. What happens on restart, and why is it safe?
+
+<details><summary>Answer</summary>
+
+It re-reads from the last checkpoint and re-sends the same commands with the same deterministic `MessageId`s. Duplicate detection drops them inside its window, and idempotent consumers absorb the rest.
+
+</details>
+
 ## Key takeaways
 
 - Brokers make one of three promises: **log** (re-readable history), **queue** (one owner, retries, dead-letter) or **router** (copies by rules). Name the promise before naming a product.
 - Most large systems have **two shapes of traffic**. **Past-tense facts go to the log; imperative commands go to the queue.**
-- Ask **question zero** first: under ~100 messages a second with one consumer, a database table is a fine queue.
+- Ask **question zero** first: under \~100 messages a second with one consumer, a database table is a fine queue.
 - **Constraints eliminate; scores only compare survivors.** Seven-year retention rules out Service Bus alone; 100k/sec rules out RabbitMQ alone.
 - **Team, scale and exit cost** decide harder than feature tables. Pick what your team can debug at 3 AM.
 - Count **people** in the cost, and count **operations**, not messages, on Service Bus Standard.

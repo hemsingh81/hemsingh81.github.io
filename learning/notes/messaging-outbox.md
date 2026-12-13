@@ -13,7 +13,7 @@ Almost every service writes these two lines on day one: save the order, then pub
 
 ## The production crisis
 
-**Year 2. The Spring Sale Saturday.** QuickCart's marketing team has emailed 3 million customers. Traffic is 6 times a normal Saturday. Tarun's checkout code, unchanged since Chapter 1's async redesign, looks perfectly reasonable:
+**Year 2. The Spring Sale Saturday.** At 09:58 Tarun has two windows open: the live order counter and a bacon roll. The counter ticks past 400 a minute and he grins. QuickCart's marketing team has emailed 3 million customers. Traffic is 6 times a normal Saturday. Tarun's checkout code, unchanged since Chapter 1's async redesign, looks perfectly reasonable:
 
 ```csharp
 db.Orders.Add(order);
@@ -37,6 +37,8 @@ return Results.Accepted($"/orders/{order.Id}");
 
 Naina is calm, which is worse than shouting. "How do we make this impossible?"
 
+A support agent reads out one of the tickets: "I got the confetti. I got the email. Where is my order?" Nobody can answer, because as far as every system is concerned, nothing went wrong.
+
 Tarun has an idea. "Publish first, then save. If the publish fails, we return an error and nothing is saved."
 
 He ships it on Thursday.
@@ -51,9 +53,15 @@ He ships it on Thursday.
 
 ### Two systems, one promise
 
+**In plain English:** a dual write is code that changes two separate systems and hopes both changes stick. Nothing makes two independent systems agree at the same instant, so the honest question is not "how do I make both succeed?" but "what does the world look like when only one did?"
+
 Imagine you must do two things at once: write "sent the invoice to Ishita" in your diary, **and** post the invoice. You cannot do both in the same instant. If you write the diary first and get hit by a bus before reaching the postbox, your diary lies. If you post first and get hit by a bus before writing the diary, the invoice is out there and you have no record of it.
 
 Your database is the diary. The broker is the postbox. There is no single action that does both.
+
+Where the analogy breaks: you'd eventually remember the letter you meant to post. A service has no memory between requests. Once the process dies between the two lines, nothing knows a second step was ever owed.
+
+> **Boundary check:** the trap isn't specific to brokers. Database plus cache, search index, PayGate call or blob upload: any two systems with no shared transaction behave the same way. The "one write, deliver later" idea in this chapter fixes them all.
 
 ### The four outcomes
 
@@ -74,6 +82,21 @@ Flip the order and you get the mirror image:
 | Case | Broker | Database | Result |
 |---|---|---|---|
 | E | Published | **Rolled back** | **Ghost event.** Downstream acts on an order that does not exist |
+
+**The Spring Sale, mapped onto the table:**
+
+| Time | What happened | Case | Evidence left behind |
+|---|---|---|---|
+| From 10:05 | Throttled sends, retries exhausted, warning logged | C | One warning line per order, among 40 million |
+| 10:40 | Rolling restart kills requests between the lines | D | Nothing at all |
+| Friday 15:12 | `OrderPlaced` published, then the insert deadlocks | E | A charge and a parcel for an order that isn't there |
+
+The 3,200 were a mix of C and D. Only the C orders left even a log line, which is why "add better logging" was never the fix.
+
+**Edge cases and exceptions:**
+
+- **The commit that looks like a failure.** The database commits, then the connection drops before the API hears "committed". The API reports an error, the client retries, and you get a second order. An idempotency key on `POST /orders` closes it.
+- **Case B is not always fine.** If the save fails *after* an earlier side effect in the handler (an email, a stock reservation over HTTP), a third system is in the dual write. Count every system the handler touches.
 
 Both of the crisis's silent failures, side by side:
 
@@ -98,6 +121,14 @@ sequenceDiagram
     end
 ```
 
+> **Mini-challenge:** Tarun proposes wrapping both lines in a `TransactionScope`, "so they commit together". The tests pass on his laptop. What happens in production on Azure SQL and Service Bus?
+>
+> <details><summary>Answer</summary>
+>
+> It fails at runtime. The Service Bus SDK honours a `TransactionScope` only for Service Bus operations in one namespace. With an Azure SQL connection in the same scope, the transaction would have to become distributed, which Service Bus doesn't support, so the send throws (check the exact error for your SDK version). The tempting "fix", suppressing the scope around the send, quietly brings the dual write back in code that *looks* atomic. The tests passed because they used an in-memory fake sender.
+>
+> </details>
+
 ### Why the obvious fixes do not work
 
 | "Fix" | Why it fails |
@@ -108,6 +139,8 @@ sequenceDiagram
 | **Return an error to the client if the publish fails** | The order is already committed; the client retries and you get two orders. |
 | **"Listen to yourself": publish only, and let your own consumer write the order** | Works for some designs, but the API can no longer read its own write immediately (the user refreshes and the order is not there yet), and validation that needs the database must happen before you publish. A valid pattern, with sharp edges. |
 | **A distributed transaction (2PC)** | See below. |
+
+> **Boundary check:** "listen to yourself" is the only fix here that removes the dual write, because the broker becomes the only write. The price: the API can only say "received", and rules that need the database (stock, duplicate orders) move into the consumer, where a rejection arrives later as an event rather than an HTTP 400.
 
 ### Why distributed transactions will not save you
 
@@ -128,12 +161,16 @@ sequenceDiagram
     C->>MB: commit
 ```
 
+**The everyday analogy:** a wedding. The registrar asks each partner "do you?", and only after two "I do"s pronounces them married. If the registrar faints in between, both stand at the front, unable to leave or marry anyone else, until somebody revives the registrar. They are the locked rows. Where the analogy breaks: a wedding party waits patiently; a checkout under load queues every new order behind those locks.
+
 It fails you in the cloud for four reasons:
 
 1. **The participants do not support it.** Azure Service Bus does not enlist in a database transaction. Kafka transactions cover Kafka only. RabbitMQ has no XA support. Azure SQL's *elastic transactions* span Azure SQL databases, not a broker. A distributed transaction coordinator such as MSDTC is not something you can stretch across Azure SQL Database and Service Bus.
 2. **Availability multiplies down.** The transaction can only commit when *every* participant is up. Your checkout now depends on the broker being healthy at the exact moment of every order, which is precisely the coupling messaging was supposed to remove (Chapter 1).
 3. **Locks are held across the network.** Between prepare and commit, rows stay locked. Add network latency and you get throughput collapse under load.
 4. **The coordinator is a single point of failure.** If it dies after prepare, participants are left "in doubt", holding locks until a human or a recovery process resolves them.
+
+> **Boundary check:** 2PC isn't wrong everywhere: Azure SQL's elastic transactions use it across databases you own. The rule is narrower: never make a **broker** and a **database** share a commit, and never make checkout depend on two systems agreeing in real time.
 
 > **Aha!** Nobody runs 2PC between a database and a message broker in 2026, not because engineers are lazy, but because it trades a rare data bug for a frequent availability outage. The outbox trades it for nothing.
 
@@ -168,11 +205,37 @@ flowchart TB
 
 Case C is now impossible: if the order exists, the message row exists beside it, guaranteed by the database. Case E is impossible: if the transaction rolls back, the message row rolls back with it. **The broker being down no longer stops checkout.** It only delays propagation.
 
+**The Spring Sale, replayed with an outbox:**
+
+| Time | Checkout API | Outbox table | Downstream |
+|---|---|---|---|
+| 10:05 | Saves order and outbox row, returns 202 | Unsent rows pile up while the relay is throttled | A growing delay |
+| 10:40 | The restart kills requests mid-flight | Each killed request commits both rows or neither | Nothing half-done |
+| Later | Throttling ends | The relay drains the backlog in `Sequence` order | Every order paid and shipped, late |
+| Wednesday | | | Reconciliation finds 0 orphaned orders |
+
+> **Boundary check:** the outbox guarantees the message is **eventually** published, not when, and only for writes in the **same** database. If checkout also calls PayGate synchronously or writes to a second database, those are still dual writes.
+
+**Edge cases and exceptions:**
+
+- **Outbox in a different database.** A shared "messaging" database for outbox rows brings the dual write straight back. The outbox row must commit in the same transaction as the business row.
+- **The relay is now part of correctness.** If no relay runs, nothing breaks loudly, and nothing ships. That's why step 11 alerts on the oldest unsent row.
+
+> **Mini-challenge:** At 10:40 the rollout kills a request after `db.Orders.Add(order)` but before `SaveChangesAsync` returns. Under the outbox design, what states can QC-20417 end up in?
+>
+> <details><summary>Answer</summary>
+>
+> Two. If the commit happened, the order and its outbox row both exist: the customer may have seen an error instead of 202, but the order will be paid and shipped, and a retry with the same idempotency key returns it. If not, neither row exists and nothing downstream hears of it. The crisis's half-states can't occur.
+>
+> </details>
+
 ### The one duplicate you cannot avoid
 
 The classic interview follow-up: *"What happens if your outbox relay crashes right after publishing to Service Bus, before marking the row as sent?"*
 
 The relay restarts, sees the row still unsent, and **publishes it again**. You now have two copies of `OrderPlaced` for QC-20417 in the topic. This is unavoidable, for exactly the reason in Chapter 2: the relay cannot atomically "publish" and "mark sent" across two systems either. The outbox converts **lost messages** into **possible duplicates**, and duplicates are the kind of failure you already know how to absorb.
+
+**The everyday analogy:** recorded delivery. You lose the post office receipt on the walk home, so you can't prove the letter went, and you post a copy. The recipient's assistant keeps a list of reference numbers already opened and bins the second. Your reference number is the `MessageId`; the assistant's list is the inbox.
 
 You absorb it in up to three layers:
 
@@ -207,9 +270,18 @@ sequenceDiagram
 
 > **Watch out!** Never generate the message ID inside the relay (for example `Guid.NewGuid()` at publish time). Then every resend is a "new" message, duplicate detection cannot help, and your consumers must rely on business keys alone.
 
+> **Boundary check:** "stable ID" means stable for the **same fact**. Two different events must never share an ID, or the nets throw a real event away. QuickCart's `orderId:eventType:version` IDs are only as good as the version counter behind them.
+
+**Edge cases and exceptions:**
+
+- **A relay outage longer than the window.** Duplicate detection remembers IDs for its window only (one hour on `order-events`). A resend after a three-hour outage gets past it; only the inbox stands between you and a double effect.
+- **A version that didn't move.** If a bug raises two `OrderUpdated` events without bumping `Version`, both share a `MessageId`, and duplicate detection silently drops the second, real change. Test that every state change increments the version.
+
 ### Ordering through the outbox
 
 If downstream needs `OrderPlaced` before `OrderCancelled` for the same order (Chapter 2), the relay must preserve that order.
+
+**The everyday analogy:** a bakery's ticket machine. Customers are served in ticket order only if one person calls the numbers. Put two assistants on the counter, each grabbing "the next ticket", and 57 can be served before 56. The lease is the rule that only one assistant calls numbers.
 
 - **Read in commit order.** Use an increasing sequence column, and read rows ordered by it.
 - **Stop on failure, per key.** If publishing a row for QC-20417 fails, do **not** skip ahead to the next QC-20417 row. The repo's reference relay simply stops the batch on the first failure, which is the safe, simple choice.
@@ -217,6 +289,22 @@ If downstream needs `OrderPlaced` before `OrderCancelled` for the same order (Ch
 - **Carry the key to the broker.** The relay sets `SessionId` (Service Bus) or the record key (Kafka) from the row's `aggregate_id`, so the broker keeps the order the outbox preserved.
 
 > **Watch out!** An increasing identity column is not strictly the same as commit order under concurrency: a transaction that got ID 101 can commit after the one that got ID 102. For ordering **per aggregate**, this rarely matters, because writes to one order are serialised by the order row itself. If you need strict global commit order, use change data capture (below), which reads the transaction log in commit order.
+
+**A worked race.** T1 gets `Sequence` 101 for QC-20417; T2 gets 102 for QC-20450 a millisecond later and commits first. The relay publishes 102, then 101 on its next pass. Globally they're swapped; per order, nothing is out of sequence. That's why per-aggregate ordering is enough for checkout, and why analytics, which wants global commit order, reads the log instead.
+
+> **Boundary check:** the outbox preserves order up to the broker. After that, sessions or partition keys and one consumer per key must keep it. An ordered outbox feeding an unordered subscription buys you nothing.
+
+**Edge cases and exceptions:**
+
+- **The poison row.** A row the broker always rejects (too large, a malformed property) blocks every row behind it under "stop the batch". The `Attempts` alert in step 11 is the guard; park the row, never delete it quietly.
+
+> **Mini-challenge:** Pallavi sees `OrderCancelled` for QC-20417 arrive at payments before `OrderPlaced`, though the outbox has them as rows 4410 and 4412 and the relay runs as a single leader. Where could the order be lost?
+>
+> <details><summary>Answer</summary>
+>
+> Either the subscription isn't session-enabled (or the worker processes several messages concurrently), so Service Bus hands them to different threads: check `requiresSession` and the processor's concurrency. Or the relay skipped a failing row 4410 instead of stopping the batch: check its `Attempts` and `LastError`.
+>
+> </details>
 
 ### The inbox: the outbox's twin
 
@@ -231,9 +319,13 @@ The outbox guarantees "if it happened here, it will be published, at least once"
 
 Chapter 2 built the inbox. This chapter builds the outbox. Most teams need both.
 
+> **Boundary check:** the inbox protects effects in the **same database transaction** as the inbox row. A PayGate capture made inside the handler is outside it: crash after the capture but before the commit, and redelivery captures again. Those effects also need the provider's idempotency key, which is exactly what Pallavi's payments worker passes to PayGate.
+
 ### Polling or log tailing?
 
 There are two ways for the relay to find new outbox rows.
+
+**The everyday analogy:** checking your letterbox every five minutes versus the post room phoning you the moment something arrives. The first is simple and costs a walk even when the box is empty. The second is instant, but you need the phone line installed and someone to answer it.
 
 | | Polling relay | Change data capture (log tailing) |
 |---|---|---|
@@ -244,6 +336,18 @@ There are two ways for the relay to find new outbox rows.
 | **Moving parts** | One small service you own | A CDC feature plus a connector (Debezium on Kafka Connect, or a managed equivalent) |
 | **Marking rows sent** | Needed | Not needed: the log position is the bookmark |
 | **Best for** | Most teams, especially on Service Bus | High volume, Kafka or Event Hubs pipelines, teams already running Kafka Connect |
+
+**What polling costs.** One relay polling every 250 ms when idle runs about 14,400 queries an hour (illustrative), each an index seek on the filtered unsent index: close to free. It becomes expensive only if the query loses that index and scans millions of sent rows.
+
+> **Boundary check:** CDC moves the relay out of your code, not out of your responsibility. Azure SQL keeps captured changes only for the CDC cleanup job's retention (three days by default; check yours). A connector down longer than that loses changes, quietly.
+
+> **Mini-challenge:** The Returns service handles about 300 returns a day on Service Bus, run by two engineers. A colleague suggests Debezium "because it's the proper way". What do you recommend?
+>
+> <details><summary>Answer</summary>
+>
+> A polling relay. At 300 messages a day, polling cost and latency don't matter, and Debezium adds Kafka Connect workers and a connector for two people to run. Reconsider only if Returns needs strict global commit order or feeds a Kafka or Event Hubs pipeline anyway.
+>
+> </details>
 
 ### Change data capture options on Azure
 
@@ -256,12 +360,22 @@ There are two ways for the relay to find new outbox rows.
 | **Dapr outbox** | Dapr's state store transaction | Any Dapr pub/sub component | Requires writing state through Dapr's state API (Chapter 9) |
 | **Event Grid system events** | Blob created, resource changes | Event Grid subscribers | Not a database outbox, but the right tool when "the file landed" *is* the event |
 
+> **Boundary check:** every option inherits its database's limits. The Cosmos DB change feed is ordered **per logical partition**, not across the container; Dapr's outbox covers only writes through Dapr. Pick by where your data already lives.
+
 ### When you do not need an outbox
 
 - **The event *is* the record.** In event sourcing, you append events to a store and derive state from them. There is only one write, so there is no dual write.
 - **The data store is the stream.** If the Cosmos DB document itself is what downstream needs, the change feed of the orders container is your publication mechanism. No separate outbox document required.
 - **Losing a message is acceptable.** Telemetry, cache hints, "user viewed product" events.
 - **The broker is the only write.** An API that only enqueues a command, with no database write of its own, has nothing to keep consistent.
+
+> **Mini-challenge:** Outbox or not? (a) Cart writes baskets to Cosmos DB and Recommendations wants basket changes. (b) Search logs "search performed" for analytics. (c) Inventory decrements stock in Azure SQL and must tell the warehouse to reserve it.
+>
+> <details><summary>Answer</summary>
+>
+> (a) No separate outbox: the basket document is the event, so use the container's change feed. (b) No: telemetry, and a lost event costs nothing. (c) Yes: a business row plus a command that must not be lost or invented is the textbook dual write.
+>
+> </details>
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
@@ -281,6 +395,16 @@ None of the three can join a transaction with your database. That is the point o
 - **Service Bus** is the easiest outbox target on Azure: a polling relay, `MessageId` from the outbox row, duplicate detection turned on, and the session ID from the aggregate. Use send-via when a *consumer* must "receive one, send others" atomically, for example an orchestrator that completes a command and emits the next step.
 - **Kafka / Event Hubs** pairs naturally with **log-based CDC**: Debezium reads the outbox table from the log and publishes in commit order with the aggregate ID as the key. Use Kafka transactions for Kafka-to-Kafka stages after that.
 - **RabbitMQ** needs the most care in the relay: confirms *and* returns. A confirm without `mandatory` only tells you the exchange accepted the message, not that any queue received it.
+
+**One row, three relays.** The outbox row for QC-20417 may be marked sent when:
+
+| Broker | Safe to set `ProcessedAt` after... | Marking too early looks like... |
+|---|---|---|
+| Service Bus | `SendMessageAsync` returns without an exception | A throttled send you'd already moved past |
+| Kafka / Event Hubs | The delivery report says persisted, with `acks=all` | Incident K3: success logged, data on one dead broker |
+| RabbitMQ | A `basic.ack` arrives **and** no `basic.return` came first | Incident R5: six hours of "sent" rows that reached no queue |
+
+> **Boundary check:** send-via and Kafka transactions make **broker-to-broker** steps atomic. Neither can include your Azure SQL commit, so neither replaces the outbox; they only help the stages after it.
 
 > **Aha!** The outbox pattern is broker-agnostic. The table, the transaction and the idempotent consumer are identical for all three. Only the relay's "did it really get there?" check changes.
 
@@ -336,6 +460,11 @@ CREATE TABLE dbo.Outbox
 CREATE INDEX IX_Outbox_Unsent ON dbo.Outbox (Sequence)
     INCLUDE (AggregateId) WHERE ProcessedAt IS NULL;
 ```
+
+**Edge cases and exceptions:**
+
+- **Payloads bigger than the broker allows.** `NVARCHAR(MAX)` accepts a payload Service Bus will reject (the maximum depends on the tier; check the current limits). Check the size at write time, or use a claim check ([Chapter 4](#messaging-service-bus/h-big-messages-the-claim-check-pattern)).
+- **Identity gaps.** `IDENTITY` values skip after rollbacks and restarts. Harmless; never write a relay that waits for "the missing number".
 
 Each row then moves through a short lifecycle, driven by the relay (step 3) and the cleanup job (step 10):
 
@@ -423,6 +552,11 @@ app.MapPost("/orders", async (PlaceOrder cmd, OrdersDbContext db, CancellationTo
 ```
 
 > **Aha!** The checkout API no longer has a dependency on Service Bus at all. If the namespace is throttled, deploying or completely down, customers can still check out. The outbox turns a broker outage into a **delay**, not an outage.
+
+**Edge cases and exceptions:**
+
+- **Bulk updates skip the interceptor.** `ExecuteUpdateAsync`, `ExecuteDeleteAsync` and raw SQL bypass the change tracker, so a "cancel all abandoned orders" job written that way publishes nothing. Use the tracked path, or add outbox rows explicitly in the same transaction.
+- **Two saves in one request.** Each `SaveChanges` is its own transaction, so the first save's outbox rows can commit when the second save fails. Keep one save per command, or wrap both in one explicit transaction.
 
 ### 3. The relay: a single-leader BackgroundService
 
@@ -562,6 +696,21 @@ A few production notes on this relay:
 - **Leader election alternatives:** `sp_getapplock` in Azure SQL (session-scoped application lock), a Kubernetes lease, or running the relay as a single-replica Container App. A **lease** is the most portable.
 - **Scaling out:** partition by `hash(AggregateId) % N` with one leader per partition, and a `PartitionNumber` column populated at write time.
 
+**How fast does it drain?** Say each send takes about 10 ms, one at a time (illustrative): about 6,000 messages a minute. At the Spring Sale's 400 to 600 orders a minute that keeps up easily, but a 35-minute throttling episode at 600 a minute leaves about 21,000 unsent rows, which take about four minutes to drain while new orders keep arriving. Batch sends and partitioned relays raise the ceiling; measure your own send latency.
+
+**Edge cases and exceptions:**
+
+- **A batch slower than the lease.** If a slow Service Bus makes a 100-row batch take 40 seconds, the 30-second lease expires mid-batch and a second instance starts on the same rows. Keep a batch's worst case well under the lease, or renew inside the loop.
+- **One poison row stops everything.** "Stop the batch" halts **all** publishing, not just one order's. Fine at first; at scale, stop per aggregate instead.
+
+> **Mini-challenge:** Replica A holds the relay lease. A node freeze pauses it for 45 seconds, mid-batch. What happens to rows 9001 to 9100, and is anything lost?
+>
+> <details><summary>Answer</summary>
+>
+> At 30 seconds A's lease expires; replica B acquires it and publishes from 9001, since nothing is marked processed. A wakes and finishes its batch before its next lease check. Some rows go out twice, briefly interleaved. Nothing is lost: duplicates share a `MessageId` and are absorbed. Per-order sequence can wobble during the overlap, which is why the relay should check the lease before each send.
+>
+> </details>
+
 > **Watch out!** Do **not** hold a database transaction open while you publish (for example `SELECT ... WITH (UPDLOCK)` and then a network call). Long locks on the outbox block checkout inserts. Read, publish, then update in a short separate step, and accept the duplicate.
 
 ### 4. Duplicate detection as a second net
@@ -580,6 +729,8 @@ resource orderEvents 'Microsoft.ServiceBus/namespaces/topics@2022-10-01-preview'
 ```
 
 **Why both duplicate detection and an inbox?** Duplicate detection catches the relay's resend if it arrives within the window. It does nothing for consumer-side redelivery (a lost `Complete`), resends after the window (a relay that was down for two hours), DLQ replays, or a different broker. The inbox catches all of those. Treat duplicate detection as a cheap filter that reduces inbox hits, never as the guarantee.
+
+> **Boundary check:** size the window for your worst relay outage, not your typical one. One hour covers a restart, not a relay broken overnight. And because `requiresDuplicateDetection` is fixed at creation, turning it on later means a new topic and migrating every subscription.
 
 ### 5. The consumer side: the inbox
 
@@ -643,6 +794,11 @@ await processor.StartAsync();
 
 > **Aha!** The change feed processor gives you leader election, partition distribution across instances and checkpointing for free. It is the easiest correct outbox relay on Azure, as long as your data already lives in Cosmos DB.
 
+**Edge cases and exceptions:**
+
+- **Latest-version mode collapses updates.** The default change feed shows each document's **latest** version. Updated three times between reads, an order shows up once. Insert-only outbox documents are safe; using the order document itself as "the event" silently skips intermediate states.
+- **A throw resends the whole batch.** If message three of fifty fails, the handler throws and all fifty come back, so the first two go out again. Stable `MessageId`s make that harmless.
+
 ### 7. Variant B: Debezium, Azure SQL CDC and Event Hubs
 
 For the Analytics pipeline in Chapter 5, Meghna wants every order event on an Event Hubs stream in strict commit order, with no polling.
@@ -704,6 +860,13 @@ EXEC sys.sp_cdc_enable_table
 
 Shape only: Debezium connector property names change between versions, and authentication to Azure SQL and Event Hubs (SASL settings for the Kafka endpoint, schema history topic, secrets from Key Vault) is omitted for readability. **Check** that your Event Hubs tier supports Kafka Connect and the features your connector uses, and evaluate **Azure SQL change event streaming** as a managed alternative once its status fits your requirements.
 
+**Edge cases and exceptions:**
+
+- **A connector down longer than CDC retention.** The CDC cleanup job deletes captured changes after its retention (three days by default; check yours). A long weekend with a broken connector loses events still sitting in the outbox. Alert on connector status, and keep outbox rows longer than CDC retention so you can re-emit.
+- **Changing the outbox's columns.** SQL Server CDC fixes the column list when the capture instance is created. A new column is ignored until you create a new capture instance and switch the connector over.
+
+> **Boundary check:** strict commit order holds as Debezium reads the log. Once records land in different partitions, consumers see order per key only, just as with the polling relay.
+
 ### 8. Variant C: the Dapr outbox
 
 If a service already stores its state through Dapr's state API, Dapr can publish atomically with the state write:
@@ -746,6 +909,8 @@ Libraries remove a lot of plumbing: leader election, retries, cleanup, tracing. 
 2. Delete in small batches, off-peak, so cleanup never blocks checkout inserts.
 3. Never delete unsent rows; alert on them instead.
 
+**Why seven days?** Incident K3 needed a time window replayed, and the geo failover needed recently-sent rows re-published (war stories below). Keep rows longer than every other clock that might need them: CDC retention, and your consumers' slowest DLQ triage.
+
 ```sql
 -- Run every 10 minutes. Small batches avoid lock escalation.
 WHILE 1 = 1
@@ -769,6 +934,10 @@ The outbox **is** a queue, just one inside your database. Watch it like one:
 | **Relay publish failures** | Broker or permission problems | Any sustained failures |
 | **Rows with `Attempts` above 10** | A poison row blocking a key | Any |
 | **Relay leader present** | No leader means nothing publishes | No lease renewal for 60 seconds |
+
+**The Spring Sale with this dashboard.** Throttling starts at 10:05; the oldest unsent row passes 60 seconds a minute later, and the alert fires at about 10:11. Tarun sees a delay before any customer notices.
+
+> **Boundary check:** oldest-unsent age says publishing is late, not whether consumers processed anything. Pair it with each subscription's dead-letter and active counts ([Chapter 11](#messaging-operations)).
 
 ```csharp
 // Publish the lag as a metric from the relay loop.
@@ -848,6 +1017,48 @@ Brokers do not enlist in database transactions; 2PC couples availability (every 
 
 **Q: Polling relay or CDC?**
 Polling: simple, one service you own, fine for most loads, slightly higher latency and DB load. CDC: reads the transaction log, strict commit order, lower latency, but more infrastructure (CDC plus a connector). Choose CDC for high-volume Kafka or Event Hubs pipelines; polling for most Service Bus services. (Design-level discussion in [Interview bank · Principal and system design](#messaging-interview-principal).)
+
+## Check your understanding
+
+1. Save-then-publish and publish-then-save fail in opposite ways. Name each failure.
+
+<details><summary>Answer</summary>
+
+Save-then-publish loses events: the order exists and nobody is told. Publish-then-save invents them: downstream acts on an order that was rolled back (the ghost shipment).
+
+</details>
+
+2. Why can't a `try/catch` around the publish fix the dual write?
+
+<details><summary>Answer</summary>
+
+The process can die between the two lines, before the `catch` runs, as the 10:40 restart showed. A catch handles exceptions, not crashes.
+
+</details>
+
+3. The relay crashes after Service Bus stores a message but before marking the row sent. What happens next?
+
+<details><summary>Answer</summary>
+
+On restart it publishes the row again with the same `MessageId`. Duplicate detection drops it within the window; the consumer's inbox drops it after. Nothing is lost or applied twice.
+
+</details>
+
+4. What goes wrong if the outbox table lives in a separate database from the orders?
+
+<details><summary>Answer</summary>
+
+The dual write returns: the order and the outbox row are in two databases with no shared transaction.
+
+</details>
+
+5. The oldest unsent row is 20 minutes old and its `Attempts` is 37. What's probably wrong?
+
+<details><summary>Answer</summary>
+
+A poison row: the broker keeps rejecting it (too large, a bad property, a missing topic) and "stop the batch" holds everything behind it. Read `LastError`, fix or park the row, and the backlog drains.
+
+</details>
 
 ## Key takeaways
 

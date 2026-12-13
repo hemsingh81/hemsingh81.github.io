@@ -23,7 +23,7 @@ It's year two. QuickCart has outgrown its first queues. The checkout events you 
 
 Then comes the end-of-quarter sale.
 
-**09:00.** The sale opens. Orders jump to roughly six times normal. The **invoice worker** subscribes to `PaymentCaptured`, renders a PDF invoice and emails it. It's handling about 40 invoices a second and keeping up.
+**09:00.** The sale opens. On the wall screen, the orders graph bends upwards like a ski jump, and someone in marketing starts a countdown on the team chat. Orders jump to roughly six times normal. The **invoice worker** subscribes to `PaymentCaptured`, renders a PDF invoice and emails it. It's handling about 40 invoices a second and keeping up.
 
 **09:12.** The template service that the PDF renderer calls for fonts and logos starts to slow down. A PDF that took 3 seconds now takes 25.
 
@@ -32,6 +32,8 @@ Then comes the end-of-quarter sale.
 > **Tarun:** "Customer support is getting calls. People are receiving the same invoice two, three, four times."
 
 **09:16.** Ishita, a loyal QuickCart customer, has four identical emails for order **QC-20417**, each with a PDF attached. She forwards all four to support with one word: *"Really?"*
+
+Support pastes her reply into the incident channel. Nobody types anything for a full minute.
 
 **09:21.** Pallavi Shah, payments lead, joins with the question that matters most:
 
@@ -74,6 +76,8 @@ This chapter is that redesign.
 
 Kafka (Chapter 5) keeps a **log**: a permanent diary that many readers can reread. Service Bus keeps a **to-do board**. Every card on the board is a job. A worker takes a card, the board marks it as taken, and the card disappears when the worker says it's finished. If the worker never comes back, the card goes back on the board for someone else.
 
+Where the analogy breaks: a card on a real board doesn't vanish if the worker forgets about it; it just sits there looking guilty. On Service Bus the "card goes back" step is automatic and silent, which is exactly why the next three sections are about clocks.
+
 Everything in this chapter follows from that one idea:
 
 | The idea | What follows |
@@ -85,6 +89,16 @@ Everything in this chapter follows from that one idea:
 | Some jobs fail forever | They go to a **dead-letter queue** for a human, instead of looping forever. |
 
 > **Aha!** The question "can we reprocess last week's orders?" has no answer on Service Bus, because completed messages no longer exist. If you might ever need replay, you need a log next to it. That's why QuickCart adds Event Hubs in [Chapter 5](#messaging-kafka).
+
+> **Boundary check:** "a job, not a fact" doesn't stop you sending facts. A topic carries `OrderPlaced` happily, but each subscription turns it into a job for one team, deleted once done. What you can't get is a shared, rereadable history.
+
+> **Mini-challenge:** A bug in the invoice template put the wrong VAT number on every invoice for three days. Finance asks you to "just reprocess last week's `PaymentCaptured` messages from Service Bus". What do you tell them, and where does the replay actually come from?
+>
+> <details><summary>Answer</summary>
+>
+> Service Bus can't help: every completed `PaymentCaptured` was deleted from the `invoices` subscription the moment it was processed. The replay comes from the system of record: query the payments or orders database for captures in the window and publish new `RegenerateInvoice` commands, with deterministic IDs such as `QC-20417:RegenerateInvoice:v2`. If replays like this become routine, that's the argument for keeping the events in a log as well.
+>
+> </details>
 
 ### The building blocks
 
@@ -121,7 +135,16 @@ flowchart TB
   S -.-> SE
 ```
 
+> **Boundary check:** every block has a quota: entity size, subscriptions per topic, rules per subscription, message size, concurrent connections. They differ by tier and change over time, so check the current quotas page before a design depends on one.
+
+**Edge cases and exceptions:**
+
+- **The DLQ has an address.** It's a sub-queue, reached as `payment-commands/$deadletterqueue` (or `SubQueue.DeadLetter` in the .NET SDK), and it isn't a separate entity you create or delete. It has no TTL of its own: dead letters sit there until someone reads them.
+- **The other DLQ.** Auto-forwarding failures land in the **transfer** dead-letter queue (`SubQueue.TransferDeadLetter`), which most dashboards don't show.
+
 ### PeekLock: a library loan with a due date
+
+**In plain English:** when a worker takes a message, Service Bus hides it from everyone else for a fixed time and waits to hear the result. If the worker reports back in time, the message is settled. If it doesn't, the broker assumes the worker died and offers the message to someone else.
 
 There are two ways to receive a message, and they're the two answers to "do we acknowledge before or after the work?" from [Chapter 2](#messaging-delivery):
 
@@ -135,6 +158,8 @@ Think of PeekLock as a **library loan**. You borrow the book (the message) and i
 3. **Do nothing.** The library assumes you lost it and lends it to someone else (the lock expires and the message is redelivered).
 
 Option 3 is how Ishita got four invoices. The library didn't know the first borrower was still reading. It saw an overdue book and lent it out again.
+
+Where the analogy breaks: a library can't lend the same physical book twice. Service Bus can, and does. When the lock expires, worker A still has its copy and carries on working; nobody takes it back. Two people now hold the "only" copy.
 
 ```mermaid
 sequenceDiagram
@@ -155,6 +180,21 @@ sequenceDiagram
 
 > **Aha!** Worker A only finds out its lock was lost when it tries to **complete**, *after* it has already sent the email. The error arrives after the damage. That's why lock-expiry duplicates look like "no errors, just weird customer complaints".
 
+> **Boundary check:** PeekLock gives you **at-least-once**, never exactly-once. The lock is a lease, renewal is a network call that can fail, and the broker's view of time wins. Everything a handler does must be safe to do twice, and the maximum lock is 5 minutes however you configure it.
+
+**Edge cases and exceptions:**
+
+- **Lock lost during a network blip.** Renewal is a request to the broker. A 90-second network wobble can make renewals fail even though your handler is fine. Treat `MessageLockLost` on complete as "someone else may have done this too", not as an error to retry.
+- **Settling through the wrong door.** Settle with the receiver (or the processor's event args) that received the message. Settling after that receiver has been closed, for example during a shutdown, fails.
+
+> **Mini-challenge:** After the sale, Tarun proposes the simplest fix: raise the invoice subscription's lock duration from 60 seconds to the 5-minute maximum and leave everything else alone. What does that fix, and what does it make worse?
+>
+> <details><summary>Answer</summary>
+>
+> It fixes today's symptom: a 25-second PDF now fits easily, even with a short prefetch buffer. But with `PrefetchCount = 200` the buffer wait was over ten minutes, so it still fails. And it makes crashes worse: when a pod dies holding a message, that message is invisible for five minutes instead of one. Renewal sized for the bad day, plus prefetch 0, fixes the cause without slowing recovery.
+>
+> </details>
+
 ### Prefetch: the hidden lock timer
 
 **Prefetch** lets the client pull messages into a local buffer before your code asks for them. It saves round trips. The catch is that **a prefetched message is already locked**, and its clock starts the moment it lands in the buffer, not when your handler picks it up. The processor's automatic lock renewal only starts when the message reaches your handler, so a message waiting in the buffer gets no renewal.
@@ -165,7 +205,24 @@ A simple formula tells you whether you're safe:
 
 QuickCart's sale day: (200 ÷ 8) × 25 s = **625 seconds**, against a 60-second lock. The last message was doomed before it arrived.
 
+**The everyday analogy:** a waiter who grabs twenty order tickets off the rail and pins them to his apron, then cooks them one at a time. Each ticket's clock started when it left the rail. By the time he reaches the twentieth, the kitchen manager has decided it was lost and printed a copy for another chef.
+
 **Default to `PrefetchCount = 0`.** Turn it on only after you've measured that you need it. If you do, keep the formula's answer well under the lock duration, even with your *slow-day* handler time.
+
+> **Boundary check:** prefetch is a genuine win when handlers are fast and steady. A pricing-update worker that spends 20 ms per message with 16 concurrent calls and prefetch 100 waits at most (100 ÷ 16) × 0.02 s ≈ 0.13 seconds in the buffer: nowhere near the lock. The formula, not fear, decides.
+
+**Edge cases and exceptions:**
+
+- **Shutdown strands the buffer.** When a pod stops, messages still in its prefetch buffer stay locked until their locks expire, then come back with a higher `DeliveryCount`. Frequent deploys plus a large prefetch push healthy messages towards `MaxDeliveryCount`.
+- **Prefetch with `ReceiveAndDelete`.** The buffered messages are already deleted on the broker. A crash loses the whole buffer, silently.
+
+> **Mini-challenge:** The invoice handler's p99 on a bad day is 2 seconds. You run `MaxConcurrentCalls = 16` with a 60-second lock and want buffered messages to wait no more than half the lock. What's the largest safe prefetch?
+>
+> <details><summary>Answer</summary>
+>
+> (prefetch ÷ 16) × 2 s ≤ 30 s, so prefetch ≤ 240. A prefetch of about 200 would be safe **for that handler time**. The catch is the "bad day" figure: if the template service slows to 25 seconds again, the same 200 means (200 ÷ 16) × 25 ≈ 312 seconds, and the storm is back. Size against the worst latency your dependencies have ever shown, or keep it at 0.
+>
+> </details>
 
 ### Settlement: every message needs an ending
 
@@ -177,6 +234,17 @@ Every message you receive in PeekLock mode must end in exactly one of four ways,
 | `AbandonMessageAsync` | Lock released, `DeliveryCount` + 1, redelivered straight away | A transient failure worth retrying now | Hand it back unread so someone can try again |
 | `DeadLetterMessageAsync` | Moved to the DLQ with a reason you write | It will **never** succeed: bad data, a business rejection | Send it to the repair desk with a note |
 | `DeferMessageAsync` | Hidden, but kept; fetch it later **by sequence number** | It arrived early and you need it later, not now | "Hold this for me behind the desk" |
+
+**Four messages about QC-20417, four endings:**
+
+| Message | What happened in the handler | Settlement |
+|---|---|---|
+| `PaymentCaptured` | Invoice rendered and emailed | Complete |
+| `PaymentCaptured` (second copy, after a lock expiry) | Idempotency store says "already done" | Complete, without doing anything |
+| `StockReserved` | Arrived before the payment step finished | Defer, sequence number saved in session state |
+| `InvoiceRequested` with a body that won't parse | A producer bug | Dead-letter now, reason `DeserializationFailed` |
+
+Notice the second row: a duplicate still gets **completed**. Abandoning it would only bring it back.
 
 ```mermaid
 flowchart TB
@@ -197,7 +265,25 @@ Two rules make this safe:
 1. **Let `MaxDeliveryCount` do the retry counting.** After the set number of deliveries (QuickCart uses 5), the broker dead-letters the message on its own. Don't build a second retry counter in your own code.
 2. **Dead-letter what will never work, straight away.** A malformed body will never parse, and a declined card will never be approved. Abandoning those five times means five wasted deliveries and five misleading log lines.
 
+> **Boundary check:** settlement is a promise about the **message**, not about your side effects. Complete says "delete it"; it doesn't undo an email that went out twice. And abandon has no backoff: it returns the message straight away, so a provider outage burns through `MaxDeliveryCount` in seconds. Delayed retry is [Chapter 8](#messaging-failures/h-retry-strategies-from-naive-to-grown-up)'s job.
+
+**Edge cases and exceptions:**
+
+- **Settling after the lock is gone** throws `MessageLockLost`. The broker has already handed the message on, so don't retry the settle; log it and rely on idempotency.
+- **Abandon can carry notes.** `AbandonMessageAsync` accepts properties to modify, so you can stamp `last-error` on the message for the next attempt or for whoever reads the DLQ.
+- **Forgotten defers.** A deferred message is invisible to normal receives until its TTL. Lose the sequence number and it's effectively gone.
+
+> **Mini-challenge:** Two failures in the payment worker: PayGate returns `503 Service Unavailable` for QC-20417, and PayGate declines QC-20451's card for insufficient funds. Which settlement call does each get?
+>
+> <details><summary>Answer</summary>
+>
+> The `503` is transient: **abandon** (or, better, schedule a delayed retry) and let `MaxDeliveryCount` count. The decline is a business answer that won't change on retry: **dead-letter** it immediately with a reason like `CardDeclined`, or better still, treat it as a normal outcome and publish `PaymentFailed` so the order saga can tell the customer. Abandoning a decline five times just asks PayGate the same question five times.
+>
+> </details>
+
 ### Topics, subscriptions and the `$Default` trap
+
+**In plain English:** a topic takes one message in and hands a copy to every subscription whose rules say "yes". Each subscription then behaves like its own private queue for one consuming team.
 
 A **topic** is a printing press, and each **subscription** is a personalised edition. Each subscription has **rules**, and each rule has a **filter**. A message gets copied into a subscription if **any** of its rules match.
 
@@ -225,6 +311,8 @@ flowchart TB
 
 > **Watch out!** This is the most common Service Bus misconfiguration in production, and it fails quietly. "Too much data" doesn't raise an alarm the way "no data" does. Always **delete `$Default` before adding your own rule**, or create the subscription with your rule from the start. Then add a test that counts the rules on each subscription.
 
+> **Boundary check:** rules run once, when a message enters the topic. Changing a rule doesn't re-sort messages already copied into a subscription, so fixing the fraud team's rules left a backlog of ordinary orders to drain or purge. And a filter can only be as good as the properties the sender sets.
+
 Filters come in three kinds:
 
 | Filter | How it matches | Speed | Use it for |
@@ -237,11 +325,27 @@ A rule can also carry an **action**: a small SQL `SET` that rewrites properties 
 
 > **Aha!** Filters read **properties**, never the body. The broker never deserialises your payload. So any fact you want to route on (region, type, high-value, tenant) must be copied into `ApplicationProperties` by the sender. If it's only in the JSON body, no filter can see it.
 
+**Edge cases and exceptions:**
+
+- **Types matter.** A sender that sets `high-value` to the **string** `"true"` won't match `[high-value] = true`, which compares against a boolean. Nothing errors; messages just don't arrive. Shared property constants and a contract test catch this.
+- **A missing property** makes a comparison unknown rather than false, so `NOT ([high-value] = true)` may not catch messages without the property. Test the "property absent" case explicitly.
+- **Many SQL filters cost throughput.** Every rule is evaluated for every message entering the topic. Prefer correlation filters, and keep subscriptions per topic to what you need.
+
+> **Mini-challenge:** The fraud team, now with `$Default` deleted, adds a **second** rule to `fraud-review`: `[region] = 'us'`, because they also want US orders. A €40 order from Ireland and a €1,500 order from Ohio arrive. Which of them land in the subscription? And what if they meant "US orders that are high-value"?
+>
+> <details><summary>Answer</summary>
+>
+> The Ohio order arrives: it matches both rules. The Irish €40 order doesn't match either rule, so it's filtered out. But every **US** order of any value now arrives too, because rules are ORed. If they meant US **and** high-value, that's one rule with one expression: `[region] = 'us' AND [high-value] = true`.
+>
+> </details>
+
 ### Sessions: a personal banker per customer
 
 A normal queue is a pool of bank tellers: whoever is free takes the next customer. That's great for throughput but bad for order. Two messages about the same order can be handled by two workers at once, and they may finish in the wrong order.
 
 A **session** is a **personal banker**. All messages with the same `SessionId` (QuickCart uses the order ID) go to **one worker at a time, in order**. That worker holds a **session lock**, not just a message lock. No one else can touch that session until the lock is released.
+
+Where the analogy breaks: a personal banker has other customers queuing for **other** bankers. A session-enabled queue has exactly as many "bankers" as there are customers with business today. With 8 customers, the other 52 bankers sit idle, however many you hire.
 
 Sessions come with two bonuses and one big cost:
 
@@ -255,12 +359,48 @@ That's the Friday load test: 8 sessions and 60 pods, so 52 pods idle.
 
 > **Aha!** Sessions don't make Service Bus slower. They make it **as parallel as your data is**. Real Black Friday traffic has tens of thousands of active orders, so sessions are fine in production. The load test was wrong because its data had only 8 sessions. Always load-test with **realistic key cardinality**: how many different order IDs are in flight at once.
 
+> **Boundary check:** sessions order messages per `SessionId` in the order the broker **received** them. If two producers send events for one order, or a producer retries out of sequence, the broker faithfully preserves the wrong order. Sessions guarantee one-at-a-time; they can't repair what the sender scrambled.
+
+**Edge cases and exceptions:**
+
+- **A message without a `SessionId`** is rejected by a session-enabled entity at send time. A forgotten property is a hard error, which is good: it fails loudly.
+- **The whale session.** One wholesale customer with 5,000 lines in one order is one session, so one worker, one message at a time. Its throughput can't be raised by scaling; split the work into smaller sessions if it matters.
+- **Session state is small.** It's a blob limited in size (check the current limit per tier). Keep the saga step and a few sequence numbers there, not the order.
+
+> **Mini-challenge:** On Black Friday QuickCart has about 40,000 orders in flight. The payment worker runs 20 pods with `MaxConcurrentSessions = 32`. What's the useful parallelism, and what now limits throughput?
+>
+> <details><summary>Answer</summary>
+>
+> min(40,000, 20 × 32) = **640**. Sessions are no longer the constraint; pods are. Adding pods helps until pods × 32 approaches the active-session count. A subtle second limit: `SessionIdleTimeout`. If it's long, a pod keeps holding a quiet session waiting for its next message while other orders queue, so a short idle timeout keeps the 640 slots busy.
+>
+> </details>
+
 ### Time-based features: post-dated letters and expiry dates
+
+**In plain English:** you can tell Service Bus **when** a message should first become visible, and **how long** it stays useful. The broker keeps the clock, so you don't need a scheduler or a cleanup job of your own.
 
 - **Scheduled messages** are post-dated letters. `ScheduleMessageAsync` says "deliver this at 09:00 tomorrow" and returns a **sequence number**. You can cancel the delivery with that number. QuickCart uses this for "your delivery is tomorrow" reminders and for backoff retries. No Hangfire, no cron, no timer service.
 - **Time to live (TTL)** is an expiry date. Set it per message (`TimeToLive`) or per entity as a default. A payment authorisation that's 30 minutes old is worse than useless, so let the broker throw it out. With **dead-lettering on expiration** turned on, expired messages go to the DLQ instead of vanishing silently.
 
 > **Watch out!** A queue is not an archive. The Basic tier caps TTL at 14 days. Standard and Premium allow much longer TTLs, but a million old messages in a queue is a backlog, not a history. If you need history, use a log (Chapter 5) or a database.
+
+**Ishita's delivery reminder, end to end.** Her order QC-20417 is due on Thursday. On Monday, the relay schedules a `DeliveryReminder` for Wednesday 09:00 and stores the sequence number on the order. On Tuesday the courier moves delivery to Friday: the order service cancels the scheduled message by sequence number and schedules a new one for Thursday 09:00. Wednesday passes quietly. On Thursday at 09:00 the reminder becomes visible and the notification worker sends it. No cron job ever ran.
+
+> **Boundary check:** a scheduled time means "not before", not "exactly at": under load, delivery can be a little later. TTL is checked when the broker looks at a message, so expiry isn't a precise timer either (check the current docs for how idle entities behave). Neither feature belongs in anything that needs to-the-second timing.
+
+**Edge cases and exceptions:**
+
+- **The entity's TTL is a ceiling.** If a message asks for a longer TTL than the entity's default, the entity's value wins.
+- **Expired while you hold it.** A message can expire while it's locked by your handler. For time-critical work, check `ExpiresAt` before acting, not just on arrival.
+- **Cancelling needs the number.** Lose the sequence number and you can't cancel the scheduled message; it will be delivered. Store it with the business record in the same transaction.
+
+> **Mini-challenge:** The payment-authorisation queue has a 30-minute TTL and dead-lettering on expiration. PayGate is down for 45 minutes on a Saturday. Where are the authorisations queued at the start of the outage when it ends, and what should the DLQ triage do with them?
+>
+> <details><summary>Answer</summary>
+>
+> Every authorisation older than 30 minutes has expired and moved to the DLQ with reason `TTLExpiredException`. Triage must **not** blindly resubmit them: a 45-minute-old authorisation is exactly what the TTL was protecting you from. The right move is a business one: cancel those orders or ask the customers to retry payment, using the DLQ entries as the list. That's the value of dead-lettering on expiry: a list instead of a silence.
+>
+> </details>
 
 ### Duplicate detection: a bouncer with a short memory
 
@@ -268,9 +408,23 @@ Turn on **duplicate detection** for an entity and the broker remembers every `Me
 
 It works only if the `MessageId` is **deterministic**: `QC-20417:OrderPlaced`, never `Guid.NewGuid()`. A new GUID on every retry means every retry looks like a new guest.
 
+**Where it earns its keep at QuickCart.** The outbox relay reads a batch, sends `QC-20417:OrderPlaced`, and crashes before marking the row as sent. Thirty seconds later the new relay instance sends the same row again. The broker has seen that `MessageId` within the 10-minute window, so it accepts the send and drops the copy. No subscriber ever sees it.
+
 > **Aha!** Duplicate detection protects the **sending** side within a time window. It does nothing about lock expiry, abandon-and-redeliver, or a replay from the DLQ next week. Your consumers still need to be **idempotent** ([Chapter 2](#messaging-delivery)). Think of it as a seatbelt, not a crash-proof car.
 
+> **Boundary check:** the memory is per entity and limited to the window, and you choose it when you create the entity: duplicate detection can't be switched on later. A longer window means more IDs to remember, which costs some throughput, so pick the shortest window that covers your longest realistic resend delay.
+
+> **Mini-challenge:** The outbox relay is down for 20 minutes during a deploy that goes wrong. When it comes back, it resends everything it isn't sure about from the last 30 minutes, with the same deterministic IDs. The topic's window is 10 minutes. What do consumers see?
+>
+> <details><summary>Answer</summary>
+>
+> Messages first sent more than 10 minutes before the resend are outside the window, so the broker accepts them again as new: consumers get duplicates of those. Messages sent within the last 10 minutes are dropped. This is exactly why consumers keep an inbox even with duplicate detection on: the window is short, outages aren't.
+>
+> </details>
+
 ### Auto-forwarding and chaining
+
+**The everyday analogy:** a post-office redirection. Letters to your old address are forwarded to the new one automatically, without anyone opening them, and only within the country's postal system, never to another country.
 
 Any queue or subscription can **auto-forward** to another queue or topic in the same namespace. QuickCart uses this two ways:
 
@@ -279,9 +433,15 @@ Any queue or subscription can **auto-forward** to another queue or topic in the 
 
 Chains have a small maximum hop count, so keep them short. Learn the **transfer dead-letter queue** too: if a forward fails (the target is full, disabled or deleted), the message lands in a separate sub-queue that people forget to watch.
 
+> **Boundary check:** forwarding works only inside one namespace, so it can't stitch regions or tenants together. It also hides a dependency: if `payment-commands` is disabled or full, the `payments` subscription keeps accepting copies that then fail to forward, and the evidence sits in the transfer DLQ. Alert on `TransferDeadLetterMessageCount`, not just the main DLQ.
+
 ### Transactions: atomic, but only inside the namespace
 
 Service Bus supports transactions **within one namespace**. You can complete an incoming message *and* send two outgoing messages as one unit: all three happen, or none do. That's how a workflow step avoids "I completed the input but crashed before sending the output".
+
+**The everyday analogy:** a bank teller processing a transfer between two of your accounts at the same branch. The debit and the credit are stamped together or not at all. But the teller can't include the cheque you were going to post to your landlord; that's outside the branch.
+
+> **Boundary check:** the receive itself isn't part of the transaction; only the **settlement** of the received message is, along with the sends. Transactions also have a time limit and a cap on operations (check the current docs), so keep them to one small workflow step.
 
 > **Watch out!** A Service Bus transaction **cannot include your database**. "Save the order row and publish the event atomically" is still the dual-write problem, and it still needs the outbox from [Chapter 3](#messaging-outbox). Distributed transactions across your database and the broker are not supported.
 
@@ -290,6 +450,15 @@ Service Bus supports transactions **within one namespace**. You can complete an 
 The Standard tier caps messages at 256 KB. Premium supports **large messages** (up to 100 MB, set per entity; check the current limit). Bigger is not better, though: a 50 MB message is slow to send, slow to lock and painful to dead-letter.
 
 The grown-up answer is the **claim check**: put the big thing in Blob Storage and send a small message containing its address, like a coat-check ticket. QuickCart's invoice PDFs, warehouse manifests and product image batches all travel this way.
+
+**QuickCart's invoice, by weight.** A 2 MB PDF on Premium would technically fit as a large message. Instead, the renderer uploads `invoices/QC-20417.pdf` to Blob Storage and sends a `SendInvoice` message of about 300 bytes: the blob URI, size and SHA-256 hash. The email worker downloads with its own managed identity. Locks stay short, dead letters stay small, and replaying a failed send costs 300 bytes.
+
+**Edge cases and exceptions:**
+
+- **The blob expires before the message.** A lifecycle rule that deletes blobs after 7 days, paired with a message that sits in a backlog for 8, gives a valid ticket for a missing coat. Keep blob retention longer than message TTL plus DLQ retention.
+- **Send before upload finishes.** Upload first, then send. The reverse order lets a fast consumer fetch a blob that doesn't exist yet.
+
+The full pattern, with valet keys and async request-reply, is in [Design Patterns · Ch 10 · Claim check, async request-reply and valet key — Pattern: Claim Check](#dp-claim-check-async/h-pattern-claim-check).
 
 ### Geo options: copying the building vs copying the post
 
@@ -321,6 +490,16 @@ flowchart TB
 
 QuickCart learns the Geo-DR lesson the painful way in year four ([Chapter 11](#messaging-operations)): a failover drill that "worked" but lost every in-flight message. For now, write it on the wall: **Geo-DR moves the building, not the post.**
 
+> **Boundary check:** neither geo feature makes your **consumers** multi-region, keeps your database in step, or decides when to fail over. Replication can lag, so even Geo-Replication can lose the last few messages in some modes. The broker is one part of a regional plan, not the plan.
+
+> **Mini-challenge:** A drill fails the `qc-orders-sb-eu` alias over with Geo-DR while about 12,000 messages (illustrative) are in flight across its queues and subscriptions. What happens to them, and how does QuickCart get the work done?
+>
+> <details><summary>Answer</summary>
+>
+> They don't move: Geo-DR copied only the entity definitions. The new primary starts empty, and the 12,000 messages are stranded in the old namespace, reachable only if that region comes back and someone drains it. QuickCart recovers by **republishing from the outbox** for the window around the failover, and relies on idempotent consumers to absorb any duplicates if the old messages are drained later too.
+>
+> </details>
+
 ---
 
 ## How Service Bus, Kafka and RabbitMQ handle it
@@ -344,6 +523,8 @@ Every concept above exists in some form on all three brokers, built very differe
 | **Max message size** | 256 KB Standard; large messages on Premium | About 1 MB by default (tunable) | Large is possible; keep it small |
 | **Who runs it** | **Microsoft. Only managed.** | You, Confluent, or Event Hubs' Kafka endpoint | You, an operator on AKS, or a hosted provider |
 
+> **Boundary check:** "built in" in the Service Bus column means "a setting you still have to choose correctly", as the three crises showed. "You build it" in the Kafka column means real code and real bugs, which is why teams that need workflow features on Kafka often add a framework on top.
+
 ### Why, when, pros and cons
 
 **Service Bus wins when** the work is business workflow (orders, payments, approvals, fulfilment) and you want features that are **broker settings, not code**: sessions, scheduling, per-message TTL, broker-side filters, DLQs and duplicate detection. Zero brokers to run, Entra ID for security, private endpoints, and Azure's compliance certificates.
@@ -355,6 +536,14 @@ Every concept above exists in some form on all three brokers, built very differe
 - **You must run outside Azure** or on-premises.
 - **You need the lowest possible latency.** A managed service with more layers adds tens of milliseconds. That rarely matters, but it's real.
 - **You need to look inside the broker during an incident.** You can't: no logs, no shell, only the metrics and diagnostics you turned on in advance.
+
+> **Mini-challenge:** NorthStar's warehouse scanners will send about 5,000 location pings a second, and the data team wants to replay three days of them to retrain a routing model. Service Bus, Event Hubs or Event Grid?
+>
+> <details><summary>Answer</summary>
+>
+> **Event Hubs.** It's a high-volume stream of facts, many readers and a replay requirement. On Service Bus, 5,000 a second fanned out to several subscriptions is an operations bill and a throttling risk, and replay is impossible. Event Grid routes notifications but doesn't keep a replayable history.
+>
+> </details>
 
 **Azure's other messaging services**, for completeness:
 
@@ -386,7 +575,6 @@ flowchart TB
   T -.-> MON["Azure Monitor<br/>DLQ and throttling alerts"]
   T -.->|"Geo-Replication"| T2["Service Bus Premium<br/>secondary region"]
 ```
-
 
 > **Shape only.** The code uses `Azure.Messaging.ServiceBus` and `Azure.Identity` on modern .NET. Check names against the package versions you install.
 
@@ -432,6 +620,11 @@ flowchart TB
 | Zone redundancy | No | No | Yes, in supported regions |
 
 > **Watch out!** On Premium you'll also see **partitioned namespaces**: the namespace is split into partitions for more throughput, and the messaging units are spread across them. It can't be turned on or off after creation, and some features behave differently across partitions. Check the current feature list before using it with sessions, transactions or geo-replication.
+
+**Edge cases and exceptions:**
+
+- **Moving tiers is one-way.** Standard namespaces can be migrated to Premium in place; there's no supported path back down (check the current migration docs). Start dev and test on the tier you'll run in production if you can afford it.
+- **Messaging units are per namespace.** Splitting orders and notifications into two namespaces gives each its own capacity and blast radius, at the price of paying for two.
 
 ### 2. Topology as code: Bicep for the namespace, entities, rules and roles
 
@@ -718,6 +911,12 @@ public sealed class OrderEventSender : IAsyncDisposable
 
 > **Watch out!** QuickCart sends through the **outbox relay** from [Chapter 3](#messaging-outbox), never straight from the checkout request. The sender above is what the relay calls. Its deterministic `MessageId` plus duplicate detection is what makes the relay's "publish, then crash before marking as sent" case harmless.
 
+**Edge cases and exceptions:**
+
+- **One message too big for any batch.** The `batch.Count == 0` check catches a message that can never fit before an empty batch is sent. Route it through a claim check instead.
+- **Retries can reorder.** If the send of message 1 for an order fails and is retried after message 2 has gone, the session receives 2 before 1. When order matters, await each send for one order before starting the next.
+- **Scheduling far ahead.** A scheduled message counts towards the entity's size from the moment it's scheduled. A year of reminders scheduled up front is a large, invisible backlog.
+
 ### 4. Receiving: Processor vs Receiver, and settling on every path
 
 Two client types read messages, and the choice matters:
@@ -821,6 +1020,11 @@ public sealed class InvoiceWorker : BackgroundService
 ```
 
 > **Aha!** The idempotency check isn't optional decoration. The worker above still sends a **second email** if it crashes after `RenderAndEmailAsync` but before `AddAsync`. Fully exactly-once email isn't possible, but you can shrink the window: record "email sent" with the email provider's own idempotency key, or render first, store, and send in a separate step. [Chapter 2](#messaging-delivery) explains why this window can never be fully closed.
+
+**Edge cases and exceptions:**
+
+- **Shutdown looks like failure.** When the processor stops, the handler's cancellation token fires and `RenderAndEmailAsync` throws `OperationCanceledException`. The catch-all treats it as transient and abandons (or the lock simply expires), so `DeliveryCount` rises with every deploy. Count abandons caused by cancellation separately, so deploys don't look like an incident.
+- **The error handler isn't for messages.** `ProcessErrorAsync` receives connection and renewal errors, not a message to settle. Don't try to dead-letter from it.
 
 #### Defer: when the second message arrives first
 
@@ -977,6 +1181,12 @@ stateDiagram-v2
 Fixing the Friday load test took **one line in the test script**: generate 20,000 distinct order IDs instead of 8. The real production fix was a cap. QuickCart set its KEDA `maxReplicaCount` near the realistic concurrent-session count divided by `MaxConcurrentSessions`. That saved money and stopped the "why are 50 pods idle?" questions. [Chapter 9](#messaging-dapr-keda) covers KEDA in depth.
 
 > **Mini-challenge:** QuickCart's notification queue also has sessions turned on "for ordering". Is per-customer ordering of marketing emails worth capping concurrency? What would you lose by turning it off, and what would you gain?
+>
+> <details><summary>Answer</summary>
+>
+> Usually not worth it. Two marketing emails to one customer arriving in the "wrong" order harm nobody, while sessions cap parallelism at the number of customers with mail in flight and add session-lock overhead. Turning them off gives plain competing consumers that scale with pods. The catch: `requiresSession` can't be changed on an existing queue, so you create a new queue, point senders at it, drain the old one and delete it.
+>
+> </details>
 
 ### 7. Filters and actions in code
 
@@ -1098,6 +1308,14 @@ At 8,000 events a second with six subscriptions, that's **13 operations per even
 az servicebus namespace update -g rg-qc-messaging -n qc-orders-sb-eu --capacity 8
 ```
 
+> **Mini-challenge:** On a normal Tuesday, `qc-orders-sb-eu` runs 4 messaging units at about 60% CPU. The Black Friday forecast is 12 times a normal Tuesday's order commands (illustrative). Can pre-scaling alone carry it?
+>
+> <details><summary>Answer</summary>
+>
+> No. The largest step from 4 units is 16: four times the capacity, against a twelve-fold load. You need to cut the work per order (batch sends, fewer subscriptions, no chatty properties), split by domain so notifications don't share the orders namespace, and move anything firehose-shaped to Event Hubs. Then pre-scale what's left, and load-test it before the day.
+>
+> </details>
+
 ### 11. Geo-recovery: what to deploy and how to fail over
 
 **The algorithm for choosing:**
@@ -1143,6 +1361,8 @@ az servicebus namespace update -g rg-qc-messaging -n qc-orders-sb-eu --capacity 
 | **Azure Service Bus Data Owner** | Send, receive and manage entities | The provisioning pipeline, nothing else |
 
 > **Aha!** Least privilege isn't only about attackers. With namespace-wide Owner rights, a buggy app can delete a queue during a deploy. With Receiver rights on one queue, it physically can't.
+
+> **Boundary check:** `disableLocalAuth` stops SAS keys, not mistakes by people with Azure RBAC rights on the namespace. Control-plane roles (Contributor, Owner) can still change or delete entities, so the pipeline identity and the humans with those roles are your real blast radius. Review them like production database admins.
 
 ### 13. Monitoring: you can't look inside, so instrument around it
 
@@ -1213,6 +1433,14 @@ AzureMetrics
 ```
 
 > **Watch out!** **A DLQ alert at "above 100" is too late.** The correct steady state for a dead-letter queue is **zero**. Alert on **above 0**, give every DLQ a **named owner**, and run a scheduled drain-and-triage job. QuickCart learns the cost of skipping this in [Chapter 11](#messaging-operations), and [Chapter 8](#messaging-failures) covers DLQ triage and replay in depth.
+
+> **Mini-challenge:** The DLQ alert on `invoices` fires 40 times a day, every day, for `DeserializationFailed`. All 40 come from a test producer that a QA team points at production. Someone proposes raising the alert threshold to 100. What do you do instead?
+>
+> <details><summary>Answer</summary>
+>
+> Fix the cause: the test producer shouldn't have a Data Sender role on a production topic, so remove it and give QA its own namespace. Then drain and discard those dead letters. Raising the threshold teaches everyone to ignore the alert, and the next real poison message hides among the noise. If a known source genuinely can't be stopped, alert per reason, not on the total.
+>
+> </details>
 
 ### 14. A quick health check from code
 
@@ -1360,6 +1588,58 @@ Session concurrency is capped by the number of active sessions. Useful paralleli
 
 **Q: Is Geo-DR enough for your payment commands?**
 No. Geo-DR copies metadata only, so in-flight messages are lost on failover. For payments, use Geo-Replication on Premium or independent regional namespaces with an outbox that can republish, and drill it. See the [principal bank](#messaging-interview-principal) for the full multi-region design question.
+
+---
+
+## Check your understanding
+
+1. A handler takes 40 seconds, the lock is 60 seconds, and auto-renewal is off. Prefetch is 0. Is it safe?
+
+<details><summary>Answer</summary>
+
+Today, yes; on a bad day, no. One slow dependency pushes the handler past 60 seconds and the message is delivered again while the first worker is still working. Turn renewal on, sized for the worst case.
+
+</details>
+
+2. Where does a message go when forwarding to its target fails, and which counter shows it?
+
+<details><summary>Answer</summary>
+
+Into the transfer dead-letter queue. `TransferDeadLetterMessageCount` in the runtime properties shows it; most default dashboards don't.
+
+</details>
+
+3. A new subscription with one custom SQL rule receives every message. Name the cause in one sentence.
+
+<details><summary>Answer</summary>
+
+The `$Default` rule (`1=1`) is still there, and a message is copied if **any** rule matches.
+
+</details>
+
+4. You have 200 active sessions, 10 pods and `MaxConcurrentSessions = 32`. What's the useful parallelism?
+
+<details><summary>Answer</summary>
+
+min(200, 10 × 32) = 200. A hundred and twenty slots sit idle; you could run 7 pods for the same throughput.
+
+</details>
+
+5. Duplicate detection is on with a 10-minute window. Do consumers still need to be idempotent?
+
+<details><summary>Answer</summary>
+
+Yes. The window only catches resends within 10 minutes. Lock expiry, abandon-and-redeliver and DLQ replays all produce duplicates it never sees.
+
+</details>
+
+6. Payment commands must survive a regional outage with minimal loss. Geo-DR or Geo-Replication?
+
+<details><summary>Answer</summary>
+
+Geo-Replication on Premium (or independent regional namespaces with an outbox). Geo-DR copies metadata only, so in-flight messages are stranded at failover.
+
+</details>
 
 ---
 

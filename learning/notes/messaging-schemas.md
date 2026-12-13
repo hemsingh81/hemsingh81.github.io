@@ -19,6 +19,8 @@ The Checkout team has a tidy-up ticket that's been sitting in the backlog for mo
 
 Nobody asks who else reads `OrderPlaced`.
 
+At 02:04 the pipeline posts a green tick into an empty team channel. Tarun is asleep. Fourteen services are not.
+
 Here's what that event looked like before the deploy:
 
 ```json
@@ -103,6 +105,17 @@ When you call an API, you know who's on the other end, and you both find out ins
 
 Think of it as posting a letter to a big office where it's photocopied and handed to whoever subscribed. You can't phone them to explain what you meant. **The letter has to explain itself.**
 
+Where the analogy breaks: a letter is read once. A message on a log can be read again and again, by readers who joined after you wrote it, and each time it has to make sense on its own.
+
+**In plain English:** an API has a caller you can see; a message has readers you can't. So the message must carry everything a stranger needs to interpret it correctly, and you must assume the strangers exist even when you can't name them.
+
+> **Boundary check:** "contract with strangers" applies to messages that cross team or service boundaries. A message a service sends only to itself (a work queue behind one API, read by its own worker, deployed together) can change as freely as internal code, provided both sides really deploy as one and nothing replays it.
+
+**Edge cases and exceptions:**
+
+- **Readers you forgot are readers.** DLQ replays, support tools that display messages, the finance shovel in the war stories below: all of them parse the payload. Count them as consumers.
+- **Messages outlive deploys.** A message scheduled for next week, or parked in a DLQ for a month, is read by code that didn't exist when it was written.
+
 ### Envelope and payload
 
 Every good message has two parts, like a parcel:
@@ -129,6 +142,15 @@ The metadata QuickCart now puts on every message:
 
 > **Watch out!** Correlation id and message id are not the same thing. Retrying a send must keep the **same message id** (so duplicates can be detected) and the **same correlation id**. A *new* message caused by this one gets a **new** message id, the **same** correlation id, and a causation id pointing back.
 
+**What a consumer could have decided at 02:05 without opening the box.** With today's envelope, the crisis message would carry `message-type = quickcart.orders.OrderPlaced`, correlation id `QC-20418` and a `schema-version`. Had Checkout bumped it to 2, a consumer that only knew v1 could have parked every v2 message as "unknown version" before touching the money. Had Checkout forgotten to bump it, the envelope would have lied, and only the payload checks would catch it. The envelope is only as honest as the producer that stamps it.
+
+> **Boundary check:** headers are metadata, not a second payload. Keep them small and stable: brokers cap total header size, and every bridge or SDK may convert their types. Business data belongs in the body.
+
+**Edge cases and exceptions:**
+
+- **Header types change across hops.** Service Bus keeps an integer `schema-version` as an integer, but RabbitMQ headers arriving through the bridge become strings. A filter `schema-version = 2` doesn't match the string `'2'`. Normalise types in the bridge, and compare carefully in filters.
+- **Two ids for one thing.** If `CorrelationId` and a `correlation-id` header both exist and disagree, every tool picks a different one. Use the broker's native field where there is one, and never duplicate it in a custom header.
+
 ### Compatibility: who can read whom
 
 "Compatible" sounds like one idea. It's actually three, and each tells you **who must upgrade first**.
@@ -142,7 +164,33 @@ The metadata QuickCart now puts on every message:
 
 There's a sneaky extra dimension on Kafka and Event Hubs: **time**. Messages are replayed. So "old messages" doesn't just mean "messages from before yesterday's deploy". It means **every message still inside the retention window**. If you keep 30 days, your consumers must read 30 days of history. If you keep 7 years (as QuickCart's analytics archive does), your schema has a 7-year memory.
 
+**The everyday analogy:** a new edition of a cookbook. Backward compatible means the new cook can still follow the old edition's recipes. Forward compatible means the old cook can follow the new edition, skipping the bits about the air fryer they don't own. Tarun's change was a new edition that renamed "flour" and switched from cups to grams without saying so.
+
+**Tarun's change, checked against each mode:**
+
+| Mode | Removing `totalAmount`, adding `orderTotal` | The safe change: add optional `orderTotalMinor` |
+|---|---|---|
+| Backward | Fails if `orderTotal` is required (old messages lack it) | Passes |
+| Forward | Fails: old consumers need `totalAmount` | Passes |
+| Full | Fails | Passes |
+| Any mode | The euros-to-cents change passes every check if the name stays the same | |
+
 > **Aha!** On a replayable log, **retention length is a schema-compatibility requirement**. Almost nobody writes that down. QuickCart now does, in each topic's README: *"Retention 30 days → consumers must read every schema version published in the last 30 days."*
+
+> **Boundary check:** compatibility modes compare **structure**: names, types, optionality, defaults. They know nothing about meaning or units. And a non-transitive mode checks only against the latest version, so v3 can pass against v2 while breaking readers of v1 that are still in the log.
+
+**Edge cases and exceptions:**
+
+- **Compacted topics keep the oldest shapes forever.** On a compacted Kafka topic, a key that was never updated keeps its v1 record indefinitely, whatever the retention setting. The compatibility window for a compacted topic is "since the topic was created".
+- **Service Bus has old messages too.** It has no replay, but scheduled messages, deferred messages and the DLQ can hold weeks-old shapes. A DLQ replay after a schema change is a backward-compatibility test you didn't plan.
+
+> **Mini-challenge:** Meghna's `inventory.changed` topic keeps 90 days of history. Checkout wants to make `warehouseId` required in v4. The registry is set to `BACKWARD`, and v4 passes against v3. Is it safe?
+>
+> <details><summary>Answer</summary>
+>
+> Not necessarily. `BACKWARD` checks v4 only against v3. If v1 or v2 records without `warehouseId` are still inside the 90 days, a v4 consumer replaying the topic fails on them. Use `BACKWARD_TRANSITIVE`, which checks against every registered version, or make the field optional with a default. "Passes the registry" is only as strong as the mode you chose.
+>
+> </details>
 
 ### Safe changes and breaking changes
 
@@ -167,6 +215,24 @@ The rule that covers almost every case:
 
 In QuickCart's crisis, the correct change would have been: **add** `orderTotalMinor` (integer cents) as a new optional field, **keep** `totalAmount` exactly as it was, publish both for a while, then retire `totalAmount` once usage shows nobody reads it.
 
+**The safe version of Tarun's ticket, as a calendar** (durations illustrative):
+
+| When | What changes | Who acts |
+|---|---|---|
+| Day 1 | Checkout publishes v2: `totalAmount` unchanged, plus `orderTotalMinor` | Checkout only. Nobody else has to do anything |
+| Weeks 1–4 | Consumers that care switch to `orderTotalMinor`, one at a time | Each consuming team, at its own pace |
+| Week 5 | Contract tests and usage data show nobody reads `totalAmount` | Checkout checks; nobody assumes |
+| After retention | Checkout stops sending `totalAmount` in v3 | Checkout, after the replay window has passed |
+
+Four steps instead of one, and not one of them can page anyone at 02:05.
+
+> **Boundary check:** the table is about the shape of the data. A change can be structurally safe and still break behaviour: a new optional `discountAmount` that consumers ignore means Analytics now overstates revenue. Ask "who must **act** on this field?", not only "who would **crash**?".
+
+**Edge cases and exceptions:**
+
+- **Money as a JSON number.** `129.99` is exact in .NET's `decimal`, but a JavaScript consumer reads it as a binary floating-point number. Integer minor units, or an amount as a string, avoid the problem.
+- **Defaults are part of the contract.** In Avro, a new field without a default isn't backward compatible. A default of `0` for money brings back the crisis; prefer a null union.
+
 ### The tolerant reader
 
 The other half of the contract belongs to the consumer. Martin Fowler calls it the **tolerant reader**: be liberal in what you accept, and only depend on what you actually use.
@@ -183,6 +249,23 @@ A tolerant consumer:
 
 > **Watch out!** "Tolerant" doesn't mean "accept anything". Tolerance is for things you *don't* use. For the fields you *do* use, be strict and fail loudly. Payments throwing was the correct behaviour. Fraud happily scoring €0 orders was the disaster.
 
+**The crisis, replayed with tolerant readers.** Loyalty and Fraud read `decimal? TotalAmount` and reject a message whose amount is missing, exactly like Payments. At 02:06 three DLQ alerts fire instead of one, and no customer gets zero points. Shipping, which never reads the amount, carries on untouched. Same bad deploy; every failure is loud and recoverable.
+
+> **Boundary check:** tolerance hides change as well as surviving it. A consumer that ignores unknown fields won't notice a new `pricesIncludeTax` field that changes what the old `totalAmount` means. Tolerant reading needs a partner: someone reading the changelog and the AsyncAPI diff.
+
+**Edge cases and exceptions:**
+
+- **Unknown enum values.** A tolerant reader maps `"Paid (pending review)"` to `Unknown`, which is good, but then must decide what `Unknown` means for its work. For Shipping, "don't ship yet" is right; "treat as paid" is not.
+- **Case-insensitive matching.** With `PropertyNameCaseInsensitive`, a payload carrying both `orderId` and `OrderID` (one added by mistake) quietly binds one of them. Test with real samples.
+
+> **Mini-challenge:** Fraud scoring, being tolerant, now treats a missing amount as "unknown" and still scores the order, using the customer's history only. Pallavi says that's fine for Fraud. Is she right?
+>
+> <details><summary>Answer</summary>
+>
+> It depends on what Fraud's answer is used for. If "low risk" from Fraud lets Payments skip extra checks, scoring without an amount repeats the crisis quietly: high-value orders sail through. Fraud uses the amount, so by the tolerant reader's own rule it must fail loudly when the amount is missing. Tolerance is for fields you don't use.
+>
+> </details>
+
 ### Versioning strategies
 
 When additive changes aren't enough, you have four tools. Choose deliberately.
@@ -193,6 +276,10 @@ When additive changes aren't enough, you have four tools. Choose deliberately.
 | **New message type** | `OrderPlaced` stays; a new `OrderPlacedV2` (or better, a new name like `OrderSubmitted`) is introduced | A real breaking change in meaning | Producers publish both for a while; consumers migrate one by one |
 | **Upcasting** | Consumers (or a shared library) convert old versions into the current shape on read: V1 → V2 → V3 | Long-lived logs, event sourcing, replay | The upcaster chain becomes a maintenance burden after about three versions |
 | **Parallel topics** | `orders.v1` and `orders.v2` produced side by side during a migration | Breaking changes on Kafka/Event Hubs where consumers can't handle both shapes | Double storage and a dual-publish period. Use on purpose, never by default |
+
+**The everyday analogy:** roadworks. Most changes are a fresh coat of paint (in place). A real change of route opens a new road next to the old one and puts up diversion signs (new type). A sat-nav that translates old directions on the fly is upcasting. Building a whole parallel motorway (parallel topics) is sometimes right, and always expensive.
+
+> **Boundary check:** a new message type doesn't end the old one by itself. Someone must track who still consumes `OrderPlaced` and switch it off on a date. Without an owner, both types live forever and every producer change is made twice.
 
 ### Serialisation formats
 
@@ -207,6 +294,15 @@ Rule of thumb for QuickCart:
 
 - **Kafka and Event Hubs streams** (clickstream, inventory, the analytics archive): **Avro with a schema registry from day one**. Retrofitting a registry onto a live topic is painful.
 - **Service Bus and RabbitMQ commands and events**: **JSON with an explicit version header**, plus a shared contracts package and contract tests. There's no built-in registry on these brokers.
+
+**What it costs per message.** QuickCart's `OrderPlaced` is about 120 bytes as JSON; as Avro with a registry, the same fields take roughly a third of that plus a few bytes of schema id (illustrative). At 300,000 orders a day the difference is irrelevant. At the clickstream's volumes it's real money in storage and network.
+
+> **Boundary check:** a binary format with a registry protects only producers that go through the serializer. A script that writes raw bytes to the topic, or a bridge that copies messages without the schema id, bypasses every check.
+
+**Edge cases and exceptions:**
+
+- **Avro can't be read without the writer's schema.** Lose the registry, or copy records to a cluster with a different registry, and the bytes are unreadable. Back up the registry like a database.
+- **Protobuf field numbers are forever.** Reusing a deleted field's number makes old data decode into the new field. Mark removed numbers `reserved`.
 
 ### Schema registries: a bouncer at the door
 
@@ -250,7 +346,22 @@ On Azure you have two common choices:
 - **Azure Event Hubs Schema Registry**: built into an Event Hubs namespace, with **schema groups** that each have a compatibility mode. Avro is the main supported format (check the docs for the current list of formats and modes). Works with Event Hubs and its Kafka endpoint, and you can use it from anywhere with Entra ID auth.
 - **Confluent Schema Registry**: the standard in the Kafka world. Comes with Confluent Cloud on Azure, or you can self-host it next to Kafka on AKS. Rich compatibility modes (`BACKWARD`, `FORWARD`, `FULL`, and their `_TRANSITIVE` versions, which check against *all* previous versions rather than only the latest).
 
+> **Boundary check:** the registry is a bouncer checking IDs, not intentions. It would have rejected the rename; it would have waved through a version that kept `totalAmount` but quietly switched it to cents. Contract tests with real values and human review of meaning changes are still needed.
+
+**Edge cases and exceptions:**
+
+- **The registry is down.** Producers that cached their schema id keep sending; a new schema can't register; a consumer that meets an id it hasn't cached can't decode. Cache aggressively, and treat the registry as a production dependency with its own alert.
+- **Schema ids are local to one registry.** Moving to a new registry, or from Confluent to Event Hubs Schema Registry, means old records carry ids the new registry doesn't know. Plan the move like a broker migration.
+
 > **Aha!** The best place for the registry check is **not** production. It's the **CI pipeline**. Turn off auto-registration in production producers, and let a CI step register (or test-register) the schema. A broken schema then fails a pull request, not a Black Friday.
+
+> **Mini-challenge:** Checkout wants to switch `inventory.changed` from `FULL_TRANSITIVE` to `NONE` "just for this one release" to ship an urgent change. What do you say?
+>
+> <details><summary>Answer</summary>
+>
+> Ask what the change is and who reads the topic first. If it's genuinely breaking, `NONE` lets it in, and every consumer replaying the retention window then meets both shapes with no guarantee. The safer routes are a new optional field, a new type, or a parallel topic. If the mode is switched anyway, it needs an owner, a written reason and a date to switch it back, because "just this once" settings stay.
+>
+> </details>
 
 ### CloudEvents and AsyncAPI: shared vocabulary
 
@@ -259,9 +370,13 @@ Two open standards save you from inventing your own:
 - **CloudEvents** (a CNCF standard) defines a **common envelope**: `id`, `source`, `type`, `specversion`, `time`, `datacontenttype`, `subject`, and `data` for the payload. It has bindings for HTTP, AMQP (Service Bus), Kafka and MQTT, so the same envelope maps cleanly onto each broker's headers. **Azure Event Grid speaks CloudEvents natively**, and **Dapr wraps every pub/sub message in a CloudEvent by default** (that's the "envelope surprise" from [Chapter 9](#messaging-dapr-keda)).
 - **AsyncAPI** is "OpenAPI for messages". A YAML file describes channels (topics and queues), operations (send/receive) and message schemas. You can generate documentation, validate examples, and, most importantly, **see who publishes and who subscribes to what**. That's the question nobody could answer at 02:30.
 
+> **Boundary check:** an AsyncAPI file is a map, not the territory. It's only true if every consumer adds itself, and a CI check that fails when a service subscribes without a matching `receive` operation is what keeps it true. CloudEvents standardises the envelope, not the payload: two `OrderPlaced` CloudEvents can still disagree about what `totalAmount` means.
+
 ### Testing a system you can't see
 
 Message-driven systems fail in the gaps **between** services: duplicates, reordering, a consumer dying mid-message, a poison message, a slow dependency. Ordinary unit tests don't see those gaps. Here's the testing ladder QuickCart adopts:
+
+**The everyday analogy:** a fire drill. Nobody tests a fire alarm by reading its manual. You set off the alarm, time the evacuation, and count who's missing. Chaos and operational tests are the drill; unit tests are the manual.
 
 | Level | What it proves | Tools |
 |---|---|---|
@@ -277,6 +392,30 @@ Message-driven systems fail in the gaps **between** services: duplicates, reorde
 
 > **Aha!** **If there's no test that delivers the same message twice, your system is not idempotent.** Nobody discovers a broken idempotency check by accident. They discover it on a refund report.
 
+**Which test would have caught which part of the crisis:**
+
+| Crisis symptom | The test that catches it, and when |
+|---|---|
+| Payments authorising €0 | Handler unit test "missing amount is dead-lettered" (section 7), at build time |
+| Loyalty and Fraud silently wrong | Consumer-driven contract tests: Checkout's build fails on "expects `totalAmount`" |
+| 14 unknown consumers | The AsyncAPI catalogue, at review time |
+| Euros to cents, same name | Nothing automated. A contract test with **real values** (129.99 against 12999) gets closest |
+
+> **Boundary check:** tests prove what you thought to test. They don't find the reader nobody mentioned. Pair them with production signals: the synthetic canary order, and DLQ alerts on every subscription.
+
+**Edge cases and exceptions:**
+
+- **"Eventually" assertions that are too generous.** A 20-second wait hides a consumer that takes 18 seconds. Assert on latency too, or the test passes while the system slows down.
+- **Emulators lie by omission.** A feature the emulator doesn't support (sessions, transactions) passes silently or fails differently. Run those tests against a real namespace.
+
+> **Mini-challenge:** Pallavi wants one test that would have caught the crisis before it shipped, and she can only afford one this sprint. Which do you choose?
+>
+> <details><summary>Answer</summary>
+>
+> Consumer-driven contract tests between Checkout and its consumers. They fail Checkout's build at pull-request time, they name the consumer that would break ("loyalty-service expects `totalAmount`"), and they scale to all fourteen as each team adds its pact. A unit test in Payments only protects Payments; a registry needs a format change first.
+>
+> </details>
+
 ### Migrating between brokers: never migrate messages
 
 The second half of Naina's request. The instinct is to "copy the queue over". Don't. Message formats differ between brokers, ids don't survive, ordering breaks, and you can't roll back a copy.
@@ -284,6 +423,8 @@ The second half of Naina's request. The instinct is to "copy the queue over". Do
 The universal principle:
 
 > **Never migrate messages. Migrate producers and consumers.** Run both brokers, move traffic gradually, drain the old one.
+
+**The everyday analogy:** moving house without a removal van. You don't carry the post across; you set up mail forwarding (the bridge), live in both houses for a while, move one room at a time, and only hand back the old keys when nothing has arrived there for a month.
 
 Four phases, every one reversible in **under 15 minutes**:
 
@@ -321,6 +462,13 @@ flowchart TB
 
 **Cut over by message type, least critical first.** Not by service, not all at once. And when you split a type by percentage, split **by key** (order id), not randomly per message, or two messages for the same order could travel through different brokers and arrive out of order.
 
+> **Boundary check:** a bridge is one-way. Replies, acknowledgements and anything that flows back from consumers to producers need their own path, and request/reply over RabbitMQ (`ReplyTo`) has no direct Service Bus equivalent through a simple bridge. Map the backward flows before Phase 1.
+
+**Edge cases and exceptions:**
+
+- **Raising the percentage moves keys.** When a type goes from 5% to 50%, shipments in buckets 5 to 49 switch from RabbitMQ to Service Bus mid-life. Their next message can overtake one still in flight on RabbitMQ. Raise percentages at a quiet moment, or hold a key on its old path until its in-flight messages drain.
+- **Cost doubles for a while.** Two brokers, a bridge and shadow consumers run in parallel for months. Budget it, and set Phase 3's date up front.
+
 > **Watch out!** Don't enter Phase 3 (the point of no return) until the new system has survived **a full business cycle**: a month-end, a peak day, and at least one real incident.
 
 ## How Service Bus, Kafka and RabbitMQ handle it
@@ -334,7 +482,7 @@ flowchart TB
 | Replay horizon | None: completed means deleted. Old shapes only live in the backlog and DLQ | **The full retention window**, possibly years with Capture or tiered storage | None for classic and quorum queues; **streams** can replay |
 | What "old messages" means | The current backlog, the DLQ and scheduled messages | Everything within retention | The current backlog and the DLX queues |
 | Routing on metadata | SQL and correlation filters on properties, so **version can be a filter** | No server-side routing; consumers filter | Headers exchange and routing keys |
-| CloudEvents binding | AMQP binding (`cloudEvents:` property prefix) | Kafka binding (`ce_` header prefix) | AMQP binding |
+| CloudEvents binding | AMQP binding (`cloudEvents_` property prefix; older versions used `cloudEvents:`) | Kafka binding (`ce_` header prefix) | AMQP binding |
 | Local testing | Service Bus emulator (check its documented feature gaps) or a cheap dev namespace | Testcontainers Kafka; Event Hubs emulator (check status) | Testcontainers RabbitMQ, one Docker command |
 
 What this means in practice:
@@ -342,6 +490,14 @@ What this means in practice:
 - **Service Bus** forgives you in one way and punishes you in another. Because completed messages are gone, a schema mistake only affects the backlog, the DLQ and anything scheduled for later. But there's no registry to stop the mistake, so **contract tests are your registry**. A nice trick: since SQL filters can read application properties, you can route `schema-version = 3` to a new subscription during a transition.
 - **Kafka and Event Hubs** remember everything. That's their superpower ([Chapter 5](#messaging-kafka)) and their schema curse. A bad message is in the log until retention deletes it, and every replay hits it again. The registry is close to mandatory. Use `BACKWARD_TRANSITIVE` (or `FULL_TRANSITIVE`) on long-retention topics so a new schema is checked against *every* version still in the log, not just the latest.
 - **RabbitMQ** has the richest routing, which helps migrations (you can bind an extra queue to copy traffic without touching producers) but no registry, and **unroutable messages are silently dropped** unless you publish with `mandatory` or use an alternate exchange. A renamed routing key is as dangerous as a renamed field.
+
+> **Mini-challenge:** Payments needs v3 of `OrderPlaced`, but four other consumers can't upgrade until next month. Everything is on Service Bus. How do you run both without a new topic?
+>
+> <details><summary>Answer</summary>
+>
+> Publish both versions for a while, each stamped with its `schema-version`, and give each consumer's subscription a SQL filter on that property: Payments' subscription takes `schema-version = 3`, the others take `schema-version = 2`. As each consumer upgrades, change its filter. Remember to delete `$Default` on every filtered subscription, or it receives both versions.
+>
+> </details>
 
 ### Migration traps per broker pair
 
@@ -356,6 +512,8 @@ What this means in practice:
 | **SQL table as a queue → anything** | The table has no message ids (generate deterministic ones from the row key); ordering was implicit (`ORDER BY id`); someone reads the table for reporting and nobody mentioned it. |
 
 > **Real-world scenario:** NorthStar's routing used a topic exchange with keys like `shipment.eu.label.requested`. On Service Bus that becomes one `shipments` topic, with the Rabbit routing key copied into a `routing-key` application property, and subscriptions filtered with `[routing-key] LIKE 'shipment.eu.%'`. Same routing, different machinery.
+
+> **Boundary check:** this table lists what the brokers do differently, not what your code quietly relies on. NorthStar's consumers turned out to depend on RabbitMQ's 30-second TTL retry timing (shadow bug 3 below) and on header byte arrays (bug 1). Only shadow mode finds that kind of coupling.
 
 ## The Azure and C# implementation
 
@@ -375,7 +533,6 @@ flowchart TB
   BR --> SB
   LT["Azure Load Testing"] -.-> P
 ```
-
 
 All code here is **shape only. Check names against the package versions you install.** Packages used: `Azure.Messaging.ServiceBus`, `Azure.Identity`, `Confluent.Kafka`, `Confluent.SchemaRegistry.Serdes.Avro`, `Azure.Data.SchemaRegistry`, `Microsoft.Azure.Data.SchemaRegistry.ApacheAvro`, `RabbitMQ.Client` (v7, async API), `Testcontainers.Kafka`, `Testcontainers.RabbitMq`, `xunit`.
 
@@ -427,6 +584,11 @@ public sealed record OrderPlaced
 ```
 
 > **Watch out!** In .NET 7 and later, System.Text.Json **enforces** C#'s `required` keyword when deserialising. Adding `required` to a *new* property breaks every old message that doesn't have it. `required` belongs only on fields that have existed since version 1 and always will.
+
+**Edge cases and exceptions:**
+
+- **Version skew is normal.** Fulfilment may run contracts 2.3 while Checkout publishes 2.5. That's fine as long as every change in between was additive. A package release that removes a type or a property is a breaking change for everyone pinned to it.
+- **The package can become a deploy lock.** If a new package version forces consumers to upgrade before they can build, you've coupled every team's release to the producer's. Consumers should be able to stay on an old version indefinitely.
 
 ### 2. Publishing with the version in a header
 
@@ -567,6 +729,11 @@ public sealed class PaymentsOrderPlacedHandler(IPaymentService payments, ILogger
 
 > **Aha!** Look at what that handler does with the crisis message: `totalAmount` missing, `orderTotal` unknown, so `amountMinor` is `null`, so the message is **dead-lettered with a reason that names the problem**. Loud, specific, recoverable. Compare that with Fraud quietly scoring €0.
 
+**Edge cases and exceptions:**
+
+- **Minor units aren't always cents.** `major * 100m` is right for EUR and USD, but the yen has no minor unit and some currencies have three decimal places. When QuickCart sells in APAC, the multiplier must come from the currency (ISO 4217 exponent), not a constant.
+- **Rounding mode.** `Math.Round` defaults to banker's rounding (half to even). A value like 0.125 in major units rounds differently from what finance expects. Pick `MidpointRounding.AwayFromZero`, or whatever finance specifies, and test it.
+
 ### 4. An upcaster chain
 
 **The algorithm in plain English:**
@@ -596,6 +763,8 @@ public static class OrderPlacedUpcaster
 ```
 
 Test it with **saved real messages**, not hand-written ones. QuickCart keeps a `samples/` folder of one real (anonymised) message per version per type, and every upcaster test reads from it.
+
+> **Boundary check:** upcasting works when the old version holds enough information to build the new one. If v3 needs a field v1 never had (a warehouse ID), the upcaster can only fill it with "unknown", and the consumer must handle that honestly rather than invent a value.
 
 ### 5. A schema-registry-validated producer
 
@@ -668,7 +837,7 @@ curl -s -X POST -H "Content-Type: application/vnd.schemaregistry.v1+json" \
 
 ### 6. CloudEvents on the wire, AsyncAPI on paper
 
-If you adopt CloudEvents, the AMQP binding maps the envelope onto Service Bus application properties with a `cloudEvents:` prefix, and the Kafka binding uses `ce_` headers. In C#, the `CloudNative.CloudEvents` packages build and parse the envelope:
+If you adopt CloudEvents, the AMQP binding maps the envelope onto Service Bus application properties with a `cloudEvents_` prefix (older versions of the binding used `cloudEvents:`, so check which one your SDK writes and your consumers read), and the Kafka binding uses `ce_` headers. In C#, the `CloudNative.CloudEvents` packages build and parse the envelope:
 
 ```csharp
 using CloudNative.CloudEvents;
@@ -947,6 +1116,10 @@ public sealed class RabbitToServiceBusBridge(IConnection rabbit, ServiceBusSende
                 await channel.BasicAckAsync(ea.DeliveryTag, multiple: false, stoppingToken);   // ack AFTER the send
                 metrics.Copied(ea.RoutingKey);
             }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                // Shutting down: no ack, no nack. The channel closes and RabbitMQ redelivers it later.
+            }
             catch (ServiceBusException ex) when (ex.IsTransient)
             {
                 log.LogWarning(ex, "Transient Service Bus failure; requeueing {Tag}", ea.DeliveryTag);
@@ -972,6 +1145,11 @@ public sealed class RabbitToServiceBusBridge(IConnection rabbit, ServiceBusSende
 }
 ```
 
+**Edge cases and exceptions:**
+
+- **A long Service Bus outage turns into a hot loop.** Transient failures `nack` with requeue, and RabbitMQ redelivers at once, so the bridge spins at full speed against a broker that's down. Add a short delay or a circuit breaker before requeueing.
+- **Shutdown mid-message.** When the bridge stops, the cancelled send throws `OperationCanceledException`. The handler lets the channel close without an ack, so the message is redelivered later rather than dead-lettered to `bridge.dlx`.
+
 > **Watch out!** Duplicate detection only remembers ids for the **detection window** you configure on the topic. Set it longer than your worst realistic bridge outage, or a bridge that's been down for longer than the window can create real duplicates when it catches up. Your idempotent consumers are the real safety net; duplicate detection is the first line.
 
 **Shadow consumers.** The new Service Bus consumers for label requests run the full logic: they call the carrier's label API in **sandbox mode**, build the label, and write `(MessageId, ResultHash, CarrierRef)` into a `shadow_results` table. They don't print anything or update a shipment. A comparison job joins `shadow_results` to the legacy system's results every hour.
@@ -983,6 +1161,8 @@ public sealed class RabbitToServiceBusBridge(IConnection rabbit, ServiceBusSende
 3. A TTL retry loop in the old system meant label requests were retried after exactly 30 seconds; the new system retried immediately and hit the carrier's rate limit.
 
 **Exit criterion:** **99.9% match over one full week, with every discrepancy explained.** "Mostly matching" isn't a criterion. An unexplained difference is a bug you're about to ship.
+
+> **Boundary check:** shadow mode compares outputs, not side effects you suppressed. The new consumers call the carrier in sandbox mode, so rate limits, latency and real failures only show up in Phase 2. Treat the first 5% step as the real test of the dependency.
 
 #### Phase 2: cut over (weeks 7–12)
 
@@ -1021,6 +1201,14 @@ Each type goes **5% for two days → 50% for three days → 100% for one week**.
 - **Business reconciliation.** Labels printed versus shipments packed, per warehouse per day.
 - **Latency and DLQ.** End-to-end p99 and DLQ depth must be no worse than the Phase 0 baseline.
 
+> **Mini-challenge:** Label requests are at 50% on Service Bus when the carrier's sandbox and production APIs diverge and 3% of new labels fail. Chetan flips the flag back to 0%. What happens to label requests already sitting in the Service Bus subscription?
+>
+> <details><summary>Answer</summary>
+>
+> They're still processed by the Service Bus consumers, which keep running; flipping the flag only changes where **new** messages go. That's why the rollback takes 30 seconds and loses nothing, and why the Service Bus consumers must stay deployed during a rollback. The failing ones dead-letter, and are replayed once the carrier integration is fixed.
+>
+> </details>
+
 ```kusto
 // Service Bus side of the count check: messages in per entity per hour.
 AzureMetrics
@@ -1036,6 +1224,8 @@ AzureMetrics
 3. Keep the Rabbit cluster **read-only for 30 days** as the rollback path.
 4. Decommission it.
 5. **Delete the bridge, the flags, the shadow code and the comparison job.** Migration scaffolding left in place becomes permanent, and in two years nobody will remember whether it's load-bearing.
+
+> **Boundary check:** "drained to zero" covers queues, not everything else in RabbitMQ: the parking queues, any stream, scheduled retries waiting in TTL queues, and readers like the finance shovel. Check each before you call the cluster empty.
 
 #### Rollback at every step
 
@@ -1105,6 +1295,56 @@ Never migrate messages; migrate producers and consumers. Prepare (idempotency, m
 
 **Q: How do you test that a consumer is idempotent?**
 Deliver the same message twice in an integration test against a real broker and assert the side effect happened once. If that test doesn't exist, the property doesn't hold. See the [foundational interview bank](#messaging-interview-foundational) for the basics.
+
+## Check your understanding
+
+1. Why is a rename two changes, and why was Tarun's deploy really three?
+
+<details><summary>Answer</summary>
+
+A rename removes the old field and adds a new one. Tarun's also changed the unit from major to minor, a change of meaning that no schema check can see.
+
+</details>
+
+2. Payments threw; Loyalty awarded 0 points. Which was the better failure, and why?
+
+<details><summary>Answer</summary>
+
+Payments. It failed loudly into a DLQ, so the messages were recoverable. Loyalty and Fraud were silently wrong, which cost money and manual clean-up.
+
+</details>
+
+3. A Kafka topic keeps 30 days. What does that mean for consumers' compatibility?
+
+<details><summary>Answer</summary>
+
+They must read every schema version published in the last 30 days, because a replay will hit all of them. Retention is a compatibility window.
+
+</details>
+
+4. Bridge or dual publish for moving NorthStar to Service Bus?
+
+<details><summary>Answer</summary>
+
+Bridge. It needs no producer changes, rollback is switching it off, and it avoids the dual-write trap of producers writing to two brokers.
+
+</details>
+
+5. Why split cut-over traffic by shipment ID rather than randomly?
+
+<details><summary>Answer</summary>
+
+So every message about one shipment takes the same path. A random split could send two messages for one shipment through different brokers, out of order.
+
+</details>
+
+6. When is it safe to delete the v1 upcaster on a 90-day topic?
+
+<details><summary>Answer</summary>
+
+When no v1 record exists inside retention: 90 days after the last v1 was published, not when publishers stop sending v1.
+
+</details>
 
 ## Key takeaways
 

@@ -25,7 +25,7 @@ Normal Tuesday: about 8,000 events a second. Tonight's forecast: **100,000**.
 
 Chetan is incident commander. Meghna watches the streams. Pallavi watches payments. You watch everything else.
 
-**Thursday 23:58.** Chetan, to the room: "Two minutes. Messaging units on the Service Bus namespaces were pre-scaled this afternoon. Kafka has 2× partition headroom. Consumers are on KEDA. Anyone nervous?" Silence. Everyone is nervous.
+**Thursday 23:58.** Chetan, to the room: "Two minutes. Messaging units on the Service Bus namespaces were pre-scaled this afternoon. Kafka has 2× partition headroom. Consumers are on KEDA. Anyone nervous?" Silence. Everyone is nervous. Someone has taped a printed sign to the main screen: *If it's red, say it out loud.*
 
 **00:00.** Doors open. The order rate graph goes nearly vertical.
 
@@ -71,6 +71,21 @@ This chapter is how QuickCart stopped needing luck.
 
 Building a messaging system is like building a plane. Operating it is **flying it at night, in a storm, with instruments**. You can't see the engines. You only see gauges. So everything depends on: having the **right gauges**, reading them **correctly**, and having a **checklist** for each kind of emergency, written while you were calm.
 
+**In plain English:** once a messaging system is live, you can't watch messages move. You watch numbers about them, and you decide in advance which numbers mean "act now".
+
+Where the analogy breaks: a plane's gauges were designed with the plane, and every pilot learns the same ones. Your gauges are whatever someone remembered to wire up. Black Friday's DLQ had no gauge at all, because it was added to a subscription created after the dashboards were built.
+
+**Black Friday night, by what found each problem:**
+
+| Problem | Found by | What should have found it |
+|---|---|---|
+| Payments falling behind | You, staring at the right graph | A time-to-drain alert |
+| 12,000 stuck shipments | A customer, three weeks late | A DLQ-above-zero alert on every entity |
+| Broker 4's disk | Meghna's habit | A days-until-full alert |
+| 2,950 lost commands | A reconciliation job, after the fact | A known, documented RPO and a drill |
+
+> **Boundary check:** good gauges shorten the time to **notice**; they don't fix anything. A team with perfect dashboards and no runbooks still improvises at 3 AM. Instruments, checklists and practice are three different investments, and you need all three.
+
 ### Four principles that make 3 AM boring
 
 **1. Alert on the trend, not the level.** A bathtub with the tap on full and the plug pulled can hold a lot of water and still be emptying fast. Raw depth ("400,000 messages") pages someone for every traffic spike, and a team that's paged for nothing learns to ignore pages. Alert instead on **"we will not catch up"**:
@@ -84,6 +99,34 @@ Building a messaging system is like building a plane. Operating it is **flying i
 **3. Every page links to a runbook.** An alert with no documented response is just a notification. At 3 AM nobody invents a good procedure.
 
 **4. DLQ depth above zero is never normal.** Not "above 100". **Zero.** A dead-lettered message is a customer whose order, refund or email is stuck. One alert on `DLQ > 0` would have found QuickCart's 12,000 stuck shipments on day one instead of week three.
+
+**Worked example: 00:41, the two numbers side by side** (rates illustrative, consistent with the night):
+
+| | Inventory (Kafka) | Payments (Service Bus) |
+|---|---|---|
+| Backlog | 2,100,000 | 6,000 |
+| Arriving per second | 60,000 | 900 |
+| Processed per second | 68,750 | 890 |
+| Net drain per second | +8,750 | −10 (growing) |
+| Time to drain | 2,100,000 ÷ 8,750 = 240 s, about **4 minutes** | **Never**, at this rate |
+
+The smaller number was the emergency. Depth alone would have paged for inventory and stayed silent for payments, exactly backwards.
+
+> **Boundary check:** time to drain is a **projection** from the last few minutes' rates. A burst of new traffic can turn "4 minutes" into "40" in one sample, and a pause in traffic flatters it. Pair it with **age of the oldest message**, which measures what a customer is actually experiencing right now.
+
+**Edge cases and exceptions:**
+
+- **Dead letters you meant to create.** If a team dead-letters business rejections on purpose (a declined card), "DLQ > 0" fires all day and gets muted. Route business outcomes to their own queue or event, and keep the DLQ for failures only.
+- **A drain rate of zero.** Time to drain is infinite. Graph it with a cap (the monitor below uses one day) and alert on "not moving" separately; an infinite value breaks most charts and some alert rules.
+- **Scheduled messages.** A queue full of deliberately scheduled retries looks like a backlog but isn't due yet. Watch `ScheduledMessages` separately from `ActiveMessages`.
+
+> **Mini-challenge:** at 01:25, payments shows 9,000 messages waiting, arriving at 900 a second, processed at 1,200 a second after Chetan raised the KEDA cap. What's the time to drain, and should anyone be paged?
+>
+> <details><summary>Answer</summary>
+>
+> Net drain is 300 a second, so 9,000 ÷ 300 = 30 seconds. No page: the backlog is shrinking fast. Keep watching the age of the oldest message until it's back inside the payments SLO.
+>
+> </details>
 
 ### Consumer lag: four shapes, four different fixes
 
@@ -113,6 +156,23 @@ flowchart TB
 
 > **Watch out!** **Scale on lag or queue depth, never on CPU.** A worker waiting on a slow payment API uses almost no CPU while its backlog grows to a million. CPU-based autoscaling fails silently in exactly the situation you needed it for.
 
+**The everyday analogy:** supermarket tills. **Slow**: every till is working but the queues grow, so open more tills. **Stuck**: one till's scanner has frozen and nobody moves. **Skewed**: a coach party all joined till 3 while the others are empty. **Dead**: the queues are full and no cashiers have turned up. Opening more tills only fixes the first.
+
+> **Boundary check:** the tree trusts the lag number, and on Kafka lag is measured from **committed** offsets. A consumer that commits every 100 records, or only on rebalance, can look stuck between commits while it's working fine. Check the processing rate from the consumer's own metrics before declaring "stuck".
+
+**Edge cases and exceptions:**
+
+- **Stuck that looks slow.** In a Service Bus lock-expiry storm (incident A1), the position moves because messages keep being redelivered, but each one is processed several times. The tell is a rising `DeliveryCount`, not the backlog shape.
+- **Dead that looks healthy.** RabbitMQ's `consumer_timeout` can cancel a consumer while the pod stays `Ready` (incident R6). "Consumers attached" is the only honest check.
+
+> **Mini-challenge:** two samples of the `recs-projector` group, 30 seconds apart: partition 0 lag 12 then 12, partition 1 lag 40 then 38, partition 2 lag 950,000 then 1,010,000. Members attached: 3. Which shape, and what's your first move?
+>
+> <details><summary>Answer</summary>
+>
+> **Skewed**, and partition 2 is also falling further behind: the others are nearly drained. Adding consumers won't help, because only one consumer can read partition 2. Find the hot key on partition 2 (or a poison record, if its committed offset isn't moving at all) and sub-shard it.
+>
+> </details>
+
 ### Backpressure: how the system says "slow down"
 
 Backpressure is the system telling producers it can't keep up, so they slow down instead of making things worse. Each broker does it differently, and the differences matter at 3 AM:
@@ -137,6 +197,23 @@ flowchart LR
   end
 ```
 
+**The everyday analogy:** three ways a motorway copes with traffic. Kafka is a car park that keeps accepting cars until the last space is gone. Service Bus is a slip-road traffic light that holds you for a moment when the motorway is busy. RabbitMQ at its watermark is a police officer who closes **every** slip road because one junction is jammed.
+
+> **Boundary check:** bounding RabbitMQ queues with `reject-publish` moves the problem to the publisher; it doesn't make it disappear. Unless the publisher uses **publisher confirms** and handles the rejection (retry later, or write to an outbox), a rejected message is simply lost. Backpressure only works if somebody upstream listens.
+
+**Edge cases and exceptions:**
+
+- **Kafka producers that block.** When the producer's local buffer is full, a send can block the calling thread for up to the producer's blocking timeout. If that thread is an API request thread, checkout slows down although the broker is "healthy".
+- **Service Bus entity full.** A queue that reaches its maximum size rejects sends with a quota error. Retrying the same send at once won't help; the consumers must drain first, so treat it as "pause and alert", not "retry".
+
+> **Mini-challenge:** NorthStar's customs publisher sends to a RabbitMQ queue with `x-max-length` 100,000 and `reject-publish`, without publisher confirms. The customs consumer is down for an hour. What happens to customs messages?
+>
+> <details><summary>Answer</summary>
+>
+> Once the queue holds 100,000 messages, RabbitMQ rejects new publishes, but without confirms the publisher never learns about it, so later messages are silently lost. Turn on publisher confirms, treat a nack as "not sent", and keep unsent messages in an outbox until the queue has room.
+>
+> </details>
+
 ### Capacity planning on a napkin
 
 You don't need a spreadsheet to avoid the worst surprises. QuickCart's Black Friday napkin (illustrative numbers):
@@ -148,6 +225,23 @@ You don't need a spreadsheet to avoid the worst surprises. QuickCart's Black Fri
 - **RabbitMQ:** memory is the limit. Every queue holding a backlog holds it in memory (or pages it to disk slowly). Bound every queue.
 
 > **Aha!** Capacity isn't a number. It's a **number plus a growth rate**. "Disk is at 60%" is fine. "Disk is at 60% and full in 6 days" is an incident you get to fix in daylight.
+
+**The everyday analogy:** a wedding caterer doesn't need a spreadsheet to know that 300 guests, three courses and one oven means trouble. Count the guests, the plates per guest and the plates per hour the kitchen can do. The napkin catches the impossible plans; the tasting session (a load test) catches the rest.
+
+**Worked example: broker 4 at 03:02, on the napkin** (illustrative). Six brokers each have a 4 TB data volume. `recommendations.events` normally writes 2 MB/s; tonight it's 20 MB/s, and with 3 replicas spread over 6 brokers each broker stores about half of that topic's writes:
+
+- Broker 4's share tonight: about 10 MB/s, or about 36 GB an hour, from this topic alone.
+- With 14-day retention, nothing old is deleted yet, so every one of those gigabytes stays.
+- 12% of 4 TB free is about 480 GB. Add the other topics' growth and you get Meghna's "under ten hours".
+
+With 3-day retention, the cleaner deletes old segments as fast as new ones arrive, and usage levels off. Retention is a capacity setting, not just a data setting.
+
+> **Boundary check:** napkin maths is good to within a factor of two, not ten percent. It ignores compression, uneven partition placement, segment rollover and index files. Use it to find impossible plans and to set alert thresholds, then confirm with a load test using real message sizes.
+
+**Edge cases and exceptions:**
+
+- **Plan for one broker down.** With six brokers, losing one moves its leaders onto the other five, about 20% more load each, at the worst possible moment. Peak capacity must survive N−1.
+- **Replays count as peaks.** A replay reads at full speed and may write a new read model at full speed. Book replays into the capacity plan like traffic.
 
 ### SLOs for a messaging system
 
@@ -164,6 +258,17 @@ A service level objective is a promise written as a number. For messaging, Quick
 
 The two zero-budget SLOs are **business commitments**, not engineering targets. Any breach is an incident review, however short.
 
+**The everyday analogy:** a train operator promising "95% of trains within five minutes of the timetable". The promise tells passengers what to expect and tells the operator how many late trains it can afford before it must stop and fix things. The error budget is the late trains you're allowed.
+
+**Worked example: payments on Black Friday** (illustrative). The SLO is p99 under 1 second. From 00:41 to 01:20 the payments backlog meant most orders waited minutes, so nearly all of those 39 minutes breached it. If the SLO is measured monthly, one bad 39-minute window can consume a big slice of a month's budget for "1% over". That's the signal to fix the KEDA cap **before** the next sale, not after.
+
+> **Boundary check:** an SLO measured from traces inherits the trace **sampling**. If you keep 5% of traces, and the slow requests are the ones most likely to time out before their span is exported, your p99 looks better than reality. Measure latency SLOs from metrics recorded on every message, and use traces to explain them.
+
+**Edge cases and exceptions:**
+
+- **Zero-budget SLOs measured late.** "Order loss: 0" is checked by reconciliation. If reconciliation runs nightly, a loss can sit undetected for a day. Run it more often on peak days.
+- **Event time versus processing time.** Analytics freshness uses event time. A replay of old events makes freshness look terrible although nothing is wrong. Exclude replays, or tag them.
+
 ### Page or ticket?
 
 Waking someone up is expensive. Do it only when a human must act **now**.
@@ -179,6 +284,23 @@ Waking someone up is expensive. Do it only when a human must act **now**.
 | DLQ depth | > 0 for 15 min | P3, ticket with a named owner, same day |
 | Throttling | > 0 for 5 min | P3, ticket (page if it lasts) |
 | Leading indicators | Disk full in < 7 days, Service Bus CPU > 70%, RabbitMQ memory > 70% of watermark | P3, ticket today |
+
+**The everyday analogy:** a hospital's crash call and its ward round. A cardiac arrest gets everyone running now. A patient whose blood pressure is drifting gets looked at on the morning round. Calling a crash team for the second burns out the crash team.
+
+> **Boundary check:** "leading indicator, P3 ticket" assumes the runway is long. At 03:02 broker 4 was full in **under ten hours**, which is a page, not a ticket. Write leading-indicator alerts with two thresholds: a ticket at 7 days, a page at 24 hours.
+
+**Edge cases and exceptions:**
+
+- **Pages that nobody can act on.** An alert for an Azure-side fault (`ServerErrors`) with no failover option just wakes someone to watch. Route it to a ticket plus a Service Health subscription, unless your runbook has a real action.
+- **Alert storms.** One broker outage can fire lag, DLQ, throttling and consumer alerts at once. Group related alerts so the on-call gets one page with context, not forty.
+
+> **Mini-challenge:** classify these: (a) a DLQ on the analytics subscription has 3 messages; (b) payments time to drain 25 minutes for 10 minutes; (c) RabbitMQ memory at 72% of watermark; (d) Kafka offline partitions = 2.
+>
+> <details><summary>Answer</summary>
+>
+> (a) P3 ticket to the analytics team, same day. (b) P2 page: customers are waiting for payment confirmation. (c) P3 ticket today, page if it keeps rising. (d) P1 page: data is unavailable right now.
+>
+> </details>
 
 ### Disaster recovery: know what actually gets copied
 
@@ -225,9 +347,40 @@ sequenceDiagram
   Note over CO: Idempotency skips those, every order charged once
 ```
 
+**The everyday analogy:** Geo-DR is a photocopy of the labels on your office's filing cabinets, kept in another building. If the office floods, the other building has perfectly labelled, empty drawers. Geo-Replication copies the papers too, a little behind the originals.
+
+> **Boundary check:** even data replication has an RPO when it's asynchronous: whatever hadn't been copied at the moment of a forced promotion is lost. Synchronous modes, where offered, trade that loss for higher latency on every send (check the current Geo-Replication docs for the modes on your tier). Decide per workload which you can afford.
+
+**Edge cases and exceptions:**
+
+- **Clients that cache DNS.** The Geo-DR alias moves by DNS. Long-lived connections and cached lookups keep talking to the old region until they reconnect. Test how long your clients take, not just the failover command.
+- **Failing back.** Geo-DR doesn't fail back on its own; after a failover you break the pairing and re-pair in the other direction. Plan when, and practise it, or the next failover goes the wrong way.
+- **Active-active ownership.** If both regions can change the same order, two regions can apply different updates. QuickCart avoids this by giving each customer's orders a home region.
+
+> **Mini-challenge:** after the night, someone proposes "Geo-Replication, so we can delete the outbox". Should QuickCart?
+>
+> <details><summary>Answer</summary>
+>
+> No. Geo-Replication narrows the loss on failover; it doesn't remove it when replication is asynchronous, and it doesn't cover the gap between the database commit and the send. The outbox is the source of truth for both. Keep it, and add Geo-Replication on top.
+>
+> </details>
+
 ### Blameless postmortems
 
 After every incident, QuickCart writes a postmortem. "Blameless" doesn't mean nobody is responsible. It means the question is **"what about our system made this mistake easy?"**, not "who messed up?". People who fear blame hide details; hidden details repeat incidents.
+
+**The everyday analogy:** aviation's near-miss reporting. Pilots report their own mistakes because the report leads to a better checklist, not a disciplinary hearing. Airlines are safer because pilots talk.
+
+**Worked example: the 12,000 shipments, written two ways:**
+
+| Blaming version | Blameless version |
+|---|---|
+| "The engineer who created `shipping-label-requests` forgot to add the DLQ alert." | "DLQ alerts were created by hand, per subscription, after the subscription existed. Nothing connected creating a subscription to creating its alert." |
+| Action: "Remind engineers to add alerts." | Action: "Alerts in Bicep with the `*` entity dimension, created by the same module as the namespace." |
+
+The first version produces a careful engineer. The second produces a system where the mistake can't happen.
+
+> **Boundary check:** blameless isn't actionless. Every postmortem ends with owned, dated actions, and "be more careful" is not one of them. It also doesn't cover deliberate misconduct, which is a different process with different people.
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
@@ -246,6 +399,26 @@ After every incident, QuickCart writes a postmortem. "Blameless" doesn't mean no
 | Per-consumer detail? | No. **Instrument the client** | Yes, per group, per partition | Yes, per consumer and channel |
 
 **Event Hubs** sits between Service Bus and Kafka: managed (no disks to fill, no brokers to restart), metrics through Azure Monitor (`IncomingMessages`, `OutgoingMessages`, `ThrottledRequests`, capture metrics), but **consumer lag isn't a built-in per-consumer-group metric**. You calculate it client-side from the last enqueued sequence number versus your position (shown below).
+
+**Worked example: "the consumer is stuck", investigated on each broker:**
+
+| Step | Service Bus | Kafka | RabbitMQ |
+|---|---|---|---|
+| Is anyone attached? | Client metrics only: active handlers per pod | `kafka-consumer-groups --describe`: members | Management UI: consumers on the queue |
+| Is the position moving? | `ActiveMessages` and oldest-message age over 5 minutes | Committed offset per partition, twice, 30 s apart | `messages_ready` and ack rate |
+| What's at the head? | `PeekMessagesAsync`: no lock, no delivery count | Console consumer at the exact offset, in a new group | "Get messages" with requeue (it does count as a delivery) |
+
+On Service Bus every step depends on instrumentation you added beforehand. On Kafka and RabbitMQ you can ask the broker during the incident.
+
+> **Mini-challenge:** at 02:13 you need to know why 12,000 messages were dead-lettered, and diagnostic logs were never enabled on that namespace. What can you still find out, and what is gone for good?
+>
+> <details><summary>Answer</summary>
+>
+> Plenty survives on the messages themselves: peek the DLQ and read each message's `DeadLetterReason`, `DeadLetterErrorDescription`, enqueued time and delivery count, and the platform metrics show when `DeadletteredMessages` started rising. What's gone is the operation history: who sent or received what, and when, before logging was switched on.
+>
+> </details>
+
+> **Boundary check:** "you can't look inside Service Bus" applies to the **data plane**. You can still read entity runtime properties (counts, sizes) through the management API at any time; what you can't get after the fact are logs you never enabled.
 
 ### The metrics that matter
 
@@ -286,11 +459,18 @@ After every incident, QuickCart writes a postmortem. "Blameless" doesn't mean no
 | Memory % of watermark | Distance to the block | > 70% |
 | Disk free vs limit | Disk-based block | Approaching the limit |
 | `messages_ready` growth | Backlog not draining | Growing for 15 min |
-| `consumer_utilisation` | ~1.0 saturated, ~0.3 starved (prefetch too low), ~0 stuck | < 0.4 with a backlog |
+| `consumer_utilisation` | \~1.0 saturated, \~0.3 starved (prefetch too low), \~0 stuck | < 0.4 with a backlog |
 | Consumers per queue | Nobody listening | 0 with messages ready |
 | `messages_unacked` high and flat | Consumers holding without settling | Flat for 15 min |
 | Partitions (network split) | Split brain | > 0 |
 | File descriptors | Quiet killer | > 80% |
+
+> **Boundary check:** these thresholds are starting points, not laws. A namespace whose CPU normally sits at 65% needs a different line from one that idles at 10%. Review thresholds after each peak, using the alerts that fired late or never fired.
+
+**Edge cases and exceptions:**
+
+- **Under-replicated partitions during maintenance.** Every rolling restart produces a burst. Suppress or delay that alert during planned work, or the on-call learns to ignore it.
+- **`UserErrors` that are normal.** Some client-side conditions, such as a lock lost during a deliberate shutdown, can count as user errors. Alert on a sustained rise against a baseline, not on any value above zero.
 
 ### Example queries
 
@@ -324,14 +504,23 @@ rabbitmq_queue_consumers == 0 and rabbitmq_queue_messages_ready > 0             
 deriv(rabbitmq_queue_messages_ready[10m])                                           # growing = not catching up
 ```
 
-**Service Bus (KQL)**, which needs diagnostic settings turned on **before** the incident:
+**Service Bus (KQL)**, which needs diagnostic settings (metrics to Log Analytics) and Application Insights turned on **before** the incident. Service Bus's own logs record management operations, not each message that gets dead-lettered, so the dead-letter **count** comes from metrics and the **reasons** come from your own code: a small DLQ inspector peeks each dead letter and logs its `DeadLetterReason` as a custom event.
 
 ```kusto
-// Dead-letter reasons, grouped. Run this BEFORE fixing anything: a thousand dead letters is usually one bug.
-AzureDiagnostics
-| where ResourceProvider == "MICROSOFT.SERVICEBUS"
-| where Category == "OperationalLogs" and OperationName == "DeadLetter"
-| summarize count() by DeadLetterReason = tostring(parse_json(Properties).reason), EntityName
+// How many dead letters, where? (platform metric, shape only: check the metric name for your namespace)
+AzureMetrics
+| where ResourceProvider == "MICROSOFT.SERVICEBUS" and MetricName == "DeadletteredMessages"
+| summarize DeadLetters = max(Maximum) by bin(TimeGenerated, 5m), Resource
+| order by TimeGenerated desc
+```
+
+```kusto
+// Dead-letter reasons, grouped, from the DLQ inspector's custom events.
+// Run this BEFORE fixing anything: a thousand dead letters is usually one bug.
+customEvents
+| where name == "DeadLetterInspected"
+| summarize count() by Reason = tostring(customDimensions.DeadLetterReason),
+                       Entity = tostring(customDimensions.Entity)
 | order by count_ desc
 ```
 
@@ -373,6 +562,11 @@ customMetrics
 | render timechart
 ```
 
+**Edge cases and exceptions:**
+
+- **The disk query after a retention cut.** `deriv` over six hours sees usage falling after Meghna's 03:40 fix and reports months of runway, then swings back as traffic grows. Alert on it with a `for` duration, and sanity-check it against the raw graph.
+- **Empty results that mean "not enabled".** A KQL query that returns nothing may mean "no problem" or "diagnostic settings were never turned on". Keep one query that always returns rows (for example a count of any operational log) to prove the pipe works.
+
 ## The Azure and C# implementation
 
 ### Azure architecture at a glance
@@ -393,7 +587,6 @@ flowchart TB
   EH -->|"Capture"| BL["Blob Storage<br/>replayable archive"]
 ```
 
-
 All code is **shape only. Check names against the package versions you install.** Packages: `Azure.Monitor.OpenTelemetry.AspNetCore`, `OpenTelemetry.Extensions.Hosting`, `Azure.Messaging.ServiceBus`, `Azure.Messaging.EventHubs.Processor`, `Azure.Identity`, `Confluent.Kafka`.
 
 ### 1. Turn on diagnostics before you need them
@@ -403,6 +596,8 @@ All code is **shape only. Check names against the package versions you install.*
 1. Send every messaging resource's metrics and logs to one Log Analytics workspace.
 2. Do it in your infrastructure code, so new namespaces and hubs get it automatically.
 3. Do it **now**. Diagnostic logs aren't retroactive: you can't switch them on during an incident and read the last hour.
+
+> **Boundary check:** logs cost money to ingest and keep. Runtime audit logs on a busy namespace can be large; check current pricing and decide which categories to keep in an expensive interactive tier and which in cheaper long-term storage. "Everything, for ever" is a budget line, not a policy.
 
 ```bash
 az monitor diagnostic-settings create --name messaging-diagnostics \
@@ -502,6 +697,11 @@ public async Task ProcessAsync(ConsumeResult<string, string> result, Cancellatio
 
 > **Watch out!** Compare **handler duration** with the **lock duration** (Service Bus) or **`max.poll.interval.ms`** (Kafka). When the p99 handler time creeps towards either, you're days away from a lock-expiry storm (incident A1) or a rebalance loop (incident K1).
 
+**Edge cases and exceptions:**
+
+- **End-to-end latency during a replay.** A replayed record's timestamp is days old, so the latency histogram suddenly reports days. Tag replays and exclude them, or the payments SLO breaks for no reason.
+- **Clock skew.** Kafka's record timestamp usually comes from the producer's clock. A producer a few seconds fast produces negative latencies. Clamp at zero and alert on hosts with large skew.
+
 ### 3. A Service Bus backlog monitor with age of oldest message
 
 Azure Monitor already gives you `ActiveMessages` and `DeadletteredMessages` per entity. What it doesn't give you is **how old the oldest waiting message is**, which is the best single measure of "are customers waiting?". A small background service fills the gap.
@@ -517,6 +717,7 @@ Azure Monitor already gives you `ActiveMessages` and `DeadletteredMessages` per 
 using Azure.Identity;
 using Azure.Messaging.ServiceBus;
 using Azure.Messaging.ServiceBus.Administration;
+using System.Collections.Concurrent;
 using System.Diagnostics.Metrics;
 
 public sealed class ServiceBusBacklogMonitor(
@@ -526,7 +727,8 @@ public sealed class ServiceBusBacklogMonitor(
     ILogger<ServiceBusBacklogMonitor> log) : BackgroundService
 {
     private static readonly Meter Meter = new("QuickCart.Messaging.Backlog");
-    private readonly Dictionary<string, BacklogSample> _latest = new();
+    // Read by the gauge callbacks on the exporter's thread while the loop writes: must be thread-safe.
+    private readonly ConcurrentDictionary<string, BacklogSample> _latest = new();
     private readonly Dictionary<string, (long Active, DateTimeOffset At)> _previous = new();
 
     protected override async Task ExecuteAsync(CancellationToken ct)
@@ -590,6 +792,8 @@ public sealed record BacklogSample(WatchedSubscription Watched, long Active, lon
 
 > **Aha!** Notice the `owner` tag. QuickCart's rule since Black Friday: **every DLQ has a named owning team**, and the alert routes to that team's queue, not a shared inbox that everyone assumes someone else reads.
 
+> **Boundary check:** the monitor samples once a minute and peeks one message, so it's a gauge, not an audit. Deferred messages can also appear in peeks on some entities (check the docs), so an old deferred message can make "oldest age" look worse than the real queue. Exclude deferred messages if your consumers use deferral.
+
 ### 4. Kafka lag and time to drain, as a health check
 
 **The algorithm in plain English:**
@@ -628,6 +832,7 @@ public sealed class KafkaLagHealthCheck(IAdminClient admin, IConsumer<Ignore, Ig
         }
 
         var now = DateTimeOffset.UtcNow;
+        var hadPrevious = _previous is not null;                          // first check: no rate yet
         double? drainSeconds = null;
         if (_previous is { } prev)
         {
@@ -643,7 +848,7 @@ public sealed class KafkaLagHealthCheck(IAdminClient admin, IConsumer<Ignore, Ig
             ["timeToDrainSeconds"] = drainSeconds ?? -1
         };
 
-        if (totalLag > 0 && drainSeconds is null)
+        if (hadPrevious && totalLag > 0 && drainSeconds is null)
             return HealthCheckResult.Unhealthy("Group has lag and is not moving: stuck or dead", data: data);
         if (drainSeconds > 900)
             return HealthCheckResult.Degraded($"Time to drain {drainSeconds:N0}s", data: data);
@@ -776,6 +981,16 @@ resource cpuAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = {
 
 For "backlog not draining", a static threshold on `ActiveMessages` is too blunt (Black Friday is *supposed* to have a big backlog). QuickCart alerts on the custom metrics from section 3 instead: **`servicebus.time_to_drain_seconds > 900` for 10 minutes** and **`servicebus.oldest_age_seconds` above the flow's SLO**.
 
+> **Boundary check:** the `*` dimension makes an alert cover future entities, but a metric alert can only monitor a limited number of dimension combinations (check the current limit). A namespace with thousands of entities may need several alert rules, or a log-based alert instead.
+
+> **Mini-challenge:** the DLQ alert has `windowSize: 'PT15M'` with `timeAggregation: 'Maximum'`. A replay job drains a DLQ to zero, then one new message is dead-lettered and replayed within four minutes. Does the alert fire?
+>
+> <details><summary>Answer</summary>
+>
+> Yes, as long as the metric sample during those four minutes recorded a value above zero: the maximum over the 15-minute window is at least 1. That's the right behaviour: even a briefly dead-lettered message means something failed, and the owning team should know why.
+>
+> </details>
+
 For Kafka and RabbitMQ, the equivalent rules live in Prometheus alerting files (or Azure Monitor managed Prometheus rule groups), also in source control:
 
 ```yaml
@@ -896,6 +1111,14 @@ flowchart TB
 5. **Never delete `.log` files by hand.** The broker holds open handles and segment metadata; you'll corrupt the partition.
 6. Long term: tiered storage, a quarterly capacity review using real growth rates, and the days-until-full alert.
 
+> **Mini-challenge:** replay 03:02 against this playbook. Which step would Meghna have reached first, and what's the one thing the playbook adds that she did from memory?
+>
+> <details><summary>Answer</summary>
+>
+> Step 2, "which topic grew?", leads straight to the 14-day retention on `recommendations.events`, and step 3 is her fix. What the playbook adds is step 1: days-until-full, not percent. "88%" sounds like hours of work left; "under ten hours" tells you it's a page. The playbook also makes the fix repeatable by someone who isn't Meghna.
+>
+> </details>
+
 ### 8. The major-outage runbook: outbox-only mode
 
 QuickCart's single most valuable runbook step came from the case study it based its architecture on. When the streaming cluster (or a namespace) is down:
@@ -909,6 +1132,8 @@ kubectl -n orders set env deploy/order-api PUBLISH_MODE=outbox-only
 ```
 
 Orders now pile up safely in the outbox and drain when the broker returns. **This one step turns an outage into a delay.**
+
+> **Boundary check:** outbox-only mode depends on the **database** being healthy. If the outage is the order database itself, the outbox can't help, and you're in a different runbook. It also stores a backlog that the relay must later publish at full speed, so the recovery step must expect the spike.
 
 **T+7 · recover or fail over.**
 
@@ -951,6 +1176,8 @@ An untested failover isn't a DR plan. It's a hope. QuickCart now runs one **ever
 4. Measure: time until sends succeed, time until consumers are processing, messages lost or duplicated (reconcile against the outbox).
 5. Fail back and **re-pair** (Geo-DR has no automatic failback).
 6. Write down what surprised you. There is always something.
+
+> **Boundary check:** a drill in a quiet window measures a quiet failover. It proves the procedure works; it doesn't prove the RPO at peak, when far more messages are in flight. Scale the drill's in-flight number by peak traffic before writing it into the DR document.
 
 Replication health is monitored **as an outcome**: "is data arriving in the other region within N seconds?", measured by a synthetic heartbeat message published every minute and timed at the far side. A MirrorMaker connector can be `RUNNING` and copying nothing for eleven days (incident K8). A heartbeat can't lie.
 
@@ -1049,7 +1276,7 @@ The same thirty incident shapes keep turning up wherever these brokers run. Quic
 |---|---|---|---|---|---|---|
 | K1 | Kafka | Throughput sawtooths between full speed and zero | Handler slower than `max.poll.interval.ms`; evicted mid-work, forever | Downstream team: "data is stale" | Raise poll interval or shrink batches; cooperative-sticky | Rebalance rate > 1/min |
 | K2 | Kafka | Broker in a crash loop | Retention set when quiet; traffic tripled; disk full | Pod crash, after the fact | Cut retention, let the cleaner run, expand the volume | Disk full in < 7 days |
-| K3 | Kafka | ~4,000 acknowledged orders missing after a broker died | `acks=all` with `min.insync.replicas=1`: "all" meant "one" | Finance, three days later | `min.insync.replicas=2`; CI config audit; replay from outbox | ISR shrinking |
+| K3 | Kafka | \~4,000 acknowledged orders missing after a broker died | `acks=all` with `min.insync.replicas=1`: "all" meant "one" | Finance, three days later | `min.insync.replicas=2`; CI config audit; replay from outbox | ISR shrinking |
 | K4 | Kafka | Lag on one partition only; adding consumers changes nothing | Keyed by customer; one giant customer on one partition | Per-partition lag dashboard | Key by the real ordering unit (the order), sub-shard hot keys | Skew ratio > 5 |
 | K5 | Kafka | After a long weekend, a group reprocesses 7 days | Idle group's committed offsets expired | Lag spiked to the whole topic | Reset to a timestamp; idempotency absorbed duplicates | Committed offsets disappearing; longer offset retention |
 | K6 | Kafka | One partition stuck; same exception every 200 ms | Poison message; unbounded retry on the main path | Per-partition lag + error rate | Bounded retry → DLQ topic → commit past | DLQ topic receiving messages |
@@ -1064,13 +1291,13 @@ The same thirty incident shapes keep turning up wherever these brokers run. Quic
 | A5 | Service Bus | Operations 20× messages on a quiet queue | Hand-rolled receive loop with a 1 s timeout | Cost audit | `ServiceBusProcessor`, default long polling | Operations vs messages ratio |
 | A6 | Service Bus | `ServiceBusy` during a sale | Messaging units sized for average, not peak | Throttling alert, on time | Scale units (about a minute); pre-scale before peaks | CPU > 70% as a leading indicator |
 | A7 | Service Bus | Orders from 3 weeks ago never shipped; 12,000 in a DLQ | Downstream response changed; no DLQ alert | **A customer** | Fix, replay with original ids | **DLQ > 0**, named owner |
-| A8 | Service Bus | ~3,000 in-flight messages gone after failover | Geo-DR copies metadata only | The drill (or, at QuickCart, a real night) | Outbox replay; independent namespaces or Geo-Replication | Documented RPO; drills |
+| A8 | Service Bus | \~3,000 in-flight messages gone after failover | Geo-DR copies metadata only | The drill (or, at QuickCart, a real night) | Outbox replay; independent namespaces or Geo-Replication | Documented RPO; drills |
 | A9 | Service Bus | DLQ filling with `FilterEvaluationExceptionOccurred` | A producer renamed a property a SQL filter used | The A7 alert, within minutes | Fix filter; shared contracts package | DLQ > 0 (the last incident's fix caught this one) |
-| A10 | Service Bus | ~200 notifications silently never sent | `ReceiveAndDelete` + pods killed mid-batch | A customer | PeekLock; longer shutdown grace | Code review rule; sent vs expected counts |
+| A10 | Service Bus | \~200 notifications silently never sent | `ReceiveAndDelete` + pods killed mid-batch | A customer | PeekLock; longer shutdown grace | Code review rule; sent vs expected counts |
 | R1 | RabbitMQ | Every publisher in the cluster hangs | One telemetry queue hit 12M messages; memory watermark blocked all | Every service alerting at once | Drain; bound every queue | Blocked connections > 0; memory > 70% |
 | R2 | RabbitMQ | 20 consumers, throughput of 1 | Unlimited prefetch: first consumer took everything | `list_consumers` | Prefetch in the shared library | Consumer utilisation < 0.4 |
 | R3 | RabbitMQ | One consumer at 100% CPU, zero throughput | `nack(requeue: true)` on a malformed message, forever | Disk alert from log volume | `requeue: false` + DLX; delivery limit | DLQ depth; error log rate |
-| R4 | RabbitMQ | ~8,000 messages vanished after a network blip | Classic mirrored queues diverged in a partition | Reconciliation | Quorum queues | Network partitions > 0 |
+| R4 | RabbitMQ | \~8,000 messages vanished after a network blip | Classic mirrored queues diverged in a partition | Reconciliation | Quorum queues | Network partitions > 0 |
 | R5 | RabbitMQ | New consumer receives nothing; publishers report success | Binding-key typo; unroutable messages silently dropped | The consumer team, six hours later | `mandatory` + return handler; topology as code | Returned/unroutable messages > 0 |
 | R6 | RabbitMQ | Queue growing, consumers = 0, pods "healthy" | `consumer_timeout` cancelled the consumer silently | Queue depth alert | Cancel handler exits the pod; realistic timeout | Consumers == 0 with backlog |
 | R7 | RabbitMQ | Memory at 90%, publish latency 10× | A queue used as a 30-day archive | Memory alert | Move to Kafka (or RabbitMQ streams) | Queue length bounds |
@@ -1163,6 +1390,56 @@ Kafka mostly doesn't (lag and disk grow; producers feel a full local buffer). Se
 
 **Q: Which five alerts would you add on day one?**
 DLQ > 0; the everything-stopped signal per broker; consumers == 0 with backlog; replication lag measured as data arriving; config assertions in CI. Then time-to-drain and disk-days-remaining.
+
+## Check your understanding
+
+1. Queue A has 500,000 messages and is draining at a net 5,000 a second. Queue B has 2,000 and is growing by 20 a second. Which one pages?
+
+<details><summary>Answer</summary>
+
+Queue B. A drains in 100 seconds; B will never drain at its current rate. Alert on time to drain, not depth.
+
+</details>
+
+2. Lag on one Kafka partition is climbing while the others are near zero. Will doubling the consumers help?
+
+<details><summary>Answer</summary>
+
+No. It's skew: one partition, one consumer. Find the hot key or a poison record on that partition.
+
+</details>
+
+3. What does Service Bus Geo-Disaster Recovery copy, and what saved QuickCart's 2,950 commands?
+
+<details><summary>Answer</summary>
+
+Metadata only (entities, rules, settings), no messages. The outbox saved them: unprocessed rows were re-published and idempotent consumers ignored the ones already done.
+
+</details>
+
+4. One RabbitMQ queue grows to 12 million messages. Why does checkout stop, and what prevents it?
+
+<details><summary>Answer</summary>
+
+The node crosses its memory watermark and blocks every publisher in the cluster. Bound every queue with `x-max-length` and `reject-publish`, and use publisher confirms so rejections are handled.
+
+</details>
+
+5. Your new subscription went live last week. How do you make sure its DLQ is alerted on without anyone remembering?
+
+<details><summary>Answer</summary>
+
+Create alerts in the same infrastructure code as the namespace, using the `*` entity dimension, so every entity, including future ones, is covered automatically.
+
+</details>
+
+6. A disk-days-remaining alert says 0.4 days. The table says leading indicators are P3 tickets. Ticket or page?
+
+<details><summary>Answer</summary>
+
+Page. Leading indicators need two thresholds: a ticket when the runway is about a week, and a page when it's about a day or less.
+
+</details>
 
 ## Key takeaways
 
