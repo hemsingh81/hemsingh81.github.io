@@ -5,6 +5,13 @@ date: 2026-11-30
 summary: The end-to-end pipeline behind a Retrieval-Augmented Generation app: ingest, chunk, embed, retrieve, ground, evaluate.
 ---
 
+## In short
+
+- **RAG in one sentence:** find the relevant pieces of your own content at question time, then hand them to the model as context, so the answer comes from your data and not the model's memory.
+- **Two halves:** indexing runs offline (load, chunk, embed, store); querying runs online (embed the question, retrieve, ground, generate).
+- **The levers that matter most:** how you chunk, how you retrieve (vector plus keyword, then rerank) and whether you measure it on real questions.
+- **This page is a ten-minute primer.** Each section ends where a full chapter of this track begins; the table at the end tells you which one to read next.
+
 ## Why RAG
 
 A language model only knows what it was trained on. Retrieval-Augmented Generation (RAG) fixes that at question time: **find the relevant pieces of your own content, then hand them to the model as context** so the answer is grounded in your data, not the model's memory.
@@ -105,3 +112,23 @@ flowchart TB
 - [ ] Sources shown with every answer
 - [ ] "I don't know" path tested
 - [ ] Evaluation set runs on every change
+
+## Where to go next
+
+| You want to… | Read |
+|---|---|
+| See the whole track's story and map first | [The DocuMind AI story](#rag-story) |
+| Parse PDFs, tables and scans properly before chunking | [Ch 4 · Ingestion and layout-aware parsing](#rag-ingestion) |
+| Choose chunk sizes and metadata with evidence | [Ch 5 · Chunking and metadata](#rag-chunking) |
+| Understand embeddings, similarity and vector indexes | [Ch 6 · Embeddings and vector indexes](#rag-embeddings-indexes) |
+| Get the right chunks into the top results | [Ch 7 · Hybrid search and reranking](#rag-hybrid-rerank) |
+| Write the grounding prompt well | [Ch 3 · Prompt and context engineering](#rag-context-engineering) |
+| Measure retrieval and faithfulness properly | [Evaluating RAG](#llmops-rag-eval) in the LLMOps track |
+| Build the same thing step by step on Azure, from zero | [Giving AI your data (RAG)](#azure-rag-search) in the Azure AI Playbook |
+
+## Sources
+
+- Microsoft Learn: Retrieval Augmented Generation (RAG) in Azure AI Search — https://learn.microsoft.com/azure/search/retrieval-augmented-generation-overview
+- Microsoft Learn: Vector search in Azure AI Search — https://learn.microsoft.com/azure/search/vector-search-overview
+- LangChain documentation: retrieval concepts — https://python.langchain.com/docs/concepts/retrieval/
+- Lewis et al., "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks" (2020) — https://arxiv.org/abs/2005.11401

@@ -11,6 +11,7 @@ const TRACKS = [
   {
     id: "daily",
     icon: "clock",
+    shelf: "daily",
     title: "Daily",
     blurb: "A learning path for communication, leadership and client skills, with real case studies.",
     topics: [
@@ -36,6 +37,7 @@ const TRACKS = [
   {
     id: "cv",
     icon: "building",
+    shelf: "daily",
     title: "CV",
     blurb: "Every project in full: context, role, architecture, outcomes and talking points.",
     topics: [
@@ -48,8 +50,32 @@ const TRACKS = [
     ],
   },
   {
+    id: "arch",
+    icon: "arch",
+    shelf: "foundations",
+    level: "Beginner",
+    title: "Architecture Patterns on Azure",
+    blurb: "A beginner-friendly tour of the core architecture patterns, from the layered monolith to microservices, events, serverless, CQRS and resilience, told as one ticketing start-up grows on Azure.",
+    topics: [
+      { group: "Start here", title: "The MelaPass story and the pattern map", desc: "The premise, the cast, every pattern with an everyday analogy, and how each chapter works.", status: "done", md: "arch-story" },
+      { group: "1 · The baseline and the split", title: "Ch 1 · Monolithic and layered (N-tier)", desc: "One kitchen that does everything: presentation, business and data layers on App Service and Azure SQL.", status: "done", md: "arch-monolith-layered" },
+      { group: "1 · The baseline and the split", title: "Ch 2 · Microservices", desc: "A food court of independent stalls: service boundaries, data per service and Container Apps.", status: "done", md: "arch-microservices" },
+      { group: "2 · Events and serverless", title: "Ch 3 · Event-driven, pub/sub and event sourcing", desc: "Broadcasting what happened with Service Bus, Event Grid and Event Hubs, and a seat ledger kept as events.", status: "done", md: "arch-event-driven" },
+      { group: "2 · Events and serverless", title: "Ch 4 · Serverless", desc: "A taxi instead of owning a car: Azure Functions, Durable Functions, triggers and scale to zero.", status: "done", md: "arch-serverless" },
+      { group: "3 · Reads, writes and the front door", title: "Ch 5 · CQRS", desc: "The order counter and the menu board: separate read and write models with Cosmos DB and Redis.", status: "done", md: "arch-cqrs" },
+      { group: "3 · Reads, writes and the front door", title: "Ch 6 · API gateway and BFF", desc: "One reception desk and a personal shopper per client, with API Management and Front Door.", status: "done", md: "arch-gateway-bff" },
+      { group: "4 · Staying up", title: "Ch 7 · Cloud resilience patterns", desc: "Retry, timeout, circuit breaker, bulkhead, sidecar and ambassador with .NET and Dapr.", status: "done", md: "arch-resilience" },
+      { group: "5 · More cloud-native patterns", title: "Ch 8 · Saga, outbox, cache-aside and claim check", desc: "Multi-step bookings, reliable events, fast reads and large payloads.", status: "done", md: "arch-data-workflow-patterns" },
+      { group: "5 · More cloud-native patterns", title: "Ch 9 · Strangler fig, load levelling and stamps", desc: "Retiring the old app, a virtual waiting room for ticket drops, and a second region.", status: "done", md: "arch-change-scale-patterns" },
+      { group: "6 · Adding AI", title: "Ch 10 · AI integration reference architecture", desc: "An AI help assistant for MelaPass: the AI gateway, the orchestration layer, grounding, safety, async work and cost controls.", status: "done", md: "arch-ai-integration" },
+      { group: "7 · Putting it together", title: "The decision matrix", desc: "Every pattern side by side on scalability, complexity, cost and the best Azure tools.", status: "done", md: "arch-decision-matrix" },
+    ],
+  },
+  {
     id: "sysdesign",
     icon: "trending",
+    shelf: "foundations",
+    level: "Beginner to advanced",
     title: "System Design",
     blurb: "Every system design building block, told as one platform's growth from 100 users to 100 million, with Azure blueprints and an interview bank.",
     topics: [
@@ -79,214 +105,10 @@ const TRACKS = [
     ],
   },
   {
-    id: "azinfra",
-    icon: "cloud",
-    title: "Azure Infrastructure",
-    blurb: "Landing zones, networking, private DNS, IaC, BCDR and cost: the Azure platform every workload stands on, and AZ-305 prep.",
-    topics: [
-      { group: "Start here", title: "The AetherCorp story and cross-link map", desc: "From a Wild West subscription to an enterprise landing zone, and links into every workload track.", status: "done", md: "az-story" },
-      { group: "Start here", title: "AZ-305 decision cheat sheet", desc: "If the requirement says X, choose Y, and why Z fails, across every domain.", status: "done", md: "az-cheatsheet" },
-      { group: "1 · Governance and landing zones", title: "Ch 1 · Hierarchy, management groups and landing zones", desc: "Scopes, inheritance, the ALZ reference architecture and subscription vending.", status: "done", md: "az-hierarchy-alz" },
-      { group: "1 · Governance and landing zones", title: "Ch 2 · Azure Policy, RBAC and deployment stacks", desc: "Policy effects and remediation, locks, and life after Blueprints.", status: "done", md: "az-governance-policy" },
-      { group: "2 · Networking", title: "Ch 3 · Hub-and-spoke, Virtual WAN and hybrid", desc: "CIDR planning, non-transitive peering, firewalls, VPN and ExpressRoute.", status: "done", md: "az-hub-spoke" },
-      { group: "2 · Networking", title: "Ch 4 · Private endpoints and the DNS trap", desc: "Private DNS zones, DNS Private Resolver and hybrid name resolution.", status: "done", md: "az-private-endpoints-dns" },
-      { group: "2 · Networking", title: "Ch 5 · Global and regional load balancing", desc: "Front Door vs Traffic Manager vs Application Gateway vs Load Balancer.", status: "done", md: "az-load-balancing" },
-      { group: "3 · Infrastructure as code", title: "Ch 6 · Bicep vs Terraform", desc: "State, modules, Azure Verified Modules and OIDC pipelines.", status: "done", md: "az-iac" },
-      { group: "4 · Resilience, cost and operations", title: "Ch 7 · Zones, BCDR and composite SLAs", desc: "RPO and RTO, Backup vs Site Recovery and storage redundancy.", status: "done", md: "az-bcdr" },
-      { group: "4 · Resilience, cost and operations", title: "Ch 8 · Cost optimisation architecture", desc: "Data transfer, NAT, logs, orphans, reservations and savings plans.", status: "done", md: "az-cost" },
-      { group: "4 · Resilience, cost and operations", title: "Ch 9 · Operations baseline and Azure Arc", desc: "Monitoring baseline, patching, backup governance and hybrid.", status: "done", md: "az-ops-hybrid" },
-      { group: "5 · Interview bank", title: "Interview · Tier 1, foundations", desc: "Hierarchy, networking, storage and IaC basics with follow-ups.", status: "done", md: "az-interview-tier1" },
-      { group: "5 · Interview bank", title: "Interview · Tier 2, private endpoints, policy and SLAs", desc: "Design trade-off questions with follow-ups.", status: "done", md: "az-interview-tier2" },
-      { group: "5 · Interview bank", title: "Interview · Tier 3, AZ-305 architect scenarios", desc: "Enterprise landing zone, hybrid and BCDR scenarios.", status: "done", md: "az-interview-tier3" },
-    ],
-  },
-  {
-    id: "azservices",
-    icon: "grid",
-    title: "Azure Services Field Guide",
-    blurb: "Every major Azure service: what it solves, when to pick it, and the production configuration people get wrong.",
-    topics: [
-      { group: "Start here", title: "The HorizonCloud story and Azure service map", desc: "The premise, cast, master quick-lookup matrix and links to every deep-dive track.", status: "done", md: "azs-story" },
-      { group: "Start here", title: "Which Azure service should I pick?", desc: "45+ scenarios with the best service, the runner-up and why, plus decision flowcharts.", status: "done", md: "azs-chooser" },
-      { group: "1 · Compute and networking", title: "Ch 1 · Azure compute", desc: "VMs and scale sets, App Service, Functions, Container Apps, AKS, ACI and ACR.", status: "done", md: "azs-compute" },
-      { group: "1 · Compute and networking", title: "Ch 2 · Networking and connectivity", desc: "VNets, NSGs, NAT Gateway, Bastion, load balancers, Front Door, Firewall, Private Link, DNS, VPN and ExpressRoute.", status: "done", md: "azs-networking" },
-      { group: "2 · Storage and data", title: "Ch 3 · Storage accounts and disks", desc: "Blob, Files, Queue and Table storage, and managed disks.", status: "done", md: "azs-storage" },
-      { group: "2 · Storage and data", title: "Ch 4 · Databases and caching", desc: "Azure SQL, Managed Instance, PostgreSQL, MySQL, Cosmos DB and Azure Managed Redis.", status: "done", md: "azs-databases" },
-      { group: "3 · Integration and security", title: "Ch 5 · Messaging, events, APIs and workflows", desc: "Service Bus, Event Grid, Event Hubs, API Management, Logic Apps and Data Factory.", status: "done", md: "azs-integration" },
-      { group: "3 · Integration and security", title: "Ch 6 · Identity, secrets and governance", desc: "Entra ID and External ID, managed identities, Key Vault, Defender for Cloud, Policy and Purview.", status: "done", md: "azs-security" },
-      { group: "4 · Operations and AI", title: "Ch 7 · Observability and DevOps services", desc: "Azure Monitor, Application Insights, Grafana, Chaos Studio, App Configuration and CI/CD.", status: "done", md: "azs-observability-devops" },
-      { group: "4 · Operations and AI", title: "Ch 8 · AI and data analytics services", desc: "Microsoft Foundry, Azure OpenAI, AI Search, Content Safety, document AI, Fabric and Databricks.", status: "done", md: "azs-ai-data" },
-      { group: "5 · Interview bank", title: "Interview · Tier 1, core services and configuration", desc: "Core questions with follow-ups.", status: "done", md: "azs-interview-tier1" },
-      { group: "5 · Interview bank", title: "Interview · Tier 2, comparisons and trade-offs", desc: "Networking, storage and messaging questions with follow-ups.", status: "done", md: "azs-interview-tier2" },
-      { group: "5 · Interview bank", title: "Interview · Tier 3, multi-service production scenarios", desc: "Principal architect scenarios with follow-ups.", status: "done", md: "azs-interview-tier3" },
-    ],
-  },
-  {
-    id: "security",
-    icon: "lock",
-    title: "Security and Identity",
-    blurb: "OAuth and OIDC, Entra, managed identity, Zero Trust, threat modelling and OWASP: the single source of truth for security on this site.",
-    topics: [
-      { group: "Start here", title: "The VaultPay story and cross-link map", desc: "A fintech's road to SOC 2 and PCI after a leaked secret and a BOLA leak.", status: "done", md: "sec-story" },
-      { group: "Start here", title: "Cheat sheet and OAuth flow decision matrix", desc: "Which flow when, token rules, STRIDE template and OWASP lists on one page.", status: "done", md: "sec-cheatsheet" },
-      { group: "1 · Identity, OAuth and OIDC", title: "Ch 1 · Tokens under the hood", desc: "JWT anatomy, signing, JWKS, validation and the revocation problem.", status: "done", md: "sec-tokens" },
-      { group: "1 · Identity, OAuth and OIDC", title: "Ch 2 · OAuth 2.0 and OIDC flows", desc: "Code + PKCE, the BFF pattern, client credentials, OBO and device code.", status: "done", md: "sec-oauth-flows" },
-      { group: "1 · Identity, OAuth and OIDC", title: "Ch 3 · Entra ID, External ID and authorisation", desc: "Tenants, multi-tenant SaaS, app roles, Conditional Access, RBAC vs ABAC vs ReBAC.", status: "done", md: "sec-entra-authz" },
-      { group: "2 · Zero-password cloud and Zero Trust", title: "Ch 4 · Managed identities and Key Vault", desc: "Eliminating secrets, workload identity federation and rotation.", status: "done", md: "sec-managed-identity" },
-      { group: "2 · Zero-password cloud and Zero Trust", title: "Ch 5 · Zero Trust architecture", desc: "Private endpoints, WAF, APIM validation, mTLS and segmentation.", status: "done", md: "sec-zero-trust" },
-      { group: "3 · Threat modelling and OWASP", title: "Ch 6 · Threat modelling with STRIDE", desc: "Running a 60-minute session, with a complete filled-out model.", status: "done", md: "sec-threat-modeling" },
-      { group: "3 · Threat modelling and OWASP", title: "Ch 7 · OWASP Top 10 for web and APIs", desc: "BOLA, injection, XSS, CSRF, CORS, SSRF and crypto failures, with fixes.", status: "done", md: "sec-owasp-web-api" },
-      { group: "3 · Threat modelling and OWASP", title: "Ch 8 · OWASP Top 10 for LLMs", desc: "Prompt injection, excessive agency and an AI defence map.", status: "done", md: "sec-owasp-llm" },
-      { group: "3 · Threat modelling and OWASP", title: "Ch 9 · Secure SDLC and incident response", desc: "SBOM, signing, secret scanning, supply chain and breach response.", status: "done", md: "sec-devsecops" },
-      { group: "4 · Interview bank", title: "Interview · Tier 1, OAuth, JWTs and OWASP basics", desc: "Foundation questions with follow-ups.", status: "done", md: "sec-interview-tier1" },
-      { group: "4 · Interview bank", title: "Interview · Tier 2, PKCE, BFF, Entra and SSRF", desc: "Applied questions with CISO follow-ups.", status: "done", md: "sec-interview-tier2" },
-      { group: "4 · Interview bank", title: "Interview · Tier 3, principal scenarios", desc: "Architecture and breach scenarios with follow-ups.", status: "done", md: "sec-interview-tier3" },
-    ],
-  },
-  {
-    id: "databases",
-    icon: "database",
-    title: "Databases in Depth",
-    blurb: "Storage engines, execution plans, PostgreSQL, Cosmos DB and zero-downtime migrations on Azure.",
-    topics: [
-      { group: "Start here", title: "The ShopScale story and cross-link map", desc: "The premise, cast, crisis map and links to sibling tracks.", status: "done", md: "db-story" },
-      { group: "Start here", title: "Database internals and latency cheat sheet", desc: "Index, join, isolation, vacuum, partition key and consistency choosers.", status: "done", md: "db-cheatsheet" },
-      { group: "1 · SQL Server and Azure SQL internals", title: "Ch 1 · How databases store data on disk and in memory", desc: "Pages, B+ trees, buffer pool, WAL and the Azure SQL deployment models.", status: "done", md: "db-storage-internals" },
-      { group: "1 · SQL Server and Azure SQL internals", title: "Ch 2 · Indexing mastery", desc: "Clustered, non-clustered, covering, filtered and columnstore indexes.", status: "done", md: "db-indexing" },
-      { group: "1 · SQL Server and Azure SQL internals", title: "Ch 3 · Reading execution plans", desc: "Seeks, scans, joins, parameter sniffing, PSP and Query Store.", status: "done", md: "db-execution-plans" },
-      { group: "1 · SQL Server and Azure SQL internals", title: "Ch 4 · Concurrency, locking and deadlocks", desc: "Isolation levels, RCSI, optimized locking and deadlock graphs.", status: "done", md: "db-concurrency" },
-      { group: "2 · PostgreSQL", title: "Ch 5 · PostgreSQL MVCC and vacuuming", desc: "Tuple versions, bloat, autovacuum and wraparound.", status: "done", md: "db-postgres-mvcc" },
-      { group: "2 · PostgreSQL", title: "Ch 6 · PostgreSQL indexes, partitioning and pooling", desc: "GIN, GiST, BRIN, partitioning and PgBouncer on flexible server.", status: "done", md: "db-postgres-scale" },
-      { group: "3 · Cosmos DB and NoSQL", title: "Ch 7 · Cosmos DB partitioning and RU economics", desc: "Partition keys, hot partitions, fan-out and the RU bill.", status: "done", md: "db-cosmos-partitioning" },
-      { group: "3 · Cosmos DB and NoSQL", title: "Ch 8 · Cosmos DB modelling and consistency", desc: "Embedding, single-container models, change feed and five consistency levels.", status: "done", md: "db-cosmos-modeling" },
-      { group: "4 · Zero-downtime migrations", title: "Ch 9 · Zero-downtime schema changes", desc: "Expand, dual-write, backfill and contract on billion-row tables.", status: "done", md: "db-schema-migrations" },
-      { group: "4 · Zero-downtime migrations", title: "Ch 10 · Cross-engine and cloud migrations", desc: "To Hyperscale and to PostgreSQL with CDC, validation and rollback.", status: "done", md: "db-cloud-migrations" },
-      { group: "5 · Interview bank", title: "Interview · Tier 1, indexing, plans and isolation", desc: "Core database questions with follow-ups.", status: "done", md: "db-interview-tier1" },
-      { group: "5 · Interview bank", title: "Interview · Tier 2, sniffing, MVCC and partition keys", desc: "Production tuning questions with follow-ups.", status: "done", md: "db-interview-tier2" },
-      { group: "5 · Interview bank", title: "Interview · Tier 3, scale, forensics and migrations", desc: "Principal and architect scenarios with follow-ups.", status: "done", md: "db-interview-tier3" },
-    ],
-  },
-  {
-    id: "kubernetes",
-    icon: "server",
-    title: "Kubernetes and AKS",
-    blurb: "Container internals, AKS networking, Gateway API, security, autoscaling, GitOps and AKS vs Container Apps.",
-    topics: [
-      { group: "Start here", title: "The CloudCart story and cross-link map", desc: "The premise, cast, crisis map and links to sibling tracks.", status: "done", md: "k8s-story" },
-      { group: "Start here", title: "AKS and kubectl cheat sheet", desc: "Commands, pod status decoder, probes, CNI, ingress and autoscaler choosers.", status: "done", md: "k8s-cheatsheet" },
-      { group: "1 · Containers and cluster architecture", title: "Ch 1 · What a container really is", desc: "Namespaces, cgroups, OverlayFS, chiseled images and ACR.", status: "done", md: "k8s-containers" },
-      { group: "1 · Containers and cluster architecture", title: "Ch 2 · Control plane vs worker nodes", desc: "API server, etcd, scheduler, kubelet, node pools, taints and tiers.", status: "done", md: "k8s-control-plane" },
-      { group: "1 · Containers and cluster architecture", title: "Ch 3 · Pod lifecycle mastery", desc: "Probes, graceful termination, PDBs, requests, limits and OOMKilled.", status: "done", md: "k8s-pod-lifecycle" },
-      { group: "2 · Networking and ingress", title: "Ch 4 · Networking and Azure CNI", desc: "Services, CoreDNS, kubenet, CNI, Overlay and Cilium.", status: "done", md: "k8s-networking" },
-      { group: "2 · Networking and ingress", title: "Ch 5 · Ingress, Gateway API and TLS", desc: "Leaving NGINX for Gateway API, AGC and cert-manager.", status: "done", md: "k8s-ingress-gateway" },
-      { group: "3 · Config, state and security", title: "Ch 6 · ConfigMaps, Secrets and Key Vault", desc: "Why Secrets aren't encrypted, CSI driver and rotation.", status: "done", md: "k8s-secrets-config" },
-      { group: "3 · Config, state and security", title: "Ch 7 · StatefulSets and storage", desc: "PVs, PVCs, StorageClasses, Azure Disks and Azure Files.", status: "done", md: "k8s-stateful-storage" },
-      { group: "3 · Config, state and security", title: "Ch 8 · Zero Trust AKS security", desc: "Entra and RBAC, Workload ID, network policies and PSA.", status: "done", md: "k8s-security" },
-      { group: "4 · Scaling, delivery and platform choice", title: "Ch 9 · Autoscaling pods, nodes and events", desc: "HPA, VPA, KEDA, cluster autoscaler and NAP.", status: "done", md: "k8s-autoscaling" },
-      { group: "4 · Scaling, delivery and platform choice", title: "Ch 10 · GitOps with Flux and Argo CD", desc: "Pull-based delivery, Kustomize, Helm and canaries.", status: "done", md: "k8s-gitops" },
-      { group: "4 · Scaling, delivery and platform choice", title: "Ch 11 · AKS vs Azure Container Apps", desc: "Twelve dimensions and a decision playbook.", status: "done", md: "k8s-aks-vs-aca" },
-      { group: "5 · Interview bank", title: "Interview · Tier 1, containers, pods and probes", desc: "Core Kubernetes questions with follow-ups.", status: "done", md: "k8s-interview-tier1" },
-      { group: "5 · Interview bank", title: "Interview · Tier 2, CNI, Gateway API, KEDA and GitOps", desc: "Platform engineering questions with follow-ups.", status: "done", md: "k8s-interview-tier2" },
-      { group: "5 · Interview bank", title: "Interview · Tier 3, forensics, upgrades and AKS vs ACA", desc: "Principal and architect scenarios with follow-ups.", status: "done", md: "k8s-interview-tier3" },
-    ],
-  },
-  {
-    id: "sre",
-    icon: "activity",
-    title: "Observability and SRE",
-    blurb: "OpenTelemetry, SLOs and burn-rate alerting, Azure Monitor and KQL, calm incident command, postmortems and chaos engineering.",
-    topics: [
-      { group: "Start here", title: "The PulsePay story and cross-link map", desc: "The premise, cast, crisis map and links to sibling tracks.", status: "done", md: "sre-story" },
-      { group: "Start here", title: "SRE and KQL cheat sheet", desc: "Signals, cardinality, sampling, SLO and burn-rate maths, 30+ KQL snippets and incident roles.", status: "done", md: "sre-cheatsheet" },
-      { group: "1 · Observability foundations", title: "Ch 1 · Logs, metrics, traces and profiles", desc: "Monitoring vs observability, when each signal shines, and the cardinality trap.", status: "done", md: "sre-pillars" },
-      { group: "1 · Observability foundations", title: "Ch 2 · OpenTelemetry end to end", desc: "API, SDK, context propagation, the Collector and head vs tail sampling.", status: "done", md: "sre-otel" },
-      { group: "1 · Observability foundations", title: "Ch 3 · Tracing across async boundaries", desc: "Context through HTTP, gRPC, Service Bus, Kafka, workers and databases.", status: "done", md: "sre-async-tracing" },
-      { group: "2 · SLOs and alerting", title: "Ch 4 · SLIs, SLOs, SLAs and error budgets", desc: "Percentiles not averages, the cost of nines and budget-driven releases.", status: "done", md: "sre-slos" },
-      { group: "2 · SLOs and alerting", title: "Ch 5 · Multi-window burn-rate alerting", desc: "Symptom alerts, burn-rate maths and a runbook on every page.", status: "done", md: "sre-burn-rate" },
-      { group: "3 · Azure Monitor and KQL", title: "Ch 6 · Azure Monitor architecture and cost", desc: "Workspaces, DCRs, table plans and cutting ingestion cost safely.", status: "done", md: "sre-azure-monitor" },
-      { group: "3 · Azure Monitor and KQL", title: "Ch 7 · KQL for production forensics", desc: "From where and summarize to make-series and anomaly detection, plus dashboards.", status: "done", md: "sre-kql" },
-      { group: "4 · Incidents and resilience", title: "Ch 8 · Incident command and on-call", desc: "Severities, ICS roles, war-room etiquette, status updates and toil.", status: "done", md: "sre-incident-command" },
-      { group: "4 · Incidents and resilience", title: "Ch 9 · Postmortems and chaos engineering", desc: "Blameless reviews, a filled-in template, GameDays and Chaos Studio.", status: "done", md: "sre-postmortems-chaos" },
-      { group: "5 · Interview bank", title: "Interview · Tier 1, signals, OpenTelemetry, SLOs and KQL", desc: "Core questions with follow-ups.", status: "done", md: "sre-interview-tier1" },
-      { group: "5 · Interview bank", title: "Interview · Tier 2, sampling, burn rates, cost and incidents", desc: "Production questions with follow-ups.", status: "done", md: "sre-interview-tier2" },
-      { group: "5 · Interview bank", title: "Interview · Tier 3, multi-region, chaos and live forensics", desc: "Principal and architect scenarios with follow-ups.", status: "done", md: "sre-interview-tier3" },
-    ],
-  },
-  {
-    id: "finance",
-    icon: "banknote",
-    title: "Finance Domain",
-    blurb: "Payments, double-entry ledgers, asset management and trading platforms explained in plain English, built on Azure and .NET.",
-    topics: [
-      { group: "Start here", title: "The ApexWealth & Trade story and cross-link map", desc: "The premise, cast, crisis map and links to sibling tracks.", status: "done", md: "fin-story" },
-      { group: "Start here", title: "Finance glossary and cheat sheet", desc: "120+ terms, money rules, formulas, FIX tables and settlement timelines.", status: "done", md: "fin-cheatsheet" },
-      { group: "1 · FinTech core", title: "Ch 1 · How money actually moves", desc: "Authorisation, capture, clearing, settlement, card networks, ACH, UPI and reconciliation.", status: "done", md: "fin-payments" },
-      { group: "1 · FinTech core", title: "Ch 2 · Double-entry and immutable ledgers", desc: "Debits, credits, holds, append-only entries, idempotent transfers and decimal money.", status: "done", md: "fin-ledger" },
-      { group: "1 · FinTech core", title: "Ch 3 · Risk, fraud, KYC and AML", desc: "KYC, KYB, AML monitoring, sanctions, PCI DSS tokenisation and WORM audit logs.", status: "done", md: "fin-compliance" },
-      { group: "2 · Asset management", title: "Ch 4 · Instruments and the security master", desc: "Equities, bonds, funds, derivatives, identifiers and corporate actions.", status: "done", md: "fin-security-master" },
-      { group: "2 · Asset management", title: "Ch 5 · Portfolio accounting and NAV", desc: "Positions, tax lots, P&L, NAV pipelines, TWR and MWR.", status: "done", md: "fin-portfolio-nav" },
-      { group: "2 · Asset management", title: "Ch 6 · Rebalancing and risk", desc: "Model portfolios, drift, tax-loss harvesting, pre-trade compliance, VaR and Sharpe.", status: "done", md: "fin-rebalancing-risk" },
-      { group: "3 · Trading platforms", title: "Ch 7 · Anatomy of a trading platform", desc: "OMS, EMS, smart order routing, market data and the FIX lifecycle.", status: "done", md: "fin-trading-anatomy" },
-      { group: "3 · Trading platforms", title: "Ch 8 · Order books and matching engines", desc: "Order types, price-time priority and single-threaded matching.", status: "done", md: "fin-matching-engine" },
-      { group: "3 · Trading platforms", title: "Ch 9 · Pre-trade risk and T+1 settlement", desc: "Fat-finger and buying-power checks, circuit breakers, clearing and settlement fails.", status: "done", md: "fin-risk-settlement" },
-      { group: "4 · Interview bank", title: "Interview · Tier 1, ledgers, payments and NAV basics", desc: "Core domain questions with follow-ups.", status: "done", md: "fin-interview-tier1" },
-      { group: "4 · Interview bank", title: "Interview · Tier 2, wallets, tax lots, OMS and FIX", desc: "Production domain questions with follow-ups.", status: "done", md: "fin-interview-tier2" },
-      { group: "4 · Interview bank", title: "Interview · Tier 3, matching, risk latency and settlement", desc: "Principal and architect scenarios with Chief Risk Officer follow-ups.", status: "done", md: "fin-interview-tier3" },
-    ],
-  },
-  {
-    id: "azure",
-    icon: "cap",
-    title: "Azure AI Playbook",
-    blurb: "Build real AI on Microsoft Azure, from first prompt to production: Foundry, AI Search, agents, multimodal and safety.",
-    topics: [
-      { group: "Start here", title: "The big picture", desc: "Why AI on Azure is a superpower right now, and the map of the journey.", status: "done", md: "azure-big-picture" },
-      { group: "Start here", title: "AI project types", desc: "Every kind of AI project, from chat and RAG to extraction and agents, with its Azure architecture.", status: "done", md: "azure-project-types" },
-      { group: "1 · Foundations", title: "Ch 1 · How AI actually thinks", desc: "LLMs, tokens, prompts and embeddings with zero jargon.", status: "done", md: "azure-how-ai-thinks" },
-      { group: "1 · Foundations", title: "Ch 2 · Your Azure AI workbench", desc: "Set up Microsoft Foundry, deploy a model and make your first call.", status: "done", md: "azure-workbench" },
-      { group: "2 · Talking to models", title: "Calling the model: requests and responses", desc: "Chat Completions vs Responses API, every payload field, response anatomy, streaming, batch and errors.", status: "done", md: "azure-api-calls" },
-      { group: "2 · Talking to models", title: "Prompt engineering and optimization", desc: "Every prompting technique, reasoning-model prompts, compression, versioning and eval-driven tuning.", status: "done", md: "azure-prompt-engineering" },
-      { group: "2 · Talking to models", title: "Tokens and cost engineering", desc: "Token types, every pricing option, worked cost examples and the levers that cut the bill.", status: "done", md: "azure-tokens-cost" },
-      { group: "2 · Talking to models", title: "Choosing and customising models", desc: "The Foundry model catalogue, deployment options, model router and every kind of fine-tuning.", status: "done", md: "azure-models" },
-      { group: "3 · Your data", title: "Ch 3 · Giving AI your data (RAG)", desc: "Azure AI Search, chunking, embeddings, hybrid search and citations.", status: "done", md: "azure-rag-search" },
-      { group: "3 · Your data", title: "Embeddings in depth", desc: "Embedding models, dimensions, similarity, compression, image embeddings and re-embedding.", status: "done", md: "azure-embeddings" },
-      { group: "3 · Your data", title: "Semantic search and vector stores", desc: "Keyword, vector, hybrid and reranking, plus AI Search vs Cosmos DB vs PostgreSQL vs Azure SQL.", status: "done", md: "azure-semantic-search" },
-      { group: "3 · Your data", title: "RAG patterns: every type", desc: "Naive, advanced, agentic, GraphRAG, multimodal, conversational and SQL RAG, and when to use each.", status: "done", md: "azure-rag-patterns" },
-      { group: "4 · Agents and beyond text", title: "Ch 4 · Smart agents and workflows", desc: "Tools, Agent Framework, Semantic Kernel, Foundry Agent Service and Copilot Studio.", status: "done", md: "azure-agents" },
-      { group: "4 · Agents and beyond text", title: "Ch 5 · Beyond text", desc: "Vision, speech, Document Intelligence and custom models with Azure ML.", status: "done", md: "azure-beyond-text" },
-      { group: "5 · Ship", title: "Ch 6 · Production-ready and bulletproof", desc: "Content Safety, security, evaluation, cost control and scaling.", status: "done", md: "azure-production" },
-      { group: "5 · Ship", title: "Final boss challenge", desc: "A capstone project, a 30-day plan and the one-page cheat sheet.", status: "done", md: "azure-capstone" },
-    ],
-  },
-  {
-    id: "agentic",
-    icon: "zap",
-    title: "Agentic SDLC",
-    blurb: "Agentic software development with Claude and Azure, from a six-person startup to a 650-engineer bank.",
-    topics: [
-      { group: "Start here", title: "The SwiftLaunch and ApexBank story", desc: "Two organisations, one journey: the premise, the cast, the crisis map and the master contents.", status: "done", md: "agentic-story" },
-      { group: "Start here", title: "Evaluation matrix and cheat sheet", desc: "The agentic stack scorecard, the options side by side and the one-page cheat sheet.", status: "done", md: "agentic-scorecard" },
-      { group: "1 · Strategy and foundations", title: "Ch 1 · What is agentic development?", desc: "From autocomplete to autonomous agents, and the challenges teams hit when agents arrive.", status: "done", md: "agentic-what-is" },
-      { group: "1 · Strategy and foundations", title: "Ch 2 · Choosing your Claude and Azure stack", desc: "Claude Code, MCP, the Agent SDK and Claude in Microsoft Foundry, with an evaluation scorecard.", status: "done", md: "agentic-stack" },
-      { group: "2 · The agentic SDLC", title: "Ch 3 · Requirements and spec-driven development", desc: "From vague ideas to PRDs, stories, acceptance criteria and ADRs with Claude and Azure Boards.", status: "done", md: "agentic-requirements" },
-      { group: "2 · The agentic SDLC", title: "Ch 4 · Context engineering and CLAUDE.md", desc: "Layered CLAUDE.md, rules, skills and grounding agents in internal docs with Foundry IQ.", status: "done", md: "agentic-context" },
-      { group: "2 · The agentic SDLC", title: "Ch 5 · Agentic coding, multi-agent flows and MCP", desc: "MCP servers on Azure, parallel agents and Planner, Coder and Reviewer workflows.", status: "done", md: "agentic-coding" },
-      { group: "2 · The agentic SDLC", title: "Ch 6 · Testing, self-healing builds and code review", desc: "Generated tests, Claude in GitHub Actions and Azure Pipelines, and safe self-healing CI.", status: "done", md: "agentic-testing-review" },
-      { group: "2 · The agentic SDLC", title: "Ch 7 · Deployment, SRE and incident response", desc: "Bicep generation, canary checks and an on-call SRE agent on Azure Monitor.", status: "done", md: "agentic-deploy-sre" },
-      { group: "3 · Scaling and governance", title: "Ch 8 · The small-team playbook", desc: "Day 1 to day 30: shared CLAUDE.md, budget caps, onboarding and DORA metrics.", status: "done", md: "agentic-small-team" },
-      { group: "3 · Scaling and governance", title: "Ch 9 · The enterprise playbook", desc: "Zero trust on Azure, APIM as an AI gateway, sandboxes, managed settings and audit.", status: "done", md: "agentic-enterprise" },
-      { group: "3 · Scaling and governance", title: "Ch 10 · Change management, ROI and anti-patterns", desc: "Developer resistance, review fatigue and measuring real return.", status: "done", md: "agentic-change-roi" },
-      { group: "4 · Going deeper", title: "Ch 11 · Agent security and the threat model", desc: "Prompt injection, the lethal trifecta, MCP tool poisoning and supply-chain risk.", status: "done", md: "agentic-security" },
-      { group: "4 · Going deeper", title: "Ch 12 · Evaluating agents and measuring quality", desc: "Eval suites from real PRs, golden tasks and regression tests for prompts and skills.", status: "done", md: "agentic-evals" },
-      { group: "4 · Going deeper", title: "Ch 13 · Agents on legacy codebases", desc: "Comprehension, characterisation tests and strangler modernisation for old .NET and COBOL.", status: "done", md: "agentic-legacy" },
-      { group: "5 · Interview bank", title: "Interview · Tier 1, workflows, context and MCP", desc: "Foundation questions with model answers and follow-ups.", status: "done", md: "agentic-interview-tier1" },
-      { group: "5 · Interview bank", title: "Interview · Tier 2, CI/CD, evaluation and rollout", desc: "Delivery and rollout questions with follow-ups.", status: "done", md: "agentic-interview-tier2" },
-      { group: "5 · Interview bank", title: "Interview · Tier 3, enterprise platform and governance", desc: "Security, governance and cost-at-scale questions with CTO follow-ups.", status: "done", md: "agentic-interview-tier3" },
-    ],
-  },
-  {
     id: "services",
     icon: "layers",
+    shelf: "foundations",
+    level: "Beginner to advanced",
     title: "Services",
     blurb: "Service-based architecture on Azure, told as one startup's journey from a monolith to microservices at 10 million users.",
     topics: [
@@ -308,31 +130,10 @@ const TRACKS = [
     ],
   },
   {
-    id: "messaging",
-    icon: "mail",
-    title: "Messaging",
-    blurb: "Service Bus, Kafka, Event Hubs, RabbitMQ and Dapr, told as one retailer's journey to 100,000 events a second.",
-    topics: [
-      { group: "Start here", title: "The QuickCart story", desc: "The premise, the cast, the crises, the map and a hands-on lab setup.", status: "done", md: "messaging-story" },
-      { group: "1 · Foundations", title: "Ch 1 · Why messaging?", desc: "From synchronous chaos to asynchronous decoupling: queues, topics and streams.", status: "done", md: "messaging-why" },
-      { group: "1 · Foundations", title: "Ch 2 · Delivery, ordering and idempotency", desc: "At-most-once, at-least-once, the exactly-once myth, partition keys and correlation IDs.", status: "done", md: "messaging-delivery" },
-      { group: "1 · Foundations", title: "Ch 3 · The dual-write trap and the outbox", desc: "Why 2PC fails, the transactional outbox, inbox and change data capture.", status: "done", md: "messaging-outbox" },
-      { group: "2 · The brokers", title: "Ch 4 · Azure Service Bus", desc: "Queues, topics, filters, PeekLock, lock renewal, sessions, scheduling, TTL and geo-DR.", status: "done", md: "messaging-service-bus" },
-      { group: "2 · The brokers", title: "Ch 5 · Kafka and Azure Event Hubs", desc: "Logs, partitions, consumer groups, offsets, rebalancing, retention and replay.", status: "done", md: "messaging-kafka" },
-      { group: "2 · The brokers", title: "Ch 6 · RabbitMQ", desc: "Exchanges, bindings, quorum queues, prefetch and TTL retry loops.", status: "done", md: "messaging-rabbitmq" },
-      { group: "2 · The brokers", title: "Ch 7 · Choosing a broker", desc: "Side by side, by workload, one problem three ways, hybrids and the cost truth.", status: "done", md: "messaging-choosing" },
-      { group: "3 · Failure, scale and operations", title: "Ch 8 · Poison messages, DLQs and sagas", desc: "Backoff, circuit breakers, DLQ triage and replay, choreography vs orchestration.", status: "done", md: "messaging-failures" },
-      { group: "3 · Failure, scale and operations", title: "Ch 9 · Dapr, KEDA and cloud-native consumers", desc: "Broker abstraction and its costs, scaling consumers from 0 to 1,000 on ACA and AKS.", status: "done", md: "messaging-dapr-keda" },
-      { group: "3 · Failure, scale and operations", title: "Ch 10 · Schemas, testing and migration", desc: "Evolving messages without breaking consumers, testing, and moving between brokers.", status: "done", md: "messaging-schemas" },
-      { group: "3 · Failure, scale and operations", title: "Ch 11 · Operations and 3 AM war stories", desc: "Consumer lag, DLQ alerts, runbooks, geo-DR and thirty real incident patterns.", status: "done", md: "messaging-operations" },
-      { group: "4 · Interview bank", title: "Interview · Foundational", desc: "18 fundamentals questions with model answers and follow-ups.", status: "done", md: "messaging-interview-foundational" },
-      { group: "4 · Interview bank", title: "Interview · Intermediate and production", desc: "22 production questions with follow-ups.", status: "done", md: "messaging-interview-production" },
-      { group: "4 · Interview bank", title: "Interview · Principal and system design", desc: "18 principal questions and design scenarios with follow-ups.", status: "done", md: "messaging-interview-principal" },
-    ],
-  },
-  {
     id: "patterns",
     icon: "landmark",
+    shelf: "foundations",
+    level: "Intermediate",
     title: "Design Patterns",
     blurb: "Architectural and distributed design patterns with strict boundaries, told as NexusCommerce grows from one process to many regions on Azure.",
     topics: [
@@ -357,32 +158,335 @@ const TRACKS = [
     ],
   },
   {
-    id: "ea",
-    icon: "users",
-    title: "Enterprise Architecture",
-    blurb: "Enterprise architecture and technical leadership without the ivory tower, told as a new architect's first year at NexaCorp.",
+    id: "messaging",
+    icon: "mail",
+    shelf: "foundations",
+    level: "Intermediate",
+    title: "Messaging",
+    blurb: "Service Bus, Kafka, Event Hubs, RabbitMQ and Dapr, told as one retailer's journey to 100,000 events a second.",
     topics: [
-      { group: "Start here", title: "The NexaCorp story and cross-link map", desc: "The premise, the cast, the crisis map and every link into your technical tracks.", status: "done", md: "ea-story" },
-      { group: "Start here", title: "Architect and leader cheat sheet", desc: "Every framework in a line, decision trees, phrases that translate tech into business.", status: "done", md: "ea-cheatsheet" },
-      { group: "Start here", title: "The template library", desc: "ADR, RFC, scorecards, TCO, roadmaps, FinOps reviews, memos and more, ready to copy.", status: "done", md: "ea-templates" },
-      { group: "1 · EA foundations", title: "Ch 1 · What enterprise architecture actually is", desc: "Solution vs technical vs enterprise architect, and TOGAF without the bureaucracy.", status: "done", md: "ea-what-is" },
-      { group: "1 · EA foundations", title: "Ch 2 · Capability maps and value streams", desc: "Speaking the board's language, heatmaps, Conway's law and Team Topologies.", status: "done", md: "ea-capabilities" },
-      { group: "2 · Decisions, strategy and roadmaps", title: "Ch 3 · ADRs and RFC culture", desc: "Decision records, RFC workflows and review boards that unblock, with a full ADR.", status: "done", md: "ea-adr-rfc" },
-      { group: "2 · Decisions, strategy and roadmaps", title: "Ch 4 · Build vs buy vs open source", desc: "Core vs context, Wardley thinking, five-year TCO and vendor exit plans.", status: "done", md: "ea-build-buy" },
-      { group: "2 · Decisions, strategy and roadmaps", title: "Ch 5 · Tech strategy, tech radar and roadmaps", desc: "Standards without a cage, golden paths, modernisation waves and quarterly roadmaps.", status: "done", md: "ea-tech-strategy" },
-      { group: "3 · Cloud economics, governance and risk", title: "Ch 6 · FinOps and cloud economics on Azure", desc: "Unit economics, tagging, showback, commitments and the architecture levers that cut the bill.", status: "done", md: "ea-finops" },
-      { group: "3 · Cloud economics, governance and risk", title: "Ch 7 · Governance as code and tech debt", desc: "Landing zones, Azure Policy, compliance and a technical debt register.", status: "done", md: "ea-governance" },
-      { group: "3 · Cloud economics, governance and risk", title: "Ch 8 · Data and AI governance", desc: "Data ownership, data contracts, AI risk tiers and the EU AI Act.", status: "done", md: "ea-data-ai" },
-      { group: "4 · Communication and leadership", title: "Ch 9 · Writing and presenting for executives", desc: "BLUF, the one-page memo and turning tech risk into revenue, risk, speed and cost.", status: "done", md: "ea-exec-communication" },
-      { group: "4 · Communication and leadership", title: "Ch 10 · Leading without authority", desc: "Influence, politics, mentoring architects and changing culture across teams.", status: "done", md: "ea-leading-influence" },
-      { group: "5 · Interview bank", title: "Interview · Tier 1, ADRs, governance and TOGAF", desc: "Foundation questions with model answers and CTO follow-ups.", status: "done", md: "ea-interview-tier1" },
-      { group: "5 · Interview bank", title: "Interview · Tier 2, FinOps, strategy and modernisation", desc: "Economics and strategy questions with follow-ups.", status: "done", md: "ea-interview-tier2" },
-      { group: "5 · Interview bank", title: "Interview · Tier 3, executive scenarios", desc: "CTO-level case studies with follow-ups.", status: "done", md: "ea-interview-tier3" },
+      { group: "Start here", title: "The QuickCart story", desc: "The premise, the cast, the crises, the map and a hands-on lab setup.", status: "done", md: "messaging-story" },
+      { group: "1 · Foundations", title: "Ch 1 · Why messaging?", desc: "From synchronous chaos to asynchronous decoupling: queues, topics and streams.", status: "done", md: "messaging-why" },
+      { group: "1 · Foundations", title: "Ch 2 · Delivery, ordering and idempotency", desc: "At-most-once, at-least-once, the exactly-once myth, partition keys and correlation IDs.", status: "done", md: "messaging-delivery" },
+      { group: "1 · Foundations", title: "Ch 3 · The dual-write trap and the outbox", desc: "Why 2PC fails, the transactional outbox, inbox and change data capture.", status: "done", md: "messaging-outbox" },
+      { group: "2 · The brokers", title: "Ch 4 · Azure Service Bus", desc: "Queues, topics, filters, PeekLock, lock renewal, sessions, scheduling, TTL and geo-DR.", status: "done", md: "messaging-service-bus" },
+      { group: "2 · The brokers", title: "Ch 5 · Kafka and Azure Event Hubs", desc: "Logs, partitions, consumer groups, offsets, rebalancing, retention and replay.", status: "done", md: "messaging-kafka" },
+      { group: "2 · The brokers", title: "Ch 6 · RabbitMQ", desc: "Exchanges, bindings, quorum queues, prefetch and TTL retry loops.", status: "done", md: "messaging-rabbitmq" },
+      { group: "2 · The brokers", title: "Ch 7 · Choosing a broker", desc: "Side by side, by workload, one problem three ways, hybrids and the cost truth.", status: "done", md: "messaging-choosing" },
+      { group: "3 · Failure, scale and operations", title: "Ch 8 · Poison messages, DLQs and sagas", desc: "Backoff, circuit breakers, DLQ triage and replay, choreography vs orchestration.", status: "done", md: "messaging-failures" },
+      { group: "3 · Failure, scale and operations", title: "Ch 9 · Dapr, KEDA and cloud-native consumers", desc: "Broker abstraction and its costs, scaling consumers from 0 to 1,000 on ACA and AKS.", status: "done", md: "messaging-dapr-keda" },
+      { group: "3 · Failure, scale and operations", title: "Ch 10 · Schemas, testing and migration", desc: "Evolving messages without breaking consumers, testing, and moving between brokers.", status: "done", md: "messaging-schemas" },
+      { group: "3 · Failure, scale and operations", title: "Ch 11 · Operations and 3 AM war stories", desc: "Consumer lag, DLQ alerts, runbooks, geo-DR and thirty real incident patterns.", status: "done", md: "messaging-operations" },
+      { group: "4 · Interview bank", title: "Interview · Foundational", desc: "18 fundamentals questions with model answers and follow-ups.", status: "done", md: "messaging-interview-foundational" },
+      { group: "4 · Interview bank", title: "Interview · Intermediate and production", desc: "22 production questions with follow-ups.", status: "done", md: "messaging-interview-production" },
+      { group: "4 · Interview bank", title: "Interview · Principal and system design", desc: "18 principal questions and design scenarios with follow-ups.", status: "done", md: "messaging-interview-principal" },
+    ],
+  },
+  {
+    id: "azservices",
+    icon: "grid",
+    shelf: "azure",
+    level: "Intermediate",
+    title: "Azure Services Field Guide",
+    blurb: "Every major Azure service: what it solves, when to pick it, and the production configuration people get wrong.",
+    topics: [
+      { group: "Start here", title: "The HorizonCloud story and Azure service map", desc: "The premise, cast, master quick-lookup matrix and links to every deep-dive track.", status: "done", md: "azs-story" },
+      { group: "Start here", title: "Which Azure service should I pick?", desc: "45+ scenarios with the best service, the runner-up and why, plus decision flowcharts.", status: "done", md: "azs-chooser" },
+      { group: "1 · Compute and networking", title: "Ch 1 · Azure compute", desc: "VMs and scale sets, App Service, Functions, Container Apps, AKS, ACI and ACR.", status: "done", md: "azs-compute" },
+      { group: "1 · Compute and networking", title: "Ch 2 · Networking and connectivity", desc: "VNets, NSGs, NAT Gateway, Bastion, load balancers, Front Door, Firewall, Private Link, DNS, VPN and ExpressRoute.", status: "done", md: "azs-networking" },
+      { group: "2 · Storage and data", title: "Ch 3 · Storage accounts and disks", desc: "Blob, Files, Queue and Table storage, and managed disks.", status: "done", md: "azs-storage" },
+      { group: "2 · Storage and data", title: "Ch 4 · Databases and caching", desc: "Azure SQL, Managed Instance, PostgreSQL, MySQL, Cosmos DB and Azure Managed Redis.", status: "done", md: "azs-databases" },
+      { group: "3 · Integration and security", title: "Ch 5 · Messaging, events, APIs and workflows", desc: "Service Bus, Event Grid, Event Hubs, API Management, Logic Apps and Data Factory.", status: "done", md: "azs-integration" },
+      { group: "3 · Integration and security", title: "Ch 6 · Identity, secrets and governance", desc: "Entra ID and External ID, managed identities, Key Vault, Defender for Cloud, Policy and Purview.", status: "done", md: "azs-security" },
+      { group: "4 · Operations and AI", title: "Ch 7 · Observability and DevOps services", desc: "Azure Monitor, Application Insights, Grafana, Chaos Studio, App Configuration and CI/CD.", status: "done", md: "azs-observability-devops" },
+      { group: "4 · Operations and AI", title: "Ch 8 · AI and data analytics services", desc: "Microsoft Foundry, Azure OpenAI, AI Search, Content Safety, document AI, Fabric and Databricks.", status: "done", md: "azs-ai-data" },
+      { group: "5 · Interview bank", title: "Interview · Tier 1, core services and configuration", desc: "Core questions with follow-ups.", status: "done", md: "azs-interview-tier1" },
+      { group: "5 · Interview bank", title: "Interview · Tier 2, comparisons and trade-offs", desc: "Networking, storage and messaging questions with follow-ups.", status: "done", md: "azs-interview-tier2" },
+      { group: "5 · Interview bank", title: "Interview · Tier 3, multi-service production scenarios", desc: "Principal architect scenarios with follow-ups.", status: "done", md: "azs-interview-tier3" },
+    ],
+  },
+  {
+    id: "dotnet",
+    icon: "code",
+    shelf: "azure",
+    level: "Intermediate",
+    title: ".NET & Azure",
+    blurb: "Modern C# and .NET 10 for services on Azure: async, ASP.NET Core, EF Core, resilience, passwordless identity, Native AOT, Aspire, Azure DevOps and testing, told as ParcelPath gets ready for peak season.",
+    topics: [
+      { group: "Start here", title: "The ParcelPath story and cross-link map", desc: "Peak season in two weeks, the week-one incidents, the cast and the reading paths.", status: "done", md: "net-story" },
+      { group: "Start here", title: "Cheat sheet and .NET on Azure decision matrix", desc: "Support dates, DI lifetimes, query shapes, resilience defaults, hosting and diagnostics on one page.", status: "done", md: "net-cheatsheet" },
+      { group: "1 · Modern .NET", title: "Ch 1 · What's new in .NET 10 and C# 14", desc: "Eleven services out of support: the LTS calendar, what C# 14 and .NET 10 give you and how to upgrade 40 services.", status: "done", md: "net-modern-dotnet" },
+      { group: "1 · Modern .NET", title: "Ch 2 · Async, threads and memory", desc: "Sync-over-async starves the thread pool at peak: Task, ValueTask, cancellation, Span, pooling and GC in containers.", status: "done", md: "net-async-memory" },
+      { group: "2 · Building APIs", title: "Ch 3 · ASP.NET Core minimal APIs, middleware and DI", desc: "A captured DbContext leaks data between requests: pipeline order, DI lifetimes, options, problem details and rate limits.", status: "done", md: "net-aspnetcore" },
+      { group: "2 · Building APIs", title: "Ch 4 · EF Core 10 data access and performance", desc: "120 queries per page: N+1, cartesian explosions, split and compiled queries, bulk updates and migrations.", status: "done", md: "net-efcore" },
+      { group: "2 · Building APIs", title: "Ch 5 · HttpClient, resilience and caching", desc: "A retry storm and socket exhaustion: IHttpClientFactory, the standard resilience handler, HybridCache and output caching.", status: "done", md: "net-http-resilience" },
+      { group: "3 · .NET on Azure", title: "Ch 6 · The Azure SDK, passwordless identity and configuration", desc: "The wrong credential and a 40-second start: Azure SDK clients, credential chains, Key Vault and App Configuration.", status: "done", md: "net-azure-sdk-identity" },
+      { group: "3 · .NET on Azure", title: "Ch 7 · Containers, Native AOT and where .NET runs", desc: "900 MB images and slow scale-out: chiseled images, trimming, Native AOT and choosing App Service, Container Apps, Functions or AKS.", status: "done", md: "net-hosting-aot" },
+      { group: "3 · .NET on Azure", title: "Ch 8 · Aspire for local development and deployment", desc: "Three days to run the system locally: the app host, service defaults, integrations, the dashboard and azd.", status: "done", md: "net-aspire" },
+      { group: "4 · Shipping safely", title: "Ch 9 · Azure DevOps multi-stage YAML pipelines", desc: "A hotfix skipped approval: multi-stage YAML, templates, environments, checks, workload identity federation and Managed DevOps Pools.", status: "done", md: "net-azure-devops" },
+      { group: "4 · Shipping safely", title: "Ch 10 · Testing and quality gates for .NET services", desc: "2,000 mocked tests missed a real bug: WebApplicationFactory, Testcontainers, contract tests, flaky tests and gates.", status: "done", md: "net-testing" },
+      { group: "5 · Interview bank", title: "Interview · Tier 1, C#, async, ASP.NET Core and EF Core basics", desc: "Q1–Q18 with short and full answers, red flags and follow-ups.", status: "done", md: "net-interview-tier1" },
+      { group: "5 · Interview bank", title: "Interview · Tier 2, performance, resilience, identity and pipelines", desc: "Q19–Q38: thread pools, query performance, retry storms, credentials, AOT and pipelines.", status: "done", md: "net-interview-tier2" },
+      { group: "5 · Interview bank", title: "Interview · Tier 3, principal scenarios on .NET at scale", desc: "Q39–Q56: upgrades across 40 services, golden paths, tenancy, supply chain and peak readiness.", status: "done", md: "net-interview-tier3" },
+    ],
+  },
+  {
+    id: "azinfra",
+    icon: "cloud",
+    shelf: "azure",
+    level: "Advanced",
+    title: "Azure Infrastructure",
+    blurb: "Landing zones, networking, private DNS, IaC, BCDR and cost: the Azure platform every workload stands on, and AZ-305 prep.",
+    topics: [
+      { group: "Start here", title: "The AetherCorp story and cross-link map", desc: "From a Wild West subscription to an enterprise landing zone, and links into every workload track.", status: "done", md: "az-story" },
+      { group: "Start here", title: "AZ-305 decision cheat sheet", desc: "If the requirement says X, choose Y, and why Z fails, across every domain.", status: "done", md: "az-cheatsheet" },
+      { group: "1 · Governance and landing zones", title: "Ch 1 · Hierarchy, management groups and landing zones", desc: "Scopes, inheritance, the ALZ reference architecture and subscription vending.", status: "done", md: "az-hierarchy-alz" },
+      { group: "1 · Governance and landing zones", title: "Ch 2 · Azure Policy, RBAC and deployment stacks", desc: "Policy effects and remediation, locks, and life after Blueprints.", status: "done", md: "az-governance-policy" },
+      { group: "2 · Networking", title: "Ch 3 · Hub-and-spoke, Virtual WAN and hybrid", desc: "CIDR planning, non-transitive peering, firewalls, VPN and ExpressRoute.", status: "done", md: "az-hub-spoke" },
+      { group: "2 · Networking", title: "Ch 4 · Private endpoints and the DNS trap", desc: "Private DNS zones, DNS Private Resolver and hybrid name resolution.", status: "done", md: "az-private-endpoints-dns" },
+      { group: "2 · Networking", title: "Ch 5 · Global and regional load balancing", desc: "Front Door vs Traffic Manager vs Application Gateway vs Load Balancer.", status: "done", md: "az-load-balancing" },
+      { group: "3 · Infrastructure as code", title: "Ch 6 · Bicep vs Terraform", desc: "State, modules, Azure Verified Modules and OIDC pipelines.", status: "done", md: "az-iac" },
+      { group: "4 · Resilience, cost and operations", title: "Ch 7 · Zones, BCDR and composite SLAs", desc: "RPO and RTO, Backup vs Site Recovery and storage redundancy.", status: "done", md: "az-bcdr" },
+      { group: "4 · Resilience, cost and operations", title: "Ch 8 · Cost optimisation architecture", desc: "Data transfer, NAT, logs, orphans, reservations and savings plans.", status: "done", md: "az-cost" },
+      { group: "4 · Resilience, cost and operations", title: "Ch 9 · Operations baseline and Azure Arc", desc: "Monitoring baseline, patching, backup governance and hybrid.", status: "done", md: "az-ops-hybrid" },
+      { group: "5 · Interview bank", title: "Interview · Tier 1, foundations", desc: "Hierarchy, networking, storage and IaC basics with follow-ups.", status: "done", md: "az-interview-tier1" },
+      { group: "5 · Interview bank", title: "Interview · Tier 2, private endpoints, policy and SLAs", desc: "Design trade-off questions with follow-ups.", status: "done", md: "az-interview-tier2" },
+      { group: "5 · Interview bank", title: "Interview · Tier 3, AZ-305 architect scenarios", desc: "Enterprise landing zone, hybrid and BCDR scenarios.", status: "done", md: "az-interview-tier3" },
+    ],
+  },
+  {
+    id: "security",
+    icon: "lock",
+    shelf: "azure",
+    level: "Intermediate",
+    title: "Security and Identity",
+    blurb: "OAuth and OIDC, Entra, managed identity, Zero Trust, threat modelling and OWASP: the single source of truth for security on this site.",
+    topics: [
+      { group: "Start here", title: "The VaultPay story and cross-link map", desc: "A fintech's road to SOC 2 and PCI after a leaked secret and a BOLA leak.", status: "done", md: "sec-story" },
+      { group: "Start here", title: "Cheat sheet and OAuth flow decision matrix", desc: "Which flow when, token rules, STRIDE template and OWASP lists on one page.", status: "done", md: "sec-cheatsheet" },
+      { group: "1 · Identity, OAuth and OIDC", title: "Ch 1 · Tokens under the hood", desc: "JWT anatomy, signing, JWKS, validation and the revocation problem.", status: "done", md: "sec-tokens" },
+      { group: "1 · Identity, OAuth and OIDC", title: "Ch 2 · OAuth 2.0 and OIDC flows", desc: "Code + PKCE, the BFF pattern, client credentials, OBO and device code.", status: "done", md: "sec-oauth-flows" },
+      { group: "1 · Identity, OAuth and OIDC", title: "Ch 3 · Entra ID, External ID and authorisation", desc: "Tenants, multi-tenant SaaS, app roles, Conditional Access, RBAC vs ABAC vs ReBAC.", status: "done", md: "sec-entra-authz" },
+      { group: "2 · Zero-password cloud and Zero Trust", title: "Ch 4 · Managed identities and Key Vault", desc: "Eliminating secrets, workload identity federation and rotation.", status: "done", md: "sec-managed-identity" },
+      { group: "2 · Zero-password cloud and Zero Trust", title: "Ch 5 · Zero Trust architecture", desc: "Private endpoints, WAF, APIM validation, mTLS and segmentation.", status: "done", md: "sec-zero-trust" },
+      { group: "3 · Threat modelling and OWASP", title: "Ch 6 · Threat modelling with STRIDE", desc: "Running a 60-minute session, with a complete filled-out model.", status: "done", md: "sec-threat-modeling" },
+      { group: "3 · Threat modelling and OWASP", title: "Ch 7 · OWASP Top 10 for web and APIs", desc: "BOLA, injection, XSS, CSRF, CORS, SSRF and crypto failures, with fixes.", status: "done", md: "sec-owasp-web-api" },
+      { group: "3 · Threat modelling and OWASP", title: "Ch 8 · OWASP Top 10 for LLMs", desc: "Prompt injection, excessive agency and an AI defence map.", status: "done", md: "sec-owasp-llm" },
+      { group: "3 · Threat modelling and OWASP", title: "Ch 9 · Secure SDLC and incident response", desc: "SBOM, signing, secret scanning, supply chain and breach response.", status: "done", md: "sec-devsecops" },
+      { group: "4 · Interview bank", title: "Interview · Tier 1, OAuth, JWTs and OWASP basics", desc: "Foundation questions with follow-ups.", status: "done", md: "sec-interview-tier1" },
+      { group: "4 · Interview bank", title: "Interview · Tier 2, PKCE, BFF, Entra and SSRF", desc: "Applied questions with CISO follow-ups.", status: "done", md: "sec-interview-tier2" },
+      { group: "4 · Interview bank", title: "Interview · Tier 3, principal scenarios", desc: "Architecture and breach scenarios with follow-ups.", status: "done", md: "sec-interview-tier3" },
+    ],
+  },
+  {
+    id: "kubernetes",
+    icon: "server",
+    shelf: "azure",
+    level: "Intermediate",
+    title: "Kubernetes and AKS",
+    blurb: "Container internals, AKS networking, Gateway API, security, autoscaling, GitOps and AKS vs Container Apps.",
+    topics: [
+      { group: "Start here", title: "The CloudCart story and cross-link map", desc: "The premise, cast, crisis map and links to sibling tracks.", status: "done", md: "k8s-story" },
+      { group: "Start here", title: "AKS and kubectl cheat sheet", desc: "Commands, pod status decoder, probes, CNI, ingress and autoscaler choosers.", status: "done", md: "k8s-cheatsheet" },
+      { group: "1 · Containers and cluster architecture", title: "Ch 1 · What a container really is", desc: "Namespaces, cgroups, OverlayFS, chiseled images and ACR.", status: "done", md: "k8s-containers" },
+      { group: "1 · Containers and cluster architecture", title: "Ch 2 · Control plane vs worker nodes", desc: "API server, etcd, scheduler, kubelet, node pools, taints and tiers.", status: "done", md: "k8s-control-plane" },
+      { group: "1 · Containers and cluster architecture", title: "Ch 3 · Pod lifecycle mastery", desc: "Probes, graceful termination, PDBs, requests, limits and OOMKilled.", status: "done", md: "k8s-pod-lifecycle" },
+      { group: "2 · Networking and ingress", title: "Ch 4 · Networking and Azure CNI", desc: "Services, CoreDNS, kubenet, CNI, Overlay and Cilium.", status: "done", md: "k8s-networking" },
+      { group: "2 · Networking and ingress", title: "Ch 5 · Ingress, Gateway API and TLS", desc: "Leaving NGINX for Gateway API, AGC and cert-manager.", status: "done", md: "k8s-ingress-gateway" },
+      { group: "3 · Config, state and security", title: "Ch 6 · ConfigMaps, Secrets and Key Vault", desc: "Why Secrets aren't encrypted, CSI driver and rotation.", status: "done", md: "k8s-secrets-config" },
+      { group: "3 · Config, state and security", title: "Ch 7 · StatefulSets and storage", desc: "PVs, PVCs, StorageClasses, Azure Disks and Azure Files.", status: "done", md: "k8s-stateful-storage" },
+      { group: "3 · Config, state and security", title: "Ch 8 · Zero Trust AKS security", desc: "Entra and RBAC, Workload ID, network policies and PSA.", status: "done", md: "k8s-security" },
+      { group: "4 · Scaling, delivery and platform choice", title: "Ch 9 · Autoscaling pods, nodes and events", desc: "HPA, VPA, KEDA, cluster autoscaler and NAP.", status: "done", md: "k8s-autoscaling" },
+      { group: "4 · Scaling, delivery and platform choice", title: "Ch 10 · GitOps with Flux and Argo CD", desc: "Pull-based delivery, Kustomize, Helm and canaries.", status: "done", md: "k8s-gitops" },
+      { group: "4 · Scaling, delivery and platform choice", title: "Ch 11 · AKS vs Azure Container Apps", desc: "Twelve dimensions and a decision playbook.", status: "done", md: "k8s-aks-vs-aca" },
+      { group: "5 · Interview bank", title: "Interview · Tier 1, containers, pods and probes", desc: "Core Kubernetes questions with follow-ups.", status: "done", md: "k8s-interview-tier1" },
+      { group: "5 · Interview bank", title: "Interview · Tier 2, CNI, Gateway API, KEDA and GitOps", desc: "Platform engineering questions with follow-ups.", status: "done", md: "k8s-interview-tier2" },
+      { group: "5 · Interview bank", title: "Interview · Tier 3, forensics, upgrades and AKS vs ACA", desc: "Principal and architect scenarios with follow-ups.", status: "done", md: "k8s-interview-tier3" },
+    ],
+  },
+  {
+    id: "databases",
+    icon: "database",
+    shelf: "azure",
+    level: "Advanced",
+    title: "Databases in Depth",
+    blurb: "Storage engines, execution plans, PostgreSQL, Cosmos DB and zero-downtime migrations on Azure.",
+    topics: [
+      { group: "Start here", title: "The ShopScale story and cross-link map", desc: "The premise, cast, crisis map and links to sibling tracks.", status: "done", md: "db-story" },
+      { group: "Start here", title: "Database internals and latency cheat sheet", desc: "Index, join, isolation, vacuum, partition key and consistency choosers.", status: "done", md: "db-cheatsheet" },
+      { group: "1 · SQL Server and Azure SQL internals", title: "Ch 1 · How databases store data on disk and in memory", desc: "Pages, B+ trees, buffer pool, WAL and the Azure SQL deployment models.", status: "done", md: "db-storage-internals" },
+      { group: "1 · SQL Server and Azure SQL internals", title: "Ch 2 · Indexing mastery", desc: "Clustered, non-clustered, covering, filtered and columnstore indexes.", status: "done", md: "db-indexing" },
+      { group: "1 · SQL Server and Azure SQL internals", title: "Ch 3 · Reading execution plans", desc: "Seeks, scans, joins, parameter sniffing, PSP and Query Store.", status: "done", md: "db-execution-plans" },
+      { group: "1 · SQL Server and Azure SQL internals", title: "Ch 4 · Concurrency, locking and deadlocks", desc: "Isolation levels, RCSI, optimized locking and deadlock graphs.", status: "done", md: "db-concurrency" },
+      { group: "2 · PostgreSQL", title: "Ch 5 · PostgreSQL MVCC and vacuuming", desc: "Tuple versions, bloat, autovacuum and wraparound.", status: "done", md: "db-postgres-mvcc" },
+      { group: "2 · PostgreSQL", title: "Ch 6 · PostgreSQL indexes, partitioning and pooling", desc: "GIN, GiST, BRIN, partitioning and PgBouncer on flexible server.", status: "done", md: "db-postgres-scale" },
+      { group: "3 · Cosmos DB and NoSQL", title: "Ch 7 · Cosmos DB partitioning and RU economics", desc: "Partition keys, hot partitions, fan-out and the RU bill.", status: "done", md: "db-cosmos-partitioning" },
+      { group: "3 · Cosmos DB and NoSQL", title: "Ch 8 · Cosmos DB modelling and consistency", desc: "Embedding, single-container models, change feed and five consistency levels.", status: "done", md: "db-cosmos-modeling" },
+      { group: "4 · Zero-downtime migrations", title: "Ch 9 · Zero-downtime schema changes", desc: "Expand, dual-write, backfill and contract on billion-row tables.", status: "done", md: "db-schema-migrations" },
+      { group: "4 · Zero-downtime migrations", title: "Ch 10 · Cross-engine and cloud migrations", desc: "To Hyperscale and to PostgreSQL with CDC, validation and rollback.", status: "done", md: "db-cloud-migrations" },
+      { group: "5 · Interview bank", title: "Interview · Tier 1, indexing, plans and isolation", desc: "Core database questions with follow-ups.", status: "done", md: "db-interview-tier1" },
+      { group: "5 · Interview bank", title: "Interview · Tier 2, sniffing, MVCC and partition keys", desc: "Production tuning questions with follow-ups.", status: "done", md: "db-interview-tier2" },
+      { group: "5 · Interview bank", title: "Interview · Tier 3, scale, forensics and migrations", desc: "Principal and architect scenarios with follow-ups.", status: "done", md: "db-interview-tier3" },
+    ],
+  },
+  {
+    id: "sre",
+    icon: "activity",
+    shelf: "azure",
+    level: "Intermediate",
+    title: "Observability and SRE",
+    blurb: "OpenTelemetry, SLOs and burn-rate alerting, Azure Monitor and KQL, calm incident command, postmortems and chaos engineering.",
+    topics: [
+      { group: "Start here", title: "The PulsePay story and cross-link map", desc: "The premise, cast, crisis map and links to sibling tracks.", status: "done", md: "sre-story" },
+      { group: "Start here", title: "SRE and KQL cheat sheet", desc: "Signals, cardinality, sampling, SLO and burn-rate maths, 30+ KQL snippets and incident roles.", status: "done", md: "sre-cheatsheet" },
+      { group: "1 · Observability foundations", title: "Ch 1 · Logs, metrics, traces and profiles", desc: "Monitoring vs observability, when each signal shines, and the cardinality trap.", status: "done", md: "sre-pillars" },
+      { group: "1 · Observability foundations", title: "Ch 2 · OpenTelemetry end to end", desc: "API, SDK, context propagation, the Collector and head vs tail sampling.", status: "done", md: "sre-otel" },
+      { group: "1 · Observability foundations", title: "Ch 3 · Tracing across async boundaries", desc: "Context through HTTP, gRPC, Service Bus, Kafka, workers and databases.", status: "done", md: "sre-async-tracing" },
+      { group: "2 · SLOs and alerting", title: "Ch 4 · SLIs, SLOs, SLAs and error budgets", desc: "Percentiles not averages, the cost of nines and budget-driven releases.", status: "done", md: "sre-slos" },
+      { group: "2 · SLOs and alerting", title: "Ch 5 · Multi-window burn-rate alerting", desc: "Symptom alerts, burn-rate maths and a runbook on every page.", status: "done", md: "sre-burn-rate" },
+      { group: "3 · Azure Monitor and KQL", title: "Ch 6 · Azure Monitor architecture and cost", desc: "Workspaces, DCRs, table plans and cutting ingestion cost safely.", status: "done", md: "sre-azure-monitor" },
+      { group: "3 · Azure Monitor and KQL", title: "Ch 7 · KQL for production forensics", desc: "From where and summarize to make-series and anomaly detection, plus dashboards.", status: "done", md: "sre-kql" },
+      { group: "4 · Incidents and resilience", title: "Ch 8 · Incident command and on-call", desc: "Severities, ICS roles, war-room etiquette, status updates and toil.", status: "done", md: "sre-incident-command" },
+      { group: "4 · Incidents and resilience", title: "Ch 9 · Postmortems and chaos engineering", desc: "Blameless reviews, a filled-in template, GameDays and Chaos Studio.", status: "done", md: "sre-postmortems-chaos" },
+      { group: "5 · Interview bank", title: "Interview · Tier 1, signals, OpenTelemetry, SLOs and KQL", desc: "Core questions with follow-ups.", status: "done", md: "sre-interview-tier1" },
+      { group: "5 · Interview bank", title: "Interview · Tier 2, sampling, burn rates, cost and incidents", desc: "Production questions with follow-ups.", status: "done", md: "sre-interview-tier2" },
+      { group: "5 · Interview bank", title: "Interview · Tier 3, multi-region, chaos and live forensics", desc: "Principal and architect scenarios with follow-ups.", status: "done", md: "sre-interview-tier3" },
+    ],
+  },
+  {
+    id: "azure",
+    icon: "cap",
+    shelf: "ai",
+    level: "Beginner",
+    title: "Azure AI Playbook",
+    blurb: "Build real AI on Microsoft Azure, from first prompt to production: Foundry, AI Search, agents, multimodal and safety.",
+    topics: [
+      { group: "Start here", title: "The big picture", desc: "Why AI on Azure is a superpower right now, and the map of the journey.", status: "done", md: "azure-big-picture" },
+      { group: "Start here", title: "AI project types", desc: "Every kind of AI project, from chat and RAG to extraction and agents, with its Azure architecture.", status: "done", md: "azure-project-types" },
+      { group: "1 · Foundations", title: "Ch 1 · How AI actually thinks", desc: "LLMs, tokens, prompts and embeddings with zero jargon.", status: "done", md: "azure-how-ai-thinks" },
+      { group: "1 · Foundations", title: "Ch 2 · Your Azure AI workbench", desc: "Set up Microsoft Foundry, deploy a model and make your first call.", status: "done", md: "azure-workbench" },
+      { group: "2 · Talking to models", title: "Calling the model: requests and responses", desc: "Chat Completions vs Responses API, every payload field, response anatomy, streaming, batch and errors.", status: "done", md: "azure-api-calls" },
+      { group: "2 · Talking to models", title: "Prompt engineering and optimization", desc: "Every prompting technique, reasoning-model prompts, compression, versioning and eval-driven tuning.", status: "done", md: "azure-prompt-engineering" },
+      { group: "2 · Talking to models", title: "Tokens and cost engineering", desc: "Token types, every pricing option, worked cost examples and the levers that cut the bill.", status: "done", md: "azure-tokens-cost" },
+      { group: "2 · Talking to models", title: "Choosing and customising models", desc: "The Foundry model catalogue, deployment options, model router and every kind of fine-tuning.", status: "done", md: "azure-models" },
+      { group: "3 · Your data", title: "Ch 3 · Giving AI your data (RAG)", desc: "Azure AI Search, chunking, embeddings, hybrid search and citations.", status: "done", md: "azure-rag-search" },
+      { group: "3 · Your data", title: "Embeddings in depth", desc: "Embedding models, dimensions, similarity, compression, image embeddings and re-embedding.", status: "done", md: "azure-embeddings" },
+      { group: "3 · Your data", title: "Semantic search and vector stores", desc: "Keyword, vector, hybrid and reranking, plus AI Search vs Cosmos DB vs PostgreSQL vs Azure SQL.", status: "done", md: "azure-semantic-search" },
+      { group: "3 · Your data", title: "RAG patterns: every type", desc: "Naive, advanced, agentic, GraphRAG, multimodal, conversational and SQL RAG, and when to use each.", status: "done", md: "azure-rag-patterns" },
+      { group: "4 · Agents and beyond text", title: "Ch 4 · Smart agents and workflows", desc: "Tools, Agent Framework, Semantic Kernel, Foundry Agent Service and Copilot Studio.", status: "done", md: "azure-agents" },
+      { group: "4 · Agents and beyond text", title: "Ch 5 · Beyond text", desc: "Vision, speech, Document Intelligence and custom models with Azure ML.", status: "done", md: "azure-beyond-text" },
+      { group: "5 · Ship", title: "Ch 6 · Production-ready and bulletproof", desc: "Content Safety, security, evaluation, cost control and scaling.", status: "done", md: "azure-production" },
+      { group: "5 · Ship", title: "Final boss challenge", desc: "A capstone project, a 30-day plan and the one-page cheat sheet.", status: "done", md: "azure-capstone" },
+    ],
+  },
+  {
+    id: "ai",
+    icon: "sparkles",
+    shelf: "ai",
+    level: "Intermediate",
+    title: "RAG and LLM Applications",
+    blurb: "Production RAG from first principles: parsing, chunking, embeddings, hybrid search, agents, tools, memory, security and latency on Azure.",
+    topics: [
+      { group: "Start here", title: "The DocuMind AI story and cross-link map", desc: "The premise, cast, crisis map and links to sibling tracks.", status: "done", md: "rag-story" },
+      { group: "Start here", title: "RAG and LLM architecture cheat sheet", desc: "Decision tables, RRF, rerankers, chunking, vector stores, latency levers and current model facts.", status: "done", md: "rag-cheatsheet" },
+      { group: "Start here", title: "RAG fundamentals, a quick primer", desc: "The end-to-end pipeline in one page.", status: "done", md: "rag-fundamentals" },
+      { group: "1 · LLM foundations", title: "Ch 1 · How LLMs actually work", desc: "Tokens, attention, context windows, KV cache, lost in the middle, sampling and streaming.", status: "done", md: "rag-llm-internals" },
+      { group: "1 · LLM foundations", title: "Ch 2 · RAG vs long context vs fine-tuning", desc: "The architect's decision framework: cost, latency, freshness, citations and access.", status: "done", md: "rag-vs-long-context" },
+      { group: "1 · LLM foundations", title: "Ch 3 · Prompt and context engineering", desc: "Roles, delimiters, dynamic few-shot, reasoning models, structured outputs and grounding.", status: "done", md: "rag-context-engineering" },
+      { group: "2 · Ingestion, chunking and embeddings", title: "Ch 4 · Ingestion and layout-aware parsing", desc: "Tables, columns, scans and charts with Document Intelligence and Content Understanding.", status: "done", md: "rag-ingestion" },
+      { group: "2 · Ingestion, chunking and embeddings", title: "Ch 5 · Chunking and metadata", desc: "Fixed, recursive, structural, semantic, parent-child and contextual retrieval.", status: "done", md: "rag-chunking" },
+      { group: "2 · Ingestion, chunking and embeddings", title: "Ch 6 · Embeddings and vector indexes", desc: "Dense and sparse vectors, HNSW, DiskANN, quantization and choosing a store.", status: "done", md: "rag-embeddings-indexes" },
+      { group: "3 · Advanced retrieval", title: "Ch 7 · Hybrid search and reranking", desc: "BM25 plus vectors, RRF, HyDE, multi-query and cross-encoder reranking.", status: "done", md: "rag-hybrid-rerank" },
+      { group: "3 · Advanced retrieval", title: "Ch 8 · Agentic RAG and GraphRAG", desc: "Routing, CRAG, Self-RAG and GraphRAG, and when not to use them.", status: "done", md: "rag-agentic-graphrag" },
+      { group: "4 · Tools, memory and production", title: "Ch 9 · Tool calling and MCP", desc: "Schemas, parallel calls, error loops, MCP and safe text-to-SQL.", status: "done", md: "rag-tool-calling" },
+      { group: "4 · Tools, memory and production", title: "Ch 10 · Memory and security-trimmed RAG", desc: "Short and long-term memory, multi-tenancy and document-level access control.", status: "done", md: "rag-memory-security" },
+      { group: "4 · Tools, memory and production", title: "Ch 11 · Multimodal, latency and resilience", desc: "Visual retrieval, prompt and semantic caching, routing and 429 handling with APIM.", status: "done", md: "rag-multimodal-latency" },
+      { group: "5 · Interview bank", title: "Interview · Tier 1, tokens, embeddings and basic RAG", desc: "Core questions with follow-ups.", status: "done", md: "rag-interview-tier1" },
+      { group: "5 · Interview bank", title: "Interview · Tier 2, hybrid search, reranking, tools and memory", desc: "Production questions with follow-ups.", status: "done", md: "rag-interview-tier2" },
+      { group: "5 · Interview bank", title: "Interview · Tier 3, GraphRAG, security and system design", desc: "Principal and architect scenarios with follow-ups.", status: "done", md: "rag-interview-tier3" },
+    ],
+  },
+  {
+    id: "agentic",
+    icon: "zap",
+    shelf: "ai",
+    level: "Intermediate",
+    title: "Agentic SDLC",
+    blurb: "Agentic software development with Claude and Azure, from a six-person startup to a 650-engineer bank.",
+    topics: [
+      { group: "Start here", title: "The SwiftLaunch and ApexBank story", desc: "Two organisations, one journey: the premise, the cast, the crisis map and the master contents.", status: "done", md: "agentic-story" },
+      { group: "Start here", title: "Evaluation matrix and cheat sheet", desc: "The agentic stack scorecard, the options side by side and the one-page cheat sheet.", status: "done", md: "agentic-scorecard" },
+      { group: "1 · Strategy and foundations", title: "Ch 1 · What is agentic development?", desc: "From autocomplete to autonomous agents, and the challenges teams hit when agents arrive.", status: "done", md: "agentic-what-is" },
+      { group: "1 · Strategy and foundations", title: "Ch 2 · Choosing your Claude and Azure stack", desc: "Claude Code, MCP, the Agent SDK and Claude in Microsoft Foundry, with an evaluation scorecard.", status: "done", md: "agentic-stack" },
+      { group: "2 · The agentic SDLC", title: "Ch 3 · Requirements and spec-driven development", desc: "From vague ideas to PRDs, stories, acceptance criteria and ADRs with Claude and Azure Boards.", status: "done", md: "agentic-requirements" },
+      { group: "2 · The agentic SDLC", title: "Ch 4 · Context engineering and CLAUDE.md", desc: "Layered CLAUDE.md, rules, skills and grounding agents in internal docs with Foundry IQ.", status: "done", md: "agentic-context" },
+      { group: "2 · The agentic SDLC", title: "Ch 5 · Agentic coding, multi-agent flows and MCP", desc: "MCP servers on Azure, parallel agents and Planner, Coder and Reviewer workflows.", status: "done", md: "agentic-coding" },
+      { group: "2 · The agentic SDLC", title: "Ch 6 · Testing, self-healing builds and code review", desc: "Generated tests, Claude in GitHub Actions and Azure Pipelines, and safe self-healing CI.", status: "done", md: "agentic-testing-review" },
+      { group: "2 · The agentic SDLC", title: "Ch 7 · Deployment, SRE and incident response", desc: "Bicep generation, canary checks and an on-call SRE agent on Azure Monitor.", status: "done", md: "agentic-deploy-sre" },
+      { group: "3 · Scaling and governance", title: "Ch 8 · The small-team playbook", desc: "Day 1 to day 30: shared CLAUDE.md, budget caps, onboarding and DORA metrics.", status: "done", md: "agentic-small-team" },
+      { group: "3 · Scaling and governance", title: "Ch 9 · The enterprise playbook", desc: "Zero trust on Azure, APIM as an AI gateway, sandboxes, managed settings and audit.", status: "done", md: "agentic-enterprise" },
+      { group: "3 · Scaling and governance", title: "Ch 10 · Change management, ROI and anti-patterns", desc: "Developer resistance, review fatigue and measuring real return.", status: "done", md: "agentic-change-roi" },
+      { group: "4 · Going deeper", title: "Ch 11 · Agent security and the threat model", desc: "Prompt injection, the lethal trifecta, MCP tool poisoning and supply-chain risk.", status: "done", md: "agentic-security" },
+      { group: "4 · Going deeper", title: "Ch 12 · Evaluating agents and measuring quality", desc: "Eval suites from real PRs, golden tasks and regression tests for prompts and skills.", status: "done", md: "agentic-evals" },
+      { group: "4 · Going deeper", title: "Ch 13 · Agents on legacy codebases", desc: "Comprehension, characterisation tests and strangler modernisation for old .NET and COBOL.", status: "done", md: "agentic-legacy" },
+      { group: "5 · Interview bank", title: "Interview · Tier 1, workflows, context and MCP", desc: "Foundation questions with model answers and follow-ups.", status: "done", md: "agentic-interview-tier1" },
+      { group: "5 · Interview bank", title: "Interview · Tier 2, CI/CD, evaluation and rollout", desc: "Delivery and rollout questions with follow-ups.", status: "done", md: "agentic-interview-tier2" },
+      { group: "5 · Interview bank", title: "Interview · Tier 3, enterprise platform and governance", desc: "Security, governance and cost-at-scale questions with CTO follow-ups.", status: "done", md: "agentic-interview-tier3" },
+    ],
+  },
+  {
+    id: "llmops",
+    icon: "gauge",
+    shelf: "ai",
+    level: "Advanced",
+    title: "LLMOps and AI Evaluation",
+    blurb: "Evaluate, ship, monitor, secure and govern LLM apps and agents in production on Azure.",
+    topics: [
+      { group: "Start here", title: "The FinPulse AI story and cross-link map", desc: "The premise, cast, crisis map, lifecycle and links to sibling tracks.", status: "done", md: "llmops-story" },
+      { group: "Start here", title: "LLMOps and AI evaluation cheat sheet", desc: "Every metric and formula, gates, judge biases, OTel attributes, guardrails and governance mapping.", status: "done", md: "llmops-cheatsheet" },
+      { group: "1 · Foundations", title: "Ch 1 · Why DevOps and MLOps break for LLMs", desc: "Non-determinism, semantic correctness and the LLMOps lifecycle.", status: "done", md: "llmops-why" },
+      { group: "1 · Foundations", title: "Ch 2 · Golden datasets and synthetic data", desc: "Curating golden, edge-case and adversarial sets, and avoiding contamination.", status: "done", md: "llmops-golden-datasets" },
+      { group: "2 · Evaluation in depth", title: "Ch 3 · Evaluating RAG", desc: "Retriever vs generator failures, Recall@K, MRR, NDCG and the RAG triad.", status: "done", md: "llmops-rag-eval" },
+      { group: "2 · Evaluation in depth", title: "Ch 4 · LLM-as-a-judge and calibration", desc: "Rubrics, pairwise comparison, judge biases and Cohen's kappa.", status: "done", md: "llmops-llm-judge" },
+      { group: "2 · Evaluation in depth", title: "Ch 5 · Evaluating agents", desc: "Tool selection, argument accuracy, trajectories, loops and sandbox replay.", status: "done", md: "llmops-agent-eval" },
+      { group: "3 · Delivery and observability", title: "Ch 6 · CI/CD eval gates and safe rollouts", desc: "Prompt and model registries, gates, shadow mode, A/B and canaries.", status: "done", md: "llmops-cicd-gates" },
+      { group: "3 · Delivery and observability", title: "Ch 7 · Telemetry, tracing and drift", desc: "OpenTelemetry GenAI, TTFT, TPOT, online evaluation, feedback and drift.", status: "done", md: "llmops-telemetry" },
+      { group: "4 · Safety, cost and governance", title: "Ch 8 · Guardrails and red teaming", desc: "Prompt Shields, injection defence, jailbreaks and automated red teaming.", status: "done", md: "llmops-guardrails" },
+      { group: "4 · Safety, cost and governance", title: "Ch 9 · AI FinOps and semantic caching", desc: "Token budgets, routing, caching and APIM token limits per tenant.", status: "done", md: "llmops-finops" },
+      { group: "4 · Safety, cost and governance", title: "Ch 10 · AI governance and compliance", desc: "NIST AI RMF, ISO 42001, the EU AI Act, risk tiers, PII and audit trails.", status: "done", md: "llmops-governance" },
+      { group: "5 · Interview bank", title: "Interview · Tier 1, metrics, RAG triad and versioning", desc: "Core questions with follow-ups.", status: "done", md: "llmops-interview-tier1" },
+      { group: "5 · Interview bank", title: "Interview · Tier 2, judges, gates, tracing and caching", desc: "Production questions with follow-ups.", status: "done", md: "llmops-interview-tier2" },
+      { group: "5 · Interview bank", title: "Interview · Tier 3, agents, red teaming, FinOps and compliance", desc: "Principal and architect scenarios with follow-ups.", status: "done", md: "llmops-interview-tier3" },
+    ],
+  },
+  {
+    id: "data",
+    icon: "flow",
+    shelf: "ai",
+    level: "Intermediate",
+    title: "Data Engineering and Data Platforms",
+    blurb: "From fragile nightly scripts to idempotent ELT, CDC, the lakehouse, warehouses and vector pipelines on Azure.",
+    topics: [
+      { group: "Start here", title: "The OmniRetail Data story and cross-link map", desc: "The premise, cast, crisis map and links to sibling tracks.", status: "done", md: "de-story" },
+      { group: "Start here", title: "Data orchestration and platform cheat sheet", desc: "Choosers, Spark killers, Delta commands, CDC, contracts, FinOps and the new product names.", status: "done", md: "de-cheatsheet" },
+      { group: "1 · Foundations", title: "Ch 1 · ETL vs ELT and the medallion architecture", desc: "Batch vs streaming, bronze, silver and gold, SCD2 and idempotent pipelines.", status: "done", md: "de-elt-medallion" },
+      { group: "1 · Foundations", title: "Ch 2 · Ingesting from operational databases", desc: "Watermarks, CDC, Change Tracking, logical replication and integration runtimes.", status: "done", md: "de-oltp-ingestion" },
+      { group: "2 · Orchestration", title: "Ch 3 · Azure Data Factory and choosing an orchestrator", desc: "Metadata-driven pipelines, triggers, Fabric Data Factory, Airflow 3 and Databricks Jobs.", status: "done", md: "de-adf-orchestration" },
+      { group: "3 · Lakehouse", title: "Ch 4 · Spark internals on Azure Databricks", desc: "Driver and executors, shuffle, Catalyst, skew, spill, OOM and small files.", status: "done", md: "de-spark-internals" },
+      { group: "3 · Lakehouse", title: "Ch 5 · Delta Lake, Unity Catalog and streaming", desc: "ACID logs, liquid clustering, time travel, Lakeflow pipelines and governance.", status: "done", md: "de-delta-streaming" },
+      { group: "4 · Warehousing", title: "Ch 6 · Snowflake, Databricks SQL and Fabric", desc: "Warehouse architectures, pruning, tuning, cost and the platform decision.", status: "done", md: "de-warehouse-showdown" },
+      { group: "5 · AI data pipelines", title: "Ch 7 · Production vector data pipelines", desc: "Incremental change detection, embedding at scale, 429s, upserts and deletes.", status: "done", md: "de-vector-pipelines" },
+      { group: "6 · Quality, governance and cost", title: "Ch 8 · Data contracts, quality, governance and FinOps", desc: "ODCS contracts, expectations, lineage and cutting compute cost.", status: "done", md: "de-quality-governance" },
+      { group: "7 · Interview bank", title: "Interview · Tier 1, ELT, medallion, ADF and SCD", desc: "Core questions with follow-ups.", status: "done", md: "de-interview-tier1" },
+      { group: "7 · Interview bank", title: "Interview · Tier 2, ADF at scale, Spark skew and warehouses", desc: "Production questions with follow-ups.", status: "done", md: "de-interview-tier2" },
+      { group: "7 · Interview bank", title: "Interview · Tier 3, CDC, platforms, vector sync and FinOps", desc: "Principal and architect scenarios with follow-ups.", status: "done", md: "de-interview-tier3" },
     ],
   },
   {
     id: "angular",
     icon: "shield",
+    shelf: "frontend",
+    level: "Beginner to advanced",
     title: "Angular",
     blurb: "Modern Angular 22 from first component to enterprise scale, told as QuickCart's storefront and admin story.",
     topics: [
@@ -414,6 +518,8 @@ const TRACKS = [
   {
     id: "react",
     icon: "cycle",
+    shelf: "frontend",
+    level: "Beginner to advanced",
     title: "React",
     blurb: "Modern React 19 from mental model to enterprise scale, told as PulseStream's web app and creator dashboard story.",
     topics: [
@@ -443,77 +549,60 @@ const TRACKS = [
     ],
   },
   {
-    id: "ai",
-    icon: "sparkles",
-    title: "RAG and LLM Applications",
-    blurb: "Production RAG from first principles: parsing, chunking, embeddings, hybrid search, agents, tools, memory, security and latency on Azure.",
+    id: "ea",
+    icon: "users",
+    shelf: "lead",
+    level: "Advanced",
+    title: "Enterprise Architecture",
+    blurb: "Enterprise architecture and technical leadership without the ivory tower, told as a new architect's first year at NexaCorp.",
     topics: [
-      { group: "Start here", title: "The DocuMind AI story and cross-link map", desc: "The premise, cast, crisis map and links to sibling tracks.", status: "done", md: "rag-story" },
-      { group: "Start here", title: "RAG and LLM architecture cheat sheet", desc: "Decision tables, RRF, rerankers, chunking, vector stores, latency levers and current model facts.", status: "done", md: "rag-cheatsheet" },
-      { group: "Start here", title: "RAG fundamentals, a quick primer", desc: "The end-to-end pipeline in one page.", status: "done", md: "rag-fundamentals" },
-      { group: "1 · LLM foundations", title: "Ch 1 · How LLMs actually work", desc: "Tokens, attention, context windows, KV cache, lost in the middle, sampling and streaming.", status: "done", md: "rag-llm-internals" },
-      { group: "1 · LLM foundations", title: "Ch 2 · RAG vs long context vs fine-tuning", desc: "The architect's decision framework: cost, latency, freshness, citations and access.", status: "done", md: "rag-vs-long-context" },
-      { group: "1 · LLM foundations", title: "Ch 3 · Prompt and context engineering", desc: "Roles, delimiters, dynamic few-shot, reasoning models, structured outputs and grounding.", status: "done", md: "rag-context-engineering" },
-      { group: "2 · Ingestion, chunking and embeddings", title: "Ch 4 · Ingestion and layout-aware parsing", desc: "Tables, columns, scans and charts with Document Intelligence and Content Understanding.", status: "done", md: "rag-ingestion" },
-      { group: "2 · Ingestion, chunking and embeddings", title: "Ch 5 · Chunking and metadata", desc: "Fixed, recursive, structural, semantic, parent-child and contextual retrieval.", status: "done", md: "rag-chunking" },
-      { group: "2 · Ingestion, chunking and embeddings", title: "Ch 6 · Embeddings and vector indexes", desc: "Dense and sparse vectors, HNSW, DiskANN, quantization and choosing a store.", status: "done", md: "rag-embeddings-indexes" },
-      { group: "3 · Advanced retrieval", title: "Ch 7 · Hybrid search and reranking", desc: "BM25 plus vectors, RRF, HyDE, multi-query and cross-encoder reranking.", status: "done", md: "rag-hybrid-rerank" },
-      { group: "3 · Advanced retrieval", title: "Ch 8 · Agentic RAG and GraphRAG", desc: "Routing, CRAG, Self-RAG and GraphRAG, and when not to use them.", status: "done", md: "rag-agentic-graphrag" },
-      { group: "4 · Tools, memory and production", title: "Ch 9 · Tool calling and MCP", desc: "Schemas, parallel calls, error loops, MCP and safe text-to-SQL.", status: "done", md: "rag-tool-calling" },
-      { group: "4 · Tools, memory and production", title: "Ch 10 · Memory and security-trimmed RAG", desc: "Short and long-term memory, multi-tenancy and document-level access control.", status: "done", md: "rag-memory-security" },
-      { group: "4 · Tools, memory and production", title: "Ch 11 · Multimodal, latency and resilience", desc: "Visual retrieval, prompt and semantic caching, routing and 429 handling with APIM.", status: "done", md: "rag-multimodal-latency" },
-      { group: "5 · Interview bank", title: "Interview · Tier 1, tokens, embeddings and basic RAG", desc: "Core questions with follow-ups.", status: "done", md: "rag-interview-tier1" },
-      { group: "5 · Interview bank", title: "Interview · Tier 2, hybrid search, reranking, tools and memory", desc: "Production questions with follow-ups.", status: "done", md: "rag-interview-tier2" },
-      { group: "5 · Interview bank", title: "Interview · Tier 3, GraphRAG, security and system design", desc: "Principal and architect scenarios with follow-ups.", status: "done", md: "rag-interview-tier3" },
+      { group: "Start here", title: "The NexaCorp story and cross-link map", desc: "The premise, the cast, the crisis map and every link into your technical tracks.", status: "done", md: "ea-story" },
+      { group: "Start here", title: "Architect and leader cheat sheet", desc: "Every framework in a line, decision trees, phrases that translate tech into business.", status: "done", md: "ea-cheatsheet" },
+      { group: "Start here", title: "The template library", desc: "ADR, RFC, scorecards, TCO, roadmaps, FinOps reviews, memos and more, ready to copy.", status: "done", md: "ea-templates" },
+      { group: "1 · EA foundations", title: "Ch 1 · What enterprise architecture actually is", desc: "Solution vs technical vs enterprise architect, and TOGAF without the bureaucracy.", status: "done", md: "ea-what-is" },
+      { group: "1 · EA foundations", title: "Ch 2 · Capability maps and value streams", desc: "Speaking the board's language, heatmaps, Conway's law and Team Topologies.", status: "done", md: "ea-capabilities" },
+      { group: "2 · Decisions, strategy and roadmaps", title: "Ch 3 · ADRs and RFC culture", desc: "Decision records, RFC workflows and review boards that unblock, with a full ADR.", status: "done", md: "ea-adr-rfc" },
+      { group: "2 · Decisions, strategy and roadmaps", title: "Ch 4 · Build vs buy vs open source", desc: "Core vs context, Wardley thinking, five-year TCO and vendor exit plans.", status: "done", md: "ea-build-buy" },
+      { group: "2 · Decisions, strategy and roadmaps", title: "Ch 5 · Tech strategy, tech radar and roadmaps", desc: "Standards without a cage, golden paths, modernisation waves and quarterly roadmaps.", status: "done", md: "ea-tech-strategy" },
+      { group: "3 · Cloud economics, governance and risk", title: "Ch 6 · FinOps and cloud economics on Azure", desc: "Unit economics, tagging, showback, commitments and the architecture levers that cut the bill.", status: "done", md: "ea-finops" },
+      { group: "3 · Cloud economics, governance and risk", title: "Ch 7 · Governance as code and tech debt", desc: "Landing zones, Azure Policy, compliance and a technical debt register.", status: "done", md: "ea-governance" },
+      { group: "3 · Cloud economics, governance and risk", title: "Ch 8 · Data and AI governance", desc: "Data ownership, data contracts, AI risk tiers and the EU AI Act.", status: "done", md: "ea-data-ai" },
+      { group: "4 · Communication and leadership", title: "Ch 9 · Writing and presenting for executives", desc: "BLUF, the one-page memo and turning tech risk into revenue, risk, speed and cost.", status: "done", md: "ea-exec-communication" },
+      { group: "4 · Communication and leadership", title: "Ch 10 · Leading without authority", desc: "Influence, politics, mentoring architects and changing culture across teams.", status: "done", md: "ea-leading-influence" },
+      { group: "5 · Interview bank", title: "Interview · Tier 1, ADRs, governance and TOGAF", desc: "Foundation questions with model answers and CTO follow-ups.", status: "done", md: "ea-interview-tier1" },
+      { group: "5 · Interview bank", title: "Interview · Tier 2, FinOps, strategy and modernisation", desc: "Economics and strategy questions with follow-ups.", status: "done", md: "ea-interview-tier2" },
+      { group: "5 · Interview bank", title: "Interview · Tier 3, executive scenarios", desc: "CTO-level case studies with follow-ups.", status: "done", md: "ea-interview-tier3" },
     ],
   },
   {
-    id: "llmops",
-    icon: "gauge",
-    title: "LLMOps and AI Evaluation",
-    blurb: "Evaluate, ship, monitor, secure and govern LLM apps and agents in production on Azure.",
+    id: "finance",
+    icon: "banknote",
+    shelf: "lead",
+    level: "Beginner to advanced",
+    title: "Finance Domain",
+    blurb: "Payments, double-entry ledgers, asset management and trading platforms explained in plain English, built on Azure and .NET.",
     topics: [
-      { group: "Start here", title: "The FinPulse AI story and cross-link map", desc: "The premise, cast, crisis map, lifecycle and links to sibling tracks.", status: "done", md: "llmops-story" },
-      { group: "Start here", title: "LLMOps and AI evaluation cheat sheet", desc: "Every metric and formula, gates, judge biases, OTel attributes, guardrails and governance mapping.", status: "done", md: "llmops-cheatsheet" },
-      { group: "1 · Foundations", title: "Ch 1 · Why DevOps and MLOps break for LLMs", desc: "Non-determinism, semantic correctness and the LLMOps lifecycle.", status: "done", md: "llmops-why" },
-      { group: "1 · Foundations", title: "Ch 2 · Golden datasets and synthetic data", desc: "Curating golden, edge-case and adversarial sets, and avoiding contamination.", status: "done", md: "llmops-golden-datasets" },
-      { group: "2 · Evaluation in depth", title: "Ch 3 · Evaluating RAG", desc: "Retriever vs generator failures, Recall@K, MRR, NDCG and the RAG triad.", status: "done", md: "llmops-rag-eval" },
-      { group: "2 · Evaluation in depth", title: "Ch 4 · LLM-as-a-judge and calibration", desc: "Rubrics, pairwise comparison, judge biases and Cohen's kappa.", status: "done", md: "llmops-llm-judge" },
-      { group: "2 · Evaluation in depth", title: "Ch 5 · Evaluating agents", desc: "Tool selection, argument accuracy, trajectories, loops and sandbox replay.", status: "done", md: "llmops-agent-eval" },
-      { group: "3 · Delivery and observability", title: "Ch 6 · CI/CD eval gates and safe rollouts", desc: "Prompt and model registries, gates, shadow mode, A/B and canaries.", status: "done", md: "llmops-cicd-gates" },
-      { group: "3 · Delivery and observability", title: "Ch 7 · Telemetry, tracing and drift", desc: "OpenTelemetry GenAI, TTFT, TPOT, online evaluation, feedback and drift.", status: "done", md: "llmops-telemetry" },
-      { group: "4 · Safety, cost and governance", title: "Ch 8 · Guardrails and red teaming", desc: "Prompt Shields, injection defence, jailbreaks and automated red teaming.", status: "done", md: "llmops-guardrails" },
-      { group: "4 · Safety, cost and governance", title: "Ch 9 · AI FinOps and semantic caching", desc: "Token budgets, routing, caching and APIM token limits per tenant.", status: "done", md: "llmops-finops" },
-      { group: "4 · Safety, cost and governance", title: "Ch 10 · AI governance and compliance", desc: "NIST AI RMF, ISO 42001, the EU AI Act, risk tiers, PII and audit trails.", status: "done", md: "llmops-governance" },
-      { group: "5 · Interview bank", title: "Interview · Tier 1, metrics, RAG triad and versioning", desc: "Core questions with follow-ups.", status: "done", md: "llmops-interview-tier1" },
-      { group: "5 · Interview bank", title: "Interview · Tier 2, judges, gates, tracing and caching", desc: "Production questions with follow-ups.", status: "done", md: "llmops-interview-tier2" },
-      { group: "5 · Interview bank", title: "Interview · Tier 3, agents, red teaming, FinOps and compliance", desc: "Principal and architect scenarios with follow-ups.", status: "done", md: "llmops-interview-tier3" },
-    ],
-  },
-  {
-    id: "data",
-    icon: "flow",
-    title: "Data Engineering and Data Platforms",
-    blurb: "From fragile nightly scripts to idempotent ELT, CDC, the lakehouse, warehouses and vector pipelines on Azure.",
-    topics: [
-      { group: "Start here", title: "The OmniRetail Data story and cross-link map", desc: "The premise, cast, crisis map and links to sibling tracks.", status: "done", md: "de-story" },
-      { group: "Start here", title: "Data orchestration and platform cheat sheet", desc: "Choosers, Spark killers, Delta commands, CDC, contracts, FinOps and the new product names.", status: "done", md: "de-cheatsheet" },
-      { group: "1 · Foundations", title: "Ch 1 · ETL vs ELT and the medallion architecture", desc: "Batch vs streaming, bronze, silver and gold, SCD2 and idempotent pipelines.", status: "done", md: "de-elt-medallion" },
-      { group: "1 · Foundations", title: "Ch 2 · Ingesting from operational databases", desc: "Watermarks, CDC, Change Tracking, logical replication and integration runtimes.", status: "done", md: "de-oltp-ingestion" },
-      { group: "2 · Orchestration", title: "Ch 3 · Azure Data Factory and choosing an orchestrator", desc: "Metadata-driven pipelines, triggers, Fabric Data Factory, Airflow 3 and Databricks Jobs.", status: "done", md: "de-adf-orchestration" },
-      { group: "3 · Lakehouse", title: "Ch 4 · Spark internals on Azure Databricks", desc: "Driver and executors, shuffle, Catalyst, skew, spill, OOM and small files.", status: "done", md: "de-spark-internals" },
-      { group: "3 · Lakehouse", title: "Ch 5 · Delta Lake, Unity Catalog and streaming", desc: "ACID logs, liquid clustering, time travel, Lakeflow pipelines and governance.", status: "done", md: "de-delta-streaming" },
-      { group: "4 · Warehousing", title: "Ch 6 · Snowflake, Databricks SQL and Fabric", desc: "Warehouse architectures, pruning, tuning, cost and the platform decision.", status: "done", md: "de-warehouse-showdown" },
-      { group: "5 · AI data pipelines", title: "Ch 7 · Production vector data pipelines", desc: "Incremental change detection, embedding at scale, 429s, upserts and deletes.", status: "done", md: "de-vector-pipelines" },
-      { group: "6 · Quality, governance and cost", title: "Ch 8 · Data contracts, quality, governance and FinOps", desc: "ODCS contracts, expectations, lineage and cutting compute cost.", status: "done", md: "de-quality-governance" },
-      { group: "7 · Interview bank", title: "Interview · Tier 1, ELT, medallion, ADF and SCD", desc: "Core questions with follow-ups.", status: "done", md: "de-interview-tier1" },
-      { group: "7 · Interview bank", title: "Interview · Tier 2, ADF at scale, Spark skew and warehouses", desc: "Production questions with follow-ups.", status: "done", md: "de-interview-tier2" },
-      { group: "7 · Interview bank", title: "Interview · Tier 3, CDC, platforms, vector sync and FinOps", desc: "Principal and architect scenarios with follow-ups.", status: "done", md: "de-interview-tier3" },
+      { group: "Start here", title: "The ApexWealth & Trade story and cross-link map", desc: "The premise, cast, crisis map and links to sibling tracks.", status: "done", md: "fin-story" },
+      { group: "Start here", title: "Finance glossary and cheat sheet", desc: "120+ terms, money rules, formulas, FIX tables and settlement timelines.", status: "done", md: "fin-cheatsheet" },
+      { group: "1 · FinTech core", title: "Ch 1 · How money actually moves", desc: "Authorisation, capture, clearing, settlement, card networks, ACH, UPI and reconciliation.", status: "done", md: "fin-payments" },
+      { group: "1 · FinTech core", title: "Ch 2 · Double-entry and immutable ledgers", desc: "Debits, credits, holds, append-only entries, idempotent transfers and decimal money.", status: "done", md: "fin-ledger" },
+      { group: "1 · FinTech core", title: "Ch 3 · Risk, fraud, KYC and AML", desc: "KYC, KYB, AML monitoring, sanctions, PCI DSS tokenisation and WORM audit logs.", status: "done", md: "fin-compliance" },
+      { group: "2 · Asset management", title: "Ch 4 · Instruments and the security master", desc: "Equities, bonds, funds, derivatives, identifiers and corporate actions.", status: "done", md: "fin-security-master" },
+      { group: "2 · Asset management", title: "Ch 5 · Portfolio accounting and NAV", desc: "Positions, tax lots, P&L, NAV pipelines, TWR and MWR.", status: "done", md: "fin-portfolio-nav" },
+      { group: "2 · Asset management", title: "Ch 6 · Rebalancing and risk", desc: "Model portfolios, drift, tax-loss harvesting, pre-trade compliance, VaR and Sharpe.", status: "done", md: "fin-rebalancing-risk" },
+      { group: "3 · Trading platforms", title: "Ch 7 · Anatomy of a trading platform", desc: "OMS, EMS, smart order routing, market data and the FIX lifecycle.", status: "done", md: "fin-trading-anatomy" },
+      { group: "3 · Trading platforms", title: "Ch 8 · Order books and matching engines", desc: "Order types, price-time priority and single-threaded matching.", status: "done", md: "fin-matching-engine" },
+      { group: "3 · Trading platforms", title: "Ch 9 · Pre-trade risk and T+1 settlement", desc: "Fat-finger and buying-power checks, circuit breakers, clearing and settlement fails.", status: "done", md: "fin-risk-settlement" },
+      { group: "4 · Interview bank", title: "Interview · Tier 1, ledgers, payments and NAV basics", desc: "Core domain questions with follow-ups.", status: "done", md: "fin-interview-tier1" },
+      { group: "4 · Interview bank", title: "Interview · Tier 2, wallets, tax lots, OMS and FIX", desc: "Production domain questions with follow-ups.", status: "done", md: "fin-interview-tier2" },
+      { group: "4 · Interview bank", title: "Interview · Tier 3, matching, risk latency and settlement", desc: "Principal and architect scenarios with Chief Risk Officer follow-ups.", status: "done", md: "fin-interview-tier3" },
     ],
   },
   {
     id: "sa1000",
     icon: "book",
+    shelf: "interview",
+    level: "Advanced",
     title: "Solution Architect Interview Encyclopedia",
     blurb: "1,000 real production scenarios across 20 modules, from compute and AKS to GenAI, databases, identity and live debugging, each with an architectural answer and a bar-raiser follow-up.",
     topics: [
@@ -543,40 +632,64 @@ const TRACKS = [
       { group: "Answers", title: "Module 20 answers · HA, observability and live debugging", desc: "Multi-region DR and chaos engineering, OpenTelemetry sampling and telemetry cost, SLOs, burn-rate alerts and KQL, crash, hang and memory dumps, CPU traces, packet captures and SNAT triage, blocking chains, races, incident command and blameless post-mortems. All 50 answers: Q951–Q1000.", status: "done", md: "sa-m20" },
     ],
   },
-  {
-    id: "arch",
-    icon: "arch",
-    title: "Architecture Patterns on Azure",
-    blurb: "A beginner-friendly tour of the core architecture patterns, from the layered monolith to microservices, events, serverless, CQRS and resilience, told as one ticketing start-up grows on Azure.",
-    topics: [
-      { group: "Start here", title: "The MelaPass story and the pattern map", desc: "The premise, the cast, every pattern with an everyday analogy, and how each chapter works.", status: "done", md: "arch-story" },
-      { group: "1 · The baseline and the split", title: "Ch 1 · Monolithic and layered (N-tier)", desc: "One kitchen that does everything: presentation, business and data layers on App Service and Azure SQL.", status: "done", md: "arch-monolith-layered" },
-      { group: "1 · The baseline and the split", title: "Ch 2 · Microservices", desc: "A food court of independent stalls: service boundaries, data per service and Container Apps.", status: "done", md: "arch-microservices" },
-      { group: "2 · Events and serverless", title: "Ch 3 · Event-driven, pub/sub and event sourcing", desc: "Broadcasting what happened with Service Bus, Event Grid and Event Hubs, and a seat ledger kept as events.", status: "done", md: "arch-event-driven" },
-      { group: "2 · Events and serverless", title: "Ch 4 · Serverless", desc: "A taxi instead of owning a car: Azure Functions, Durable Functions, triggers and scale to zero.", status: "done", md: "arch-serverless" },
-      { group: "3 · Reads, writes and the front door", title: "Ch 5 · CQRS", desc: "The order counter and the menu board: separate read and write models with Cosmos DB and Redis.", status: "done", md: "arch-cqrs" },
-      { group: "3 · Reads, writes and the front door", title: "Ch 6 · API gateway and BFF", desc: "One reception desk and a personal shopper per client, with API Management and Front Door.", status: "done", md: "arch-gateway-bff" },
-      { group: "4 · Staying up", title: "Ch 7 · Cloud resilience patterns", desc: "Retry, timeout, circuit breaker, bulkhead, sidecar and ambassador with .NET and Dapr.", status: "done", md: "arch-resilience" },
-      { group: "5 · More cloud-native patterns", title: "Ch 8 · Saga, outbox, cache-aside and claim check", desc: "Multi-step bookings, reliable events, fast reads and large payloads.", status: "done", md: "arch-data-workflow-patterns" },
-      { group: "5 · More cloud-native patterns", title: "Ch 9 · Strangler fig, load levelling and stamps", desc: "Retiring the old app, a virtual waiting room for ticket drops, and a second region.", status: "done", md: "arch-change-scale-patterns" },
-      { group: "6 · Putting it together", title: "The decision matrix", desc: "Every pattern side by side on scalability, complexity, cost and the best Azure tools.", status: "done", md: "arch-decision-matrix" },
-      { group: "Coming next", title: "AI integration reference architecture", desc: "A reusable pattern for bringing LLMs into enterprise apps.", status: "planned" },
-    ],
-  },
-  {
-    id: "dotnet",
-    icon: "code",
-    title: ".NET & Azure",
-    blurb: "Keeping the core stack sharp.",
-    topics: [
-      { title: "What's new in modern .NET", desc: "Minimal APIs, performance and AOT.", status: "planned" },
-      { title: "Azure DevOps pipelines", desc: "Multi-stage YAML, environments and approvals.", status: "progress" },
-    ],
-  },
+];
+
+/* Shelves group the tracks on the overview and in the left panel, in this order */
+const SHELVES = [
+  { id: "daily", title: "Daily practice and career", blurb: "Habits, communication and the CV behind them." },
+  { id: "foundations", title: "Foundations: how systems are built", blurb: "Start with Architecture Patterns if you are new, then System Design." },
+  { id: "azure", title: "Azure platform and engineering", blurb: "The services, the platform, security, data stores, operations and the .NET code that runs on them." },
+  { id: "ai", title: "Data and AI", blurb: "From your first prompt to production RAG, agents, evaluation and data pipelines." },
+  { id: "frontend", title: "Frontend", blurb: "Modern Angular and React, each told as one product's story." },
+  { id: "lead", title: "Leadership and domain", blurb: "Enterprise architecture, influence and the finance domain." },
+  { id: "interview", title: "Interview prep", blurb: "1,000 production scenarios with architect-level answers." },
+];
+
+/* Reading paths: short, ordered routes across tracks. Each step is a note slug. */
+const PATHS = [
+  { id: "first-steps", icon: "arch", title: "New to architecture? Start here", blurb: "Eleven friendly chapters: every core pattern with an everyday analogy, then the numbers every engineer should know.",
+    steps: ["arch-story", "arch-monolith-layered", "arch-microservices", "arch-event-driven", "arch-serverless", "arch-cqrs", "arch-gateway-bff", "arch-resilience", "arch-decision-matrix", "sd-story", "sd-numbers"] },
+  { id: "dotnet", icon: "code", title: ".NET developer to cloud architect", blurb: "Modern .NET 10 on Azure, from async and EF Core to identity, AOT and pipelines, plus the tracing that proves it works.",
+    steps: ["net-story", "net-modern-dotnet", "net-async-memory", "net-aspnetcore", "net-efcore", "net-http-resilience", "net-azure-sdk-identity", "net-hosting-aot", "net-azure-devops", "net-testing", "sre-otel", "net-cheatsheet"] },
+  { id: "azure-architect", icon: "cloud", title: "Become an Azure solution architect", blurb: "Pick the right services, build the landing zone and network, secure it, keep it up and keep the bill sane.",
+    steps: ["azs-story", "azs-chooser", "az-story", "az-hierarchy-alz", "az-hub-spoke", "az-private-endpoints-dns", "sec-story", "sec-managed-identity", "az-bcdr", "sre-slos", "az-cost", "az-cheatsheet"] },
+  { id: "ai-apps", icon: "sparkles", title: "Build AI apps on Azure", blurb: "How models think, grounding them with your data, agents, a reference architecture, evaluation and safety.",
+    steps: ["azure-big-picture", "azure-how-ai-thinks", "rag-fundamentals", "azure-rag-search", "rag-chunking", "rag-hybrid-rerank", "azure-agents", "arch-ai-integration", "llmops-why", "llmops-rag-eval", "sec-owasp-llm", "azure-production"] },
+  { id: "distributed", icon: "flow", title: "Distributed systems that stay up", blurb: "Scaling, caching, consistency, reliable messaging, sagas, resilience and multi-region, in the order they bite.",
+    steps: ["sd-scaling", "sd-caching", "sd-consistency", "messaging-delivery", "messaging-outbox", "dp-saga", "dp-resilience", "services-resilience", "sd-multi-region", "sre-burn-rate"] },
+  { id: "interview-sprint", icon: "book", title: "Interview sprint: two weeks", blurb: "The 45-minute framework, the cheat sheets, the Tier 2 banks and the 1,000-question index.",
+    steps: ["sd-interview-framework", "sd-numbers", "az-cheatsheet", "dp-cheatsheet", "sec-cheatsheet", "sre-cheatsheet", "net-cheatsheet", "sd-interview-tier2", "azs-interview-tier2", "sec-interview-tier2", "net-interview-tier2", "sa-index-1"] },
+  { id: "principal", icon: "users", title: "Lead as a principal architect", blurb: "What enterprise architecture really is, decisions on paper, strategy, executives, influence and calm incidents.",
+    steps: ["ea-story", "ea-what-is", "ea-adr-rfc", "ea-tech-strategy", "ea-exec-communication", "ea-leading-influence", "dp-selection-matrix", "sre-incident-command", "sre-postmortems-chaos", "ea-interview-tier3"] },
+];
+
+/* The same topic taught at different depths in different tracks. Each note in a group
+   shows the others under its title, so you can pick one level and skip the rest. */
+const OVERLAPS = [
+  ["Resilience: retries, timeouts and circuit breakers", "arch-resilience", "sd-resilience", "dp-resilience", "services-resilience", "net-http-resilience"],
+  ["Sagas, outbox and reliable workflows", "arch-data-workflow-patterns", "dp-saga", "messaging-outbox", "messaging-failures"],
+  ["API gateway and BFF", "arch-gateway-bff", "dp-gateway-bff", "services-gateways"],
+  ["CQRS and event sourcing", "arch-cqrs", "dp-cqrs-event-sourcing"],
+  ["Events and messaging basics", "arch-event-driven", "services-messaging", "messaging-why"],
+  ["Monoliths and microservices", "arch-monolith-layered", "arch-microservices", "services-monolith", "services-breaking-monolith", "dp-modular-monolith-ddd"],
+  ["Strangler fig, load levelling and stamps", "arch-change-scale-patterns", "dp-strangler-acl", "dp-geode-stamps"],
+  ["Where your code runs on Azure", "azs-compute", "services-compute", "k8s-aks-vs-aca", "net-hosting-aot", "arch-serverless"],
+  ["Azure networking", "azs-networking", "az-hub-spoke", "az-load-balancing", "sd-networking", "sd-load-balancing"],
+  ["Embeddings and vector search", "azure-embeddings", "azure-semantic-search", "rag-embeddings-indexes"],
+  ["RAG basics", "rag-fundamentals", "azure-rag-search", "azure-rag-patterns"],
+  ["Observability and tracing", "services-observability", "sre-pillars", "sre-otel", "sre-async-tracing"],
+  ["Identity, secrets and managed identity", "azs-security", "sec-managed-identity", "net-azure-sdk-identity", "services-security"],
+  ["Pipelines and safe deployments", "azs-observability-devops", "net-azure-devops", "sec-devsecops", "services-deployments", "k8s-gitops"],
+  ["Schema changes and migrations", "db-schema-migrations", "net-efcore", "messaging-schemas"],
+  ["Sharding and partitioning", "sd-replication-sharding", "dp-sharding-index-static", "db-cosmos-partitioning"],
+  ["Multi-region and disaster recovery", "sd-multi-region", "az-bcdr", "dp-geode-stamps"],
+  ["Cloud and AI cost", "az-cost", "ea-finops", "llmops-finops"],
+  ["Caching", "sd-caching", "net-http-resilience", "arch-data-workflow-patterns"],
+  ["Choosing a pattern", "arch-decision-matrix", "dp-selection-matrix", "dp-cheatsheet"],
 ];
 
 (() => {
-  const V = "20261212d";
+  const V = "20261212e";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -590,6 +703,31 @@ const TRACKS = [
     bySlug.set(x.slug, x);
   }));
   const all = [...bySlug.values()];
+
+  /* ---------- Your reading progress (kept in this browser only) ---------- */
+  const store = {
+    get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
+    set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
+  };
+  let readSet = store.get("lab-read", {});        // slug -> time it was read
+  let recent = store.get("lab-recent", []);       // [{ s: slug, p: 0..1 scrolled, t: time }]
+  const isRead = (slug) => !!readSet[slug];
+  const paths = PATHS.map((p) => ({ ...p, steps: p.steps.filter((x) => bySlug.has(x)) })).filter((p) => p.steps.length);
+  const pathById = new Map(paths.map((p) => [p.id, p]));
+  const markTree = () => tree.querySelectorAll("a[data-slug]").forEach((a) => a.classList.toggle("read", isRead(a.dataset.slug)));
+  const setRead = (slug, on) => {
+    if (on) readSet[slug] = Date.now(); else delete readSet[slug];
+    store.set("lab-read", readSet);
+    markTree();
+    const b = document.querySelector(".read-btn");
+    if (b && shown === slug) { b.classList.toggle("on", on); b.textContent = on ? "✓ Read" : "Mark as read"; }
+  };
+  const touch = (slug, p) => {
+    recent = [{ s: slug, p, t: Date.now() }, ...recent.filter((r) => r.s !== slug)].slice(0, 8);
+    store.set("lab-recent", recent);
+  };
+  const nextUnread = (p) => p.steps.find((x) => !isRead(x)) || p.steps[0];
+  let resumeP = null;                             // set when "Resume" is clicked
 
   const tree = document.getElementById("tree");
   const detail = document.getElementById("detail");
@@ -615,12 +753,17 @@ const TRACKS = [
     }
     return html;
   };
-  tree.innerHTML = `<a class="home-link" href="#">${icon("layers")}Overview</a>` + TRACKS.map((t) => `
+  const grp = (t) => `
     <details class="grp" data-track="${t.id}">
       <summary>${icon(t.icon)}<span>${esc(t.title)}</span><em>${t.topics.length}</em></summary>
       <ul>${items(t)}</ul>
-    </details>`).join("");
+    </details>`;
+  tree.innerHTML = `<a class="home-link" href="#">${icon("layers")}Home · reading paths</a>` + SHELVES.map((sh) => {
+    const ts = TRACKS.filter((t) => t.shelf === sh.id);
+    return ts.length ? `<div class="shelf" data-shelf="${sh.id}"><p class="shelf-h">${esc(sh.title)}</p>${ts.map(grp).join("")}</div>` : "";
+  }).join("") + TRACKS.filter((t) => !SHELVES.some((sh) => sh.id === t.shelf)).map(grp).join("");
 
+  markTree();
   const setSide = (open) => {
     body.classList.toggle("side-open", open);
     sideBtn.setAttribute("aria-expanded", open);
@@ -657,6 +800,7 @@ const TRACKS = [
       }
       shown += n;
     });
+    tree.querySelectorAll(".shelf").forEach((sh) => { sh.hidden = ![...sh.querySelectorAll(".grp")].some((g) => !g.hidden); });
     empty.hidden = shown > 0;
   };
   q.addEventListener("input", filter);
@@ -682,28 +826,87 @@ const TRACKS = [
   /* ---------- Right panel ---------- */
   const status = (s) => `<span class="status ${s}">${label[s]}</span>`;
 
+  const share = (n, d) => (d ? Math.round((n / d) * 100) : 0);
+  const notes = all.filter((x) => x.md);
+  const trackCard = (t) => {
+    const ns = t.topics.filter((x) => x.md);
+    const r = ns.filter((x) => isRead(x.slug)).length;
+    const start = r && r < ns.length ? ns.find((x) => !isRead(x.slug)) : ns[0] || t.topics[0];
+    return `<a class="ov-card" href="#${start.slug}">
+            <div class="ov-top"><div class="ti">${icon(t.icon)}</div>${t.level ? `<span class="lvl">${esc(t.level)}</span>` : ""}</div>
+            <h3>${esc(t.title)}</h3><p>${esc(t.blurb)}</p>
+            <div class="bar"><span style="width:${share(r, ns.length)}%"></span></div>
+            <small>${ns.length} pages${r ? ` · ${r} read` : ""}${r && r < ns.length ? ` · next: ${esc(start.title)}` : ""}</small></a>`;
+  };
+  const pathCard = (p) => {
+    const r = p.steps.filter(isRead).length;
+    const go = r === 0 ? "Start" : r === p.steps.length ? "Read again" : "Continue";
+    return `<a class="path-card" href="#path/${p.id}">
+        <div class="ov-top"><div class="ti">${icon(p.icon)}</div><span class="lvl">${p.steps.length} steps</span></div>
+        <h3>${esc(p.title)}</h3><p>${esc(p.blurb)}</p>
+        <div class="bar"><span style="width:${share(r, p.steps.length)}%"></span></div>
+        <small>${r ? `${r} of ${p.steps.length} read · ` : ""}<b>${go} ›</b></small></a>`;
+  };
+
   const overview = () => {
-    const count = (s) => all.filter((t) => t.status === s).length;
     document.title = "Learning Lab | Hem Singh";
+    const read = notes.filter((x) => isRead(x.slug)).length;
+    const cont = recent.filter((r) => bySlug.has(r.s) && !isRead(r.s)).slice(0, 3);
     detail.innerHTML = `
       <div class="pane">
         <p class="kicker">Personal notebook</p>
         <h1>Learning <span class="grad">Lab</span></h1>
-        <p class="lead">What I'm studying, building and writing down: notes, experiments and references across architecture, data and AI. Pick a topic on the left, or search.</p>
+        <p class="lead">Every track is one company's story: a real-feeling crisis first, then how it works, the fix on Azure and the interview questions it prepares you for. Pick a reading path, or browse the shelves below.</p>
         <div class="lab-stats">
-          <div><b>${TRACKS.length}</b>tracks</div><div><b>${all.length}</b>topics</div>
-          <div><b>${count("done")}</b>done</div><div><b>${count("progress")}</b>in progress</div>
+          <div><b>${TRACKS.length}</b>tracks</div><div><b>${notes.length}</b>pages</div>
+          <div><b>${paths.length}</b>reading paths</div><div><b>${read}</b>read by you</div>
         </div>
-        <div class="ov-grid">${TRACKS.map((t) => {
-          const done = t.topics.filter((x) => x.status === "done").length;
-          const pct = Math.round((done / t.topics.length) * 100);
-          return `<a class="ov-card" href="#${t.topics[0].slug}">
-            <div class="ti">${icon(t.icon)}</div>
-            <h2>${esc(t.title)}</h2><p>${esc(t.blurb)}</p>
-            <div class="bar"><span style="width:${pct}%"></span></div>
-            <small>${done} of ${t.topics.length} done</small></a>`;
-        }).join("")}</div>
+        ${cont.length ? `<section class="ov-sec"><h2>Continue reading</h2><div class="cont-list">${cont.map((r) => {
+          const x = bySlug.get(r.s);
+          return `<a class="cont" href="#${x.slug}" data-resume="${r.p}"><span class="cont-t">${icon(x.track.icon)}<span><small>${esc(x.track.title)}</small>${esc(x.title)}</span></span>
+            <span class="cont-p"><i style="width:${Math.round(r.p * 100)}%"></i></span><em>${Math.round(r.p * 100)}% · Resume ›</em></a>`;
+        }).join("")}</div></section>` : ""}
+        <section class="ov-sec"><h2>Not sure where to start? Follow a path</h2>
+          <p class="ov-sub">Short routes across tracks, in reading order. Your place is remembered in this browser.</p>
+          <div class="ov-grid">${paths.map(pathCard).join("")}</div></section>
+        ${SHELVES.map((sh) => {
+          const ts = TRACKS.filter((t) => t.shelf === sh.id);
+          return ts.length ? `<section class="ov-sec"><h2>${esc(sh.title)}</h2><p class="ov-sub">${esc(sh.blurb)}</p>
+            <div class="ov-grid">${ts.map(trackCard).join("")}</div></section>` : "";
+        }).join("")}
+        <p class="ov-foot">Pages are marked read when you reach the end, or with the “Mark as read” button. Progress stays in this browser only.${read ? ` <button type="button" class="reset-read">Reset my progress</button>` : ""}</p>
       </div>`;
+    detail.querySelectorAll("[data-resume]").forEach((a) => a.addEventListener("click", () => { resumeP = +a.dataset.resume; }));
+    const rr = detail.querySelector(".reset-read");
+    if (rr) rr.addEventListener("click", () => {
+      if (!confirm("Clear the pages you've marked as read and your reading history in this browser?")) return;
+      readSet = {}; recent = []; store.set("lab-read", readSet); store.set("lab-recent", recent); store.set("lab-path", null);
+      markTree(); overview();
+    });
+  };
+
+  const showPath = (p) => {
+    shown = null;
+    document.title = `${p.title} | Learning Lab`;
+    const r = p.steps.filter(isRead).length;
+    const nx = nextUnread(p);
+    detail.innerHTML = `
+      <div class="pane">
+        <p class="crumb">${icon(p.icon)}Reading path</p>
+        <h1>${esc(p.title)}</h1>
+        <p class="lead">${esc(p.blurb)}</p>
+        <div class="path-head"><div class="bar"><span style="width:${share(r, p.steps.length)}%"></span></div>
+          <small>${r} of ${p.steps.length} read</small>
+          <a class="btn-go" href="#${nx}" data-path="${p.id}">${r === 0 ? "Start reading" : r === p.steps.length ? "Read again" : "Continue"} ›</a></div>
+        <ol class="path-steps">${p.steps.map((sl, i) => {
+          const x = bySlug.get(sl);
+          return `<li class="${isRead(sl) ? "done" : ""}${sl === nx && r < p.steps.length ? " next" : ""}"><a href="#${sl}" data-path="${p.id}">
+            <span class="n">${isRead(sl) ? "✓" : i + 1}</span>
+            <span class="st"><small>${esc(x.track.title)}</small><b>${esc(x.title)}</b><em>${esc(x.desc)}</em></span></a></li>`;
+        }).join("")}</ol>
+        <p class="ov-foot"><a href="#">‹ All paths and tracks</a></p>
+      </div>`;
+    detail.querySelectorAll("[data-path]").forEach((a) => a.addEventListener("click", () => store.set("lab-path", p.id)));
   };
 
   /* ---------- Full-screen viewer for diagrams and images ---------- */
@@ -1251,6 +1454,14 @@ const TRACKS = [
     const list = x.track.topics.filter((t) => t.md);
     const i = list.indexOf(x);
     const prev = list[i - 1], next = list[i + 1];
+    // Following a reading path: show where you are in it and the next step
+    const ap = pathById.get(store.get("lab-path", null));
+    const k = ap ? ap.steps.indexOf(x.slug) : -1;
+    if (k >= 0) {
+      const nx = ap.steps[k + 1] && bySlug.get(ap.steps[k + 1]);
+      pane.insertAdjacentHTML("beforeend", `<div class="path-next"><p><a href="#path/${ap.id}">${icon(ap.icon)}${esc(ap.title)}</a><span>Step ${k + 1} of ${ap.steps.length}</span></p>
+        ${nx ? `<a class="pn-go" href="#${nx.slug}"><small>Next in your path</small><span>${esc(nx.title)}</span><em>${esc(nx.track.title)}</em></a>` : `<a class="pn-go" href="#path/${ap.id}"><small>Path complete</small><span>Back to the path</span></a>`}</div>`);
+    }
     if (prev || next) pane.insertAdjacentHTML("beforeend", `<nav class="pager" aria-label="Previous and next note">
       ${prev ? `<a class="pg-prev" href="#${prev.slug}"><small>Previous</small><span>${esc(prev.title)}</span></a>` : "<span></span>"}
       ${next ? `<a class="pg-next" href="#${next.slug}"><small>Next</small><span>${esc(next.title)}</span></a>` : ""}</nav>`);
@@ -1336,16 +1547,36 @@ const TRACKS = [
   let saveT;
   const saveY = () => { try { history.replaceState({ ...(history.state || {}), y: Math.round(detail.scrollTop) }, ""); } catch (e) { /* rate-limited */ } };
   detail.addEventListener("scroll", () => { clearTimeout(saveT); saveT = setTimeout(saveY, 250); }, { passive: true });
+  // Reading progress: a thin bar under the top bar, "Continue reading" on the overview, and read at the end
+  const rbar = document.createElement("div");
+  rbar.className = "read-bar";
+  rbar.innerHTML = "<span></span>";
+  document.querySelector(".lab-top").append(rbar);
+  let touchT;
+  const onRead = () => {
+    const max = detail.scrollHeight - detail.clientHeight;
+    const p = shown && max > 200 ? Math.min(1, detail.scrollTop / max) : 0;
+    rbar.firstChild.style.width = `${Math.round(p * 100)}%`;
+    if (!shown || !detail.querySelector(".prose svg, .prose p:not(.note-loading)")) return;
+    const slug = shown;
+    clearTimeout(touchT);
+    touchT = setTimeout(() => { if (slug === shown && p > 0.02) touch(slug, p); }, 400);
+    if (p > 0.97 && !isRead(slug)) setRead(slug, true);
+  };
+  detail.addEventListener("scroll", onRead, { passive: true });
+  window.addEventListener("hashchange", () => setTimeout(onRead, 50));
   document.addEventListener("click", (e) => { if (e.target.closest("a[href^='#']")) { clearTimeout(saveT); saveY(); } }, true);
 
   let loadId = 0;
   const showTopic = async (x, section, y, query) => {
     const id = ++loadId;
+    const rp = resumeP; resumeP = null;
     // Deep links (#slug/h-section) scroll to that heading once the note has rendered
     // Back/Forward restore the reading position (y); otherwise deep links scroll to their heading
     const jump = () => {
       if (id !== loadId) return;
       if (y != null) { detail.scrollTop = y; return; }
+      if (rp != null) { detail.scrollTop = rp * (detail.scrollHeight - detail.clientHeight); return; }
       const el = section && document.getElementById(section);
       if (el) el.scrollIntoView();
     };
@@ -1355,7 +1586,14 @@ const TRACKS = [
       <p class="crumb">${icon(x.track.icon)}${esc(x.track.title)}</p>
       <h1>${esc(x.title)}</h1>
       <p class="lead">${esc(x.desc)}</p>
-      <p class="note-meta">${status(x.status)}<span id="meta-extra"></span></p>`;
+      <p class="note-meta">${x.track.level ? `<span class="lvl">${esc(x.track.level)}</span>` : ""}${x.status !== "done" ? status(x.status) : ""}<span id="meta-extra"></span>${x.md ? `<button type="button" class="read-btn${isRead(x.slug) ? " on" : ""}">${isRead(x.slug) ? "✓ Read" : "Mark as read"}</button>` : ""}</p>`;
+
+    // Same topic in other tracks, so you can choose your depth
+    const also = [...new Set(OVERLAPS.filter((g) => g.includes(x.slug)).flatMap((g) => g.slice(1)))].filter((sl) => sl !== x.slug && bySlug.has(sl));
+    const alsoHtml = also.length ? `<p class="also"><span>Same topic elsewhere</span>${also.map((sl) => {
+      const o = bySlug.get(sl);
+      return `<a href="#${sl}"${isRead(sl) ? ' class="read"' : ""}>${esc(o.title.replace(/^(Ch \d+|Case \d+) · /, ""))}<em>${esc(o.track.title)}${o.track.level ? " · " + esc(o.track.level) : ""}</em></a>`;
+    }).join("")}</p>` : "";
 
     if (!x.md) {
       detail.innerHTML = `<div class="pane"><header class="note-head">${head}</header>
@@ -1363,7 +1601,8 @@ const TRACKS = [
       return;
     }
 
-    detail.innerHTML = `<div class="pane"><header class="note-head">${head}</header><div class="prose"><p class="note-loading">Loading note…</p></div></div>`;
+    detail.innerHTML = `<div class="pane"><header class="note-head">${head}${alsoHtml}</header><div class="prose"><p class="note-loading">Loading note…</p></div></div>`;
+    detail.querySelector(".read-btn").addEventListener("click", () => setRead(x.slug, !isRead(x.slug)));
     let src;
     try {
       const res = await fetch(`notes/${x.md}.md`, { cache: "no-cache" });
@@ -1451,6 +1690,11 @@ const TRACKS = [
       showSearch(query);
       setSide(false);
       return;
+    }
+    if (raw.startsWith("path/")) {
+      const p = pathById.get(raw.slice(5));
+      tree.querySelectorAll("a.on").forEach((a) => { a.classList.remove("on"); a.removeAttribute("aria-current"); });
+      if (p) { showPath(p); detail.scrollTop = st.y || 0; setSide(false); return; }
     }
     let slug = raw, section;
     try { [slug, section] = decodeURIComponent(raw).split("/"); } catch (e) { /* malformed link */ }

@@ -1345,7 +1345,7 @@ Why `double` inside the IRR solver? Because a return is a **measurement**, not m
 - [ ] Returns are computed by a versioned service; the app shows "your money-weighted return" and "fund time-weighted return", each with a one-line explanation.
 - [ ] Short-period returns are never annualised in customer or marketing views.
 - [ ] Published NAVs, dealing records and lot reliefs are retained in locked WORM storage.
-- [ ] Run duration, input arrival times and blocked runs are alerted on before the 18:00 deadline (dashboards and alerting are covered in the upcoming Observability and SRE track).
+- [ ] Run duration, input arrival times and blocked runs are alerted on before the 18:00 deadline (dashboards and alerting are covered in the [Observability and SRE track](#sre-story)).
 
 ## War stories
 

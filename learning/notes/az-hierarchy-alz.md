@@ -319,10 +319,10 @@ You will meet each area in this track:
 | Design area | Where in this track |
 |---|---|
 | Billing and tenant | This chapter, and [Chapter 8](#az-cost) |
-| Identity and access | [Chapter 2](#az-governance-policy) for RBAC and PIM; deeper in the upcoming Security and Identity track |
+| Identity and access | [Chapter 2](#az-governance-policy) for RBAC and PIM; deeper in the [Security and Identity track](#sec-story) |
 | Resource organisation | This chapter |
 | Network topology | [Chapter 3](#az-hub-spoke), [Chapter 4](#az-private-endpoints-dns), [Chapter 5](#az-load-balancing) |
-| Security | [Chapter 2](#az-governance-policy), and the upcoming Security and Identity track |
+| Security | [Chapter 2](#az-governance-policy), and the [Security and Identity track](#sec-story) |
 | Management | [Chapter 9](#az-ops-hybrid), [Chapter 7](#az-bcdr) |
 | Governance | [Chapter 2](#az-governance-policy), [Chapter 8](#az-cost) |
 | Platform automation | [Chapter 6](#az-iac), and the vending section below |

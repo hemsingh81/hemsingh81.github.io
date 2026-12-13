@@ -187,7 +187,7 @@ kubectl logs -n basket basket-api-7d9f8c6b5-x2kqp -c basket-api --previous --tim
 kubectl logs -n basket basket-api-7d9f8c6b5-x2kqp --all-containers -f
 ```
 
-`kubectl logs` reads what the kubelet still holds on the node: the current container and the one before it. Anything older lives in your log pipeline, not in the cluster. Shipping and querying logs belongs to the upcoming Observability and SRE track.
+`kubectl logs` reads what the kubelet still holds on the node: the current container and the one before it. Anything older lives in your log pipeline, not in the cluster. Shipping and querying logs belongs to the [Observability and SRE track](#sre-story).
 
 ### Events
 

@@ -1005,7 +1005,7 @@ AzureDiagnostics
 | order by TimeGenerated desc
 ```
 
-Kamala's month-1 alert that saved the day was a simple scheduled query in a monitoring job that ran the `age(datfrozenxid)` query and pushed the number as a custom metric, alerting at 1 billion. Flexible server's enhanced metrics can also expose transaction ID and autovacuum metrics directly; check which metrics your server version publishes. Dashboards and alert routing are covered in the upcoming Observability and SRE track.
+Kamala's month-1 alert that saved the day was a simple scheduled query in a monitoring job that ran the `age(datfrozenxid)` query and pushed the number as a custom metric, alerting at 1 billion. Flexible server's enhanced metrics can also expose transaction ID and autovacuum metrics directly; check which metrics your server version publishes. Dashboards and alert routing are covered in the [Observability and SRE track](#sre-story).
 
 ### Production checklist
 

@@ -567,7 +567,7 @@ The sibling Databases in Depth track is being written alongside this one. Two of
 | **Connection pooling** | [Databases · PostgreSQL index types, partitioning and connection pooling](#db-postgres-scale) | Why 500 pods with a pool of 100 each can take a database down, and how to cap it ([Ch 9](#k8s-autoscaling)) |
 | **Schema changes during rollouts** | [Databases · Zero-downtime schema changes with expand and contract](#db-schema-migrations) | Why old and new pods run side by side during every rolling update ([Ch 3](#k8s-pod-lifecycle), [Ch 10](#k8s-gitops)) |
 
-Observability belongs in the upcoming Observability and SRE track: the OpenTelemetry Collector on AKS, Container Insights, Managed Prometheus and SLO-based alerting. This track shows the signals each chapter needs and leaves the full practice to that track.
+Observability belongs in the [Observability and SRE track](#sre-story): the OpenTelemetry Collector on AKS, Container Insights, Managed Prometheus and SLO-based alerting. This track shows the signals each chapter needs and leaves the full practice to that track.
 
 ## Master table of contents
 

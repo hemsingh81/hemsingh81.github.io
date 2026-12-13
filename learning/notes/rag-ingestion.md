@@ -533,7 +533,7 @@ The month-3 failures were silent. Quality checks make them loud. They run after 
 Two more practices complete the picture:
 
 - **A golden document set.** Sixty documents chosen for difficulty (scans, two-column policies, merged-cell tables, charts), each with hand-checked expected Markdown and tables. Every parser or table-policy change runs against them, measuring table-cell accuracy and reading-order similarity (normalised edit distance against the expected text).
-- **A retrieval check.** Mrunal's contract golden set from Chapter 3 (150 questions in month 3, 240 by month 4), with recall@5 measured before and after a pipeline change. If parsing gets "better" and recall drops, it didn't get better. Full evaluation pipelines are covered in the upcoming LLMOps and AI Evaluation track; for ingestion decisions, recall@5 and MRR on a small golden set are enough.
+- **A retrieval check.** Mrunal's contract golden set from Chapter 3 (150 questions in month 3, 240 by month 4), with recall@5 measured before and after a pipeline change. If parsing gets "better" and recall drops, it didn't get better. Full evaluation pipelines are covered in the [LLMOps and AI Evaluation track](#llmops-story); for ingestion decisions, recall@5 and MRR on a small golden set are enough.
 
 ```mermaid
 pie title Where DocuMind's ingestion cost goes per 1,000 pages after the redesign, illustrative

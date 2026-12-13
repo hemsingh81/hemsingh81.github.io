@@ -455,7 +455,7 @@ Two shapes are common:
 
 ShopScale added a non-clustered columnstore on `dbo.OrderLines` with a 60-minute compression delay for the merchant dashboard. Columnstore availability in the DTU model historically depended on tier (Standard S3 and above, and Premium); in vCore it's available across tiers. Check the current docs.
 
-> **Watch out!** On Hyperscale, a **named replica** reads the *same* pages as the primary. You can't create an index that exists only on the replica. Every index the reporting replica needs is also maintained by every insert on the primary. Offloading reads to a replica offloads CPU, not index maintenance. Truly separate analytics stores are a topic for the upcoming Data Engineering track.
+> **Watch out!** On Hyperscale, a **named replica** reads the *same* pages as the primary. You can't create an index that exists only on the replica. Every index the reporting replica needs is also maintained by every insert on the primary. Offloading reads to a replica offloads CPU, not index maintenance. Truly separate analytics stores are a topic for the [Data Engineering track](#de-story).
 
 ### Write amplification: the index tax
 

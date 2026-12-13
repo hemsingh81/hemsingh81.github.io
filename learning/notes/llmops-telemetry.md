@@ -28,7 +28,7 @@ Key facts to anchor on (as of December 2026):
 - **Foundry tracing** is OpenTelemetry stored in **Application Insights**, and supports LangChain, LangGraph, the OpenAI Agents SDK and Microsoft Agent Framework.
 - Foundry's post-production monitoring includes **continuous evaluation** of sampled production traffic, scheduled evaluation, scheduled red teaming and Azure Monitor alerts.
 
-> 🔗 **Deep dive:** this chapter assumes you know what a trace, a span and a correlation ID are, and how W3C Trace Context carries them between services. That's taught in [Correlation ID, trace ID, span ID, request ID: untangling the words](#services-observability/h-correlation-id-trace-id-span-id-request-id-untangling-the-words) and [W3C Trace Context: the passport stamp](#services-observability/h-w3c-trace-context-the-passport-stamp) in the Services track. Sampling basics are in [Sampling: you can't keep everything](#services-observability/h-sampling-you-can-t-keep-everything). SLOs, burn-rate alerting and KQL in depth belong to the upcoming Observability and SRE track. This chapter covers what is different about LLMs.
+> 🔗 **Deep dive:** this chapter assumes you know what a trace, a span and a correlation ID are, and how W3C Trace Context carries them between services. That's taught in [Correlation ID, trace ID, span ID, request ID: untangling the words](#services-observability/h-correlation-id-trace-id-span-id-request-id-untangling-the-words) and [W3C Trace Context: the passport stamp](#services-observability/h-w3c-trace-context-the-passport-stamp) in the Services track. Sampling basics are in [Sampling: you can't keep everything](#services-observability/h-sampling-you-can-t-keep-everything). SLOs, burn-rate alerting and KQL in depth belong to the [Observability and SRE track](#sre-story). This chapter covers what is different about LLMs.
 
 ## The production AI crisis
 
@@ -1321,7 +1321,7 @@ Keep dimension values **low-cardinality**. A dimension per conversation or per u
 
 ### 8. KQL for Application Insights
 
-FinPulse's LLM workbook queries use the Application Insights table names (`dependencies`, `customEvents`, `customMetrics`); in the workspace they're `AppDependencies`, `AppEvents` and `AppMetrics`, with `Properties` for `customDimensions`. KQL depth and SLO alerting belong to the upcoming Observability and SRE track; the basics are in [Step 7: KQL queries for the war room](#services-observability/h-step-7-kql-queries-for-the-war-room).
+FinPulse's LLM workbook queries use the Application Insights table names (`dependencies`, `customEvents`, `customMetrics`); in the workspace they're `AppDependencies`, `AppEvents` and `AppMetrics`, with `Properties` for `customDimensions`. KQL depth and SLO alerting belong to the [Observability and SRE track](#sre-story); the basics are in [Step 7: KQL queries for the war room](#services-observability/h-step-7-kql-queries-for-the-war-room).
 
 **TTFT and TPOT by model and prompt version, in 15-minute bins:**
 

@@ -505,7 +505,7 @@ The tables below list every topic this track links out to, the exact sections, a
 | **Compliance and evidence** | [Enterprise Architecture Ch 7 · Compliance frameworks in plain English](#ea-governance/h-compliance-frameworks-in-plain-english); [EA Ch 7 · Continuous compliance and evidence](#ea-governance/h-continuous-compliance-and-evidence); [EA Ch 7 · Template 6: compliance control mapping](#ea-governance/h-template-6-compliance-control-mapping) | Which technical controls produce which SOC 2 and PCI DSS evidence: every chapter's "Auditor's view" |
 | **PCI scope and exceptions** | [EA Ch 7 · PCI scope reduction: don't protect card numbers you never touch](#ea-governance/h-pci-scope-reduction-don-t-protect-card-numbers-you-never-touch); [EA Ch 7 · Exceptions with an expiry date](#ea-governance/h-exceptions-with-an-expiry-date); [EA interview · Q38 GDPR, SOC 2 and PCI DSS scope](#ea-interview-tier2/h-q38-what-does-an-enterprise-architect-need-to-know-about-gdpr-soc-2-and-pci-dss-scope) | How tokenisation and network isolation shrink VaultPay's cardholder data environment ([Ch 5](#sec-zero-trust)) |
 
-The LLMOps, Databases, Kubernetes and SRE tracks are coming later. When they land, database encryption and auditing, AKS workload identity and admission control, and on-call incident practice will link back here for the identity and threat-model foundations.
+The [LLMOps](#llmops-story), [Databases](#db-story), [Kubernetes and AKS](#k8s-story) and [Observability and SRE](#sre-story) tracks build on this one: database encryption and auditing, AKS workload identity and admission control, and on-call incident practice all link back here for the identity and threat-model foundations.
 
 ## Master table of contents
 

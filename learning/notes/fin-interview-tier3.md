@@ -533,7 +533,7 @@ The rule: frames carry the **source timestamp** of the data, never the time of s
 **What great candidates add:**
 - **Reconnect storms**: after an edge restart, 25,000 clients reconnect at once; jittered back-off and snapshot reads from Redis keep it calm.
 - **Fan-out per symbol, not per client**: the conflator publishes LUMORA once to the LUMORA group.
-- **Tick-to-screen latency** from synthetic clients as a product metric (covered in the upcoming Observability and SRE track).
+- **Tick-to-screen latency** from synthetic clients as a product metric (covered in the [Observability and SRE track](#sre-story)).
 
 **Red flags:**
 - Sending every tick to every client.
@@ -1570,7 +1570,7 @@ At principal level, your questions are part of the assessment:
 | 11 | This page | Q51, Q52, Q54 and Q55 as a mock with a friend playing Damodar |
 | 12 | Sibling tracks | [Sharding and hot keys](#sd-replication-sharding/h-hotspots-and-the-celebrity-problem), [the outbox](#messaging-outbox), [Databases on concurrency](#db-concurrency) and [zero-downtime ledger schema changes](#db-schema-migrations) |
 
-> 🔗 **Deep dive:** PCI DSS scope reduction for the card side of ApexWealth's wallet is covered in [the Security track's PCI question](#sec-interview-tier3/h-q55-the-pci-dss-assessment-is-in-five-months-vaultpay-s-whole-azure-estate-is-currently-considered-in-scope-how-do-you-reduce-pci-scope), and data governance in [Data and AI governance](#ea-data-ai/h-data-ownership-every-dataset-needs-a-name-on-it). Latency and incident monitoring are covered in the upcoming Observability and SRE track.
+> 🔗 **Deep dive:** PCI DSS scope reduction for the card side of ApexWealth's wallet is covered in [the Security track's PCI question](#sec-interview-tier3/h-q55-the-pci-dss-assessment-is-in-five-months-vaultpay-s-whole-azure-estate-is-currently-considered-in-scope-how-do-you-reduce-pci-scope), and data governance in [Data and AI governance](#ea-data-ai/h-data-ownership-every-dataset-needs-a-name-on-it). Latency and incident monitoring are covered in the [Observability and SRE track](#sre-story).
 
 ## Sources
 

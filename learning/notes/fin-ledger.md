@@ -1324,7 +1324,7 @@ gantt
 - [ ] Digests go to Azure confidential ledger; daily exports go to immutable Blob Storage with a **locked** retention policy and their hashes are recorded.
 - [ ] No personal data, card numbers or account numbers in entries or memos.
 - [ ] Schema changes to ledger tables follow the expand-and-contract process in [zero-downtime migrations](#db-schema-migrations).
-- [ ] Ledger health (unbalanced attempts, lock waits, projection mismatches) is on a dashboard; the deeper monitoring design is in the upcoming Observability and SRE track.
+- [ ] Ledger health (unbalanced attempts, lock waits, projection mismatches) is on a dashboard; the deeper monitoring design is in the [Observability and SRE track](#sre-story).
 
 ## War stories
 

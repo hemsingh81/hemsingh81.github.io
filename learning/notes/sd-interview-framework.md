@@ -181,7 +181,7 @@ Here's a complete 45-minute interview, condensed. **I** is the interviewer; **C*
 
 ### Minutes 5–9: estimates
 
-> **C:** Let me size it. 100M DAU. Say 20M posts a day and 500M comments a day. If ~30% of posts and ~5% of comments contain hashtags, averaging 2 tags each: (6M + 25M) × 2 ≈ **60M hashtag events a day**. That's 60M ÷ 86,400 ≈ **700 events a second** on average. Peaks around big Drops could be 10×, so I'll design for **~10,000 events a second**.
+> **C:** Let me size it. 100M DAU. Say 20M posts a day and 500M comments a day. If \~30% of posts and \~5% of comments contain hashtags, averaging 2 tags each: (6M + 25M) × 2 ≈ **60M hashtag events a day**. That's 60M ÷ 86,400 ≈ **700 events a second** on average. Peaks around big Drops could be 10×, so I'll design for **\~10,000 events a second**.
 >
 > Reads: the trending widget loads with the home screen. Say 100M DAU × 10 home-screen loads a day = 1 billion reads a day ≈ **12,000 reads a second**, peaking around **50,000–100,000**. But it's the **same small list** for everyone in a country, so it's perfectly cacheable.
 >

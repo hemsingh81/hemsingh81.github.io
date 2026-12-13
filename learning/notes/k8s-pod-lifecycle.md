@@ -740,7 +740,7 @@ The fix had three parts, and only one was in Bhaskar's code:
 
 1. **Bound the cache.** `MemoryCache` with a `SizeLimit` and a size per entry, plus a metric for entries and evictions. Bhaskar shipped that on Thursday morning.
 2. **Measure, then size.** Two weeks of the container memory working-set metric showed a p99 of 610 MiB at the midnight reload. The template now gives `basket-api` **request = limit = 1 GiB** of memory.
-3. **Alert before the kill.** An alert at 85% of the memory limit, sustained for 5 minutes, sends a warning to the owning squad, not to the on-call SRE. The full alerting design belongs to the upcoming Observability and SRE track.
+3. **Alert before the kill.** An alert at 85% of the memory limit, sustained for 5 minutes, sends a warning to the owning squad, not to the on-call SRE. The full alerting design belongs to the [Observability and SRE track](#sre-story).
 
 ## Boundaries, trade-offs and anti-patterns
 

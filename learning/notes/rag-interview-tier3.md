@@ -643,7 +643,7 @@ What DocuMind found the one time this happened: a weekend ingestion run re-parse
 
 **Interviewer follow-up:** *Your golden set shows no drop, but users insist answers are worse. Now what?*
 
-**Answer:** The golden set may not cover what users ask now. I'd sample last week's real queries with low feedback scores, cluster them, and compare with the golden set's distribution. Usually it's a new topic (a product launch), a new tenant with different documents, or a new language. Then I'd label a sample of those queries, add them to the golden set, and debug against that. The golden set is a living asset; the upcoming LLMOps and AI Evaluation track covers maintaining one.
+**Answer:** The golden set may not cover what users ask now. I'd sample last week's real queries with low feedback scores, cluster them, and compare with the golden set's distribution. Usually it's a new topic (a product launch), a new tenant with different documents, or a new language. Then I'd label a sample of those queries, add them to the golden set, and debug against that. The golden set is a living asset; the [LLMOps and AI Evaluation track](#llmops-story) covers maintaining one.
 
 **Interviewer follow-up:** *How do you stop model auto-upgrades from surprising you again?*
 
@@ -1461,7 +1461,7 @@ Short answers you should be able to give in one breath.
 | Revise token pricing | [Tokens and cost engineering](#azure-tokens-cost) |
 | Revise LLM security | [OWASP Top 10 for LLMs](#sec-owasp-llm) and [Agent security and the threat model](#agentic-security) |
 
-Evaluation in depth (golden sets, RAGAS-style metrics, LLM-as-judge and CI gates) is covered in the upcoming LLMOps and AI Evaluation track.
+Evaluation in depth (golden sets, RAGAS-style metrics, LLM-as-judge and CI gates) is covered in the [LLMOps and AI Evaluation track](#llmops-story).
 
 ## Sources
 

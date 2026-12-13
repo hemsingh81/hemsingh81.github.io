@@ -82,7 +82,7 @@ Assumptions first, then maths. Method in [Numbers every engineer should know](#s
 
 ### Receipts, presence and typing (the hidden load)
 
-- Every delivered message in 1:1 and small groups produces a **delivered** receipt and later a **read** receipt. That's ~2 extra small events per delivery: another **~400,000 events per second** at peak if done naively. We'll batch receipts ("read up to sequence 182") to cut this by 10× or more.
+- Every delivered message in 1:1 and small groups produces a **delivered** receipt and later a **read** receipt. That's \~2 extra small events per delivery: another **\~400,000 events per second** at peak if done naively. We'll batch receipts ("read up to sequence 182") to cut this by 10× or more.
 - **Heartbeats:** if 15M device connections each ping every 30 seconds, that's 15,000,000 ÷ 30 = **500,000 pings per second**. Those must stay **on the gateway** and never touch a database.
 - **Typing indicators:** ephemeral, throttled to one event per 3 seconds per typer, never stored.
 

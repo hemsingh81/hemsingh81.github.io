@@ -243,7 +243,7 @@ You can't use the paper's trained model with an Azure OpenAI deployment; the fla
 | IsSup | Groundedness check after generation: every sentence with a claim must cite a chunk that supports it |
 | IsUse | Answer check: does the answer address the question asked (not a neighbouring one)? |
 
-The groundedness check is the one that would have caught the month-2 hallucinated clause from [Chapter 3](#rag-context-engineering) as well. It's one extra LLM call after generation, so it adds latency. DocuMind runs it synchronously only on the contract route, where a wrong clause is expensive, and asynchronously (sampled, for monitoring) on support. Scoring generated answers at scale with LLM judges is covered in the upcoming LLMOps and AI Evaluation track.
+The groundedness check is the one that would have caught the month-2 hallucinated clause from [Chapter 3](#rag-context-engineering) as well. It's one extra LLM call after generation, so it adds latency. DocuMind runs it synchronously only on the contract route, where a wrong clause is expensive, and asynchronously (sampled, for monitoring) on support. Scoring generated answers at scale with LLM judges is covered in the [LLMOps and AI Evaluation track](#llmops-story).
 
 ### The agent as a state machine
 

@@ -597,7 +597,7 @@ The study guide groups the skills measured into four areas. At the time of writi
 
 | Skill area | Approximate weight (check the current study guide) | What it covers | Where this track teaches it |
 |---|---|---|---|
-| **Design identity, governance and monitoring solutions** | About a quarter to a third | Logging and monitoring, authentication and authorisation, governance: management groups, subscriptions, policy, RBAC, tagging | [Ch 1](#az-hierarchy-alz), [Ch 2](#az-governance-policy), [Ch 9](#az-ops-hybrid); identity depth in the upcoming Security and Identity track |
+| **Design identity, governance and monitoring solutions** | About a quarter to a third | Logging and monitoring, authentication and authorisation, governance: management groups, subscriptions, policy, RBAC, tagging | [Ch 1](#az-hierarchy-alz), [Ch 2](#az-governance-policy), [Ch 9](#az-ops-hybrid); identity depth in the [Security and Identity track](#sec-story) |
 | **Design data storage solutions** | About a fifth to a quarter | Relational and non-relational storage, storage accounts and redundancy, data integration | [Ch 4](#az-private-endpoints-dns) (private data access), [Ch 7](#az-bcdr) (redundancy), plus the [cheat sheet](#az-cheatsheet) data tables |
 | **Design business continuity solutions** | About a sixth to a fifth | Backup and disaster recovery, high availability | [Ch 7](#az-bcdr), [Ch 9](#az-ops-hybrid) |
 | **Design infrastructure solutions** | The largest area, about a third | Compute, application architecture, migrations, network solutions | [Ch 3](#az-hub-spoke), [Ch 4](#az-private-endpoints-dns), [Ch 5](#az-load-balancing), [Ch 6](#az-iac), [Ch 8](#az-cost) |

@@ -606,7 +606,7 @@ The minimum safe path is four calls: `list_cards`, `get_transactions`, `get_disp
 **What great candidates add:**
 - **Sample by risk, not uniformly.** Every `create_dispute` above $500, every `update_card_limit` and every `waive_fee` gets judged. Balance enquiries get the base rate.
 - **Bundle version on every metric**, so a new prompt's trajectory efficiency can be compared with the old one on live traffic during a canary.
-- **Trace storage costs** matter too. Keep full traces for judged and flagged cases. Keep only metrics for the rest after a short window. The Observability and SRE track (upcoming) covers table plans and retention in depth.
+- **Trace storage costs** matter too. Keep full traces for judged and flagged cases. Keep only metrics for the rest after a short window. The [Observability and SRE track](#sre-story) covers table plans and retention in depth.
 
 **Red flags:**
 - "We run an LLM judge on every trajectory." It's expensive and slow, and it hides that most faults are structural.
@@ -1647,7 +1647,7 @@ At principal level, your questions are part of the assessment. Good ones show yo
 | Threat-model an AI feature | [Threat modelling with STRIDE](#sec-threat-modeling) |
 | Understand how RAG is built before evaluating it | [The RAG story](#rag-story) |
 
-> 🔗 **Deep dive:** For the governance "why" (risk tiers, the model register, human oversight), read [Data and AI governance](#ea-data-ai) in the Enterprise Architecture track. For agent evaluation from the developer-tooling side, read [Evaluating agents and measuring quality](#agentic-evals) in the Agentic Development track. SLOs, error budgets and incident command in depth are covered in the upcoming Observability and SRE track.
+> 🔗 **Deep dive:** For the governance "why" (risk tiers, the model register, human oversight), read [Data and AI governance](#ea-data-ai) in the Enterprise Architecture track. For agent evaluation from the developer-tooling side, read [Evaluating agents and measuring quality](#agentic-evals) in the Agentic Development track. SLOs, error budgets and incident command in depth are covered in the [Observability and SRE track](#sre-story).
 
 ## Sources
 

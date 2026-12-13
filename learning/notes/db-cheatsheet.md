@@ -661,7 +661,7 @@ if (response.RequestCharge > 10 || response.Diagnostics.GetClientElapsedTime() >
 }
 ```
 
-These queries are the raw material. Turning them into dashboards, SLOs and alerts is covered in the upcoming Observability and SRE track.
+These queries are the raw material. Turning them into dashboards, SLOs and alerts is covered in the [Observability and SRE track](#sre-story).
 
 ## Rules of thumb
 

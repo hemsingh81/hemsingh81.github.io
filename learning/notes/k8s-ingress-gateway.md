@@ -947,7 +947,7 @@ spec:
               clientID: <client-id of id-cert-manager-prod>
 ```
 
-And the alert that would have turned CloudCart's Saturday into a Tuesday ticket, using cert-manager's own metrics (the alerting pipeline itself belongs to the upcoming Observability and SRE track):
+And the alert that would have turned CloudCart's Saturday into a Tuesday ticket, using cert-manager's own metrics (the alerting pipeline itself belongs to the [Observability and SRE track](#sre-story)):
 
 ```yaml
 groups:

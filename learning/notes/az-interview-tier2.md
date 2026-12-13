@@ -546,7 +546,7 @@ AetherCorp's fix: Front Door Premium with origins in UK South and West Europe, l
 
 **What great candidates add:**
 - Traffic Manager still has a place: non-HTTP global failover, or as an outer DNS layer that can point *away* from Front Door in a worst-case scenario. See [Traffic Manager as a fallback layer](#sd-multi-region/h-traffic-manager-as-a-fallback-layer).
-- Application Gateway for Containers is the AKS-native L7 option; covered in the upcoming Kubernetes track.
+- Application Gateway for Containers is the AKS-native L7 option; covered in the [Kubernetes and AKS track](#k8s-story).
 - Session affinity, WebSockets and long-lived connections behave differently across these; check per-service support.
 
 **Red flags:**
@@ -1414,7 +1414,7 @@ For Terraform, the AzureRM provider and the `azurerm` backend support OIDC (for 
 - Separate identities per environment, and least privilege per identity: the dev pipeline identity has no role in prod.
 - **Managed identity as a federated identity credential** went GA in May 2025, which helps cross-tenant scenarios without secrets.
 - Flexible federated credentials (wildcard claim matching) are still in preview, per the Learn page (updated September 2026); keep production trust on exact-match subjects.
-- The workload-side view of keeping secrets out of pipelines is in [Services: no secrets in pipelines](#services-security/h-step-2-no-secrets-in-pipelines-or-kubernetes-either). Identity in depth is covered in the upcoming Security and Identity track.
+- The workload-side view of keeping secrets out of pipelines is in [Services: no secrets in pipelines](#services-security/h-step-2-no-secrets-in-pipelines-or-kubernetes-either). Identity in depth is covered in the [Security and Identity track](#sec-story).
 
 **Red flags:**
 - A subject of `repo:org/repo:*` style wildcards for production identities.

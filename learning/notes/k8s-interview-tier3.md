@@ -1695,7 +1695,7 @@ Points that score:
 | Go deeper on regions and DR maths | [Multi-region and disaster recovery](#sd-multi-region) and [Zones, BCDR and composite SLAs](#az-bcdr) |
 | Understand the databases behind the clusters | The Databases in Depth track, starting at [the ShopScale story](#db-story) |
 
-SLO-based alerting for the forensics in Part A is covered in the upcoming Observability and SRE track.
+SLO-based alerting for the forensics in Part A is covered in the [Observability and SRE track](#sre-story).
 
 ## Sources
 

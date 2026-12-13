@@ -16,7 +16,7 @@ This chapter fixes DocuMind's month-6 crisis, where the support bot couldn't fin
 3. **Transform the query when the user's words are the problem.** Use rewriting, multi-query expansion, HyDE or step-back prompting, each only where it earns its latency.
 4. **Rerank a wide candidate set with a slower, smarter model.** Take the top 50, rescore them with the semantic ranker (scores 0–4) or Cohere Rerank v4.0, and send the top 5 to the LLM.
 
-Then you **measure** it, because every one of these layers can make things worse. A 60-question golden set, recall@5, recall@50 and MRR are enough to make design decisions. The full evaluation discipline is covered in the upcoming LLMOps and AI Evaluation track.
+Then you **measure** it, because every one of these layers can make things worse. A 60-question golden set, recall@5, recall@50 and MRR are enough to make design decisions. The full evaluation discipline is covered in the [LLMOps and AI Evaluation track](#llmops-story).
 
 Key facts to anchor on (as of December 2026):
 
@@ -595,7 +595,7 @@ Read it the way Anand did. The biggest single jump in recall@5 came from the rer
 
 > **Try this yourself:** take 20 questions from your own logs, label the correct chunk for each, and compute recall@5 and MRR for vector-only and hybrid. If you have any identifiers in your corpus, the gap will be obvious in an afternoon.
 
-Sixty questions is enough to see a 10-point change; it isn't enough to see a 2-point one. Building a larger, versioned evaluation set, scoring generated answers (not only retrieval) with LLM judges, and gating releases in CI are covered in the upcoming LLMOps and AI Evaluation track.
+Sixty questions is enough to see a 10-point change; it isn't enough to see a 2-point one. Building a larger, versioned evaluation set, scoring generated answers (not only retrieval) with LLM judges, and gating releases in CI are covered in the [LLMOps and AI Evaluation track](#llmops-story).
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -994,7 +994,7 @@ Three lists are fused here: the text query, the question vector and the HyDE vec
 
 ### 6. The golden-set check: recall@k and MRR
 
-This is the script Gitanjali runs on every retrieval change. It's deliberately small. A full evaluation harness belongs to the upcoming LLMOps and AI Evaluation track.
+This is the script Gitanjali runs on every retrieval change. It's deliberately small. A full evaluation harness belongs to the [LLMOps and AI Evaluation track](#llmops-story).
 
 ```python
 import json, statistics, time
@@ -1100,7 +1100,7 @@ HyDE (Gao, Ma, Lin and Callan, arXiv 2212.10496) generates a hypothetical answer
 
 **Q5. How do you prove a retrieval change helped?**
 
-A small golden set of real questions, labelled with the correct chunks by domain owners, including past failures. I report recall@50 (does stage one find it), recall@5 (does it reach the prompt), MRR (is it near the top) and p95 latency. The gap between recall@50 and recall@5 tells me whether to invest in reranking or in stage one. Answer-level scoring with LLM judges and CI gates is the next layer, which the upcoming LLMOps and AI Evaluation track covers.
+A small golden set of real questions, labelled with the correct chunks by domain owners, including past failures. I report recall@50 (does stage one find it), recall@5 (does it reach the prompt), MRR (is it near the top) and p95 latency. The gap between recall@50 and recall@5 tells me whether to invest in reranking or in stage one. Answer-level scoring with LLM judges and CI gates is the next layer, which the [LLMOps and AI Evaluation track](#llmops-story) covers.
 
 ## Key takeaways
 

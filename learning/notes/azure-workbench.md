@@ -300,7 +300,7 @@ Here's a setup that works well for an Azure AI developer:
 | **Azure Developer CLI** (`azd`) | One command to provision infrastructure and deploy code from a template |
 | **VS Code** with the Azure, Python and Bicep extensions (or Visual Studio for .NET) | Editing, debugging, Bicep IntelliSense |
 | **The Foundry extension for VS Code** | Browse models, deployments and agents from the editor |
-| **Python 3.11+** with `uv` or `venv`, or **.NET 8+** | Your runtime |
+| **Python 3.11+** with `uv` or `venv`, or **.NET 10** (the current LTS) | Your runtime |
 | **Git** with a `.gitignore` that includes `.env` | So secrets never get committed |
 
 ### Start from a template, not a blank page

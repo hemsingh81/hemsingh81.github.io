@@ -133,7 +133,7 @@ Before this track, RAG on this site lived in several places: the Playbook's firs
 ### What this track is not
 
 - **Not a beginner's introduction.** If "token" or "embedding" are new words, start with the Playbook's [How AI actually thinks](#azure-how-ai-thinks) and [Giving AI your data](#azure-rag-search).
-- **Not an evaluation course.** You get enough measurement to decide: a golden set, recall@k and MRR. The rest is in the upcoming LLMOps and AI Evaluation track.
+- **Not an evaluation course.** You get enough measurement to decide: a golden set, recall@k and MRR. The rest is in the [LLMOps and AI Evaluation track](#llmops-story).
 - **Not a fine-tuning or security course.** Fine-tuning is a decision you'll mostly decline ([Ch 2](#rag-vs-long-context)); threat models live in the Security and Identity track.
 
 ## Meet the cast
@@ -574,7 +574,7 @@ The older [RAG fundamentals primer](#rag-fundamentals) also stays in "Start here
 
 ### Tracks still to come
 
-Some neighbours aren't written yet, so chapters mention them in plain text only: the upcoming **LLMOps and AI Evaluation** track (offline scoring, LLM-as-judge, CI evaluation gates, online monitoring), **Observability and SRE** (tracing and SLOs for AI requests), **Data Engineering** (the pipelines that land documents before ingestion) and the **Azure Services Field Guide**.
+Four neighbouring tracks pick up where this one stops: [LLMOps and AI Evaluation](#llmops-story) (offline scoring, LLM-as-judge, CI evaluation gates, online monitoring), [Observability and SRE](#sre-story) (tracing and SLOs for AI requests), [Data Engineering](#de-story) (the pipelines that land documents before ingestion) and the [Azure Services Field Guide](#azs-story).
 
 ## Master table of contents
 

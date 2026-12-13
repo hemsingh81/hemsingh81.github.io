@@ -968,7 +968,7 @@ AzureDiagnostics
 | render timechart
 ```
 
-Alerting on these, and turning them into SLOs, is covered in the upcoming Observability and SRE track.
+Alerting on these, and turning them into SLOs, is covered in the [Observability and SRE track](#sre-story).
 
 ### Production checklist
 

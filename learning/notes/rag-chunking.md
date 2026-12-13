@@ -107,7 +107,7 @@ The review's findings:
 | Exception chunk ranks low for the question | The chunk's embedding has no context about what it modifies | Contextual retrieval: prepend a short generated context to each chunk before embedding |
 | Old and new policy versions mixed | No version or effective-date metadata; old versions never retired | `version`, `effectiveFrom`, `effectiveTo`, `isLatest` on every chunk; a date filter in every query |
 | Erasure misses older versions | No lineage from chunk to logical document across versions | `docId` stable across versions, `versionId` per upload, erasure by `docId` |
-| Nobody noticed for three months | No retrieval evaluation in the pipeline | Golden set, recall@5 and MRR on every chunking change (full evaluation is covered in the upcoming LLMOps and AI Evaluation track) |
+| Nobody noticed for three months | No retrieval evaluation in the pipeline | Golden set, recall@5 and MRR on every chunking change (full evaluation is covered in the [LLMOps and AI Evaluation track](#llmops-story)) |
 
 ```mermaid
 pie showData
@@ -1292,7 +1292,7 @@ public static partial class ClauseSplitter
 
 ### 9. Measuring it: the golden-set check
 
-Every chunking change runs against Mrunal's golden set before it ships. The check is small: recall@5 (did all required clauses reach the model?) and MRR (how high was the first required clause?). Full evaluation pipelines are covered in the upcoming LLMOps and AI Evaluation track; this is just enough to make a chunking decision.
+Every chunking change runs against Mrunal's golden set before it ships. The check is small: recall@5 (did all required clauses reach the model?) and MRR (how high was the first required clause?). Full evaluation pipelines are covered in the [LLMOps and AI Evaluation track](#llmops-story); this is just enough to make a chunking decision.
 
 ```python
 def recall_at_k(returned_clauses: list[set[str]], required: list[set[str]], k: int = 5) -> float:

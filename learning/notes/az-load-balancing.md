@@ -193,7 +193,7 @@ What matters under the hood:
 - **It reaches backends privately** over the VNet: AKS pods, App Service via Private Endpoint, VMs, internal load balancers.
 - **v1 is gone.** Application Gateway v1 retired on **2026-04-28**. Any v1 gateway still running has no SLA and no support, and can be stopped and deleted. If your estate scan finds one, that's a Sev-2, not a backlog item.
 
-**Application Gateway for Containers** is a separate product for AKS. It is a Kubernetes-native load balancer, configured through the **Gateway API** or Ingress resources by a controller in the cluster, and it runs outside your VNet's gateway subnet model. It went GA in 2024, and its **WAF went GA in November 2025**, supporting **DRS 2.1 only** and no HTTP DDoS ruleset. It is the obvious candidate now that the AKS app routing add-on's managed NGINX stopped receiving patches on **2026-11-30**. The cluster side of that story is covered in the upcoming Kubernetes track.
+**Application Gateway for Containers** is a separate product for AKS. It is a Kubernetes-native load balancer, configured through the **Gateway API** or Ingress resources by a controller in the cluster, and it runs outside your VNet's gateway subnet model. It went GA in 2024, and its **WAF went GA in November 2025**, supporting **DRS 2.1 only** and no HTTP DDoS ruleset. It is the obvious candidate now that the AKS app routing add-on's managed NGINX stopped receiving patches on **2026-11-30**. The cluster side of that story is covered in the [Kubernetes and AKS track](#k8s-story).
 
 ### Load Balancer Standard: the SDN at line rate
 

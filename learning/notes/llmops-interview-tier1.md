@@ -988,7 +988,7 @@ Changes had landed that cancelled out. A month-4 prompt change asked for shorter
 
 **Interviewer follow-up:** *What SLO would you set for TTFT?*
 
-**Answer:** From user research and the baseline, not a guess: FinPulse set p95 TTFT under 1.5 s for Pulse Assist on the web, measured at the gateway, with an alert when the burn rate is high. Exact SLO design and burn-rate alerting are covered in the upcoming Observability and SRE track.
+**Answer:** From user research and the baseline, not a guess: FinPulse set p95 TTFT under 1.5 s for Pulse Assist on the web, measured at the gateway, with an alert when the burn rate is high. Exact SLO design and burn-rate alerting are covered in the [Observability and SRE track](#sre-story).
 
 **Interviewer follow-up:** *How would TTFT and TPOT change if you routed easy questions to a smaller model?*
 

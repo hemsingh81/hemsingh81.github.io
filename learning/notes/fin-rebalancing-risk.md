@@ -1141,7 +1141,7 @@ Two notes. The P&L vector must be **today's positions revalued under each histor
 - [ ] Every quant model has an owner, an independent validator, an assumptions register and a review trigger.
 - [ ] Order ids are deterministic; Service Bus duplicate detection and idempotent consumers make replays harmless.
 - [ ] Concurrent writers to the same account (rebalance, deposit, withdrawal) are serialised per account or use optimistic concurrency ([Databases track](#db-concurrency)).
-- [ ] Run stages, slice fills and compliance blocks are alerted on (covered in the upcoming Observability and SRE track).
+- [ ] Run stages, slice fills and compliance blocks are alerted on (covered in the [Observability and SRE track](#sre-story)).
 
 ## War stories
 

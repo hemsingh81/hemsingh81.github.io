@@ -1419,7 +1419,7 @@ ADFActivityRun
 
 > **Aha!** Monday's incident would have been caught by **any one** of the three layers. The first needed the Fail activity; the second needed an owner column; the third needed nothing but the SLA. Freshness alerts are the cheapest insurance in data engineering, because they catch the failures that don't fail.
 
-The full observability story (SLOs for data, error budgets for pipelines) is covered in the upcoming Observability and SRE track.
+The full observability story (SLOs for data, error budgets for pipelines) is covered in the [Observability and SRE track](#sre-story).
 
 ### 9. Triggers: hourly, nightly, backfill and file arrival
 

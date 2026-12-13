@@ -507,7 +507,7 @@ The trade-offs:
 
 - Routing adds a classifier call (small, about 100–300 ms, and cacheable for repeated questions). Misroutes cost quality.
 - Cascading costs **double latency** on every escalation. If your escalation rate is above about 20–30%, you're paying for two calls too often; route those questions directly.
-- Both need an evaluation set per route, so you know the small model is actually good enough on lookups. That evaluation is covered in the upcoming LLMOps and AI Evaluation track; for now, a few hundred labelled questions per route is enough to decide.
+- Both need an evaluation set per route, so you know the small model is actually good enough on lookups. That evaluation is covered in the [LLMOps and AI Evaluation track](#llmops-story); for now, a few hundred labelled questions per route is enough to decide.
 
 #### The Foundry model router
 

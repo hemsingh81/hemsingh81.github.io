@@ -17,7 +17,7 @@ This chapter builds the **operations baseline**: the things every workload gets 
 
 You'll learn:
 
-1. **A platform monitoring baseline.** Azure Monitor Agent, data collection rules (DCRs), and how to choose between one central Log Analytics workspace and one per team. The deep observability story (SLOs, tracing, alert design) belongs to the upcoming Observability and SRE track. Here you build the plumbing it will stand on.
+1. **A platform monitoring baseline.** Azure Monitor Agent, data collection rules (DCRs), and how to choose between one central Log Analytics workspace and one per team. The deep observability story (SLOs, tracing, alert design) belongs to the [Observability and SRE track](#sre-story). Here you build the plumbing it will stand on.
 2. **Azure Update Manager.** Assessment, maintenance configurations, dynamic scopes and patch rings across Azure VMs and Leeds servers.
 3. **Central Azure Backup governance.** Vault design, backup policies, immutability, multi-user authorisation, and Azure Policy that turns "please enable backup" into "backup is automatic".
 4. **Azure Arc.** Projecting on-premises servers and Kubernetes clusters into Azure Resource Manager, so policy, Defender, Update Manager and monitoring reach Leeds.
@@ -392,7 +392,7 @@ The onboarding service principal only needs the **Azure Connected Machine Onboar
 - **Defender for Containers** sensor for runtime threat detection (billed per worker-node vCore; check current pricing);
 - **Azure Kubernetes Fleet Manager** membership: Arc-enabled member clusters went GA in June 2026, so the Leeds clusters can join the same fleet as AKS for update orchestration.
 
-An Argo CD extension also exists for AKS and Arc-enabled Kubernetes; its GA status was unclear at the time of writing, so check the current docs before standardising on it. Deep Kubernetes design is covered in the upcoming Kubernetes track.
+An Argo CD extension also exists for AKS and Arc-enabled Kubernetes; its GA status was unclear at the time of writing, so check the current docs before standardising on it. Deep Kubernetes design is covered in the [Kubernetes and AKS track](#k8s-story).
 
 > **Watch out!** Arc doesn't **migrate** anything and doesn't **run** anything. The servers still run on Leeds hardware, with Leeds power, Leeds backups and Leeds people. Arc gives you a **single control plane** over them. If someone in a design review says "we'll move Leeds to Azure with Arc", they've confused it with Azure Migrate.
 
@@ -414,7 +414,7 @@ The platform decision is **which plans are mandatory everywhere** and which are 
 | Defender for Storage, SQL, Key Vault, Resource Manager | Prod subscriptions | Cheap relative to the risk they cover |
 | Defender for App Service, APIs | Team choice, platform-recommended | Depends on the workload |
 
-All of it is enabled by **policy** at the Landing Zones and Platform management groups (the ALZ library ships initiatives for this), with **continuous export** of alerts and recommendations to `law-sec-uks`, where Sentinel picks them up. Akhil's team owns the security workspace. Deeper detection and response design is covered in the upcoming Security and Identity track.
+All of it is enabled by **policy** at the Landing Zones and Platform management groups (the ALZ library ships initiatives for this), with **continuous export** of alerts and recommendations to `law-sec-uks`, where Sentinel picks them up. Akhil's team owns the security workspace. Deeper detection and response design is covered in the [Security and Identity track](#sec-story).
 
 > 🔗 **Workload deep dive:** the service-level half of the same story (managed identities, Key Vault and getting data stores off the internet) is in [Services Ch 10 · Step 9: guardrails at scale with governance](#services-security/h-step-9-guardrails-at-scale-with-governance).
 
@@ -1013,7 +1013,7 @@ Turn soft delete to **always on**, enable and **lock immutability** on the vault
 Arc **manages servers where they are**: it projects them into ARM for policy, RBAC, monitoring, patching and Defender. Migrate **moves** servers to Azure: discovery, assessment, replication and cut-over. You often use both: Arc for the estate that stays, Migrate for the waves that move, and sometimes Arc first so you have an inventory before migration.
 
 **Q: Who owns an alert that fires because a VM's disk is full?**
-It depends on whose disk. A platform-owned VM (a jump host, a DNS forwarder) belongs to the platform on-call. An application VM belongs to the app team that built it. The platform owns the *baseline alert rule* and the routing; the app team owns the *response*. That's exactly what the RACI is for. More on alert design will come in the upcoming Observability and SRE track; the agent-assisted on-call model is in [Agentic SDLC Ch 7](#agentic-deploy-sre/h-part-3-the-on-call-sre-agent).
+It depends on whose disk. A platform-owned VM (a jump host, a DNS forwarder) belongs to the platform on-call. An application VM belongs to the app team that built it. The platform owns the *baseline alert rule* and the routing; the app team owns the *response*. That's exactly what the RACI is for. More on alert design will come in the [Observability and SRE track](#sre-story); the agent-assisted on-call model is in [Agentic SDLC Ch 7](#agentic-deploy-sre/h-part-3-the-on-call-sre-agent).
 
 ## Key takeaways
 

@@ -582,7 +582,7 @@ The Databases track is being written alongside this one, so these links go to it
 | **Private endpoints and BCDR** | [Azure Infrastructure Ch 4 · Private endpoints](#az-private-endpoints-dns); [Ch 7 · RPO and RTO](#az-bcdr/h-rpo-and-rto-two-numbers-that-design-everything) | No public endpoint on ledger, KYC or order databases; why a ledger's RPO must be zero ([Ch 2](#fin-ledger), [Ch 3](#fin-compliance)) |
 | **Data governance** | [EA Ch 8 · Master and reference data](#ea-data-ai/h-master-and-reference-data-the-customer-with-six-definitions); [Classification and lineage](#ea-data-ai/h-classification-and-lineage-labels-and-the-family-tree) | The security master as the textbook case of reference data; lineage from vendor price to published NAV ([Ch 4](#fin-security-master), [Ch 5](#fin-portfolio-nav)) |
 
-Latency monitoring, alerting on reconciliation breaks and on-call practice belong to the upcoming Observability and SRE track. Until it lands, each chapter's production checklist names the signals to watch.
+Latency monitoring, alerting on reconciliation breaks and on-call practice belong to the [Observability and SRE track](#sre-story). Until it lands, each chapter's production checklist names the signals to watch.
 
 ## Master table of contents
 

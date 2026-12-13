@@ -616,7 +616,7 @@ Workflows bring three production benefits that free-form agents struggle to matc
 
 1. **Predictable cost and latency.** The number of model calls is known per path, so you can budget and set SLOs.
 2. **Checkpoints and resume.** A workflow can save state after each step and resume after a crash or a human approval that takes a day, without re-running earlier steps (and without repeating side effects, if the steps are idempotent).
-3. **Testability.** You can unit-test each executor and every branch. Testing a free-form agent means sampling behaviour, which the upcoming LLMOps and AI Evaluation track covers.
+3. **Testability.** You can unit-test each executor and every branch. Testing a free-form agent means sampling behaviour, which the [LLMOps and AI Evaluation track](#llmops-story) covers.
 
 > **Interview tip:** when asked to "design an agent" for a business process, first ask which steps are fixed. Saying "most of this is a workflow, and here's the one step where a model chooses" signals production experience far more than a diagram of a planner agent with twelve tools.
 

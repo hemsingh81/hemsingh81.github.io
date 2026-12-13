@@ -1027,7 +1027,7 @@ flowchart LR
 - **No inbound from the internet** except through the approved edge, if the service needs it at all.
 - **Flow logs** to the security workspace, retained per the regulator's rules.
 
-The deep identity design is covered in the upcoming Security and Identity track.
+The deep identity design is covered in the [Security and Identity track](#sec-story).
 
 **What great candidates add:**
 - They design the **break-glass path** and test it: two cloud-only accounts, excluded from Conditional Access, with alerts on every sign-in.

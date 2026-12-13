@@ -1663,7 +1663,7 @@ FinOps practice (tagging, unit cost, commitments) is in [architecture-level cost
 - Migrations: [Chapter 9, schema migrations](#db-schema-migrations), [Chapter 10, cloud migrations](#db-cloud-migrations).
 - Foundations: [Chapter 1, storage internals](#db-storage-internals), [Chapter 2, indexing](#db-indexing).
 - Sibling tracks: [replication and sharding](#sd-replication-sharding/h-resharding-without-downtime), [the sharding pattern](#dp-sharding-index-static/h-pattern-sharding), [BCDR](#az-bcdr/h-rpo-and-rto-two-numbers-that-design-everything).
-- Monitoring these signals end to end is covered in the upcoming Observability and SRE track.
+- Monitoring these signals end to end is covered in the [Observability and SRE track](#sre-story).
 
 ## Sources
 

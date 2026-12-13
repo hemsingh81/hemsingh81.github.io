@@ -849,9 +849,9 @@ Each round follows the same shape: clarify, estimate, draw, choose, trace the da
 
 **2 · Estimate capacity.**
 - Peak orders: about 3,000/sec platform-wide. Each order produces roughly 10 events (placed, authorised, reserved, allocated, notified…) → ~30k/sec. Clickstream ~60k/sec. Inventory changes ~10k/sec. Total ≈ **100k events/sec**.
-- At ~1 KB per event that's **~100 MB/s** of ingress at peak.
+- At \~1 KB per event that's **\~100 MB/s** of ingress at peak.
 - EU is ~60% of peak → ~60k/sec in the EU region.
-- If one consumer instance handles ~1,500 events/sec, the EU needs ~40 consumers for one group, so **~80 partitions** with 2× headroom (partitions are hard to change later, so size for peak).
+- If one consumer instance handles \~1,500 events/sec, the EU needs \~40 consumers for one group, so **\~80 partitions** with 2× headroom (partitions are hard to change later, so size for peak).
 - Steady state is about 8k/sec → ~690 GB/day raw for the analytics lake; after columnar compression, a few hundred terabytes over 7 years.
 - On Event Hubs Standard, a throughput unit is roughly 1 MB/s or 1,000 events/sec of ingress, and a namespace has a TU ceiling. 60 MB/s in one region points to **Premium or Dedicated** (check current limits and partition maximums).
 

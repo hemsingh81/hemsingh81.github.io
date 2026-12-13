@@ -436,7 +436,7 @@ sequenceDiagram
   Note over F,R: Git still says 2026.12.4, so a git revert makes desired equal running
 ```
 
-The cost of progressive delivery isn't the YAML. It's the **metrics**. An analysis is only as good as the signal: you need per-version labels on request metrics (the canary and stable pods must be distinguishable), enough traffic at 5% for the numbers to mean something, and thresholds the squad actually believes. Metrics, SLOs and alerting are covered in the upcoming Observability and SRE track. CloudCart's first month used analysis only on `checkout-api` and `basket-api`, the two services with enough traffic to judge at 5%.
+The cost of progressive delivery isn't the YAML. It's the **metrics**. An analysis is only as good as the signal: you need per-version labels on request metrics (the canary and stable pods must be distinguishable), enough traffic at 5% for the numbers to mean something, and thresholds the squad actually believes. Metrics, SLOs and alerting are covered in the [Observability and SRE track](#sre-story). CloudCart's first month used analysis only on `checkout-api` and `basket-api`, the two services with enough traffic to judge at 5%.
 
 > **Watch out!** Canaries test **code**, not **data**. Both versions share the same database, so a schema change must be backwards compatible before the canary starts (expand, migrate, contract). See [the database section of the Services deployments chapter](#services-deployments/h-the-database-where-zero-downtime-goes-to-die).
 

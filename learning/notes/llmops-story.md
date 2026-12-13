@@ -157,7 +157,7 @@ FinPulse in launch week was the same: Kedar's exact-match suite, Mukesh's uptime
 ### What this track is not
 
 - **Not a RAG-building course.** You won't learn chunking, hybrid search or reranking here, only how to *measure* them. The RAG and LLM Applications track builds; this track judges. Start at [the DocuMind AI story](#rag-story) if you need to build first.
-- **Not an observability or SRE course.** SLOs, burn rates, KQL depth and incident command belong to the upcoming Observability and SRE track. Here you'll learn the LLM-specific signals.
+- **Not an observability or SRE course.** SLOs, burn rates, KQL depth and incident command belong to the [Observability and SRE track](#sre-story). Here you'll learn the LLM-specific signals.
 - **Not a security course.** Prompt injection mechanics and the OWASP Top 10 for LLM Applications live in [Security Ch 8](#sec-owasp-llm). This track measures attacks: attack success rate, red-team cadence and guardrail effectiveness.
 - **Not legal advice.** The EU AI Act and ISO/IEC 42001 appear because they force engineering decisions: logs, lineage, risk tiers and evaluation evidence. Prashant's lawyers still have the final word.
 
@@ -622,7 +622,7 @@ The tables below list every topic this track links out to, the exact sections, a
 
 ### Tracks still to come
 
-The Observability and SRE track is coming later. When it lands, SLOs, burn-rate alerts, KQL depth and incident command will live there, and [Chapter 7](#llmops-telemetry) will link to it for everything that isn't specific to LLMs. Until then, this track covers the LLM signals and points you to the Services track for tracing basics.
+SLOs, burn-rate alerts, KQL depth and incident command live in the [Observability and SRE track](#sre-story), and [Chapter 7](#llmops-telemetry) links to it for everything that isn't specific to LLMs. This track covers the LLM signals.
 
 > **Watch out!** The most common duplication on any AI team is two evaluation stacks: one the app team built for RAG, one the platform team built for agents, with different metric names and thresholds. FinPulse had three by month 2. The fix is the same as on this site: one set of definitions, owned centrally, and everyone links to it.
 

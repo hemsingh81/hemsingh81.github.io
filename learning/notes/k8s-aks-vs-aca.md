@@ -556,7 +556,7 @@ sequenceDiagram
 
 **ACA:** console and system logs to Log Analytics (or other destinations), built-in metrics, and the managed OpenTelemetry agent at the environment level. You see your app, its replicas and revisions. You don't see nodes, because they aren't yours.
 
-**CloudCart finding:** the important bit is the **backend**. Both platforms send traces to the same Application Insights resources, logs to the same Log Analytics workspace and metrics to the same Azure Monitor workspace, with the same resource attributes (`service.name`, `deployment.environment`, `cloud.platform`). Indira's runbooks start with the same query on either platform. The detailed SLO alerting design is covered in the upcoming Observability and SRE track.
+**CloudCart finding:** the important bit is the **backend**. Both platforms send traces to the same Application Insights resources, logs to the same Log Analytics workspace and metrics to the same Azure Monitor workspace, with the same resource attributes (`service.name`, `deployment.environment`, `cloud.platform`). Indira's runbooks start with the same query on either platform. The detailed SLO alerting design is covered in the [Observability and SRE track](#sre-story).
 
 #### 11. Multi-cloud portability
 

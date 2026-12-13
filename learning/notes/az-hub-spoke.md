@@ -391,7 +391,7 @@ AetherCorp's pattern: spoke subnets are private. `0.0.0.0/0` goes to the hub fir
 
 Before month 2, administrators reached VMs by giving them public IPs and opening RDP and SSH to "the office IP", which became "any" during the first remote-working week. **Azure Bastion** removes that pattern. It's a managed jump service in `AzureBastionSubnet` in the hub. Admins connect over TLS through the Azure portal or the native client. Bastion reaches VMs in peered spokes by private IP, so no VM needs a public IP and no NSG allows RDP or SSH from the internet.
 
-Bastion comes in several SKUs: Developer, Basic, Standard and Premium. The higher tiers add native-client support, IP-based connections, shareable links, scaling and session recording. Check the current docs for which features sit in which tier. For a hub serving many spokes, you want at least Standard. Combine it with **Microsoft Entra ID** sign-in to VMs and Privileged Identity Management, covered in the upcoming Security and Identity track. The principle is "no standing admin access, no open management ports".
+Bastion comes in several SKUs: Developer, Basic, Standard and Premium. The higher tiers add native-client support, IP-based connections, shareable links, scaling and session recording. Check the current docs for which features sit in which tier. For a hub serving many spokes, you want at least Standard. Combine it with **Microsoft Entra ID** sign-in to VMs and Privileged Identity Management, covered in the [Security and Identity track](#sec-story). The principle is "no standing admin access, no open management ports".
 
 ### NSGs and ASGs: segmentation inside the spoke
 

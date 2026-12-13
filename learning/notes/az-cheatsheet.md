@@ -136,7 +136,7 @@ The 11 Azure Policy effects, in one table:
 | `deployIfNotExists` | Deploys the missing related resource | Diagnostic settings, private DNS zone groups, backup |
 | `denyAction` | Blocks a specific action, currently delete | Protecting critical resources from deletion |
 | `addToNetworkGroup` | Adds a VNet to a Virtual Network Manager network group | Dynamic connectivity and security admin groups |
-| `mutate` | Changes requests in Kubernetes mode | Kubernetes admission changes, covered in the upcoming Kubernetes track |
+| `mutate` | Changes requests in Kubernetes mode | Kubernetes admission changes, covered in the [Kubernetes and AKS track](#k8s-story) |
 
 > **Watch out!** Evaluation order matters: `disabled` first, then `append` and `modify`, then `deny`, `audit` and `manual`, with `auditIfNotExists` and `deployIfNotExists` running only after the resource provider succeeds, and `denyAction` last. So a `modify` that adds a tag runs *before* a `deny` that requires it, and the request passes. That's the design, not a bug.
 
@@ -244,7 +244,7 @@ flowchart TB
 | Front Door must reach origins with no public endpoint | **Front Door Premium with Private Link origins** | Standard needs publicly reachable origins |
 | Global routing for non-HTTP protocols | **Traffic Manager** (DNS-based), or a cross-region Load Balancer for layer 4 with a static IP (check the current docs) | Front Door only handles HTTP and HTTPS |
 | Regional layer 7: path-based routing, TLS termination, WAF, private or internal apps | **Application Gateway v2** | v1 retired on 2026-04-28; Load Balancer can't read URLs |
-| Ingress for AKS with layer 7 routing | **Application Gateway for Containers** (its WAF supports DRS 2.1 only) or an in-cluster ingress; details in the upcoming Kubernetes track | Application Gateway v2 in front of every cluster can be heavier to operate |
+| Ingress for AKS with layer 7 routing | **Application Gateway for Containers** (its WAF supports DRS 2.1 only) or an in-cluster ingress; details in the [Kubernetes and AKS track](#k8s-story) | Application Gateway v2 in front of every cluster can be heavier to operate |
 | Regional layer 4 TCP or UDP, internal or public, very high throughput | **Standard Load Balancer** | Basic Load Balancer retired on 2025-09-30 |
 | Highly available NVAs in the hub | **Internal Standard Load Balancer with HA ports** | Routing to one NVA IP is a single point of failure |
 | An API catalogue with keys, quotas, transformation and developer portal | **API Management**, often behind Front Door or Application Gateway | A load balancer doesn't do API products or policies |
@@ -335,7 +335,7 @@ flowchart LR
 | Web app or API, least administrative effort | **App Service** | VMs need patching; AKS needs a platform team |
 | Event-driven, short-running code that scales to zero | **Azure Functions** (Flex Consumption where VNet integration matters; check the current plan features) | An always-on App Service plan pays for idle time |
 | Containerised microservices without operating Kubernetes | **Container Apps** | AKS gives you control you then have to run |
-| Full Kubernetes API, custom operators, fine-grained node control | **AKS**, covered in the upcoming Kubernetes track | Container Apps hides the Kubernetes API |
+| Full Kubernetes API, custom operators, fine-grained node control | **AKS**, covered in the [Kubernetes and AKS track](#k8s-story) | Container Apps hides the Kubernetes API |
 | Large-scale parallel or HPC batch jobs | **Azure Batch** | Hand-built VM pools need their own scheduler |
 | Interruptible work at the lowest price | **Spot VMs** | Pay-as-you-go pays full price for work that can wait |
 | Virtual desktops for staff | **Azure Virtual Desktop** | VMs with RDP over the internet are an attack surface |
@@ -536,9 +536,9 @@ flowchart TB
 | Central platform logs and security data | **A small number of Log Analytics workspaces in the Management subscription**, with resource-context access for teams (check the current workspace design guidance) | One workspace per team multiplies cost and breaks correlation |
 | Patch Azure VMs and on-premises servers on one schedule | **Azure Update Manager**, with on-premises servers onboarded through **Azure Arc** | Separate tools per estate |
 | Apply Azure Policy, RBAC and Defender to on-premises servers | **Azure Arc-enabled servers** | VPN connectivity alone doesn't bring servers into Resource Manager |
-| Govern Kubernetes clusters outside Azure | **Azure Arc-enabled Kubernetes**, covered in the upcoming Kubernetes track | Per-cluster scripts |
+| Govern Kubernetes clusters outside Azure | **Azure Arc-enabled Kubernetes**, covered in the [Kubernetes and AKS track](#k8s-story) | Per-cluster scripts |
 | Every VM must be backed up | **`deployIfNotExists` backup policy** per landing zone, with a central backup vault design | Relying on teams to remember |
-| Alerting on platform health | **Azure Monitor alerts with action groups**, deployed as code; deeper SRE practice in the upcoming SRE track | Portal-created alerts that nobody owns |
+| Alerting on platform health | **Azure Monitor alerts with action groups**, deployed as code; deeper SRE practice in the [Observability and SRE track](#sre-story) | Portal-created alerts that nobody owns |
 
 ## Retirement and date watchlist
 
@@ -556,7 +556,7 @@ Checked December 2026. Dates in the past are included because older exam questio
 | 2026-07-28 | AzureRM Terraform provider 5.0 GA: no automatic resource provider registration by default, opt-in preflight validation in `plan`, deprecated resources removed | Plan the upgrade from 4.x; register providers explicitly |
 | 2026-07-31 | Blueprints: no new definitions or versions | Template specs and deployment stacks |
 | 2026-10-31 | Blueprints: no edits to definitions and no new assignments | As above |
-| 2026-11-30 | AKS application routing add-on support for NGINX ended (details in the upcoming Kubernetes track) | Check the current AKS ingress guidance |
+| 2026-11-30 | AKS application routing add-on support for NGINX ended (details in the [Kubernetes and AKS track](#k8s-story)) | Check the current AKS ingress guidance |
 | 2026-12-31 | Blueprints: no edits to assignments | As above |
 | **2027-01-31** | **Blueprints API switched off**; remaining blueprint locks (deny assignments) removed | Deployment stacks with deny settings |
 | 2027-02-16 | ALZ-Bicep (Classic) repository archived | Bicep AVM |

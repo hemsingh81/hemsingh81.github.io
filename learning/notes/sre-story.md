@@ -610,7 +610,7 @@ The tables below list every topic this track links out to, the exact sections, a
 | **FinOps, the why** | [Enterprise Architecture Ch 9 · Unit economics](#ea-finops/h-unit-economics-the-number-that-ends-arguments); [EA · Budgets, forecasts and anomaly alerts](#ea-finops/h-budgets-forecasts-and-anomaly-alerts) | Telemetry cost per thousand checkouts as Aparna's unit metric ([Ch 6](#sre-azure-monitor)) |
 | **SLOs as a negotiation tool** | [Services principal interview · Q48 SLOs and error budgets as a negotiation tool](#services-interview-principal/h-q48-how-do-you-use-slos-and-error-budgets-as-a-negotiation-tool-between-product-and-engineering) | The full error-budget policy, signed by Vidya and Chandrakant, with the exceptions written down ([Ch 4](#sre-slos)) |
 
-The upcoming Azure Services Field Guide will link back here for per-service monitoring.
+The [Azure Services Field Guide](#azs-story) will link back here for per-service monitoring.
 
 ## Master table of contents
 

@@ -3664,7 +3664,7 @@ For a small sale with one dominant market, a single home region is the honest an
 - [Jobs in Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/jobs)
 - [Noisy Neighbor antipattern](https://learn.microsoft.com/en-us/azure/architecture/antipatterns/noisy-neighbor/noisy-neighbor)
 - [Deployment Stamps pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/deployment-stamp)
-- [ConfigurationManager<T> class (refresh intervals, last known good)](https://learn.microsoft.com/en-us/dotnet/api/microsoft.identitymodel.protocols.configurationmanager-1)
+- [`ConfigurationManager<T>` class (refresh intervals, last known good)](https://learn.microsoft.com/en-us/dotnet/api/microsoft.identitymodel.protocols.configurationmanager-1)
 - [Acquire and cache tokens with MSAL](https://learn.microsoft.com/en-us/entra/identity-platform/msal-acquire-cache-tokens)
 - [Resilience of authentication in daemon applications](https://learn.microsoft.com/en-us/entra/architecture/resilience-daemon-app)
 - [Microsoft Entra backup authentication system](https://learn.microsoft.com/en-us/entra/architecture/backup-authentication-system)

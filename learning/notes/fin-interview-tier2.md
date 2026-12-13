@@ -1327,7 +1327,7 @@ The display cache can live in Azure Managed Redis with the timestamps stored alo
 
 **What great candidates add:**
 - Compare **two sources**: if the primary and secondary disagree by more than a tolerance, treat both as suspect for actions.
-- Measure staleness as a **metric** (p99 age per feed) with alerts; covered further in the upcoming Observability and SRE track.
+- Measure staleness as a **metric** (p99 age per feed) with alerts; covered further in the [Observability and SRE track](#sre-story).
 
 **Red flags:**
 - "If the cache is up, the data is fresh."

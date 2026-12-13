@@ -424,7 +424,7 @@ The rules of thumb you'd say out loud:
 **What great candidates add:**
 - Azure Virtual Network Manager has an **IP address management** capability to allocate and track pools; a spreadsheet works for 10 spokes but not for 200. Check its current availability.
 - Leaving room for IPv6 dual-stack later.
-- That AKS and other container platforms change the maths entirely (overlay networking vs pods taking VNet IPs), covered in the upcoming Kubernetes track.
+- That AKS and other container platforms change the maths entirely (overlay networking vs pods taking VNet IPs), covered in the [Kubernetes and AKS track](#k8s-story).
 
 **Red flags:**
 - Every VNet `10.0.0.0/16`.
@@ -1064,7 +1064,7 @@ Things to say about the mechanism:
 - **Privileged Identity Management** for just-in-time elevation, with approval and audit; standing Owner should be near zero.
 - **Custom roles** only when built-ins don't fit, kept minimal and assignable at known scopes.
 - There's a limit on role assignments per subscription; at scale, assign to groups. Check current limits.
-- Identity depth (Conditional Access, PIM design, workload identities) is covered in the upcoming Security and Identity track.
+- Identity depth (Conditional Access, PIM design, workload identities) is covered in the [Security and Identity track](#sec-story).
 
 **Red flags:**
 - Assigning roles to individual users at scale.

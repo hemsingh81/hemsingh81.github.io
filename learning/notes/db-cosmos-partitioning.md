@@ -402,7 +402,7 @@ When fan-out is fine:
 
 - **Rare queries**: an admin page used ten times a day.
 - **Small containers**: one or two physical partitions, where fan-out costs almost nothing extra. (They'll grow, so revisit.)
-- **Analytics**: better still, don't run it on the transactional store at all; push it to an analytical copy through the change feed or a mirror, covered in the upcoming Data Engineering track.
+- **Analytics**: better still, don't run it on the transactional store at all; push it to an analytical copy through the change feed or a mirror, covered in the [Data Engineering track](#de-story).
 
 When it isn't: anything on a page view, any request at checkout, and anything that runs per item inside a loop. That last one is how Jyoti's page turned 8 lookups into 32 fan-outs.
 
@@ -1003,7 +1003,7 @@ az monitor diagnostic-settings create \
   ]'
 ```
 
-`DataPlaneRequests` can be large on a busy account. Consider a cheaper table plan for it and keep the partition key categories on the analytics plan; the trade-offs are covered in the upcoming Observability and SRE track.
+`DataPlaneRequests` can be large on a busy account. Consider a cheaper table plan for it and keep the partition key categories on the analytics plan; the trade-offs are covered in the [Observability and SRE track](#sre-story).
 
 ### 8. KQL: name the hot key
 

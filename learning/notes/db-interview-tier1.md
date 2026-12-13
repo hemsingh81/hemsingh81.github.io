@@ -1184,7 +1184,7 @@ flowchart LR
 | Business Critical | Low-latency commits, high I/O, a built-in readable secondary | Cost per vCore |
 | Hyperscale | Large or fast-growing databases, fast backups and restores, read scale-out | One-way door back to DTU; learn its architecture before you rely on it |
 
-Serverless compute suits spiky or intermittent workloads (development, internal tools). For checkout, provisioned compute avoids warm-up surprises. Prices change and vary by region, so always use the pricing calculator; the cost model in general is covered in the upcoming Azure Services Field Guide track.
+Serverless compute suits spiky or intermittent workloads (development, internal tools). For checkout, provisioned compute avoids warm-up surprises. Prices change and vary by region, so always use the pricing calculator; the cost model in general is covered in the [Azure Services Field Guide](#azs-story).
 
 **What great candidates add:**
 - DTU percentage is the **maximum** of its CPU, data I/O and log write components; `sys.dm_db_resource_stats` shows which one is the real ceiling.

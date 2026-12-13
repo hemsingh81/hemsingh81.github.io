@@ -1340,7 +1340,7 @@ Run against the week-5 example, `Match` returns 18,410 matched pairs and 8 break
 - [ ] Availability rules by funding source: card and ACH funds withdrawal-limited until clawback risk falls; instant push credits available at once.
 - [ ] Outbound instant payments pass name, velocity and sanctions checks before sending.
 - [ ] No PAN anywhere: hosted fields, network tokens, log-scrubbing tests in CI.
-- [ ] Alerts on unknown-state counts, break ageing and dispute ratio (deeper monitoring is in the upcoming Observability and SRE track).
+- [ ] Alerts on unknown-state counts, break ageing and dispute ratio (deeper monitoring is in the [Observability and SRE track](#sre-story)).
 
 ## War stories
 

@@ -397,7 +397,7 @@ The design rules:
 - **Azure DevOps** supports workload identity federation on **service connections**. Convert existing secret-based connections and delete the secrets.
 - **Never print tokens**, and keep `ARM_*` environment variables out of debug logs.
 
-> 🔗 **Workload deep dive:** [Step 2: no secrets in pipelines or Kubernetes either](#services-security/h-step-2-no-secrets-in-pipelines-or-kubernetes-either) in the Services track covers the application side of the same principle. The identity model itself is covered in the upcoming Security and Identity track.
+> 🔗 **Workload deep dive:** [Step 2: no secrets in pipelines or Kubernetes either](#services-security/h-step-2-no-secrets-in-pipelines-or-kubernetes-either) in the Services track covers the application side of the same principle. The identity model itself is covered in the [Security and Identity track](#sec-story).
 
 ### Approvals and the pipeline shape
 

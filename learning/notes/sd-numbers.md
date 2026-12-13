@@ -251,7 +251,7 @@ Use the same eight steps every time. Write each assumption down; the interviewer
 5. **Read/write split.** Most consumer systems are read-heavy (often 10:1 to 100:1). Writes and reads scale differently, so estimate both.
 6. **Storage.** Size per item × new items per day × retention days × (1 + index and metadata overhead) × replication factor (if you pay for copies yourself).
 7. **Bandwidth.** Ingress = write QPS × request size. Egress = read QPS × response size. Convert bytes/s to bits/s (×8) when talking about network links.
-8. **Memory for cache and servers.** Cache: apply the **80/20 rule** (about 20% of items get about 80% of reads), so cache ~20% of a day's or week's hot data. Servers: peak QPS ÷ QPS per server (from a load test) ÷ target utilisation (~0.6–0.7), plus spare capacity for failures.
+8. **Memory for cache and servers.** Cache: apply the **80/20 rule** (about 20% of items get about 80% of reads), so cache \~20% of a day's or week's hot data. Servers: peak QPS ÷ QPS per server (from a load test) ÷ target utilisation (\~0.6–0.7), plus spare capacity for failures.
 
 Then **sanity-check**: does the answer make sense? If you've calculated that a chat app needs 40 PB of RAM, something is off by a factor of 1,000.
 

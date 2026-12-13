@@ -610,7 +610,7 @@ The phases, as run in month 6:
 
 1. **Backfill.** Note silver's version `V0`, chunk every active product, de-duplicate by hash and embed the unique chunks on a **separate deployment** so the live pipeline keeps its quota. At an effective 800,000 TPM, 560 million tokens is about 12 hours: two nights. Azure OpenAI's batch option suits bulk, deadline-tolerant work; check which embedding models it supports.
 2. **Catch-up and dual-write.** Replay the CDF from `V0`, then write every change to **both** indexes (`index_name` is part of the registry key).
-3. **Shadow.** Run the 300-question golden set against both and reconcile v2 to under 0.05% drift. Evaluation methods belong to the upcoming LLMOps track; the data platform owns the gate.
+3. **Shadow.** Run the 300-question golden set against both and reconcile v2 to under 0.05% drift. Evaluation methods belong to the [LLMOps and AI Evaluation track](#llmops-story); the data platform owns the gate.
 4. **Cut over.** The chatbot reads its index name from Azure App Configuration, so the switch is a value change. Index aliases are an alternative; check their current availability.
 5. **Hold and retire.** Keep writing to v1 for 7 days for instant rollback, then delete it and purge its registry rows.
 

@@ -477,7 +477,7 @@ flowchart LR
 
 ### 10. Evaluation: decide with a golden set, not a debate
 
-You can't settle Jayashree's question by argument alone. Before Friday, you and Gitanjali Sathe build a small **golden set** and run each option against it. The full discipline (LLM-as-judge, CI gates, online monitoring) is covered in the upcoming LLMOps and AI Evaluation track. For an architecture decision, a small, honest set is enough.
+You can't settle Jayashree's question by argument alone. Before Friday, you and Gitanjali Sathe build a small **golden set** and run each option against it. The full discipline (LLM-as-judge, CI gates, online monitoring) is covered in the [LLMOps and AI Evaluation track](#llmops-story). For an architecture decision, a small, honest set is enough.
 
 **The golden set:** 150 questions written with Mrunal, Satish and Sushma: 50 contract questions (including 15 that need two clauses), 50 support questions (including 10 about articles changed in the last week), 30 policy questions with version dates, and 20 questions whose answer **isn't** in the corpus. Each has the expected answer and the IDs of the chunks that contain it.
 

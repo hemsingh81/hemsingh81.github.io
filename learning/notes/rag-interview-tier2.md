@@ -1364,7 +1364,7 @@ flowchart LR
 - Chapters: [chunking](#rag-chunking), [embeddings and indexes](#rag-embeddings-indexes), [hybrid search and reranking](#rag-hybrid-rerank), [agentic RAG and GraphRAG](#rag-agentic-graphrag), [tool calling and MCP](#rag-tool-calling), [memory and security trimming](#rag-memory-security), [multimodal, latency and resilience](#rag-multimodal-latency).
 - The beginner's on-ramp: [semantic search and vector stores](#azure-semantic-search), [RAG patterns](#azure-rag-patterns), [embeddings](#azure-embeddings), [agents](#azure-agents), [tokens and cost](#azure-tokens-cost).
 - Related tracks: [Security: OWASP for LLMs](#sec-owasp-llm), [Security: Entra and authorisation](#sec-entra-authz), [Security: managed identity](#sec-managed-identity), [Agentic SDLC: agent security](#agentic-security), [Databases: Cosmos DB modelling](#db-cosmos-modeling), [Databases: Cosmos DB partitioning](#db-cosmos-partitioning), [System Design: caching](#sd-caching), [System Design: resilience](#sd-resilience).
-- Offline evaluation, LLM-as-judge and CI gates are covered in the upcoming LLMOps and AI Evaluation track.
+- Offline evaluation, LLM-as-judge and CI gates are covered in the [LLMOps and AI Evaluation track](#llmops-story).
 
 ## Sources
 

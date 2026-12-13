@@ -468,7 +468,7 @@ String-match verification has limits you should state plainly:
 
 - It proves a quote **exists** in a cited chunk. It doesn't prove the quote **supports** the claim. A model can quote clause 11.4's cap correctly and still ignore the carve-out in the next sentence.
 - For that second layer, teams add an entailment check: a small model or a judge prompt asking "does this quote support this claim?", or Azure AI Content Safety's groundedness detection, described in [Groundedness detection: a second opinion after the model](#azure-production/h-groundedness-detection-a-second-opinion-after-the-model). These are probabilistic, slower and cost tokens, so DocuMind runs them on the contract route but not the FAQ route.
-- Measuring grounding at scale with judges and golden sets is covered in the upcoming LLMOps and AI Evaluation track. For this chapter's decisions, the 150-question golden set from Chapter 2 with a citation-precision number is enough.
+- Measuring grounding at scale with judges and golden sets is covered in the [LLMOps and AI Evaluation track](#llmops-story). For this chapter's decisions, the 150-question golden set from Chapter 2 with a citation-precision number is enough.
 
 ### Prompt versioning: prompts are code with a strange runtime
 
@@ -479,7 +479,7 @@ The beginner's version is [Version your prompts like code](#azure-prompt-enginee
 1. **Prompts live in the repository** as files, one per route: rules in Markdown, plus a header with version, owner, model alias, reasoning effort, schema and budget.
 2. **Versions are semantic.** Patch for wording, minor for a new rule or example, major for an output-schema change, which breaks consumers such as the renewal calendar.
 3. **A content hash is logged with every response**, alongside the version, to catch edits made without a version bump.
-4. **Changes are gated.** A pull request that changes a prompt runs Mrunal's contract golden set (contract questions with the clauses a correct answer must cite; she starts it in month 2 from the 50 contract questions in Chapter 2's 150-question set, and it reaches 240 questions by month 4) and posts citation precision, abstention rate, schema-failure rate, token count and p95 latency. Running full evaluation suites in CI is covered in the upcoming LLMOps and AI Evaluation track.
+4. **Changes are gated.** A pull request that changes a prompt runs Mrunal's contract golden set (contract questions with the clauses a correct answer must cite; she starts it in month 2 from the 50 contract questions in Chapter 2's 150-question set, and it reaches 240 questions by month 4) and posts citation precision, abstention rate, schema-failure rate, token count and p95 latency. Running full evaluation suites in CI is covered in the [LLMOps and AI Evaluation track](#llmops-story).
 5. **Rollout is staged.** The prompt version is selected at runtime from configuration (for example Azure App Configuration with a feature flag), so you can send 5% of traffic to v3.5.0, compare, then promote or roll back without a deployment.
 
 ```mermaid
@@ -1214,7 +1214,7 @@ def log_outcome(span, spec, resp, retrieved_ids, failures):
     span.set_attribute("rag.citation_failures", len(failures))
 ```
 
-Never log raw prompts or retrieved contract text to a shared telemetry store by default: they contain customer data, and GDPR applies. Log IDs and counts; keep full payloads in a restricted, short-retention store if you need them for debugging. Dashboards and alerting on these fields are covered in the upcoming Observability and SRE track.
+Never log raw prompts or retrieved contract text to a shared telemetry store by default: they contain customer data, and GDPR applies. Log IDs and counts; keep full payloads in a restricted, short-retention store if you need them for debugging. Dashboards and alerting on these fields are covered in the [Observability and SRE track](#sre-story).
 
 ### Production checklist
 

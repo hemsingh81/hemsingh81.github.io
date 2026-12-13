@@ -1665,7 +1665,7 @@ await catalog.UpsertItemAsync(product, pk, opts);
 | 429s on queries, not writes | Expensive fan-out or unindexed query | Fix the query or the indexing policy |
 | Short spikes on idle partitions | Bursty traffic | Burst capacity may absorb it |
 
-**Alerting.** Alert on the **rate** of 429s by operation and container (Azure Monitor "Total Requests" split by status code, or the diagnostic logs), and on **user-facing latency**, not on any single 429. The upcoming Observability and SRE track covers SLO-based alerting in depth.
+**Alerting.** Alert on the **rate** of 429s by operation and container (Azure Monitor "Total Requests" split by status code, or the diagnostic logs), and on **user-facing latency**, not on any single 429. The [Observability and SRE track](#sre-story) covers SLO-based alerting in depth.
 
 **What great candidates add:**
 - The SDK's **diagnostics string** on a slow request shows the retries and the waits; log it for requests over your latency threshold.

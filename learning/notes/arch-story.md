@@ -144,6 +144,7 @@ The same journey as a table, with the chapter that tells each part of it:
 | Month 18 | The card payment partner slows down during the Riverside T20 final drop, and threads pile up. Retry, timeout, circuit breaker and bulkhead go in. **Dapr** sidecars on Container Apps; an ambassador for the old venue box-office system. | [Ch 7 · Cloud resilience patterns](#arch-resilience) |
 | Month 19–20 | Booking becomes a saga (hold seat → take payment → issue ticket, with compensations). Transactional outbox. Cache-aside. Claim check for large seat-map files. | [Ch 8 · Saga, outbox, cache-aside and claim check](#arch-data-workflow-patterns) |
 | Year two | The last monolith pieces are retired with the strangler fig. A virtual waiting room uses queue-based load levelling with competing consumers. A second **deployment stamp** opens in West Europe for EU fans. | [Ch 9 · Strangler fig, load levelling and stamps](#arch-change-scale-patterns) |
+| Year three | An AI help assistant for fans and AI-written event descriptions for organisers arrive, behind an **API Management** AI gateway, an orchestration service, grounding and safety layers. | [Ch 10 · AI integration reference architecture](#arch-ai-integration) |
 
 > **In plain English:** architecture is a series of small bets, each made when you have enough evidence. It is not one big drawing made on day one. In month 0 to 2, a monolith was the cheapest way to find out whether anyone wanted the product.
 

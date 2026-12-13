@@ -961,7 +961,7 @@ Three rules for these spans:
 - **Keep prompt and response text out of spans by default.** Content capture needs a flag, PII redaction and retention rules, as [Chapter 7](#llmops-telemetry) learns the hard way.
 - **The GenAI conventions are still in Development.** `gen_ai.system` has already become `gen_ai.provider.name`, so keep attribute names in one constants file.
 
-> 🔗 **Deep dive:** trace IDs, span IDs and W3C context propagation are explained in [Correlation ID, trace ID, span ID, request ID](#services-observability/h-correlation-id-trace-id-span-id-request-id-untangling-the-words) in the Services track. SLOs, burn-rate alerts and deeper KQL are covered in the upcoming Observability and SRE track.
+> 🔗 **Deep dive:** trace IDs, span IDs and W3C context propagation are explained in [Correlation ID, trace ID, span ID, request ID](#services-observability/h-correlation-id-trace-id-span-id-request-id-untangling-the-words) in the Services track. SLOs, burn-rate alerts and deeper KQL are covered in the [Observability and SRE track](#sre-story).
 
 ### 4. The gate check in C#
 

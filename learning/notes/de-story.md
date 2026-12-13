@@ -602,7 +602,7 @@ The tables below list every topic this track links out to, the exact sections, a
 | **Hybrid search and re-ranking** | The RAG track's [hybrid search and re-ranking](#rag-hybrid-rerank) chapter | Keeping keyword fields and vectors in step when a product changes ([Ch 7](#de-vector-pipelines)) |
 | **Freshness and security trimming** | [Azure AI Playbook Ch 3 · Step 13: freshness and operations](#azure-rag-search/h-step-13-freshness-and-operations); [Step 9: access control](#azure-rag-search/h-step-9-access-control-the-leak-you-must-never-ship); the RAG track's [memory and security](#rag-memory-security) chapter | Freshness as a measured SLO, delete propagation, and index versioning from `products-v1` to `products-v2` ([Ch 7](#de-vector-pipelines)) |
 
-Two topics belong to tracks that are still being written. Dashboards, alerting and on-call for pipelines are covered in the upcoming Observability and SRE track. Evaluating the chatbot's answers is covered in the upcoming LLMOps track. Until they're published, each chapter here gives you just enough to act.
+Two topics belong to neighbouring tracks. Dashboards, alerting and on-call for pipelines are covered in the [Observability and SRE track](#sre-story). Evaluating the chatbot's answers is covered in the [LLMOps and AI Evaluation track](#llmops-story). Each chapter here gives you just enough to act, and links there for depth.
 
 ## Master table of contents
 

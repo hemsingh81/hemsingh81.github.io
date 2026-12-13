@@ -1092,7 +1092,7 @@ def agreement(messages: list[dict], runs: int = 5, effort: str = "low") -> tuple
 # Release gate example: every golden-set question must reach agreement >= 0.8 across 5 runs.
 ```
 
-For free-text answers, compare normalised extracted fields (the notice period, the clause number) rather than whole strings. The full evaluation workflow, including LLM-as-judge scoring and CI gates, is covered in the upcoming LLMOps and AI Evaluation track.
+For free-text answers, compare normalised extracted fields (the notice period, the clause number) rather than whole strings. The full evaluation workflow, including LLM-as-judge scoring and CI gates, is covered in the [LLMOps and AI Evaluation track](#llmops-story).
 
 ### 7. Stream through every hop without buffering
 

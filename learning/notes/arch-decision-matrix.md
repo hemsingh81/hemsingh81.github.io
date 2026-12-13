@@ -205,7 +205,7 @@ Patterns are rarely used alone. Some pairs are so common they're almost one patt
 
 > 🔗 **Deep dive:** for the strict boundaries between look-alike patterns, see [Boundary pairs people confuse](#dp-cheatsheet/h-boundary-pairs-people-confuse) in the Design Patterns cheat sheet, especially [Retry vs circuit breaker vs bulkhead](#dp-cheatsheet/h-retry-vs-circuit-breaker-vs-bulkhead) and [CQRS vs event sourcing](#dp-cheatsheet/h-cqrs-vs-event-sourcing).
 
-## MelaPass from month 0 to year two
+## MelaPass from month 0 to year three
 
 Here is the whole journey again, this time as a record of decisions. Each row is one moment when a pain became bad enough to pay for a pattern.
 
@@ -221,6 +221,7 @@ Here is the whole journey again, this time as a record of decisions. Each row is
 | Month 18 | Retry, timeout, circuit breaker, bulkhead, sidecar, ambassador | The card payment partner slowed during the Riverside T20 final drop, and threads piled up | `Microsoft.Extensions.Http.Resilience`, Dapr on Container Apps | [Ch 7](#arch-resilience) |
 | Month 19–20 | Saga, transactional outbox, cache-aside, claim check | Bookings spanned three services with no clean undo; messages got lost; hot reads; seat maps too big for the broker | Durable Functions, an outbox table in Azure SQL, Azure Managed Redis, Blob Storage with Event Grid | [Ch 8](#arch-data-workflow-patterns) |
 | Year two | Strangler fig, queue-based load levelling with competing consumers, deployment stamps | The last monolith routes; 40,000 fans in one minute; EU fans and one big blast radius | API Management as the façade, a Service Bus queue with KEDA, a second stamp in West Europe | [Ch 9](#arch-change-scale-patterns) |
+| Year three | AI integration reference architecture: AI gateway, orchestration layer, grounding, safety layers, async generation | A model key in the app, an invented refund answer, 429s on a drop day and 40-second drafts | API Management AI gateway, Microsoft Foundry, Azure AI Search, Azure AI Content Safety, a Service Bus queue | [Ch 10](#arch-ai-integration) |
 
 And here is where it ended up: the year-two platform from the [story page](#arch-story/h-the-final-architecture-at-a-glance).
 

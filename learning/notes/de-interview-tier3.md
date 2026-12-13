@@ -1309,7 +1309,7 @@ The first three products:
 
 **Alert on deadlines, not failures.** Airflow 3 replaced SLAs with Deadline Alerts; Lakeflow Jobs and ADF have their own run-duration alerts. The alert that matters is "fact_sales won't be checked by 06:30", raised early enough to act, not "a task failed", which might be retried successfully.
 
-**Error budget policy.** If a product burns its budget in a quarter, new feature work on its pipeline pauses until the reliability fixes land. Bharat signs this policy, because it's a trade between features and reliability that only the business can make. The broader SLO discipline is covered in the upcoming Observability and SRE track.
+**Error budget policy.** If a product burns its budget in a quarter, new feature work on its pipeline pauses until the reliability fixes land. Bharat signs this policy, because it's a trade between features and reliability that only the business can make. The broader SLO discipline is covered in the [Observability and SRE track](#sre-story).
 
 **What great candidates add:**
 

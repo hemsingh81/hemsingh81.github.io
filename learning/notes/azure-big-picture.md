@@ -346,7 +346,7 @@ Not everyone needs to read every word in order. Find yourself in this table. Pag
 | You need | Why | Must-have or nice-to-have? |
 |---|---|---|
 | An Azure subscription with permission to create resources | Everything runs there | Must-have |
-| Python 3.10+ (or .NET 8+ if you prefer C#) | To run the samples | Must-have |
+| Python 3.10+ (or .NET 10 if you prefer C#) | To run the samples | Must-have |
 | The Azure CLI (`az`) and VS Code | Login, deployments and editing | Must-have |
 | Basic backend experience (HTTP APIs, JSON, a database) | The AI is a step inside a normal service | Must-have |
 | Machine-learning knowledge | Not needed. We explain everything from zero | Not needed! |

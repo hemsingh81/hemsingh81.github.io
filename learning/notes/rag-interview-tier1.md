@@ -773,7 +773,7 @@ The `{tenant_display_name}` variable is the only per-tenant part, and it sits ne
 
 **Interviewer follow-up:** *Can you prove the system prompt is followed?*
 
-**Answer:** Not prove, but measure. Keep an evaluation set of adversarial and edge-case questions for each rule (off-topic requests, injection attempts, requests for legal advice, questions with no answer in the documents) and track the pass rate per prompt version. The deeper evaluation tooling is covered in the upcoming LLMOps and AI Evaluation track.
+**Answer:** Not prove, but measure. Keep an evaluation set of adversarial and edge-case questions for each rule (off-topic requests, injection attempts, requests for legal advice, questions with no answer in the documents) and track the pass rate per prompt version. The deeper evaluation tooling is covered in the [LLMOps and AI Evaluation track](#llmops-story).
 
 ---
 
@@ -1191,7 +1191,7 @@ flowchart TB
 **What great candidates add:**
 - **Log the evidence.** Without retrieved chunk IDs, prompt version and model version per answer, every hallucination review is guesswork.
 - Separate **faithfulness** (does the answer match the retrieved text?) from **correctness** (is it true?). A faithful answer from an outdated chunk is wrong for a different reason.
-- Track **context recall** (was the needed chunk retrieved?) as its own metric; it's the ceiling on everything downstream. Full scoring frameworks are covered in the upcoming LLMOps and AI Evaluation track.
+- Track **context recall** (was the needed chunk retrieved?) as its own metric; it's the ceiling on everything downstream. Full scoring frameworks are covered in the [LLMOps and AI Evaluation track](#llmops-story).
 - Users can induce hallucination with leading questions ("What does clause 14.2 say?" about a 13-clause contract). The grounding prompt should allow "there is no clause 14.2".
 
 **Red flags:**

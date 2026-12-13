@@ -550,7 +550,7 @@ The tables below list every topic this track links out to, the exact sections, a
 | **Data governance** | [Enterprise Architecture Ch 8 · Data ownership: every dataset needs a name on it](#ea-data-ai/h-data-ownership-every-dataset-needs-a-name-on-it); [EA Ch 8 · Classification and lineage](#ea-data-ai/h-classification-and-lineage-labels-and-the-family-tree) | Retention, archiving and partition detachment as the mechanism that enforces a retention policy ([Ch 6](#db-postgres-scale)) |
 | **Vector search in your database** | [Azure AI Playbook · Vector stores on Azure: which home for your vectors](#azure-semantic-search/h-8-vector-stores-on-azure-which-home-for-your-vectors); [Azure AI Playbook · Giving AI your data (RAG)](#azure-rag-search) | Only the storage cost: what a vector column or vector index does to row size, memory and write cost. Retrieval quality stays in the AI Playbook. |
 
-Some tracks are coming later. Dashboards, SLOs and alert design for databases will be covered in the upcoming Observability and SRE track; this track gives you the queries, and that one will turn them into alerts. Warehouse pipelines and lakehouse design belong to the upcoming Data Engineering track. Storing embeddings for retrieval belongs to the upcoming RAG track.
+Some topics live in neighbouring tracks. Dashboards, SLOs and alert design for databases are covered in the [Observability and SRE track](#sre-story); this track gives you the queries, and that one turns them into alerts. Warehouse pipelines and lakehouse design belong to the [Data Engineering track](#de-story). Storing embeddings for retrieval belongs to the [RAG and LLM Applications track](#rag-story).
 
 ## Master table of contents
 
