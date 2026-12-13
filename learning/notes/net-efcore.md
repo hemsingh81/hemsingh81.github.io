@@ -49,7 +49,7 @@ None of these is wrong on a whiteboard. Together, at peak, they are a queue of r
 
 ### Wednesday 2 December, 11:30: one request, 120 round trips
 
-Tuesday belonged to the thread-pool stall ([Ch 2](#net-async-memory)), and Wednesday morning to a lifetime bug in `retailer-config-api` ([Ch 3](#net-aspnetcore)). At 11:30 on Wednesday, with lunchtime traffic building, Sumedha opens one slow `GET /track/{trackingNumber}` in Application Insights and expands the dependency list. It scrolls. She counts **120 SQL dependency calls** for one lookup of a typical parcel, every one of them sequential.
+Tuesday belonged to the thread-pool stall ([Ch 2](#net-async-memory)), and Wednesday morning to a lifetime bug in `retailer-config-api` ([Ch 3](#net-aspnetcore)). At 11:30 on Wednesday, with lunchtime traffic building, Sumedha opens one slow `GET /track/{trackingNumber}` in Application Insights and expands the dependency list. It scrolls. She counts **120 SQL dependency calls** for one lookup of a typical parcel, every one of them sequential. "That's not a request," she says. "That's a conversation."
 
 ```mermaid
 timeline
@@ -195,7 +195,9 @@ Fixes 1 to 3 are live by Tuesday 8 December. In the twice-peak load test on Wedn
 
 ### What a DbContext is, and why it lives for one request
 
-Think of a `DbContext` as a clerk with a notepad. You ask the clerk for records; the clerk fetches them, writes down what they looked like (the **snapshot**), hands you copies, and when you say "save", compares your copies with the notepad and files only the differences. One clerk per customer, one customer at a time.
+**In plain English:** a `DbContext` is a short-lived workspace for one piece of work: it fetches rows, remembers what they looked like, and saves only what you changed.
+
+**The everyday analogy:** think of a `DbContext` as a clerk with a notepad. You ask the clerk for records; the clerk fetches them, writes down what they looked like (the **snapshot**), hands you copies, and when you say "save", compares your copies with the notepad and files only the differences. One clerk per customer, one customer at a time. Where the analogy breaks: a real clerk tears off the page when you leave; a `DbContext` that lives too long never forgets, so its notepad, and its memory use, keeps growing.
 
 That's why a `DbContext` is:
 
@@ -205,7 +207,18 @@ That's why a `DbContext` is:
 
 The commonest lifetime bug is capturing a scoped context in a singleton (a cache, a background service, a static), so one clerk serves every customer and their notepad grows for ever. That's the crisis of [Ch 3](#net-aspnetcore), and the scenario answer is [Q463. Singleton rules cache captures a DbContext](#sa-m10/h-q463-singleton-rules-cache-captures-a-dbcontext). For background work, inject `IDbContextFactory<T>` and create a context per unit of work.
 
+> **Boundary check:** "one per request" is a default, not a law. A worker that handles 10,000 Service Bus messages should create a context per message or per small batch, not one for the whole run, and a long-lived scope (a Blazor Server circuit, say) needs `IDbContextFactory<T>` for the same reason.
+
+**Edge cases and exceptions:**
+
+- **`Task.WhenAll` over two queries on one context** throws "a second operation was started on this context". Run them one after the other, or give each its own context from the factory, accepting that each takes a connection.
+- **A context that has thrown can be left in a confusing state.** After a failed `SaveChanges`, either fix the entries and retry deliberately or discard the context; don't carry on as if nothing happened.
+
 ### DbContext pooling vs connection pooling
+
+**In plain English:** EF can reuse context *objects* to save allocations, and SqlClient reuses database *connections* to save logins. They are separate, and fixing one never fixes the other.
+
+**The everyday analogy:** a hotel's concierge desk and its taxi rank. Renting a concierge (a pooled context) is quick, but it doesn't get you a taxi; the concierge queues at the rank (the connection pool) only when you need to go somewhere, and on Wednesday the rank was empty.
 
 There are two pools in play, and people mix them up constantly.
 
@@ -227,7 +240,22 @@ Pooled contexts carry one trap: the same instance serves many requests, so **`On
 
 > **Watch out!** A bigger `Max Pool Size` is rarely the fix for pool timeouts. In Wednesday's replay, the pool ran dry because each lookup held connections for 120 round trips. Shorten the hold time first; then size the pool. Remember the server side too: connections can reach `Max Pool Size` × pools per process × instances, and every one counts against your Azure SQL tier's session and worker limits. Per-tenant connection strings fragment the pool further ([Q461](#sa-m10/h-q461-per-tenant-connection-strings-fragment-the-pool)).
 
+#### Worked example: the same peak, after the fix
+
+Wednesday's replay held about 480 connections because each lookup kept one busy for 120 round trips. At full peak after the fix, say 2,500 lookups a second with a 20% cache miss rate (illustrative), 500 lookups a second reach SQL. Each makes 3 round trips of about 4 ms, so holds a connection for about 12 ms. Little's law: 500 x 0.012 s = **about 6 connections in use** across all replicas, against a limit of 400. Nothing about the pool changed; the hold time did.
+
+> **Boundary check:** context pooling saves .NET allocations, not database work. If the database is the bottleneck, pooling contexts changes nothing you can measure.
+
+**Edge cases and exceptions:**
+
+- **Server-side limits bite before client-side ones.** 30 replicas x `Max Pool Size` 100 is 3,000 possible sessions, which can exceed your Azure SQL tier's session or worker limit (check the current limits for your tier). Size `Max Pool Size` down rather than up.
+- **Different connection strings are different pools.** One extra space or a different `Application Name` splits the pool; build connection strings in one place.
+
 ### The change tracker: tracking vs no-tracking
+
+**In plain English:** the change tracker remembers every entity a query returned so `SaveChanges` can work out what you changed. If you're only reading, that memory is wasted.
+
+**The everyday analogy:** a library photocopying every page before handing you a book, in case you scribble in it, when all you wanted was to read the opening chapter.
 
 A **tracking query** gives each entity to the change tracker, which keeps an **identity map** (one object per primary key per context) and a **snapshot** of original values. That's what lets `SaveChanges` generate an `UPDATE` with only the changed columns.
 
@@ -255,7 +283,18 @@ For a read-only endpoint all of that is wasted work: memory for snapshots, CPU f
 
 You can flip the default for a whole context with `UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)` and opt back in with `AsTracking()` where you write. ParcelPath does this in `tracking-api`, which is almost entirely reads. The scenario at scale is [Q454. Fifty thousand tracked entities to build DTOs](#sa-m10/h-q454-fifty-thousand-tracked-entities-to-build-dtos).
 
+> **Boundary check:** no-tracking makes reads cheaper; it doesn't make them correct for writing. An entity loaded without tracking and then modified is invisible to `SaveChanges`, unless you attach it, and attaching marks either everything or nothing as changed.
+
+**Edge cases and exceptions:**
+
+- **Flipping the default silently breaks old writes.** After `UseQueryTrackingBehavior(NoTracking)`, code that loads, edits and calls `SaveChanges` saves nothing and returns 0. Search for `SaveChanges` in read services and add `AsTracking()` where it's needed, before you flip the switch.
+- **No-tracking duplicates shared objects.** Forty scans at the same depot become forty `Depot` objects. Projections avoid it; `AsNoTrackingWithIdentityResolution()` fixes it when you need entities.
+
 ### Loading related data: lazy, eager, explicit and projection
+
+**In plain English:** related data (a shipment's scans, a scan's depot) has to be fetched somehow. You can fetch it when first touched, all at once, on demand, or as part of a tailored answer.
+
+**The everyday analogy:** lazy loading is a waiter who goes back to the kitchen for each thing you ask for: the salt, then the bread, then the water, then the salt for the next diner. Eager loading is a full tray. A projection is ordering exactly the plate you'll eat.
 
 | Style | How | Round trips | When |
 |---|---|---|---|
@@ -268,7 +307,21 @@ You can flip the default for a whole context with `UseQueryTrackingBehavior(Quer
 
 To find N+1s already in the code, log `CoreEventId.NavigationLazyLoading` at Debug in a test environment (it fires on every lazy load, with the entity and navigation), and count SQL dependencies per operation in Application Insights (the KQL is in the templates section). To stop new ones, remove the proxies package from services that don't need it, and give hot endpoints a **query-count budget test**.
 
+> **Mini-challenge:** with lazy-loading proxies still on, an old admin endpoint returns `Ok(shipment)`, the entity itself, and System.Text.Json serialises it. Name two things that go wrong.
+>
+> <details><summary>Answer</summary>
+>
+> First, the serialiser reads every navigation, and each read is a synchronous lazy query: an N+1 driven by the JSON writer. Second, `Shipment.Events[i].Shipment` points back to the shipment, so the serialiser meets a cycle and throws, unless someone has turned on reference handling, in which case the response balloons instead. Both disappear with a projection into a DTO.
+>
+> </details>
+
+> **Boundary check:** explicit loading puts you in control of *when*, not *how many*. `LoadAsync` inside a loop over 40 scans is still 40 round trips; it's just honest about it.
+
 ### Projections: ask for the shape you need
+
+**In plain English:** a projection asks the database for exactly the fields the response needs, in the shape it needs them, and nothing else.
+
+**The everyday analogy:** ordering three dishes à la carte instead of buying the whole buffet to eat three dishes from it.
 
 A projection tells EF the exact shape of the answer, so it can write a small, fixed number of statements with exactly those columns. Reference navigations (`e.Depot.Name`) become joins; one collection (`s.Events.Select(...)`) becomes a join ordered by key; computed values become SQL expressions.
 
@@ -291,7 +344,18 @@ var view = await db.Shipments
 
 Three statements: the shipment with its retailer, the newest 50 scans joined to depot and reason, and the parcels joined to label and service. The scans and parcels are sibling collections, so a single query would return 50 × 3 = 150 rows for 53 real ones; split, it returns 1 + 50 + 3. That's still a small multiplication, and some teams would accept it to save two round trips: measure both on your own latency. A projection containing only DTOs is never tracked, so the change tracker has nothing to do. Call `ToQueryString()` on the query in a test to read the SQL before it ships.
 
+> **Boundary check:** projections are for reading. A DTO isn't tracked, so you can't edit it and call `SaveChanges`; writes go through entities, `ExecuteUpdate` or both.
+
+**Edge cases and exceptions:**
+
+- **A C# method in the final `Select` runs in .NET** after the columns arrive, which is fine. The same method in a `Where` or `OrderBy` can't be translated, and EF throws rather than quietly filtering in memory.
+- **Collections inside a projection need `.ToList()`** (or an array), and each one is a join or, with `AsSplitQuery`, its own statement. Count them like `Include`s.
+
 ### Include and the cartesian explosion
+
+**In plain English:** loading several lists that hang off one parent in a single SQL statement makes the database return every combination of them, not each list once.
+
+**The everyday analogy:** a wedding caterer asked for the menu choices of one table who sends back every combination of starter, main and dessert, instead of three short lists.
 
 `Include` is for when you want the **entity graph**, usually to modify it. By default EF loads it in a **single query** with `LEFT JOIN`s. That's fine for one collection, or for a chain (`Parcels` then `ThenInclude(p => p.Items)`), because each row of the result is one leaf. It's a disaster for **sibling** collections, because the database must return every combination.
 
@@ -308,7 +372,21 @@ A second, milder cost is **data duplication**: every child row repeats the paren
 
 EF logs `RelationalEventId.MultipleCollectionIncludeWarning` when a query loads several collections and you haven't said whether to split. Learn says the warning fires only when you haven't configured splitting globally, so ParcelPath leaves the global setting alone and makes that warning **throw** in Development and in tests. Every multi-collection query must then say `AsSplitQuery()` or `AsSingleQuery()` on purpose.
 
+> **Mini-challenge:** a shipment has 3 parcels with 4 items each, loaded with `Include(s => s.Parcels).ThenInclude(p => p.Items)`, plus `Include(s => s.Events)` with 40 events. How many rows does a single query return, and how many with `AsSplitQuery()`?
+>
+> <details><summary>Answer</summary>
+>
+> The chain contributes one row per leaf: 12 item rows. `Events` is a sibling of `Parcels`, so the single query returns 12 x 40 = **480 rows** for 56 real entities. Split, it's 1 + 3 + 12 + 40 = **56 rows** in four statements.
+>
+> </details>
+
+> **Boundary check:** a single query is the right choice for one collection or a chain, and it gives you one consistent read. The explosion is specifically about **siblings**.
+
 ### Split queries and their consistency trade
+
+**In plain English:** a split query fetches each list in its own statement, which keeps rows small but means the lists are read at slightly different moments.
+
+**The everyday analogy:** photographing a moving queue in three shots. Each shot is sharp, but someone who stepped forward between shots appears twice or not at all.
 
 `AsSplitQuery()` sends one `SELECT` for the parents and one more per included collection, each joined back to the parents. For the retailer detail call that's six statements and 82 rows instead of one statement and 40,000 rows. You can make split the default with `UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)` and opt back with `AsSingleQuery()`.
 
@@ -322,9 +400,22 @@ Learn is explicit about the costs:
 
 EF Core 11 goes further: a split query that detects rows modified between its statements now throws `DbQueryConcurrencyException` instead of silently returning empty collections. ParcelPath is on EF Core 10, so the retailer team treats split queries as "fine for display, never for a decision".
 
+#### Worked example: what splitting bought the retailer detail call
+
+Single query: one round trip, 40,000 rows, about 16 MB on the wire. Split: six round trips of about 4 ms each (illustrative), roughly 24 ms of latency, and 82 rows. Twenty extra milliseconds to avoid sending 16 MB is an easy trade. Reverse the numbers, three small collections over a 40 ms cross-region link, and the single query might win: always do the multiplication for both.
+
+**Edge cases and exceptions:**
+
+- **A parent deleted between statements** leaves its children unmatched, so they simply don't appear; on EF Core 10 you get an entity with empty collections and no error. Don't make decisions from it.
+- **Split queries inside a snapshot transaction** are consistent, but the transaction holds one connection across every statement and keeps old row versions alive until it ends. Use it for the few reads that need it, not as a default.
+
 > **Interview tip:** when asked "single or split?", don't pick one. Say: projection first; if I truly need the graph, single query for one collection or a chain, split query for sibling collections on display paths, and separate, purpose-built calls when the collections have different lifetimes, filters or page sizes, such as the tabs of a detail page.
 
 ### Query compilation, the query cache and compiled queries
+
+**In plain English:** turning LINQ into SQL is expensive, so EF does it once per query *shape* and reuses the result; a compiled query goes one step further and skips even the lookup.
+
+**The everyday analogy:** a translator with a phrasebook. The first time a sentence pattern comes up, they work it out and write it down; after that, they just swap in the names. A compiled query is a sentence they've learned by heart.
 
 Every LINQ query is an **expression tree**. Before EF can run it, it must translate the tree to SQL and build a **shaper** that turns rows into objects. That's expensive, so EF caches the result by tree **shape**: the same query with different parameter values hits the cache.
 
@@ -348,11 +439,26 @@ Two consequences:
 - **Constants defeat the cache.** A closure variable (`p.Title == title`) becomes a parameter. A literal, or an expression tree built with `Expression.Constant`, makes a new shape every time, so EF recompiles and SQL Server caches another plan. Learn's benchmark shows the constant version taking about twice as long and allocating twice as much, before counting the damage to everyone else's cache entries ([Q457. Literal constants defeat the query cache](#sa-m10/h-q457-literal-constants-defeat-the-query-cache)). EF's metrics report a **query cache hit rate** that should reach 100% soon after start-up; a stable value below that means something is generating new shapes.
 - **Compiled queries skip even the cache lookup.** `EF.CompileAsyncQuery` turns a query into a thread-safe delegate you store in a `static readonly` field. Learn's benchmark shows a modest gain (about 564 µs vs 672 µs for one row), bigger for complex trees. Limits: one EF model per delegate, and parameters must be simple scalars, not member accesses on objects.
 
+**Edge cases and exceptions:**
+
+- **A compiled query is tied to its context type and model.** Store it in a `static readonly` field next to the context; a compiled query built for `TrackingDb` can't run against `BookingDb`.
+- **Dynamic shapes can't be compiled.** The optional-filter search above produces different trees per request, so it stays an ordinary query and relies on the cache.
+
 For ParcelPath the compiled query was a nice-to-have. The 120-to-1 change was worth roughly a hundred times more than compilation. Compile the handful of hottest queries after fixing their shape, not instead ([Q456. Compiled queries for six hot search queries](#sa-m10/h-q456-compiled-queries-for-six-hot-search-queries)).
 
 > **Watch out!** **Precompiled queries and Native AOT support in EF Core are still marked highly experimental** on Learn and "not yet suited for production use". Don't plan a Native AOT data service on them; [Ch 7](#net-hosting-aot) covers where AOT does fit.
 
+#### Worked example: optional filters and the cache
+
+A retailer search screen has five optional filters, and the code adds a `Where` for each one the user fills in. That's up to 2 x 2 x 2 x 2 x 2 = **32 query shapes**, each compiled once and then cached: fine. Put the user's search *text* into the tree as a constant, and every search is a new shape, compiled and planned from scratch. Bounded variety is cheap; unbounded variety eats the cache and SQL Server's plan cache together.
+
+> **Boundary check:** compiled queries make a good query slightly faster. They do nothing for a bad one: a compiled N+1 is still 120 round trips.
+
 ### Compiled models and start-up
+
+**In plain English:** EF has to work out your whole data model before the first query; for very large models, you can do that work at build time instead of on every new replica.
+
+**The everyday analogy:** printing the seating plan before the wedding, rather than working it out at the door as each guest arrives.
 
 The first operation on a context type builds the **model**: every entity, property, key, relationship and convention. For 30 entities that's milliseconds. For hundreds to thousands of entity types it can take seconds on every new replica, which hurts exactly when you scale out at peak ([Q458. Fourteen-second model build on every new replica](#sa-m10/h-q458-fourteen-second-model-build-on-every-new-replica)).
 
@@ -365,7 +471,13 @@ The first operation on a context type builds the **model**: every entity, proper
 
 Learn's own advice: use compiled models only if start-up is too slow; compiling small models usually isn't worth it. ParcelPath's 30-entity model builds in well under a second, so it doesn't bother.
 
+> **Boundary check:** a compiled model removes model-building time and nothing else. If a new replica is slow for other reasons (credentials, configuration, image size), measure those first: that was the story of [Ch 6](#net-azure-sdk-identity).
+
 ### ExecuteUpdate and ExecuteDelete
+
+**In plain English:** `ExecuteUpdate` and `ExecuteDelete` send one `UPDATE` or `DELETE` straight to the database, without loading anything into memory first.
+
+**The everyday analogy:** telling the warehouse "move every parcel on shelf 4 to shelf 9" instead of carrying them over one by one, ticking each off on a clipboard. Fast, but the clipboard (the change tracker) never hears about it.
 
 `ExecuteUpdateAsync` and `ExecuteDeleteAsync` (EF Core 7 and later) express a set-based `UPDATE` or `DELETE` in LINQ and run it immediately. No entities are loaded, no snapshots are taken, and one statement can change a million rows.
 
@@ -376,9 +488,24 @@ They behave very differently from `SaveChanges`, and every difference has bitten
 - **No automatic concurrency check.** They return the **number of rows affected**, so you build the check into the `WHERE` and test for zero.
 - **No batching**: each call is a round trip. Only relational providers; usually one table per statement; and `ExecuteUpdate` can't reference navigations inside `SetProperty` (project first, then update).
 
+#### Worked example: the overnight clean-up
+
+`scan-ingest-worker` keeps 90 days of scan events (illustrative). At about 2 million scans a day in December (illustrative), the nightly clean-up deletes one day's slice: one `DELETE` of about 2 million rows, with no entities loaded, no snapshots and no change tracker. The `SaveChanges` way would load 2 million entities, mark each one deleted and send batched `DELETE`s by key: minutes of memory pressure for the same result. If the backlog grew to a week, the loop in section 4 runs seven slices with a pause between them, so no single transaction holds locks for long.
+
 EF Core 10 makes `ExecuteUpdateAsync` take a plain lambda instead of an expression tree, so conditional setters are ordinary `if` statements. It's listed as a breaking change: code that built setter expression trees by hand no longer compiles, and gets much simpler.
 
+> **Boundary check:** set-based statements skip everything `SaveChanges` does for you: change tracking, concurrency tokens, `SaveChanges` interceptors and anything those interceptors set, such as audit columns. If a rule lives in `SaveChanges`, write it into the statement or don't use one.
+
+**Edge cases and exceptions:**
+
+- **Query filters still apply.** The `WHERE` comes from a LINQ query, so global filters such as soft delete are part of it. An `ExecuteDelete` meant to purge soft-deleted rows needs `IgnoreQueryFilters(["SoftDelete"])`, and nothing more.
+- **One huge statement is one huge transaction.** Deleting a year of scans in one call grows the log and holds locks. Slice it, as section 4 does.
+
 ### Raw SQL without injection
+
+**In plain English:** you can hand EF your own SQL, and as long as values travel as parameters rather than as pasted text, the database can never mistake data for commands.
+
+**The everyday analogy:** a form with boxes versus a free-text letter. A clerk fills each box with whatever the customer wrote and never acts on it; a letter that says "and also refund everyone" gets read as an instruction.
 
 Sometimes LINQ isn't the right tool: a window function, a query hint, a table-valued function, a report. EF gives you three safe doors:
 
@@ -394,7 +521,26 @@ Parameters can't carry identifiers (column names, sort direction, table names). 
 
 Logging is the other leak. EF doesn't log parameter values unless you call `EnableSensitiveDataLogging`, and **EF Core 10 also redacts inlined constants** from logged SQL by default (they appear as `?`). Turning sensitive data logging on in production undoes both ([Q475. Sensitive data logging leaks patient data](#sa-m10/h-q475-sensitive-data-logging-leaks-patient-data)).
 
+> **Mini-challenge:** spot the bug. `var sql = $"SELECT * FROM dbo.Shipments WHERE TrackingNumber = '{tn}'"; var s = await db.Shipments.FromSqlRaw(sql).SingleAsync(ct);` Then a colleague "fixes" it by changing `FromSqlRaw` to `FromSql` and passing `sql`. Is it safe now?
+>
+> <details><summary>Answer</summary>
+>
+> No. The interpolation already happened when `sql` was assigned to a `string`, so the tracking number was pasted into the text before EF saw it; `FromSql` only parameterises a `FormattableString` passed directly. The safe version is `db.Shipments.FromSql($"SELECT * FROM dbo.Shipments WHERE TrackingNumber = {tn}")`, with no quotes and no intermediate string. Better still, a LINQ `Where`.
+>
+> </details>
+
+> **Boundary check:** parameters protect *values*. They can't carry table names, column names or `ASC`/`DESC`, and they don't stop a stored procedure from building dynamic SQL inside the database out of those values.
+
+**Edge cases and exceptions:**
+
+- **`FromSql` composes only over a plain `SELECT`.** Over a stored procedure call, EF can't add `Where` or `OrderBy` on the server; call `AsAsyncEnumerable()` and accept client-side composition, or write the filter into the procedure.
+- **Column names must match.** `FromSql` into an entity type needs every mapped column in the result set, with matching names; a missing column throws at run time, not at compile time.
+
 ### Optimistic concurrency with rowversion
+
+**In plain English:** optimistic concurrency lets two writers proceed without locks, and makes the second one fail if the row changed under it, instead of quietly overwriting.
+
+**The everyday analogy:** a shared document that says "this file has changed since you opened it" when you press save. It doesn't decide whose edit is right; it just refuses to let you overwrite blindly.
 
 Here is ParcelPath's lost update. A van driver's app marks a shipment **Delivered** at 11:02. A depot scanner that lost connectivity at 10:40 reconnects at 11:03 and replays its queue, including an **Out for delivery** scan. `scan-ingest-worker` loads the shipment, sets the status, saves. The customer's tracking page now says "Out for delivery" for a parcel on their doormat.
 
@@ -414,7 +560,19 @@ But a token only *detects* the conflict; the business rule decides who wins. For
 >
 > </details>
 
+> **Boundary check:** a token protects the gap between *reading* the row and *saving* it, within whatever carries the token. Load, edit and save inside one request and you're protected for milliseconds. A support agent who edits an address for five minutes is protected only if the `rowversion` travels to the browser and back (for example as an `ETag` with `If-Match`) and is set as the original value before saving.
+
+**Edge cases and exceptions:**
+
+- **`rowversion` is eight bytes of binary.** It serialises as base64 in JSON; compare bytes, never parse it as a number in client code.
+- **The token is per row.** Two writers changing different shipments never conflict, and two writers changing the same shipment conflict even when they touched different columns. If that's too strict, use an application-managed token on the columns that matter.
+- **A device clock decides the forward-only rule.** A scanner whose clock runs an hour fast stamps `StatusAt` in the future, and every honest update for that hour then matches no rows. Clamp `At` to the time `scan-ingest-worker` received the scan, plus a small tolerance, before calling `ApplyScanAsync`.
+
 ### Execution strategies: retries the EF way
+
+**In plain English:** Azure SQL occasionally drops connections for a few seconds while it moves your database. An execution strategy notices those specific, known-temporary errors and runs the operation again.
+
+**The everyday analogy:** a cash machine that says "temporarily unavailable, please try again". You wait a minute and retry. If it says "insufficient funds", retrying won't help, and a good strategy knows the difference.
 
 Azure SQL Database moves your database between nodes for patching, failover and load balancing. Each move is a **reconfiguration**, and clients see a short burst of **transient errors** (error numbers such as 40613 and 40197 are the classic ones) and dropped connections. Applications are expected to retry.
 
@@ -426,7 +584,18 @@ EF Core's answer is an **execution strategy**. The SQL Server provider's retryin
 
 Two costs come with it. Retries make EF **buffer** each result set in memory (so a retry can replay it cleanly), which matters for very large queries; and retries multiply load during an outage, so the database-level retry budget must fit inside the HTTP-level one, as [Ch 5](#net-http-resilience) and [Pattern: Retry with exponential backoff and jitter](#dp-resilience/h-pattern-retry-with-exponential-backoff-and-jitter) explain.
 
+> **Boundary check:** retries ride out *seconds* of reconfiguration, not a regional outage or a database that's genuinely overloaded. If the database is drowning, six polite retries per request make it worse; that's what the HTTP-level budget and circuit breakers in [Ch 5](#net-http-resilience) are for.
+
+**Edge cases and exceptions:**
+
+- **Retry time can exceed your budget.** With six retries and delays growing towards 30 seconds, a single operation can spend far longer than a 300 ms tracking lookup can afford. On the tracking path, the request's `CancellationToken` and the 5-second command timeout bound it; a cancelled token stops the retries.
+- **Only known error numbers are retried.** Add your own with the `errorNumbersToAdd` overload only when you're sure they're transient; adding a constraint violation turns one failure into seven.
+
 ### Why user transactions conflict with retries
+
+**In plain English:** EF can safely replay one statement, but not a transaction full of your own logic, so it makes you hand over the whole transaction as a function it can run again from the start.
+
+**The everyday analogy:** if a cake collapses at step 4, the baker can't resume from step 4, because only the baker knows what happened in steps 1 to 3. Hand over the whole recipe, and the cake can be started again from the top.
 
 With retries on, each query and each `SaveChangesAsync()` is retried **as a unit**. When your code calls `BeginTransactionAsync()`, you've defined a bigger unit that EF can't replay, because EF never saw the code between your statements: the reads, the `if`s, the calls to other services. So EF refuses, and every endpoint with an explicit transaction fails on its first call:
 
@@ -457,7 +626,13 @@ Three rules make the delegate safe to replay:
 
 The whole story, including ambient `TransactionScope`, is [Q462. Retrying strategy rejects explicit transactions](#sa-m10/h-q462-retrying-strategy-rejects-explicit-transactions). And keep transactions short: a transaction pins one connection until it ends, so awaiting a slow HTTP call inside one drains the pool ([Q460. Anti-cheat call inside a transaction drains the pool](#sa-m10/h-q460-anti-cheat-call-inside-a-transaction-drains-the-pool)).
 
+> **Boundary check:** the execution strategy replays *database* work. It can't unsend an email or un-call a carrier API, which is why rule 1 keeps those outside the delegate and the outbox carries messages.
+
 ### Connection resiliency against Azure SQL
+
+**In plain English:** surviving a brief database hiccup takes several layers, each handling a different kind of failure, from a broken idle connection to a slow statement.
+
+**The everyday analogy:** a car's seat belt, airbag and crumple zone. Each handles a different part of a crash, and none of them is a reason to drive faster.
 
 The execution strategy is one layer. A resilient connection to Azure SQL has four:
 
@@ -474,7 +649,16 @@ Plus three settings that aren't about retries but matter at peak:
 - **`Encrypt=Strict`**: TDS 8.0, encryption before login, and always-on certificate validation. Azure SQL Database supports it.
 - **Read scale-out**: on tiers that offer a readable replica, `ApplicationIntent=ReadOnly` sends read-only traffic there. Replicas lag slightly, which is fine for a tracking page and wrong for "did my booking save?" ([Azure SQL: replicas for reads, failover for safety](#sd-replication-sharding/h-azure-sql-replicas-for-reads-failover-for-safety)).
 
+> **Boundary check:** these layers keep one database reachable through reconfiguration. Surviving the loss of a region needs failover groups and an application that can tolerate the replica's lag, which is a design decision, not a connection-string setting.
+
+**Edge cases and exceptions:**
+
+- **`ApplicationIntent=ReadOnly` on a tier without a readable replica** connects to the primary without complaint, so a "read scale-out" setting can do nothing at all. Check with `DATABASEPROPERTYEX(DB_NAME(), 'Updateability')` from the app.
+- **`Connect Timeout` is a wait, not a budget.** Thirty seconds is right for logins during reconfiguration, but a tracking request can't wait that long; the request's own token and timeout must still cut it short.
+
 ### Entra authentication to Azure SQL, briefly
+
+**In plain English:** the service signs in to Azure SQL as its own Azure identity, with no password anywhere, and the database grants that identity only what it needs.
 
 Recap: give each service a **managed identity**, create a contained database user for it `FROM EXTERNAL PROVIDER`, grant only the roles it needs, and turn on **Microsoft Entra-only authentication** on the server so passwords stop working altogether. The connection string then holds no secret: `Authentication=Active Directory Managed Identity` (with `User Id=<client-id>` for a user-assigned identity) in production, `Active Directory Default` on a developer workstation. The full mechanism is [Entra auth to data services: no connection strings](#sec-managed-identity/h-entra-auth-to-data-services-no-connection-strings), the T-SQL is in [2. Azure SQL: contained users for each identity](#sec-managed-identity/h-2-azure-sql-contained-users-for-each-identity), and the .NET credential choices are in [Ch 6](#net-azure-sdk-identity).
 
@@ -484,9 +668,15 @@ Three data-access details on top of that:
 - **Two identities per database**: the app's identity has data rights (`db_datareader`, `db_datawriter`, `EXECUTE` on a schema); a separate **migration identity** has DDL rights and is used only by the pipeline.
 - **Package change in Microsoft.Data.SqlClient 7.** EF Core 10 uses SqlClient 6.x, which bundles the Entra authentication dependencies. From **SqlClient 7.0**, used by EF Core 11, those moved out: driver-provided Entra authentication needs the version-matched **`Microsoft.Data.SqlClient.Extensions.Azure`** package. If you reference SqlClient 7 or later directly from an EF Core 10 service (some teams do, for the latest fixes), add it, or managed-identity logins fail at start-up.
 
+> **Boundary check:** Entra-only authentication stops passwords, not over-privilege. An app identity in `db_owner` can still drop tables; keep data rights and DDL rights on separate identities, as above.
+
 **Harshad** finds the two older App Service services still on SQL passwords during the review; they move to managed identity in the same week, and Entra-only authentication goes on after peak.
 
 ### Migrations: bundles and scripts, not Migrate() at start-up
+
+**In plain English:** schema changes should be applied once, by a deployment step with its own rights, before the new code rolls out, never by every copy of the app as it starts.
+
+**The everyday analogy:** a shop refit is done once, before opening, by the builders who hold the keys. You don't ask every shop assistant to knock down the same wall as they arrive for their shift.
 
 The general discipline (expand and contract, lock timeouts, online index builds, batched backfills) belongs to [Ch 9 · Zero-downtime schema changes](#db-schema-migrations); start with [Expand and contract: the four phases](#db-schema-migrations/h-expand-and-contract-the-four-phases) and the EF-specific [9. EF Core 10: safe migrations](#db-schema-migrations/h-9-ef-core-10-safe-migrations). Here is the .NET delivery side.
 
@@ -523,7 +713,16 @@ flowchart LR
 
 The pipeline mechanics (multi-stage YAML, environments, approvals, workload identity federation, Managed DevOps Pools inside the VNet so the agent can reach a private SQL endpoint) are [Ch 9](#net-azure-devops); the YAML for this step is in section 8 of the implementation.
 
+> **Boundary check:** running the bundle before the rollout means the **old** code runs against the **new** schema for a while, and after a rollback, for longer. Every migration has to be backwards compatible with the version still running, which is exactly what expand and contract gives you.
+
+**Edge cases and exceptions:**
+
+- **Hand-applied hotfixes cause drift.** An index a DBA added by hand at 02:00 isn't in the migrations, and the next migration that creates "the same" index under a different name fails. Capture emergency changes as migrations the next morning.
+- **The idempotent script and the bundle must come from one commit.** Review the script from build 512 and run the bundle from build 513, and you've reviewed something else. Section 8 builds both in one job for this reason.
+
 ### What's new in EF Core 10
+
+**In plain English:** EF Core 10 adds useful features and changes some defaults; the changes to SQL text and column types are what need planning, not the features.
 
 EF Core 10 (November 2025, LTS, supported until November 2028, .NET 10 only) is the version ParcelPath standardises on. The 11 services still on .NET 8 ([Ch 1](#net-modern-dotnet)) jump from EF Core 8 straight to 10, so both EF 9's and EF 10's breaking changes apply to them. Here's what matters, verified against Learn's "What's new" and "Breaking changes" pages for EF Core 10.
 
@@ -562,9 +761,15 @@ EF Core 10 (November 2025, LTS, supported until November 2028, .NET 10 only) is 
 
 > **Try this yourself:** take one service still on EF Core 8, upgrade it on a branch, run `dotnet ef migrations has-pending-model-changes` and `dotnet ef migrations add Ef10Upgrade`, and read the generated migration. If it contains `AlterColumn` to `json` or a rename of every default constraint, you've found work that must go through expand and contract, not through a Friday deploy.
 
+> **Boundary check:** an LTS upgrade is a good reason to *plan* changes, not to ship them into peak. The parameter-name and collection-translation changes alone can recompile almost every cached plan, so the upgrade goes out in a quiet week with Query Store watching.
+
 **What EF Core 11 adds**, for when ParcelPath next moves (it requires .NET 11, an STS release, so the LTS-first policy in [Ch 1](#net-modern-dotnet) keeps ParcelPath on 10 for now): approximate vector search (`VectorSearch()`, `HasVectorIndex()`, marked experimental), SQL Server JSON indexes, full-text catalogs in migrations, `FullJoin`, `MaxBy`/`MinBy`, pruned reference joins in split queries, split queries that throw `DbQueryConcurrencyException` on torn reads, `UseSqlServer` defaulting to compatibility level 160, and SqlClient 7 with the separate Entra package.
 
 ### When to drop to Dapper
+
+**In plain English:** Dapper runs SQL you write and turns the rows into objects. It's fast because it does almost nothing else.
+
+**The everyday analogy:** a manual gearbox. In skilled hands on the right road it's quicker and gives you more control; it doesn't make a bad route shorter, and it stalls if you forget the clutch (query filters, tenant predicates, concurrency) that the automatic handled for you.
 
 **Dapper** is a micro-ORM: you write the SQL, it maps rows to objects, fast, with almost no abstraction. It's an excellent tool with a narrow job.
 
@@ -587,6 +792,8 @@ Good reasons to use Dapper alongside EF Core:
 Bad reasons: "EF is slow" without a profile, and "we'll avoid N+1 by writing SQL" (you won't, if the loop is still there). For bulk inserts, neither is the right tool: use `SqlBulkCopy`.
 
 If both live in one service, **share the connection and transaction** (`db.Database.GetDbConnection()` and `GetDbTransaction()`), set an explicit `Application Name` so they share a pool, and remember that Dapper bypasses EF's query filters, so tenant predicates must be written by hand ([Q468. EF Core, Dapper or both for procurement](#sa-m10/h-q468-ef-core-dapper-or-both-for-procurement) and [Q470. Sharing one connection between EF Core and Dapper](#sa-m10/h-q470-sharing-one-connection-between-ef-core-and-dapper)).
+
+> **Boundary check:** Dapper removes EF's overhead, not the database's. If a profile shows time spent waiting on SQL rather than materialising objects in .NET, Dapper will make no measurable difference.
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -625,6 +832,14 @@ If both live in one service, **share the connection and transaction** (`db.Datab
 - **Precompiled queries and EF's Native AOT support are experimental.**
 - **EF Core 10's upgrade changes SQL text** (parameter names, collection translation): expect plan recompilation and possible plan changes. Query Store is your safety net ([Parameter sniffing fixes, ranked](#db-execution-plans/h-parameter-sniffing-fixes-ranked)).
 - **Each access token value, each per-tenant connection string and each `Application Name` is a separate SqlClient pool.**
+
+> **Mini-challenge:** Devika's team needs a nightly export of every shipment delivered yesterday for one large retailer, about 200,000 rows, written to a CSV in Storage. Tracking or no-tracking, `Include` or projection, buffered or streamed, and does the execution strategy help?
+>
+> <details><summary>Answer</summary>
+>
+> A no-tracking **projection** of just the export columns, **streamed** with `AsAsyncEnumerable()` straight into the CSV writer, so memory stays flat. But retries make EF buffer results, so with `UseAzureSql` on, 200,000 rows would sit in memory first. Either accept that and page the export in keyed chunks (`WHERE Id > @last ORDER BY Id`, a few thousand rows each, each chunk retried on its own), or give the export a context without the retrying strategy and make the whole job restartable. Paging by key is the usual answer: each chunk is small, retriable and resumable.
+>
+> </details>
 
 > **How to choose:** project every read into a DTO; keep `Include` for graphs you will modify; split sibling collections, or better, make separate purpose-built calls; compile only the hottest fixed-shape queries; update in sets with the guard in the `WHERE`; protect shared rows with `rowversion`; let `UseAzureSql` retry, and wrap every user transaction in the execution strategy; ship migrations as a bundle with a reviewed script; reach for Dapper only for a measured hot path or SQL that LINQ can't express.
 
@@ -879,6 +1094,11 @@ app.MapGet("/track/{trackingNumber}", async Task<Results<Ok<TrackingView>, NotFo
 
 What changed: no proxies, no tracking, and three statements instead of 120: the shipment joined to its retailer, the scans joined to `Reason` and `Depot`, and the parcels joined to `Label` and `Service`. The query-count budget test pins that number at 3. Add a hard cap of 50 scans, and a cancellation token so an abandoned request stops its query. In front of it sits the tracking cache from [Ch 5](#net-http-resilience), so most lookups never reach SQL at all.
 
+**Edge cases and exceptions:**
+
+- **An unknown tracking number is the expensive case.** It misses the cache and the database every time. Cache negative answers briefly, or a scraper trying random numbers becomes a load test.
+- **The cap of 50 scans is a product decision.** A parcel stuck in a depot loop can collect hundreds of scans; the newest 50 tell the story, and the retailer tools get the full history from a paged endpoint.
+
 ### 3. The retailer detail page: summary plus tabs
 
 ```csharp
@@ -911,6 +1131,11 @@ var full = await db.Shipments
 ```
 
 Devika's team publishes the summary-plus-tabs shape as the v2 detail contract for retailers. The split-query version stays for one internal tool, labelled "display only".
+
+**Edge cases and exceptions:**
+
+- **Deep pages get slow.** `Skip(page * 20)` makes SQL read and discard every earlier row, so page 500 of a busy shipment's notifications costs far more than page 1. For tabs that scroll a long way, page by key (`WHERE SentAt < @lastSeen`) instead.
+- **Counts can disagree with tabs.** The summary's `Events.Count()` and a tab loaded a minute later are separate reads; a new scan in between makes them differ by one. That's fine for display, and it's another reason not to make decisions from this screen.
 
 ### 4. Status updates in scan-ingest-worker: set-based, forward-only and concurrency-safe
 
@@ -972,17 +1197,19 @@ public sealed class BookingService(IDbContextFactory<BookingDb> factory)
             await using var db = await factory.CreateDbContextAsync(ct);
             await using var tx = await db.Database.BeginTransactionAsync(ct);
 
+            // Verify on replay: if an earlier attempt committed before its connection dropped,
+            // the booking exists and the slot was decremented in that same transaction.
+            if (await db.Bookings.AnyAsync(b => b.Id == bookingId, ct))
+                return;
+
             var taken = await db.Slots
                 .Where(s => s.Id == cmd.SlotId && s.Remaining > 0)
                 .ExecuteUpdateAsync(set => set.SetProperty(s => s.Remaining, s => s.Remaining - 1), ct);
             if (taken == 0) throw new SlotFullException(cmd.SlotId);
 
-            if (!await db.Bookings.AnyAsync(b => b.Id == bookingId, ct))   // verify on replay
-            {
-                db.Bookings.Add(new Booking { Id = bookingId, SlotId = cmd.SlotId, ShipmentId = cmd.ShipmentId });
-                db.Outbox.Add(OutboxMessage.For(new SlotBooked(bookingId, cmd.SlotId)));
-                await db.SaveChangesAsync(ct);
-            }
+            db.Bookings.Add(new Booking { Id = bookingId, SlotId = cmd.SlotId, ShipmentId = cmd.ShipmentId });
+            db.Outbox.Add(OutboxMessage.For(new SlotBooked(bookingId, cmd.SlotId)));
+            await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         });
 
@@ -991,7 +1218,7 @@ public sealed class BookingService(IDbContextFactory<BookingDb> factory)
 }
 ```
 
-The "verify on replay" check is safe here because a replay only happens after the previous attempt's transaction either rolled back or committed; if it committed, the booking row exists and the slot was already decremented in that same transaction, so a careful version also skips the decrement when the booking exists. Shape only: adapt the verification to your invariants, or use `ExecuteInTransactionAsync` with `verifySucceeded` as Learn shows. The `SlotBooked` message goes through the outbox, never straight to Service Bus from inside the delegate.
+The "verify on replay" check comes first, and that order matters. A replay only happens after the previous attempt's transaction either rolled back or committed. If it committed, the booking row exists and the slot was already decremented in that same transaction, so the replay returns without touching anything; checking after the decrement would take a second place from the slot. Shape only: adapt the verification to your invariants, or use `ExecuteInTransactionAsync` with `verifySucceeded` as Learn shows. The `SlotBooked` message goes through the outbox, never straight to Service Bus from inside the delegate.
 
 ### 6. Raw SQL, safely
 
@@ -1112,6 +1339,11 @@ stages:
 
 `Active Directory Default` picks up the Azure CLI sign-in that the `AzureCLI@2` task makes through the service connection, so no password or secret appears anywhere. The alternative Tushar keeps for services whose network rules don't allow pipeline agents: push the bundle into a small image and start it as a **Container Apps job** with the migration identity attached, then wait for it to succeed before the app stage.
 
+**Edge cases and exceptions:**
+
+- **The agent must reach the database.** With public access off, only a Managed DevOps Pool inside the virtual network (or the Container Apps job) can connect to the private endpoint; a Microsoft-hosted agent times out at `Connect Timeout`, which looks like an authentication problem but isn't.
+- **A failed bundle leaves earlier migrations applied.** The `deploy_app` stage never runs, so the old revision keeps serving against a partly migrated, still compatible schema, which is exactly what expand and contract allows. Fix forward with a new migration rather than editing the one that failed.
+
 ### 9. Pinning the upgrade risks
 
 For each service moving to EF Core 10 before peak, the upgrade pull request carries this checklist, and the deploy waits until after peak week if any line is "yes":
@@ -1178,6 +1410,56 @@ Not as a reaction to an incident: most EF performance problems are query shape, 
 **Q7. What would you check before upgrading a service from EF Core 8 to EF Core 10?**
 
 Both EF 9's and EF 10's breaking changes. For Azure SQL specifically: `UseAzureSql` or compatibility level 170 makes the next migration convert JSON `nvarchar(max)` columns to the `json` type; simplified parameter names change the SQL text, so expect a plan-recompilation spike; parameterised collections now become multiple parameters, which can change plans; EF injects an `Application Name` if I haven't set one, which separates pools from Dapper and can escalate a `TransactionScope`; `Migrate()` throws on pending model changes since EF 9. I'd also take the wins: named query filters, complex types for JSON, `ExecuteUpdate` with a plain lambda, redaction of inlined constants in logs, and the raw-SQL concatenation analyser. And I wouldn't ship the upgrade into a peak week.
+
+## Check your understanding
+
+1. Why did one tracking lookup make 120 queries, when nobody wrote 120 queries?
+
+<details><summary>Answer</summary>
+
+Lazy-loading proxies turned every read of a `virtual` navigation into its own `SELECT`. The mapping code walked the graph, so 40 events each loaded a depot and a reason, and so on. The fix was one projection that runs as three statements.
+
+</details>
+
+2. Five sibling collections of sizes 50, 20, 2, 4 and 5 are loaded with `Include` in one query. How many rows come back, and what are the two better options?
+
+<details><summary>Answer</summary>
+
+50 x 20 x 2 x 4 x 5 = 40,000 rows for 82 entities. Use `AsSplitQuery()` (1 + 50 + 20 + 2 + 4 + 5 = 82 rows in six statements), or better, a summary projection with separate, paged calls for each tab.
+
+</details>
+
+3. A service flips its default to `NoTracking`. Which existing code breaks, and how does it fail?
+
+<details><summary>Answer</summary>
+
+Code that loads an entity, changes it and calls `SaveChanges`. It doesn't throw: `SaveChanges` finds nothing tracked and saves nothing. Add `AsTracking()` to those queries before flipping the default.
+
+</details>
+
+4. You turn on `UseAzureSql` and every endpoint with `BeginTransactionAsync` starts throwing. Why, and what's the fix?
+
+<details><summary>Answer</summary>
+
+The retrying execution strategy can replay one operation but not a user-defined transaction, so it refuses. Wrap the whole unit in `CreateExecutionStrategy().ExecuteAsync`, create the context inside the delegate, keep non-replayable work out, and verify on replay.
+
+</details>
+
+5. Does `ExecuteUpdateAsync` check the `rowversion` for you?
+
+<details><summary>Answer</summary>
+
+No. It bypasses the change tracker and concurrency tokens. Put the check (or a business guard such as `StatusAt < @at`) in the `Where`, and treat zero rows affected as a conflict or a no-op.
+
+</details>
+
+6. Which would you choose to apply migrations at peak scale: `Migrate()` at start-up, `database update`, a bundle or an idempotent script?
+
+<details><summary>Answer</summary>
+
+A bundle, run once by a migration identity before the rollout, with the idempotent script from the same commit attached for review. `Migrate()` at start-up makes every replica queue on the lock and needs DDL rights in the app; `database update` is for laptops.
+
+</details>
 
 ## Key takeaways
 

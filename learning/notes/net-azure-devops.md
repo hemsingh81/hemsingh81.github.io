@@ -31,7 +31,7 @@ You arrived on **Tuesday 1 December 2026**, in the run-up to ParcelPath's **peak
 
 Nothing in Azure DevOps knew about any of it.
 
-**Tushar Jadhav**, who owns Azure DevOps and the Container Apps environments, had spent two years moving services to YAML. Of ParcelPath's 40 services, 31 had YAML pipelines. Nine still deployed through **classic release pipelines**: both App Service apps, `retailer-portal` and `returns-api`, and seven Container Apps services, including `retailer-config-api`. "They work, and nobody wants to touch them before peak," he told you on your first afternoon. It was a reasonable position. It was also the gap.
+**Tushar Jadhav**, who owns Azure DevOps and the Container Apps environments, had spent two years moving services to YAML. Of ParcelPath's 40 services, 31 had YAML pipelines. Nine still deployed through **classic release pipelines**: both App Service apps, `retailer-portal` and `returns-api`, and seven Container Apps services, including `retailer-config-api`. On your first afternoon he turned his laptop round to show you the release list: nine classic definitions, green ticks down every column. "They work, and nobody wants to touch them before peak," he said. It was a reasonable position. It was also the gap.
 
 ### What ParcelPath was running
 
@@ -65,6 +65,8 @@ flowchart LR
 On your second morning, a retailer's tracking page showed **another retailer's logo and returns address**. At 10:21 Sumedha switched the branding feature flag off, which hid the leak but didn't fix it. The cause, a singleton cache that captured a scoped `DbContext`, is the crisis of [Ch 3](#net-aspnetcore). The code fix was one line, and Devika wanted branding back before the evening traffic.
 
 A developer on the retailer integrations team made the one-line change on a branch called `hotfix/branding-leak` and pushed it at 16:18. There was no pull request, because the fast lane didn't need one. The classic build ran, and the fast lane did exactly what it was built to do. At **16:40**, the fix was in production. No one reviewed it. No one approved it. No one was asked.
+
+At 17:20 Tushar was scrolling the Container Apps revision list for something else when he saw a production revision created at 16:40 with no matching run in any YAML pipeline and no change record. "Who deployed retailer-config at twenty to five?" he typed into the platform channel. The answer, when it came, was polite and honest: "I used the hotfix lane, like the wiki says."
 
 It worked. That was the frightening part. (The rest of that week is in [the ParcelPath story](#net-story); the one-page pipeline decisions are in the [cheat sheet](#net-cheatsheet).)
 
@@ -124,7 +126,9 @@ The proper cache fix from Ch 3 went through the new production-only pipeline for
 
 ### A pipeline in one picture
 
-Think of a YAML pipeline as a **recipe card** that a kitchen follows. The card (the YAML) says what to cook and in what order. The kitchen (Azure Pipelines) decides which cook (agent) does each part. The health inspector's rules (checks on protected resources) are pinned to the fridge and the oven, not written on the card, so a cook can't cross them out.
+**In plain English:** a pipeline is a written-down route from a commit to a running service. A YAML pipeline writes the route in a file next to the code, and the guards along the route are configured somewhere that file can't reach.
+
+**The everyday analogy:** think of a YAML pipeline as a **recipe card** that a kitchen follows. The card (the YAML) says what to cook and in what order. The kitchen (Azure Pipelines) decides which cook (agent) does each part. The health inspector's rules (checks on protected resources) are pinned to the fridge and the oven, not written on the card, so a cook can't cross them out.
 
 ```mermaid
 flowchart TB
@@ -155,7 +159,34 @@ The key facts:
 - A **step** is a script (`script`, `bash`, `pwsh`) or a **task** (`DotNetCoreCLI@2`, `AzureCLI@2`), a packaged action with versioned inputs.
 - A **deployment job** is a special job that targets an **environment**. It records history against that environment, and it doesn't check out source by default: you add `checkout: self` if you need it. The `deploy` hook downloads the pipeline's artefacts automatically.
 
+#### Worked example: one commit to production
+
+Here's an ordinary Tuesday run of `retailer-config-api` after the January migration, with illustrative timings:
+
+| Time | What happens | What it waits for |
+|---|---|---|
+| 09:02 | A pull request merges to `main`; the trigger queues a run | Nothing |
+| 09:03 to 09:09 | Build stage on a Microsoft-hosted agent: restore, build, test, push the image | Only the registry connection's required template check, which passes in seconds |
+| 09:10 to 09:17 | Staging stage: canary deployment to `retailer-config-staging` | Branch control on staging |
+| 09:18 | Production stage asks for checks | Two approvers |
+| 09:41 | Second approval; freeze function says `allowed`; business hours open; no alerts firing; lock granted | Nothing more |
+| 09:42 to 09:58 | Canary at 10%, a 10-minute watch, then promotion | The smoke tests |
+
+Fifty-six minutes, of which twenty-three were people. That ratio is normal and healthy: the machines are quick, and the gate is deliberately human.
+
+> **Boundary check:** the picture shows the route, not the truth. A pipeline governs only the deployments that go through it. Anyone with Contributor on the resource group can still change a Container App from the portal, and the environment's history will never know. Close that door with Azure RBAC (people get Reader in production), not with more YAML.
+
+**Edge cases and exceptions:**
+
+- **Jobs in one stage run in parallel by default.** Two jobs that both migrate the same database will race. Add `dependsOn` between them, or put the work in one job.
+- **"All or nothing" applies to the checks, not the work.** A deployment job that fails half-way leaves half its steps done; there's no transaction around a stage. Make every deploy step safe to re-run, so a retried stage converges.
+- **Skipped isn't failed.** A production stage whose condition is false shows as skipped, and the run can still be green. Ask the environment's history what shipped, never the run list.
+
 ### Compile time and run time
+
+**In plain English:** Azure Pipelines reads your YAML twice. First it decides what the pipeline *is*: which stages, jobs and steps exist. Then, while it runs, it fills in the values. Anything that decides the shape must be known at the first reading.
+
+**The everyday analogy:** a wedding. The invitations are printed weeks before: who's invited, which venue, which courses (compile time). The seating plan is settled on the morning, once you know who turned up (`$[ ]`, run time). The name on each place card is written in at the last moment (`$(x)`). You can't invite a new guest by changing a place card. Where the analogy breaks: a gatecrasher can slip into a wedding, but a stage that wasn't in the compiled plan simply doesn't exist, which is exactly why templates can enforce rules.
 
 Most YAML confusion comes from not knowing *when* something is evaluated. There are three moments:
 
@@ -169,7 +200,23 @@ Most YAML confusion comes from not knowing *when* something is evaluated. There 
 
 > **Watch out!** `$(var)` inside a `${{ }}` expression is just text at compile time. And a pipeline variable that's "settable at queue time" can be changed by anyone who can queue a run. Keep anything that decides *where* code goes (environment, service connection, pool) as a template parameter with a fixed list of values, never as a queue-time variable.
 
+#### Worked example: the production stage that never appeared
+
+Before the template, one team's pipeline worked out its target in a script, `echo "##vso[task.setvariable variable=target]prod"`, and then used `${{ if eq(variables.target, 'prod') }}` to add a production stage. The production stage never appeared. At compile time `target` didn't exist yet, so the condition was false and the stage was compiled out before the script ever ran. The team then "fixed" it by making `target` settable at queue time, which meant anyone queuing a run could type `prod`. `service.v1` replaces both with a typed parameter whose allowed values are fixed in the template.
+
+> **Boundary check:** compile-time enforcement covers only what is written in the YAML. It can refuse an `AzureCLI@2` step; it can't see what a permitted `script` does once it runs. Run-time behaviour is fenced by identities and checks, not by template expressions.
+
+**Edge cases and exceptions:**
+
+- **Only some predefined variables exist at compile time.** `Build.SourceBranch` does; many others are empty until run time. When a `${{ if }}` never fires, check the "available in templates" column of the predefined variables docs.
+- **Variable groups are run time.** Their values, Key Vault-linked or not, aren't known when templates expand, so never branch the pipeline's shape on them.
+- **Type your parameters.** An untyped parameter is a string, and expressions treat a non-empty string as true, so `'false'` can switch a branch on (check the type-casting rules in the expressions docs). A `boolean` parameter behaves as you'd expect.
+
 ### Environments and deployment jobs
+
+**In plain English:** an environment is a named place you deploy to. It remembers every deployment, and it carries the guards for that place.
+
+**The everyday analogy:** an operating theatre. It has its own sign-in book and its own rules on the door: scrubbed in, consent signed, the right patient. Whichever surgeon walks up, the door asks the same questions. Where the analogy breaks: a theatre always holds a patient, but an empty Azure Pipelines environment holds nothing, so its history records what pipelines *said* they deployed, not a live inventory of what's running.
 
 An **environment** is a named target, such as `retailer-config-prod` or `tracking-prod`. It can be an empty shell that only records history, or it can hold **resources**: Kubernetes namespaces or virtual machines. For Container Apps and App Service, ParcelPath uses empty environments: the deployment happens through a service connection, and the environment exists to carry **history and checks**.
 
@@ -177,7 +224,17 @@ Each deployment job records which run, which commit and which artefact reached t
 
 > **Interview tip:** when someone says "environments are just labels", correct them gently. The environment is the **protected resource** the checks hang on, and the **deployment record** an auditor asks for. A pipeline that deploys from a plain job with no environment has no gate and no history.
 
+> **Boundary check:** environment history is only as complete as the rule that every deployment goes through a deployment job. A change applied with `az containerapp update` from a laptop leaves no trace there. The Azure activity log is the record of what actually changed; the environment is the record of what the pipeline did.
+
+**Edge cases and exceptions:**
+
+- **A typo can create a new environment.** When a YAML pipeline names an environment that doesn't exist, Azure Pipelines can create it on the fly, with no checks (whether it does depends on the user's permissions; check the current docs). `trackng-prod` would be an ungated twin. `service.v1` builds environment names from a fixed list, and the required template check on the service connection still blocks a deployment that didn't come through the template.
+
 ### Strategies: runOnce, rolling and canary
+
+**In plain English:** a strategy is the choreography of a deployment: put the new version in, send it some traffic, watch, then commit or undo.
+
+**The everyday analogy:** a restaurant changing its curry recipe. `runOnce` changes it for every table tonight. `rolling` changes it one kitchen station at a time. `canary` serves the new curry to one table in ten, watches faces for ten minutes, then decides. Where the analogy breaks: diners complain out loud, but a canary only "complains" through the signals you chose to watch, so a broken page nobody probes looks perfectly happy.
 
 A deployment job runs one **strategy**, and each strategy runs **lifecycle hooks**:
 
@@ -209,7 +266,23 @@ flowchart LR
 
 > 🔗 **Deep dive:** canaries that judge themselves on metrics, and why a canary can be blind to a small segment of traffic, are covered in [Progressive delivery: canaries that judge themselves](#k8s-gitops/h-progressive-delivery-canaries-that-judge-themselves) and [Q943. Canary blind to a 0.4% card scheme](#sa-m19/h-q943-canary-blind-to-a-0-4-card-scheme).
 
+#### Worked example: ten minutes at ten per cent
+
+At the peak of 9 million tracking lookups an hour (illustrative), 10% for a 10-minute watch sends about **150,000 requests** to the canary (9,000,000 x 0.1 / 6). If the new revision fails one request in a thousand, you'd see around 150 errors: impossible to miss. At 03:00, with perhaps 300,000 lookups an hour (illustrative), the same window sees about 5,000 requests and roughly five errors, which an alert with a threshold of ten never notices. So `smoke.yml` compares the canary's error *rate* with the stable revision's, and quiet-hour deployments get a longer watch.
+
+> **Boundary check:** a canary limits the blast radius of bad *code*, not bad *data*. Both revisions share Azure SQL, Redis and Service Bus. A migration that drops a column, or a message the stable revision can't read, breaks 100% of traffic while the canary dashboard shows 10%. Pair canaries with expand-and-contract migrations and tolerant readers.
+
+**Edge cases and exceptions:**
+
+- **Single revision mode defeats the canary.** The new revision replaces the old as soon as it's ready, and the traffic commands either fail or mean nothing. Assert multiple revision mode in `preDeploy` and fail the job if it's off.
+- **Cancelled is not failed.** `on: failure` runs when a hook fails. If someone cancels a run mid-canary, don't assume the rollback ran; check the traffic weights after any cancelled production run (check the current docs for how hooks behave on cancellation).
+- **Traffic is lumpy.** A mobile push to millions sends a wave of lookups within a minute. A canary judged on the quiet minute before the wave learns little, so make the watch long enough to include ordinary traffic.
+
 ### Templates: includes and extends
+
+**In plain English:** templates are reusable chunks of YAML. One kind you may choose to paste in; the other is a frame your whole pipeline must fit inside.
+
+**The everyday analogy:** an includes template is a recipe you photocopy into your own cookbook: handy, and you can leave it out. An extends template is a franchise kitchen: head office fixes the menu, the ovens and the hygiene steps, and each branch only chooses what goes on the specials board. Where the analogy breaks: a franchisee can quietly use their own supplier, but an extends template rewrites the pipeline at compile time, so a refused step never exists at all.
 
 Templates come in two kinds, and the difference matters for security:
 
@@ -225,13 +298,47 @@ An extends template can:
 
 Pin the template repository to a **tag** (`ref: refs/tags/v1.4.0`), not a branch, so a change to the template doesn't silently change every pipeline. Upgrades become a pull request per service.
 
+#### Worked example: a step the template refuses
+
+A team adds `- task: AzureCLI@2` to `extraTestSteps` to clean up a test database before its tests. When the run compiles, the `${{ each }}` loop in `service.v1` sees a task name starting with `AzureCLI` and swaps the step for one that prints "Azure tasks are not allowed in extraTestSteps" and exits 1. The build stage fails in its first minute, long before any job holds an Azure credential. The team moves the clean-up into their integration tests against a throwaway database ([Ch 10](#net-testing)), which is where it belonged anyway.
+
+> **Boundary check:** an extends template constrains the *shape* of a pipeline, not the *code* it builds. A malicious unit test can still do anything the build agent can do. That's why build agents hold no Azure identity, and why team steps get restricted logging commands.
+
+**Edge cases and exceptions:**
+
+- **Tags can move.** Pinning `refs/tags/v1.4.0` only helps if nobody can delete and re-create the tag. Restrict who can create, delete or force-push tags in `pipeline-templates`.
+- **Matching on task names is a blocklist.** A task the list doesn't name passes, and tasks can also be referenced by their GUID instead of their name. Where the stakes are high, allow only `script` steps and refuse everything else.
+
 ### Required templates: making the template mandatory
+
+**In plain English:** a required template check is a rule on a resource that says "only pipelines built from this exact frame may use me".
+
+**The everyday analogy:** a hospital pharmacy that hands out controlled drugs only against the hospital's own printed prescription form. A doctor's handwritten note, however correct, gets nothing. Where the analogy breaks: the pharmacist reads the form, but Azure Pipelines checks the *reference* (repository, ref and path), not the content, so an identical copy of the file fails and a tampered approved file passes.
 
 A template is only a control if pipelines can't avoid it. The **required template** check does that. You add it to a **protected resource**, usually the production **service connection** or the production **environment**, naming the repository, the ref and the template path. When a stage uses that resource, the check passes only if the pipeline **extends** that template. A pipeline that deploys with a hand-written job fails the check, however correct its YAML looks.
 
 > **Watch out!** The required template check applies only when the pipeline uses `extends`. An `includes` of the same file doesn't satisfy it. And if the check names `refs/heads/main` of the template repository, anyone who can push to that branch controls every production deployment. Protect the template repository's branches as tightly as production itself.
 
+> **Mini-challenge:** a team copies the stages of `service.v1.yml` into their own `azure-pipelines.yml`, line for line, and the production stage fails the required template check. They then pull the same file in with `- template: service.v1.yml@templates` under `stages:`, pointing the repository resource at `refs/heads/main`. Why does it still fail, and what has to change?
+>
+> <details><summary>Answer</summary>
+>
+> Two reasons. An `includes` of the file never satisfies the check, whatever it contains: only `extends` does. And the check names the tag `refs/tags/v1.4.0`, so a reference to `refs/heads/main` doesn't match even with `extends`. The pipeline must use `extends: template: service.v1.yml@templates` with the repository resource pinned to the tag the check names.
+>
+> </details>
+
+> **Boundary check:** the required template check proves *which* template ran, not that the template is any good. It moves your risk into the template repository, so review and protect that repository like production.
+
+**Edge cases and exceptions:**
+
+- **Template upgrades need the check to follow.** When `v1.5.0` ships, services that move to it fail the check until it accepts the new ref. Plan each release as two steps: allow the new tag alongside the old one (check the current docs for listing more than one template), migrate services, then remove the old tag.
+- **Put the check where the credential is.** A check on the environment alone doesn't stop a hand-written job using the production service connection outside any environment. ParcelPath puts it on the connection and the pool, which are what a deployment can't do without.
+
 ### Protected resources: who owns the gate
+
+**In plain English:** a protected resource is anything worth guarding that a pipeline borrows: a place to deploy, a credential, a pool of machines, a bag of secrets. The rules live on the thing, not on whoever borrows it.
+
+**The everyday analogy:** a bank vault keeps its own signing-out book and needs two key holders, whichever teller is asking. Nobody hands a new teller a vault key with their uniform.
 
 Every gate in Azure Pipelines hangs on a **protected resource**:
 
@@ -246,7 +353,18 @@ Every gate in Azure Pipelines hangs on a **protected resource**:
 
 Resources also have **pipeline permissions**: which pipelines may use them at all. "Grant access permission to all pipelines" makes the resource usable by every pipeline in the project, including ones created next year. ParcelPath turns it off everywhere and authorises each pipeline explicitly, so the first run of a new pipeline against production waits for a resource administrator to approve its use.
 
+> **Boundary check:** checks and pipeline permissions protect resources used by YAML pipelines. Classic release pipelines don't honour checks on service connections (check the current docs), which is why ParcelPath took production rights away from the classic releases instead of adding checks to `azure-prod-legacy`.
+
+**Edge cases and exceptions:**
+
+- **Open access is one click away.** Any resource administrator can switch "all pipelines" back on. Alert on that change from the audit stream.
+- **Project administrators usually inherit admin rights on resources.** Count them when you list who can change a gate, and keep the group small.
+
 ### Approvals and checks, in the order they run
+
+**In plain English:** before a stage may start, every guard on every resource it uses must say yes, and the guards are asked in a fixed order so that people are only bothered when it matters.
+
+**The everyday analogy:** boarding a flight. Passport control first (static checks: may you fly this route at all?), then someone checks your boarding pass (approvals), then the gate waits for boarding time and clear weather (dynamic checks), and finally the jet bridge takes one plane at a time (the lock). Nobody at the gate is asked about a passenger who failed passport control.
 
 Checks don't run in a random order. Azure Pipelines groups them into five categories and runs them in this sequence, in creation order within each category:
 
@@ -297,7 +415,21 @@ Every check has a timeout. If checks haven't all passed by then, the stage is sk
 >
 > </details>
 
+#### Worked example: Wednesday's push, replayed under the new rules
+
+The developer pushes `hotfix/branding-leak` at 16:18 and the run builds. At the production stage, branch control sees `refs/heads/hotfix/branding-leak`, fails the stage at once, and nobody is paged. The developer opens a pull request to `main`; it merges at 16:55 after review. The new run's approvals arrive at 17:10, but business hours closed at 17:00, so the run waits for the morning, unless an environment administrator bypasses the business hours check under an emergency change, which the checks panel records. Slower than 16:40, and every step has a name against it.
+
+> **Boundary check:** checks guard the moment a stage *starts*. Once the production stage is running, a freeze window that opens or an alert that fires mid-deployment doesn't stop it. Watching during the deployment is the job of `postRouteTraffic`, its smoke tests and its alerts.
+
+**Edge cases and exceptions:**
+
+- **A broken freeze function blocks everything.** If the function is down, every evaluation fails and the stage times out. Failing closed is right, but alert on the function's errors so a hotfix isn't blocked by a silent outage.
+
 ### Exclusive lock and lockBehavior
+
+**In plain English:** an exclusive lock lets only one run deploy to a resource at a time, and `lockBehavior` decides what happens to the runs queuing behind it.
+
+**The everyday analogy:** single-track railway lines used a physical token: a driver may enter the section only while holding the one token for it. `sequential` is every train waiting its turn. `runLatest` is the signaller cancelling the older trains because only the newest timetable matters. Where the analogy breaks: a cancelled train strands its passengers, but a cancelled run loses nothing if the latest run contains its commits, which holds for code on `main` and fails for one-off migrations.
 
 Two runs deploying to the same environment at once is how you get half a release. The **exclusive lock** check makes a resource usable by one stage at a time. How the queue behaves is set in YAML with **`lockBehavior`**, on the pipeline or on a stage:
 
@@ -306,7 +438,25 @@ Two runs deploying to the same environment at once is how you get half a release
 
 > **War story:** a team at another company set an exclusive lock on production and didn't set `lockBehavior`. During a busy afternoon, three merges queued three runs. `runLatest` cancelled the first two, which was fine for the code, but the first run carried a database migration that the third run's code needed. The third run deployed code against an old schema. **Lesson:** `runLatest` assumes every run contains everything the earlier ones did. If your runs carry one-off migrations, use `sequential` or make migrations idempotent and cumulative ([Ch 4](#net-efcore) covers migration bundles in pipelines).
 
+> **Mini-challenge:** `tracking-prod` has an exclusive lock and no `lockBehavior`. A production deployment takes 25 minutes. Commits A, B and C merge to `main` at 10:00, 10:05 and 10:10, each queuing a run that reaches the lock straight away. Which runs deploy, and does commit B reach production?
+>
+> <details><summary>Answer</summary>
+>
+> The default is `runLatest`. Run A takes the lock at 10:00 and deploys until 10:25. Runs B and C wait; when A releases the lock, only the latest, C, gets it, and B is cancelled. Commit B still reaches production at about 10:50, because run C was built from `main` after B merged. That's why `runLatest` is fine for cumulative code and dangerous for runs that carry one-off steps.
+>
+> </details>
+
+> **Boundary check:** the lock serialises stages that use *this* resource. `tracking-prod` and `retailer-config-prod` don't block each other, and a deployment done outside the pipeline ignores the lock entirely.
+
+**Edge cases and exceptions:**
+
+- **The watch window holds the lock.** A 10-minute `postRouteTraffic` watch with three runs queued under `sequential` is half an hour of waiting. Keep watches proportionate, or use `runLatest` where runs are cumulative.
+
 ### Service connections and workload identity federation
+
+**In plain English:** a service connection is the pipeline's badge for Azure. With federation the badge is minted fresh for each run and goes stale quickly, so there's nothing worth stealing in storage.
+
+**The everyday analogy:** a client secret is a copied master key: it opens every door, works for whoever holds it, and nobody notices a missing copy. Federation is a hotel key card: reception (Entra ID) programmes it after checking your booking (the federated credential), and it opens one room (one resource group) for a short stay. Where the analogy breaks: a hotel card lasts days, while a federated token is minted per run, so very long scripts need care (see below).
 
 A **service connection** is how a pipeline proves who it is to Azure. There are three ways it can hold that proof:
 
@@ -333,6 +483,15 @@ sequenceDiagram
 
 The service connection is still a **protected resource**, which is what makes federation safe in Azure DevOps: the token is only issued to runs that pass the connection's checks and pipeline permissions. Federation without checks just means "every pipeline that can use the connection gets production access without a secret".
 
+#### Worked example: what a leaked credential buys
+
+| | `azure-prod-legacy` secret in a log | Federated token from `sc-retailer-config-prod` in a log |
+|---|---|---|
+| Who can use it | Anyone, from anywhere | Anyone, until it expires |
+| For how long | Until someone rotates it; it had been valid since 2025 | The access token's lifetime, typically around an hour (check the current docs) |
+| What it reaches | Contributor on the whole production subscription | `rg-retailer-config-prod` only |
+| Can it mint more? | Yes, it *is* the credential | No: a new token needs a run that passes the connection's checks |
+
 ParcelPath's rules for connections:
 
 - **One connection per service per environment** (`sc-retailer-config-prod`; the registry push uses `sc-acr-wif`), each with its own user-assigned managed identity, so one compromised pipeline can't touch another service.
@@ -340,9 +499,21 @@ ParcelPath's rules for connections:
 - **User-assigned managed identities rather than app registrations**, because a platform team can manage them in IaC without Entra application permissions, and because managed identity tokens live longer than an app registration's federated token: Microsoft's troubleshooting guidance suggests a managed identity when long scripts hit "client assertion is not within its valid time range" after about an hour.
 - **Grant access to all pipelines: off.** **Required template: on.**
 
+> **Boundary check:** federation removes the stored secret, not the power. Whatever the identity's roles allow, every step in an authorised production job can do, including a compromised script. Scope and checks remain the real controls.
+
+**Edge cases and exceptions:**
+
+- **Role assignments aren't instant.** A brand-new identity's first deployment can fail with an authorisation error while the assignment propagates. Wait and re-run; don't widen the role.
+- **One identity behind two connections** means a staging run's token carries production rights. One identity per service per environment, always.
+- **Deleting a connection you created manually leaves the identity and its roles behind.** Manage identities and role assignments in IaC so orphans get removed.
+
 > 🔗 **Deep dive:** the same federation from GitHub Actions, with the subject bound to a GitHub environment, is in [6. GitHub Actions: federated credential setup](#sec-managed-identity/h-6-github-actions-federated-credential-setup), and the subject traps are in [Q895. Environment subject breaks GitHub federated credentials](#sa-m18/h-q895-environment-subject-breaks-github-federated-credentials).
 
 ### The Azure DevOps issuer retirement: 1 July 2027
+
+**In plain English:** the token a pipeline hands to Entra ID is signed by an issuer. Microsoft is closing the old Azure DevOps issuer, and connections that still trust it stop working on 1 July 2027.
+
+**The everyday analogy:** a country replacing its passport office. Old passports stay valid until a fixed date, with a warning stamp at every border in the final year; renewing early is dull, renewing at the airport on the day is miserable. Where the analogy breaks: the person who sees the warning often can't fix it, because the identity's owner has to add the new trust record.
 
 The first federated service connections used a token issuer run by Azure DevOps, with URLs starting `https://vstoken.dev.azure.com`. Microsoft is standardising on the **Microsoft Entra issuer** (URLs starting `https://login.microsoftonline.com/`) for workload identity federation across services. The dates:
 
@@ -362,7 +533,19 @@ How to convert:
 
 ParcelPath had seven federated connections on the old issuer, created in 2024. Tushar converted them on Thursday 3 December, before the freeze, because conversion changes no pipeline and no application, and the warning was already showing in every run. It's on the checklist for every principal walking into an Azure DevOps estate in 2027: **search for the warning before July**.
 
+> **Boundary check:** converting the issuer changes how a pipeline proves who it is, not what it may do. A connection with subscription-wide Contributor is just as dangerous on the Entra issuer, so use the conversion visit to scope it down.
+
+**Edge cases and exceptions:**
+
+- **Multitenant app registrations can't move yet.** The Entra issuer doesn't support them (`AADSTS70052`), so plan a single-tenant app or a managed identity instead.
+- **Docker registry and extension-created connections are in scope too.** Search every connection type, not just Azure Resource Manager.
+- **Identities have a cap on federated credentials** (20 per identity at the time of writing; check the current limit). An identity shared by many connections can hit it mid-conversion: another reason for one identity per connection.
+
 ### Agents: Microsoft-hosted, Managed DevOps Pools and self-hosted
+
+**In plain English:** an agent is the computer that actually runs a job. The choice is who owns it, which network it sits in, and whether it's wiped between jobs.
+
+**The everyday analogy:** Microsoft-hosted agents are hire cars: clean every time, fine on public roads, not allowed into your private car park. Managed DevOps Pools are a leased fleet the leasing company services but parks inside your gates. Self-hosted agents are your own car: it goes anywhere, and the servicing and whatever the last passenger left in the footwell are yours.
 
 An **agent** is the machine a job runs on. You have three choices:
 
@@ -402,7 +585,18 @@ Two security points that are easy to miss:
 - **A pool's managed identity is available to every job on that pool.** If you give `parcelpath-managed-pool` an identity with rights in production, every pipeline that can use the pool has those rights. Keep deploy permissions on **service connections**, which have checks per stage, and treat the pool as a protected resource with branch control and a required template.
 - **Long-lived self-hosted agents are the classic supply-chain weak point**: a malicious package in one build can leave something behind for the next. ParcelPath's three self-hosted VMs had not been patched since spring. Fresh agents make the "Monday" in [Build isolation: the control that would have made Monday boring](#sec-devsecops/h-build-isolation-the-control-that-would-have-made-monday-boring) boring by design. See also [Q935. Shared build agents with Contributor everywhere](#sa-m19/h-q935-shared-build-agents-with-contributor-everywhere).
 
+> **Boundary check:** Managed DevOps Pools hands patching to Microsoft, not trust. Jobs from every pipeline that can use the pool share its network position and any pool identity, so a pull-request build on a VNet-injected pool reaches whatever the subnet reaches. Keep PR validation on Microsoft-hosted agents or a separate pool.
+
+**Edge cases and exceptions:**
+
+- **Keeping agent state** for warm caches undoes "fresh every time": one pipeline's leftovers are visible to the next. Enable it only on pools that run one trust level of work.
+- **Subnets run out.** A VNet-injected pool needs a delegated subnet with room for its maximum agent count (check the current sizing rules); a full subnet means peak-week deployments queue.
+
 ### Secrets: variable groups, Key Vault and the limits of masking
+
+**In plain English:** a pipeline secret is a value the pipeline must hold briefly and never show. Azure Pipelines can fetch it from Key Vault and blank it out of logs, but the blanking is a courtesy, not a lock.
+
+**The everyday analogy:** log masking is a sub-editor with a list of banned words, inking each one out exactly as listed. Write the word backwards, in Morse or split across two lines, and it goes to print.
 
 The best pipeline secret is none: federation for Azure, and managed identities for the application at run time ([Ch 6](#net-azure-sdk-identity)). A few secrets remain, such as a carrier's API key used by a contract-test stage or a signing certificate's password. For those:
 
@@ -420,7 +614,25 @@ Masking is the part most teams over-trust. Azure Pipelines replaces known secret
 
 > **Watch out!** Masking protects against accidents, not against a malicious or careless step. Anyone who can change a step that sees a secret can exfiltrate it. The controls are: fewer secrets, secrets only in the jobs that need them, restricted logging commands for user steps, and checks on the variable group. [Q936. Base64 connection string in 18 months of logs](#sa-m19/h-q936-base64-connection-string-in-18-months-of-logs) is the long version of this lesson.
 
+> **Mini-challenge:** a contract-test script runs `echo "${CARRIER_API_KEY:0:4}"` to "check the key loaded", and prints nothing. The developer switches to `./run-contract-tests.sh $(CarrierApiKey)` and it works. Name both problems.
+>
+> <details><summary>Answer</summary>
+>
+> First, secret variables aren't put into a script's environment automatically, so `CARRIER_API_KEY` was empty; map it with `env: CARRIER_API_KEY: $(CarrierApiKey)`. Second, the "fix" passes the secret on the command line, where some operating systems record it in process listings and logs. And the original debug line, once it works, prints the first four characters: a substring, which masking never hides. Check that the variable is non-empty instead.
+>
+> </details>
+
+> **Boundary check:** linking a group to Key Vault changes where a secret is *stored*, not who can *read* it during a run. Any step in a job that loads the group can read every secret in it, so load groups only in the jobs that need them.
+
+**Edge cases and exceptions:**
+
+- **Rotation mid-run.** Values are fetched when the run starts, so a long run keeps the old value. Keep the old secret valid for an overlap window after rotating.
+
 ### Caching and test results for .NET
+
+**In plain English:** caching keeps downloaded packages between runs so builds don't fetch the internet every time; publishing test results turns a wall of log text into a list of named, failing tests.
+
+**The everyday analogy:** a restaurant pantry stocked from a written shopping list. If the list (the lock file) hasn't changed, last week's pantry will do; change one line and you restock. Where the analogy breaks: a real pantry can be topped up, but a cache entry is immutable, so a bad entry stays bad until the key changes.
 
 Two things make .NET pipelines fast and honest: caching NuGet packages, and publishing test results so failures show up as tests, not as log text.
 
@@ -435,7 +647,18 @@ Two things make .NET pipelines fast and honest: caching NuGet packages, and publ
 
 Test strategy itself (what to test with `WebApplicationFactory`, Testcontainers and contract tests, and which tests gate which stage) is [Ch 10](#net-testing).
 
+> **Boundary check:** a cache speeds up a correct build; it never makes a build correct. Lock files and `--locked-mode` give reproducibility, and the cache only makes that build faster. If restores from a nearby feed are already quick, the cache's own upload and download can cost more than it saves.
+
+**Edge cases and exceptions:**
+
+- **A version bump without a new lock file fails the restore.** That's the point of locked mode; regenerate `packages.lock.json` in the same pull request.
+- **A brand-new test project with no tests fails under MTP** with exit code 8. Use `--ignore-exit-code 8` for that project only while it's being scaffolded, and remove it once tests exist.
+
 ### Classic releases in 2026: what is and isn't changing
+
+**In plain English:** classic pipelines still work and have no switch-off date; they're simply where new features stopped arriving.
+
+**The everyday analogy:** a sound old staircase that today's building regulations wouldn't allow. You may keep using it, nobody builds new ones, and it has no handrail.
 
 There's a lot of folklore here, so stick to what Microsoft has said:
 
@@ -445,6 +668,8 @@ There's a lot of folklore here, so stick to what Microsoft has said:
 - **Creating new Azure Classic service connections** (the old Azure Service Management type) was discontinued in 2025. That's a different "classic" from classic pipelines; don't confuse them in a migration plan.
 
 So the reason to migrate isn't a deadline. It's that classic releases keep **approvals in the definition**, can't be reviewed as code, can't be forced through a required template, and drift silently, which is exactly what happened on 2 December.
+
+> **Boundary check:** disabling creation stops *new* classic pipelines only. Existing ones still run, can still be edited, and can still hold production rights until you take them away.
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -477,7 +702,17 @@ So the reason to migrate isn't a deadline. It's that classic releases keep **app
 
 > **How to choose:** put every service on one extends template pinned by tag; deploy only from deployment jobs that target environments; hang every gate (branch control, required template, approvals with requesters excluded, freeze function, business hours, exclusive lock) on the production environment and service connection, owned by the platform team; give each service one federated user-assigned managed identity per environment, scoped to one resource group; run private-network jobs on Managed DevOps Pools; and let the application, not the pipeline, read its secrets.
 
+> **Mini-challenge:** Devika asks for one "release train" pipeline that deploys all 40 services every Thursday, so retailers get a single release note. What do you offer instead?
+>
+> <details><summary>Answer</summary>
+>
+> Keep one pipeline per service, each with its own environment history, lock and rollback; one giant pipeline means one service's failed canary holds 39 others hostage. Give Devika the train as a *schedule and a document*: services deploy through their own pipelines as usual, and the Thursday release note is generated from the production environments' deployment histories (commits and linked work items since last Thursday).
+>
+> </details>
+
 ### Azure Pipelines or GitHub Actions?
+
+**In plain English:** both tools can build this chapter's design; the real difference is *where the gates live and who owns them*.
 
 Many .NET shops are asked this every year. The honest answer is that both can implement this chapter's design, and the concepts map closely:
 
@@ -789,6 +1024,11 @@ public sealed class FreezeCheck(
 
 The freeze windows live in Azure App Configuration, which the function reads with its managed identity ([Ch 6](#net-azure-sdk-identity)). A denial is not final while the check keeps re-evaluating, so a run queued at 17:30 on the last day of the freeze proceeds on its own when the window closes, subject to business hours.
 
+**Edge cases and exceptions:**
+
+- **Time zones.** The check runs in UTC. December freezes are easy, because London is on GMT; a summer freeze window written as "09:00" without an offset is an hour out. Store windows as `DateTimeOffset` values with explicit offsets, as `FreezeWindow` does.
+- **Fail closed, visibly.** If App Configuration is unreachable, the function throws, the evaluation fails and the run waits. That's safer than "allowed", but alert on the function's failures so nobody mistakes an outage for a freeze.
+
 ### 3. Build, cache and test a .NET 10 solution
 
 `templates/dotnet-build-test.yml`. Shape only — check the current task inputs.
@@ -907,6 +1147,8 @@ jobs:
 
 The app must run in **multiple revision mode**. At 9 million tracking lookups an hour at peak (illustrative), 10% is still around 900,000 requests an hour, so the canary sees real traffic fast; for low-traffic services, lengthen the watch rather than raising the percentage.
 
+> **Watch out!** Re-running a failed production stage reuses `$(Build.BuildId)`, so the revision suffix `b<BuildId>` already exists, and Container Apps expects revision names to be unique (check the current behaviour). If you allow stage re-runs, add the stage attempt to the suffix, or treat a fix as a new run.
+
 ### 5. App Service: deploy to a slot, swap, swap back
 
 `returns-api` stays on App Service on Linux until its move to Container Apps in January (`templates/deploy-appservice.yml`, production values shown). The slot pattern gives it a fast rollback: a swap is reversible by swapping again.
@@ -953,6 +1195,8 @@ strategy:
 ```
 
 Mark connection strings and feature switches that differ per slot as **deployment slot settings** so they don't travel with the swap, and set `WEBSITE_SWAP_WARMUP_PING_PATH` to the readiness endpoint so the swap waits for a warm app. The `on: failure` swap only runs if a later hook fails; if `deploy` itself fails, production was never touched.
+
+> **Boundary check:** swapping back restores the old *code*, not the old *data*. If the new version ran a migration or wrote records in a new shape, the swapped-back version must cope with them, which is why migrations are expand-and-contract ([Ch 4](#net-efcore)).
 
 ### 6. Close the side doors: organisation and project settings
 
@@ -1005,6 +1249,56 @@ Microsoft-hosted for anything that needs nothing private. Managed DevOps Pools w
 **Q5. Forty teams, forty pipelines. How do you make them all safe without reviewing each one?**
 
 One extends template, versioned by tag, that owns stages, pools, environments and the deploy jobs, and only accepts typed parameters and a constrained step list for team-specific tests, with restricted logging commands. A required template check on every production service connection and deployment pool, so a pipeline that doesn't extend the template can't get credentials. Branch protection on the template repository as strict as production, classic creation disabled, and auditing streamed. Then I review one template, not forty pipelines.
+
+## Check your understanding
+
+1. Why could the fast lane deploy with no approval, when the UAT stage had one?
+
+<details><summary>Answer</summary>
+
+In a classic release, approvals are part of the release definition, per stage. Someone edited the Production stage's approvals off in 2025, and nothing outside the definition could object. In YAML, approvals hang on the environment, where a pipeline edit can't reach them.
+
+</details>
+
+2. A run from `release/2026-12` reaches production at 22:00. Branch control allows `refs/heads/release/*`, approvals are two people, business hours are 08:00 to 17:00. What happens?
+
+<details><summary>Answer</summary>
+
+Branch control passes, so the approvers are notified. Once they approve, the business hours check holds the stage until 08:00, unless an environment administrator bypasses it, which is recorded.
+
+</details>
+
+3. What does a leaked federated access token let an attacker do, compared with a leaked client secret?
+
+<details><summary>Answer</summary>
+
+Act as that one identity, within its role assignments, until the token expires. It can't mint new tokens. A client secret works from anywhere until rotated and is itself the means to mint tokens.
+
+</details>
+
+4. You find a service connection showing the issuer deprecation warning, but you don't own its managed identity. What do you do?
+
+<details><summary>Answer</summary>
+
+Open the connection, copy the issuer and subject identifier Azure DevOps shows, and hand them to the identity's owner to add as a federated credential. Then verify the connection. Never type the subject by hand.
+
+</details>
+
+5. Which would you choose for a job that runs EF Core migration bundles against Azure SQL behind a private endpoint: Microsoft-hosted, Managed DevOps Pools or self-hosted?
+
+<details><summary>Answer</summary>
+
+Managed DevOps Pools injected into the virtual network: it can reach the private endpoint, Microsoft patches it, and it gives a fresh agent by default. Microsoft-hosted can't reach private endpoints; self-hosted adds patching and contamination risk for no gain.
+
+</details>
+
+6. A secret is a JSON document holding three passwords. One password appears in a log. Why wasn't it masked?
+
+<details><summary>Answer</summary>
+
+Masking replaces the exact registered value, here the whole JSON document. A single value inside it is a different string. Store each value as its own secret.
+
+</details>
 
 ## Key takeaways
 

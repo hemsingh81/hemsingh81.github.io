@@ -33,6 +33,8 @@ Microsoft's .NET Upgrade Assistant is **deprecated**. Microsoft now points you a
 
 ### Tuesday 1 December, 10:30: the column that stopped you
 
+The spreadsheet had 40 rows and a column headed "TFM". Most of the column said `net10.0`, and you were scrolling past it with your first coffee when the pattern broke: eleven cells read `net8.0`. One of them, `label-print`, had a comment attached: "in-process, ask Tushar". Peak was fourteen days away.
+
 You started at ParcelPath on Tuesday 1 December 2026. By 10:30 you had read access to Azure DevOps and the spreadsheet **Tushar Jadhav**, the platform lead, keeps of every service. One column stopped you.
 
 Eleven of ParcelPath's 40 services still targeted **.NET 8**. .NET 8 left support on 10 November 2026, three weeks earlier, on the same day as .NET 9. The label-printing Azure Functions app was one of the eleven, and it still used the **in-process model**, whose support also ended on 10 November 2026.
@@ -147,10 +149,14 @@ The rest of this chapter explains each piece: the support policy, what's new, wh
 
 ### The release train: LTS, STS and patch Tuesdays
 
+**In plain English:** every .NET version has a fixed date after which Microsoft stops fixing it. Your job is to always be on a version before that date, and on its newest patch.
+
 Think of .NET releases as trains that leave the station every November. Every train is equally fast and safe on the day it leaves. What differs is how long the railway keeps maintaining that line:
 
 - **LTS (even numbers: 8, 10, 12)**: three years of free support and patches.
 - **STS (odd numbers: 9, 11)**: two years. STS used to be 18 months; it was extended to 24, which is why .NET 9 and .NET 8 ended on the **same day**, and why .NET 10 and .NET 11 also end on the same day.
+
+Where the analogy breaks: a train you're already on keeps running after the line closes. A .NET service keeps running too, which is exactly why nobody at ParcelPath noticed the eleven. The danger is that nothing visible changes on the day support ends.
 
 ```mermaid
 timeline
@@ -191,11 +197,23 @@ stateDiagram-v2
 
 Patches arrive on **Patch Tuesday**, the second Tuesday of the month, though Microsoft doesn't promise a release every month. Patches are cumulative: 10.0.16 contains everything in 10.0.1 to 10.0.15. That's what makes "always run the latest patch" practical: you never pick and choose, you just rebuild.
 
+Worked through for ParcelPath: on 1 December, 29 services were on .NET 10, and their images had been built at different times. A rebuild sweep on 9 December, the day after Patch Tuesday, found that 9 of the 29 were still on images older than 10.0.14 (illustrative). They were "on a supported version" and not on a supported patch. The sweep, not the spreadsheet, told the truth.
+
+> **Boundary check:** "supported" is a promise of fixes, not a guarantee of safety. A supported runtime on last month's patch has known, fixed vulnerabilities in it. And support covers the runtime and Microsoft's libraries only, not the third-party packages in your graph.
+
+**Edge cases and exceptions:**
+
+- **Self-contained apps carry their own runtime.** On App Service, the platform patches built-in stacks, but a self-contained app ignores that runtime and stays on whatever it was built with. Rebuild it after every Patch Tuesday like a container.
+- **Out-of-band releases.** Microsoft occasionally ships an urgent security patch outside the monthly cycle. Your rebuild pipeline should trigger on a new base image, not on the calendar.
+- **The maintenance phase is security-only.** A functional bug you hit in a runtime's last six months won't be fixed. That's another reason not to start a new service on a version that close to its end.
+
 > **Aha!** For a containerised service, the runtime patch lives in the **base image**, not in your code. A service that hasn't been rebuilt since July is still on July's runtime, whatever its project file says. Patch currency is a build-and-deploy problem, not a coding problem. On App Service's built-in stacks, the platform patches the runtime for you, on its own schedule.
 
 ### Why .NET 10, not .NET 11
 
 Tushar made the case for .NET 11 at the decision meeting, and it was a good case: it's newer, it's faster in places, and for the first time an STS release has **the same end-of-support date as the LTS before it** (14 November 2028). "If we're upgrading anyway, why not go to the newest?"
+
+**The everyday analogy:** choosing between a car model that's been on the road for a year, with its first recalls already fixed, and the new model launched last month. The new one is a bit quicker and has better gadgets, and both come with the same warranty end date. For one family car, either is fine. For a fleet of forty vans, you want the one whose quirks your mechanics already know. Where the analogy breaks: a fleet can't drive two models cheaply. Every extra runtime in an estate is another base image, another patch cycle and another set of breaking changes to track.
 
 You chose .NET 10 for this upgrade for five reasons:
 
@@ -221,11 +239,28 @@ flowchart TD
 
 *The default is boring: the current LTS, on the latest patch. STS is an informed exception, with its end date written down.*
 
+> **Boundary check:** this reasoning is for a fleet already on .NET 10, in December 2026. A greenfield service with an owner who'll move it again could reasonably start on .NET 11. The decision flow above allows that; it just makes the end date explicit.
+
+**Edge cases and exceptions:**
+
+- **Shared libraries decide for you.** A library targeting `net10.0` can be used by a `net11.0` service, but not the other way round. Keep shared libraries on the fleet version, or multi-target them.
+- **C# 15 isn't available on `net10.0`.** A developer who wants unions in a `net10.0` service can't have them by forcing `LangVersion`. That's a reason to start a `net11.0` exception record, not a workaround.
+
+> **Mini-challenge:** in February, Devika asks for a new "retailer insights" service, and its developer wants C# 15 unions for its result types. The fleet is all on .NET 10. Does the decision flow allow `net11.0`, and what must be written down?
+>
+> <details><summary>Answer</summary>
+>
+> Yes, if the service has a named owner who can upgrade it again within two years. Record the exception with its end date, 14 November 2028, which happens to be the same as .NET 10's, and the plan to move it to .NET 12 with the fleet. Shared libraries it uses stay on `net10.0` (usable from `net11.0`), and it gets its own base image line in the rebuild pipeline. Nothing else in the fleet moves.
+>
+> </details>
+
 > **Interview tip:** Don't say "always LTS". Say "default to LTS for a fleet, allow STS for a service that needs a feature and has an owner who'll move it again, and enforce the end dates with automation either way". The policy matters more than the label.
 
 ### C# 14: the features that matter in service code
 
 C# versions are tied to the target framework. A project targeting `net10.0` gets **C# 14** by default; one targeting `net11.0` gets C# 15. Microsoft supports C# 14 on .NET 10, so don't try to use it while still targeting `net8.0` by forcing `LangVersion`.
+
+**In plain English:** almost everything in C# 14 is a compile-time convenience. Your service behaves the same at run time; the code is just shorter. The exceptions are a renamed `field` member and span overloads in expression trees, which are covered below.
 
 Here's what each feature means for ParcelPath's code, in order of how often you'll see it.
 
@@ -233,7 +268,7 @@ Here's what each feature means for ParcelPath's code, in order of how often you'
 
 Extension methods have existed since C# 3. C# 14 adds a new **`extension` block** syntax that also lets you declare **extension properties**, **static extension members** (called as if they were static members of the extended type) and even **user-defined operators**.
 
-Think of it as being able to staple new properties onto a type you don't own, such as a DTO generated from a carrier's OpenAPI document, without wrapping it.
+Think of it as being able to staple new properties onto a type you don't own, such as a DTO generated from a carrier's OpenAPI document, without wrapping it. Where the analogy breaks: a stapled note can carry new information. An extension property can't: it has no storage of its own, so it can only compute from what the type already holds.
 
 ```csharp
 public static class CarrierScanExtensions
@@ -262,9 +297,18 @@ var placeholder = CarrierScan.Unknown(trackingNumber);
 
 Existing extension methods keep working, and you can mix both styles. The new syntax is most useful for properties, which used to need awkward `GetX()` methods.
 
+> **Boundary check:** extension members change how code reads, not what the type is. Serialisers, reflection-based mappers and EF Core don't see extension properties, so `IsDelivered` never appears in JSON and can't be part of a database query.
+
+**Edge cases and exceptions:**
+
+- **Instance members always win.** If the carrier's next generated DTO adds its own `IsDelivered`, your extension silently stops being called, and the carrier's meaning replaces yours. Prefix extension names on generated types, or add a test that pins the behaviour.
+- **EF Core can't translate them.** `db.Scans.Where(s => s.IsDelivered)` compiles, then fails at run time because EF can't see inside the extension. Write the condition inline, or as a reusable expression.
+
 #### The `field` keyword
 
 Before C# 14, adding one line of validation to an auto-property meant declaring a backing field and writing both accessors. Now the compiler-generated backing field is available as `field`:
+
+The everyday analogy: a drawer that was always there, built into the desk, but never had a handle. C# 14 adds the handle.
 
 ```csharp
 public sealed class TrackingQuery
@@ -277,6 +321,11 @@ public sealed class TrackingQuery
     }
 }
 ```
+
+**Edge cases and exceptions:**
+
+- **Deserialisation runs the accessor.** `System.Text.Json` sets `TrackingNumber` through the `init` accessor, so normalisation and the exception run on every deserialised request too. That's usually what you want; just expect the exception to surface as a 400 rather than deep in your handler.
+- **Validation in an accessor is easy to bypass.** Code inside the class can still assign `field` directly in other members. Keep the rule in one place.
 
 > **Watch out!** If a type already has a member called `field`, the meaning changes inside property accessors. The compiler warns you; use `@field` or `this.field`, or rename the member. Grep for it before the upgrade: `grep -rn '\bfield\b' --include='*.cs'`.
 
@@ -298,9 +347,18 @@ cachedParcel?.ServeCount += 1;   // compound assignment works; ++ and -- don't
 
 It's a small change that removes a lot of noise from mapping and caching code.
 
+The everyday analogy: "leave it with the neighbour, but only if someone's in". If nobody's home, the parcel isn't left, and nobody tells you.
+
+> **Boundary check:** `?.` on the left hides nulls. If `cachedParcel` being null is a bug, this line now skips silently where it used to throw. Use it where null is a normal state, not to quieten a `NullReferenceException`.
+
+**Edge cases and exceptions:**
+
+- **The right side isn't evaluated when the target is null.** `cachedParcel?.Version = NextVersion()` doesn't call `NextVersion()` at all, so any side effect in it is skipped too.
+- **No `++` or `--`.** Use `+= 1`, as the example does.
+
 #### `nameof` on unbound generics, lambda modifiers, partial members and operators
 
-- **`nameof(List<>)`** now works and returns `"List"`. Handy in logging and diagnostics for generic handlers: `nameof(IRequestHandler<>)`.
+- **`nameof(List<>)`** now works and returns `"List"`. Handy in logging and diagnostics for generic handlers: `nameof(IRequestHandler<>)`. It ignores arity, so `nameof(Func<>)` and `nameof(Func<,>)` both return `"Func"`; don't use it as a unique key.
 - **Simple lambda parameters can take modifiers** such as `out`, `ref`, `in` and `scoped` without spelling out the types:
 
   ```csharp
@@ -323,6 +381,10 @@ It's a small change that removes a lot of noise from mapping and caching code.
 
 #### Implicit span conversions, and the one breaking change they cause
 
+**In plain English:** the compiler now prefers fast span-based methods in more places, automatically. That's free speed almost everywhere, and one surprise in code that builds expression trees.
+
+**The everyday analogy:** a new, faster road opens and the sat-nav reroutes everyone onto it, including the one lorry too tall for its bridge. Where the analogy breaks: the lorry driver sees the bridge coming. The compiler gives you no warning; the failure appears only when the expression runs.
+
 C# 14 makes `Span<T>` and `ReadOnlySpan<T>` first-class: arrays convert implicitly to spans in more places, span methods can be extension receivers on arrays, and type inference understands the relationship. Most code just gets faster, because overloads that take spans now win more often.
 
 The catch is in **expression trees**. Inside an `Expression<...>` lambda, `array.Contains(x)` can now bind to `MemoryExtensions.Contains` (a span method) instead of `Enumerable.Contains`. If that expression is later compiled with interpretation, it throws at run time. Rules engines and dynamic filters that build expressions are the usual victims:
@@ -337,6 +399,8 @@ Expression<Func<int[], int, bool>> e2 = (codes, c) => Enumerable.Contains(codes,
 
 EF Core 10 understands the new binding in LINQ queries, so ordinary `ids.Contains(x.Id)` queries are fine. The risk is your own expression-compiling code.
 
+> **Boundary check:** the change affects overload choice, not the meaning of ordinary compiled code. Normal C# that calls `Contains` on an array just gets faster. Only expression trees that are interpreted, or analysed by a library that doesn't know the span methods, are at risk.
+
 > **Mini-challenge:** `webhook-dispatcher` has a filter builder that turns retailer subscription rules into `Expression<Func<ParcelEvent, bool>>` and calls `Compile(preferInterpretation: true)` to save memory. After the upgrade, one retailer's webhooks stop firing and the logs show `InvalidProgramException`-style errors only for rules with a list of status codes. What happened, and what are two fixes?
 
 <details><summary>Answer</summary>
@@ -346,6 +410,8 @@ The rule uses `statusCodes.Contains(e.Status)` inside an expression tree. Under 
 </details>
 
 ### The .NET 10 runtime: what got faster
+
+**The everyday analogy:** a better engine fitted to the same van. You drive exactly as before and use less fuel. Where the analogy breaks: a new engine is the same on every road. JIT improvements help CPU-bound code; a service that spends its time waiting on Azure SQL will barely notice them.
 
 You don't need to change code to get most of the runtime improvements. The .NET 10 JIT works hard to remove the cost of abstraction:
 
@@ -363,7 +429,18 @@ Because ParcelPath jumped from 8 to 10, it also picked up **.NET 9's runtime cha
 
 Sumedha's rule for the waves: **load-test every upgraded service with a burst profile, not a flat one**, and compare p99 and GC pause time against the .NET 8 revision before promoting.
 
+In staging, `scan-ingest-worker` on .NET 10 used about a third less memory per replica at steady load, and during a tenfold burst its p99 rose for about 20 seconds before settling as DATAS added heaps (illustrative). Both facts went on its upgrade card.
+
+> **Boundary check:** "faster" in release notes is measured on Microsoft's benchmarks. Your service's p99 is the only number that counts, and only under your traffic shape.
+
+**Edge cases and exceptions:**
+
+- **Memory-based scale rules.** If a service scales on memory, DATAS's lower baseline can scale it *in*, leaving fewer replicas to absorb the next burst. Recheck memory thresholds after the upgrade.
+- **Mixed architectures.** The Arm64 write-barrier gains apply only on Arm64 nodes. Compare like with like when you read a benchmark.
+
 ### The .NET 10 libraries: what changes for services
+
+**In plain English:** the .NET 10 libraries give you stricter defaults to opt into, a few building blocks you used to download, and one header change that matters across 40 services.
 
 Most library additions are things you'll reach for later. The ones that matter for an API estate:
 
@@ -377,7 +454,16 @@ Most library additions are things you'll reach for later. The ones that matter f
 
 > 🔗 **Deep dive:** W3C `traceparent`, baggage and why the propagator change matters across 40 services are explained in [OpenTelemetry end to end](#sre-otel). Recap: if any ParcelPath service still reads a legacy correlation header, the .NET 10 default won't write it.
 
+> **Boundary check:** stricter JSON options protect *your* parser. Turning them on for an existing public API is itself a breaking change for any retailer client that sends sloppy payloads. Start with logging what would be rejected, then switch.
+
+**Edge cases and exceptions:**
+
+- **Duplicate keys from real clients.** Some hand-built JSON in older integrations sends a property twice by accident. With `AllowDuplicateProperties = false`, those requests start failing with 400. Check a day of traffic first.
+- **Mixed propagators during the waves.** While some services are on .NET 8 and some on .NET 10, check that traces still join up across the boundary before you trust a cross-service dashboard.
+
 ### The SDK: build-time changes you'll feel first
+
+**The everyday analogy:** a building inspector who used to check only the materials on the delivery note, and now checks what's inside the walls too. Same house, more findings, and the findings were always there. Where the analogy breaks: an inspector visits once. NuGet audit runs on every restore, so a build that was green yesterday can fail today because a new advisory was published overnight.
 
 The SDK is what breaks your pipeline before anything reaches production:
 
@@ -390,7 +476,16 @@ The SDK is what breaks your pipeline before anything reaches production:
 
 > **Try this yourself:** In any .NET 10 repo, run `dotnet package list --vulnerable --include-transitive`. Then run `dotnet nuget why <project> <package>` on anything it reports. The second command tells you which of *your* direct references dragged the vulnerable package in, which is the one you actually need to upgrade.
 
+> **Boundary check:** NuGet audit reports *known* vulnerabilities in packages. It says nothing about your own code, or about vulnerabilities nobody has published yet.
+
+**Edge cases and exceptions:**
+
+- **Audit needs vulnerability data.** It relies on data published by your package sources. A private feed that doesn't provide it, with no upstream that does, can audit nothing, quietly. Check that restore on the agent actually reports audit results.
+- **Green yesterday, red today.** A new advisory can fail a restore with no code change. Have a same-day triage rule, as Harshad does, so a release doesn't stall on a Friday.
+
 ### ASP.NET Core 10: what matters for APIs
+
+**In plain English:** for APIs, ASP.NET Core 10 adds validation and better OpenAPI for free, and changes three defaults you'll notice: how cookies answer API calls, which exceptions get logged, and how request bodies are read.
 
 ASP.NET Core 10 has lots of Blazor work, which ParcelPath doesn't use. For APIs:
 
@@ -404,9 +499,21 @@ ASP.NET Core 10 has lots of Blazor work, which ParcelPath doesn't use. For APIs:
 - **Obsoletions**: `WebHostBuilder`, `IWebHost` and `WebHost`; `IActionContextAccessor`; Razor runtime compilation; and `IPNetwork` with `ForwardedHeadersOptions.KnownNetworks`.
 - **New metrics** for authentication, authorisation and the memory pool.
 
+> **Boundary check:** built-in validation checks the shape of the data (required, length, range). It doesn't check business rules such as "this slot is still free", and it only runs on minimal API parameters it can see.
+
+> **Mini-challenge:** after the upgrade, a page in the older retailer portal that calls a reporting API with `fetch` and cookie authentication shows a blank widget instead of sending expired sessions to the login page. Nothing in the portal changed. Why?
+>
+> <details><summary>Answer</summary>
+>
+> On .NET 8 the API answered an expired cookie with a 302 redirect to the login page, and the portal's script happened to follow it and render the login HTML. ASP.NET Core 10 recognises the endpoint as an API and returns 401 instead. The script doesn't handle 401, so the widget is blank. The new behaviour is correct: fix the script to send the user to the login page on 401, and tell retailers about the change before the release, as the breaking-change table says.
+>
+> </details>
+
 > 🔗 **Deep dive:** middleware order, DI lifetimes, problem details and OpenAPI for ParcelPath's services are taught in [Chapter 3](#net-aspnetcore).
 
 ### EF Core 10: the headline only
+
+**In plain English:** EF Core 10 adds useful query features, and changes the SQL it sends in ways your database will notice even when your C# doesn't change.
 
 EF Core 10 is an LTS release that **requires .NET 10** to build and run; you can't use it while still on .NET 8. Its "What's new" page gives its own support date as 10 November 2028, slightly different from the .NET 10 date; check the current docs. The headline features:
 
@@ -418,6 +525,13 @@ EF Core 10 is an LTS release that **requires .NET 10** to build and run; you can
 - **`ExecuteUpdateAsync` takes a normal lambda**, so conditional updates no longer need hand-built expression trees.
 - **Vector search** with `SqlVector<float>` and `VectorDistance` on Azure SQL.
 - **Security**: inlined constants are redacted from logs by default, and an analyser warns on string concatenation in raw SQL APIs.
+
+> **Boundary check:** the same LINQ can produce different SQL after the upgrade: new parameter names, new collection parameters and, with `UseAzureSql`, new column types. "No code changes" doesn't mean "no database changes".
+
+**Edge cases and exceptions:**
+
+- **`IgnoreQueryFilters()` with no names still switches every filter off,** including the tenant filter you meant to keep. Once an entity has more than one filter, use the named overload.
+- **Padding adds parameters.** A `Contains` over 7 IDs may send a few more than 7 parameters, so similar list sizes share a plan. Don't be alarmed when the SQL logs show it.
 
 > 🔗 **Deep dive:** query shapes, split queries, compiled queries and migrations in pipelines are taught in [Chapter 4](#net-efcore). Here we only care about what breaks on the way from EF Core 8.
 
@@ -456,6 +570,10 @@ mindmap
 ## Boundaries, trade-offs and anti-patterns
 
 ### The breaking changes that bit ParcelPath
+
+**In plain English:** a breaking change is anything in a new version that can make working code behave differently. Most of them won't apply to you; the job is finding the few that do, and turning each into a test.
+
+**The everyday analogy:** a house survey before you buy. It lists forty items. Most say "note". Three say "fix before you move in", and one says "get a specialist to look at the roof". Where the analogy breaks: a surveyor reads only your house. Breaking-change lists are written for every app at once, so the sorting is yours to do.
 
 A breaking change list is long, and most items won't touch you. The skill is sorting. You and Sumedha went through the .NET 9 and .NET 10 lists, the ASP.NET Core 10 list and the EF Core 9 and 10 lists, and kept only what could plausibly hit an ASP.NET Core API on Linux containers with Azure SQL.
 
@@ -505,12 +623,22 @@ quadrantChart
 
 > **Watch out!** "Application Name is now injected" sounds harmless. It isn't if one request uses both EF Core and raw ADO.NET or Dapper inside a `TransactionScope`. SqlClient pools by exact connection string, so the two now get different pools and different physical connections, and the transaction tries to escalate to a distributed one. On Linux that isn't supported, so it throws. The fix is one line in every connection string: an explicit `Application Name`.
 
+> **Mini-challenge:** before the `Application Name` fix, `billing-export`'s integration tests passed on a developer's Windows laptop, then the same tests failed in staging on Linux. Why the difference?
+>
+> <details><summary>Answer</summary>
+>
+> The two connection strings now differed, so EF Core and Dapper took connections from two pools, and the `TransactionScope` escalated to a distributed transaction. Since .NET 7, distributed transactions are supported on Windows only, so the laptop quietly coordinated them and Linux threw. The test passed for the wrong reason. Fix the connection strings, and run integration tests on the same OS as production.
+>
+> </details>
+
 ### When to upgrade, and how fast
 
 - **Upgrade to the current LTS within six months of its release**, and never let a service reach the last six months of its runtime's support. ParcelPath's policy now says this in one line.
 - **Take every patch within a week of Patch Tuesday**, by rebuilding images automatically and promoting through the normal canary.
 - **Upgrade shared libraries before services**, multi-targeting during the transition.
 - **Upgrade the boring way**: target framework and packages only, no refactors, no new C# features in the same pull request. **Don't ship a runtime upgrade into a change freeze**: learn it in staging before, ship it after, unless a vulnerability forces your hand.
+
+> **Boundary check:** "within six months of release" assumes your dependencies are ready. If a package you can't replace has no build for the new version yet, the clock starts when it does, and the exception gets written down with a date.
 
 ### When NOT to do it (or not yet)
 
@@ -569,6 +697,11 @@ curl -s https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-ind
 
 On 12 December 2026 that returns `10.0 lts active 2028-11-14 10.0.16` and `8.0 lts eol 2026-11-10 8.0.34`, among others.
 
+**Edge cases and exceptions:**
+
+- **The target isn't always in the project file.** It can come from a shared props file in a parent folder, which the grep covers, or from an imported `.targets` file, which it doesn't. Cross-check with what the build actually produced.
+- **The target framework isn't the runtime.** App Service apps also have a stack version in their site configuration, and containers have whatever base image they were built on. The inventory needs all three.
+
 ### Step 2: the upgrade card for each service
 
 Every service got a one-page card in its repository, filled in before the pull request was opened:
@@ -592,6 +725,8 @@ Risk acceptance until shipped:       ________
 
 The card is deliberately boring. It turns "change the number" into a checklist that a first-year developer can follow without having to know what to be afraid of.
 
+> **Boundary check:** a card is only as good as its review. A card filled in with "n/a" in every box looks exactly like a careful one, so the reviewer checks the evidence (test names, load-test numbers), not the ticks.
+
 ### Step 3: the per-service pipeline
 
 ```mermaid
@@ -609,6 +744,8 @@ flowchart LR
 
 *Everything left of the canary runs on every pull request. Everything from the canary onward runs once per service per wave.*
 
+> **Boundary check:** the pipeline proves the service builds, passes its tests and survives a burst test in staging. It can't prove behaviour under real retailer traffic. That's the canary's job, which is why automation stops at the canary and a named owner decides the rest.
+
 ### Step 4: using the GitHub Copilot upgrade agent
 
 Microsoft has **deprecated .NET Upgrade Assistant**. Its replacement is the **GitHub Copilot upgrade agent**, available in Visual Studio (right-click the solution and choose **Modernize**, or type `@Modernize` in Copilot Chat), Visual Studio Code and the GitHub Copilot CLI (`@upgrade`). It supports upgrades from .NET 5 or later to .NET 8 or later, and has separate scenarios for Newtonsoft.Json to System.Text.Json, SqlClient, Azure Functions in-process to isolated, and Aspire.
@@ -623,6 +760,8 @@ How it works:
 ParcelPath used it for the older of the two App Service APIs, the messiest codebase, where its assessment found an obsolete `WebHostBuilder` start-up and a hand-rolled forwarded-headers configuration. For the eight Container Apps services, which are much alike, a scripted change to shared props files was faster and more predictable.
 
 > **Watch out!** The agent is a capable junior colleague, not a reviewer. Its commits go through the same pull request, tests and canary as anyone's. It also collects usage telemetry (no source code, according to Microsoft); Harshad checked the opt-out settings for each environment before anyone used it on a ParcelPath repo.
+
+> **Boundary check:** the agent works on code and builds. It can't see behaviour under load, so it would not have found the `BackgroundService` start-up change or the `Application Name` pool split. Those come from the breaking-change review and the burst test, whoever writes the code.
 
 ### Step 5: rolling through the estate
 
@@ -647,6 +786,8 @@ Order rule: most staging evidence and most exposure
 first; inside a wave, lowest blast radius first; one
 owner on call per service in each wave.
 ```
+
+**The everyday analogy:** a hospital moving patients to a new ward one bed at a time, with each old bed kept made up until its patient has settled. If someone takes a turn for the worse, they go straight back to a bed that's still warm. Where the analogy breaks: a patient is in one bed at a time. With a traffic split, the same shopper can hit the old revision on one request and the new one on the next.
 
 The ordering rules:
 
@@ -694,6 +835,20 @@ The gates were written down before wave 1, so nobody argued about them at 17:00:
 - **Memory per replica** within the container limit with headroom.
 - **No new exception types** in the logs, after restoring handled-exception logging.
 
+**Edge cases and exceptions:**
+
+- **Both revisions share one database.** During the canary, .NET 8 and .NET 10 code run against the same schema. Any migration shipped with the wave must work for both, which is why the `json` column change waits.
+- **A "latest revision" traffic rule defeats the canary.** If the app's traffic configuration gives a weight to the latest revision, a new revision takes that weight the moment it's created. Check the traffic rules before the first `az containerapp update`.
+- **Requests bounce between versions.** A retailer's two calls a second apart may hit different revisions, so responses must be compatible both ways: no new required fields, no renamed JSON properties in the upgrade release.
+
+> **Mini-challenge:** wave 2, `booking-api` at 10% on .NET 10. After 30 minutes the canary's p99 is 6% above the .NET 8 revision, inside the 10% gate, but Azure SQL CPU jumped by 40% (illustrative) in the first 20 minutes and is now falling. Promote, hold or roll back?
+>
+> <details><summary>Answer</summary>
+>
+> Hold, don't roll back yet. The CPU jump is the expected plan recompilation from EF Core 10's simplified parameter names, and it's falling as the plan cache refills. Wait until SQL CPU is back to its baseline and the p99 gate still holds, then promote. Two lessons for the card: the CPU spike will happen again at 50% and 100% as more queries hit new plans, and that's why data-heavy services deploy outside their busiest hour.
+>
+> </details>
+
 > 🔗 **Deep dive:** comparing two revisions' latency honestly needs histograms, not averages. See [Computing percentiles honestly: histograms and bucket boundaries](#sre-slos/h-computing-percentiles-honestly-histograms-and-bucket-boundaries). Freeze rules and exceptions are in [The error budget policy: freeze rules, release gating and exceptions](#sre-slos/h-the-error-budget-policy-freeze-rules-release-gating-and-exceptions).
 
 ### Step 6: make it never happen again
@@ -711,7 +866,11 @@ The real fix wasn't eleven upgrades. It was a policy that the pipeline enforces:
 
 > 🔗 **Deep dive:** dependency pinning, lockfiles and age gates are in [Dependencies: lockfiles, pinning, install scripts and age gates](#sec-devsecops/h-dependencies-lockfiles-pinning-install-scripts-and-age-gates), with working configuration in [4. Renovate and Dependabot with age gates](#sec-devsecops/h-4-renovate-and-dependabot-with-age-gates). Recap: never auto-merge a package published an hour ago.
 
+> **Boundary check:** a policy is only as strong as its owner. The pipeline check stops new builds of an unsupported service; it can't stop a service nobody builds any more. The owner rule and the generated dashboard catch those, as the third war story shows.
+
 ### What .NET 11 signals
+
+**In plain English:** the STS release is a preview of the next LTS's habits. Reading its breaking changes now is cheaper than discovering them in the next upgrade.
 
 Don't think of .NET 11 as a preview. **.NET 11 has been generally available since 10 November 2026**, as an STS release supported to 14 November 2028, and **C# 15** ships with it. You aren't adopting it this year, but it tells you what the .NET 12 upgrade in 2028 will involve:
 
@@ -721,6 +880,11 @@ Don't think of .NET 11 as a preview. **.NET 11 has been generally available sinc
 - **Hosting gets stricter.** `IHost.RunAsync` and `StopAsync` throw when a `BackgroundService` fails, and server-side `SslStream` no longer downloads intermediate certificates (AIA) by default. Both reward services that fail loudly and ship complete certificate chains.
 - **Supply-chain controls move into the SDK.** `dotnet nuget add source` gets a `--min-publish-age-hours` option, an age gate built into NuGet itself.
 - **Observability keeps moving to OpenTelemetry**: built-in OpenTelemetry metrics for `MemoryCache`, rule-based activity tracing configuration, and the CLI's own telemetry switched to OpenTelemetry.
+
+**Edge cases and exceptions:**
+
+- **Incomplete certificate chains.** A service that terminates TLS itself with a certificate file missing its intermediates worked before because the server fetched them. On .NET 11, clients may fail the handshake. Ship the full chain in the certificate file.
+- **Old machines and the hardware baseline.** A depot PC or build agent with an old CPU may not meet `x86-64-v2`. Inventory hardware for anything that runs .NET outside Azure before the fleet's next move.
 
 ```mermaid
 flowchart LR
@@ -763,6 +927,11 @@ flowchart LR
 ```
 
 `latestFeature` lets a developer with a newer 10.0 feature band build, but never rolls forward to an SDK 11. In Azure Pipelines, the `UseDotNet@2` task can read this file (`useGlobalJson: true`), so agents and laptops build with the same SDK. `10.0.405` was the latest .NET 10 SDK on 12 December 2026; Renovate bumps it.
+
+**Edge cases and exceptions:**
+
+- **An agent with only an older feature band fails.** `latestFeature` rolls forward, never back. An image with only a 10.0.1xx SDK can't satisfy `10.0.405`, and the build stops with an SDK-not-found error. That's why the pipeline installs the SDK from `global.json`.
+- **A `global.json` in a parent folder wins for every project under it.** A stray one in a monorepo's root can pin services you didn't mean to touch.
 
 ### 2. `Directory.Build.props`: one place for the target and the rules
 
@@ -834,6 +1003,11 @@ With **central package management** (CPM), every version lives in one file at th
 ```
 
 `Some.Old.Json` and its version are placeholders. A `VersionOverride` attribute on a `PackageReference` can override the central version for one project; ParcelPath set `CentralPackageVersionOverrideEnabled` to `false` so that exceptions happen in the central file, where reviewers see them.
+
+**Edge cases and exceptions:**
+
+- **Transitive pins outlive their reason.** With transitive pinning on, a version you pin centrally for a vulnerable transitive package becomes a direct dependency of every project that pulls it in. That's the point, but remove the pin once the parent package catches up, or it lingers for years.
+- **A package missing from the central file fails restore.** A `PackageReference` with no matching `PackageVersion` is an error (`NU1010`), so new packages always arrive with a reviewed central version.
 
 CPM logs `NU1507` if more than one package source is configured, because a package could come from either. ParcelPath uses one Azure Artifacts feed with nuget.org as an upstream source, and maps every package to it:
 
@@ -939,6 +1113,8 @@ Two more EF changes go on the wave checklist rather than into code:
 - **Plan recompilation.** EF Core 10 simplifies SQL parameter names (`@__city_0` becomes `@city`), so almost every cached plan on Azure SQL recompiles after the first deployment. Deploy each data-heavy service outside its busiest hour, and watch Azure SQL CPU for the first 30 minutes.
 - **Parameterised collections.** `Contains` over a list now sends one parameter per value. Load-test the queries with the biggest lists; if one regresses, switch that query with `EF.Parameter(ids)` or change the mode globally with `UseParameterizedCollectionMode`.
 
+> **Boundary check:** `UseCompatibilityLevel(160)` tells EF Core which SQL features it may *generate*. It doesn't change the database's own compatibility level, and it doesn't undo a migration that already converted a column.
+
 > 🔗 **Deep dive:** expand and contract for the eventual `json` column change is in [Expand and contract: the four phases](#db-schema-migrations/h-expand-and-contract-the-four-phases), and EF Core 10 migration scripts run from a pipeline are in [9. EF Core 10: safe migrations](#db-schema-migrations/h-9-ef-core-10-safe-migrations).
 
 ### 6. `scan-ingest-worker`: start-up work that must block
@@ -968,6 +1144,11 @@ public sealed class ScanIngestWorker(
 
 Better still, the readiness probe uses a health check that reports `Unhealthy` until the cache is warm, so Container Apps never sends traffic or scale decisions to a cold replica. Microsoft also suggests `IHostedLifecycleService` when you need finer control of start-up order.
 
+**Edge cases and exceptions:**
+
+- **A slow warm-up delays everything after it.** Hosted services start one after another by default, so `StartAsync` blocking for 20 seconds delays every hosted service registered later. Register the warm-up first, or make it a readiness gate instead.
+- **A hung warm-up means a host that never starts.** Bound `WarmAsync` with a timeout, so a sick database causes a clear start-up failure and a restart, not a replica stuck half-alive.
+
 > 🔗 **Deep dive:** the same breaking change from the other side, where it *fixed* a slow start-up, is [Q447. Cache warm-up no longer blocks start-up in .NET 10](#sa-m09/h-q447-cache-warm-up-no-longer-blocks-start-up-in-net-10). Probe design for graceful start and stop is in [5. C#: probe endpoints and graceful shutdown in ASP.NET Core](#k8s-pod-lifecycle/h-5-c-probe-endpoints-and-graceful-shutdown-in-asp-net-core).
 
 ### 7. The base image
@@ -986,7 +1167,7 @@ COPY --from=build /app .
 ENTRYPOINT ["dotnet", "AddressLookup.dll"]
 ```
 
-Pin by digest in production, and let the scheduled rebuild move the digest after each Patch Tuesday. .NET images have run as non-root by default since .NET 8; chiseled images also have no shell or package manager, which is why the old `apt-get install` line had to go.
+Pin by digest in production, and let the scheduled rebuild move the digest after each Patch Tuesday. Since .NET 8 every .NET image includes the non-root `app` user, and chiseled images run as it by default (the ordinary `aspnet` images still default to root; [Chapter 7](#net-hosting-aot) has the details). Chiseled images also have no shell or package manager, which is why the old `apt-get install` line had to go.
 
 > 🔗 **Deep dive:** multi-stage builds, chiseled versus distroless and image scanning are taught in [Chiseled and distroless images](#k8s-containers/h-chiseled-and-distroless-images) and [1. The .NET 10 Dockerfile](#k8s-containers/h-1-the-net-10-dockerfile). Image size and cold starts at peak are [Chapter 7](#net-hosting-aot).
 
@@ -1042,6 +1223,8 @@ az functionapp create -g rg-parcelpath-prod -n label-print-flex \
 ```
 
 `label-print` is the hardest of the eleven, because it's two changes in one: from the **in-process model to the isolated worker** (new start-up, new binding packages, and the isolated worker's HTTP types or its ASP.NET Core integration instead of in-process types) and from .NET 8 to .NET 10. The isolated worker project uses the `Azure.Functions.Sdk` project SDK and an explicit `Microsoft.Azure.Functions.Worker` reference, 2.50.0 or later being Microsoft's .NET 10 baseline. Linux Consumption can't run .NET 10, so it moves to Flex Consumption at the same time; [Chapter 7](#net-hosting-aot) covers that move and its cold starts. The GitHub Copilot upgrade agent has a dedicated in-process to isolated scenario, which Tushar used to produce a first draft for review. The two App Service APIs don't need these commands at all: in January they move to Container Apps and get the same revision canary as everything else.
+
+> **Boundary check:** on App Service, change the stack on the staging slot and swap, never on production directly. A stack change restarts the instances it applies to, so a direct change puts production on an untested runtime, and rolling back means another restart instead of a swap.
 
 ### 9. KQL: compare the two revisions
 
@@ -1108,6 +1291,56 @@ The loud breaks are compile errors and restore failures, like transitive NuGet a
 **Q5. How do you keep 40 services on a supported, patched runtime without a yearly fire drill?**
 
 Make it a property of the platform rather than a project. The fleet's target framework lives in a template `Directory.Build.props`; versions live in central package management; the SDK is pinned by `global.json`. A pipeline step reads Microsoft's release metadata and fails builds on end-of-life runtimes and warns in maintenance. A scheduled pipeline rebuilds images when the base image changes, so every Patch Tuesday reaches production through the normal canary within days. Renovate or Dependabot proposes package updates with an age gate. A generated dashboard shows runtime and patch per service, and every service must have an owner and a working pipeline. Then the November upgrade becomes routine: shared libraries first, then waves.
+
+## Check your understanding
+
+1. **Recall.** What does "supported" require, beyond being on .NET 10?
+
+<details><summary>Answer</summary>
+
+Running the latest patch. For a container, that means an image rebuilt on the newest base after each Patch Tuesday; the project file alone proves nothing.
+
+</details>
+
+2. **What happens if** a `BackgroundService` does its warm-up before the first `await` in `ExecuteAsync`, after moving from .NET 8 to .NET 10?
+
+<details><summary>Answer</summary>
+
+On .NET 10 the whole of `ExecuteAsync` runs in the background, so the host reports started, and readiness can go green, before the warm-up finishes. Move must-finish work into `StartAsync`, or gate readiness on a health check.
+
+</details>
+
+3. **Which would you choose** for a fleet already on .NET 10 in December 2026: move the eleven stragglers to .NET 10 or to .NET 11?
+
+<details><summary>Answer</summary>
+
+.NET 10: one runtime across the fleet, 13 months of patches behind it, a smaller jump, and the same end of support as .NET 11. Spike .NET 11 on a branch and move the whole fleet to .NET 12.
+
+</details>
+
+4. **What happens if** you fix a transitive `NU1903` by setting `NuGetAuditMode` to `direct`?
+
+<details><summary>Answer</summary>
+
+The build goes green and the vulnerable package stays. Upgrade the parent package, pin the transitive one centrally, or suppress one advisory by URL with a ticket and an expiry.
+
+</details>
+
+5. **Recall.** Why does an EF Core 10 upgrade make Azure SQL CPU jump after the first deployment?
+
+<details><summary>Answer</summary>
+
+EF Core 10 simplifies SQL parameter names, so the query text changes and almost every cached plan recompiles. Deploy outside the busiest hour and watch CPU for the first half hour.
+
+</details>
+
+6. **Which would you choose:** ship all eleven upgrades in the fortnight before peak, or learn them in staging and ship in January?
+
+<details><summary>Answer</summary>
+
+Learn in staging, ship in January, with written risk acceptance, compensating controls and a tested break-glass branch for each service. Eleven behavioural changes under peak load are a bigger risk than a few weeks without patches that you can still deploy in an emergency.
+
+</details>
 
 ## Key takeaways
 

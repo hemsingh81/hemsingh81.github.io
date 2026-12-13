@@ -32,6 +32,8 @@ ParcelPath's result after this chapter: the next new hire, due in January, goes 
 
 ### Tuesday 1 December, 09:30: forty steps
 
+The coffee was still too hot to drink when Prachi turned her laptop towards you. On the screen: a wiki page, a scroll bar the size of a fingernail, and a banner that read "Last verified: unknown". "Most of it works," she said. "Steps 14 and 22 are a bit special. I'll sit with you."
+
 You started at ParcelPath on Tuesday 1 December 2026, two weeks before peak. You wanted to read the tracking API's code by running it, so you did what every new engineer does: you opened the wiki page **"Running ParcelPath locally"**. It had **40 steps**:
 
 - Install SQL Server Developer edition, "the 2019 one, the 2022 installer breaks step 14".
@@ -129,6 +131,8 @@ The target you agreed with Shirish:
 
 ### The mental model: a recipe, a kitchen and a printed menu
 
+**In plain English:** Aspire does three different jobs that people blur together. It **describes** your system (the AppHost), it **runs** that description on one machine for development and tests (the local orchestrator), and it **translates** the description for somewhere else (publish and deploy). Keep the three apart and most confusion about Aspire disappears.
+
 Picture a restaurant kitchen.
 
 - **The recipe card** is the **AppHost**: a short program listing ingredients (SQL Server, Redis, Service Bus, seven services) and the order and way they combine ("`tracking-api` needs the tracking database and the cache, and waits for migrations").
@@ -136,6 +140,20 @@ Picture a restaurant kitchen.
 - **The printed menu** is the **publish output**. The same recipe can be printed for another kitchen: a Docker Compose file, a Helm chart, or Bicep for Container Apps. That other kitchen (Docker, Kubernetes, Azure) does the cooking in production; Aspire's kitchen doesn't travel.
 
 That last point is the one people get wrong most often, and it's why the "What Aspire is not" section later in this chapter exists.
+
+Where the analogy breaks: a real recipe card is read by a cook who fills gaps with common sense. The AppHost is read by a machine that does exactly what it says. A missing `WaitFor` isn't something the kitchen will "just know"; it's a start-up race on every laptop.
+
+Here is what happened to the wiki's chores once the recipe existed:
+
+| Wiki step | Who did it before | Who does it now |
+|---|---|---|
+| Install SQL Server, "the 2019 one" | You, by hand, most of a morning | The orchestrator pulls a pinned container image |
+| Ask Tushar for Service Bus access | Tushar, by Teams message | Nobody: every laptop gets its own emulator |
+| Copy `appsettings.Development.json` from Teams | You | The AppHost injects configuration |
+| Start seven terminals in a fixed order | You, from memory | The orchestrator, following `WaitFor` |
+| "If ports clash, edit `launchSettings.json`" | You, and then you forget to undo it | The orchestrator allocates ports |
+
+> **Boundary check:** the kitchen only cooks on one machine. Aspire's orchestrator is built for a developer's laptop and a build agent, not for keeping services alive for customers. The moment you ask "who restarts this at 3 a.m.?", the answer is a platform, not Aspire.
 
 ### What Aspire is in December 2026
 
@@ -152,9 +170,21 @@ That last point is the one people get wrong most often, and it's why the "What A
 
 Aspire is not tied to the .NET release train any more. Microsoft describes roughly one major release a year, minor releases through the year and patch releases between them. For ParcelPath that means the AppHost packages, the CLI and any client integrations need an update every couple of months to stay supported. That's a platform job, not a per-team chore.
 
+> **Boundary check:** every version in this table has a shelf life of months, not years. What stays true is the shape: latest-only support, a .NET 10 floor for Aspire's own packages, and a container runtime for local resources. Pin versions in files (the tool install line, the package references), never in a wiki sentence that will quietly go stale like the 40 steps did.
+
+**Edge cases and exceptions:**
+
+- **A repository-wide `global.json` pinned to an 8.0 SDK** stops the .NET 10 AppHost from building at all. Move the pin to a 10.0 SDK (a newer SDK still builds `net8.0` projects) or give the AppHost folder its own `global.json`.
+- **Old samples and blog posts** say ".NET Aspire" and use `AddProject<T>`. They still compile with obsolete warnings. Don't mass-migrate during a peak freeze; migrate one AppHost at a time, after peak.
+- **Build agents need the CLI too.** A laptop with Aspire 17 and an agent image with an older CLI will disagree about what a C# AppHost needs. Pin the CLI version in the pipeline, as section 4 of the implementation does.
+
 > **Watch out!** Aspire 17 needs .NET 10 for its own packages. ParcelPath still has 11 services on .NET 8, which went out of support on 10 November 2026. The AppHost can still start those services, because it just launches their projects. What they can't do is reference Aspire 17 client integrations until they're upgraded. The upgrade plan is in [Ch 1](#net-modern-dotnet).
 
 ### The AppHost: your system as code
+
+**In plain English:** the AppHost is a small program whose only job is to describe your system: what runs, what each thing needs, and what must be ready before what. It holds no business logic, and nothing in production calls it.
+
+**The everyday analogy:** a theatre's prompt book. It lists every actor, prop and lighting cue, and the order they come in ("curtain, then lights, then the first line"). The stage manager follows the book; the actors never read it. Where the analogy breaks: a stage manager can improvise when an actor is late. The AppHost builds its model once, when it starts, and hands it to the orchestrator. Change the code and you restart the run.
 
 An AppHost is a small .NET (or TypeScript, or Go) program. In C#, the core is three lines:
 
@@ -220,6 +250,26 @@ flowchart LR
 
 *Twelve resources, and every arrow is a line of reviewed code instead of a paragraph on a wiki.*
 
+The worked example is the wiki itself. Each of the worst steps became one line, or nothing at all:
+
+| Old wiki step | In the AppHost |
+|---|---|
+| Install SQL Server 2019, not 2022 | `builder.AddAzureSqlServer("sql").RunAsContainer(...)`: one pinned image for everyone |
+| Ask Tushar for the dev Service Bus | `builder.AddAzureServiceBus("ServiceBus").RunAsEmulator(...)`: a private broker per laptop |
+| Step 22: paste the shared key | Nothing. The emulator's connection string is injected |
+| Step 31: start `tracking-api` before `scan-ingest-worker` | `.WaitFor(trackingApi)` |
+| Run the SQL script from the wiki | `tracking-migrations`, with `.WaitForCompletion(migrations)` on the API |
+| Edit `launchSettings.json` when ports clash | Nothing. Ports are allocated |
+
+> **Boundary check:** the AppHost describes what to start and how to connect it. It doesn't describe scale rules, network policy, firewalls or production secrets, and it doesn't make a service correct. A resource name that doesn't match the key a service reads compiles happily and fails at runtime.
+
+**Edge cases and exceptions:**
+
+- **`WaitFor` is only as good as the health check behind it.** If the upstream resource has no health check, "ready" can mean little more than "the process started", which for a .NET service can be seconds before it listens. Give services that others wait for an HTTP health check in the AppHost (`WithHttpHealthCheck`; check the current docs for its overloads).
+- **Waits can form a loop.** If A waits for B and B waits for A, both sit in the waiting state and neither starts. Use `WaitFor` for start-up dependencies only. A runtime call between two services should survive the other being briefly down, which is a resilience job, not an ordering one.
+- **Persistent containers outlive your branch.** `WithLifetime(ContainerLifetime.Persistent)` plus `WithDataVolume` keep the database between runs, including migrations from the branch you were on yesterday. When a schema looks impossible, drop the volume (`docker volume rm parcelpath-sql`) and let the migration job rebuild it.
+- **`WithReplicas(2)` finds real bugs.** In-memory caches, local file writes and "the first request warms it" assumptions all show up as "works on every second request". That's the point; don't turn replicas off to make the symptom go away.
+
 #### Project-based, file-based and the Aspire 17 project model
 
 Aspire 17 changed how C# AppHosts are built, so you'll see three styles in blogs and samples:
@@ -232,7 +282,13 @@ Aspire 17 changed how C# AppHosts are built, so you'll see three styles in blogs
 
 ParcelPath uses style 2 for new AppHosts, because tests reference project-based AppHosts most simply (more on that in the testing section).
 
+**Edge case: a path is a string.** With `ProjectReference`s, renaming a service folder broke the build. With `AddDotnetProject` paths, it breaks when the AppHost starts. A slice test in CI turns that back into a pull-request failure.
+
 ### What happens when you type `aspire run`
+
+**In plain English:** `aspire run` turns the description into running things, in dependency order, and hands you one URL from which to watch them all.
+
+**The everyday analogy:** a stage manager on opening night. They don't act; they call each cue only when the one before it is ready ("house lights down... curtain... go"). Where the analogy breaks: a stage manager can see that an actor is missing. The orchestrator only knows what processes, containers and health checks tell it.
 
 ```mermaid
 sequenceDiagram
@@ -269,6 +325,24 @@ Step by step:
 
 Other CLI commands you'll use in the same loop: `aspire start` runs the AppHost in the background and returns; `aspire stop` stops it; `aspire ps` lists running AppHosts; `aspire logs` streams logs; `aspire wait` blocks until a named resource is healthy (useful in scripts); and `aspire describe --format mermaid` prints the running resource graph as a Mermaid diagram.
 
+A worked example: what the January new hire's 25 minutes are actually spent on, compared with your second run the next morning. The timings are illustrative, for a typical laptop on office broadband.
+
+| Step | First run, fresh laptop | Next morning, persistent containers |
+|---|---|---|
+| Build the AppHost and seven services | 2 to 3 minutes | Under a minute, incremental |
+| Pull SQL Server, Redis and emulator images | Most of the 25 minutes | Nothing to pull |
+| Start containers and wait for health | About a minute | Already running |
+| Run migrations | The whole schema | Only new migrations |
+| Start services, open the dashboard | Under a minute | Under a minute |
+
+The lesson hidden in the table: almost all the waiting is image pulls, once. That's why persistent containers matter more for daily happiness than any other setting.
+
+**Edge cases and exceptions:**
+
+- **Docker or Podman isn't running.** Containers fail to start and services sit waiting for them. `aspire doctor` checks the container runtime first; put it in the README before `aspire run`, as Template 3 does.
+- **The corporate network blocks public registries.** Image pulls fail behind a proxy that doesn't allow Docker Hub or the Microsoft registry. Mirror the images into an internal Azure Container Registry and point resources at it (`WithImageRegistry`; shape only, check the current docs).
+- **Persistent containers keep running after you stop.** That's their purpose, and it also means SQL Server holds memory all week. Stop them when you switch to other work.
+
 #### The resource lifecycle
 
 Each resource moves through states that the dashboard and `aspire describe` show. The exact state names vary a little between releases, so treat this as the shape:
@@ -290,9 +364,21 @@ stateDiagram-v2
 
 *"Running" is not the same as "healthy": health is a separate signal on a running resource.*
 
+> **Mini-challenge:** To be "extra safe" before a demo, a developer adds `.WaitFor(scanIngest)` to `tracking-api` in the tracking-slice AppHost, where `scanIngest` is the `scan-ingest-worker` resource. `scan-ingest-worker` already has `.WaitFor(trackingApi)`. They run `aspire run`. What does the dashboard show, and what's the right fix?
+>
+> <details><summary>Answer</summary>
+>
+> Both resources stay in the waiting state forever: each is waiting for the other to become healthy, and neither can start. Everything else, including the containers and the migration job, starts normally, which makes it look like a slow start rather than a loop. The graph view shows the cycle. Remove the new wait: `WaitFor` expresses "I can't start without you", and `tracking-api` can start perfectly well before the worker. If the developer's real worry was the worker missing early messages, the broker already holds them until the worker connects.
+>
+> </details>
+
 > **Aha!** The step-31 rule, "`scan-ingest-worker` crashes if `tracking-api` isn't up yet", was an ordering rule that lived only in the wiki. In the AppHost it's one call: `.WaitFor(trackingApi)`. The rule is now enforced by a machine, visible in a graph and reviewed in a pull request.
 
 ### Service discovery and configuration injection
+
+**In plain English:** the AppHost gives each service a note saying where its dependencies live today. The service reads that note through ordinary .NET configuration, so no port or host name is ever written into its code.
+
+**The everyday analogy:** asking the office receptionist for "the finance team" instead of memorising desk numbers. When finance moves floors, only the receptionist's list changes. Where the analogy breaks: the list is handed over when each process starts, and it's only as complete as the AppHost that wrote it. A missing `WithReference` means the receptionist has never heard of finance.
 
 The AppHost passes configuration to each service as **environment variables**, which .NET's configuration system reads like any other source. Two shapes matter:
 
@@ -312,7 +398,28 @@ In a deployed environment the same logical name resolves through whatever the pl
 
 > **Watch out!** Injected names are a contract. If ParcelPath's existing services read `ConnectionStrings:TrackingDb` and the AppHost resource is called `tracking`, the service won't find its database. Either name the resource to match the key the service already reads, or map it explicitly with `WithEnvironment`. ParcelPath chose to match existing keys, so not one line of service code changed before peak.
 
+A worked example: following one name from the AppHost to a real request. The port is illustrative.
+
+1. **AppHost:** `booking-api` is declared with `.WithReference(carrierGateway)`.
+2. **Process environment:** `booking-api` starts with `services__carrier-gateway__https__0=https://localhost:7443`.
+3. **Configuration:** .NET reads the double underscore as a separator, so the value sits at `services:carrier-gateway:https:0`.
+4. **Code:** `https+http://carrier-gateway` asks the resolver for an HTTPS endpoint first, finds one, and a call to `/quotes` goes to `https://localhost:7443/quotes`.
+5. **Deployed:** the same code runs on Container Apps, where the deployment supplies the address instead, and the line of code doesn't change.
+
+> **Boundary check:** service discovery finds an address. It doesn't prove the thing at that address is healthy, the right version or willing to talk to you. Health checks, resilience and authentication still do those jobs.
+
+**Edge cases and exceptions:**
+
+- **Precedence decides who wins.** In the default host builder, environment variables override `appsettings*.json`, so an injected value beats a stale file. A stale file only bites when the AppHost injects nothing, which is exactly the trap in the Interview corner mini-challenge.
+- **Keys are case-insensitive; words are not.** `ConnectionStrings:trackingdb` finds a resource called `TrackingDb`. A resource called `Tracking` doesn't, and the service fails on its first query.
+- **`https+http` can hide a missing HTTPS endpoint.** It quietly falls back to HTTP. Where TLS between services is required, write `https://` so a missing endpoint fails loudly.
+- **Hand-mapped keys need `__`, not `:`.** Colons aren't valid in environment variable names on Linux, so `WithEnvironment("Webhooks:BusConnection", ...)` isn't the same key as `Webhooks__BusConnection`.
+
 ### Service defaults
+
+**In plain English:** service defaults are one method call that gives every service the same house kit: telemetry, health endpoints, service discovery and HTTP resilience. You write the kit once and every service gets it the same way.
+
+**The everyday analogy:** the new-starter pack at an office: badge, laptop image, fire-drill card. Everyone gets an identical one on day one, which is the point. Where the analogy breaks: a second welcome pack is harmless. A second resilience layer isn't; it multiplies calls when a dependency struggles.
 
 A new Aspire solution includes a **ServiceDefaults** project: one `Extensions.cs` file that each .NET service calls with `builder.AddServiceDefaults()` and `app.MapDefaultEndpoints()`. It's not a package; it's source code you own. In the current template it does four things:
 
@@ -331,9 +438,22 @@ Three things a principal engineer should notice:
 
 The OpenTelemetry side follows the same rules as the rest of the Learning Lab: one SDK family per process, W3C propagation, export to a Collector or to Azure Monitor. If a service already uses the Azure Monitor OpenTelemetry Distro, add the distro inside the shared defaults rather than alongside them, and never initialise a distro next to the Application Insights SDK 3.x.
 
+A worked example of the second trap, with illustrative numbers. `carrier-gateway` already wraps each carrier call in its own pipeline with 3 attempts. Service defaults then add the standard resilience handler to the same `HttpClient`, whose retry strategy allows several more attempts per call (check the current docs for its defaults). Say 3 retries, so 4 attempts. On a healthy day nobody notices. On the day a carrier slows down, one logical quote becomes up to 3 × 4 = 12 calls to the carrier, arriving at exactly the moment it can least take them. Turning the default off for that one service (Template 2's `UseStandardResilience = false`) takes it back to 3.
+
+> **Boundary check:** service defaults standardise plumbing, not behaviour. They don't choose a timeout per dependency, don't secure health endpoints and don't update themselves: each service is only as current as the package version it references.
+
+**Edge cases and exceptions:**
+
+- **Worker services have no web app.** `AddServiceDefaults` works on any host builder, so `scan-ingest-worker` gets telemetry, but `MapDefaultEndpoints` needs a `WebApplication`. A worker on Container Apps needs a TCP probe, a tiny health listener or no HTTP probe at all; decide which on purpose.
+- **Renaming health paths breaks the trace filter.** The template's OpenTelemetry setup filters `/health` and `/alive` out of traces by path segment. Move probes to `/healthz/live` and every probe request becomes a trace, unless you update the filter too.
+
 > 🔗 **Deep dive:** OpenTelemetry's API and SDK split, propagation and sampling are taught in [OpenTelemetry end to end](#sre-otel); the Azure Monitor distro choices are in [Getting it into Azure: the distros, SDK 3.x and direct OTLP](#sre-otel/h-getting-it-into-azure-the-distros-sdk-3-x-and-direct-otlp).
 
 ### Integrations: hosting and client halves
+
+**In plain English:** an integration is a matched pair. One half teaches the AppHost how to run and describe a thing (SQL Server, Service Bus). The other half teaches your service how to talk to it, with sensible defaults.
+
+**The everyday analogy:** a wall socket and a plug. The builder installs the socket and decides what arrives through it; your appliance carries the plug and only has to fit. You can wire your own plug to the socket, and you can plug into a socket someone else installed. Where the analogy breaks: a socket either works or it doesn't. An emulator behind the hosting half can work almost exactly like the real service, and the "almost" is where surprises live.
 
 An integration is a pair of NuGet packages, and it helps to keep the halves apart in your head:
 
@@ -362,6 +482,17 @@ You can use either half without the other. A service can take a plain connection
 
 `aspire add <name>` adds a hosting integration to the AppHost, for example `aspire add azure-appcontainers`.
 
+The worked example is the Service Bus pair on a laptop and in Azure:
+
+| | Laptop (`aspire run`) | Azure (`aspire deploy`) |
+|---|---|---|
+| The hosting half produces | The emulator plus its SQL Server container | Bicep: a namespace, `disableLocalAuth: true`, a data-plane role for the app's identity |
+| Connection information injected | The emulator's connection string, with its fixed development key | The namespace endpoint, with no key |
+| The client half authenticates with | The connection string | The app's managed identity |
+| Service code | `builder.AddAzureServiceBusClient("ServiceBus")` | The same line |
+
+> **Boundary check:** an integration gives you a working default, not a production design. SKU, networking, private endpoints, zone redundancy and data protection come from your platform's IaC, and at ParcelPath they still do.
+
 #### The integrations ParcelPath needs
 
 | ParcelPath dependency | Hosting call (AppHost) | Local behaviour | Client integration (service) |
@@ -382,6 +513,12 @@ Some details worth knowing, all from the current Aspire docs:
 - **The Service Bus emulator needs SQL Server.** Aspire starts a companion SQL Server container for it. Since Aspire 17, you can pass your existing SQL Server resource to `WithSqlServer` and save a container per laptop.
 - **Some Azure calls provision real resources.** Calling `AddAzureManagedRedis` adds Azure provisioning to the AppHost. Without `RunAsContainer`, a local run will try to create a real Azure Managed Redis in the subscription configured for local provisioning. That's useful for resources with no emulator (Key Vault, for example) and a nasty surprise otherwise.
 
+**Edge cases and exceptions:**
+
+- **`RunAsContainer` and `RunAsEmulator` only change local runs.** In publish and deploy mode, the same lines describe real Azure SQL, Azure Managed Redis and a Service Bus namespace. That's the design, and it's also why a review environment per pull request has a cost per pull request.
+- **Emulators have their own limits.** The Service Bus emulator has entity and size limits and doesn't support every feature of the real service; check its current limitations page before trusting a test that depends on a specific feature.
+- **Client integrations bring opinions.** Health checks, retries and telemetry are on by default. That's usually right, and occasionally a second copy of something your service already does (see the Watch out in section 1 of the implementation).
+
 > **Interview tip:** When asked "what does an Aspire integration give you?", split the answer: hosting gives you local run, health and deployment description; client gives you DI registration, health check, telemetry and resilience defaults. Then say you can adopt them independently, which is what makes Aspire workable in an existing estate.
 
 #### Resources Aspire doesn't run
@@ -392,7 +529,13 @@ Not every dependency belongs in a laptop container. ParcelPath's retailer webhoo
 2. **A parameter or connection string.** `AddConnectionString("carrier-sandbox")` or `AddParameter("carrier-api-key", secret: true)`, with the value in user secrets (`aspire secret set`). Aspire prompts for missing values.
 3. **A shared real service.** Only when it has per-developer isolation, such as a sandbox tenant per developer.
 
+> **Watch out!** Stubs drift. Recorded carrier responses describe the carrier as it was on the day you recorded them. Refresh the recordings on a schedule, and keep a small contract test against each carrier's sandbox in a nightly pipeline, so the stub's version of the world gets checked against the real one.
+
 ### The dashboard
+
+**In plain English:** the dashboard is one web page that shows every resource in the run, its logs, and the traces and metrics your services send, so you stop hunting through seven terminals.
+
+**The everyday analogy:** the bedside monitor in a hospital ward. It tells the nurse what's happening now, in this room, for this patient. It isn't the patient's medical record; that lives elsewhere, with retention, access control and an audit trail. For ParcelPath, the record is Azure Monitor. Where the analogy breaks: a bedside monitor is read-only. The dashboard can restart resources and shows configuration values, so treat it more like an admin console than a display.
 
 The dashboard is where Aspire pays back fastest. It shows:
 
@@ -412,11 +555,24 @@ docker run --rm -it -d --name aspire-dashboard \
 
 Port 18888 is the UI; 4317 and 4318 on the host are OTLP over gRPC and HTTP. The browser login token is in the container logs. There's also `aspire dashboard run`, which persists data between restarts if you ask it to. Pin the image tag in anything shared rather than using `latest`.
 
+A worked example: Wednesday, replayed with a dashboard. `tracking-api` fails its first query. Instead of scrolling one of seven terminals, you open the failed request in the trace view: the span for the SQL call is red, and its exception says a column doesn't exist. The structured log beside it names the migration the database last applied. Two clicks, and "my laptop is broken" becomes "the schema is two migrations behind". With the migration job in the AppHost, the error doesn't happen at all.
+
+**Edge cases and exceptions:**
+
+- **The login URL is a credential.** It carries the browser token. Pasting it into Teams to "show someone" gives them your dashboard; share a screenshot instead.
+- **Configuration values are visible.** The resource details include environment variables, connection strings among them. A screen share of the dashboard is a screen share of your local secrets.
+- **OTLP protocol and port must match.** gRPC on 4317, HTTP on 4318 in the standalone example. A service exporting HTTP to the gRPC port sends nothing and logs very little about it. Set `OTEL_EXPORTER_OTLP_PROTOCOL` to match the port.
+- **Retention is bounded.** A long soak test on a laptop loses its early telemetry. Use Azure Monitor or the Collector for anything you need to keep.
+
 The dashboard is built for development and short-term diagnostics, not production retention. Production telemetry for ParcelPath goes to Azure Monitor, as it does today. When you `aspire deploy` to Container Apps, the deployment includes a dashboard in the environment by default; Container Apps also offers its own Aspire dashboard option at the environment level (check its current status in the Container Apps docs). Treat both as debugging aids, behind Entra ID, not as your observability platform.
 
 > 🔗 **Deep dive:** The case for "observability on day one, in dev" is made in [Step 10: Aspire dashboard for local development](#services-observability/h-step-10-aspire-dashboard-for-local-development). This chapter adds the how.
 
 ### Testing with `Aspire.Hosting.Testing`
+
+**In plain English:** a slice test starts the same system you run every morning, inside a test, then checks it from the outside: send a message, call an API, look at the answer.
+
+**The everyday analogy:** a dress rehearsal with the real set, real costumes and the real cast, but no audience. You learn whether the scene works as staged. What you can't do is stop the play and swap one actor for a cardboard cut-out mid-scene; that's what "closed-box" means. Where the analogy breaks: a rehearsal is on the real stage. A slice test runs on emulators and containers, which are very good stand-ins, not the theatre.
 
 The `Aspire.Hosting.Testing` package starts your real AppHost inside a test: containers, emulators and service processes, with random ports, then gives you `HttpClient`s and connection strings to talk to it. The entry point is `DistributedApplicationTestingBuilder.CreateAsync<Projects.ParcelPath_AppHost>()`.
 
@@ -453,11 +609,35 @@ Where it fits next to other test types:
 
 The dashboard is off by default in tests; newer releases can turn it on for a failing test and return an authenticated URL. Port randomisation is on by default, so parallel test runs don't clash.
 
+A worked example: four bugs ParcelPath hit last quarter, and the cheapest test that would have caught each.
+
+| Bug | Cheapest test that catches it |
+|---|---|
+| The projector mapped `OutForDelivery` to `Delivered` | Unit test on the mapping |
+| An EF Core query worked on SQLite and failed on SQL Server | `WebApplicationFactory` plus a SQL Server container |
+| `booking-api` had no `WithReference` to `carrier-gateway` | Aspire slice test |
+| A field rename in `ParcelScanned` broke `webhook-dispatcher` | Consumer-driven contract test |
+
+Only one of the four needs the expensive tool. That's why the slice suite stays small.
+
+> **Boundary check:** a green slice test proves the wiring on containers and emulators. It doesn't prove Azure behaviour: throttling, Entra ID authentication, private networking and real Service Bus limits need a few tests against a real non-production environment.
+
+**Edge cases and exceptions:**
+
+- **The first run on a clean agent pulls images.** That can take longer than the health wait in the test. Give the first wait a generous timeout, or pre-pull the images in an earlier pipeline step.
+- **One AppHost per test class multiplies memory.** Ten test classes starting ten AppHosts in parallel will exhaust a build agent. Share one started AppHost across a collection with an xUnit fixture.
+- **Killed runs leave containers behind.** Fresh agents don't care; long-lived self-hosted agents slowly fill up. Add a clean-up step, or use agents that start fresh every time.
+- **Eventual consistency makes naive tests flaky.** Poll for the expected state with a deadline, as the test in section 3 does. Never `Task.Delay` and hope.
+
 [Ch 10](#net-testing) covers the whole test strategy, Microsoft.Testing.Platform and quality gates. The point here is narrower: the AppHost you use every morning is the same one your slice tests start, so the tests can't drift from how the system is actually wired.
 
 > **Watch out!** Slice tests are slow and need a container runtime on the build agent. ParcelPath runs a handful per slice on each pull request, not hundreds. The broker-level testing ideas in [Testing a system you can't see](#messaging-schemas/h-testing-a-system-you-can-t-see) still apply.
 
 ### Deployment: publish, deploy and the pipeline
+
+**In plain English:** the same description you run locally can also be turned into files for another tool (publish) or used to build and update a real environment directly (deploy).
+
+**The everyday analogy:** a restaurant opening a second branch. **Publish** is printing the recipes and the kitchen layout and handing them to the other branch's own chef. **Deploy** is sending your crew to build and stock that kitchen yourselves. Where the analogy breaks: the crew leaves when the kitchen is built. Nothing of Aspire's orchestrator stays behind in production; the platform does the cooking from then on.
 
 Aspire's deployment model is pipeline-based. You add a **compute environment** to the AppHost, and it contributes the steps needed to deploy compatible resources there. Then you use one of three entry points:
 
@@ -472,6 +652,25 @@ For **Azure Container Apps**, the flow is: add `Aspire.Hosting.Azure.AppContaine
 **Environments and secrets.** `--environment Staging` selects an Aspire environment (Development, Staging, Production), which is different from a compute environment. Aspire 17 added environment-scoped secrets (`aspire secret set ... --environment Staging`) stored under `~/.aspire/secrets`, and deployment state is isolated under `ASPIRE_HOME`.
 
 **Where azd fits now.** For two years the standard answer was "deploy Aspire with `azd up`". That has changed. The current docs say azd is still supported for existing workflows but is **no longer the recommended default**; for new Azure deployments, use `aspire deploy`. azd consumes Aspire's legacy deployment manifest, a format the docs describe as deprecated and no longer evolving. If you move an existing azd deployment to `aspire deploy`, `WithAzdResourceNaming()` keeps azd's naming so you don't create duplicate Azure resources.
+
+A worked example: what one review environment for the tracking slice would contain, deploying into Tushar's existing Container Apps environment. Counts come from Template 1; the rest is what the deploy flow above describes.
+
+| What | How many | Why |
+|---|---|---|
+| Container apps | One per compute resource: the services, the stub and the migration job | Each `AddDotnetProject` is a compute resource |
+| Azure SQL Database server and databases | One server, three databases | `RunAsContainer` applies only to local runs |
+| Azure Managed Redis | One | Same reason |
+| Service Bus namespace with topic and queue | One | Same reason |
+| Registry and managed identity | One each, or existing ones | Images and pull access |
+
+So a review environment per pull request is not "a few containers". It's real data services per pull request, which is why section 5 puts them in their own subscription with a budget and why `aspire destroy` runs on merge.
+
+> **Boundary check:** `aspire deploy` makes the environment match the AppHost. It doesn't add approvals, change windows, drift detection or policy checks. Those come from the pipeline and the platform around it, which is why ParcelPath keeps production on the platform team's path.
+
+**Edge cases and exceptions:**
+
+- **Cancelled pipelines orphan environments.** If `aspire destroy` never runs, the resources stay and keep billing. Tag every review resource group with its pull request number and sweep anything older than a few days.
+- **Publish leaves placeholders.** Parameters it can't resolve stay as placeholders in the output. A pipeline that publishes in one stage and deploys with other tooling later must supply them, or the deployment fails late.
 
 > **Watch out!** In the current CLI reference, `aspire publish`, `aspire deploy`, `aspire destroy` and `aspire do` are still marked **Preview**. Aspire 17 also changed the default AKS control-plane tier for clusters Aspire creates from Free to Standard, which has a cluster-management charge, and redeploying infrastructure can change existing clusters. Pin settings explicitly and read the breaking-changes list before every upgrade.
 
@@ -514,9 +713,19 @@ The decision record says:
 3. **Production**: unchanged. The platform Bicep stays the source of truth. For new services, `aspire publish` output is a starting point that the platform team reviews and folds into their modules.
 4. **Review again** when the deploy commands leave Preview, and after a quarter of review-environment use.
 
+> **Mini-challenge:** In February, the first month of review environments, the non-production bill shows 23 Azure Managed Redis instances and 23 Azure SQL servers. The AppHost uses `RunAsContainer` for both, and the developers swear they never create Azure resources. What happened, and what would you change?
+>
+> <details><summary>Answer</summary>
+>
+> `RunAsContainer` only applies to `aspire run`. In deploy mode, `AddAzureManagedRedis` and `AddAzureSqlServer` describe real Azure resources, so every pull request's `aspire deploy` created its own. Twenty-three is the open pull requests plus the ones whose clean-up never ran. Fixes, cheapest first: sweep and destroy orphans by tag; only create review environments when someone asks for one (a label on the pull request); and point review environments at shared, existing data services with `AsExisting` on those resources, with a database per pull request, so a review environment costs a few container apps instead of a full data tier. Check the current docs for `AsExisting` on each resource type.
+>
+> </details>
+
 > 🔗 **Deep dive:** Bicep, Terraform, what-if and deployment stacks are in [Bicep vs Terraform](#az-iac); choosing between Container Apps and AKS is in [AKS vs Azure Container Apps](#k8s-aks-vs-aca).
 
 ### What Aspire is not
+
+**In plain English:** most Aspire disappointments come from asking it to do a job that belongs to something else. This list is the "something else".
 
 ```mermaid
 mindmap
@@ -579,6 +788,19 @@ mindmap
 - **The dashboard's persisted data is sensitive** and unprotected beyond file permissions.
 
 > **How to choose:** use Aspire for the inner loop and slice tests in any multi-service .NET estate, one AppHost per domain slice, with a packaged ServiceDefaults and deliberate probe and resilience settings. Use `aspire deploy` freely for dev and review environments. For production, deploy with Aspire only if Aspire is your single source of truth for that environment; if a platform team already owns IaC and pipelines, feed them `aspire publish` output instead.
+
+> **Mini-challenge:** On Monday 7 December, eight days before the freeze, four requests reach you. Which do you approve now?
+>
+> 1. Sumedha: "Add `tracking-api` to the AppHost with `WithReplicas(2)`."
+> 2. A developer: "Switch `tracking-api` to `ParcelPath.ServiceDefaults` so its probes match the AppHost."
+> 3. Yatin: "Run three slice tests on every pull request that touches tracking."
+> 4. Tushar's team member: "Use `aspire deploy` for the production hotfix path, since it's faster."
+>
+> <details><summary>Answer</summary>
+>
+> Approve 1 and 3: both change only dev-time projects and CI, with no production impact. Defer 2 to January: adopting service defaults changes telemetry and probes in production, which is exactly what the "no production change before 15 December" rule protects, and `tracking-api` would need its .NET 10 upgrade first anyway. Decline 4: it creates a second, unofficial way to change production during peak, owned by whoever runs the command. The fastest hotfix path is the one that's already rehearsed.
+>
+> </details>
 
 ## Templates, commands and adoption plan
 
@@ -725,7 +947,8 @@ public static class ParcelPathServiceDefaults
         var options = new ServiceDefaultsOptions();
         configure?.Invoke(options);
 
-        builder.ConfigureOpenTelemetry();   // template code, unchanged
+        builder.ConfigureOpenTelemetry();   // template code, with the
+                                            // trace filter moved to /healthz
         builder.Services.AddHealthChecks()
             .AddCheck("self", () => HealthCheckResult.Healthy(), ["live"]);
 
@@ -808,6 +1031,8 @@ quadrantChart
 ```
 
 *High pain and low risk first; the tracking API joins the AppHost now, but its code doesn't change until January.*
+
+> **Boundary check:** the quadrant is a judgement made in one meeting, not a measurement. Revisit it after each phase; a service's "change risk" drops sharply once it has slice tests and a rehearsed rollback.
 
 | Phase | When | What changes | Production impact |
 |---|---|---|---|
@@ -911,6 +1136,11 @@ builder.AddDotnetProject(
 ```
 
 It won't send telemetry to the dashboard unless it already exports OTLP. Setting `OTEL_EXPORTER_OTLP_ENDPOINT` helps only if the service has an OpenTelemetry SDK configured. That's an acceptable gap until its upgrade.
+
+**Edge cases and exceptions:**
+
+- **`WithEnvironment` with a resource passes its connection string**, so `Webhooks__BusConnection` receives the emulator's string locally. If the service builds its own client with a key-based constructor, that's fine locally and must change before it meets a deployed namespace with local auth disabled.
+- **A missing key fails late.** If `webhook-dispatcher` reads a fourth key the AppHost doesn't set, it starts, looks healthy and fails on its first webhook. Read the service's options class before writing the mapping, and add a validate-on-start check when it's upgraded.
 
 ### 3. A slice test with `Aspire.Hosting.Testing`
 
@@ -1087,6 +1317,56 @@ Add the Container Apps hosting integration, call `AddAzureContainerAppEnvironmen
 > The AppHost never called `.WithReference(carrierGateway)` on `booking-api`, so Aspire never injected the discovery configuration for it. Locally the stale entry in `appsettings.Development.json` hid the gap; in the review environment there was no such file, so the logical name resolved to nothing. Fix the AppHost, not the service: add the reference, delete the local override so laptops behave like deployments, and add a slice test that books a parcel through `booking-api`, so the wiring is tested rather than assumed.
 >
 > </details>
+
+## Check your understanding
+
+1. **What are the three jobs Aspire does, and which of them happens in production?**
+
+<details><summary>Answer</summary>
+
+It describes the system (the AppHost), runs it locally for development and tests (the orchestrator), and translates the description for other targets (publish and deploy). None of them runs in production: the platform runs the containers, and the AppHost doesn't start at all.
+
+</details>
+
+2. **A service reads `ConnectionStrings:TrackingDb`. The AppHost resource is named `tracking`. What happens, and what are your two fixes?**
+
+<details><summary>Answer</summary>
+
+The service starts and fails on its first query, because the injected key is `ConnectionStrings:tracking`. Either rename the resource to `TrackingDb` (ParcelPath's choice, so no service code changes) or map the value explicitly with `WithEnvironment`.
+
+</details>
+
+3. **Your AppHost uses `AddAzureManagedRedis("Cache").RunAsContainer()`. What does `aspire deploy` create for it?**
+
+<details><summary>Answer</summary>
+
+A real Azure Managed Redis. `RunAsContainer` only changes local runs; in deploy mode the resource is provisioned in Azure, with Entra ID authentication by default.
+
+</details>
+
+4. **Container Apps probes return 404 in Production but work in Development. Which line of the service defaults template would you look at first?**
+
+<details><summary>Answer</summary>
+
+`MapDefaultEndpoints`, which maps the health endpoints only when `app.Environment.IsDevelopment()` is true. Map probe endpoints deliberately in every environment, on internal paths, as `ParcelPath.ServiceDefaults` does.
+
+</details>
+
+5. **You need to test that `booking-api` really reaches `carrier-gateway` through the AppHost's wiring. Slice test or `WebApplicationFactory`?**
+
+<details><summary>Answer</summary>
+
+A slice test with `Aspire.Hosting.Testing`. The bug lives in the wiring between processes, which `WebApplicationFactory` (one service, in-process) never sees. Use `WebApplicationFactory` when you need to replace a DI registration inside one service.
+
+</details>
+
+6. **A platform team owns Bicep and approval-gated pipelines for production. Do you deploy production with `aspire deploy`?**
+
+<details><summary>Answer</summary>
+
+Not while the platform's pipeline is the source of truth. Two ways to change production means two truths and a hotfix path nobody rehearsed. Feed `aspire publish` output into the platform's modules for new services, and use `aspire deploy` for dev and review environments.
+
+</details>
 
 ## Key takeaways
 

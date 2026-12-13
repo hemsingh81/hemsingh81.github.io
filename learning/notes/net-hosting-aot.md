@@ -26,6 +26,8 @@ ParcelPath's result after this chapter (illustrative, from its own peak rehearsa
 
 ### Thursday 3 December, 06:00: the second rehearsal
 
+It is 05:58, and the meeting room smells of instant coffee. One screen shows the load generator, paused on a countdown. The other shows a flat green p99 line and a replica count of 12. Yatin has his hand on the trackpad. "Last December this was the worst ninety seconds of the year," he says. "Let's see if it still is." He presses play.
+
 Peak week starts on Tuesday 15 December. **Yatin Shirodkar**, ParcelPath's test and quality lead, runs a peak rehearsal every Thursday in December against the pre-production Container Apps environment, replaying a recorded morning from last year at this year's forecast volume.
 
 The scenario that matters is the **06:00 push**. Big retailers send "out for delivery today" notifications to millions of phones at once, and people tap them. Tracking lookups jump from about 700 a second to about 2,600 a second in roughly 90 seconds (illustrative, scaled from last December). The top of peak is 9 million lookups an hour, about 2,500 a second, so the push takes ParcelPath straight to its peak rate from a standing start.
@@ -160,6 +162,20 @@ timeline
 
 An image is a stack of compressed layers. A node pulls the layers it doesn't already have, unpacks them, and only then starts your process. Multi-stage builds and chiseled images are taught in full in the Kubernetes track, in [Building small images: multi-stage .NET 10](#k8s-containers/h-building-small-images-multi-stage-net-10) and [Chiseled and distroless images](#k8s-containers/h-chiseled-and-distroless-images). This chapter covers what is specific to .NET: how the SDK builds images for you, which .NET 10 tags to pick, and what happens *inside* the container after it starts.
 
+**In plain English:** an image is a parcel of files packed in layers. A machine can't start your service until it has fetched every layer it doesn't already hold, so a bigger parcel means a longer wait, every time you scale onto a fresh machine.
+
+**The everyday analogy:** a new depot opening for the Christmas rush. If the depot already has the standard shelving and forklifts (the shared base layers), the van only brings this week's stock (your app layer). If every delivery arrives as one giant crate holding shelving, forklifts and stock together, the depot waits for the whole crate. Where the analogy breaks: a depot can start unloading while the van is still reversing in. A node must download and unpack the layers before your process starts at all.
+
+ParcelPath's numbers make it concrete. The old image was 900 MB with almost nothing shared, so a fresh node pulled all of it: about 11 seconds. The new one is about 120 MB, and most of that is Microsoft's base and framework layers. On a node that already runs another service pinned to the *same* base digest, a new `tracking-api` replica pulls only its own app layer, a few tens of megabytes (illustrative).
+
+> **Boundary check:** a smaller image shortens the pull and nothing after it. A 40 MB image with a 10-second readiness tick is still slow to serve. And layer sharing only works between services on the identical base digest: two services whose bases are one patch apart share nothing below the app layer.
+
+**Edge cases and exceptions:**
+
+- **Multi-architecture images.** A node pulls only the variant for its own architecture from the image index, so adding arm64 doesn't double the pull. It does double the build and the scanning.
+- **A registry in another region** adds latency to every pull. Keep Azure Container Registry in the environment's region, or geo-replicate it if you run in two.
+- **Zone failover and node replacement** put replicas on nodes with empty caches. That's exactly when the full pull comes back, which is why ParcelPath's rehearsal forces fresh nodes.
+
 > **Aha!** Pull time matters most exactly when you need it least to: during a scale-out onto fresh nodes, after a new image version, or after a zone failover. A warm node that already has the layers pulls nothing. Your rehearsal must include fresh nodes and a fresh image version, or it measures the easy case.
 
 ### From "scale out" to "serving well": the start-up chain
@@ -176,11 +192,29 @@ Break time-to-serve into links, because each has a different fix:
 | Warm | Pools filled, hot paths compiled | Explicit warm-up before readiness |
 | Admit | Probe passes, ingress adds the replica | Probe period, honest readiness |
 
+**In plain English:** "scale out" isn't one event. It's a relay of seven hand-offs, and users only benefit when the last runner crosses the line.
+
+**The everyday analogy:** a supermarket opening an extra till during the Saturday rush. The manager notices the queue (decide), finds a free till (place), a cashier walks over from the stockroom (pull), logs in (start), counts the float and loads the price list (initialise), scans the first few baskets slowly while finding a rhythm (warm), and only then switches on the "till open" light (admit). Shoppers don't care how fast the manager noticed; they care when the light comes on. Where the analogy breaks: a cashier who switches the light on too early just looks slow. A replica admitted too early gets its full share of requests from the ingress, warm or not, and drags the p99 up for everyone.
+
+Rehearsal one, mapped onto the chain: Decide and Place took a few seconds and were fine. Pull was 11 s, Start and Initialise 8 s, Admit 6 s. Nobody had measured Warm at all; it showed up only as the cold replica tax after admission. The rule that came out of it: if a link isn't in your logs, it isn't in your budget either.
+
+> **Boundary check:** the chain tells you how long one replica takes, not how many you need; that's the headroom formula later in this chapter. Shortening links also has a floor. Decide and Place belong mostly to the platform, so past a point the only lever left is having the capacity before the load arrives.
+
+**Edge cases and exceptions:**
+
+- **Placement can stall.** On a dedicated workload profile, a new replica waits if the profile has reached its maximum node count. Check that maximum before peak, not during it.
+- **Slow links make the scaler overshoot.** While one step's replicas are still booting, the scaler sees the same high load and asks for the next step. That's how rehearsal one went straight to its maximum of 30.
+- **Crash loops look like slow starts.** A replica that fails and restarts shows up as a long time-to-serve in averages. Count restarts separately, or a bug hides inside a latency number.
+
 > **Watch out!** The "Decide" link has its own delay. On Container Apps, KEDA evaluates HTTP concurrency every 15 seconds and adds replicas in steps (1, then 4, 8, 16, 32 and so on). For event sources the polling interval is 30 seconds. A slow time-to-serve multiplies with that: each step's replicas are late, so the scaler sees more load and asks for more.
 
 ### Publishing images without a Dockerfile
 
 Since .NET 7, the SDK can build an OCI image directly from `dotnet publish`. It doesn't run Docker to build; it takes the published output, puts it in a layer on top of a Microsoft base image, writes the image config, and pushes to a registry or your local container tool.
+
+**In plain English:** the .NET SDK can package your published app as a container image by itself. You get a small, non-root image on a Microsoft base, and there's no Dockerfile to copy, drift or forget.
+
+**The everyday analogy:** a flat-pack furniture factory versus a home workshop. The workshop (a Dockerfile) can build anything, including mistakes, like the saw left inside the wardrobe. The factory line (SDK publishing) only builds models in its catalogue, but every unit comes out the same, measured and packed. Where the analogy breaks: the factory won't customise. If you truly need an OS package, you go back to a workshop, or ask the platform team to add a model to the catalogue: a reviewed custom base image.
 
 ```bash
 # Build and push an image for an ASP.NET Core project, no Dockerfile
@@ -209,9 +243,31 @@ What it can't do: **`RUN` commands**. You can't `apt-get install` anything. Micr
 
 When do you still want a Dockerfile? When you need OS packages, a custom user, files from outside the project, or a build that must run inside a specific container (Native AOT on a CI agent without the native toolchain, for example). The Kubernetes track has ParcelPath-style [multi-stage .NET 10 Dockerfile](#k8s-containers/h-1-the-net-10-dockerfile) if you need one.
 
+The worked example is `tracking-api`'s old build next to its new one:
+
+| | 2022 Dockerfile | SDK container publish |
+|---|---|---|
+| What you maintain | A Dockerfile per service, copied into 30 services | One `dotnet publish` and shared properties |
+| Base at run time | `sdk`, compiler included | `aspnet:10.0-noble-chiseled-composite-extra` |
+| User | root | UID 1654 |
+| Tag | floating base, hand-typed app tag | build number, base pinned by digest |
+| Size | about 900 MB | about 120 MB |
+
+> **Boundary check:** SDK publishing builds the image; it doesn't make the image right. A wrong `ContainerFamily`, missing time-zone data or a start-up path that loads every secret ships just as happily. It also needs the SDK on the build agent and registry credentials it can find, and it has no `RUN` steps or custom build logic at all.
+
+**Edge cases and exceptions:**
+
+- **No tag means `latest`.** A pipeline that forgets `ContainerImageTag` pushes `latest` and overwrites yesterday's. The pipeline sets the tag from the build number, as Template 1's notes say.
+- **Registry login.** The SDK uses your local credential store (for example after `az acr login`) or the pipeline's sign-in. A publish that works on a laptop fails on an agent that never logged in; section 4's pipeline step logs in first.
+- **`ContainerBaseImage` beats `ContainerFamily`.** Set both and the family is silently ignored, which is how a service "on chiseled" ends up on the full image. Check the base in the published image's config, not in the project file.
+
 ### Choosing a base image for .NET 10
 
 All of these live under `mcr.microsoft.com/dotnet/`. Tags below are the floating minor-version tags; in production, pin by digest and let Renovate or Dependabot move you.
+
+**In plain English:** the base image is everything under your app: the operating system files, and usually the .NET runtime. Pick the smallest one that still has what your code calls.
+
+**The everyday analogy:** renting a flat. The full `noble` image is furnished, toolbox included. Chiseled is unfurnished but clean, with no spare keys lying around. `-extra` is unfurnished plus a kitchen, for tenants who cook (culture formatting and time zones). `runtime-deps` is four walls and plumbing, for tenants who bring everything with them (self-contained and Native AOT apps). Where the analogy breaks: you can't carry furniture into a chiseled flat later. There's no package manager, so anything missing means a different base.
 
 | Tag family (aspnet unless noted) | What's in it | Use it for |
 |---|---|---|
@@ -232,11 +288,29 @@ A few things that catch teams out:
 - **Composite images** contain the framework compiled as a single composite ReadyToRun image, so the runtime and ASP.NET Core start with very little JIT. Your app's own code is separate: publish it with ReadyToRun as well if you want the same effect there. Check the image docs for composite constraints before you mix in self-contained publishing.
 - **SDK images aren't produced for chiseled or distroless.** You build on a normal SDK image and run on a chiseled one.
 
+ParcelPath's three common cases, worked through:
+
+| Service | What it needs | Tag it got |
+|---|---|---|
+| `tracking-api` | EF Core, UK local delivery windows, fast start-up | `aspnet:10.0-noble-chiseled-composite-extra` |
+| `tracking-edge` | Native AOT, UTC only, invariant culture | `runtime-deps:10.0-noble-chiseled` |
+| A low-traffic internal admin API | Nothing special | `aspnet:10.0-noble-chiseled` |
+
+> **Boundary check:** a smaller base removes OS packages you'd otherwise have to patch. It does nothing for your own NuGet dependencies. And a digest pin is frozen: the image gets no fixes until you rebuild on a newer digest, so the update bot's pull requests must actually merge.
+
+**Edge cases and exceptions:**
+
+- **Invariant mode is stricter than it sounds.** With `InvariantGlobalization` on, creating a culture such as `en-GB` throws a `CultureNotFoundException` by default, rather than quietly formatting dates the invariant way. Find culture-specific code before you flip the switch.
+
 > **Interview tip:** If asked "which base image?", don't name one tag. Name the decision: framework-dependent or self-contained, globalisation needed or not, start-up sensitive or not, and whether anyone needs a shell (they shouldn't, in production; they get an ephemeral debug container instead).
 
 ### Non-root by default, and what breaks
 
 Since .NET 8, every Linux .NET image contains a user called `app` with UID 1654, exposed as `APP_UID`. The default port moved from 80 to **8080**, because binding below 1024 needs root.
+
+**In plain English:** the process inside your container runs as an ordinary user, not as the all-powerful root. If someone breaks in through your app, they get an ordinary user's keys.
+
+**The everyday analogy:** a hotel keycard. Your card opens your room and the lift, not the plant room or the safe behind reception. Where the analogy breaks: a guest with a keycard can still do harm in the corridor. A non-root process can still reach the network, the secrets mounted for it, and the database its identity can sign in to.
 
 Who runs as `app` by default?
 
@@ -255,7 +329,19 @@ What breaks when you go non-root:
 
 Harshad's rule for ParcelPath, now in the service template: non-root, no shell, no package manager, base pinned by digest, and an SBOM per image (the supply-chain side is in [SBOM: the ingredients label](#sec-devsecops/h-sbom-the-ingredients-label)).
 
+When `tracking-api` went non-root in staging, two things failed in the first hour: a diagnostics page that wrote a temporary file under `/app`, and one environment that still set `ASPNETCORE_URLS=http://+:80`. Both took minutes to fix in staging, not hours in production.
+
+> **Boundary check:** non-root is one layer of defence, not a sandbox. It doesn't stop data theft through the app's own permissions. Pair it with least-privilege identities and no secrets in environment variables.
+
+**Edge cases and exceptions:**
+
+- **Mounted volumes** may be owned by a different user, so writes fail with "permission denied". Check the mount's ownership options in the current docs before you blame the app.
+- **Custom CA certificates** are usually installed with a root command. Do it at build time in a reviewed custom base image, never at start-up.
+- **Diagnostics tools** such as `dotnet-monitor` must run as the same user as the app to attach to it. A sidecar running as a different UID sees nothing.
+
 ### JIT, tiers and why first requests are slow
+
+**In plain English:** .NET ships your code half-finished, on purpose. The last step of compiling happens on the server, method by method, the first time each one runs. That makes the first seconds slow and the long run fast.
 
 A normal .NET app ships **IL**, not machine code. At run time:
 
@@ -267,7 +353,22 @@ This is why a long-running .NET service can be *very* fast, and why its first se
 
 Think of it like a restaurant kitchen. JIT is cooking every dish to order: perfect once the kitchen is warm, slow for the first sitting. **ReadyToRun** is having the sauces prepared in advance, then finishing dishes to order. **Native AOT** is a vending machine: instant and compact, but it only sells what was loaded into it.
 
+Where the analogy breaks: a restaurant pays for its slow first sitting once a day. A .NET process pays at every start, so every new replica, restart and deployment cooks its first sitting again.
+
+A worked count for `tracking-api` (illustrative): the first request to the status endpoint touches several thousand methods across routing, DI, `System.Text.Json`, EF Core and SqlClient. At a fraction of a millisecond each to compile at tier 0, that's a second or two of compiling spread over the first requests, on top of the real work.
+
+> **Boundary check:** tiering makes hot code fast; it does nothing for code that runs once. Turning tiering off doesn't help either: every method is then compiled fully optimised on first call, which makes start-up slower.
+
+**Edge cases and exceptions:**
+
+- **A long loop in a method called once** would be stuck at tier 0, so the runtime uses on-stack replacement to switch to optimised code mid-loop. It explains odd speed-ups halfway through a batch job.
+- **Profile data doesn't travel.** Dynamic PGO learns inside one process. Every new replica starts learning from zero.
+
 ### ReadyToRun: precompiled, still JIT-capable
+
+**In plain English:** ReadyToRun does most of the compiling at build time, so start-up has less to do, but keeps the original code too, so .NET can still optimise the busy parts later.
+
+**The everyday analogy:** part-baked bread. The bakery bakes it most of the way; your oven finishes it in minutes. And the bakery can still bake the bestsellers fresh (tier 1) once it knows which they are. Where the analogy breaks: part-baked bread works in any oven. R2R code only works on the CPU architecture and operating system it was built for, the runtime identifier.
 
 ReadyToRun (R2R) compiles your assemblies ahead of time into native code, and **keeps the IL** next to it.
 
@@ -286,7 +387,18 @@ ReadyToRun (R2R) compiles your assemblies ahead of time into native code, and **
 
 On a composite base image, the framework is already precompiled; R2R on your app covers the rest. That pairing is what moved ParcelPath's "runtime and host" link from 2.5 s to under a second (illustrative).
 
+> **Boundary check:** R2R cuts JIT work at start-up. It doesn't shorten the pull (assemblies get bigger), configuration loading or EF model building. In ParcelPath's 25 seconds it could only ever win the 2.5-second link, and it did.
+
+**Edge cases and exceptions:**
+
+- **Some code still JITs.** Certain generic instantiations across assembly boundaries can't be precompiled, so an R2R app still compiles a little at start-up. If one path stays cold, look at the runtime's JIT events before blaming R2R.
+- **Composite images bind tighter.** Ordinary R2R code is designed to survive framework servicing updates. A composite image ties your process to the exact framework build inside it, which is why you patch by rebuilding (see the hard boundaries below).
+
 ### Trimming: removing what you don't call
+
+**In plain English:** trimming throws away the parts of your app and the framework that nothing seems to call, so the output is smaller.
+
+**The everyday analogy:** packing for a trip from a list. Anything not on the list stays at home. That's great until you need the travel adaptor you only use in emergencies: code reached only through reflection was never on the list. Where the analogy breaks: the trimmer warns you about many of the things it can't see. A packing list doesn't.
 
 **Trimming** (`PublishTrimmed`) analyses your app and removes code that's never referenced, from both your assemblies and the framework. It only works for **self-contained** apps, because the framework must be part of the output to be trimmed.
 
@@ -297,9 +409,23 @@ On a composite base image, the framework is already precompiled; R2R on your app
 
 > **Aha!** Trimming is the half-way house nobody stops at. If your app is trim-safe, it's most of the way to Native AOT, which gives the bigger start-up and memory win. If it isn't trim-safe, trimming gives you warnings and risk. For a framework-dependent API on a composite image, skip trimming entirely.
 
+ParcelPath's decision was quick: `tracking-api` is framework-dependent, so trimming isn't even possible there. `tracking-edge` is trimmed, but only as part of Native AOT, where it's mandatory.
+
+> **Boundary check:** trimming proves only what static analysis can see. A clean publish with suppressed warnings proves nothing.
+
+**Edge cases and exceptions:**
+
+- **A warning from a library you can't change.** Suppressing it doesn't make the code safe. Test that path in the published app, or replace the library.
+- **Tell the trimmer what reflection needs.** `[DynamicallyAccessedMembers]` and `[DynamicDependency]` keep exactly what your code reflects over. Rooting a whole assembly also works, but gives back much of the size you saved.
+- **Rare paths fail first.** An error handler that formats an exception by reflection breaks only when something has already gone wrong. Test the published app's unhappy paths too.
+
 ### Native AOT: one native binary, a closed world
 
 **Native AOT** (`PublishAot`) compiles your app *and the parts of the runtime it uses* into a single native executable, with no JIT at run time.
+
+**In plain English:** Native AOT does *all* the compiling at build time and leaves no compiler behind. The result starts almost instantly and uses little memory, but it can only run code the build could see.
+
+**The everyday analogy:** a printed phrasebook versus a live interpreter. The phrasebook opens instantly and fits in your pocket, but if you need a sentence nobody printed, you're stuck. The interpreter (the JIT) can say anything, once they've arrived and sat down. Where the analogy breaks: the AOT compiler tells you at publish time about most sentences it couldn't print. A phrasebook never warns you.
 
 What you get:
 
@@ -318,6 +444,23 @@ What it costs:
 A project with `PublishAot` still runs under the JIT when you `dotnet run` or test it locally. Full AOT analysis happens at **publish**. That gap caused a classic failure, analysed in [Native AOT returns empty JSON that JIT tests missed](#sa-m10/h-q479-native-aot-returns-empty-json-that-jit-tests-missed): the tests passed on JIT, and production ran a different program.
 
 > **Watch out!** Microsoft's promise is conditional: if the publish produces **no AOT warnings**, the app should behave like the JIT build. Treat AOT and trim warnings as errors in the publish job, and test the published container, not the source.
+
+Side by side, from ParcelPath's rehearsal environment (illustrative):
+
+| | `tracking-api`, R2R on composite | `tracking-edge`, Native AOT |
+|---|---|---|
+| Image | about 120 MB | about 40 MB |
+| Process start to listening | about a second | tens of milliseconds |
+| Working set at the same request rate | baseline | well under half |
+| Uses EF Core | yes | no |
+
+> **Boundary check:** Native AOT fixes start-up and memory. It doesn't fix a slow probe, a slow dependency or a slow algorithm, and it doesn't make steady-state requests faster. If replicas live for days, AOT's main win barely shows.
+
+**Edge cases and exceptions:**
+
+- **`Assembly.Location` is an empty string** in a Native AOT app. Code that finds files "next to the DLL" breaks; use `AppContext.BaseDirectory`.
+- **Generic types made at run time** with `MakeGenericType` raise `IL3050`, and may throw when they run. Fix the code rather than suppressing the warning.
+- **Keep the symbol file.** Native stacks in a crash dump need the separate symbol file from the *same* build. Archive it with the pipeline artefact, or the dump is unreadable.
 
 ### What works with Native AOT in .NET 10
 
@@ -339,6 +482,22 @@ A project with `PublishAot` still runs under the JIT when you `dotnet run` or te
 
 So for ParcelPath, the tracking API, which is EF Core on Azure SQL Database, **stays on the JIT** with ReadyToRun and a composite image. EF's **compiled model** (`dotnet ef dbcontext optimize`) *is* production-ready and cuts model-building time at start-up for big models; that's what Sumedha used. Check the EF Core 10 docs for any change in AOT status before you plan around it; the current page still carries the experimental warning.
 
+> **Boundary check:** "supported" in the feature table means the feature can work under AOT, not that every way of using it does. "Partial" means some shapes of the API aren't supported; read the notes on Learn before you assume yours is covered.
+
+**Edge cases and exceptions:**
+
+- **Regex route constraints** aren't registered by `CreateSlimBuilder`. A route such as `{trackingNumber:regex(...)}` fails when the endpoints are built. Validate in the handler, or add the constraint back as the docs show.
+- **Anonymous types and `object` returns** can't be described by the source generators. Return named records through `TypedResults`.
+- **Azure SDK clients and other packages** vary: many are annotated for trimming and AOT, some still warn. Each package's publish warnings are the truth for your build.
+
+> **Mini-challenge:** Prachi's first spike of `tracking-edge` used `CreateBuilder`, returned `Results.Ok(new { status, eta })`, and published with four warnings that nobody read. All the unit tests passed. What happens when it runs as Native AOT, and what are the three fixes?
+>
+> <details><summary>Answer</summary>
+>
+> The tests ran on the JIT, where reflection-based JSON still works, so they proved nothing about the AOT binary. In the published app, the anonymous type can't be in any `JsonSerializerContext`, so serialising that response fails at run time; it's the same family of failure as the empty-JSON war story below. The fixes: a named record registered in the context, with `TypedResults` so the generator knows the type; AOT and trim warnings as build errors; and contract tests against the published container.
+>
+> </details>
+
 > **Interview tip:** "Can we use Native AOT with EF Core?" The honest answer in December 2026: "It exists, it's experimental, and the docs say not for production. I'd use ReadyToRun plus a compiled model for EF services, and Native AOT for thin services that don't use EF, such as an edge cache, a gRPC fan-out or a queue worker." Then show you know *why*: dynamic LINQ can't be statically analysed.
 
 ### Start-up, memory and throughput: the trade-off
@@ -352,6 +511,10 @@ Each option buys something and charges for it:
 | ReadyToRun on a composite image | Fast | High | Near best | Medium-plus | Everything, per RID |
 | Self-contained and trimmed | Medium | Medium | Near best | Small | Trim-safe code only |
 | Native AOT | Fastest | Lowest | Good, sometimes slightly lower | Smallest | Closed world, no EF Core in production |
+
+**In plain English:** every publish option moves work between build time and run time. Work done at build time makes start-up fast; work left for run time keeps your code flexible.
+
+**The everyday analogy:** choosing delivery vehicles. A long-wheelbase van (JIT) carries anything but takes a while to load. A cargo bike (Native AOT) is off the moment you jump on, but only takes small parcels. A courier firm runs both, matched to the route. Where the analogy breaks: you can't swap vehicles per trip. The publish mode is fixed per build, so the choice is per service, not per request.
 
 ```mermaid
 quadrantChart
@@ -409,6 +572,10 @@ Probes are taught in depth in [Probes: three questions, three consequences](#k8s
 - **Readiness**: "Should you send me traffic?" Failing removes the replica from rotation, without a restart.
 - **Liveness**: "Am I stuck beyond repair?" Failing restarts the container.
 
+**In plain English:** probes are the platform asking your replica three questions on a timer. The answers decide whether it waits, gets traffic or gets restarted.
+
+**The everyday analogy:** a restaurant opening for the evening. Startup is "are the lights on and the doors unlocked?" Readiness is "is the kitchen ready to take orders?"; if not, the host seats guests at the other branch. Liveness is "has the chef collapsed?"; if so, call a replacement. Where the analogy breaks: a host notices a struggling kitchen at once. A probe only looks once per period, so a replica can sit ready-but-idle for up to a whole period.
+
 What's specific to .NET and to Container Apps:
 
 1. **Readiness must mean warm.** ASP.NET Core starts listening as soon as hosted services' `StartAsync` methods return. In .NET 10, `BackgroundService.ExecuteAsync` runs entirely on a background thread, so warm-up written there no longer delays listening (the story is in [Cache warm-up no longer blocks start-up in .NET 10](#sa-m09/h-q447-cache-warm-up-no-longer-blocks-start-up-in-net-10)). Gate readiness on an explicit "warm-up finished" flag.
@@ -433,11 +600,31 @@ stateDiagram-v2
 
 *Only the Ready state receives traffic. ParcelPath's old probe let replicas reach Ready only on a 10-second tick, and its TCP default would have let them in before they were warm.*
 
+The period matters more than it looks. With a 10-second readiness period, a replica that becomes warm just after a check waits almost 10 seconds, and about 5 on average. During the 06:00 push, ParcelPath added 18 replicas; at 5 idle seconds each, that's 90 replica-seconds of warm capacity standing idle at the worst moment (illustrative). With a 1-second period, the worst case is a second.
+
+> **Boundary check:** a probe sees one replica. It can't tell you the service as a whole is healthy. And a readiness check that calls shared dependencies can take every replica out of rotation at once: the same trap as liveness, just without the restarts.
+
+**Edge cases and exceptions:**
+
+- **Busy replicas can fail probes.** Under heavy load, a probe that times out marks a busy-but-fine replica as not ready, which pushes its load onto the others, which then fail too. Keep readiness cheap, give it a timeout above a second, and don't run it through work that queues behind user requests.
+- **Startup allowance shorter than the warm-up.** If the startup probe gives up before the warm-up's own timeout, a slow database day becomes a restart loop. ParcelPath's startup probe allows about 45 seconds; its warm-up is bounded at 30.
+- **The ingress may still send requests after `SIGTERM`.** Keep serving during the drain instead of stopping at once; that's why the shutdown timeout is 20 seconds, not zero. The general pattern is in [Graceful shutdown: leaving without slamming the door](#sd-scaling/h-graceful-shutdown-leaving-without-slamming-the-door).
+
+> **Mini-challenge:** a team elsewhere in the estate makes readiness check both Azure Cache for Redis and Azure SQL Database, "so we never route to a broken replica". During a 40-second Redis failover, what do users see, and what should readiness check instead?
+>
+> <details><summary>Answer</summary>
+>
+> Every replica fails readiness at the same moment, because they all share the same Redis. The ingress has no ready replicas left, so users get errors for 40 seconds, even for requests that never needed Redis. Readiness should check what's local to this replica: warm-up finished, not draining. Dependency failures belong to timeouts, circuit breakers and fallbacks in the request path, where a cache miss can fall through to SQL.
+>
+> </details>
+
 > **Try this yourself:** Start any ASP.NET Core app in a container and hit it with a load tool the moment the port opens. Plot latency for the first 500 requests. Then add a warm-up that runs one real request path before readiness passes, and repeat. The difference is the cold replica tax your users pay on every scale-out.
 
 ### Where .NET runs on Azure
 
 ParcelPath uses three of the four main homes for .NET on Azure. The general comparison of Azure compute is in [Azure App Service](#azs-compute/h-azure-app-service), [Azure Container Apps](#azs-compute/h-azure-container-apps) and [Azure Functions](#azs-compute/h-azure-functions); here is the .NET-specific view.
+
+**The everyday analogy:** four ways to house a team. App Service is a serviced office: desks, cleaning and reception, you bring the people. Container Apps is a co-working floor that adds desks as the team grows and hands them back at night. Functions is hot-desking booked per task, with nobody in until a task arrives. AKS is leasing the whole building and running its facilities team yourself. Where the analogy breaks: an office doesn't change how you work. A host does change your code: triggers, probes, start-up limits and statelessness all leak into it.
 
 #### App Service, on Linux or Windows
 
@@ -449,6 +636,12 @@ App Service runs your app on managed VMs in an **App Service plan**. You deploy 
 - **Slot swaps warm up first.** Point the warm-up at a real path (`WEBSITE_SWAP_WARMUP_PING_PATH`) so a swap doesn't hand cold instances to users.
 
 The App Service settings that matter at peak are in [App Service: affinity off, health check on, autoscale that scales out fast](#sd-scaling/h-app-service-affinity-off-health-check-on-autoscale-that-scales-out-fast).
+
+> **Boundary check:** Health check removes bad instances; it doesn't warm new ones. Warm-up is a separate job, done by the swap warm-up path and by your own code.
+
+**Edge cases and exceptions:**
+
+- **Session affinity is on by default.** Stateless APIs should turn it off, or new instances only ever get new users. The mechanics are in [Sticky sessions: how they work, and why they hurt](#sd-scaling/h-sticky-sessions-how-they-work-and-why-they-hurt).
 
 #### Container Apps: scale rules and revisions
 
@@ -469,6 +662,18 @@ Container Apps runs containers on a managed Kubernetes-based platform with KEDA 
 - **Deployment labels** mode is in preview at the time of writing.
 
 > **Watch out!** Microsoft's scale docs say to use **single** revision mode when you use non-HTTP event scale rules, such as Service Bus or cron. If you want canaries for a service with a cron pre-scale rule, read the current guidance first, or canary that service by other means.
+
+**The everyday analogy:** KEDA is a shift manager who looks at the queue every few seconds and calls in more staff, roughly doubling at most per call. A revision is a numbered edition of the rota: the old one stays on the wall until the new one has been checked. Where the analogy breaks: a manager can see a coach party pull into the car park. The scaler only reacts to load that has already arrived, which is why ParcelPath adds a cron rule for the push it knows is coming.
+
+The worked example is the HTTP rule during the second rehearsal. Little's law gives the concurrency: about 2,600 requests a second at about 86 ms each is about 224 requests in flight. With a target of 8 per replica, the desired count is `ceil(224 / 8)` = **28**. The cron rule was already holding 24, so the HTTP rule added 4. At 260 in flight it would have asked for 33 and been capped at the maximum of 30 (illustrative).
+
+> **Boundary check:** `maxReplicas` is a hard ceiling, by design. Above it, latency rises instead of replica count. That's the right trade only if the ceiling protects something real, as ParcelPath's protects Azure SQL Database's connection limits.
+
+**Edge cases and exceptions:**
+
+- **A cron rule repeats.** It holds its replicas every morning until someone removes it. A forgotten peak-week rule can hold 24 replicas all January; put its removal in a ticket with a date.
+- **Time zones in cron rules.** With `Europe/London`, 05:30 stays 05:30 local time when the clocks change. With UTC, the push and the floor drift an hour apart for half the year.
+- **Scale-down waits 300 seconds.** That keeps replicas between waves, which is good, but a load test leaves the bill running for five minutes afterwards.
 
 Container Apps vs AKS for a whole estate is its own chapter: [AKS vs Azure Container Apps](#k8s-aks-vs-aca). Scale rules for HTTP APIs, with a warm minimum, are in [Container Apps: KEDA scale rules and a warm minimum](#sd-scaling/h-container-apps-keda-scale-rules-and-a-warm-minimum).
 
@@ -494,6 +699,16 @@ Isolated costs a little at cold start, because there are two processes. Microsof
 
 The cold-start anatomy and the always-ready versus Premium comparison are in [Cold start anatomy on Windows Consumption](#sa-m01/h-q12-cold-start-anatomy-on-windows-consumption) and [Flex always-ready versus Premium pre-warmed](#sa-m01/h-q14-flex-always-ready-versus-premium-pre-warmed).
 
+**The everyday analogy:** a taxi rank at a station late at night. When no cabs are waiting, the first passenger waits for one to drive in: that's the cold start. Always-ready instances are paying two drivers to wait at the rank. Where the analogy breaks: a taxi takes one fare at a time. One Functions instance serves many executions at once, so two warm instances cover a whole first wave of packers.
+
+> **Boundary check:** always-ready removes the cold start for the first requests of a group, not for a burst bigger than those instances can absorb. Past that, on-demand instances still start cold, only faster with ReadyToRun.
+
+**Edge cases and exceptions:**
+
+- **Per-function scaling cuts both ways.** Always-ready instances for the `http` group don't warm the app's queue-triggered functions, which scale on their own.
+- **The regional quota is shared.** A load test on another Flex app in the same subscription and region can use up the cores that label-print needs to scale out. Ask for a quota increase before peak, not on the day.
+- **No slots means rollback is a redeploy.** Keep the previous package where the pipeline can find it.
+
 > **Watch out!** Native AOT isn't a documented option for the Functions isolated worker; Microsoft's performance guidance for .NET functions is ReadyToRun plus the platform optimisations above. Don't promise AOT cold starts on Functions.
 
 #### AKS
@@ -516,6 +731,14 @@ flowchart TD
 ```
 
 *Start at the top and stop at the first yes. Most ParcelPath APIs stop at Container Apps; the label printer stops at Functions.*
+
+> **Mini-challenge:** Devika asks for a nightly job that recalculates delivery estimates for about 2 million open parcels (illustrative). It runs for about 40 minutes at 01:00, needs EF Core, and nobody waits on it. Where does it run?
+>
+> <details><summary>Answer</summary>
+>
+> Not as an always-on API replica, which would sit idle 23 hours a day, and not on AKS, which ParcelPath doesn't run. The natural fit is a scheduled job on the Container Apps environment the team already operates, which runs a container to completion on a cron schedule and costs nothing in between. Functions on Flex Consumption could work too, but a 40-minute single run sits awkwardly with per-execution time limits, so check the current limits first. Start-up time barely matters here, so plain JIT or ReadyToRun is fine: no Native AOT, and EF Core stays.
+>
+> </details>
 
 | | App Service | Container Apps | Functions, Flex Consumption | AKS |
 |---|---|---|---|---|
@@ -562,6 +785,14 @@ flowchart TD
 - **Flex Consumption is Linux-only, one app per plan, no slots, 30-second host start-up limit, and a shared regional core quota.**
 - **The in-process Functions model and .NET 8 are out of support since 10 November 2026.** Linux Consumption can't run .NET 10, and retires on 30 September 2028.
 - **Container Apps advises single revision mode with non-HTTP scale rules**, which limits traffic-split canaries for those apps.
+
+> **Mini-challenge:** after its January move to Container Apps, someone proposes scale-to-zero for `returns-api` to save money. At night it gets a few requests an hour. By day, `retailer-portal` calls it synchronously while a retailer waits. Yes or no?
+>
+> <details><summary>Answer</summary>
+>
+> Not as a blanket rule. By day, a cold start would land on a retailer mid-click, so keep a warm minimum of at least one replica, and two if you want a zone failure to go unnoticed. At night, scale-to-zero is acceptable if the portal tolerates a slow first call and nothing else depends on it. A cron rule can hold the daytime floor and release it at night, which gets most of the saving without the cold start in business hours.
+>
+> </details>
 
 > **How to choose:** Ship every service as a non-root chiseled image built by the SDK, pinned by digest. For EF-heavy or MVC services, publish ReadyToRun on a composite image and gate readiness on a real warm-up. For thin, stateless, high-replica services, publish Native AOT on `runtime-deps` chiseled, with zero AOT warnings as a build gate and tests against the published container. Host containerised APIs on Container Apps with HTTP probes, a warm minimum and a cron pre-scale for known peaks; event-driven .NET code on the isolated worker on Flex Consumption with always-ready instances; and leave App Service apps where they are until a planned migration.
 
@@ -637,6 +868,16 @@ ParcelPath 06:00 push, illustrative:
 ```
 
 Cutting time-to-serve from 25 s to 6 s cut the headroom needed for the same ramp by almost four times.
+
+> **Boundary check:** the formula assumes a straight-line ramp and replicas that serve their full rate the instant they're ready. Real ramps are lumpy, cold replicas serve less, and the scaler only checks every 15 seconds. Round up and add a margin.
+
+> **Mini-challenge:** next year's forecast doubles the ramp to about 42 requests a second per second. Per-replica capacity stays at about 100. How much headroom do you need at a 6-second time-to-serve, and how much if a bad change slips it back to 25 seconds?
+>
+> <details><summary>Answer</summary>
+>
+> At 6 seconds: 42 x 6 / 100 = 2.52, so 3 replicas, plus margin. At 25 seconds: 42 x 25 / 100 = 10.5, so 11 replicas. The slow start costs eight extra warm replicas for the same ramp, which is why time-to-serve belongs in the budget the pipeline checks.
+>
+> </details>
 
 **Replicas for a steady rate** (Little's law, to set the HTTP concurrency target):
 
@@ -816,6 +1057,11 @@ What Sumedha changed, and what each change bought (illustrative, rehearsal envir
 
 The image went from 900 MB to about 120 MB. The cold replica tax mostly disappeared, because the warm-up query ran the hot path before readiness passed.
 
+**Edge cases and exceptions:**
+
+- **The warm-up throws.** If the warm-up query fails or hits its 30-second bound, `ExecuteAsync` throws, and the host's default behaviour for an unhandled `BackgroundService` exception is to stop. The container exits and restarts. That's right for one bad replica, but during a SQL outage it becomes a restart loop on every new replica, so alert on the warm-up failing by name.
+- **Warm-up warms only what it runs.** The parcel-history endpoint uses a different query shape, so its first call is still cold. Add one warm-up call per hot query shape, not per endpoint.
+
 > **War story:** Removing EF migrations from start-up was the quiet win. One service in the estate still ran `Database.Migrate()` in `Program.cs`, so 20 new replicas raced to migrate the same database during scale-out. Migrations belong in the pipeline ([Chapter 4](#net-efcore), and [Start-up migrations crash-loop 24 replicas](#sa-m10/h-q473-start-up-migrations-crash-loop-24-replicas)).
 
 ### 2. tracking-edge: a Native AOT service in front of the cache
@@ -916,6 +1162,20 @@ dotnet publish src/Tracking.Edge/Tracking.Edge.csproj -c Release -r linux-x64 \
 ```
 
 Yatin's pipeline stage then starts the **published** container and runs the contract tests against it over HTTP, comparing responses with the OpenAPI schema, so an empty `{}` fails. Results in the rehearsal environment (illustrative): image about 40 MB, process start to listening in tens of milliseconds, working set well under half of the JIT build at the same request rate.
+
+**Edge cases and exceptions:**
+
+- **Not-found isn't cached.** Output caching's default policy caches only `200` responses to `GET` and `HEAD` requests without authentication. A mistyped tracking number goes to `tracking-api` every time. If that matters, add a short, deliberate policy for `404`s.
+- **Each replica has its own cache.** Thirty replicas mean thirty caches, and a new replica starts empty. A shared store changes that; the trade-offs are in [Output caching for the public tracking endpoint](#net-http-resilience/h-output-caching-for-the-public-tracking-endpoint).
+- **Fifteen seconds of staleness is a product decision.** A "delivered" status can lag by up to 15 seconds. Agree that with the product manager, not just in code review.
+
+> **Mini-challenge:** in January, Prachi adds a `ParcelHistoryDto` and a new endpoint that returns it, but forgets to add it to `EdgeJsonContext`. Which step of the pipeline catches it: the compiler, the AOT publish warnings, or something else?
+>
+> <details><summary>Answer</summary>
+>
+> Probably something else. Nothing in the compiler or the AOT analysis checks that every returned type is registered in a `JsonSerializerContext`, and the JIT-based unit tests serialise happily. The published app fails when that endpoint serialises its response. The catch is Yatin's stage: contract tests against the published container, compared with the OpenAPI schema. That's exactly why the stage exists.
+>
+> </details>
 
 ### 3. Container Apps: probes, scale rules and a cron pre-scale
 
@@ -1226,6 +1486,56 @@ First, recognise it's a support problem, not just a latency one. The in-process 
 **Q5. Container Apps, App Service, Functions or AKS for a new .NET service?**
 
 Stop at the first yes. Event-driven, bursty, short executions: Functions on the isolated worker, Flex Consumption. Needs Kubernetes APIs, operators or node-level control: AKS, with the team to run it. A containerised API or worker that wants KEDA scaling, scale to zero and revisions: Container Apps, which is where most of ParcelPath's 40 services live. A web app with Windows dependencies, or one that doesn't need containers: App Service, Windows or Linux. Then the second question is the same everywhere: what's the time-to-serve, and is there a warm floor sized for the ramps you know about? The platform choice rarely fixes a 900 MB image.
+
+## Check your understanding
+
+1. **Recall.** Name the seven links of time-to-serve, in order.
+
+<details><summary>Answer</summary>
+
+Decide, place, pull, start, initialise, warm, admit. Each has a different fix, which is why you measure them separately.
+
+</details>
+
+2. **What happens if** you set `InvariantGlobalization` to `true` on `tracking-api` to use the plain chiseled image?
+
+<details><summary>Answer</summary>
+
+Code that creates the `en-GB` culture throws, and UK delivery windows that need time-zone data fail, because plain chiseled has no ICU or tzdata. Use `-extra`, or move every time to UTC and format on the client first.
+
+</details>
+
+3. **Which would you choose** for an EF Core API that scales from 12 to 30 replicas every morning: Native AOT or ReadyToRun on a composite image?
+
+<details><summary>Answer</summary>
+
+ReadyToRun on a composite image, plus a compiled EF model and a real warm-up. EF Core's Native AOT support is still experimental and not for production, and dynamic LINQ can't be precompiled.
+
+</details>
+
+4. **What happens if** the readiness probe uses Container Apps' default TCP probe?
+
+<details><summary>Answer</summary>
+
+It passes as soon as Kestrel accepts connections, before the app is warm. New replicas get traffic while still cold and push the p99 up during every scale-out.
+
+</details>
+
+5. **Recall.** Why does Native AOT need tests against the published container, not just the source?
+
+<details><summary>Answer</summary>
+
+`dotnet run` and unit tests use the JIT, where reflection works. The AOT binary is a different program, and gaps such as an unregistered JSON type only show up there.
+
+</details>
+
+6. **Which would you choose:** a higher `minReplicas` all day, or a cron rule for the morning push?
+
+<details><summary>Answer</summary>
+
+The cron rule for a ramp you can predict, sized with the headroom formula, with a sensible minimum underneath for ramps you can't. A higher minimum all day pays for the morning's capacity at three in the afternoon too.
+
+</details>
 
 ## Key takeaways
 
