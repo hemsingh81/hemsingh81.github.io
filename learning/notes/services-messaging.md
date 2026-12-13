@@ -24,12 +24,14 @@ He opens the dashboard on his phone. The Ordering service is up. CPU is fine. Me
 By 12:52, Sanjana Kulkarni (the SRE lead who joined back in Chapter 4) has the distributed trace up on her laptop. Thanks to the correlation IDs from [Chapter 4](#services-observability), the picture is clear within minutes:
 
 ```text
-POST /orders                                   28,104 ms  ❌
- ├─ Catalog: GET /prices                           42 ms  ✅
- ├─ Payments: POST /authorise                     310 ms  ✅
- ├─ Ordering: INSERT order                         18 ms  ✅
- ├─ Delivery: POST /dispatch-requests             120 ms  ✅
- └─ Notifications: POST /order-confirmed       27,600 ms  ⏳ timeout
+POST /orders                       28,104 ms  FAILED
+ |- Catalog: GET /prices               42 ms  ok
+ |- Payments: POST /authorise         310 ms  ok
+ |- Ordering: INSERT order             18 ms  ok
+ |- Delivery: POST                    120 ms  ok
+ |    /dispatch-requests
+ `- Notifications: POST            27,600 ms  TIMEOUT
+      /order-confirmed
 ```
 
 The push-notification provider SwiftBite uses has a regional problem. The Notifications service is waiting on it. Ordering is waiting on Notifications. Every waiting request holds a thread and a database connection. The Ordering instances run out of both. New orders can't even start.
@@ -82,6 +84,14 @@ That line is this chapter.
 
 Neither is "better". You phone the pharmacy to ask if your medicine is in stock, because you need the answer before you drive there. You send a thank-you card by post, because nobody needs to stand by the phone for it.
 
+**In plain English:** synchronous means "I can't carry on until you answer". Asynchronous means "I've written it down somewhere safe; you'll get to it". The first is simpler; the second keeps one person's bad day from becoming everyone's.
+
+Where the analogy breaks: a letter really is gone once posted. A message isn't "done" until a consumer processes it, and it can arrive twice, late or out of order. The post office never delivers your thank-you card twice; Service Bus sometimes will.
+
+**Worked example: Sunday, split down Maya's line.** Ananya places ORD-7781. Prices, payment and saving the order stay phone calls, because she must know **now** whether she has bought lunch. "Your food is being prepared" becomes a letter. If the push provider hangs, her order still succeeds in under a second, and the notification arrives when Notifications recovers.
+
+> **Boundary check:** making a call asynchronous doesn't make the work optional or the failure disappear. It **moves** the failure: from "checkout errors now" to "a backlog grows somewhere". You've bought time and isolation, and you now owe a backlog alert.
+
 | | Synchronous (REST, gRPC) | Asynchronous (queues, topics, streams) |
 |---|---|---|
 | **Coupling in time** | Both sides must be up at the same moment | Sender and receiver can be up at different times |
@@ -100,7 +110,7 @@ Here's the number that silences every "just call the other service" debate.
 Imagine five services in a synchronous chain, and **each one** is up 99.9% of the time. That sounds great. But a request only succeeds if *all five* are up at the same moment:
 
 ```text
-0.999 × 0.999 × 0.999 × 0.999 × 0.999 = 0.995  →  99.5%
+0.999 x 0.999 x 0.999 x 0.999 x 0.999 = 0.995 -> 99.5%
 ```
 
 | Chain length | Each service at 99.9% | Combined availability | Roughly down per 30-day month |
@@ -114,6 +124,23 @@ Imagine five services in a synchronous chain, and **each one** is up 99.9% of th
 
 And availability isn't the only cost. **Latency adds up** along the chain, and **the slowest call sets the pace**. One service with a bad day spreads that bad day upstream, exactly as it did on Sunday at 12:40.
 
+**The everyday analogy:** old Christmas lights wired in series. One dead bulb and the whole string goes dark, and the longer the string, the more likely one bulb is dead. Messaging rewires the string in parallel.
+
+> **Boundary check:** the multiplication assumes failures are **independent**. Services sharing one database, one region or one DNS resolver fail together, so the real number can be better or much worse. And messaging adds a dependency of its own: the broker. Service Bus being unreachable still stops the publish, which is one reason the outbox writes to Ordering's own database first.
+
+**Edge cases and exceptions:**
+
+- **Parallel calls still multiply.** Calling Catalog and Promotions at the same time saves latency, not availability: you still need both.
+- **Retries and fallbacks raise per-hop availability.** A call with a sensible retry and a cached fallback may be far better than its raw uptime. That's [Chapter 5](#services-resilience)'s job, and it works best on short chains.
+
+> **Mini-challenge:** after the redesign, checkout needs Catalog, Payments, Ordering's database and nothing else. Notifications, Delivery and Promotions are behind a topic. If each piece is 99.9%, roughly what's checkout's availability, and what happened to Notifications' 99.9%?
+>
+> <details><summary>Answer</summary>
+>
+> About 99.7% (three links). Notifications' availability no longer counts against checkout at all; it now affects only how **late** confirmations arrive. That's the whole argument of the chapter in one number.
+>
+> </details>
+
 ### When synchronous is still the right call
 
 Messaging is not a religion. Keep synchronous calls when:
@@ -122,6 +149,14 @@ Messaging is not a religion. Keep synchronous calls when:
 - **It's a query, not a side effect.** Reading data is a natural fit for request/response.
 - **The answer changes what happens next in the same request.** If payment authorisation fails, you show an error *now*.
 - **The interaction is short, internal and well protected** with timeouts, retries and a circuit breaker (all from [Chapter 5](#services-resilience)).
+
+> **Mini-challenge:** sync or async? (a) Checking a promo code before payment. (b) Telling Spice Route Kitchen's tablet about a new order. (c) Updating Ananya's loyalty points. (d) Asking Payments to refund a cancelled order.
+>
+> <details><summary>Answer</summary>
+>
+> (a) **Sync**: the price depends on it. (b) **Async** event, with an alert if the kitchen hasn't acknowledged within a few minutes. (c) **Async**: nobody waits for points. (d) **Async command** to Payments, idempotent and tracked: the customer is told "refund on its way", not made to wait on PayFlow.
+>
+> </details>
 
 #### REST or gRPC?
 
@@ -138,6 +173,14 @@ Both are synchronous. They differ in format and transport.
 | **Watch out** | Chatty, loosely typed, easy to break silently | Harder to debug by eye; some gateways and load balancers need HTTP/2 end to end |
 
 SwiftBite uses **REST at the edge** (mobile, web, partners) and **gRPC internally** for one hot path: Ordering asking Catalog for live prices during checkout.
+
+**The everyday analogy:** REST is a letter in plain English that anyone can read; gRPC is a form in a shared shorthand that's fast to fill in and process, but only if both sides have the same codebook (the `.proto` file).
+
+**Edge cases and exceptions:**
+
+- **HTTP/2 connections stick.** gRPC reuses one long-lived connection, so a Kubernetes Service that balances **connections** sends all of Ordering's calls to one Catalog pod. Use client-side load balancing, a mesh, or a proxy that balances per request.
+- **Ingress has to speak HTTP/2.** On Container Apps, set the ingress transport for gRPC (check the current setting name); otherwise calls fail in ways that look like network errors.
+- **Deadlines, not just timeouts.** Set a gRPC deadline from the caller's remaining budget so Catalog stops working on prices nobody is waiting for.
 
 ```proto
 // catalog/protos/menu_pricing.proto
@@ -197,6 +240,21 @@ Not all letters are the same, and mixing them up causes most messaging mess.
 
 **Message** is the umbrella word: the envelope on the wire, with a body plus metadata (ID, type, correlation ID, timestamps).
 
+**In plain English:** a command asks one owner to act and can be refused; an event reports a fact to anyone interested and can't be argued with; a query just wants an answer.
+
+**Edge cases and exceptions:**
+
+- **An event nobody handles is fine; a command nobody handles is a bug.** If `DispatchRider` sits in a queue with no consumer, an order goes undelivered. Alert on command queue age much more tightly than on event backlogs.
+- **The sender who secretly waits.** If Ordering publishes `OrderPlaced` and then polls Delivery until a rider is assigned, it's a synchronous call with extra steps. Make the waiting explicit (request-reply or an orchestrated saga), or remove it.
+
+> **Mini-challenge:** classify each: `RiderAssigned`, `CancelOrder`, `RefundPayment`, `MenuItemSoldOut`, `GetDeliveryEta`.
+>
+> <details><summary>Answer</summary>
+>
+> Events: `RiderAssigned`, `MenuItemSoldOut` (past-tense facts). Commands: `CancelOrder`, `RefundPayment` (requests one owner may refuse; Payments should reject a refund for an already-refunded order). Query: `GetDeliveryEta`. Note that a past-tense name like "sold out" is still an event even if it sounds like an instruction to hide the dish.
+>
+> </details>
+
 ### Messaging patterns you'll use every week
 
 #### Point-to-point queue
@@ -207,9 +265,16 @@ One sender, one logical receiver. The queue holds work until someone takes it. T
 
 Several instances of the *same* receiver read from one queue, and each message goes to exactly one of them. More cooks on the same rail means orders get cooked faster. This is how you scale a consumer horizontally: add instances, and the broker spreads the work.
 
+**Edge cases and exceptions:**
+
+- **Competing consumers lose order.** Message 2 can finish before message 1 on a different instance. If order matters for one key, use sessions (below).
+- **More consumers can be worse.** Twenty instances hammering one Azure SQL database just move the bottleneck. Cap concurrency at what the slowest dependency can take.
+
 #### Publish/subscribe
 
 One sender publishes to a **topic**; every **subscription** gets its own copy. It's a **newsletter**: the publisher sends one issue, and every subscriber gets it in their own inbox. Adding a new subscriber needs **no change to the publisher**. This is the pattern that would have saved Sunday lunch.
+
+> **Boundary check:** a subscription only receives messages published **after** it exists. The Analytics team that subscribes on Wednesday gets nothing from Monday. If a new consumer needs history, that's a job for a stream with retention (Event Hubs) or a one-off backfill, not a topic.
 
 Competing consumers and publish/subscribe side by side:
 
@@ -233,6 +298,8 @@ flowchart LR
 
 Sometimes you need an answer, but not *right now*, or the work takes minutes. The sender puts a `ReplyTo` address and a `CorrelationId` on the request; the receiver sends the result back to that address later. Think of **posting a form and getting a reply letter** with your reference number on it. On HTTP, the matching pattern is *Asynchronous Request-Reply*: return `202 Accepted` with a status URL the client can poll.
 
+Where the analogy breaks: a reply letter that never comes is obvious after a fortnight. A reply message that never comes is silent unless you set a timeout and decide what "no answer" means (retry, escalate or fail the request).
+
 #### Three flavours of event
 
 Martin Fowler famously pointed out that "event-driven" means at least three different things. Choose deliberately.
@@ -244,6 +311,12 @@ Martin Fowler famously pointed out that "event-driven" means at least three diff
 | **Event sourcing** | Every change as an event; the **log is the database** | Rebuilds state by replaying events | Complete audit trail, time travel, rebuild read models | Steep learning curve; querying and versioning are hard |
 
 SwiftBite uses **event-carried state transfer** for `OrderPlaced` (Delivery needs the address and items without calling back to Ordering in the middle of a lunch rush) and plain **notification** events for low-value signals like `MenuImageUploaded`. It does **not** use full event sourcing except in Payments' ledger, where an append-only history is exactly what the auditors want.
+
+**Edge cases and exceptions:**
+
+- **Stale local copies.** With event-carried state, Delivery's copy of the address is as old as the last event. If Ananya changes her address after ordering, Ordering must publish `DeliveryAddressChanged`, or Delivery drives to the old one.
+- **Personal data everywhere.** Every subscriber now stores names and addresses. Carry only what consumers need, and include their stores in your data-retention and deletion processes.
+- **Callback storms.** With thin notifications, ten subscribers each calling Ordering back for details multiply Ordering's read load by ten during the lunch rush.
 
 Here's what Delivery does with each of the first two flavours when an order is placed:
 
@@ -273,6 +346,8 @@ sequenceDiagram
 
 Rule of thumb: **choreograph notifications and side effects; orchestrate business processes with steps that must be compensated** (payment, refund, rider reassignment).
 
+> **Boundary check:** choreography has no single place that knows an order is stuck. If `RiderAssigned` never arrives, nobody notices unless someone watches for the **absence** of an event. Add a timeout (a scheduled message: "check this order in 10 minutes") or an orchestrator once the flow matters.
+
 ## Monolith vs microservices
 
 In the original SwiftBite monolith from [Chapter 1](#services-monolith), "sending a confirmation" was a method call:
@@ -297,6 +372,14 @@ It was fast and simple, and it failed in the same way the whole app failed: all 
 | **Back-pressure** | Thread pool and DB pool shared by everything | A queue absorbs bursts; consumers drain at their own pace |
 
 > **Aha!** The monolith had temporal coupling too, but you never noticed, because everything lived and died together. Splitting into services **turns hidden coupling into visible failures**. Messaging is how you remove the coupling instead of just moving it onto the network.
+
+> **Mini-challenge:** in the modular monolith, Ordering raises an in-process `OrderPlaced` domain event after saving, and a handler sends the confirmation. The process crashes between the save and the handler. What does the customer get, and how is the distributed version better?
+>
+> <details><summary>Answer</summary>
+>
+> A saved order and no confirmation, ever: in-process events live in memory and die with the process. The distributed design writes an outbox row in the same transaction as the order, so the event survives the crash and is published when the relay next runs. The broker version is slower but **durable**.
+>
+> </details>
 
 ### The broken way people "fix" it
 
@@ -341,6 +424,14 @@ flowchart TB
 ```
 
 These services combine well. A common pattern: **Event Grid** notices a blob was uploaded and pushes the event into a **Service Bus** queue, so a consumer can process it with retries, DLQ and back-pressure.
+
+> **Mini-challenge:** pick a service for each: (a) every tap in the app, for the data team, about 20,000 events a second (illustrative); (b) `PaymentCaptured`, which Payments, Ordering and the ledger all care about; (c) "a Key Vault secret expires in 30 days"; (d) a nightly "rebuild search index" job.
+>
+> <details><summary>Answer</summary>
+>
+> (a) **Event Hubs**: volume and replay. (b) **Service Bus topic**: business-critical, several subscribers, DLQ. (c) **Event Grid** system topic: Azure publishes it for free. (d) **Storage Queue** (or a scheduled job): simple, cheap, one consumer.
+>
+> </details>
 
 ### Service Bus: the registered post
 
@@ -413,6 +504,24 @@ SwiftBite runs **Premium** in production (private endpoints are non-negotiable a
 
 > **Watch out!** Large payloads don't belong in messages. Use the **Claim Check pattern**: store the big thing (a scanned invoice, a 5 MB menu file) in Blob Storage and send only a reference.
 
+**Worked example: ORD-7781 reaches Delivery.** The relay sends `OrderPlaced` with `MessageId` = the event ID and `SessionId` = `ORD-7781`. The `delivery` subscription's correlation filter matches `Subject = 'OrderPlaced'`, so it gets a copy. A Delivery instance accepts the session `ORD-7781`, locks the message, creates a dispatch request and completes it. Five seconds later `OrderPaid` arrives in the same session and goes to the same instance, strictly after the first. Meanwhile 31 other sessions are being processed in parallel.
+
+> **Boundary check:** duplicate detection catches the **publisher** sending the same `MessageId` twice. It does nothing about the broker **redelivering** a message to your consumer after a lock expires. Consumer idempotency is still your job.
+
+**Edge cases and exceptions:**
+
+- **A topic with no matching subscription drops the message.** Publish succeeds and the message goes nowhere. Create subscriptions (and a catch-all for audit if you need one) before you start publishing.
+- **Handlers longer than the lock.** If processing outlasts the lock, another consumer gets the message too. Keep handlers short, or rely on auto lock renewal (as the consumer below does) within its limits. Per-order ordering in depth: [Per-order ordering with Service Bus sessions](#messaging-delivery/h-4-per-order-ordering-with-service-bus-sessions).
+- **Prefetch plus slow handlers.** Prefetched messages are already locked; if they wait too long in memory, the locks expire and they come back as duplicates. Keep prefetch small for slow work.
+
+> **Mini-challenge:** Sanjana turns on duplicate detection for the `order-events` topic and says the SMS storm (see the war stories) "can't happen again". Is she right?
+>
+> <details><summary>Answer</summary>
+>
+> No. The storm came from **redelivery** after locks expired while pods were killed, not from the publisher sending twice. Duplicate detection never sees redeliveries. Only an idempotent consumer, with the inbox table, stops the extra texts.
+>
+> </details>
+
 ### Event Grid: the doorbell
 
 Event Grid is a **push** service for reacting to things that happened. You don't poll it; it calls you.
@@ -426,6 +535,23 @@ Event Grid is a **push** service for reacting to things that happened. You don't
 
 SwiftBite's first Event Grid use is perfect for it: when a restaurant uploads a menu photo to Blob Storage, a **system topic** fires, and a Function creates thumbnails.
 
+Where the analogy breaks: a doorbell rings once and waits. Event Grid keeps ringing on failure (with backoff) and can ring twice for one visitor, so handlers must be idempotent and quick to acknowledge.
+
+> **Boundary check:** Event Grid is a delivery service, not a buffer you can lean on. It retries for a limited time, then dead-letters or drops. If the handler may be down for hours, push into a Service Bus queue and let the queue hold the backlog.
+
+**Edge cases and exceptions:**
+
+- **Webhook endpoints must prove they want events.** Event Grid validates a new webhook subscription with a handshake; a handler that doesn't answer it never receives anything.
+- **Events can arrive out of order.** A "blob deleted" can overtake "blob created" for the same file. Check the current state before acting.
+
+> **Mini-challenge:** the thumbnail Function writes each thumbnail into the same `menu-images` container. On the first day, the Function bill climbs every minute. Why?
+>
+> <details><summary>Answer</summary>
+>
+> Every thumbnail is a new blob, which fires another `BlobCreated` event, which makes a thumbnail of the thumbnail, and so on. Write thumbnails to a different container, or filter the subscription by subject prefix so only original uploads trigger the Function.
+>
+> </details>
+
 ### Event Hubs: the conveyor belt
 
 Event Hubs is built for **volume**. Every active rider's phone sends a GPS ping every few seconds. At 6,000 riders on a busy evening, that's thousands of tiny events per second, around the clock, forever. You don't want each ping to be a "registered letter". You want a conveyor belt.
@@ -438,6 +564,15 @@ Event Hubs is built for **volume**. Every active rider's phone sends a GPS ping 
 - **Capture:** automatically writes the stream to Blob Storage or Data Lake files for analytics, with no code.
 
 > **Watch out!** **Hot partitions.** If you partition by `city` and 95% of your riders are in Lakeview, one partition does 95% of the work and the rest sit idle. Choose a partition key with many, evenly spread values.
+
+**Worked example: sizing the rider stream.** 6,000 riders pinging every 5 seconds is about 1,200 events a second, each a few hundred bytes (illustrative). Partitioned by `riderId` across, say, 16 partitions, each partition carries about 75 events a second, and the live map can run up to 16 readers in parallel, one per partition. Partitions are the ceiling on reader parallelism, so choose the count for next year's riders, not this month's.
+
+> **Boundary check:** Event Hubs has no per-event retry or dead-letter queue. One event that crashes the reader blocks its partition until your code skips it. Catch, log and park bad events yourself; don't let them stop the belt.
+
+**Edge cases and exceptions:**
+
+- **Partition count is hard to change.** You can't reduce it, and increasing it depends on the tier (check the current docs); adding partitions also changes which partition a key maps to.
+- **Lag is the metric that matters.** A reader falling behind shows stale positions long before anything errors. Alert on consumer lag per partition.
 
 ### Storage Queues: the in-tray
 
@@ -473,6 +608,19 @@ What changed:
 6. Menu images use an **Event Grid system topic**: no custom publisher code at all.
 
 > **Aha!** On the next lunch rush where the push provider failed (it happened again three months later), the only symptom was a growing queue on the `notifications` subscription and an alert in Sanjana's channel. **Checkout success rate: 99.7%.** Nobody's lunch was interrupted, including Dev's.
+
+**Edge cases and exceptions:**
+
+- **Not every subscriber is equally relaxed.** A Notifications backlog means late texts; a Delivery backlog means food going cold with no rider. Give each subscription its own backlog-age alert: minutes for Delivery, much longer for Analytics.
+- **The outbox relay is now on the critical path for side effects.** If it stops, orders are saved but nothing downstream hears. Alert on the age of the oldest unsent outbox row.
+
+> **Mini-challenge:** the push provider fails again, for two hours this time. Notifications drains its backlog when it recovers, and Ananya gets "your food is being prepared" an hour after she has eaten. What should the design do about that?
+>
+> <details><summary>Answer</summary>
+>
+> Give time-sensitive messages a `TimeToLive` (or have the consumer check the order's current state) so stale notifications are dropped or replaced with something still true, like "delivered". Late is fine for an email receipt; it's wrong for "being prepared".
+>
+> </details>
 
 ### The code
 
@@ -660,16 +808,19 @@ var processor = new EventProcessorClient(
     "swiftbite-prod-stream.servicebus.windows.net", "rider-locations",
     new DefaultAzureCredential());
 
-int sinceCheckpoint = 0;
+// Partitions are processed concurrently, so count per partition (one counter for all would race,
+// and a quiet partition could go a long time without a checkpoint)
+var sinceCheckpoint = new ConcurrentDictionary<string, int>();
 processor.ProcessEventAsync += async args =>
 {
     var ping = args.Data.EventBody.ToObjectFromJson<RiderPing>();
     await liveMap.UpdateAsync(ping);                       // last-write-wins per rider: replays are harmless
 
-    if (++sinceCheckpoint >= 100)                          // checkpoint in batches, not per event
+    var partition = args.Partition.PartitionId;
+    if (sinceCheckpoint.AddOrUpdate(partition, 1, (_, n) => n + 1) >= 100)   // checkpoint in batches
     {
-        await args.UpdateCheckpointAsync();
-        sinceCheckpoint = 0;
+        await args.UpdateCheckpointAsync();                // checkpoints this partition only
+        sinceCheckpoint[partition] = 0;
     }
 };
 processor.ProcessErrorAsync += args => { /* log and alert */ return Task.CompletedTask; };
@@ -724,6 +875,21 @@ Every SwiftBite event carries the same metadata (CloudEvents-style):
 - The **publisher owns** the event schema.
 - Consumers write **consumer-driven contract tests** ("I rely on `address.postcode` being present"), so the publisher's CI fails before a breaking change ships.
 
+**The everyday analogy:** an event schema is a printed form that other offices file away. You can add a new optional box at the bottom; you can't move or relabel boxes, because the other offices have already built their filing around them.
+
+**Edge cases and exceptions:**
+
+- **New enum values break strict readers.** Adding `"Scheduled"` to `orderType` is additive on paper but crashes a consumer with a `switch` that throws on unknown values. Tell consumers to handle "unknown", and announce new values.
+- **Event time vs processing time.** `time` is when it happened. A backlog drained an hour later must not stamp "delivered at" with the processing time.
+
+> **Mini-challenge:** Ordering wants to change `TotalMinor` from "total before delivery fee" to "total including delivery fee". The type stays `long`. Additive or breaking?
+>
+> <details><summary>Answer</summary>
+>
+> Breaking, and the worst kind: same name, same type, new meaning, so no schema check notices. Promotions would silently compute discounts on the wrong amount. Add a new field (`TotalWithDeliveryMinor`) and leave the old one's meaning alone.
+>
+> </details>
+
 ### Ordering and the exactly-once myth
 
 > **Watch out!** **"Exactly-once delivery" doesn't exist across a network.** Brokers deliver **at least once** (you may see duplicates) or **at most once** (you may lose messages). What you *can* build is **exactly-once processing**: at-least-once delivery plus an **idempotent consumer**.
@@ -743,11 +909,28 @@ And ordering:
 - Service Bus gives FIFO **per session**; Event Hubs gives order **per partition**. **Nothing gives global order at scale**, and you rarely need it.
 - Design handlers to cope with "`OrderCancelled` arrived before `OrderPlaced`": defer, park or reconcile.
 
+**The everyday analogy:** a lift button. Pressing it five times doesn't bring five lifts, because the lift system treats "call the lift to floor 3" as one request however often you press. An idempotent consumer is a lift button; a non-idempotent one is a vending machine.
+
+**Worked example: one duplicate, two outcomes.** Notifications receives `OrderPlaced` for ORD-7781, sends the SMS, and the pod is killed before `Complete`. Forty seconds later the lock expires and another instance receives the same message.
+
+| | Without an inbox | With an inbox |
+|---|---|---|
+| Second delivery | Sends a second SMS | Finds the `MessageId` already recorded, skips, completes |
+| What Ananya sees | Two texts | One text |
+
+> **Boundary check:** an inbox table makes **your** database changes idempotent. It can't make an external side effect idempotent if you record the ID **after** calling the SMS provider and crash in between. For external calls, pass an idempotency key the provider honours, or accept a rare duplicate and say so. More in [The inbox: the outbox's twin](#messaging-outbox/h-the-inbox-the-outbox-s-twin).
+
 ### Poison messages, back-pressure and load levelling
 
 - **Poison message:** a message that crashes the consumer every time. Detect it (delivery count), **dead-letter it**, alert on it, and give someone a tool to fix and resubmit it.
 - **Back-pressure:** consumers must pull only what they can handle (`MaxConcurrentCalls`, prefetch limits). A consumer that grabs 5,000 messages and then falls over just causes 5,000 redeliveries.
 - **Queue-based load levelling:** at 19:00 on Friday, orders spike 6x. The queue **absorbs the spike**, and consumers process at a steady rate, scaling out with **KEDA** on Container Apps based on queue length ([Chapter 8](#services-compute)). The database behind them never sees the spike.
+
+**The everyday analogy:** a restaurant's ticket rail on a Friday night. The waiters can clip orders far faster than the kitchen cooks them; the rail gets long, the kitchen cooks at its steady best, and nobody throws pans. The rail is the queue.
+
+**Worked example: will the backlog clear?** Illustratively, orders arrive at 600 a minute for the 19:00–20:00 peak and 100 a minute afterwards, and the consumers can do 400 a minute. The backlog grows by 200 a minute for an hour, to 12,000, then shrinks by 300 a minute, clearing about 40 minutes after the peak. Whether that's acceptable depends on the subscriber: fine for Analytics, not for Delivery.
+
+> **Boundary check:** load levelling only works when consumers can keep up **on average**. If arrivals exceed capacity all evening, the queue doesn't level the load; it just stores a growing disaster until messages expire or the namespace fills. Watch backlog age, not just length.
 
 ```mermaid
 flowchart TB
@@ -829,6 +1012,56 @@ sequenceDiagram
    Additive changes only within a version, tolerant readers, contract tests in CI, and a parallel V2 event with a migration window for breaking changes. *(Strategy questions in [Interview bank · Principal and architect](#services-interview-principal).)*
 5. **"What's a hot partition, and how do you avoid it?"**
    One partition getting most of the traffic because the key is skewed. Pick high-cardinality, evenly distributed keys and monitor per-partition lag.
+
+## Check your understanding
+
+1. Five services in a synchronous chain are each 99.9% available. Roughly what is the chain's availability?
+
+<details><summary>Answer</summary>
+
+About 99.5%, around 3.6 hours of downtime a month.
+
+</details>
+
+2. What happens to a message published to a Service Bus topic that has no matching subscription?
+
+<details><summary>Answer</summary>
+
+It's dropped. Create subscriptions before publishing.
+
+</details>
+
+3. Duplicate detection is on. Can your consumer still see the same message twice?
+
+<details><summary>Answer</summary>
+
+Yes: redelivery after a crash or lock expiry isn't a publisher duplicate. Consumers must be idempotent.
+
+</details>
+
+4. A Delivery handler gets bad JSON. Abandon or dead-letter?
+
+<details><summary>Answer</summary>
+
+Dead-letter immediately: it will never succeed, and in a session it blocks every later message for that order.
+
+</details>
+
+5. A new analytics team needs last month's rider pings. Service Bus or Event Hubs?
+
+<details><summary>Answer</summary>
+
+Event Hubs, if the data is still within retention (or captured to storage): a new consumer group can read from the start. Service Bus deletes messages once completed.
+
+</details>
+
+6. Which partition key spreads rider pings evenly: `city` or `riderId`?
+
+<details><summary>Answer</summary>
+
+`riderId`: many evenly spread values, and each rider's pings stay in order.
+
+</details>
 
 ## Key takeaways
 

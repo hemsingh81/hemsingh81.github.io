@@ -17,6 +17,8 @@ Microservices don't scale on their own. They give you **pieces you can scale sep
 
 It's the final of the Lakeview Premier League: the **Lakeview Lions** against the **Harbour City Hawks**. Half the city is watching. Marketing has a plan: "Order during the innings break and get free delivery." Nobody tells engineering until 17:45.
 
+At 17:45 the email lands in Sanjana's inbox with the subject line "Small promo tonight". She reads it twice, then opens the capacity dashboard and finds what every SRE dreads before a big night: nothing. No forecast, no load test, no plan, just a calm green screen and three hours until the first ball. She walks over to the marketing desk.
+
 > **Sanjana:** "How much extra traffic are we expecting?"
 >
 > **Marketing lead:** "Hard to say. Maybe double?"
@@ -70,6 +72,10 @@ This chapter answers all three.
 
 > **Aha!** Cricket night was a **scalability** failure (the database couldn't keep up) followed by an **availability** failure (one region). Resilience patterns from Chapters 5 and 6 actually worked: no double charges, no lost orders. That's why it was bad, not catastrophic.
 
+**The everyday analogy:** think of a wedding caterer. *Scalability* is feeding 600 guests instead of 60. *Elasticity* is sending the extra cooks home when the dancing starts, so you don't pay them until dawn. *Availability* is the buffet being open; *reliability* is every plate holding the right dish; *resilience* is serving cold starters when an oven dies. Where the analogy breaks: a caterer knows the guest count a week ahead. SwiftBite learned its guest count at 20:42.
+
+> **Boundary check:** these words aren't a ladder where one implies the next. A system can be available and unreliable (always up, occasionally charging twice), or durable and unavailable (every order safe in SQL, nobody able to place a new one). Name the property you mean.
+
 ### Capacity planning on a napkin
 
 You don't need a PhD to plan capacity. You need a napkin and honest numbers. Here's SwiftBite's napkin after the incident.
@@ -91,6 +97,10 @@ You don't need a PhD to plan capacity. You need a napkin and honest numbers. Her
 - About 80,000 riders online at peak, each sending a GPS ping every 5 seconds: 80,000 ÷ 5 = **16,000 location events per second** into Event Hubs. That number decides how many partitions Delivery needs (check the current per-partition throughput limits).
 
 > **Try this yourself:** do the same napkin for your system. Daily active users → transactions per day → peak-hour share → busiest minute → requests per transaction. Most teams have never written these five numbers down. Writing them down is half of capacity planning.
+
+**The everyday analogy:** a station manager before a festival weekend doesn't count every passenger. She asks how many people usually travel, what share leave on Friday evening, and how many fit in a coach. Then she adds coaches **before** Friday, not during it. The napkin is the same three questions: how many people, how much work each causes, and how bunched up they arrive.
+
+> **Boundary check:** napkin maths gives you the right order of magnitude, not the right number. It answers "6 replicas or 60?", never "38 or 41?".
 
 ### Little's Law: the most useful equation you'll ever learn
 
@@ -126,6 +136,23 @@ flowchart TB
   retry -->|"λ up, so L up"| inflight
 ```
 
+Where the coffee-shop analogy breaks: a full shop turns people away at the door. Software has no visible door, so requests queue silently in thread and connection pools until timeouts fire.
+
+> **Boundary check:** Little's Law holds for averages over a stable period. It tells you how many requests are in flight on average, not in the worst second, and it doesn't tell you which resource they're waiting for. Size with it, then prove it with a load test.
+
+**Edge cases and exceptions:**
+
+- **An overloaded system has no steady state.** If arrivals exceed capacity for long, L grows without limit, and the formula just tells you "more". That was 20:45. The answer isn't a bigger pool; it's queueing or shedding work.
+- **Every resource has its own L.** A checkout holds a replica slot for 1.5 seconds but a database connection for, say, 0.3 seconds: 900 × 0.3 = 270 connections, which is comfortable. When the database slows and W for that connection grows to 4 seconds, the same formula says 3,600.
+
+> **Mini-challenge:** After the fixes, checkout's server time drops from 1.5 seconds to 0.6 seconds, and marketing promises the next final will bring 1,200 checkouts per second. At 100 concurrent requests per replica, do you need more or fewer replicas than on match night?
+>
+> <details><summary>Answer</summary>
+>
+> L = 1,200 × 0.6 = **720** checkouts in flight, so at least **8 replicas** plus headroom. That's fewer than the 14 needed at 900 per second and 1.5 seconds.
+>
+> </details>
+
 ### Scale up vs scale out, and why stateless matters
 
 | | Scale up (vertical) | Scale out (horizontal) |
@@ -140,6 +167,15 @@ Scaling out only works if any replica can serve any request. That means **statel
 - **No user session in memory.** If Ananya's cart lives in replica 3's memory, and her next request lands on replica 7, her cart is gone. Keep carts in **Redis** or the database, or carry state in the token.
 - **No local files** that other replicas need. Use Blob Storage.
 - **No sticky sessions** (session affinity) as a design crutch. They break even load distribution and make scale-in and failover painful.
+
+**The everyday analogy:** a busy dhaba with one master cook can buy a bigger tandoor (scale up) until there's no bigger tandoor to buy. Hiring four more cooks (scale out) has no such ceiling, but only if every cook works from the order slips on the rail, not from memory. A cook who privately remembers "table 7 wants extra chilli" is a sticky session waiting to fail.
+
+> **Boundary check:** scale-out helps only the tier you scale. Forty Ordering replicas still share one database, one Redis and one payment provider, so the bottleneck moves rather than disappears. Scale-up isn't obsolete either: for the Ordering database it was the quickest lever on the night.
+
+**Edge cases and exceptions:**
+
+- **Scale-in cuts work short.** When autoscale removes a replica, in-flight requests and background tasks on it stop. Handle the shutdown signal, drain requests, and keep jobs idempotent.
+- **Hidden state hides in helpers.** An in-memory rate limiter or a local "last notified" timestamp behaves differently across 40 replicas than across 6. Move anything that must be shared into Redis or the database.
 
 ### Caching at every layer
 
@@ -167,6 +203,26 @@ What to cache in a food-delivery app is a business question, not a technical one
 | Rider location | No | n/a | It's a stream (Event Hubs), not a cache |
 | Search results for popular queries | Yes | Short | "pizza near me" is asked thousands of times |
 
+**A worked example.** Ten thousand menu views for Spice Route Kitchen at the innings break, with illustrative hit rates at each layer:
+
+| Layer | Requests arriving | Hit rate (illustrative) | Passed deeper |
+|---|---|---|---|
+| App cache | 10,000 | 40% | 6,000 |
+| Front Door edge | 6,000 | 70% | 1,800 |
+| APIM cache | 1,800 | 50% | 900 |
+| In-memory in Catalog | 900 | 60% | 360 |
+| Redis | 360 | 95% | 18 |
+| Cosmos DB | 18 | | |
+
+No single layer is heroic, yet 10,000 views become 18 database reads.
+
+> **Boundary check:** caching helps read-heavy, shareable data. It does little for writes, for responses that differ per user, or for values that must be exact at the moment of use, like price and stock at checkout.
+
+**Edge cases and exceptions:**
+
+- **Personal data in a shared layer.** If an edge or gateway cache ignores who is asking, Ananya's order history can be served to Rohit. Cache only public responses at shared layers; vary by user, or don't cache, for anything personal.
+- **Lookups that always miss.** A request for a restaurant that doesn't exist misses every layer every time, and a bot can use that to hammer the database ([cache penetration](#sd-caching/h-7-failure-mode-2-cache-penetration)). Cache "not found" briefly too.
+
 #### The cache stampede (and how to stop it)
 
 At 20:51, someone flushed Redis. Every popular menu key expired at the same moment, and thousands of requests rushed to Cosmos DB at once to rebuild the same entries. That's a **cache stampede** (also called a thundering herd or dog-piling).
@@ -177,6 +233,33 @@ Three defences:
 3. **Early refresh:** refresh popular keys a little *before* they expire, in the background.
 
 > **Watch out!** "Flush the whole cache" is a production change, not a quick fix. Invalidate the specific keys that are wrong. A full flush at peak is a self-inflicted outage.
+
+Here's request coalescing on one Catalog replica, the moment after a popular key expires:
+
+```mermaid
+sequenceDiagram
+  participant R1 as First request
+  participant RN as Requests 2 to 1000
+  participant HC as HybridCache on one replica
+  participant DB as Cosmos DB
+  R1->>HC: Get the Spice Route Kitchen menu
+  HC->>DB: One read to rebuild the key
+  RN->>HC: Same key, same moment
+  Note over RN,HC: They wait for the read already in flight
+  DB-->>HC: Menu document
+  HC-->>R1: Menu
+  HC-->>RN: The same menu, no extra reads
+```
+
+> **Boundary check:** request coalescing works **per process**. HybridCache makes sure one replica sends one rebuild per key, but 20 replicas can still send 20 rebuilds at the same moment. That's usually fine (20 isn't 20,000), but for very expensive keys add early refresh or a short distributed lock. The deeper treatment is in [System Design: the cache stampede](#sd-caching/h-6-failure-mode-1-the-cache-stampede-thundering-herd).
+
+> **Mini-challenge:** Rerun 20:51 with the new setup: 20 Catalog replicas, HybridCache with a 30-second local expiry, and Redis flushed by mistake. Roughly how many Cosmos DB reads does the Spice Route Kitchen menu key cause in the next minute?
+>
+> <details><summary>Answer</summary>
+>
+> For up to 30 seconds, almost none: each replica still serves its in-process copy. As those copies expire, each replica misses Redis once and coalesces its own callers into one read, so about **20 reads**, fewer if early replicas have already put the menu back into Redis. Without protection it was thousands.
+>
+> </details>
 
 ### Queue-based load levelling: the restaurant ticket rail
 
@@ -190,6 +273,15 @@ That's **queue-based load levelling** (Chapter 6 built the queues; here's why th
 Two related ideas:
 - **Throttling and admission control:** when you truly can't keep up, say "not now" early with **429 Too Many Requests** and a `Retry-After` header, instead of accepting work you'll fail later.
 - **Prioritisation:** if you must shed load, shed **browsing** before **checkout**. A slow menu costs a little. A failed payment costs a customer.
+
+**A worked example.** If orders arrive 150 per second faster than workers can process them for one minute, the queue grows by 9,000 messages. Once workers scale out and process, say, 40 per second more than arrive, those 9,000 drain in 9,000 ÷ 40 = 225 seconds, just under four minutes. That's the replayed final's queue curve, and nobody saw an error.
+
+> **Boundary check:** a queue levels **bursts**, not a permanent shortfall. If work arrives faster than you can process it for hours, the queue just grows until messages expire or customers give up. It also changes the promise: the customer hears "accepted", not "done", so the app must show progress and handle a failure that arrives later.
+
+**Edge cases and exceptions:**
+
+- **Old messages can be worse than lost ones.** A dinner order dispatched 50 minutes late is a cold dinner and a refund. Set a time-to-live, alert on the age of the oldest message as well as the count, and decide what happens to expired orders.
+- **Scaling consumers can overload the next tier.** Thirty workers draining fast hit the database as hard as checkout did. Cap the workers' `maxReplicas` from the database budget too. See [load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control) for the deeper theory.
 
 ### Scaling the data tier: where the real limits live
 
@@ -205,6 +297,15 @@ Stateless services scale out easily. **Databases don't.** That's why the databas
 | **Partitioning** | The database spreads data by a partition key | Cosmos DB | Catalog by `/restaurantId`, tracking by `/orderId` |
 | **Connection pooling discipline** | Limit total connections across replicas | Pool size × max replicas ≤ what the database can take | Pool of 20, max 60 replicas, plus a queue in front |
 | **Autoscale throughput** | Throughput grows and shrinks with load | Cosmos DB autoscale RU/s | Catalog scales up for match night, down after |
+
+**The everyday analogy:** a bank branch on salary day. You can add greeters at the door (app replicas) all day, but only four counters can touch the vault. Read replicas are counters that show balances but take no deposits; sharding is a second branch for surnames M to Z.
+
+> **Boundary check:** read replicas and read models only help reads, and they trail the primary by some lag. Sharding helps writes but turns every cross-shard query, report and transaction into a project.
+
+**Edge cases and exceptions:**
+
+- **Replica lag breaks read-your-writes.** Ananya pays, the app opens "My orders", and the list comes from a named replica a second behind. Her order is missing, and she taps "pay" again. Read a customer's own recent writes from the primary (or render the order from the checkout response) and use replicas for older history.
+- **Connection budgets are shared.** Add up `maxReplicas × Max Pool Size` for **every** app that connects to the database, the checkout API, the order-intake worker and the reporting job included, and compare the total with the database's limit.
 
 #### Hot partitions: the busiest-shelf problem
 
@@ -222,6 +323,16 @@ SwiftBite's first tracking design used `/city` as the partition key. Lakeview is
 
 > **Aha!** A good partition key has **lots of distinct values**, spreads **writes** evenly, and matches your **most common query**. If your most important query has to ask every partition, it will be slow and expensive at scale.
 
+> **Boundary check:** a key with many values spreads load across partitions, but it can't split one hot **item** or one hot logical partition. If a single restaurant's menu document gets thousands of reads a second, `/restaurantId` still sends all of them to one place; the fix there is caching, not a different key. Physical partitions also have throughput and storage ceilings, so check the current Cosmos DB limits. Deeper: [partition key design: the three tests](#db-cosmos-partitioning/h-partition-key-design-the-three-tests).
+
+> **Mini-challenge:** Delivery wants a dashboard of "all active orders in Lakeview right now", and the tracking container is partitioned by `/orderId`. Karthik suggests switching back to `/city`. What do you do?
+>
+> <details><summary>Answer</summary>
+>
+> Keep `/orderId`: it serves the hot path, millions of per-order tracking writes and reads. The dashboard is a different query shape, so give it its own read model: the change feed fills a small container or a Redis view keyed for the dashboard. For a low-traffic internal screen, an occasional cross-partition query may even be acceptable.
+>
+> </details>
+
 ### Availability zones vs regions
 
 | | Availability zones | Regions |
@@ -234,6 +345,15 @@ SwiftBite's first tracking design used `/city` as the partition key. Lakeview is
 | **Cost** | Modest | Roughly double the infrastructure, plus replication traffic |
 
 **Rule of thumb:** use availability zones for everything that supports them; that's the cheap insurance. Add a second region when the business cost of a regional outage is bigger than the cost of running and testing two regions. After 47 minutes of darkness on its biggest night, SwiftBite's answer is clear.
+
+**The everyday analogy:** a hospital with three buildings on one campus, each with its own generator, versus a sister hospital in another city. A fire in one building? Patients are wheeled across the car park. A city-wide flood? You need ambulances, transferred records and staff who've practised the drive.
+
+> **Boundary check:** zone redundancy protects only what's configured for it: a zone-redundant app talking to a single-zone cache is a single-zone system. Zones share a region's control plane and some regional services, so a region-wide incident like 21:20 takes all of them down together. Data transfer between zones has been free since May 2024; between regions it's still billed.
+
+**Edge cases and exceptions:**
+
+- **"Zonal" isn't "zone-redundant".** A zonal resource is pinned to one zone; a zone-redundant one is spread across zones. Check each resource, because mixed estates are common.
+- **A lost zone needs spare capacity elsewhere.** If you run three zones at 70% and one fails, the other two must carry its share. Size `minReplicas` so two zones can serve the peak.
 
 ### Multi-region patterns, RTO and RPO
 
@@ -269,6 +389,22 @@ quadrantChart
 
 > **Watch out!** Active-active for stateless services is easy. Active-active for **writes** is hard: two regions can change the same data at the same time. Decide per data type, not per system.
 
+**The everyday analogy:** getting back into your house. Backup and restore is a locksmith's number on the fridge. Pilot light is a spare key with a neighbour. Warm standby is a furnished flat across town you check on monthly. Active-active is two homes you actually live in. The more you pay, the faster you're back inside.
+
+**A worked example: SwiftBite decides per data type.**
+
+| Data | RTO | RPO | Pattern chosen |
+|---|---|---|---|
+| Menus and tracking | Near zero | Seconds | Active-active, Cosmos DB in both regions |
+| Orders and payments | 15 minutes | Under 1 minute | One writer, SQL failover group, hot standby |
+
+> **Boundary check:** with asynchronous replication, RPO isn't a guarantee; it's the typical lag, and lag can grow during the very failure you're recovering from. RTO is only real once you've measured it in a drill. The full ladder is in [System Design · Ch 11](#sd-multi-region/h-the-dr-ladder-five-strategies-from-cheap-to-bulletproof).
+
+**Edge cases and exceptions:**
+
+- **Split brain.** If region A is unreachable but not dead, and both regions accept writes for the same orders, you get two truths. Single-writer designs avoid it, and failover runbooks must stop the old primary taking writes ([who presses the button](#sd-multi-region/h-failover-and-failback-runbooks-split-brain-and-who-presses-the-button)).
+- **Hidden single-region dependencies.** A pipeline agent pool, a DNS zone, a Key Vault, the status page: any of them may live only in region A. List them before a drill finds them for you.
+
 ### SLIs, SLOs, SLAs and error budgets
 
 After match night, Lakshmi asks a simple question: "How reliable do we **need** to be?" The answer needs three terms:
@@ -280,6 +416,10 @@ After match night, Lakshmi asks a simple question: "How reliable do we **need** 
 | **SLA** (agreement) | A promise to customers or partners, usually with penalties | Partner Portal: 99.5% monthly availability for restaurant partners |
 
 Your SLO should be **stricter** than any SLA you sign, so you notice trouble before you owe anyone money.
+
+**In plain English:** an SLI is what you measure, an SLO is the score you aim for, and an SLA is the score you've promised someone with money on the line.
+
+**The everyday analogy:** a railway's punctuality. The SLI is "share of trains arriving within five minutes of the timetable". The SLO is the operator's own target. The SLA is the refund scheme printed on your ticket. No railway aims for every train on time; it decides how late is acceptable and tracks it honestly.
 
 #### The maths of nines
 
@@ -326,6 +466,16 @@ flowchart LR
 
 > **Aha!** This is why Chapter 6 moved Notifications **off** the checkout path. Every synchronous dependency you remove from a critical flow raises its availability.
 
+> **Mini-challenge:** Payments wants to add a synchronous fraud-scoring call, at an illustrative 99.9%, to the checkout chain above (about 99.75%). What is checkout's ceiling afterwards, and how could you avoid paying for it?
+>
+> <details><summary>Answer</summary>
+>
+> 0.9975 × 0.999 ≈ **0.9965**, about 99.65%: roughly 40% more allowed downtime than before.
+>
+> Ways out: score low-risk baskets asynchronously and cancel before dispatch if the score is bad; give the call a tight timeout with a fallback ("allow baskets under a threshold if the scorer is down"); or run it in parallel with the payment call instead of in series. Each takes it partly or fully off the series chain. The maths behind it is in [composite SLAs](#az-bcdr/h-composite-slas-the-maths-every-architect-must-do-by-hand).
+>
+> </details>
+
 #### Error budgets: permission to take risks
 
 If the SLO is 99.9%, then 0.1% of checkouts are **allowed** to fail. That's the **error budget**.
@@ -336,6 +486,13 @@ SwiftBite processes about 18 million checkouts a month (600,000 × 30). The budg
 - **Budget burned?** Freeze risky releases. Spend the next sprint on reliability.
 
 > **Aha!** Error budgets end the eternal fight between "move fast" and "don't break things". The data decides. Product and engineering agree on the SLO once, and the budget tells everyone which mode they're in.
+
+> **Boundary check:** an SLO only covers what its SLI measures. Checkout's SLI is measured at the Ordering API, so a gateway misconfiguration that blocks requests before they arrive doesn't burn a single unit of budget. More depth: [Observability and SRE: error budgets](#sre-slos/h-error-budgets-a-spending-allowance).
+
+**Edge cases and exceptions:**
+
+- **Low traffic makes ratios jumpy.** At 04:00, five failed checkouts out of 200 is 2.5%. Use longer windows or a minimum request count for quiet hours.
+- **Retries blur the picture.** If the app retries and succeeds, the server records a failure and a success while the customer saw one slow success. Decide whether the SLI counts attempts or customer outcomes, and write it down.
 
 ### Incidents: who does what when it's on fire
 
@@ -357,6 +514,10 @@ On match night, eight people were in the call and nobody was in charge. Now Swif
 
 Afterwards: a **blameless postmortem** within five working days: timeline, impact, root causes (plural), what went well, what went badly, and action items with owners and dates. The question is never "who messed up?" but "what made this mistake easy to make?"
 
+**The everyday analogy:** a fire scene. The incident commander is the officer by the engine with the radio, not the firefighter on the hose. If the officer picks up a hose, nobody is watching the roof.
+
+> **Boundary check:** roles and severities don't fix anything on their own; they stop eight people fixing eight things at once. For a small Sev 3, one engineer can hold every role. The structure earns its keep once more than two or three people join. More: [the four roles](#sre-incident-command/h-the-four-roles).
+
 ## Monolith vs microservices
 
 | Concern | Monolith | Microservices |
@@ -373,6 +534,8 @@ Afterwards: a **blameless postmortem** within five working days: timeline, impac
 | **Cost visibility** | One bill line, hard to attribute | Can attribute cost per service and per order, *if* you tag everything |
 
 **The honest summary:** microservices give you **finer-grained scaling and smaller failure domains**, but only if you avoid synchronous chains, protect shared bottlenecks like databases, and invest in multi-region thinking for every piece. Cricket night proved that Ordering could scale out beautifully and still fall over, because the database behind it couldn't.
+
+> **Boundary check:** "scale each service separately" only pays off when services have **different** load shapes. Catalog spikes 15 times at the innings break; Partner Portal barely notices. If every service rises and falls together, you pay the coordination cost of microservices for the scaling flexibility of a monolith.
 
 ## The Azure solution
 
@@ -449,8 +612,34 @@ resource orderingWorker 'Microsoft.App/containerApps@2024-03-01' = {
 Connection pool size in .NET is part of the connection string:
 
 ```text
-Server=tcp:swiftbite-ordering-fog.database.windows.net;Database=ordering;Authentication=Active Directory Managed Identity;User Id=<client-id>;Max Pool Size=20;Encrypt=True;
+Server=tcp:swiftbite-ordering-fog.database.windows.net;
+Database=ordering;
+Authentication=Active Directory Managed Identity;
+User Id=<client-id>;
+Max Pool Size=20;
+Encrypt=True;
 ```
+
+That's one line in real configuration; it's split here so each setting is readable.
+
+**The everyday analogy:** a supermarket opening extra tills when queues pass five people. Sensible, until the manager opens 40 tills and only ten people are refilling shelves. `maxReplicas` is the rule that says "never more tills than the stockroom can feed".
+
+> **Boundary check:** autoscale reacts; it doesn't predict. Rules are evaluated on an interval, and new replicas need time to pull images, start and warm up, so a 90-second spike can peak before the first new replica is ready. That's why known events get a pre-warm, and why `minReplicas` is a business decision, not just a cost setting.
+
+**Edge cases and exceptions:**
+
+- **That cron rule runs every day.** `30 18 * * *` lifts the worker to 12 every evening, match or not. Fine if every dinner peak needs it; if you meant "match nights only", put the dates in the cron expression or raise `minReplicas` from a pipeline before the event.
+- **Scale-in can be too eager.** If the queue empties during the innings, replicas may be removed just before the second wave. Use the cool-down settings (check the current Container Apps defaults) so scale-in is slower than scale-out.
+
+> **Mini-challenge:** At 18:45 the cron rule asks for 12 replicas while the queue rule, with 1,500 messages waiting, asks for 30. What does the worker run?
+>
+> <details><summary>Answer</summary>
+>
+> **30.** KEDA hands its metrics to the Kubernetes autoscaler, which takes the highest replica count any rule asks for, then clamps it between `minReplicas` and `maxReplicas`. The cron rule behaves like a temporary floor, not a cap.
+>
+> If you ever want a ceiling during an event, change `maxReplicas`; adding another rule can only push the count up.
+>
+> </details>
 
 ### 2. A caching stack that survives match night
 
@@ -515,6 +704,8 @@ app.MapGet("/restaurants/{restaurantId}/menu",
 3. Price and availability are **re-checked at checkout** from the source of truth.
 4. Redis is sized and monitored like a database: memory, CPU, connections, evictions.
 
+> **Boundary check:** the APIM policy above varies only by the `page` query parameter. That's right for a public list and wrong for anything personalised. HybridCache tag invalidation clears the shared Redis entry, but other replicas' in-process copies can live until their own `LocalCacheExpiration` (30 seconds here); check the current docs for how your version propagates tag removals.
+
 ### 3. Level the load with queues and protect checkout
 
 ```mermaid
@@ -533,6 +724,8 @@ flowchart TB
 - APIM applies **rate limits** per user and per IP (Chapter 7), so one buggy app version or one bot can't eat the capacity.
 - When Ordering is near its limits, it returns **429 with `Retry-After`** for browsing-type requests first, and keeps checkout capacity reserved.
 - The mobile app **backs off with jitter** instead of hammering retries every 10 seconds.
+
+> **Boundary check:** returning 202 moves failure later in time; it doesn't remove it. If the worker can't process an accepted order, someone must tell Ananya and refund her, so accepted orders need a compensation path (Chapter 5's sagas) and an alert on the dead-letter queue.
 
 ### 4. A data tier built for peaks
 
@@ -597,6 +790,13 @@ How each piece behaves:
 
 **Data residency trade-off.** A second region must also be an **allowed** region for your users' data. Pick a region pair that keeps data inside the required geography, and remember that backups, logs and replicas count as copies.
 
+> **Boundary check:** this design gives near-zero RTO for browsing and tracking, and about 15 minutes for checkout writes. It doesn't protect you from a bad deploy or a corrupted table: those replicate faithfully to region B within seconds. Point-in-time restore and Chapter 9's progressive delivery cover that.
+
+**Edge cases and exceptions:**
+
+- **Service Bus geo-disaster recovery pairs metadata, not messages.** The alias fails over queues, topics and subscriptions, but messages sitting in region A stay there until A returns. Geo-replication is the option that also copies messages; check its current status and limits.
+- **Region B needs the capacity on the night.** In a regional event many customers fail over to the same neighbouring regions. Keep warm `minReplicas` and confirm quotas in B; don't plan on scaling from zero there.
+
 ### 6. SLOs you can see, and alerts that mean something
 
 Checkout's SLI comes straight from Application Insights request telemetry (Chapter 4). A KQL sketch for the success rate over the last hour (classic `requests` schema; workspace-based tables use `AppRequests` with slightly different column names):
@@ -606,15 +806,20 @@ requests
 | where timestamp > ago(1h)
 | where name == "POST /orders/checkout"
 | summarize total = count(),
-            good = countif(success == true and duration < 2s)
+            good = countif(success == true and duration < 2000) // duration is in milliseconds
 | extend sli = 100.0 * good / total
 ```
 
 **Alert on burn rate, not on single errors.** A burn rate is how fast you're spending the error budget compared to "evenly over the month". The Google SRE workbook suggests multi-window alerts, for example:
 - **Page now:** burning the budget at about 14× the sustainable rate over both the last hour and the last 5 minutes.
-- **Ticket for tomorrow:** burning at about 6× over the last 6 hours.
+- **Page, less urgently:** burning at about 6× over the last 6 hours (with a 30-minute short window).
+- **Ticket for tomorrow:** burning at about 1× over the last 3 days.
 
 This catches real trouble fast and ignores small blips.
+
+**A worked example.** A 99.9% SLO allows 0.1% failures, so a burn rate of 14.4 means 1.44% of checkouts failing. Sustained for an hour, that spends 2% of the month's budget: about 360 of SwiftBite's 18,000 allowed failed checkouts. Worth waking someone for. The full table and its maths are in [multiple burn rates](#sre-burn-rate/h-multiple-burn-rates-page-fast-page-slow-ticket-the-leak).
+
+> **Boundary check:** a burn-rate alert is only as good as the SLI under it. If the query counts only requests that reached Ordering, a gateway that rejects everyone looks like perfect health. Pair SLO alerts with a synthetic check from outside: a test order through Front Door every minute.
 
 ### 7. Load testing with Azure Load Testing
 
@@ -681,6 +886,18 @@ And in GitHub Actions, after deploying to the staging environment:
 
 > **Watch out!** Load test against a **production-like** environment with production-like data volumes. A test against an empty database with a tiny cache tells you almost nothing about match night.
 
+> **Boundary check:** a load test proves what it simulates and nothing more. It can't reproduce PayFlow's real behaviour under load (use their sandbox or a stub), the real mix of phones, or a cache warmed by a whole city.
+
+> **Mini-challenge:** Spot the flaw in the `HungryFan` script above. Why would match-night results from it look better than reality?
+>
+> <details><summary>Answer</summary>
+>
+> Every simulated fan browses the **same** restaurant. After the first request, the menu is cached at every layer, so the test measures a near-100% hit rate and never exercises cache misses, Cosmos DB reads or partition spread.
+>
+> Real fans browse hundreds of restaurants with a skewed popularity curve. Sample restaurant IDs from production's real distribution, include some cold ones, and the test starts telling the truth.
+>
+> </details>
+
 ### 8. Chaos engineering with Azure Chaos Studio
 
 Load testing asks "can we handle the load?" **Chaos engineering** asks "can we handle **failure**?" You deliberately break things, in a controlled way, to prove your resilience works before reality tests it for you.
@@ -733,6 +950,10 @@ An experiment, in sketch form (shape only):
 
 > **Aha!** A failover you've never tested is a **hope**, not a plan. The first time SwiftBite ran a region failover game day, it found three services with the primary SQL server name hard-coded. Better to find that on a Tuesday afternoon than on match night.
 
+**The everyday analogy:** a vaccine. A small, controlled dose of the problem trains the body, and here the team, to cope with the real thing. Where the analogy breaks: a vaccine comes with a tested dose. Your first experiment doesn't, so start with the smallest blast radius you can.
+
+> **Boundary check:** chaos experiments test the failures you thought of. They won't reveal the one nobody imagined, and a pass in staging says little about production's data and traffic. Also check maturity: the Chaos Studio extension for AKS is in preview at the time of writing, so confirm the current status before you lean on it for production game days.
+
 ### 9. Graceful degradation: bend, don't break
 
 When load is extreme, it's better to offer a **simpler** SwiftBite than **no** SwiftBite. The team defines a **degradation ladder**, each step controlled by a feature flag in Azure App Configuration (Chapter 9):
@@ -776,7 +997,24 @@ app.MapGet("/home/feed", async (IFeatureManager features, FeedBuilder feed, Clai
 
 Flags can be flipped by the incident commander in seconds, or automatically by an alert that calls a small automation.
 
+**The everyday analogy:** a restaurant on a packed night prints a shorter menu. No tasting menu, no flambé at the table, but every table gets fed, and nobody is told "kitchen closed".
+
+> **Boundary check:** degradation only works for features that can switch off independently. If the basket page calls recommendations synchronously and never checks the flag, flipping it changes nothing.
+
+**Edge cases and exceptions:**
+
+- **Flags take time to arrive.** Apps refresh App Configuration on an interval you set, so a flip at 20:46 reaches every replica a little later. Keep the refresh interval short for degradation flags (check the provider's defaults).
+- **Flapping.** If level 1 switches on above 1.5 seconds and off below 1.5 seconds, it can toggle every minute. Step back up at a lower threshold, say 1.0 seconds, and only after it's held for a while.
+
 > **Mini-challenge:** write your own degradation ladder. What are the three features in your product that users would miss least? Those are your level 1 switches.
+>
+> <details><summary>Answer</summary>
+>
+> There's no single right answer, but SwiftBite's first three were recommendations, "people also ordered" and live promo banners: none of them affects whether an order is placed and paid.
+>
+> A good level-1 switch passes two tests. Users barely notice it's gone, and it removes real load: a recommendation call on every home-screen view is a lot of Cosmos DB throughput on a night with 15 times the visitors.
+>
+> </details>
 
 ### 10. FinOps: cost per order is the number that matters
 
@@ -816,6 +1054,12 @@ Reservations vs savings plans, side by side:
 
 > **Watch out!** Don't commit to 3-year reservations for something you'll re-architect next year. Buy commitments for the **baseline** you're sure of, and leave the peaks to autoscale.
 
+**The everyday analogy:** a rider's fuel. Total fuel spend rises in a busy month and nobody minds. Fuel **per delivery** rising is the warning: a longer route, a soft tyre, or a scooter left idling outside the restaurant.
+
+**A worked example.** Illustratively, suppose an ordinary day's platform cost is mostly fixed (baseline replicas, reserved databases) at C, and match night adds 20% for scale-out while tripling orders. Cost per order falls to 1.2C ÷ 3, which is 0.4 of an ordinary day's.
+
+> **Boundary check:** cost per order is a ratio, so it can improve for the wrong reasons (a promo that loses money spikes orders) or worsen for the right ones (a second region doubles fixed cost before traffic grows into it). Read it alongside the bill, never instead of it. And commitments are rigid: reservations apply first, a savings plan covers eligible compute left over, and neither covers licence costs.
+
 ### 11. The Well-Architected review
 
 SwiftBite now reviews every major service against the five pillars of the **Azure Well-Architected Framework** twice a year. Here's the checklist they use:
@@ -829,6 +1073,8 @@ SwiftBite now reviews every major service against the five pillars of the **Azur
 | **Performance Efficiency** | Load tested to 2× peak? Caching in place? Known bottleneck and its limit? Partition keys reviewed? |
 
 Azure's Well-Architected Review assessment and Azure Advisor give you a starting point. The real value is the conversation the questions force.
+
+> **Boundary check:** a Well-Architected review is a conversation, not a certificate. A service that scores well on the checklist can still fall over on match night; a game day and a load test are the evidence. Use the review to decide which tests to run next. The deeper AZ-305 view is in [Zones, BCDR and composite SLAs](#az-bcdr/h-dr-drills-and-runbooks).
 
 ## The cricket final, replayed
 
@@ -916,6 +1162,48 @@ Here's the whole journey in one table:
 > **Aha!** Notice the pattern: **no chapter's solution came before its problem.** That's the real lesson of service-based architecture. Microservices aren't a goal. They're a set of answers, and you should only adopt each answer when you actually have its question.
 
 You've now walked the whole road from monolith to microservices on Azure. Time to prove it. Head to the interview bank and test yourself: start with [Junior and mid-level](#services-interview-junior), work through [Senior](#services-interview-senior), and finish with the scenario-heavy [Principal and architect](#services-interview-principal) round.
+
+## Check your understanding
+
+1. At the innings break, 900 checkouts per second each spend 1.5 seconds on the server. How many are in flight, and what happens to that number if latency climbs to 4 seconds?
+
+<details><summary>Answer</summary>
+
+900 × 1.5 = **1,350**. At 4 seconds it's **3,600**: nearly three times as many threads and connections held, which is the death spiral.
+
+</details>
+
+2. Why is `maxReplicas` described as a database protection limit, not just a cost cap?
+
+<details><summary>Answer</summary>
+
+Each replica brings its own connection pool. `maxReplicas × Max Pool Size`, added up across every app sharing the database, must stay below what the database can serve. Above it, more replicas mean slower queries, not more throughput.
+
+</details>
+
+3. During a peak, someone proposes flushing Redis to fix stale promo prices. What do you do instead?
+
+<details><summary>Answer</summary>
+
+Invalidate only the affected keys or tags (for example by restaurant), and rely on checkout re-pricing from the source of truth. A full flush at peak triggers a stampede, as at 20:51.
+
+</details>
+
+4. Menus and orders both need to survive a regional outage. Which pattern would you choose for each, and why?
+
+<details><summary>Answer</summary>
+
+Menus: active-active, because they're read-heavy and last-writer-wins is acceptable. Orders and payments: a single writer with a SQL failover group, because two regions writing the same order risks split brain and double charges.
+
+</details>
+
+5. Checkout's SLO is 99.9% over 30 days with about 18 million checkouts. By day 20, 17,500 checkouts have failed. What should happen next?
+
+<details><summary>Answer</summary>
+
+The budget of 18,000 is almost spent with ten days left. Under the error-budget policy, risky releases freeze and the team spends its time on reliability until the budget recovers.
+
+</details>
 
 ## Key takeaways
 

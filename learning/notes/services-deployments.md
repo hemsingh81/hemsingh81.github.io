@@ -17,9 +17,11 @@ Shipping code should be **boring**. In this chapter, a Friday deploy breaks paym
 
 The new checkout, **Checkout v2**, has been in the works for six weeks. It's faster, it supports split payments, and the marketing team has already scheduled the announcement for Monday. Dev's team has tested it thoroughly on the web app. At 18:40, Dev clicks "Run pipeline" on the Ordering service.
 
+The office is half empty, and the big screen by the kitchen shows the Friday order graph climbing, as it does every week at this hour. "Green everywhere," Dev says to nobody in particular, and clicks.
+
 The pipeline builds a new image, runs the tests (green), applies a database migration, and deploys the new revision of Ordering to Container Apps. Single-revision mode: as soon as the new revision is healthy, it takes **100% of traffic**. At 18:46 the deploy finishes. Dev posts a rocket emoji in the team channel.
 
-**18:52.** Sanjana's phone buzzes. Payment failures have jumped from 0.3% to 11%.
+**18:52.** Sanjana's phone buzzes. Payment failures have jumped from 0.3% to 11%. She types one line into the channel: "Dev. Are you seeing this?"
 
 **18:55.** The Application Insights failures blade shows a pattern: **every** failure comes from the **Android app**. iOS and web are fine.
 
@@ -54,7 +56,20 @@ The single most useful idea in this chapter:
 
 In SwiftBite's Friday disaster, they were the same moment. Good teams separate them. You can deploy new code on Tuesday and release it, gradually, on Thursday. Or never, if it looks wrong.
 
-Think of a **restaurant launching a new dish**. A bad restaurant prints new menus overnight and hopes the chef nailed it. A good restaurant cooks the dish in the kitchen first (deploy), lets the staff taste it, offers it as a special to a few tables (canary), watches their faces, and only then prints it on the menu (full release). If table 4 makes a face, the waiter just stops offering it (rollback).
+**In plain English:** putting code on machines and letting people use it are two separate switches. Weld them together and every deploy is a bet with every customer's evening.
+
+**The everyday analogy:** think of a **restaurant launching a new dish**. A bad restaurant prints new menus overnight and hopes the chef nailed it. A good restaurant cooks the dish in the kitchen first (deploy), lets the staff taste it, offers it as a special to a few tables (canary), watches their faces, and only then prints it on the menu (full release). If table 4 makes a face, the waiter just stops offering it (rollback).
+
+Where the analogy breaks: a waiter can't un-serve a plate, and your code can't un-send an email or un-charge a card. Separating the switches limits **who** gets the bad plate, not what it already did.
+
+**Worked example:** the replay at the end of this chapter, where the code sits at 0% for two days while a flag widens the audience one reversible step at a time.
+
+> **Boundary check:** the split only helps if new code is **inert** while the switch is off. A deploy that also runs a destructive migration or starts a new background job has already released something, flag or no flag.
+
+**Edge cases and exceptions:**
+
+- **Startup side effects.** Code that creates a Service Bus subscription or seeds data at startup acts on deploy. Move it behind the flag or into a reviewed pipeline step.
+- **Mobile apps.** A store release can't be rolled back; old binaries live for months. Ship mobile features dark and switch them on server-side.
 
 ### The two numbers that matter
 
@@ -63,6 +78,17 @@ For every deployment strategy, ask two questions:
 2. **Time to undo:** how long from "this is broken" to "everyone is back on good code"?
 
 Each strategy below trades these against **cost** (extra servers) and **complexity** (more moving parts).
+
+**The everyday analogy:** a fire is judged by how many rooms it reaches before the alarm and how long the sprinklers take. Friday's numbers, with illustrative user counts:
+
+| | Blast radius | Time to undo |
+|---|---|---|
+| **The real Friday** | Every Android checkout, say 6,000 people | 40 minutes |
+| **5% Android canary, automatic rollback** | About 300 people | About 4 minutes |
+
+Same bug, roughly a hundred times less damage. Only the release process changed.
+
+> **Boundary check:** both numbers measure **visible** failures. A bug that silently writes wrong data (a mis-rounded delivery fee) has a tiny radius on the dashboard and a huge one in the database. Only business-level checks catch it.
 
 ### Strategy 1: Recreate (in-place)
 
@@ -88,6 +114,21 @@ flowchart TB
 **On Azure:** a zip deploy to an App Service app restarts it in place; an AKS Deployment with `strategy: Recreate`; a Container Apps job.
 
 **SwiftBite rollback scenario.** The nightly payouts job is deployed with recreate on purpose: two copies running at once could pay a restaurant twice. If a new payouts version fails, they re-run the previous image tag before the next night. Downtime doesn't matter for a job that runs once a day.
+
+> **Boundary check:** "never two versions at once" holds only if the platform enforces it, and stopping a process doesn't finish its work. A payouts run stopped halfway still needs idempotent steps to resume safely.
+
+**Edge cases and exceptions:**
+
+- **Stopping isn't instant.** Kubernetes sends `SIGTERM` and waits out the grace period; a pod that ignores it stretches your downtime. See [Graceful shutdown: leaving without slamming the door](#sd-scaling/h-graceful-shutdown-leaving-without-slamming-the-door).
+- **Overlapping runs.** A job that overruns its next trigger makes two copies anyway. Enforce one-at-a-time with a lease.
+
+> **Mini-challenge:** Dev suggests moving the payouts job to a rolling update "so it's zero-downtime like everything else". What could go wrong?
+>
+> <details><summary>Answer</summary>
+>
+> During the roll, a v1 and a v2 replica could both pick up tonight's payouts and pay Spice Route Kitchen twice. Zero downtime is worthless for a nightly job. Keep recreate, and add a lease.
+>
+> </details>
 
 ### Strategy 2: Rolling update
 
@@ -141,6 +182,22 @@ spec:
 | **Rollback time** | Minutes (another rolling update) |
 
 > **Watch out!** **Readiness probes** are what make rolling updates safe. Without them, Kubernetes sends traffic to a pod that's still starting, and your "zero-downtime" deploy produces a wave of 502 errors. Make `/health/ready` check the things that really matter (can I reach my database?), and keep `/health/live` simple (am I alive at all?).
+
+**Worked example.** With the YAML above (8 replicas, `maxSurge: 25%`, `maxUnavailable: 0`), Kubernetes starts 2 new pods, waits until each has been ready for 20 seconds, removes 2 old ones, and repeats four times. For those few minutes any menu request can land on either version. The maths is in [The rolling update maths: maxSurge and maxUnavailable](#k8s-pod-lifecycle/h-the-rolling-update-maths-maxsurge-and-maxunavailable).
+
+> **Boundary check:** a rolling update proves new pods are **ready**, not **right**. A v2 that starts fine and returns wrong prices passes every probe and rolls to 100%.
+
+**Edge cases and exceptions:**
+
+- **Readiness that checks a shared dependency.** If every pod checks Azure SQL and SQL blips, old and new pods go unready together, and the deploy has built an outage. Never check shared dependencies in liveness.
+
+> **Mini-challenge:** Sanjana sets `maxSurge: 0` and `maxUnavailable: 0` "to be extra safe". What happens?
+>
+> <details><summary>Answer</summary>
+>
+> The API server rejects it: with no surge and no unavailability there's no legal way to make progress. One of them must be above zero; `maxSurge: 1, maxUnavailable: 0` is the usual safe choice.
+>
+> </details>
 
 ### Strategy 3: Blue-green
 
@@ -198,6 +255,25 @@ Four slot features you must know:
 | **Rollback time** | Seconds |
 
 > **Watch out!** Blue-green makes **code** rollback instant. It does **nothing** for the **database**. If green runs a migration that blue can't live with, swapping back puts blue on a broken schema. That's exactly what happened to SwiftBite on Friday. See the database section below.
+
+Where the analogy breaks: real kitchens have separate fridges. Blue and green almost always share one database, cache and broker, so walking back into the first kitchen only works if green hasn't rearranged the shared fridge.
+
+**Worked example.** Dev deploys partner portal v5 to `staging` at 14:00, runs swap with preview (production's settings applied, no partners yet), smoke-tests, and completes the swap at 14:08. At 14:31 Spice Route Kitchen reports the photo-upload button has gone. Dev swaps back, and by 14:32 everyone is on v4, which was still warm in the staging slot.
+
+> **Boundary check:** blue-green is a fast **switch**, not a gradual one. At the swap, 100% of users move, so a bug on a rare path is found with everyone watching. Pair it with flags when you need a small blast radius.
+
+**Edge cases and exceptions:**
+
+- **In-memory sessions.** Session state and in-process caches don't follow the swap; users can be logged out. Keep sessions in a shared store.
+- **Background work runs in both slots.** A WebJob or timer in staging runs too, possibly with production settings after a swap. Guard it with a lease or an environment check.
+
+> **Mini-challenge:** after a swap, the portal suddenly lists restaurants called "Test Kitchen 7". No code changed. Most likely cause?
+>
+> <details><summary>Answer</summary>
+>
+> The connection string wasn't a slot setting, so it moved with the code and production now reads the staging database. Mark it sticky and use swap with preview. It's the first war story below.
+>
+> </details>
 
 ### Strategy 4: Canary releases and traffic splitting
 
@@ -290,6 +366,32 @@ Users are kept on the same slot with a routing cookie, so they don't bounce betw
 
 > **Aha!** A canary is only as good as the **metrics you watch per version**. If your dashboards mix v41 and v42 together, a 10% canary failing at 100% looks like "a 10% blip" and gets ignored. Tag telemetry with the version or revision (Container Apps sets the revision name in the environment; add it to OpenTelemetry resource attributes, see Ch 4).
 
+Where the analogy breaks: the miners' bird warned about the air. Your canary only warns about what your metrics watch, in the traffic it actually received.
+
+**Worked example: is 10% for 10 minutes enough?** Say Ordering handles 600 checkouts a minute at Friday peak with 0.3% normal failures (illustrative):
+
+| Canary share | Checkouts in 10 min | Failures if healthy | If v42 fails 3% |
+|---|---|---|---|
+| 1% | 60 | about 0.2 | about 2 |
+| 10% | 600 | about 2 | about 18 |
+
+At 1%, two failures could be luck; at 10%, 18 against 2 is a loud signal. Size each step so the canary sees **enough of the events you fear**.
+
+> **Boundary check:** a canary limits how many users meet a bug, not what the bug does to **shared** things. A corrupted shared row or a malformed event hurts everyone, at 1% or at 100%.
+
+**Edge cases and exceptions:**
+
+- **Queue consumers ignore weights.** Weights apply to HTTP ingress. A canary Service Bus consumer competes for messages by replica count, so canary consumers by replica count or a filtered subscription.
+- **Users bouncing between versions.** One user's requests can hit v41 then v42 mid-checkout. Keep versions wire-compatible, or use sticky routing where the platform supports it (check the current docs for Container Apps with multiple revisions).
+
+> **Mini-challenge:** the script rolls back when v42's failure rate tops 2% over 5 minutes. PayFlow wobbles and failures hit 4% on **both** revisions. What happens, and what should happen?
+>
+> <details><summary>Answer</summary>
+>
+> It rolls back an innocent v42. Cheap, but it teaches people to ignore rollbacks. Roll back only when v42 is clearly worse than v41 over the same window.
+>
+> </details>
+
 ### A/B testing is not a canary
 
 They look alike (two versions, split traffic) but answer different questions:
@@ -304,6 +406,10 @@ They look alike (two versions, split traffic) but answer different questions:
 
 SwiftBite does both: first a **canary** of Checkout v2 to prove it's safe, then an **A/B test** of a one-tap reorder button to prove it's worth keeping.
 
+**The everyday analogy:** a canary is the inspector tasting the new dish to check nobody gets ill, in ten minutes. An A/B test is the chef serving two versions for a month to see which one people reorder, which needs hundreds of diners.
+
+> **Boundary check:** an A/B test says **that** a variant won, not **why**, and only for the people and period tested.
+
 ### Dark launches and shadow traffic
 
 - **Dark launch:** ship the new code to production but keep it **off** (behind a feature flag) or invisible to users. It runs, you can test it internally, and nobody else notices.
@@ -312,6 +418,16 @@ SwiftBite does both: first a **canary** of Checkout v2 to prove it's safe, then 
 On Azure, the Istio add-on on AKS supports traffic mirroring. In API Management, a `send-one-way-request` policy can fire a copy of a request at another backend without waiting for it.
 
 > **Watch out!** Only shadow **read-only, idempotent** requests. Mirroring "charge Ananya's card" to a shadow Payments service would charge her twice, for real. Shadow searches, menu reads and price calculations; never payments, orders or notifications.
+
+**The everyday analogy:** a trainee pilot in a simulator flying the captain's exact route at the same time; everything is compared, nothing moves the real plane. Where the analogy breaks: the simulator has its own engines, but your shadow usually shares the real database, so its practice load is real load.
+
+**Worked example.** For a week, APIM mirrors every `GET /menus/search` to the rewritten search service. On Monday 6% of results differ (a missing filter); by Friday 0.5% do, mostly spelling fixes (illustrative). Only then does it get a canary.
+
+> **Boundary check:** shadowing proves the new version **behaves like** the old one on real reads. It says nothing about writes, and it doubles load on whatever the two share.
+
+**Edge cases and exceptions:**
+
+- **Hidden writes.** A "read" that bumps a last-viewed timestamp or warms a shared cache isn't read-only. Check the code path, not the verb.
 
 ### Strategy 5: Feature flags, the remote control for your code
 
@@ -376,6 +492,25 @@ Kinds of flags, and how long they should live:
 | **Cost** | Low |
 | **Rollback time** | Seconds (flag refresh interval) |
 
+Where the analogy breaks: a dimmer acts instantly. A flag changes when each instance next **refreshes**, so for up to one interval your instances disagree.
+
+**Worked example.** `CheckoutV2` targets `staff` on, `ios` at 50%, `android` at 5%. A support agent in `staff` gets v2. Ananya on Android lands in the bottom 5% of the hash of her user ID and the flag name, so she gets v2 on every request and every instance; most Android customers get v1. Setting Android to 0% moves her back at the next refresh.
+
+> **Boundary check:** a flag switches **code paths**, not **data**. Orders that v2 wrote in the new shape stay in the new shape after the flag goes off, so the old path must cope with them.
+
+**Edge cases and exceptions:**
+
+- **Workers don't refresh by themselves.** `UseAzureAppConfiguration()` refreshes on HTTP requests. A queue consumer must call `IConfigurationRefresher.TryRefreshAsync` on a timer.
+- **One request, two answers.** A refresh mid-request can flip a flag between two checks. `IFeatureManagerSnapshot` gives a request one consistent value.
+
+> **Mini-challenge:** at 18:43 the action group turns `CheckoutV2` off for Android. The web API obeys within 30 seconds, but the `payment-confirmed` queue consumer keeps running v2 code until someone restarts it. Why?
+>
+> <details><summary>Answer</summary>
+>
+> The consumer gets no HTTP requests, so the refresh middleware never runs and it keeps its startup values. Refresh on a timer in workers, and test kill switches on every kind of host.
+>
+> </details>
+
 ### The database: where zero downtime goes to die
 
 Every strategy above runs **two versions of code** against **one database** for some period. So every schema change must work for **both** versions. The pattern that makes this possible is **expand and contract** (also called **parallel change**):
@@ -417,6 +552,23 @@ In production, the bundle connects with a managed identity (Ch 10), not a passwo
 
 > **Aha!** The old trick "just roll back the code" only works if the database is **backward-compatible**. Expand-and-contract is what makes every other strategy in this chapter actually safe.
 
+**The everyday analogy:** replacing a busy road bridge. You build the new bridge beside the old one, move the lanes across, wait, and only then demolish the old one. Where the analogy breaks: cars use one bridge at a time, but your code often writes to **both** columns at once, and keeping two copies of the truth in step is the hard part.
+
+> **Boundary check:** expand-and-contract costs **releases and weeks**, not minutes, and some changes (a primary key's type, splitting a huge table) are projects of their own. The deeper playbook is in [Expand and contract: the four phases](#db-schema-migrations/h-expand-and-contract-the-four-phases).
+
+**Edge cases and exceptions:**
+
+- **A new `NOT NULL` column without a default.** Old code's inserts fail. Add it nullable or with a default, and tighten it in the contract step.
+- **Dual writes that drift.** One code path forgets the old column, and a rollback reads blanks. Run a "columns disagree" check before you contract.
+
+> **Mini-challenge:** Promotions wants to rename `Orders.DiscountCode` to `PromoCode`. Dev proposes one `sp_rename` "because it's instant". How should it go?
+>
+> <details><summary>Answer</summary>
+>
+> Expand (add `PromoCode`), migrate (write both, backfill in batches), switch (read `PromoCode`), and contract (drop `DiscountCode` once nothing reads it), across three or four releases. The rename is instant, but the old code still running during the deploy fails the moment it runs: the Friday incident in a new costume.
+>
+> </details>
+
 ### The master comparison table
 
 | Strategy | Downtime | Blast radius | Rollback time | Extra cost | Complexity | Two versions live? | Best Azure tools |
@@ -447,6 +599,18 @@ The Friday incident was a **microservices problem** in disguise: the Android app
 
 > **Aha!** In a distributed system, **"what version is running?" has many answers at once**. Design every change so that old and new can live side by side. That's the real meaning of "independently deployable".
 
+**The everyday analogy:** a monolith release is a theatre opening a new production on one night, with every actor learning the script together. Microservices are a long-running soap with actors arriving every week; nobody can assume the others have read the latest script.
+
+> **Boundary check:** independent deploys are earned with compatible contracts. If two services must always ship together, they're one deployable unit pretending to be two.
+
+> **Mini-challenge:** Promotions starts requiring a `campaignId` field on `OrderPlaced` at 10:00. Ordering starts sending it at 14:00. What breaks in between, and what's the safe order?
+>
+> <details><summary>Answer</summary>
+>
+> Every event in those four hours lacks the field, so Promotions rejects it, probably into a dead-letter queue. Consumers first accept the field as **optional**, then the producer sends it, and only later (if ever) does it become required.
+>
+> </details>
+
 ## The Azure solution
 
 ### Azure architecture at a glance
@@ -466,7 +630,6 @@ flowchart TB
   CA -.->|"error rate and latency"| AI["Application Insights"]
   AI -->|"alert triggers rollback"| GH
 ```
-
 
 ### Infrastructure as code: the recipe, not the meal
 
@@ -579,6 +742,26 @@ flowchart LR
 
 **Azure Developer CLI (azd)** ties infrastructure and code together for a whole app: `azd up` provisions the Bicep and deploys the services. It's great for new projects, demos and per-developer environments; many teams later move the same Bicep into their main pipelines.
 
+Where the analogy breaks: a recipe can't stop someone salting the dish at the table. Resources can still be changed outside the code, which is why drift detection exists.
+
+**Worked example.** Dev's pull request raises Ordering's `maxReplicas` from 30 to 40. The what-if posted on the PR (shortened, illustrative) shows one change he didn't make:
+
+```text
+~ Microsoft.App/containerApps/ordering
+  ~ properties.template.scale.maxReplicas: 30 => 40
+  ~ properties.configuration.ingress.external: true => false
+```
+
+Someone had made ingress external in the portal during an incident. The review catches it before the deploy quietly reverts it.
+
+> **Boundary check:** IaC rebuilds **resources**, not the **data** or **secret values** inside them. Re-running Bicep gives you an empty database, not SwiftBite's orders.
+
+**Edge cases and exceptions:**
+
+- **Deleting from the file doesn't delete in Azure.** Default deployments are incremental, so a removed resource stays, unmanaged and billed. Deployment stacks with `actionOnUnmanage` can detach or delete it.
+
+More on drift, and when to fix the code rather than the resource: [Drift: detect, prevent, decide](#az-iac/h-drift-detect-prevent-decide).
+
 ### CI/CD: the conveyor belt
 
 **Continuous integration (CI)** merges and tests every change, many times a day. **Continuous delivery (CD)** makes every green build ready to release, and **continuous deployment** releases it automatically.
@@ -632,7 +815,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: "8.0.x" }
+        with: { dotnet-version: "10.0.x" }   # .NET 8 support ended in November 2026
       - run: dotnet test src/Ordering --configuration Release
       - id: meta
         run: echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
@@ -705,6 +888,25 @@ stages:
 
 **Pipeline templates.** With a dozen services, copy-pasted pipelines drift apart. SwiftBite keeps **one reusable workflow** (GitHub) or **template** (Azure DevOps) for "build, scan, migrate, canary", and each service's pipeline is ten lines that call it.
 
+**The everyday analogy:** airport security. Every bag goes through the same belt and scanner, whoever owns it, and nobody walks round the side because they're late.
+
+**Worked example.** Dev merges at 10:00. By 10:07 image `ordering:a1b2c3d` is built, tested and scanned, and the expand-only migration has run; by 10:52 the new revision has passed smoke tests and climbed 10, 25, 50, 100%. Production runs the exact image tested at 10:01. **Build once, promote the same artefact**: Friday's nine-minute rebuild can't happen.
+
+> **Boundary check:** a pipeline is only as strict as its weakest bypass. If anyone can run `az containerapp update` from a laptop with production rights, the pipeline is a suggestion. Remove standing write access (Ch 10) and keep an audited break-glass path.
+
+**Edge cases and exceptions:**
+
+- **Two pipelines racing.** Two merges ten minutes apart can run two canaries that reset each other's weights. Serialise deploys per service with a `concurrency:` group or an exclusive lock.
+- **Migrations run before the code.** So they must be expand steps that today's code tolerates. A pipeline rule can fail on `DROP` outside a contract release.
+
+> **Mini-challenge:** Sanjana adds `environment: production` to the canary job. The build job still logs in, but the canary job now fails at `azure/login` with "no matching federated identity". What's wrong?
+>
+> <details><summary>Answer</summary>
+>
+> A job that targets an environment gets a token whose subject names the **environment**, not the branch, and Entra ID only trusts the branch subject. Add a federated credential for the `production` environment, which is better anyway: only approved jobs get production tokens. Setup: [GitHub Actions: federated credential setup](#sec-managed-identity/h-6-github-actions-federated-credential-setup).
+>
+> </details>
+
 ### Automated rollback: let the robots pull the brake
 
 Humans are slow at 18:52 on a Friday. Machines aren't.
@@ -720,10 +922,23 @@ A KQL query the canary script can run between steps:
 requests
 | where timestamp > ago(10m)
 | where cloud_RoleName == "ordering"
-| extend revision = tostring(customDimensions["service.version"])
+| extend revision = coalesce(tostring(customDimensions["service.version"]), application_Version)
 | summarize total = count(), failed = countif(success == false) by revision
 | extend failureRate = round(100.0 * failed / total, 2)
 ```
+
+*(The OpenTelemetry `service.version` attribute usually lands in the `application_Version` column; `coalesce` covers both places. Check where your exporter puts it.)*
+
+**The everyday analogy:** a train's dead man's handle brakes by itself when the driver stops pressing; nobody decides anything in the moment.
+
+**Worked example: how fast is "automatic"?** Ingestion takes a minute or more, the alert evaluates every minute over a 5-minute window, the webhook acts in seconds, and flags refresh within 30 seconds. Realistically that's **3–6 minutes** from the first error (illustrative). So step size matters as much as the alert.
+
+> **Boundary check:** rollback undoes the **cause**, not the **consequences**. Sent emails, double charges and rows in a new format stay. Pair it with idempotency and a data clean-up plan.
+
+**Edge cases and exceptions:**
+
+- **Too little data.** Two failures in three requests is 67%. Require a minimum count before the rule can fire.
+- **The brake itself fails.** If the webhook's identity lost its role, nothing happens. Drill the rollback path on purpose.
 
 ### Measuring delivery: the DORA metrics
 
@@ -737,6 +952,12 @@ The DORA research programme found four measures that separate strong delivery te
 | **Time to restore service** (newer reports call it failed deployment recovery time) | How long to recover from a bad deploy? | 30+ minutes | Minutes, often seconds |
 
 > **Aha!** Speed and stability are **not** a trade-off. The DORA research consistently shows that teams who deploy more often also have **fewer** and **shorter** failures, because small changes are easier to understand and undo.
+
+**In plain English:** two numbers measure speed, two measure how often shipping hurts and how fast you recover. Watching all four stops anyone gaming one.
+
+**Worked example.** Ordering in month 33: 2 deploys, 1 failure, 40 minutes to recover. Month 37: 64 deploys, 4 failures, each undone in under 2 minutes (illustrative). More failures, yet the change failure rate fell from 50% to about 6%.
+
+> **Boundary check:** DORA describes a **team's delivery system**, not a person. Make the numbers individual targets and they'll be gamed with no-op deploys and creative definitions of "failure". Count canary rollbacks as failures: that's the system working, and you want to see how often you lean on it.
 
 ### Replay: the same Friday, with the new process
 
@@ -769,6 +990,14 @@ Lakshmi's three questions, answered:
 2. **Why did rollback take 30 minutes?** → Now: flags and traffic weights. Rollback: about a minute, automatic.
 3. **Why couldn't old code run on the new database?** → Now: expand-and-contract. The old code always can.
 
+> **Mini-challenge:** replay once more, but now v2.1 rounds the delivery fee down by one cent on every order, for every client. No errors. What catches it?
+>
+> <details><summary>Answer</summary>
+>
+> No error-rate alert will, because every request returns `200 OK`. Only a per-revision **business** metric (average fee or basket total, compared with the stable revision) or a next-morning reconciliation catches it. Watch what the business cares about.
+>
+> </details>
+
 ## Production war stories
 
 > **Production war story: the sticky setting that wasn't.** (Illustrative, and painfully common.) A team deployed to a staging slot that pointed at the **staging** database. The connection string was **not** marked as a slot setting. After the swap, production was talking to the staging database for 20 minutes, writing real orders into a test system. **Lesson:** mark every environment-specific setting as a **slot setting**, and use **swap with preview** so production settings are applied and validated before the swap completes.
@@ -786,6 +1015,56 @@ Lakshmi's three questions, answered:
 3. **"Deploy vs release: why separate them?"** So you can put code on servers safely and control who experiences it with flags and traffic weights, making rollback a configuration change instead of a redeploy.
 4. **"How would you make rollback automatic?"** Tag telemetry by version, alert on per-version error and business metrics, and have the alert trigger an action that resets traffic weights and flags. See [Interview · Principal and architect](#services-interview-principal).
 5. **"Why shouldn't you run EF Core migrations at app startup?"** Many replicas race to migrate the same database at once; migrations should run once, as a pipeline step, with a reviewed script or bundle.
+
+## Check your understanding
+
+1. What two numbers should you ask about any deployment strategy?
+
+<details><summary>Answer</summary>
+
+Blast radius and time to undo. Cost and complexity are what you pay to shrink them.
+
+</details>
+
+2. A release drops a column in the same deploy that stops using it. What happens if you roll the code back?
+
+<details><summary>Answer</summary>
+
+The old code meets a schema without its column and fails, so rollback fixes nothing. Drop columns only in a later contract step.
+
+</details>
+
+3. Your canary watches error rates only. Which bugs will it miss?
+
+<details><summary>Answer</summary>
+
+Bugs that return success with wrong results, like a mis-priced basket. Add per-revision business metrics.
+
+</details>
+
+4. The partner portal needs instant rollback and has a few hundred users. Blue-green or canary?
+
+<details><summary>Answer</summary>
+
+Blue-green with slots: instant swap back, and too little traffic for a meaningful canary.
+
+</details>
+
+5. A kill switch goes off. The web API obeys in 30 seconds; a queue consumer never does. Why?
+
+<details><summary>Answer</summary>
+
+Refresh is triggered by HTTP requests. Workers must call the refresher themselves.
+
+</details>
+
+6. You delete a resource from your Bicep file and deploy. What happens in Azure?
+
+<details><summary>Answer</summary>
+
+Nothing: incremental deployments leave it in place, unmanaged. Delete it explicitly or use a deployment stack.
+
+</details>
 
 ## Key takeaways
 

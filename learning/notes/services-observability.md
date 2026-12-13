@@ -21,7 +21,7 @@ The spinner spins. And spins. Then:
 
 > *"Something went wrong. Please try again."*
 
-She tries again. Same message. She gives up and orders pizza from a competitor.
+She tries again. Same message. She gives up and orders pizza from a competitor. Her phone buzzes a minute later: a voucher from the competitor, "for first-time customers". It's working.
 
 She isn't alone. Over the next 18 minutes, roughly **4% of checkouts fail**. Support tickets pile up. Maya pings the engineering channel:
 
@@ -58,6 +58,27 @@ On Monday morning, Maya brings in **Sanjana Kulkarni**, SwiftBite's new SRE and 
 
 > **Aha!** Think of monitoring as the warning lights on a car dashboard. Observability is the mechanic's diagnostic computer that can replay exactly what every part did during the journey.
 
+**In plain English:** monitoring tells you **that** something is wrong; observability lets you find out **why**, even when "why" is a question nobody predicted.
+
+Where the analogy breaks: a car's diagnostic computer records everything. Software telemetry records only what you instrumented, and you pay per gigabyte for it, so "observable" is a design decision, not a product you switch on.
+
+**A worked example: Saturday's question.** Monitoring could say "checkout errors are up". That's all it could say. The questions that mattered came next, and each needs telemetry with the right dimensions attached:
+
+| Question | Needs |
+|---|---|
+| Is it all checkouts, or some? | Each failed request tagged with platform, city and promo use |
+| Which hop failed first? | A trace linking all twelve services' spans |
+| Did a deploy cause it? | Each span tagged with the service version |
+
+That Saturday, SwiftBite's logs had none of those links. That's why the outage was monitored perfectly and understood not at all.
+
+> **Boundary check:** observability doesn't replace monitoring. You still need a few predefined alerts to tell you to look; observability makes the looking fast. It also can't explain what you never recorded: a service without spans is a black hole in every trace.
+
+**Edge cases and exceptions:**
+
+- **High-cardinality dimensions.** Slicing by `CustomerId` is easy in traces and logs, but as a **metric** dimension it creates millions of time series and a huge bill. Keep high-cardinality values on spans and logs, low-cardinality ones (platform, region, version) on metrics.
+- **Third-party black boxes.** PayFlow's internals are invisible. The best you get is your own dependency span around the call, plus PayFlow's request ID logged on it for their support team.
+
 ### The pillars: logs, metrics, traces (and friends)
 
 | Signal | What it is | Analogy | Great for | Weak at |
@@ -69,6 +90,21 @@ On Monday morning, Maya brings in **Sanjana Kulkarni**, SwiftBite's new SRE and 
 | **Profiles** | CPU/memory snapshots of code while running | An X-ray | "Which method burns CPU?" | Cross-service questions |
 
 The magic isn't in any one pillar. It's in **linking** them: a spike on a metric chart → click → the traces from that minute → click → the logs from the failing span. That link is the **trace ID**.
+
+**In plain English:** each signal answers a different kind of question, and an incident needs all of them joined up: metrics to notice, traces to locate, logs to explain.
+
+**A worked example: one failed checkout, three ways.** Ananya's ORD-7781 at 20:47 shows up as:
+
+- **Metric:** the "failed checkouts per minute" line ticks from 2 to 31. You know *something* is wrong.
+- **Trace:** her trace shows Payments waiting 3 seconds on Accounts. You know *where*.
+- **Log:** the Accounts span's log lines show a slow `PaymentProfiles` query. You know *why*.
+
+> **Boundary check:** the pillars are views of the same events, not separate truths. If the metric says 4% failures and sampled traces show 1%, you're probably comparing a raw count with a sampled one, not seeing two different outages.
+
+**Edge cases and exceptions:**
+
+- **Logs as metrics.** Counting log lines to build a dashboard works until someone changes the log message or the level. Emit a real metric for anything you alert on.
+- **Profiles need a trigger.** Continuous profiling costs CPU. Sample profiles, or capture them on demand during an incident.
 
 ### Correlation ID, trace ID, span ID, request ID: untangling the words
 
@@ -85,18 +121,34 @@ People use these words loosely, and interviewers love to test whether you know t
 
 > **Aha!** In modern systems, **the W3C trace ID *is* your correlation ID**. You don't need to invent a separate `x-correlation-id` unless an old system or partner demands one. What you *do* need is to put the **business ID** (`ORD-7781`) on your spans as an attribute, so humans can search by order number and land on the trace.
 
+**In plain English:** the **trace ID** ties one request's journey together, **span IDs** label each step, and the **business ID** is what a human actually knows. You need all three, linked.
+
+**The everyday analogy:** sending a parcel. Your order number (business ID) is what you quote on the phone. The courier's tracking number (trace ID) follows the parcel through every depot. Each depot scan (span) records where it was and which depot it came from.
+
+> **Boundary check:** a trace ID identifies **one request tree**, not one business operation. If Ananya presses "Place order" twice, that's two traces for one order. Searching by `swiftbite.order_id` finds both; searching by trace ID finds one.
+
+**Edge cases and exceptions:**
+
+- **Retries inside one trace.** An HTTP retry is a new span in the **same** trace, so one trace can show three attempts. That's a feature: you see the retries.
+- **Long workflows.** An order that waits 40 minutes for a rider spans many requests and messages. Don't force it into one giant trace; use span links and the business ID to join the pieces.
+
 ### W3C Trace Context: the passport stamp
 
 Imagine every request carries a **passport**. At the border (the first service), it gets a passport number. At every country it visits, it gets a new stamp that also records which country it came from. At the end, you can reconstruct the whole journey from the stamps.
 
+**In plain English:** W3C Trace Context is the agreed format for passing "which request is this, and which step called me?" from service to service, so tools from different vendors can join the same trace.
+
+Where the analogy breaks: a real passport is checked at every border. A `traceparent` header is just text that anyone can send, including someone on the internet. Who you let **start** a trace is a security decision (see Step 5).
+
 The passport is a standard HTTP header called **`traceparent`**, defined by the W3C Trace Context specification:
 
 ```text
-traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
-             │  │                                │                └─ flags (01 = sampled)
-             │  │                                └─ parent span ID (16 hex chars)
-             │  └─ trace ID (32 hex chars), same for the whole journey
-             └─ version
+traceparent:
+00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
+|  |                                |                |
+|  trace ID: 32 hex chars, the      parent span ID   flags
+|  same for the whole journey       (16 hex chars)   01 =
+version                                              sampled
 ```
 
 Two companion headers:
@@ -105,6 +157,13 @@ Two companion headers:
 - **`baggage`**: key-value pairs *you* choose to carry across hops, e.g. `baggage: tenant=lakeview,channel=android`. Useful, but every hop pays to carry it, and every hop can read it.
 
 > **Watch out!** Never put personal data or secrets in `baggage`. It travels to every downstream service and often into third-party calls. "channel=android" is fine. "email=ananya@…" is a privacy incident.
+
+> **Boundary check:** the format guarantees services **can** read each other's context, not that they **do**. A hop that doesn't propagate silently starts a new trace, and nothing errors.
+
+**Edge cases and exceptions:**
+
+- **A malformed header.** A `traceparent` with the wrong length, or an all-zero trace ID, is invalid; compliant libraries ignore it and start a fresh trace. A buggy client can therefore orphan its own requests without any error.
+- **Baggage size.** Proxies and servers cap total header size. Keep baggage to a few short keys, or requests fail with `431` at some hop you don't own. See [Baggage: useful, and a privacy hazard](#sre-otel/h-baggage-useful-and-a-privacy-hazard).
 
 ### Watch Ananya's checkout carry its passport
 
@@ -123,6 +182,14 @@ Here's the journey of ORD-7781 after Sanjana's fix. Watch the trace ID stay the 
 | 9 | Notifications consumes message | read from message properties | Consumer span `i9`, linked to `h8` |
 
 Every log line written during any of those hops carries trace ID `4bf92f3577b34da6a3ce929d0e0e4736`. One query, one answer.
+
+> **Mini-challenge:** Promotions calls Catalog with a hand-built `new HttpClient()` and no instrumentation. What does the tree above look like now?
+>
+> <details><summary>Answer</summary>
+>
+> Hop 5 loses its header, so Catalog starts a **new** trace with span `e5` as a root. Ananya's trace ends at `d4`, and a separate one-span trace appears for Catalog. Nothing fails, which is why it goes unnoticed until the day Catalog is the cause. Use `IHttpClientFactory` (or any instrumented `HttpClient`) everywhere.
+>
+> </details>
 
 Drawn as a tree, the same spans show who caused what, and every box shares that one trace ID:
 
@@ -154,6 +221,8 @@ flowchart TB
 
 Creating a trace ID is easy. **Passing it along everywhere** is where systems break. Context must travel over every kind of hop:
 
+**The everyday analogy:** a relay race. Running fast is easy; the race is won or lost at the baton changes. Every hop type below is a baton change, and each one needs its own technique.
+
 | Hop type | How context travels | Who does it in .NET |
 |---|---|---|
 | **HTTP** | `traceparent` / `tracestate` headers | `HttpClient` instrumentation does it automatically |
@@ -163,6 +232,8 @@ Creating a trace ID is easy. **Passing it along everywhere** is where systems br
 | **Event Grid** | CloudEvents `traceparent` extension attribute | Azure SDK / your publisher |
 | **Background job** | You must capture and restore it yourself | Your code |
 | **Database** | Usually not propagated; recorded as a *dependency span* | SQL client instrumentation |
+
+> **Boundary check:** automatic instrumentation covers the common paths (HTTP, gRPC, the Azure SDKs). Everything you build yourself (a table of work items, a custom socket, a cron job) is a hop the library can't see, and you must carry the context by hand.
 
 ### What breaks propagation (the usual suspects)
 
@@ -175,9 +246,21 @@ Creating a trace ID is easy. **Passing it along everywhere** is where systems br
 
 > **Try this yourself:** In any .NET service, log `Activity.Current?.TraceId` at the start of a request and inside a `Task.Run`. Then log it in a `BackgroundService` loop. You'll see exactly where context lives and where it dies.
 
+> **Mini-challenge:** spot the bug. After checkout returns, Ordering runs `_ = Task.Run(() => _loyalty.AddPointsAsync(orderId));`. Points occasionally go missing, and the loyalty spans never appear under the checkout trace. Why both?
+>
+> <details><summary>Answer</summary>
+>
+> The task outlives the request. Sometimes it runs after the scoped services it uses are disposed, so it fails, and nobody observes the exception because nobody awaits the task. And because it isn't part of the request pipeline, its spans may attach to an ended parent or start their own trace. The fix for both is a queue: publish "points earned" and let a consumer handle it, with context in the message properties.
+>
+> </details>
+
 ### Sampling: you can't keep everything
 
 At 2 million users, SwiftBite produces tens of millions of spans per hour. Keeping all of them is expensive and mostly useless (successful requests look alike). **Sampling** keeps a representative subset.
+
+**In plain English:** keep enough traces to see patterns, and make sure the rare, interesting ones survive.
+
+**The everyday analogy:** an exit poll. You don't ask every voter, just a careful sample, and you can predict the result. But an exit poll is useless for finding the one voter who had a problem at the booth, and that's often exactly what an incident needs.
 
 | Strategy | How it works | Pros | Cons |
 |---|---|---|---|
@@ -187,6 +270,15 @@ At 2 million users, SwiftBite produces tens of millions of spans per hour. Keepi
 | **No sampling for errors/logs, sampling for traces** | Keep all error logs; sample success traces | Good compromise | Must ensure the flag is consistent across services |
 
 The `sampled` flag (`-01` at the end of `traceparent`) is the agreement: if the first service decides "sample this", every downstream service honours it, so you never get half a trace.
+
+**A worked example: what 10% head sampling keeps** (illustrative numbers). On Saturday evening SwiftBite handles 600,000 checkouts an hour, and 4% fail:
+
+| | All traffic | Kept at 10% head sampling | Kept by tail sampling (all errors, 2% of the rest) |
+|---|---|---|---|
+| Successful checkouts | 576,000 | About 57,600 | About 11,500 |
+| Failed checkouts | 24,000 | About 2,400 | 24,000 |
+
+On a bad night, 2,400 failure traces is plenty. On a normal night, with 0.05% failures, head sampling keeps about 30 an hour, and a failure that hits one restaurant might keep none. That's the case for tail sampling ([Head sampling vs tail sampling](#sre-otel/h-head-sampling-vs-tail-sampling)).
 
 Here's where each kind of sampling makes its decision:
 
@@ -216,6 +308,19 @@ flowchart LR
 
 > **Watch out!** Metrics should be computed from **unsampled** data (or corrected for sampling). Otherwise a 10% sample rate makes your request count look ten times smaller. The Azure Monitor tooling records the sample rate so counts are scaled back up, but your own custom counters need care.
 
+**Edge cases and exceptions:**
+
+- **Mixed sampling rates.** If Ordering samples 25% and Payments 100%, Payments still honours the incoming sampled flag for Ordering's traces, but its own root traces are all kept. Agree one policy per trace root, or totals become hard to reason about.
+- **Logs follow the trace decision.** Depending on distro version and settings, logs written inside an unsampled trace may be dropped with it (check the current docs). If you need every error log, make sure errors aren't sampled away.
+
+> **Mini-challenge:** Sanjana proposes 1% head sampling to cut the bill by 96%. Support complains they can't find ORD-7781's trace. What would you change?
+>
+> <details><summary>Answer</summary>
+>
+> At 1%, a given order's trace almost certainly wasn't kept. Either move to tail sampling (keep all errors and slow traces, a little of the rest) or keep head sampling higher on the checkout path and lower on noisy, uniform paths such as menu reads. Cost savings that make incidents unsolvable are false savings.
+>
+> </details>
+
 ### Structured logging: logs that machines can query
 
 Compare:
@@ -226,10 +331,15 @@ Payment failed for order ORD-7781 after 3012ms
 
 // Structured (message template + properties)
 "Payment failed for order {OrderId} after {ElapsedMs}ms"
-   OrderId = "ORD-7781", ElapsedMs = 3012, TraceId = "4bf9…4736", SpanId = "f6…"
+   OrderId = "ORD-7781", ElapsedMs = 3012,
+   TraceId = "4bf9...4736", SpanId = "f6..."
 ```
 
 The structured version lets you query `where OrderId == "ORD-7781"` or `summarize avg(ElapsedMs)` without regex. In .NET, `ILogger` message templates produce structured logs for free, and **log scopes** attach properties to every line in a block.
+
+**In plain English:** write logs as labelled fields, not sentences, so a machine can filter and count them.
+
+**The everyday analogy:** a diary versus a spreadsheet. "Had a slow lunch at Spice Route on Tuesday" is pleasant to read. A row with columns Restaurant, Day and WaitMinutes is what lets you ask "which restaurant is slowest on Tuesdays?"
 
 Rules SwiftBite adopted:
 
@@ -238,6 +348,13 @@ Rules SwiftBite adopted:
 3. **Business IDs as properties** (`OrderId`, `RestaurantId`), never raw personal data.
 4. **No PII or secrets.** No names, emails, phone numbers, addresses, card numbers, tokens or connection strings. Log `CustomerId`, not `CustomerEmail`.
 5. **One event per meaningful thing**, not a line per loop iteration.
+
+> **Boundary check:** structure makes logs queryable, not cheap. A structured log line per menu item per request is still millions of lines. Volume is controlled by what you choose to log, and at what level.
+
+**Edge cases and exceptions:**
+
+- **Destructuring objects.** `{@Basket}` serialises the whole object, personal data included (see the war story below). Log the IDs and counts you need.
+- **Renamed properties.** Renaming `OrderId` to `OrderID` silently breaks every saved query and alert. Treat property names as a contract.
 
 ## Monolith vs microservices
 
@@ -255,6 +372,20 @@ Rules SwiftBite adopted:
 | **Skill needed** | Reading logs | Reading traces, writing queries, designing SLOs |
 
 > **Aha!** In the monolith, "Payments timed out calling Accounts" would have been a line in the *same* stack trace as "Checkout failed". In microservices, it's a span in another process, two hops away. The trace tree is the new stack trace.
+
+**In plain English:** in one process, the call stack already tells you who called whom. Across services that knowledge is gone, so you must rebuild it on purpose with propagated IDs.
+
+**The everyday analogy:** finding a fault in a single house's wiring versus a whole street's. In the house, you follow one cable. On the street, every house has its own fuse box and its own clock, and you need the electricity company's map to know which supply feeds which.
+
+> **Boundary check:** tracing doesn't make microservices as easy to debug as the monolith; it makes them **possible** to debug. You still need people who can read a trace and write a query, and you pay for every span you keep.
+
+> **Mini-challenge:** in the monolith, SwiftBite never needed a correlation ID. Was the monolith "observable"?
+>
+> <details><summary>Answer</summary>
+>
+> For most questions, yes: one process, one request ID and one stack trace already link everything. But it still needed metrics with the right dimensions to answer "only Android users in Lakeview North?" Observability is about being able to ask new questions, and that depends on the data you record, not only on the architecture.
+>
+> </details>
 
 ## The Azure solution
 
@@ -303,6 +434,17 @@ Key decisions Sanjana made:
 4. **Business IDs as span attributes** (`swiftbite.order_id`), so support can search by order number.
 5. **Sampling, retention and table plans** set deliberately, with a monthly telemetry budget.
 
+**In plain English:** every service sends standard telemetry to one place per environment, tagged with its own name, so one map and one query can see the whole system.
+
+**The everyday analogy:** one air-traffic control tower for the whole airport, rather than each airline watching its own planes. Each plane still has its own call sign: the cloud role name.
+
+> **Boundary check:** one shared resource per environment works up to dozens of services and a handful of teams. With strict access separation (a team that must not see another team's logs), or ingestion that threatens shared limits, split by team and query across workspaces instead.
+
+**Edge cases and exceptions:**
+
+- **Missing role names.** Forget `serviceName` and every service appears as the same node on the Application Map. Make it part of the shared service-defaults code.
+- **Dev data in prod.** A developer's laptop with the production connection string pollutes prod dashboards. Keep connection strings per environment, and never in source.
+
 ### Step 1: OpenTelemetry in every service
 
 *Shape only — check names against the package version you install.*
@@ -338,11 +480,20 @@ What `UseAzureMonitor()` gives you out of the box:
 - `ILogger` logs exported as **traces** (Application Insights' name for log lines), stamped with trace and span IDs.
 - Standard metrics (request rate, duration, failures) and live metrics.
 
+> **Boundary check:** the distro instruments common libraries automatically, and nothing more. Your own `ActivitySource`, your queue consumers and any library without instrumentation need code (Steps 2 and 4).
+
+**Edge cases and exceptions:**
+
+- **Sampling ratio per service.** `SamplingRatio = 0.25f` is a per-service setting. Set it from configuration so you can raise it during an incident without a deploy.
+- **Entra-only ingestion.** With `Credential` set, you can turn off local (key-based) authentication on the Application Insights resource, so a leaked connection string can't be used to send fake telemetry. Grant the app identity the role the docs specify for publishing metrics.
+
 > **Watch out!** Application Insights uses "trace" in two ways: the `traces` table holds **log lines**, while a distributed **trace** is the tree of requests and dependencies sharing an `operation_Id`. When someone says "check the traces", ask which one they mean.
 
 ### Step 2: custom spans for business steps
 
 Automatic instrumentation sees HTTP and SQL. It doesn't know that "apply promotion" or "price basket" are meaningful steps. Add them with `ActivitySource`, .NET's built-in tracing API that OpenTelemetry listens to.
+
+**In plain English:** add a named span around each business step, so the trace reads like the business process, not just a list of HTTP calls.
 
 ```csharp
 public static class OrderingTelemetry
@@ -379,6 +530,11 @@ public async Task<CheckoutResult> CheckoutAsync(CheckoutCommand cmd, Cancellatio
     }
 }
 ```
+
+**Edge cases and exceptions:**
+
+- **`activity` can be null.** `StartActivity` returns null when nobody listens or the trace isn't sampled. That's why every call uses `?.`; don't drop it.
+- **Spans in hot loops.** A span per basket item turns one checkout into 40 spans. Put one span around the loop and record the count as an attribute.
 
 ### Step 3: structured logs with scopes
 
@@ -453,6 +609,8 @@ activity?.SetTag("swiftbite.order_id", message.ApplicationProperties["OrderId"])
 
 For **background workers** that pick up work from a table (like the outbox in [Chapter 5](#services-resilience)), store the `traceparent` string *with the work item* when it's created, and restore it the same way when the worker processes it. And for **fire-and-forget**, the honest fix is: don't. Put the work on a queue, where context travels with the message.
 
+> **Boundary check:** a consumer span is **linked** to the producer, not always its child, because one message can be processed minutes later or many times. Tools show linked spans differently from children; when a trace "stops" at the queue, check the links before assuming propagation broke.
+
 ### Step 5: correlation at the gateway
 
 The trace should start at the **first component you control**, not deep inside Ordering.
@@ -479,6 +637,11 @@ The trace should start at the **first component you control**, not deep inside O
 ```
 
 SwiftBite's mobile app now shows a short reference on error screens ("Reference: 4bf92f35") taken from the response. Support types it into a search box, which runs a KQL query on the trace ID. **Ananya's next bad experience will take seconds to investigate, not hours.**
+
+**Edge cases and exceptions:**
+
+- **Untrusted callers can choose your trace ID.** A `traceparent` sent from the internet is just text. Continuing it lets a caller join your traces or force sampling. Many teams start a fresh trace at the edge for anonymous traffic and keep the incoming value only as an attribute; trusted partners can be allowed to continue theirs.
+- **The short reference collides.** "4bf92f35" is the first 8 hex characters of the trace ID: about 4 billion values, so collisions are rare, but support should always search within a time window.
 
 ### Step 6: Application Insights features you'll actually use
 
@@ -582,9 +745,19 @@ AzureMetrics
 
 > **Try this yourself:** Run query 6 against any distributed app you have. It's the single most useful query in a microservices incident: it skips the noisy "downstream errors" and points at where failure *started*.
 
+**Edge cases and exceptions:**
+
+- **Sampled counts.** With sampling on, each stored row stands for `itemCount` original items. Use `sum(itemCount)` instead of `count()` when you need real totals; ratios such as error rate are unaffected if sampling is uniform.
+- **Ingestion delay.** Telemetry usually takes a few minutes to become queryable. A query over "the last 2 minutes" during an incident can look reassuringly empty.
+- **Clock skew.** Timestamps come from each service's clock. Query 6's "first failure by timestamp" can be wrong by a few milliseconds across hosts; the parent-child tree is the more reliable order.
+
 ### Step 8: metrics and alerts that wake the right person
 
 Logs and traces help you debug. **Metrics and alerts** tell you there's something to debug.
+
+**In plain English:** alert on what customers feel, at a speed that matches how fast the damage is happening.
+
+**The everyday analogy:** a smoke alarm, not a thermometer. A thermometer reading 28 °C in the kitchen isn't an emergency; smoke is. "CPU at 85%" is a thermometer. "Checkouts failing" is smoke.
 
 Three lenses, each with a job:
 
@@ -601,6 +774,18 @@ Better still, alert on **SLO burn rate** (the full SLO story is in [Chapter 11](
 - SLO: 99.5% of checkouts succeed over 30 days → error budget is 0.5%.
 - **Fast burn**: errors consuming the budget 14× faster than sustainable for 5 minutes → **page now**.
 - **Slow burn**: 2× faster for 6 hours → **ticket for tomorrow**.
+
+**A worked example: what a burn rate means in days.** The budget is 0.5% of a month's checkouts. A burn rate of 1× spends it in exactly 30 days. At 14×, it's gone in about 2 days (30 ÷ 14), so someone must act tonight. At 2×, it lasts 15 days, so a ticket is fine.
+
+> **Boundary check:** a single short window is twitchy: five bad minutes can page someone for a blip that's already over. The standard pattern pairs a long window with a short one and pages only when both burn fast. See [The multi-window, multi-burn-rate table](#sre-cheatsheet/h-the-multi-window-multi-burn-rate-table-99-9-slo-30-days).
+
+> **Mini-challenge:** at 03:00 on a Tuesday, SwiftBite gets 40 checkouts an hour and 2 fail. The fast-burn alert fires. Is checkout broken?
+>
+> <details><summary>Answer</summary>
+>
+> Maybe not. 2 of 40 is a 5% error rate, a burn rate of 10×, but it's two customers. Low traffic makes rates jumpy. Add a minimum request count to the alert condition, or alert on the number of failed checkouts at night, so a couple of unlucky orders don't wake anybody.
+>
+> </details>
 
 On Azure:
 
@@ -645,6 +830,8 @@ app.MapHealthChecks("/health/ready", new() { Predicate = r => r.Tags.Contains("r
 
 Container Apps and AKS support liveness, readiness and startup probes directly; App Service has a **Health check** feature that removes unhealthy instances.
 
+> **Boundary check:** readiness that checks a **shared** dependency can still take every instance out at once when that dependency blips. Check what this instance needs to serve, keep the timeout short, and let the platform's limits on removing instances do the rest.
+
 > **Production war story:** A team put the database check in the **liveness** probe. One night Azure SQL had a short failover. Every instance failed liveness, the platform restarted **all** of them at once, they came back cold, hammered the recovered database, and failed again. A 20-second blip became a 12-minute outage. Liveness checks only the process. Always.
 
 ### Step 10: Aspire dashboard for local development
@@ -667,11 +854,16 @@ Observability can quietly become one of the biggest lines on your Azure bill. Sa
 
 > **Watch out!** Don't "save money" by turning off telemetry in the one service that's quiet. The quiet service is the one you'll be debugging at 2 a.m., and its missing spans will break every trace that passes through it.
 
+**Edge cases and exceptions:**
+
+- **The daily cap hits at peak.** Caps reset daily, and the day's ingestion runs out at the busiest time, which is when you need it. Set an alert well below the cap, as described in [Wednesday 03:06: the page with no data](#sre-otel/h-wednesday-03-06-the-page-with-no-data).
+- **Health probes as telemetry.** Probes every few seconds from every instance can outnumber real requests on quiet services. Filter them at the source.
+
 ### Step 12: the debugging walkthrough, solving Ananya's checkout
 
 Three weeks later, at **2 million users**, it happens again: a Saturday spike in checkout failures. This time Sanjana's setup is live. Here's the whole investigation, minute by minute.
 
-**20:52: the alert.** The SLO fast-burn alert fires: checkout success rate is 96.1%. The on-call engineer (Dev) gets a push notification linking to a workbook.
+**20:52: the alert.** The SLO fast-burn alert fires: checkout success rate is 93.0%: 7% of checkouts failing against a 0.5% error budget is a 14× burn. The on-call engineer (Dev) gets a push notification linking to a workbook.
 
 **20:53: Application Map.** One edge glows red: **Payments → Customer Accounts**, with about 6% failures and p95 jumping from 80 ms to 2.9 s. Every other edge is green-ish. Promotions → Catalog shows some failures, but they're cache misses that recover.
 
@@ -680,13 +872,14 @@ Three weeks later, at **2 million users**, it happens again: a Saturday spike in
 **20:55: one failing trace.** Dev opens a sample failed checkout in the end-to-end view. The Gantt chart shows:
 
 ```text
-APIM  POST /checkout                       ████████████████████████  3,412 ms  ✗ 500
- └ Ordering checkout                        ███████████████████████   3,380 ms  ✗
-    ├ Accounts GET /customers/{id}           █                           42 ms  ✓
-    ├ Promotions apply-promotions            ██                         118 ms  ✓
-    │   └ Catalog GET /menu-items            █                           31 ms  ✓ (cache miss)
-    └ Payments authorize                     ████████████████████     3,150 ms  ✗
-        └ Accounts GET /payment-profile      ████████████████████     3,001 ms  ✗ timeout
+Span                                  ms time       result
+APIM POST /checkout                3,412 ########## FAIL 500
+ +- Ordering checkout              3,380 ########## FAIL
+    +- Accounts /customers/{id}       42 #          ok
+    +- Promotions apply-promos       118 #          ok
+    |  +- Catalog /menu-items         31 #          ok, miss
+    +- Payments authorize          3,150 #########  FAIL
+       +- Accounts /pay-profile    3,001 #########  TIMEOUT
 ```
 
 The Promotions and Catalog errors that confused everyone last time are **not on the failure path**. They're noise.
@@ -713,7 +906,7 @@ The twelve minutes at a glance, counted from the alert at 20:52:
 ```mermaid
 timeline
   title Alert to mitigation in 12 minutes
-  Minute 0 : SLO fast-burn alert, checkout success at 96.1 percent
+  Minute 0 : SLO fast-burn alert, checkout success at 93.0 percent
   Minutes 1 to 3 : Application Map shows Payments to Accounts in red : Failures blade shows 3-second timeouts : One trace shows the first failing span
   Minutes 5 to 7 : A PaymentProfiles query is at 2.8 seconds : Accounts 3.8.0 added a write on every read
   Minutes 9 to 12 : Roll Accounts back to 3.7.2 : Edge green, checkout success above 99.7 percent
@@ -755,6 +948,56 @@ timeline
 3. **Why shouldn't liveness probes check the database?** Because a dependency blip would restart every instance at once and turn a short outage into a long one. Readiness checks dependencies; liveness checks only the process.
 4. **Head vs tail sampling?** Head decides at the start (cheap, may miss rare errors); tail decides after the trace completes (keeps errors and slow traces, needs a collector). See the [senior bank](#services-interview-senior).
 5. **You have 12 services logging errors during an incident. Where do you start?** Find the *first* failing span in failed traces, not the loudest service. Then correlate with recent changes. The [principal bank](#services-interview-principal) has the full scenario.
+
+## Check your understanding
+
+1. What's the difference between a trace ID and `swiftbite.order_id`?
+
+<details><summary>Answer</summary>
+
+The trace ID ties one request tree together and is generated per request. The order ID is a business identifier humans know; it can span several traces (retries, async steps). Put the order ID on spans so one search finds all of them.
+
+</details>
+
+2. A service uses a custom consumer loop for Service Bus that ignores message properties. What happens to traces?
+
+<details><summary>Answer</summary>
+
+Every message starts a brand-new trace, so traces stop at the producer's publish span. Restore the context from the message properties, or use the SDK's processor.
+
+</details>
+
+3. You sample 10% of traces and your custom counter of checkouts reads 60,000 an hour. How many checkouts were there?
+
+<details><summary>Answer</summary>
+
+It depends where the counter runs. If it counts sampled telemetry, about 600,000. Count real totals from unsampled metrics, or use `sum(itemCount)` in queries.
+
+</details>
+
+4. Why does the liveness probe check only the process?
+
+<details><summary>Answer</summary>
+
+Because a failing liveness probe restarts the instance. If it checked the database, a short database failover would restart every instance at once and turn a blip into an outage.
+
+</details>
+
+5. Head or tail sampling for a payment service where 1 in 10,000 requests fails in an interesting way?
+
+<details><summary>Answer</summary>
+
+Tail sampling, or at least "keep all errors". Head sampling decides before the failure happens and would drop most of the rare ones.
+
+</details>
+
+6. Twelve services log errors during an incident. Where do you look first?
+
+<details><summary>Answer</summary>
+
+At the first failing span in the failed traces (query 6), then at recent deploys for that service. The loudest service is usually a victim, not the cause.
+
+</details>
 
 ## Key takeaways
 

@@ -15,6 +15,8 @@ Once you have many services, **clients shouldn't have to know about them**. An *
 
 **SwiftBite now has 5 million users. On paper, the microservices migration is a success. Then four bad things happen in the same fortnight.**
 
+It starts small. At 08:20 on a Monday, Lakshmi opens the SwiftBite app on a packed commuter train out of Lakeview, to order breakfast for a team meeting. The spinner turns. And turns. A woman next to her, holding the same app on her own phone, sighs and switches to a rival. Lakshmi takes a screenshot of the spinner and sends it to the architecture channel with one word: "Why?"
+
 **Monday: the slow home screen.** The product team ships a redesigned mobile home screen. To draw it, the app makes **nine separate calls**: Catalog (nearby restaurants), Catalog again (featured dishes), Promotions (banners), Ordering (active order), Ordering again (reorder suggestions), Customer Accounts (profile), Delivery (live ETA), Notifications (unread count) and Promotions again (loyalty points). On fast Wi-Fi nobody notices. On a 4G connection in the Lakeview suburbs, the screen takes **6.4 seconds** to load, because every call pays its own TLS handshake and network round trip. The app-store rating drops from 4.6 to 4.1 in a week. Reviews say "slow" 300 times.
 
 **Thursday 21:10: the scraper.** A rival price-comparison site starts scraping SwiftBite's menus. It hits `GET /menus` **3,000 times a second** from hundreds of rotating cloud IP addresses. The Catalog service, publicly exposed since its extraction in [Chapter 2](#services-breaking-monolith), dutifully autoscales to 40 instances. Real customers get slow menus, and the next month's compute bill has an extra digit.
@@ -71,6 +73,12 @@ Now add a reception desk:
 
 And for VIPs, there's a **personal concierge** who gathers everything they need in one trip. That's the **Backend for Frontend**.
 
+**In plain English:** a gateway is one shared entrance that does the boring, identical checks for every service, so each service only does its own job.
+
+Where the analogy breaks: a hotel has one reception because it has one building. SwiftBite's reception is software in the request path, so every check it does adds latency, and if reception falls over, no guest reaches any department. A gateway needs the same resilience as the most critical service behind it.
+
+> **Boundary check:** a gateway hides how many services you have; it doesn't make them fewer or simpler. Nine services behind one door are still nine things to deploy, monitor and keep compatible.
+
 ### What a gateway does
 
 The Azure Architecture Center describes three classic gateway patterns, plus a few extra jobs:
@@ -86,6 +94,18 @@ The Azure Architecture Center describes three classic gateway patterns, plus a f
 | **Versioning and lifecycle** | Run v1 and v2 side by side; retire old versions safely | `/v1/menus` and `/v2/menus` |
 | **Productising** | Package APIs for partners with keys, quotas and docs | The Partner API product |
 
+**Worked example: one menu request after the change.** The old app calls `GET /v1/menus/42?city=Lakeview`:
+
+1. **Offloading:** TLS ends at the edge; the WAF checks the request; no token needed for a public menu.
+2. **Caching:** someone asked for this menu in Lakeview 20 seconds ago, so the cached copy goes straight back. Catalog never hears about it.
+3. **Versioning and routing:** on a miss, `/v1/` routes to the Catalog operation that still returns `price`.
+4. **Observability:** the call is counted against Menus v1, which tells the Catalog team how many old apps are left.
+
+**Edge cases and exceptions:**
+
+- **Every hop costs.** Front Door, APIM and a BFF can each add a few milliseconds (illustrative). Fine for a home screen, noticeable for a chatty internal call. Internal service-to-service traffic shouldn't loop out through the public gateway.
+- **Aggregation multiplies failure.** One response built from five calls fails if any critical call fails. Decide which parts are optional, as the Mobile BFF does below.
+
 ### What a gateway must *not* do
 
 > **Watch out!** A gateway full of business logic is the old **Enterprise Service Bus** wearing a new hat. It becomes the place where every change waits for one central team, and every outage starts.
@@ -100,6 +120,14 @@ Gateway anti-patterns:
 | **Heavy aggregation and orchestration in policy code** | Slow, hard to debug, hard to test | Aggregate in a BFF written in real code |
 | **Gateway as a single point of failure** | Edge down = everything down | Zones, multiple units, multi-region ([Chapter 11](#services-scale)) |
 | **Gateway as the only security layer** | One misconfigured route exposes a service | Services still validate tokens ("validate at every hop") |
+
+> **Mini-challenge:** Promotions wants "free delivery on orders over a threshold, for Lakeview only, on Fridays". The quickest place to add it is an APIM policy on `POST /orders`. Should they?
+>
+> <details><summary>Answer</summary>
+>
+> No. It's a business rule: it changes, needs tests, and belongs to Promotions. In a policy it's hidden XML owned by the platform team, untestable locally, and invisible to anyone reading Ordering's code. Put it in Promotions (or Ordering asks Promotions for the delivery fee), and keep the gateway for cross-cutting concerns.
+>
+> </details>
 
 ### Backend for Frontend: a concierge for each kind of guest
 
@@ -139,6 +167,27 @@ Rules that keep BFFs healthy:
 - **Owned by the frontend team.**
 - **Not shared between clients.** If two BFFs need the same logic, it belongs in a service.
 
+**In plain English:** a BFF is a small backend that speaks one client's language, so the client makes one call shaped exactly for its screen instead of assembling the screen itself.
+
+Where the analogy breaks: a concierge works for the guest. A BFF works for the **frontend team**, so it moves at their speed, and if it starts making decisions about orders or money it has quietly become a second Ordering service.
+
+**Worked example: why 9 calls hurt and 1 doesn't.** On 4G, a round trip from a phone might take 150 ms, and a fresh TLS connection several more (illustrative). Nine calls, partly sequential because the app needs the city before it can ask for restaurants, add up to Monday's 6.4 seconds. From the BFF, inside Azure, the same calls take a few milliseconds each and run in parallel. The phone pays for **one** slow trip instead of nine.
+
+> **Boundary check:** a BFF doesn't remove versioning. Old mobile apps call the BFF for months, so the Mobile BFF now has to keep **its** contract stable. You've moved the promise, not escaped it.
+
+**Edge cases and exceptions:**
+
+- **The BFF grows a brain.** Reorder suggestions start as a merge of two lists, then gain rules, then gain a database. When a BFF needs its own data, that logic wants to be a service.
+- **One BFF per platform, or per experience?** iOS and Android usually share one Mobile BFF because they show the same screens; a rider app is a different experience and gets its own.
+
+> **Mini-challenge:** the Web team asks to reuse the Mobile BFF's `/mobile/home` endpoint "to save time". What goes wrong over the next six months?
+>
+> <details><summary>Answer</summary>
+>
+> The two teams now share one contract with different needs. The web wants richer data; mobile wants smaller payloads. Every change needs both teams' agreement, and the BFF fills with `if (client == "web")` branches: exactly the "one API for every client" anti-pattern. Give the web its own thin BFF, and move any logic both need into a service.
+>
+> </details>
+
 ### Rate limiting: the nightclub bouncer
 
 Rate limiting protects you from scrapers, runaway scripts, buggy clients that retry in a tight loop, and your own success. It's a **bouncer at the door**: only so many people in at once, and only so many per minute.
@@ -173,6 +222,20 @@ flowchart LR
 
 > **Watch out!** **Limiting only by IP address punishes the innocent.** Mobile carriers put thousands of phones behind one shared public IP (carrier-grade NAT), and offices do the same. Limit by **user or subscription** wherever you know who the caller is; keep IP-based limits loose and only at the edge.
 
+**In plain English:** rate limiting decides, per caller, how much of your capacity they're allowed to use, so one greedy or broken caller can't spoil it for everyone else.
+
+Where the analogy breaks: a bouncer sees each face. Your limiter only sees a **key** (an IP, a token subject, a subscription), and the key can be shared by thousands of people or rotated by one attacker every second.
+
+**Worked example: the fixed-window edge.** A partner has "100 calls per minute" on a fixed window. Their sync job sends 100 calls at 12:00:59 and 100 more at 12:01:00. Both batches are legal, so Catalog takes 200 calls in two seconds. A token bucket with 100 tokens refilling at about 1.7 a second would let the first 100 through and then about 2 more. Same average, very different peak.
+
+> **Boundary check:** a rate limit protects **capacity**, not **correctness** or **security**. A scraper staying politely under the limit still scrapes, and a stolen token used slowly still works. Pair limits with bot protection and real authorisation. The algorithms in depth: [Part A: Rate limiting](#sd-resilience/h-part-a-rate-limiting).
+
+**Edge cases and exceptions:**
+
+- **Counters across many gateway units aren't perfectly exact.** Distributed counters sync with a small delay, so a burst can slightly overshoot. Set limits with a margin, and check the current docs for how your APIM tier counts.
+- **Clients that retry `429` immediately** turn one rejection into a storm. Send `Retry-After`, and make SwiftBite's own apps honour it with jittered backoff.
+- **Rotating IPs.** The Thursday scraper used hundreds of cloud IPs, each under any sane per-IP limit. Bot protection and per-route limits catch what per-IP counting can't.
+
 ### Who are you, and what may you do? Security across services
 
 Two separate questions:
@@ -192,6 +255,30 @@ Key ideas, in plain English:
 | **Expiry (`exp`)** | When the wristband stops working | Usually minutes to an hour |
 | **Managed identity** | An Azure-managed identity for a service: no passwords to store | The Mobile BFF calls Ordering as itself |
 
+Where the analogy breaks: a festival wristband can be cut off at the gate. A JWT usually can't be recalled before it expires, because services check it offline using the issuer's public keys. That's why access tokens are short-lived.
+
+**Worked example: what Ordering learns from Ananya's token.** The customer token reaching the Mobile BFF carries, in simplified form:
+
+| Claim | Value | What the BFF checks |
+|---|---|---|
+| `iss` | SwiftBite's External ID tenant | Issued by the identity provider we trust |
+| `aud` | `api://swiftbite-mobile-bff` | Meant for **this** API, not another one |
+| `scp` | `orders.read orders.write` | The app may act on her orders |
+| `oid` | Ananya's object ID | Who she is |
+| `exp` | 40 minutes from now | Still valid |
+
+None of those claims says "ORD-7781 belongs to Ananya". That check is Ordering's, against its own data.
+
+> **Boundary check:** a valid token proves **who** is calling and what they were **granted**, not that they may touch **this particular object**. Broken object-level authorisation (Ananya asking for Rohit's order by guessing its ID) passes every token check. Ownership checks live in the service.
+
+**Edge cases and exceptions:**
+
+- **Clock skew.** Validators allow a few minutes of slack on `exp` by default (.NET's JWT handler allows five). Don't "fix" an expiry problem by turning lifetime validation off, as Promotions did.
+- **Signing key rollover.** The issuer rotates its keys. Validators that fetch keys from the OpenID configuration and cache them follow along; a hard-coded key breaks on rollover day.
+- **App-only tokens have no `scp`.** A service calling as itself gets `roles`, not scopes. A policy that only checks `scp` rejects every legitimate service call, or, if written loosely, accepts tokens it shouldn't.
+
+More on the flows themselves: [Scopes, roles and consent](#sec-oauth-flows/h-scopes-roles-and-consent).
+
 > **Watch out!** For customer sign-in on new projects, Microsoft points you to **Microsoft Entra External ID**. Azure AD B2C is no longer offered to new customers; **check current status** if you're maintaining an existing B2C tenant.
 
 #### How identity travels between services
@@ -205,6 +292,10 @@ Once the customer's token reaches the Mobile BFF, the BFF must call Ordering. Wh
 | **Trusted subsystem** | BFF authenticates as **itself** (managed identity, app role) and passes the customer ID as data | Simple, fast, no user tokens inside the network | Services trust the BFF to tell the truth about the customer; a compromised BFF can act for any customer | Common and fine with narrow app roles, network isolation, ownership checks and audit logs |
 
 SwiftBite chooses **trusted subsystem** for most internal calls (the Mobile BFF has the app role `Orders.ReadWrite.ForCustomer`; Ordering still checks that the order belongs to the customer ID it was given), and **OBO** for Payments, where auditors want the customer's identity proven cryptographically at every step.
+
+**The everyday analogy:** pass-through is lending a colleague your house key. Trusted subsystem is a concierge saying "the guest in 412 asked for this", and the kitchen believing the concierge. OBO is the concierge carrying a note signed by the guest, which the kitchen can check itself.
+
+> **Boundary check:** trusted subsystem is only as safe as the BFF. If the Mobile BFF is compromised, it can claim to be any customer, so keep its app role narrow, keep Ordering's ownership check, and log every call with the customer ID it claimed. Deeper: [On-Behalf-Of: APIs calling APIs for a user](#sec-oauth-flows/h-on-behalf-of-apis-calling-apis-for-a-user).
 
 Here are both choices in one request, from the phone to Ordering and Payments:
 
@@ -243,6 +334,10 @@ sequenceDiagram
 - **APIM** can require **client certificates** from partners, and can present a certificate to backends.
 
 mTLS proves *which service* is calling; tokens prove *which user or app* and *what they may do*. Mature systems use both.
+
+**The everyday analogy:** mTLS is two staff members showing each other their staff badges before talking. A token is the signed work order saying what they're allowed to do. A badge without a work order means "a colleague"; it doesn't mean "allowed to refund this customer".
+
+> **Boundary check:** mTLS doesn't authorise anything by itself. A compromised pod has a perfectly valid certificate. You still need policies about **which** workload may call **which** endpoint.
 
 ### Designing APIs that don't break your customers' phones
 
@@ -300,6 +395,26 @@ stateDiagram-v2
 - **One error format**: Problem Details (`application/problem+json`), supported out of the box in ASP.NET Core.
 - **Contract-first with OpenAPI**: write or generate the spec, review it like code, lint it in CI, and import it into API Management.
 
+**In plain English:** once someone else's code depends on your API, you no longer own its shape alone. You can add, but you can't take away or change meaning without warning.
+
+**The everyday analogy:** a railway timetable. Adding a new train upsets nobody. Moving the 8:15 to 8:05 without notice strands everyone who planned their morning around it. A deprecation notice is the poster on the platform six months in advance.
+
+> **Boundary check:** "adding is safe" assumes clients are **tolerant readers** that ignore what they don't understand. A client that fails on unknown fields, or a strict schema validator in a partner's integration, turns your safe change into a breaking one. Test with real old clients, not just the spec.
+
+**Edge cases and exceptions:**
+
+- **New enum values.** Adding `"scheduled"` to an order status looks additive, but an old app with a `switch` and no default case may crash. Treat new values in closed lists as potentially breaking, and tell clients to handle "unknown".
+- **Sunset day arrives and a big partner is still calling v1.** Don't switch it off silently. Use the per-version analytics to find them weeks earlier; agree a short, written extension if you must.
+- **Behaviour changes with no shape change.** Same field, new meaning (rupees to paise) is the most dangerous break, because no schema check notices. New meaning, new field name.
+
+> **Mini-challenge:** the Catalog team wants to fix the rounding bug without a v2. They propose adding `priceMinor` alongside `price`, and keeping `price` exactly as before. Is that breaking, and is it enough?
+>
+> <details><summary>Answer</summary>
+>
+> It isn't breaking: old apps keep reading `price`, new apps read `priceMinor`. It's the expand step of expand-and-contract applied to an API. It's enough for now; `price` can be removed later in a real v2, once analytics show the old apps are gone. A version is only needed when you must remove or change something.
+>
+> </details>
+
 ### Service discovery: how does Ordering find Catalog?
 
 In the monolith, Ordering found Catalog by calling a method. Now Catalog runs as five instances that come and go as they scale, restart and redeploy. How does a caller find a healthy one?
@@ -312,6 +427,17 @@ In the monolith, Ordering found Catalog by calling a method. Now Catalog runs as
 | **Sidecar / mesh** | A local proxy next to each service handles discovery, retries and mTLS | Dapr, Istio | Language-neutral, adds security | More moving parts |
 
 > **Aha!** On a modern Azure platform you rarely build discovery yourself. **The platform *is* the registry.** Your job is to use stable names and let Container Apps or Kubernetes do the rest.
+
+**The everyday analogy:** client-side discovery is everyone keeping their own phone book and choosing which branch to ring. Server-side discovery is ringing one switchboard number and being put through to whoever's free. Switchboards are simpler for callers, which is why platforms provide them.
+
+**Worked example.** Ordering calls `http://catalog/api/v2/menus/42` on Container Apps. The environment's DNS resolves `catalog` to the internal ingress; the ingress picks a healthy replica of the active revision; Catalog scales from 4 to 9 replicas during the dinner rush, and Ordering never notices.
+
+> **Boundary check:** platform discovery finds a **live** instance, not a **correct** one. If a broken revision is getting traffic, discovery happily sends you to it. Health checks and deployment strategy ([Chapter 9](#services-deployments)) still matter.
+
+**Edge cases and exceptions:**
+
+- **Long-lived `HttpClient` connections and DNS.** A connection pool can keep talking to an old address long after DNS changed. Use `IHttpClientFactory`, or set `PooledConnectionLifetime` on `SocketsHttpHandler`, so connections are recycled.
+- **Crossing environments.** Short names only work inside one Container Apps environment or cluster. Across them you need a full internal hostname and private DNS.
 
 ## Monolith vs microservices
 
@@ -327,6 +453,8 @@ In the monolith, Ordering found Catalog by calling a method. Now Catalog runs as
 | **Blast radius of a security bug** | The whole app | Varies by service; hard to audit | Smaller surface; consistent policy; easier audits |
 
 > **Aha!** The monolith never had a "nine front doors" problem because it only *had* one door. Splitting into services **multiplied the doors**. The gateway puts the single door back, without putting the single codebase back.
+
+> **Boundary check:** the gateway gives back the monolith's **single entrance**, not its **single version**. Behind the door, services still deploy independently and still disagree about versions, which is why versioning and per-hop validation stay on the list.
 
 ## The Azure solution
 
@@ -366,6 +494,19 @@ What each layer does:
 
 > **Aha!** After the change, `GET /menus` scraping is blocked at the Front Door edge by bot protection and rate rules. **Catalog never sees it.** Catalog's instance count during the next scraping attempt stays at its normal 4.
 
+**Edge cases and exceptions:**
+
+- **Locking the origin.** If APIM can be reached by anyone who finds its address, the scraper simply goes round Front Door. Keep APIM private (Private Link), and also check the `X-Azure-FDID` header for your own Front Door profile ID, so another Front Door customer can't proxy to you. Compare [The checkout route: Front Door lock, header canary, weights](#k8s-ingress-gateway/h-4-the-checkout-route-front-door-lock-header-canary-weights).
+- **Edge caching of personalised data.** Front Door caches by URL and the rules you set. A personalised response cached at the edge leaks just like the APIM war story below. Cache only public routes at the edge.
+
+> **Mini-challenge:** a month later the scraper is back, now with a valid customer account and token, staying under 20 calls per 10 seconds. Which layer catches it?
+>
+> <details><summary>Answer</summary>
+>
+> Probably none of the rate limits: it's an authenticated user within fair use. Bot protection may flag the pattern; otherwise you need behaviour-based detection (one account reading thousands of menus a day) and a daily quota per user on menu reads. Rate limits stop floods, not patient scrapers.
+>
+> </details>
+
 ### Azure Front Door and its cousins
 
 Several Azure services "sit in front" of your apps. They are not interchangeable.
@@ -374,7 +515,7 @@ Several Azure services "sit in front" of your apps. They are not interchangeable
 |---|---|---|---|---|---|
 | **Scope** | Global, at Microsoft's edge | Regional, inside your VNet | Regional, for AKS | Global, DNS only | Regional |
 | **Layer** | 7 (HTTP/S) | 7 (HTTP/S) | 7 (HTTP/S) | DNS (any protocol) | 4 (TCP/UDP) |
-| **Is it a proxy?** | Yes, anycast edge proxy | Yes | Yes | No, it only answers DNS | Yes, packet-level |
+| **Is it a proxy?** | Yes, a global edge proxy; DNS steers each user to a nearby point of presence | Yes | Yes | No, it only answers DNS | Yes, packet-level |
 | **WAF** | Yes (managed rule sets and bot protection on Premium) | Yes (WAF_v2) | Yes (check current WAF support) | No | No |
 | **Caching / CDN** | Yes | No | No | No | No |
 | **Multi-region failover** | Built in, fast | No (one region) | No | Yes, but limited by DNS caching | No |
@@ -399,6 +540,12 @@ flowchart TB
 ```
 
 > **Watch out!** **Azure Front Door (classic) retires on 31 March 2027.** New work should use Standard or Premium; existing classic profiles need a migration plan.
+
+**Edge cases and exceptions:**
+
+- **Front Door plus Application Gateway.** Valid when you need a regional, VNet-level entry behind the global edge, but you now have two WAFs. Decide which one enforces which rules, or you'll debug blocks twice.
+- **Traffic Manager and DNS caching.** Failover takes as long as clients and resolvers cache the old answer. Set a low TTL, and remember some clients ignore it.
+- **Long-lived connections.** WebSockets for live tracking work through Front Door, but check timeouts and limits for your tier before relying on them for the rider app.
 
 A shape-only Bicep sketch of SwiftBite's WAF policy (check property names and rule-set versions against the current API before using):
 
@@ -563,6 +710,22 @@ The **public Menus API**: anonymous, so cache aggressively and limit by IP. The 
 
 APIM also has a **`validate-azure-ad-token`** policy, a simpler option when the issuer is a Microsoft Entra tenant. Either way, the gateway check is a **first line of defence, not the only one**.
 
+**In plain English:** APIM is the reception desk's rule book plus the guest register: policies say what happens to each call, products and subscriptions say who may call what, and analytics record it all.
+
+**Edge cases and exceptions:**
+
+- **Forgetting `<base />`.** Policies at API scope inherit from product and global scope only through `<base />`. Delete it, and the global JWT check or correlation header quietly stops running for that API.
+- **`rate-limit-by-key` vs `quota-by-key`.** Rate limits smooth short bursts; quotas cap totals over long periods (a day, a month). A partner can be under its rate limit all day and still exhaust its quota.
+- **Policy expressions fail at runtime.** `.AsJwt()` on a malformed header returns null, and a careless expression throws a `500`. Write defensively, as the `?? context.Request.IpAddress` fallback above does.
+
+> **Mini-challenge:** someone tidies the Orders API policy and removes `<base />` from `<inbound>`, because "the API-level policy already validates the JWT". What else stops running?
+>
+> <details><summary>Answer</summary>
+>
+> Everything defined at the product and global scopes for inbound requests: for example a global IP filter, a product-level quota, or a correlation header set globally. The API still validates tokens, so tests pass, but partners suddenly have no quota. Keep `<base />` and add a CI lint that fails when it's missing.
+>
+> </details>
+
 #### Revisions vs versions
 
 | | **Revision** | **Version** |
@@ -662,6 +825,14 @@ static async Task<T> OrDefault<T>(Task<T> task, T fallback, ILogger log, string 
 ```
 
 > **Aha!** Notice the **graceful degradation**. If Promotions is down, the home screen shows no banners, and nobody notices. If Catalog is down, the screen genuinely can't work, so that call is allowed to fail the request. **Decide per field which parts are critical.** The new home screen loads in **1.1 seconds on 4G**.
+
+> **Mini-challenge:** Promotions isn't down, it's **slow**: every banner call takes 8 seconds before succeeding. What does the home screen do, and how would you fix it?
+>
+> <details><summary>Answer</summary>
+>
+> `OrDefault` only catches failures, so `Task.WhenAll` waits the full 8 seconds and the screen is as slow as its slowest optional part. Give optional parts their own short timeout (a linked `CancellationTokenSource` with, say, 300 ms) and fall back when it fires. Optional data should cost the screen at most its budget, never more.
+>
+> </details>
 
 Here's one `/mobile/home` call on a bad day for Promotions:
 
@@ -831,6 +1002,8 @@ A **service mesh** (on AKS, the **Istio-based service mesh add-on**) puts a prox
 
 SwiftBite runs a mesh **only on the AKS cluster** for Delivery's dispatch engine, where mTLS between its many small pods is required. Everything on Container Apps does without.
 
+> **Boundary check:** a mesh moves retries, timeouts and mTLS out of code, but it doesn't remove the need to **choose** them well. A mesh retrying non-idempotent `POST`s is just as dangerous as code doing it, and now it's in YAML nobody on the service team reads.
+
 ### Pros, cons and trade-offs
 
 | Choice | Pros | Cons | Use when |
@@ -863,6 +1036,56 @@ SwiftBite runs a mesh **only on the AKS cluster** for Delivery's dispatch engine
    In layers: loose per-IP flood protection at the edge, per-user and per-partner fairness at the gateway, concurrency protection inside services. Remember that in-memory limiters are per instance.
 5. **"How would you roll out a breaking API change to millions of mobile users?"**
    Ship it as a new version alongside the old one, make the app use the new version, send deprecation and sunset headers, watch usage per version in gateway analytics, and retire the old one after an agreed window. *(Strategy questions in [Interview bank · Principal and architect](#services-interview-principal).)*
+
+## Check your understanding
+
+1. What are the three classic gateway patterns?
+
+<details><summary>Answer</summary>
+
+Gateway Routing, Gateway Aggregation and Gateway Offloading.
+
+</details>
+
+2. Why is a per-IP limit of 60 a minute at the edge dangerous?
+
+<details><summary>Answer</summary>
+
+Mobile carriers and offices put thousands of people behind one IP, so you block real customers. Keep per-IP limits loose; key fairness by user or subscription.
+
+</details>
+
+3. The gateway validates tokens. Why must Ordering validate them too?
+
+<details><summary>Answer</summary>
+
+Zero trust: a misconfigured route, an internal caller or a compromised component can reach Ordering without passing the gateway. Every hop proves itself, and only Ordering can check ownership.
+
+</details>
+
+4. You need to rename a response field used by old mobile apps. New version, or add a field?
+
+<details><summary>Answer</summary>
+
+Add the new field alongside the old one first. Remove the old one only in a new version, after analytics show old callers are gone.
+
+</details>
+
+5. An in-process limiter allows 100 requests a minute per user. Ordering runs 10 instances. What's the real limit?
+
+<details><summary>Answer</summary>
+
+Up to 1,000, because each instance counts separately. Global per-user limits belong at the gateway or in a shared store.
+
+</details>
+
+6. Public, global HTTP API, or a regional private one: Front Door or Application Gateway?
+
+<details><summary>Answer</summary>
+
+Front Door for public traffic from many places; Application Gateway for a regional, VNet-based entry.
+
+</details>
 
 ## Key takeaways
 

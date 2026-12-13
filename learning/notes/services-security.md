@@ -25,6 +25,8 @@ It's a quiet Tuesday. SwiftBite has just passed 8 million users. Varun, a summer
 
 It's not a development password. Months ago, someone debugging a production issue pointed their local settings at production "just for an hour", and the line never went back.
 
+Varun types `git push`, watches the progress bar reach 100%, and goes to make chai, pleased with himself. The script really is clever. He has no idea that the first stranger to read it won't be his friend.
+
 **09:20.** Six minutes after the push, the first failed login attempts appear against `swiftbite-sql-prod` from an IP address nobody recognises. Automated bots scan public GitHub for credentials around the clock. They usually find them within minutes.
 
 **09:31.** Varun's university friend messages him: "Bro, GitHub says your repo has a secret in it?" Varun panics and deletes the repository. He tells nobody for an hour.
@@ -99,6 +101,26 @@ Before we build anything new, here's what SwiftBite should have done in the firs
 
 > **Aha!** Notice what made the response slow: rotating one password broke three services. A secret that is shared and hard to rotate is a secret you will hesitate to rotate. The real fix is to have no secret to rotate at all.
 
+**The everyday analogy:** losing your house keys on a train. You don't start by retracing your steps; you call a locksmith and change the locks, then check whether anything is missing, and only then buy a key hook for the hallway.
+
+> **Boundary check:** the playbook contains damage; it doesn't undo it. Data that was read stays read. Speed of containment is the only lever on how much leaks, which is why "accept short downtime" is phase 1, not a last resort. The deeper runbook is [Template 5: leaked-secret runbook](#sec-managed-identity/h-template-5-leaked-secret-runbook).
+
+**Edge cases and exceptions:**
+
+- **Storage has two keys, and SAS tokens hide behind both.** An account SAS is signed with one of the two account keys, so rotating only `key1` leaves every SAS signed with `key2` working. Rotate both. A user delegation SAS dies when you revoke the user delegation keys; a service SAS tied to a stored access policy dies when you delete the policy.
+- **Logs are part of the leak.** The exception handler had logged the connection string, so the log store is now a copy. Restrict or purge it, and include it in the assessment.
+- **Notification clocks start at awareness.** Many data protection regimes count from when you became aware of a breach, not from when you fixed it (check with legal for where you operate). Thursday 16:05 was day zero for the rider documents.
+
+> **Mini-challenge:** At 10:58 Sanjana rotates the `sbadmin` password. At 11:30 the unknown address logs in again, successfully. What did the team miss?
+>
+> <details><summary>Answer</summary>
+>
+> Persistence. While the attacker held `sbadmin`, they could create their own login or contained user, grant it roles, or add a server firewall rule for their address. Rotating the password doesn't remove any of that.
+>
+> The "Assess" phase must look for what the attacker **created or changed**, not only what they read: new logins and users, role changes, firewall rules. Remove them, then rotate again.
+>
+> </details>
+
 ## The concept in plain English
 
 ### Castle-and-moat vs the modern hotel
@@ -111,6 +133,8 @@ Now picture a **modern hotel**. Anyone can walk into the lobby. But your keycard
 
 That hotel is **zero trust**.
 
+Where the analogy breaks: a hotel lock checks every card automatically. In software, the "lock" is code each team writes, and one service that forgets to check is a door propped open with a chair.
+
 ### Zero trust in three principles
 
 Microsoft describes zero trust with three principles. Here they are in plain English:
@@ -122,6 +146,15 @@ Microsoft describes zero trust with three principles. Here they are in plain Eng
 | **Assume breach** | Design as if an attacker is already inside. Limit how far they can move. | If Promotions is compromised, it can't reach the Payments database, because the network and the identity both say no |
 
 > **Aha!** Zero trust isn't a product you buy. It's a habit: **every** request proves who it is, **every** identity gets the smallest key, and **every** design asks "what if this part is already compromised?"
+
+**A worked example: Tuesday, replayed under each principle.** *Verify explicitly:* with Entra-only authentication there's no password to try; the attacker would need a token, and managed identity tokens can only be requested from SwiftBite's own compute. *Least privilege:* `sbadmin` could do anything, while Ordering's identity can only read and write Ordering's tables. *Assume breach:* an alert on logins from unknown addresses pages Sanjana at 09:20, not 10:42.
+
+> **Boundary check:** zero trust doesn't make a compromised identity harmless. If an attacker runs code inside Ordering, they **are** Ordering until someone notices. Verification decides who gets in; least privilege and detection decide how much it costs when the wrong one does.
+
+**Edge cases and exceptions:**
+
+- **Some callers can't carry your tokens.** Health probes and many third-party webhooks arrive without them. Keep `/health` narrow and harmless, and verify webhooks with signatures instead.
+- **Partners stuck on IP allow-lists.** Some third parties can only promise "we'll call from these addresses". Treat that as one weak factor and add a signed payload or mTLS on top.
 
 ### Why secrets are the weakest link
 
@@ -139,6 +172,15 @@ Now count how many places SwiftBite's connection string lived before the inciden
 That's **secret sprawl**. Every copy is a door, and you only need one to be left open.
 
 Microservices make it worse. A monolith has one database connection. SwiftBite's eight services each talk to three or four things: a database, Service Bus, Storage, Redis, App Configuration. That's more than 30 credentials, each with its own rotation story.
+
+**The everyday analogy:** a house key that anyone can copy for free, in secret, from a photograph. You'd never know how many copies exist, so you'd have to change the lock every time you felt uneasy. That's what rotating `sbadmin` was: changing one lock that six different doors depended on.
+
+> **Boundary check:** "no secrets" means no secrets **you** manage. Managed identities still use credentials, but Azure creates, stores and rotates them, and they never appear in your config. Third-party keys such as PayFlow's remain secrets; Step 3 handles those.
+
+**Edge cases and exceptions:**
+
+- **Secrets leak through side doors.** Crash dumps, exception messages, HTTP logging and diagnostics pages that print environment variables all expose connection strings. Scrub them in logging and never log a connection object.
+- **"Development" settings that point at production.** Exactly Tuesday's trap. Make production unreachable from laptops (Step 4), so a copied string fails even if it escapes.
 
 ### Identity is the new perimeter
 
@@ -176,6 +218,25 @@ sequenceDiagram
 
 > **Aha!** With managed identities, there is **no secret anywhere in your code, config, pipeline or laptop**. Varun couldn't have leaked the production database password, because there wouldn't have been one.
 
+Where the badge analogy breaks: a badge is checked once at the door, but a token is checked by every service it's sent to, and a stolen token works until it expires, typically about an hour.
+
+> **Boundary check:** managed identities only work where the platform can vouch for the compute: Azure services, plus pods, pipelines and other clouds through federation (Step 2). And an identity is only as safe as the code allowed to run there: anything executing on Ordering's compute can ask for Ordering's token.
+
+**Edge cases and exceptions:**
+
+- **Role changes aren't instant.** Tokens are cached by the SDK and by Azure's infrastructure, so removing a role may not bite until cached tokens expire, which can take hours (check the current docs; see [tokens are cached](#sec-managed-identity/h-tokens-are-cached-what-that-means-for-role-changes)).
+- **SSRF can steal tokens.** If an attacker can make your app fetch URLs for them, the local identity endpoint is a target. On VMs, IMDS requires a `Metadata: true` header and rejects requests carrying `X-Forwarded-For`, which stops the simplest tricks; App Service and Container Apps use a secret header for the same reason. Still block internal addresses in any "fetch this URL" feature (Step 7).
+
+> **Mini-challenge:** Varun asks: "If there's no password, how do I run Ordering on my laptop?"
+>
+> <details><summary>Answer</summary>
+>
+> `DefaultAzureCredential` falls back to his own developer sign-in (`az login` or Visual Studio). Put developers in an Entra group that holds data-plane roles on **development** resources, and give that group nothing in production.
+>
+> The laptop now proves who **Varun** is, not who Ordering is, which is exactly what you want in the audit log.
+>
+> </details>
+
 ### Least privilege and blast radius
 
 **Blast radius** is how much damage one compromised piece can cause. With `sbadmin`, the blast radius was every table in the Ordering database, plus anything else that login could reach. With a managed identity that has only `db_datareader` and `db_datawriter` on the Ordering schema, the blast radius shrinks to "what Ordering could already do".
@@ -187,6 +248,17 @@ Least privilege has three dials:
 | **Action** | What can it do? | Read, not delete |
 | **Scope** | On what? | One queue, not the whole namespace |
 | **Time** | For how long? | One hour for a human admin, through PIM |
+
+**The everyday analogy:** a hotel housekeeper's card opens floor 3 between 09:00 and 15:00. It doesn't open the safe or floor 7, and it stops working at 15:01. Those are the three dials: action, scope and time.
+
+**A worked example.** Suppose an attacker steals Notifications' credentials. Before: `sbadmin` gives them every Ordering table, addresses included. After: `id-notifications-prod` can receive from one Service Bus subscription, so the worst case is reading order events Notifications already sees.
+
+> **Boundary check:** least privilege has a cost: more roles, more assignments, more "access denied" on Friday afternoons. Make it too painful and teams ask for Contributor "just to unblock". Aim for the smallest scope that lets a service work without exceptions, reviewed regularly.
+
+**Edge cases and exceptions:**
+
+- **Role assignments take time to propagate.** A deploy that creates an assignment and uses it seconds later can get a 403. Assign roles earlier in the pipeline, or retry with backoff for the first minutes.
+- **Admin hides in odd permissions.** The right to create role assignments, list keys or edit a Key Vault access policy is effectively admin. Audit for those actions, not just for role names.
 
 ### Defence in depth: layers, not a single wall
 
@@ -202,6 +274,18 @@ Zero trust doesn't throw away the network. It stacks **layers**, so one failure 
 | Detection | Will we notice? | Defender for Cloud, Sentinel, alerts |
 
 The storage account incident failed at **four** layers at once: no identity required (anonymous access), on the public internet, no governance rule blocked it, and nobody was alerted. Any one layer would have stopped it.
+
+**The everyday analogy:** a bank's locked door, guard, time-locked vault, numbered boxes and CCTV. Any one can fail; a robber has to beat all five, and the cameras catch the attempt.
+
+> **Boundary check:** layers only add up if they fail **independently**. If one Owner account can switch off the firewall rule, the policy and the alert, you have one layer with six names. Separate who manages each layer, and protect the control plane with PIM (Step 8).
+
+> **Mini-challenge:** For the rider-documents container, which layer would have been cheapest to add a year earlier, and which would have noticed first?
+>
+> <details><summary>Answer</summary>
+>
+> Cheapest: governance. One `deny` policy on public blob access at the management group covers every subscription, for ever. First to notice: detection. An alert on anonymous reads in the storage logs, or Defender for Cloud's recommendation on public access, would have flagged the container months before a stranger emailed.
+>
+> </details>
 
 ## Monolith vs microservices
 
@@ -220,6 +304,8 @@ The storage account incident failed at **four** layers at once: no identity requ
 **The honest summary:** a monolith has a *smaller* attack surface but a *bigger* blast radius. If an attacker gets into the monolith, they get everything. Microservices give you a much bigger surface but the **chance** of a small blast radius. That chance only becomes real if every service has its own identity, its own narrow permissions and its own network boundary. Microservices with one shared `sbadmin` login are the worst of both worlds: a big surface *and* a big blast radius.
 
 > **Aha!** Splitting a monolith doesn't make it more secure. It makes security **possible to do well** and **easy to do badly**.
+
+> **Boundary check:** the table assumes you take the microservices half seriously. Eight services that share one Key Vault, one Contributor pipeline and one storage account have most of the surface and little of the isolation. Count shared credentials and shared stores, not services.
 
 ## The Azure solution
 
@@ -315,6 +401,7 @@ Then the connection string has **no password**:
 All modern Azure SDKs accept a `TokenCredential`. Here's the shape (shape only, check names against the package versions you install):
 
 ```csharp
+using Azure.Core;          // TokenCredential lives here
 using Azure.Identity;
 using Azure.Messaging.ServiceBus;
 using Azure.Storage.Blobs;
@@ -432,6 +519,27 @@ Three details that save hours:
 - `principalType: 'ServicePrincipal'` avoids a replication-delay error when the identity was created seconds ago.
 - The scope is the **topic**, not the namespace.
 
+**The everyday analogy:** a hospital replacing the master key on a hook with named badges. First issue the badges (identities), then program which doors each opens (roles), then remove the keyholes (local auth off). Do it in any other order and staff are locked out mid-shift.
+
+**A worked example: Ordering's migration week.** Monday: Bicep creates `id-ordering-prod` and its Service Bus role. Tuesday: the Entra admin runs the `CREATE USER` script. Wednesday: Ordering ships the passwordless connection string while `sbadmin` still works. Thursday: after a day of SQL audit logs showing no `sbadmin` logins from Ordering, Entra-only authentication goes on.
+
+> **Boundary check:** turning off local auth is a one-way door for anything still using keys: a forgotten reporting job, an old Function, a partner script. Read the sign-in and diagnostic logs over a full business cycle (month-end jobs included) before you flip it.
+
+**Edge cases and exceptions:**
+
+- **SQL has to read Entra.** `CREATE USER ... FROM EXTERNAL PROVIDER` looks the identity up in Entra ID. If the server's own identity can't read the directory, the statement fails; grant it the permission the current docs describe.
+- **Names aren't unique.** Two identities with the same display name make that lookup ambiguous. Azure SQL can create the user from the object ID instead (`WITH OBJECT_ID`; check the syntax for your version).
+
+> **Mini-challenge:** Ordering's identity has Data Sender on the `order-events` topic. Dev adds start-up code that creates its own subscription with `ServiceBusAdministrationClient`. What happens on the next deploy?
+>
+> <details><summary>Answer</summary>
+>
+> Start-up fails with an authorisation error. Creating entities is a management operation that needs a manage-level role (such as Azure Service Bus Data Owner), and Data Sender can only send.
+>
+> Don't "fix" it by granting Data Owner. Create topics and subscriptions in Bicep, and keep the app's identity send-only.
+>
+> </details>
+
 ### Step 2: no secrets in pipelines or Kubernetes either
 
 The app no longer has a password. But the **deployment pipeline** had one: a service principal secret stored in GitHub, with Owner on the whole subscription. That's the most powerful credential SwiftBite owns, sitting in a CI system that runs third-party code on every build.
@@ -487,9 +595,13 @@ metadata:
   name: dispatch
   namespace: delivery
 spec:
+  selector:
+    matchLabels:
+      app: dispatch
   template:
     metadata:
       labels:
+        app: dispatch
         azure.workload.identity/use: "true"
     spec:
       serviceAccountName: dispatch-sa
@@ -508,6 +620,26 @@ The cluster needs the OIDC issuer and workload identity features turned on, and 
 | Azure DevOps pipelines | Workload identity federation service connection |
 | A developer laptop | Their own Entra sign-in (`az login`, Visual Studio) |
 | Another cloud or on-premises | Workload identity federation with that platform's tokens, or Azure Arc |
+
+**The everyday analogy:** a visitor badge issued by a partner company's reception. Your building doesn't know the visitor, but it trusts that reception, checks the badge was issued today for this meeting, and lets them in. No permanent key changes hands.
+
+> **Boundary check:** federation removes the stored secret, not the power. A job that gets a production token can still delete the resource group if its role allows it, so role scope matters as much as ever. The trust is also only as narrow as the subject: trust every branch of a repo and every branch can deploy.
+
+**Edge cases and exceptions:**
+
+- **The subject must match exactly.** A job without `environment: production` presents a different subject and login fails with a confusing error. Copy the subject from the token's claims when debugging. Wildcard ("flexible") federated credentials exist but are in preview at the time of writing.
+- **Azure DevOps issuers are changing.** Federated service connections that use the Azure DevOps issuer must be converted to the Entra issuer before 1 July 2027.
+- **Tags can move.** `actions/checkout@v4` is a tag its owner can repoint. Pin third-party actions to a commit SHA, and grant `id-token: write` only to jobs that deploy.
+
+> **Mini-challenge:** A pull request from a fork edits `deploy.yml` to run `az group delete`. Does it get a production token?
+>
+> <details><summary>Answer</summary>
+>
+> No. Its token's subject describes a pull request, not `environment:production`, so Entra ID won't exchange it, and the production environment's protection rules (required reviewers, allowed branches) stop the job first anyway.
+>
+> The real danger is `pull_request_target`, which runs in the base repository's context with its permissions. Never check out and run fork code in that trigger.
+>
+> </details>
 
 ### Step 3: Key Vault for the secrets that still must exist
 
@@ -551,8 +683,13 @@ Three good ways to get a secret into your app:
 **1. Key Vault references in App Service or Functions settings.** The platform resolves them; your code just reads a setting:
 
 ```text
-PayFlow__ApiKey = @Microsoft.KeyVault(SecretUri=https://kv-payments-prod.vault.azure.net/secrets/payflow-api-key/)
+Name:  PayFlow__ApiKey
+Value: @Microsoft.KeyVault(SecretUri=
+       https://kv-payments-prod.vault.azure.net/
+       secrets/payflow-api-key/)
 ```
+
+The value is one line in the real setting; it's wrapped here to fit.
 
 Container Apps has the same idea: a secret that references a Key Vault secret, read with the app's managed identity.
 
@@ -585,6 +722,33 @@ The bad week's rotation took checkout down because there was **one** password an
 5. After the reload window, revoke key A at PayFlow.
 
 Key Vault can publish a `SecretNearExpiry` event to **Event Grid**. A small Azure Function can listen and run steps 3–5 automatically.
+
+Here's one rotation, end to end:
+
+```mermaid
+sequenceDiagram
+  participant KV as kv-payments-prod
+  participant Fn as Rotation Function
+  participant PF as PayFlow
+  participant Pay as Payments replicas
+  KV->>Fn: SecretNearExpiry event for payflow-api-key
+  Fn->>PF: Create key B while key A stays valid
+  Fn->>KV: Write key B as a new secret version
+  Pay->>KV: Scheduled reload within 30 minutes
+  KV-->>Pay: Key B
+  Note over Fn,Pay: Wait longer than the reload interval, plus a margin
+  Fn->>PF: Revoke key A
+```
+
+**The everyday analogy:** a safe-deposit box at hotel reception. You show your room key, take out what you need, and every opening is logged. Where the analogy breaks: you don't visit the safe before every purchase, and your app shouldn't call Key Vault on every request.
+
+> **Boundary check:** zero-downtime rotation needs the **third party** to allow two live credentials. If PayFlow allowed only one key, every rotation would be a short outage scheduled for 04:00. Ask about dual keys before you sign with a provider.
+
+**Edge cases and exceptions:**
+
+- **The wait must beat your slowest reader.** A replica that hasn't reloaded breaks the moment key A is revoked. Check that every consumer is using key B (PayFlow's usage logs, or a metric reporting the secret version) before revoking.
+- **Soft-deleted names stay reserved.** Delete `kv-payments-staging` in a teardown and the name can't be reused until retention ends; with purge protection on, nobody can shorten that. Use unique names for short-lived environments.
+- **New vaults default to RBAC.** With control-plane API version 2026-02-01 or later, new vaults use the Azure RBAC model unless you opt out, and older control-plane API versions retire on 27 February 2027. Update pinned API versions in Bicep and set `enableRbacAuthorization` explicitly.
 
 #### The zero-password end state
 
@@ -627,6 +791,8 @@ The storage account was readable by **anyone on the internet**. Even with perfec
 | **SwiftBite use** | App Service apps reach private endpoints | Every data store | Avoid for new designs |
 
 **SwiftBite's pattern:** every data store gets a **private endpoint** and has **public network access disabled**. App Service apps use **VNet integration** to reach them. The Container Apps environment lives *inside* the VNet.
+
+**The everyday analogy:** a bank moving its vault entrance from the high street to a staff-only corridor, then bricking up the street door. DNS is the directory board in the lobby: if it still says "vault: street entrance", staff walk outside and meet a brick wall.
 
 #### Private DNS: the part that always breaks
 
@@ -681,6 +847,24 @@ flowchart TB
   FW --> NET["Allowed internet destinations only<br/>PayFlow, SMS provider"]
   SPOKE -.->|"peering"| HUB
 ```
+
+> **Boundary check:** private networking limits who can **reach** a resource, not who is **allowed** to use it. Anything inside the VNet, including a compromised Promotions container, can reach the private IP, so Step 1's identity checks stay on. It also has running costs: private endpoints and the firewall are billed, and every new data store needs its DNS done right.
+
+**Edge cases and exceptions:**
+
+- **A default route doesn't catch private endpoint traffic.** A private endpoint adds a /32 route, and a UDR must be at least as broad as the VNet prefix to override it; `0.0.0.0/0` isn't. To inspect that traffic at the firewall, add the broader route and enable route-table support on the endpoint subnet.
+- **Your laptop is outside now.** Disabling public access also blocks portal data views and data-plane CLI commands from your desk. Set up admin access through Bastion or the VPN first.
+- **The office needs a resolver.** VPN users ask on-premises DNS servers, which can't see Azure private zones. Forward the `privatelink` zones to the DNS Private Resolver in the hub ([centralise resolution](#az-private-endpoints-dns/h-fix-2-centralise-resolution-in-the-hub)).
+
+> **Mini-challenge:** Sanjana confirms that `nslookup` for the Catalog Cosmos DB account, run from her laptop on the office VPN, returns a `10.x` address. At 14:00 she disables public access. At 14:02 menus fail. How can both be true?
+>
+> <details><summary>Answer</summary>
+>
+> Her laptop resolves through the hub's resolver, which sees a zone linked to the hub. Catalog runs in a spoke whose VNet isn't linked to that zone, so it still gets the public IP. DNS answers depend on **where** you ask from.
+>
+> Run the test from inside the exact VNet the app uses (a console in the container), not from your desk.
+>
+> </details>
 
 ### Step 5: services prove who they are to each other
 
@@ -767,6 +951,23 @@ The **user's** identity matters too: Ananya should only see Ananya's orders. Two
 
 > **Watch out!** Don't blindly forward the user's token to every downstream service. A token meant for the mobile BFF shouldn't be accepted by Payments. Check the **audience** on every token.
 
+**The everyday analogy:** a hospital pharmacy. Anyone can walk up to the counter (the network lets them), but the pharmacist dispenses only against a signed prescription naming the drug. A porter with no prescription gets nothing, however friendly.
+
+> **Boundary check:** app roles answer "may Ordering charge?", not "may Ordering charge **this** customer **this** amount?". Amount limits, ownership and idempotency still live in Payments' code. Deeper: [service-to-service authentication](#sec-zero-trust/h-service-to-service-authentication).
+
+**Edge cases and exceptions:**
+
+- **Removing a role doesn't recall issued tokens.** A token carrying `Payments.Charge` stays valid until it expires, typically about an hour. In an emergency, block the caller's client ID in Payments rather than waiting.
+- **401 and 403 tell you which half failed.** 401: the token is missing or invalid (issuer, audience, expiry). 403: the token is fine but lacks the role. Log which check failed; it halves debugging time.
+
+> **Mini-challenge:** The Promotions team asks for `Payments.Charge` "only to grant promo credit". What do you offer instead?
+>
+> <details><summary>Answer</summary>
+>
+> A role that matches the business action: a new `Payments.PromoCredit` role on a new endpoint with its own limits, or a `PromoCreditGranted` event that Payments processes under its own rules. Roles should name business actions, not "whichever existing role happens to work".
+>
+> </details>
+
 ### Step 6: protect the data itself
 
 Identity and network decide **who can reach** data. Data protection decides **what they get** if something goes wrong anyway.
@@ -810,6 +1011,16 @@ flowchart LR
 And never log personal data (Chapter 4). Logs are copied to more places than databases.
 
 **Data residency:** choose regions that satisfy the laws where SwiftBite operates, and remember that backups, logs and replicas count too (Chapter 11 discusses multi-region trade-offs).
+
+**The everyday analogy:** a jeweller puts replicas in the window, keeps the real stones in the safe, and leaves only a float in the till. Smash the window and you get glass.
+
+> **Boundary check:** encryption at rest protects stolen disks and backups, not data read through your app's own identity, which decrypts transparently. Always Encrypted protects against the database and its admins, but limits what queries can do on those columns. Each control stops a specific attacker; write down which.
+
+**Edge cases and exceptions:**
+
+- **Erasure meets backups.** Backups keep Ananya's data until they age out. Document that retention honestly, and re-apply erasures after any restore.
+- **Erasure meets replay.** If Delivery rebuilds a read model by replaying old events, her address comes back. Keep personal data out of long-lived events, or apply erasures during replay.
+- **Masking isn't access control.** Someone who can run ad-hoc queries can often infer masked values by filtering on them. Use masking for display, and restrict who can query at all.
 
 ### Step 7: secure the application code
 
@@ -862,6 +1073,31 @@ Most of SwiftBite's running code comes from NuGet packages and base images. Prot
 | Prove images are yours | Sign images (for example with Notation) and verify signatures before deploy |
 | Pin dependencies | Lock files, pinned base image digests, pinned GitHub Action versions |
 
+**The everyday analogy:** a cloakroom attendant hands over a coat only against the numbered ticket that matches it. BOLA is an attendant who hands coat 7782 to anyone who says "7782".
+
+> **Boundary check:** an ownership filter in the query protects customers' own orders. Restaurant staff, riders and support agents have different ownership rules, so each caller type needs its own policy, ideally in one authorisation handler rather than scattered `Where` clauses. Deeper: [BOLA and IDOR](#sec-owasp-web-api/h-1-bola-and-idor-is-this-object-yours).
+
+**Edge cases and exceptions:**
+
+- **Unguessable IDs aren't authorisation.** GUIDs make guessing harder, but IDs leak through URLs, screenshots and logs. Keep the ownership check.
+- **SSRF through redirects.** An allow-listed host that redirects to `169.254.169.254` slips past a check made only on the first URL. Turn off automatic redirects on the import client, or re-check every hop.
+
+> **Mini-challenge:** a new "reorder" endpoint ships with this check. Find three problems.
+
+```csharp
+var order = await db.Orders.FindAsync(orderId);
+if (order.CustomerId != customerId) return Results.Forbid();
+return Results.Ok(order);
+```
+
+<details><summary>Answer</summary>
+
+1. A missing order makes `order` null, so the second line throws and returns a 500.
+2. `Forbid()` (403) confirms that someone else's order exists, which helps enumeration; return 404.
+3. It returns the raw entity, rider phone number and all (API3). Filter in the query and project to a view, as the code above does.
+
+</details>
+
 ### Step 8: secure the humans
 
 The bad week involved people, not just code: a developer with production credentials on a laptop, an engineer who left a container public. Human identity needs the same zero-trust thinking.
@@ -876,6 +1112,15 @@ The bad week involved people, not just code: a developer with production credent
 | **No personal accounts in production data** | Engineers debug with logs and traces, not live database queries | Read-only, audited, time-boxed access via PIM when truly needed |
 
 > **Aha!** "Nobody has standing production access" sounds scary until you realise how many incidents start with an over-privileged human account. PIM makes admin access **rare, visible and temporary**.
+
+**The everyday analogy:** the controlled-drugs cupboard on a hospital ward. Nurses don't carry its key all shift; they sign it out with a witness, use it and sign it back, and every signature is reviewed.
+
+> **Boundary check:** PIM and Conditional Access slow down real emergencies a little, by design. If activation needs an approver who's asleep, a 02:00 Sev 1 waits. Decide who can self-activate during incidents and keep break-glass accounts tested.
+
+**Edge cases and exceptions:**
+
+- **Untested break-glass accounts fail when needed.** A sign-in method can expire, or a new policy can catch the account. Test sign-in on a schedule, and alert on every use.
+- **Push-approval fatigue.** Repeated MFA prompts can wear a tired engineer into tapping "approve". Number matching helps; phishing-resistant methods (passkeys, FIDO2 keys) close the gap, and admins should use them ([MFA and authentication strengths](#sec-entra-authz/h-mfa-authentication-strengths-and-phishing-resistant-methods)).
 
 ### Step 9: guardrails at scale with governance
 
@@ -965,6 +1210,26 @@ SwiftBite's starter policy set:
 
 > **Watch out!** Don't switch on 40 `deny` policies on a Friday. Start in **audit** mode, look at what would break, fix the real issues, then switch to deny. The goal is guardrails, not a wall that stops every deployment.
 
+**The everyday analogy:** building regulations. Nobody asks each builder to remember the fire-door rules; the inspector simply won't sign off a building without them.
+
+**A worked example.** Replay the storage mistake with the deny policy in place. A year ago, someone tries to allow public blob access so the old Partner Portal can show rider photos. The request fails with `RequestDisallowedByPolicy`, naming the policy. They ask in the platform channel, and the feature ships with short-lived SAS links instead. Cost: one conversation.
+
+> **Boundary check:** Azure Policy evaluates Azure Resource Manager requests. It can't see data-plane actions (who reads which blob) or your application code. And `deny` blocks only new creates and updates: resources that were already non-compliant are flagged, not fixed, until someone remediates them.
+
+**Edge cases and exceptions:**
+
+- **`modify` and `deployIfNotExists` need an identity and a remediation task.** The assignment's managed identity makes the fix, and existing resources are only fixed when you run remediation.
+- **Exemptions should expire.** A legacy integration may need one; give it an owner and an end date, or it becomes permanent.
+- **There are more effects than five.** `denyAction`, for example, can block deleting a critical resource; see [all eleven effects](#az-governance-policy/h-all-eleven-effects).
+
+> **Mini-challenge:** The deny policy is assigned at **Landing zones**. A team creates a storage account in the **Sandbox** subscription with public access on and copies real rider documents into it "for a demo". What stopped them?
+>
+> <details><summary>Answer</summary>
+>
+> Nothing: Sandbox sits outside the Landing zones management group. Assign core data-protection policies higher (at the SwiftBite group), and keep production data out of sandboxes by rule and by network. Guardrails only cover the scope you assign them to.
+>
+> </details>
+
 #### Defender for Cloud and Sentinel
 
 - **Microsoft Defender for Cloud** continuously checks your setup against security recommendations and gives you a **secure score**. Its paid plans add threat protection for servers, containers, storage (including malware scanning on upload), Key Vault, SQL and more. SwiftBite tracks secure score weekly, like a fitness tracker for the platform.
@@ -1021,6 +1286,12 @@ Every new SwiftBite service must tick these before its first production deploy. 
 - [ ] Defender for Cloud recommendations for its resources are addressed
 
 > **Mini-challenge:** take any service you run today and score it against this checklist. Most teams score below 50% the first time. That's fine. Pick the three items that would have hurt most in SwiftBite's bad week and fix those first.
+>
+> <details><summary>Answer</summary>
+>
+> For SwiftBite's bad week: "no connection strings, keys or passwords in code, config or pipeline variables" (the leak becomes impossible); "data stores have private endpoints and public network access disabled" (the rider documents become unreachable); and "pipeline deploys with OIDC federation" (it removes the most powerful credential the company owned).
+>
+> </details>
 
 ## Production war stories
 
@@ -1058,6 +1329,56 @@ Rotate or revoke it immediately, even if it causes downtime. Assume it was used:
 An Azure Policy with the `deny` effect, assigned at a management group above all subscriptions, backed by Defender for Cloud monitoring. Start in audit mode to see the impact first.
 
 More security questions, with follow-ups, are in the [Junior and mid-level](#services-interview-junior), [Senior](#services-interview-senior) and [Principal](#services-interview-principal) interview banks.
+
+## Check your understanding
+
+1. A production secret was pushed to a public repo and the repo was deleted ten minutes later. Is that enough?
+
+<details><summary>Answer</summary>
+
+No. Bots, forks and caches may already have it. Rotate or revoke it immediately, then check what it was used for, including anything the attacker created.
+
+</details>
+
+2. A service runs in a Container App plus a background job, with blue-green deploys. System-assigned or user-assigned identity?
+
+<details><summary>Answer</summary>
+
+User-assigned: one identity shared by all of the service's compute, created and granted roles in Bicep before the first deploy, and unchanged by swaps.
+
+</details>
+
+3. Why does SwiftBite avoid `DefaultAzureCredential` in production?
+
+<details><summary>Answer</summary>
+
+It probes a chain of credential sources, which adds start-up latency and can silently pick an identity you didn't intend. In production, name the exact managed identity.
+
+</details>
+
+4. You add a private endpoint, disable public access, and the app gets "connection refused". What do you check first?
+
+<details><summary>Answer</summary>
+
+DNS from inside the app's VNet. If the name resolves to a public IP, the `privatelink` zone isn't linked to that VNet.
+
+</details>
+
+5. Promotions calls `POST /charges` on Payments with a valid Entra token for the Payments API. 401 or 403?
+
+<details><summary>Answer</summary>
+
+403. The token is valid (so not 401), but it doesn't carry the `Payments.Charge` role.
+
+</details>
+
+6. To stop public storage across 30 subscriptions, would you choose a review checklist, a Defender alert or a deny policy at the management group?
+
+<details><summary>Answer</summary>
+
+The deny policy, ideally rolled out via audit first. The checklist depends on people remembering; the alert fires after exposure. Keep the alert as the second layer.
+
+</details>
 
 ## Key takeaways
 

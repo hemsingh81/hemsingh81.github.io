@@ -15,7 +15,7 @@ SwiftBite starts as **one ASP.NET Core application** on **Azure App Service**, w
 
 **Month 5. Friday. 7:31 p.m.**
 
-SwiftBite has 50,000 users. Friday dinner is the busiest hour of the week: about 40 orders a minute, and climbing. Maya is at her sister's birthday dinner. Dev is on call. You're on the sofa, half-watching a film, with the Application Insights live metrics open on your laptop out of habit.
+SwiftBite has 50,000 users. Friday dinner is the busiest hour of the week: about 40 orders a minute, and climbing. Maya is at her sister's birthday dinner. Dev is on call. You're on the sofa, half-watching a film, with the Application Insights live metrics open on your laptop out of habit. The order counter ticks over every second or two: 2,301, 2,302, 2,303. In the film, someone is defusing a bomb. Later, you'll remember which of the two was more stressful.
 
 **7:31 p.m.** The live metrics graph for "Server response time" goes from a calm 180 milliseconds to 4 seconds. Then 12 seconds.
 
@@ -65,15 +65,39 @@ That question is the whole chapter. To answer it, you need to understand what a 
 
 A **monolith** is a system that is **built, deployed and run as one unit**. One codebase, one build, one deployment, usually one database. Every feature, from browsing menus to restaurant reports, runs inside the same process and shares the same memory, the same thread pool, the same connection pool and the same database.
 
+**In plain English:** one program does everything. You build it once, ship it once, and every feature lives under the same roof and eats from the same plates.
+
 > **Aha!** Think of a monolith as a **food truck**. One vehicle, one kitchen, one crew. It's cheap, it's fast to set up, everyone can see everything, and when you want to change the menu you just... change the menu. But if the fryer catches fire, the whole truck stops serving, including the drinks counter that never touched the fryer.
 
 That's exactly what happened on Friday. The "fryer" was one report query. The "drinks counter" was the login page.
+
+Where the analogy breaks: a food truck's crew can see the smoke. A monolith's features can't. The login code had no idea the report existed; it just found the connection pool empty and waited until it timed out.
+
+**What every feature shared on Friday:**
+
+| Shared thing | How many | When one feature hogs it |
+|---|---|---|
+| Thread pool | One per process | Blocked threads delay every request, health checks included |
+| SqlClient connection pool | One per connection string per process; 100 by default | Requests queue for a free connection, then fail |
+| Azure SQL database | One | Locks, CPU and IO are shared by all |
+| Deployment | One | The report's fix ships with, and waits for, everything else |
+
+> **Boundary check:** "one deployable unit" doesn't mean "one machine". SwiftBite runs two identical instances. More copies spread the load, but a bad query or a bad deploy hits all of them at once.
+
+**Edge cases and exceptions:**
+
+- **A monolith with a sidekick.** A WebJob built from the same codebase, shipped in the same release and sharing the database is still part of the monolith. Count deployables and shared data, not processes.
+- **The distributed monolith.** Services that must deploy together, or share one database, give you network costs plus shared fate; see [The distributed monolith: the worst of both worlds](#services-breaking-monolith/h-the-distributed-monolith-the-worst-of-both-worlds).
 
 ### Monolith is not a dirty word
 
 Before we fix anything, let's be clear: **choosing a monolith was right.** Martin Fowler's well-known advice, "MonolithFirst", observes that almost every successful microservices story started as a monolith that grew too big, while systems designed as microservices from day one often ran into serious trouble. Sam Newman says much the same in *Monolith to Microservices*: microservices are a choice you should have a good reason for, not a default.
 
 Why? Because at launch you **don't know your boundaries yet**. You don't know whether "delivery tracking" belongs with "orders" or with "riders". You don't know which feature will be hot. You discover all of that by running the business. Drawing service boundaries before you understand the domain is like building walls in a house before you know where the rooms should be. Moving a wall inside one codebase is a refactor. Moving a wall between two services is a migration.
+
+**In plain English:** start with one app because you don't yet know where the walls should go, and walls are expensive to move once a network runs through them.
+
+**The everyday analogy:** a couple in their first flat doesn't order fitted wardrobes on day one. They live with freestanding furniture until they know where the morning sun falls and which room nobody uses, and *then* call the carpenter.
 
 Here's what the monolith gave SwiftBite in its first five months:
 
@@ -90,9 +114,28 @@ Here's what the monolith gave SwiftBite in its first five months:
 
 > **Watch out!** "Monolith" describes **how you deploy**, not **how well you design**. A monolith can be beautifully modular or a tangled mess. Most of the pain people blame on monoliths is really pain from **poor internal boundaries**. Keep that thought; it's the key to [Chapter 2](#services-breaking-monolith).
 
+**A worked example: the promo-code afternoon.** Maya's promo codes touched Ordering, Promotions and Accounts. In the monolith: one pull request, one migration, one deploy. As five services (illustrative):
+
+| | Monolith | Five services |
+|---|---|---|
+| Changes | One pull request, checked by the compiler | Three pull requests, a new versioned endpoint |
+| Data | One transaction | A decision about what happens when the discount applies but the redemption call fails |
+| Time to live | An afternoon | Most of a week, with three deploys in the right order |
+
+> **Boundary check:** "monolith first" is advice for an **uncertain domain** and a **small team**. If you already know the boundaries, or parts genuinely need different runtimes, security zones or release cadences from day one, a few coarse services can be right.
+
+**Edge cases and exceptions:**
+
+- **Regulated islands.** Card data pulls everything that touches it into PCI DSS scope. Carve it out from the start or, better, let a provider such as PayFlow hold the card details, as SwiftBite does.
+- **Wildly different workloads.** Video transcoding and a web API don't share a process even on day one: they need different machines and scale on different signals.
+
 ### So what actually went wrong on Friday?
 
 Three things, stacked on top of each other.
+
+**In plain English:** a slow report locked part of the orders table, new orders queued behind the lock, and the queue swallowed every database connection the app had. Then everything else queued for a connection.
+
+**The everyday analogy:** a supermarket with one car park. A driver stops across the entrance ramp to check his receipt, the queue reaches the road, and even people who only wanted the pharmacy can't get in. The car park is full of waiting, not shopping. Where the analogy breaks: a driver can turn round. A request waiting on a lock sits there until a timeout ends it.
 
 **1. A transaction held locks it didn't need.** The report code wrapped its query in a `TransactionScope`:
 
@@ -142,6 +185,33 @@ sequenceDiagram
 
 That's the answer to Maya's question. A report took down login because, in this monolith, **they shared a process, a connection pool and a database**. The monolith's greatest strength, sharing, is also its biggest risk.
 
+#### The arithmetic of a full pool
+
+**Little's Law**: things in a system = arrival rate × time each one stays. It works for connection pools exactly as for supermarket tills ([Little's Law: the most useful equation you'll ever learn](#services-scale/h-little-s-law-the-most-useful-equation-you-ll-ever-learn)).
+
+| | Writes to `Orders` per second | Seconds holding a connection | Connections in use |
+|---|---|---|---|
+| A normal Friday, 7 p.m. | About 3.5 (checkouts, restaurants accepting, riders updating) | 0.05 | About 0.2 |
+| Friday, 7:31 p.m. | The same 3.5 | Up to 30, SqlClient's default command timeout | About 105: more than the pool's 100 |
+
+The figures are illustrative, the shape is real: **nothing got busier; everything got slower.**
+
+> **Boundary check:** RCSI stops readers and writers blocking each other at the default isolation level. It doesn't stop writers blocking writers, and does nothing for code that asks for `Serializable`, `REPEATABLE READ` or hints such as `UPDLOCK`. See [RCSI and snapshot isolation: reading old versions](#db-concurrency/h-rcsi-and-snapshot-isolation-reading-old-versions).
+
+**Edge cases and exceptions:**
+
+- **The error message points the wrong way.** An empty pool throws "Timeout expired... prior to obtaining a connection from the pool." Raising `Max Pool Size` to 500 would only let 500 requests queue on the same lock. Find the blocker first.
+- **Killing a session rolls it back.** `KILL 87` was instant because the report only read. A session that has written for 20 minutes can take as long again to roll back, holding its locks throughout.
+- **Lock escalation.** Enough row locks on one table (roughly 5,000 per statement; check the current docs) can escalate to a table lock, and then every insert waits.
+
+> **Mini-challenge:** After Fix 1, a Partners developer writes `new TransactionScope()` again around a read-only monthly statement. RCSI is on. Can Friday repeat?
+>
+> <details><summary>Answer</summary>
+>
+> Yes. The default is still `Serializable`, and RCSI doesn't override a level the code asks for. The new index keeps the locked range narrow, but run it on a busy restaurant at 7:30 p.m. and that restaurant's inserts queue again. The lasting fix is a review rule (or analyser) for every `TransactionScope`.
+>
+> </details>
+
 ### Scaling a monolith: how far can it go?
 
 Further than most people think. Before anyone says "microservices", let's see what the food truck can do with a bigger engine and a few more trucks.
@@ -158,9 +228,32 @@ Further than most people think. Before anyone says "microservices", let's see wh
 
 > **Aha!** Many companies run very large businesses on a well-built monolith, scaled out horizontally with a database that has read replicas and a good cache in front of it. The question is rarely "can the monolith scale technically?" It's usually "can **40 people** change it safely and quickly?" Hold that thought for [Chapter 2](#services-breaking-monolith).
 
+**In plain English:** each scaling trick relieves a different bottleneck, and none relieves all of them. Find what's full first.
+
+**The everyday analogy:** a wedding caterer. A bigger oven is scaling up, three more cooks is scaling out, and a self-service bread table is the read replica. But one head chef still approves every plate: your single writable database.
+
+**A worked example: match the fix to what's full** (illustrative numbers):
+
+| Symptom | What's full | Right first move | Wrong first move |
+|---|---|---|---|
+| App CPU 85%, SQL 30% | Web compute | Scale out to four instances | A bigger database |
+| App CPU 35%, SQL waits are lock waits | Locks | Fix query, index, isolation | More instances: more queue on the lock |
+| SQL CPU 90%, mostly menu reads | Database reads | Cache menus; reports to a replica | Microservices |
+
+> **Boundary check:** scaling out needs **stateless** instances, and it multiplies load behind the app: double the instances and you can double the connections to Azure SQL, whose tiers cap concurrent workers and sessions. Check the limits before autoscale reaches 20.
+
+**Edge cases and exceptions:**
+
+- **Autoscale is slow on purpose.** It waits for a sustained metric, then a new instance must warm up. For a predictable Friday rush, schedule the scale-out for 6:30 p.m.
+- **Replica lag looks like a lost order.** If the confirmation page read a replica, Ananya might not see the order she placed a second ago. Keep read-your-own-writes on the primary.
+
 ### The big ball of mud
 
 In 1997, Brian Foote and Joseph Yoder described the most common architecture in the world: the **big ball of mud**, "a haphazardly structured, sprawling, sloppy, duct-tape-and-baling-wire, spaghetti-code jungle." Nobody designs one. It happens gradually, one reasonable shortcut at a time.
+
+**In plain English:** mud is what you get when every part of the code may reach into every other part. No single shortcut is the problem; the total is.
+
+**The everyday analogy:** a student-house kitchen. In week one, everyone has a shelf. By week ten, three people share one frying pan and nobody dares clear the fridge, because nobody knows whose anything is.
 
 Here's how SwiftBite's monolith could slide into one:
 
@@ -205,9 +298,28 @@ The warning signs, in plain English:
 - **One bug, total outage:** a failure in a minor feature takes down everything, like Friday's report.
 - **Slow onboarding:** new engineers take weeks to be productive because nothing has a clear home.
 
+> **Boundary check:** mud is about **dependencies**, not size. A huge monolith with strict modules isn't mud; six services that read each other's tables are. Split mud into services without fixing the dependencies and you get **distributed mud**.
+
+**Edge cases and exceptions:**
+
+- **Reports need everyone's data.** Rather than letting a report join every module's tables on the primary, give it a replica or a read model fed by the owners. Fixes 3 and 5 below start exactly that.
+- **Shared reference data.** A `Currencies` table read by everyone is mostly harmless: it changes rarely and additively. Treat it as a published contract.
+
+> **Mini-challenge:** Promotions needs "orders by this customer in the last 30 days" for a loyalty discount. The quick option is a join onto `Orders`. What should Dev do instead, inside the monolith?
+>
+> <details><summary>Answer</summary>
+>
+> Call a small method Ordering publishes, such as `IOrderHistory.CountRecentOrders(customerId, days)`. The SQL may be identical, but Ordering now owns the query, can index it, and can change its table without breaking Promotions.
+>
+> </details>
+
 ### The tipping-point scorecard
 
 Feelings aren't evidence. "The monolith feels slow" has started many expensive rewrites that didn't fix anything. Instead, score your system. The thresholds below are **rules of thumb** from experience, not laws; adjust them to your context, but measure honestly.
+
+**In plain English:** count a handful of measurable symptoms and let the count choose the next step, instead of arguing about feelings.
+
+**The everyday analogy:** a GP takes your temperature, blood pressure and pulse rather than asking "do you feel ill?" One high reading means "come back next week"; five mean a referral.
 
 | Signal | Healthy | Warning | Tipping point | How to measure |
 |---|---|---|---|---|
@@ -217,7 +329,7 @@ Feelings aren't evidence. "The monolith feels slow" has started many expensive r
 | Teams committing to one codebase | 1–2 | 3–4 | 5 or more | Git history, CODEOWNERS |
 | Merge conflicts / release coordination | Rare | Weekly pain | Daily pain; a "release train" meeting | Ask the team |
 | Blast radius | Failures stay in one feature | Sometimes spread | Minor features regularly take the whole site down | Post-incident reviews |
-| Scaling mismatch | Load spread across features | One feature dominates | You scale the whole app for one hot path that is over ~70% of load | APM per-endpoint traffic |
+| Scaling mismatch | Load spread across features | One feature dominates | You scale the whole app for one hot path that is over \~70% of load | APM per-endpoint traffic |
 | Shared-table coupling | Each table has one owning module | Some cross-module joins | Core tables written by 3+ modules | Code search for table use |
 | Onboarding time to first meaningful change | Days | 1–2 weeks | Over a month | Ask new joiners |
 | Lead time from commit to production | Hours | Days | Weeks | Delivery metrics |
@@ -231,6 +343,33 @@ Feelings aren't evidence. "The monolith feels slow" has started many expensive r
 > **Try this yourself:** Score a system you work on today, honestly, using the table. Then ask a teammate to score it separately. If your scores differ by more than two, the disagreement itself is useful: it means the pain isn't visible to everyone, and that's the first thing to fix.
 
 At month 5, SwiftBite scores **one** tipping point: blast radius. The build is 9 minutes, there's one team, and deploys are weekly. The right move is **not** microservices. It's to fix the outage properly and harden the monolith. That's what you'll do next.
+
+**A worked example: scoring SwiftBite twice** (year-1 figures from the end of this chapter, the rest illustrative):
+
+| Signal | Month 5 | Year 1 |
+|---|---|---|
+| Build + test time | 9 min: healthy | 50 min: **tipping point** |
+| Teams in one codebase | 1: healthy | 6: **tipping point** |
+| Blast radius | A report took the site down: **tipping point** | A Promotions banner took checkout down: **tipping point** |
+| Shared-table coupling | A few cross-module joins: warning | `Orders` written by seven features: **tipping point** |
+| **Tipping points (all ten signals)** | **1** | **6** |
+
+Same codebase and founders; what changed was team size and coupling.
+
+> **Boundary check:** the scorecard tells you **that** something hurts and how much, not **which** piece to extract. Use it to choose between fix, modularise and extract; use the domain to choose what.
+
+**Edge cases and exceptions:**
+
+- **Gaming the numbers.** Skip the slow tests and the build "drops" to 8 minutes. Measure the pipeline you'd actually ship with.
+- **One red row that can't wait.** A blast radius that takes payments down monthly deserves isolation now, even if every other row is green.
+
+> **Mini-challenge:** A team scores two tipping points: a 35-minute build, and menu browsing at 75% of traffic. Maya wants a Catalog service. What first?
+>
+> <details><summary>Answer</summary>
+>
+> Two targeted fixes: parallelise and cache the build, and cache menus (in memory or Azure Managed Redis) with photos on a CDN so browsing barely touches the app. Two tipping points means "fix specific problems"; revisit extraction only if the numbers stay red.
+>
+> </details>
 
 ## Monolith vs microservices
 
@@ -248,6 +387,20 @@ Friday's outage raises a fair question: would microservices have prevented it? P
 | **Cost** | One small plan and database | Many resources, plus the people to run them | **Monolith wins** |
 
 > **Aha!** Microservices don't remove complexity; they **move** it. Complexity inside the code (a tangled monolith) becomes complexity between the code (networks, contracts, eventual consistency). Moving it only pays off when the old kind of complexity hurts more than the new kind would. At 50,000 users and four engineers, it doesn't.
+
+**In plain English:** microservices cure the problems of sharing by not sharing. The price is that everything that was easy *because* you shared (transactions, debugging, refactoring) gets harder.
+
+**The everyday analogy:** a family house versus a row of flats. A burst pipe in one flat doesn't flood the others, but there's no shared fridge, and family dinner needs everyone to agree a date. Where the analogy breaks: in software you place the walls yourself, and a badly placed wall is worse than none.
+
+> **Boundary check:** microservices isolate failures only if you **build** the isolation: timeouts, circuit breakers, bulkheads, asynchronous messaging. A slow Reporting service called synchronously by checkout fails just as the monolith did, across a network.
+
+> **Mini-challenge:** An investor asks Maya, "Wouldn't microservices have prevented Friday?" What should she say in two sentences?
+>
+> <details><summary>Answer</summary>
+>
+> "Partly, but a replica, an index and a background job gave us the same isolation in a few weeks, without running many services. We'll split when team size and coupling demand it, and we measure that monthly."
+>
+> </details>
 
 So the decision is: **keep the monolith, fix the outage, and build in the habits that keep the mud away.**
 
@@ -288,41 +441,65 @@ The pieces and why each one is there:
 
 > **Watch out!** Notice what's **not** in the connection strings: passwords. From day one, SwiftBite's app uses its **managed identity** to sign in to Azure SQL and Storage. It costs nothing extra and closes the most common security hole there is. You'll see why this matters very much in [Chapter 10](#services-security).
 
+**In plain English:** a managed web host, a managed database, a place for files, a place for the one secret, and telemetry from the first deploy. Azure runs each piece, so four engineers can work on food delivery, not servers.
+
+**The everyday analogy:** a serviced unit in a food hall. The landlord handles electrics and fire alarms; you bring the menu and the chefs. You can't knock walls down, but you can open on Monday.
+
+**A worked example: Ananya's 7:15 p.m. order.** App Service routes her request to either healthy instance (no affinity). Checkout signs in to Azure SQL with the managed identity's token and commits order, promo and payment in one transaction on the primary. Application Insights records the request, the SQL call and the PayFlow call under one operation ID. Later, Spice Route's earnings page reads the replica, never competing with her insert.
+
+> **Boundary check:** this design is **regional**. Two instances (zone-redundant where the plan supports it) survive a bad VM or a lost datacentre, not a lost region. That's a sensible risk at 50,000 users; [Chapter 11](#services-scale) revisits it.
+
+**Edge cases and exceptions:**
+
+- **Tokens expire.** With `Active Directory Default`, SqlClient refreshes tokens for you. Code that fetches one token at startup and reuses it fails when it expires, typically about an hour later.
+- **The secret you can't avoid.** PayFlow doesn't accept Entra tokens, so its key must live somewhere. A Key Vault reference in the App Service settings keeps it out of code and Git.
+
 ### A tidy monolith: folder structure
 
 The single most valuable thing you can do on day one is organise code **by business feature, not by technical layer**. A "Controllers / Services / Repositories" layout puts all of Ordering's code in three different places and mixes it with everyone else's. A feature layout keeps each business area together, which makes the boundaries visible, and makes the future split in Chapter 2 dramatically cheaper.
 
 ```text
 SwiftBite/
-├── src/
-│   └── SwiftBite.Web/
-│       ├── Program.cs
-│       ├── Features/
-│       │   ├── Catalog/          # restaurants, menus, search
-│       │   │   ├── CatalogEndpoints.cs
-│       │   │   ├── MenuQueries.cs
-│       │   │   └── Restaurant.cs
-│       │   ├── Ordering/         # cart, checkout, order status
-│       │   │   ├── OrderingEndpoints.cs
-│       │   │   ├── PlaceOrder.cs
-│       │   │   └── Order.cs
-│       │   ├── Payments/         # PayFlow integration
-│       │   ├── Delivery/         # dispatch, rider tracking
-│       │   ├── Promotions/       # promo codes, discounts
-│       │   ├── Accounts/         # customers, sign-in
-│       │   └── Partners/         # restaurant portal, reports
-│       ├── Infrastructure/
-│       │   ├── SwiftBiteDbContext.cs
-│       │   └── BlobPhotoStore.cs
-│       └── appsettings.json
-├── tests/
-│   ├── SwiftBite.UnitTests/
-│   └── SwiftBite.IntegrationTests/
-└── infra/
-    └── main.bicep
++-- src/
+|   +-- SwiftBite.Web/
+|       +-- Program.cs
+|       +-- Features/
+|       |   +-- Catalog/          # menus, search
+|       |   |   +-- CatalogEndpoints.cs
+|       |   |   +-- MenuQueries.cs
+|       |   |   +-- Restaurant.cs
+|       |   +-- Ordering/         # cart, checkout
+|       |   |   +-- OrderingEndpoints.cs
+|       |   |   +-- PlaceOrder.cs
+|       |   |   +-- Order.cs
+|       |   +-- Payments/         # PayFlow integration
+|       |   +-- Delivery/         # dispatch, rider tracking
+|       |   +-- Promotions/       # promo codes, discounts
+|       |   +-- Accounts/         # customers, sign-in
+|       |   +-- Partners/         # portal, reports
+|       +-- Infrastructure/
+|       |   +-- SwiftBiteDbContext.cs
+|       |   +-- BlobPhotoStore.cs
+|       +-- appsettings.json
++-- tests/
+|   +-- SwiftBite.UnitTests/
+|   +-- SwiftBite.IntegrationTests/
++-- infra/
+    +-- main.bicep
 ```
 
 > **Aha!** Folder structure is architecture you can see. When a pull request from the Promotions folder edits a file in the Ordering folder, the reviewer should feel a small alarm. That small alarm, repeated a thousand times, is what keeps the mud away.
+
+**In plain English:** keep everything about one business area in one folder, so the code's shape matches the business's.
+
+**The everyday analogy:** a hospital organised by department rather than by equipment. The cardiologist finds everything on one corridor.
+
+> **Boundary check:** folders are a **convention**, not an enforcement. To make the rule stick, add tests that fail the build, as in [Step 2: enforce the boundaries with architecture tests](#services-breaking-monolith/h-step-2-enforce-the-boundaries-with-architecture-tests).
+
+**Edge cases and exceptions:**
+
+- **Code that belongs to nobody.** Logging, the `DbContext` and money helpers live in a small `Infrastructure` folder; be suspicious when it grows faster than the features.
+- **A feature that needs three others.** Checkout needs Catalog, Promotions and Payments. Fine, as long as it calls their public entry points, never their tables.
 
 ### Placing an order: the monolith's superpower
 
@@ -368,6 +545,22 @@ public static class PlaceOrder
 
 One transaction covers the order, the promo redemption and the payment record. If anything throws, the whole thing rolls back. No sagas, no compensations, no eventual consistency.
 
+**In plain English:** a transaction is a promise of "all or nothing", and inside one database you get it almost free.
+
+**The everyday analogy:** a bank cashier paying in a cheque stamps it, credits you and files the slip; if the printer jams, she voids the lot. Where the analogy breaks: she doesn't phone another bank halfway through. SwiftBite's checkout calls PayFlow inside the transaction, and PayFlow isn't part of the "all or nothing". If the last save throws after PayFlow answered:
+
+| Effect | After the rollback |
+|---|---|
+| Order row, promo redemption, payment record | Gone |
+| Ananya's card charged by PayFlow | **Still charged** |
+
+That last row is the seed of [Chapter 5](#services-resilience).
+
+**Edge cases and exceptions:**
+
+- **A deleted menu item.** `prices[i.MenuItemId]` throws `KeyNotFoundException` and the customer gets a 500. Check the lookup and return a `409` with a clear message.
+- **Two customers, one single-use code.** Under RCSI both can read it as unused, and without a guard both updates succeed. Add a rowversion token to `PromoCode`, or a unique constraint on redemptions.
+
 Here's the same checkout as a sequence of calls. Notice where PayFlow sits:
 
 ```mermaid
@@ -404,6 +597,10 @@ timeline
   Next month : Fix 5 · pre-compute earnings in a background job every 15 minutes
 ```
 
+**In plain English:** stop the bleeding, then make it impossible. Each fix is quicker than the next and buys time for it.
+
+**The everyday analogy:** a burst pipe. Turn off the stopcock (Fix 1), replace the split section (Fix 2), lag the pipes (Fixes 3 and 4), then reroute the plumbing so a burst in the loft can't flood the kitchen (Fix 5).
+
 **Fix 1 (that night): kill the serializable transaction.** Reports don't need a transaction at all. Under RCSI, a plain query reads a consistent snapshot without blocking writers.
 
 ```csharp
@@ -429,6 +626,8 @@ CREATE INDEX IX_Orders_Restaurant_CreatedAt
 
 The report goes from scanning a large part of the table to reading a narrow slice. It now takes milliseconds instead of seconds.
 
+A quieter benefit: even under `Serializable`, a query that seeks a narrow index range only locks that range, one restaurant and one date window. Other restaurants' orders don't wait; Spice Route's own still would, which is why Fix 1 comes first.
+
 **Fix 3 (next week): send reports to a read replica.** Even a good report competes with checkout for CPU and IO on the primary. So reports get their own connection string pointing at a read-only replica:
 
 ```json
@@ -445,11 +644,11 @@ The report goes from scanning a large part of the table to reading a narrow slic
 // Program.cs (shape only)
 builder.Services.AddDbContext<SwiftBiteDbContext>(o =>
     o.UseSqlServer(builder.Configuration.GetConnectionString("SwiftBite"),
-        sql => sql.CommandTimeout(15).EnableRetryOnFailure()));
+        sql => sql.CommandTimeout(15)));   // no automatic retries: PlaceOrder opens its own transaction
 
 builder.Services.AddDbContext<ReportsDbContext>(o =>
     o.UseSqlServer(builder.Configuration.GetConnectionString("SwiftBiteReports"),
-        sql => sql.CommandTimeout(30))
+        sql => sql.CommandTimeout(30).EnableRetryOnFailure())   // reads are safe to retry
      .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking));
 ```
 
@@ -483,16 +682,39 @@ public sealed class EarningsSummaryJob(IServiceScopeFactory scopes, ILogger<Earn
         using var timer = new PeriodicTimer(TimeSpan.FromMinutes(15));
         while (await timer.WaitForNextTickAsync(ct))
         {
-            using var scope = scopes.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<SwiftBiteDbContext>();
-            await db.Database.ExecuteSqlRawAsync("EXEC dbo.RefreshEarningsSummary", ct);
-            log.LogInformation("Earnings summary refreshed");
+            try
+            {
+                using var scope = scopes.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<SwiftBiteDbContext>();
+                await db.Database.ExecuteSqlRawAsync("EXEC dbo.RefreshEarningsSummary", ct);
+                log.LogInformation("Earnings summary refreshed");
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                log.LogError(ex, "Earnings summary refresh failed; trying again next tick");
+            }
         }
     }
 }
 ```
 
 > **Watch out!** A `BackgroundService` runs on **every** instance of the web app. With three instances, the job runs three times. For an idempotent refresh like this, that's wasteful but harmless. For anything that sends emails or charges money, it's a bug. Use a lease (a blob lease or a database lock), a single dedicated **WebJob**, or move the job to Azure Functions later.
+
+> **Boundary check:** pre-computing trades freshness for safety: earnings up to 15 minutes old. Right for a daily total, wrong for "has my last order been paid?", which still reads the primary through a narrow, indexed query.
+
+**Edge cases and exceptions:**
+
+- **A job that throws can stop the app.** Since .NET 6, an unhandled exception in a `BackgroundService` stops the host by default, taking the website with it. Hence the catch-and-log in the loop.
+- **Retries versus your own transactions.** EF Core's `EnableRetryOnFailure()` refuses a transaction you start with `BeginTransactionAsync` unless the whole unit runs inside the execution strategy, and re-running the order unit would call PayFlow again. So automatic retries sit on the read-only reports context.
+- **A replica that isn't there.** General Purpose, the tier in the Bicep below, doesn't include read scale-out, and there `ApplicationIntent=ReadOnly` quietly lands on the primary. Fix 3 needs Premium, Business Critical, Hyperscale or a geo-replica. `SELECT DATABASEPROPERTYEX(DB_NAME(), 'Updateability')` returns `READ_ONLY` on a real replica.
+
+> **Mini-challenge:** On a cricket-match night SwiftBite scales out to three instances, and restaurants get their "daily earnings" email three times. Why, and what's the smallest fix?
+>
+> <details><summary>Answer</summary>
+>
+> The email job is a `BackgroundService`, so it runs once per instance. Take a lease first (a blob lease or `sp_getapplock`) so only one instance sends, and record "sent for restaurant R on date D" so an overlapping run sends once. Later, move it to a single WebJob or a timer-triggered Azure Function.
+>
+> </details>
 
 ### Infrastructure as code from day one
 
@@ -598,6 +820,17 @@ ALTER ROLE db_datareader ADD MEMBER [app-swiftbite-prod];
 ALTER ROLE db_datawriter ADD MEMBER [app-swiftbite-prod];
 ```
 
+**In plain English:** infrastructure written as code builds production, rebuilds it after a disaster, and shows reviewers exactly what changed.
+
+**The everyday analogy:** a recipe card versus the chef's memory, which works until she's on holiday and the stand-in guesses the salt.
+
+> **Boundary check:** Bicep describes **Azure resources**, not what goes **inside** them. Database users, migrations and the app's code need their own pipeline steps, as above.
+
+**Edge cases and exceptions:**
+
+- **Portal drift.** Someone switches Always On off at 2 a.m.; the next deployment quietly switches it back, and nobody learns it was off. Run `az deployment group what-if` in the pipeline to surface drift.
+- **Incremental mode leaves strays.** Resource-group deployments never delete resources missing from the file, so a hand-made test database lives on, billing. Use deployment stacks or regular clean-ups (check the current docs).
+
 > **Try this yourself:** Deploy a "hello world" ASP.NET Core app to App Service with a system-assigned managed identity, an Azure SQL database with Entra-only authentication, and the connection string `Authentication=Active Directory Default`. Prove it works with **no password anywhere**. Then delete the resource group. It takes about 30 minutes, and you'll never go back to SQL passwords.
 
 ### App Service settings that save you at 2 a.m.
@@ -611,6 +844,12 @@ ALTER ROLE db_datawriter ADD MEMBER [app-swiftbite-prod];
 | **Zone redundancy** (on supported plans) | Spreads instances across availability zones | Survives a single datacentre failure in the region |
 | **Autoscale rules** | Adds instances on CPU, memory or HTTP queue length; removes them when quiet | Handles the Friday rush without paying for it all week |
 | **Deployment slots** | A staging copy you swap into production | Zero-downtime releases ([Chapter 9](#services-deployments)) |
+
+**In plain English:** a handful of switches turn "it runs" into "it keeps running while you sleep". **The everyday analogy:** a pilot's pre-flight checklist; no item is clever, and skipping one is how you end up in a report.
+
+**A worked example:** at 2 a.m. instance B leaks memory and starts timing out. With a health check path, App Service stops routing to B after its failure threshold, and customers on A never notice. Without one, B keeps half the traffic until somebody wakes up.
+
+> **Boundary check:** the `/health` endpoint below checks SQL, so a database blip fails **every** instance at once. App Service caps how many instances it pulls out together (check the current docs), but keep the check cheap and fast. With a single instance, it has nowhere to route at all.
 
 And one ASP.NET Core habit: a real health check that tests the things the app needs.
 
@@ -656,6 +895,56 @@ A system with no clear internal structure, where everything depends on everythin
 
 **Q: Is a monolith the same thing as bad architecture?**
 No. "Monolith" describes the deployment unit. A **modular monolith** with strict internal boundaries can be excellent architecture. Many "monolith problems" are really "missing boundaries" problems, which microservices alone don't fix. See [Chapter 2](#services-breaking-monolith) and the [senior interview bank](#services-interview-senior).
+
+## Check your understanding
+
+1. During Friday's outage, why was CPU only 35%?
+
+<details><summary>Answer</summary>
+
+The server was waiting, not working. Requests held threads and connections while queued on locks. Low CPU plus high latency usually means a lock, a pool or a slow dependency.
+
+</details>
+
+2. What if Dev had raised `Max Pool Size` to 1,000 at 7:35 p.m.?
+
+<details><summary>Answer</summary>
+
+More requests would have queued on the same lock, with more sessions for Azure SQL to hold. Same outage, more load. A bigger pool only helps when connections are short-lived and scarce.
+
+</details>
+
+3. RCSI is on. Which can make an `INSERT` into `Orders` wait: a plain `SELECT`, a `SELECT` inside `new TransactionScope()`, or another session's open insert into the same key range?
+
+<details><summary>Answer</summary>
+
+The last two. A plain `SELECT` reads row versions without shared locks; the `TransactionScope` defaults to `Serializable`; writers still block writers.
+
+</details>
+
+4. Does scaling out from two instances to six fix Friday?
+
+<details><summary>Answer</summary>
+
+No. The locks live in the one shared database. Six instances means six pools queuing on the same lock.
+
+</details>
+
+5. For the earnings page: the primary with `NOLOCK`, a read replica, or a pre-computed summary?
+
+<details><summary>Answer</summary>
+
+The summary, with the replica for heavier ad-hoc reports. `NOLOCK` can count rows twice or miss them, which is an odd thing to show someone about their money.
+
+</details>
+
+6. Your scorecard shows three tipping points. What next?
+
+<details><summary>Answer</summary>
+
+Modularise inside the monolith: one owning module per table, cross-module calls through public interfaces, boundaries enforced in the build.
+
+</details>
 
 ## Key takeaways
 

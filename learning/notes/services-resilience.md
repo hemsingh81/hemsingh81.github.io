@@ -26,7 +26,7 @@ Here's what happens inside, in 3.2 seconds:
 5. Payments sees a timeout and does what the code says: **retry**. PayFlow, seeing a brand-new request, charges Ananya's card **again**. This time the response arrives.
 6. Payments returns success. The order goes through. Ananya gets her biryani.
 
-And two charges of 1,240 on her banking app.
+And two charges of 1,240 on her banking app. She's on the sofa when her phone buzzes twice, a second apart: two identical notifications from her bank. She stares at them, then opens the SwiftBite app to find the support button.
 
 The same 3.2 seconds as a sequence:
 
@@ -78,6 +78,10 @@ In the 1990s, engineers at Sun Microsystems (L. Peter Deutsch and colleagues) li
 
 Every pattern in this chapter exists because one of these assumptions bit someone.
 
+**In plain English:** inside one process, a method call always arrives, instantly and free. Across a network, none of that is true, and code written as if it were breaks in ways that look random.
+
+> **Boundary check:** the fallacies aren't a reason to avoid networks; they're a checklist for every call that crosses one. A call that stays inside one process (Ordering calling its own pricing code) doesn't need any of this chapter's machinery.
+
 ### The failure modes you must design for
 
 | Failure mode | What it looks like | Danger |
@@ -93,6 +97,20 @@ Every pattern in this chapter exists because one of these assumptions bit someon
 
 > **Aha!** "Exactly-once delivery" is (practically) impossible across a network. What you can build is **at-least-once delivery + idempotent processing = effectively-once results**. Burn that equation into your memory; it's the foundation of the whole chapter.
 
+**In plain English:** a remote call can end in more ways than "worked" or "failed", and the dangerous one is "worked, but you weren't told".
+
+**The everyday analogy:** you pay a parking machine by card, and the screen freezes. Did it take the money? You can pay again and risk paying twice, or walk away and risk a fine. Only a receipt number you could look up later would settle it; that's what an idempotency key is.
+
+> **Boundary check:** exactly-once processing **does** exist inside one system's boundary: a Service Bus transaction across entities in one namespace, or a database transaction. It ends where a second system with its own state begins, such as PayFlow. See [Exactly-once: the myth and the careful version](#messaging-delivery/h-exactly-once-the-myth-and-the-careful-version).
+
+> **Mini-challenge:** Payments calls PayFlow and gets a `503` after 2.9 seconds. Is it safe to assume Ananya wasn't charged?
+>
+> <details><summary>Answer</summary>
+>
+> Usually, but not certainly. A `503` from PayFlow's own servers normally means "not processed", but a `503` from a proxy in front of PayFlow may come after PayFlow did the work. Treat anything other than a clear success or a clear business rejection as "unknown": retry with the same idempotency key, or query PayFlow by reference before trying again.
+>
+> </details>
+
 ### Idempotency: the lift button
 
 Press a lift's call button once: the lift comes. Press it ten more times out of impatience: the lift still comes **once**. That's idempotency: **doing it again has the same effect as doing it once**.
@@ -105,6 +123,23 @@ Two kinds:
 | **Artificial idempotency** | You make a non-idempotent operation idempotent with a unique key | `POST /payments` with `Idempotency-Key: 3f8a…`; the server remembers the key and the result |
 
 HTTP gives a hint: `GET`, `PUT` and `DELETE` are *defined* as idempotent; `POST` and `PATCH` are not. But "defined" isn't "implemented". A `PUT` that increments a counter is not idempotent no matter what the spec says.
+
+**In plain English:** an idempotent operation can be repeated safely because the second time changes nothing.
+
+Where the analogy breaks: the lift button is idempotent only for a while. Press it again after the lift has come and gone, and it comes again. Idempotency keys behave the same way: they protect a window, not forever.
+
+**A worked example: tipping the rider.** Raghav delivers ORD-7781 and Ananya adds a tip. Two designs, each called twice because of a retry:
+
+| Request | After call 1 | After call 2 | Safe to retry? |
+|---|---|---|---|
+| `POST /orders/ORD-7781/tip` with "add 50" | Tip 50 | Tip 100 | No |
+| `PUT /orders/ORD-7781/tip` with "tip is 50" | Tip 50 | Tip 50 | Yes |
+
+Changing the **meaning** of the request from "change by" to "set to" made it naturally idempotent, with no key table at all.
+
+> **Boundary check:** "set to" is idempotent on its own but not safe against **interleaving**. If Ananya sets the tip to 50 and then 80, and the first request is retried after the second, the tip ends at 50. Pair set-style updates with a version number (an ETag or rowversion) when order matters.
+
+> **Watch out!** Side effects of an idempotent write. Setting status to `Delivered` twice leaves the same state, but if each call also sends "your order has arrived", the customer gets two messages. Trigger side effects on the **change**, not on the call.
 
 ### How an idempotency key works
 
@@ -121,6 +156,32 @@ Three subtle rules people miss:
 - **Same key, different payload = error.** If a client sends key `3f8a…` with 1,240 and later with 1,500, reject it (`422`). Store a hash of the request body and compare.
 - **The race condition.** Two attempts arrive at the *same millisecond* on two instances. Only the database's **unique constraint** settles this reliably. An "if exists then insert" check in code has a gap between the check and the insert.
 - **Generate the key at the edge of the intent, not inside the retry loop.** A key generated per attempt is useless.
+
+**In plain English:** the client gives each intention a unique ticket number, and the server keeps a list of tickets it has already served, with the answer it gave.
+
+**The everyday analogy:** a theatre cloakroom. You hand in your coat and get ticket 47. If you come back twice with ticket 47, you get the same coat, not a second one. If someone arrives with ticket 47 and a different coat, the attendant knows something is wrong.
+
+**A worked example: three attempts with one key** (Ananya's tap, key `3f8a…`):
+
+| Time | Attempt | Table before | Server does | Client gets |
+|---|---|---|---|---|
+| 19:12:00.0 | 1 | Empty | Inserts `3f8a`, InProgress; starts checkout | Nothing yet: her phone loses signal |
+| 19:12:01.5 | 2 (app retry) | `3f8a` InProgress | Unique key violation; status InProgress | `409`: try again shortly |
+| 19:12:03.0 | 3 (app retry) | `3f8a` Completed, response stored | Unique key violation; hash matches; Completed | The stored `202`, header `Idempotent-Replay: true` |
+
+One checkout ran. Three requests got consistent answers.
+
+> **Boundary check:** a key protects only within its **scope** and **lifetime**. If the app retries after the key has expired (24 hours here), the server treats it as new. The expiry must comfortably exceed the longest time any client might keep retrying, including offline queues on phones.
+
+> **Watch out!** Should a failure be stored? If attempt 1 fails with a `500` and you store that response, every retry replays the `500` forever. Store final business outcomes (success, card declined); for unexpected errors, release the key so a retry can try again.
+
+> **Mini-challenge:** to "be safe", a developer generates the idempotency key inside the app's retry helper, just before each send. What happens on Thursday evening?
+>
+> <details><summary>Answer</summary>
+>
+> Every retry carries a fresh key, so the server sees three different intentions and can run checkout three times. The key must be created once per user intent (the tap on "Pay") and reused by every attempt of that intent.
+>
+> </details>
 
 Put the steps and the subtle rules together, and the server's decision looks like this:
 
@@ -149,15 +210,25 @@ flowchart TB
 
 Messages get redelivered. An **idempotent consumer** records each message ID it has processed in a **processed-messages (inbox) table**, **in the same database transaction** as the work itself. If the message arrives again, the insert fails, and the consumer acknowledges the message without redoing the work.
 
+**In plain English:** the consumer keeps a register of every message it has handled, written in the same transaction as the work, so a repeat is spotted and skipped.
+
+**The everyday analogy:** the guest list at a wedding reception. When a guest comes back in from the car park, the usher finds the name already ticked and doesn't seat them at a second table.
+
 Service Bus also offers **duplicate detection**: if a sender sets `MessageId` and the queue or topic has duplicate detection enabled, Service Bus drops messages with a `MessageId` it has already seen within a **configurable time window** (default 10 minutes; check the current maximum). It's useful, but it's **not** a substitute for idempotent consumers:
 
 - It only catches duplicates **sent** to the broker within the window, not redeliveries **after** a consumer crash.
 - It only works if the sender sets a **meaningful** `MessageId` (not a fresh GUID per send attempt).
 - Longer windows cost throughput.
 
+> **Boundary check:** the inbox protects only work done **in the same database transaction** as the inbox row. An email sent, or an HTTP call made, inside the handler isn't rolled back if the transaction fails, so it can still happen twice. Give those side effects their own idempotency key, or move them behind an outbox.
+
+> **Watch out!** A message ID that isn't stable. If the sender creates a new `MessageId` on every send attempt, the inbox sees each attempt as new. Derive the ID from the business event, as the outbox does.
+
 ### Retries done right
 
 Retries are medicine: the right dose cures, too much kills.
+
+**In plain English:** try again only for failures that are likely to clear up, only for operations that are safe to repeat, and only as often as the struggling service can bear.
 
 **What to retry:**
 
@@ -178,6 +249,28 @@ Retries are medicine: the right dose cures, too much kills.
 
 **Retry storms** happen when every layer retries: the mobile app retries 3×, APIM retries 3×, Ordering retries 3×, Payments retries 3×. One failing call becomes **3 × 3 × 3 × 3 = 81** calls to PayFlow. Rule of thumb: **retry at one layer only**, usually the one closest to the failing dependency, and make the others fail fast.
 
+**A worked example: one call's retry schedule** with a 200 ms base, exponential backoff, full jitter and two retries (random values illustrative):
+
+| Attempt | Backoff ceiling | Actual wait (random up to the ceiling) | Elapsed so far |
+|---|---|---|---|
+| 1 | | 0 ms | Attempt times out at 1.0 s |
+| 2 | 400 ms | 130 ms | 2.13 s after this attempt also times out |
+| 3 | 800 ms | 610 ms | 3.74 s: last try |
+
+A thousand clients that failed at the same moment now spread their retries across a 400 ms window, then an 800 ms one, instead of arriving together.
+
+> **Boundary check:** the schedule must fit inside the **total** deadline. Two retries of a 1-second attempt plus backoff takes about 3.7 seconds here; with a 4-second deadline there's no room for a third, and adding one would only time out the caller.
+
+> **Watch out!** A huge `Retry-After`. If PayFlow says "retry after 120 seconds", a user-facing call should fail now (or fall back) rather than wait. Honour long `Retry-After` values in background work only.
+
+> **Mini-challenge:** APIM is configured to retry `POST /checkout` once on `504`. The checkout API has the idempotency filter. Safe?
+>
+> <details><summary>Answer</summary>
+>
+> Safe from duplicates: the retry carries the same `Idempotency-Key`, so it either replays the stored response or gets a `409`. But it's still a second retry layer on top of the app's own, so it multiplies load during an outage. Pick one layer for checkout (the app, which owns the key) and switch the gateway retry off.
+>
+> </details>
+
 ### Timeouts and deadlines
 
 A call without a timeout is a promise to wait forever. Two kinds of timeout:
@@ -186,6 +279,20 @@ A call without a timeout is a promise to wait forever. Two kinds of timeout:
 - **Total timeout (deadline):** how long the whole operation, including retries, may take (e.g. 8 s).
 
 **Deadline propagation:** if the user-facing request has 8 seconds in total and Ordering has already used 5, it should tell Payments "you have 3 seconds", not let Payments start a fresh 8-second budget. In .NET this is mostly done with a `CancellationToken` that carries the deadline down every call; gRPC has built-in deadline headers.
+
+**In plain English:** decide in advance how long you'll wait, and tell everyone downstream how much of that time is left.
+
+**The everyday analogy:** guests arrive at 8 and the shopping took till 7:30, so you don't start a slow-roast; you tell the kitchen "30 minutes" and pick a stir-fry.
+
+**A worked example: the 8-second checkout budget** (illustrative):
+
+| Hop | Starts with | Uses | Passes down |
+|---|---|---|---|
+| Ordering | 8.0 s | 1.0 s on pricing and promotions | 7.0 s minus a 0.5 s margin to reply: 6.5 s |
+| Payments | 6.5 s | 0.2 s on Accounts | 6.3 s; its PayFlow pipeline caps itself at 4 s anyway |
+| PayFlow call | 4.0 s | Up to 3 attempts | Nothing: it's the last hop |
+
+> **Boundary check:** a deadline stops **your** waiting, not the remote work. When Payments gives up at 6.5 seconds, PayFlow may still finish the charge. Deadlines bound latency; only idempotency and reconciliation bound the side effects.
 
 ### Circuit breakers: the fuse box
 
@@ -204,6 +311,22 @@ flowchart TB
 
 While **open**, you need a **fallback**: a cached value, a default, a degraded experience ("Promotions unavailable, you can still order at full price"), or a clear error.
 
+**In plain English:** after enough failures, stop calling a broken dependency for a while, fail instantly instead, and test gently whether it has recovered.
+
+Where the analogy breaks: a household fuse stays off until someone resets it by hand. A circuit breaker resets itself: after the break duration it lets a few trial calls through (half-open) and closes if they succeed.
+
+**A worked example: Payments → Accounts with the settings in Step 5** (failure ratio 0.2, minimum throughput 50, 30-second window, 15-second break):
+
+| Situation in the last 30 s | Breaker |
+|---|---|
+| 40 calls, 20 failed (50%) | Stays closed: under 50 calls, too little evidence |
+| 300 calls, 45 failed (15%) | Stays closed: under the 20% ratio |
+| 300 calls, 90 failed (30%) | **Opens**: calls fail instantly for 15 s, then a trial call goes through |
+
+> **Boundary check:** a breaker protects the **caller** and gives the dependency room to recover; it doesn't make the operation succeed. Without a fallback, an open breaker just turns slow failures into fast ones. That's still a big improvement for your threads; tuning is covered in [Pattern: Circuit Breaker](#dp-resilience/h-pattern-circuit-breaker).
+
+> **Watch out!** Breakers are per instance. With 12 Payments instances, each has its own breaker and its own view. Some may be open while others still send traffic. That's normal; don't expect one global switch.
+
 ### Bulkheads, fallbacks and load shedding
 
 | Pattern | Analogy | What it does | SwiftBite example |
@@ -212,6 +335,12 @@ While **open**, you need a **fallback**: a cached value, a default, a degraded e
 | **Fallback** | A spare tyre | A degraded answer when the real one fails | Show menu without "popular" badges if the ranking service is down |
 | **Load shedding** | A club bouncer at capacity | Reject some work early (`503` with `Retry-After`) to protect the rest | During the cricket final, delay "recommendations" calls but always accept checkouts |
 | **Rate limiting** | A turnstile | Caps request rate per client | Covered at the gateway in [Chapter 7](#services-gateways) |
+
+**In plain English:** give each dependency its own limited share of your resources, so one bad dependency can't spend all of them.
+
+**A worked example: sizing the Promotions bulkhead.** Promotions normally answers in 100 ms, so 50 concurrent calls per instance handle about 500 calls a second. When Promotions slows to 2 seconds, the same 50 slots handle only 25 a second; call 26 is rejected at once and checkout falls back to full price. Without the bulkhead, those waiting calls would pile up without limit, holding threads and connections that checkout needs.
+
+> **Boundary check:** bulkheads and load shedding **reject** work to protect the rest; someone gets a worse answer. Decide in advance which work is sheddable (recommendations, badges) and which isn't (checkout, payments).
 
 ### Dead-letter queues: the hospital ward for messages
 
@@ -225,6 +354,12 @@ A **dead-letter queue (DLQ)** is a side queue where the broker moves messages th
 - your code **explicitly dead-letters** them with a reason ("RestaurantNotFound").
 
 A DLQ is only useful if someone **looks at it**: alert on DLQ depth (the KQL query is in [Chapter 4](#services-observability)), build tooling to inspect, fix and **replay** messages, and record a reason on every message you dead-letter yourself.
+
+**In plain English:** a message that keeps failing is moved aside, so it stops blocking the others and a human can look at it.
+
+> **Boundary check:** dead-lettering preserves a message; it doesn't fix it. A DLQ with no alert is just a slower way of losing data.
+
+> **Watch out!** Dead letters don't expire. Service Bus doesn't apply time-to-live to messages in the DLQ, so they stay until someone removes them. Budget the space and clean up after replays.
 
 ### Transactions: from ACID to sagas
 
@@ -252,6 +387,10 @@ Now Ordering, Payments, Catalog and Delivery each own their data ([Chapter 3](#s
 
 Instead we accept **eventual consistency** and use **sagas**.
 
+**In plain English:** once data lives in several databases and an external provider, there's no single "commit" button any more. You need a different way to keep the whole thing correct.
+
+**The everyday analogy:** planning a wedding. The venue, caterer and band each have their own contract. There's no single form that books all three or none. If the venue cancels, you phone the caterer and the band yourself, and the band may keep the deposit.
+
 ### The Saga pattern
 
 A **saga** is a sequence of **local transactions**, one per service. Each step commits on its own and publishes an event or reply. If a later step fails, the saga runs **compensating actions** to undo the earlier steps' effects.
@@ -267,6 +406,32 @@ SwiftBite's checkout saga:
 | 3 | Catalog / Partner | Restaurant confirms it can cook it | Tell restaurant to drop the ticket |
 | 4 | Delivery | Assign a rider | Release the rider |
 | 5 | Payments | Capture payment | (Last step: if it fails, retry; if permanently failed, run the compensations above and notify the customer) |
+
+**In plain English:** a saga is a checklist of steps across services, where each step has a matching "undo" step, and a failure later in the list triggers the undos in reverse.
+
+**A worked example: Spice Route says no.** At 19:12 on a Friday, ORD-7781 starts its saga and the restaurant rejects it at step 3 (the kitchen is closing):
+
+| Time | Step | Order state | Ananya's card |
+|---|---|---|---|
+| 19:12:00 | 1. Order created | `Pending` | Untouched |
+| 19:12:02 | 2. Payment authorised | `Pending` | 1,240 **held**, not taken |
+| 19:13:10 | 3. Restaurant rejects | `Pending` | Held |
+| 19:13:11 | Compensate 2: void the authorisation | `Pending` | Hold released |
+| 19:13:12 | Compensate 1: cancel the order, notify Ananya | `Cancelled` | Never charged |
+
+The design choice that makes this pleasant is **authorise first, capture last**: the irreversible money step is the final one.
+
+> **Boundary check:** sagas give up **isolation**. Between 19:12 and 19:13 other parts of the system can see a `Pending` order with a held payment. Design for it: show "awaiting restaurant", and don't let anything treat `Pending` as confirmed.
+
+> **Watch out!** A compensation that fails. Voiding the authorisation can itself time out. Compensations need retries, idempotency keys and, finally, a human queue; never "best effort".
+
+> **Mini-challenge:** a developer proposes capturing payment at step 2 "so restaurants never cook unpaid orders". What does that change when a rider can't be found at step 4?
+>
+> <details><summary>Answer</summary>
+>
+> The compensation becomes a **refund** instead of a void. Refunds take days to reach the customer, cost fees and show up on her statement as a charge and a refund. Authorise early, capture late: the hold already guarantees the money, without any of that.
+>
+> </details>
 
 Two ways to run a saga:
 
@@ -306,6 +471,8 @@ await sender.SendMessageAsync(evt);       // 2. publish to Service Bus
 
 What if the process crashes between 1 and 2? The order exists but nobody hears about it: no payment, no restaurant, no rider. Swap the order and you get the opposite bug: an event for an order that was never saved. This is the **dual-write problem**: you can't atomically write to two different systems.
 
+**The everyday analogy:** you promise to post a letter after you've updated your diary. If the phone rings in between, the letter never goes. The outbox is writing the letter on the diary page itself; a postman who reads the diary every few seconds posts anything unposted.
+
 The **transactional outbox** fixes it:
 
 1. In the **same database transaction** as the order, insert the event into an `Outbox` table.
@@ -315,6 +482,10 @@ The **transactional outbox** fixes it:
 The **inbox** is the mirror image on the consumer side: record the message ID in the same transaction as the work.
 
 > **Aha!** Outbox on the way out, inbox on the way in, idempotency keys on every request. Together they give you **effectively-once** business outcomes on top of an **at-least-once** world.
+
+> **Boundary check:** the outbox guarantees the event is **eventually** sent, not **when**. A stuck publisher means orders save fine and nothing downstream happens. Alert on the age of the oldest unsent row, not just on errors. Ordering is per publisher too: see [Ordering through the outbox](#messaging-outbox/h-ordering-through-the-outbox).
+
+> **Watch out!** Events nobody should see. If the transaction rolls back, the outbox row rolls back too, so no event for an order that never existed. That's the point; don't "optimise" by writing the outbox row in a separate transaction.
 
 ### Eventual consistency, explained to humans
 
@@ -343,6 +514,16 @@ Honest, specific states beat a spinner that pretends everything is instant.
 | **A slow component** | Slows the process, visible in one profiler | Spreads upstream through waiting threads; needs timeouts, breakers, bulkheads |
 | **Poison input** | An exception in a request | A message redelivered forever unless dead-lettered |
 | **Debugging "what state is this order in?"** | One row | Several services' rows plus messages in flight; orchestration helps |
+
+**In plain English:** the monolith got correctness almost for free from one database transaction. Microservices must rebuild it on purpose from keys, retries, sagas, outboxes and reconciliation.
+
+> **Mini-challenge:** why did SwiftBite's monolith never double-charge, even though it also called PayFlow over the network?
+>
+> <details><summary>Answer</summary>
+>
+> It never **retried** the PayFlow call. A timeout simply failed the checkout and rolled the transaction back, so the worst case was a charge with no order, not two charges. Splitting Payments out came with "retries everywhere", and retries without idempotency keys are what turned a lost response into a second charge.
+>
+> </details>
 
 ## The Azure solution
 
@@ -496,6 +677,8 @@ public async Task<bool> TryClaimAsync(string scope, string key, string hash)
 
 > **Watch out!** With Cosmos DB, uniqueness is guaranteed **within a logical partition**. Choose a partition key so that all attempts with the same idempotency key land in the same partition (here, `scope`; for very high volume, a hash of the key).
 
+> **Boundary check:** using `scope` as the partition key puts every checkout key in one logical partition, which has a size limit and a throughput ceiling (check the current docs). It's fine for modest volumes; at SwiftBite's peak, partition by a hash of the key so load spreads out.
+
 ### Step 4: pass the key to PayFlow
 
 ```csharp
@@ -587,6 +770,8 @@ For clients where you *can't* guarantee idempotency, disable retries for unsafe 
 
 Bulkheads and load shedding are in the same toolbox: Polly's **rate limiter / concurrency limiter** strategy caps concurrent calls to one dependency, and ASP.NET Core's **rate limiting middleware** can reject excess incoming requests with `429` or `503` before they consume resources.
 
+> **Watch out!** The order of `Add` calls is the order of the pipeline. In the PayFlow pipeline, the first `AddTimeout` is the outermost (total) and the last is the innermost (per attempt). Swap them and the "total" timeout applies to each attempt, so retries can run for 30 seconds.
+
 ### Step 6: dead-letter queues on Service Bus
 
 ```csharp
@@ -651,9 +836,10 @@ public static async Task<CheckoutOutcome> CheckoutSaga([OrchestrationTrigger] Ta
         using var cts = new CancellationTokenSource();
         var deadline = ctx.CreateTimer(ctx.CurrentUtcDateTime.AddMinutes(5), cts.Token);
         var decision = ctx.WaitForExternalEvent<RestaurantDecision>("RestaurantDecision");
-        if (await Task.WhenAny(decision, deadline) == deadline || !decision.Result.Accepted)
+        var winner = await Task.WhenAny(decision, deadline);
+        if (winner == decision) cts.Cancel();   // a pending timer keeps the orchestration "Running"
+        if (winner == deadline || !decision.Result.Accepted)
             return await Fail(ctx, order, "RestaurantUnavailable", compensations);
-        cts.Cancel();
         compensations.Push(() => ctx.CallActivityAsync(nameof(CancelRestaurantTicket), order.OrderId, retry));
 
         var rider = await ctx.CallActivityAsync<RiderAssignment>(nameof(AssignRider), order, retry);
@@ -681,6 +867,11 @@ static async Task<CheckoutOutcome> Fail(TaskOrchestrationContext ctx, CheckoutSt
 ```
 
 Rules for orchestrator code: it must be **deterministic** (use `ctx.CurrentUtcDateTime`, not `DateTime.UtcNow`; no direct I/O; no random numbers); all side effects happen in **activities**, and every activity is **idempotent** because the framework may run it more than once.
+
+**Edge cases and exceptions:**
+
+- **Cancel timers you no longer need.** An orchestration isn't marked complete while a durable timer is still pending. That's why the code cancels the 5-minute timer as soon as the restaurant answers, including when it says no.
+- **Changing orchestrator code with sagas in flight.** Replay re-runs the code against recorded history. Reorder the steps in a deploy and in-flight checkouts can fail to replay. Version orchestrations, or drain them before a breaking change.
 
 Alternatives, with a "how to choose":
 
@@ -757,6 +948,8 @@ public sealed class OutboxPublisher(IServiceScopeFactory scopes, ServiceBusSende
 ```
 
 Note the row locks only hold inside a transaction; in production wrap the select-send-update in an explicit transaction per batch, or use a lease column (`LockedUntilUtc`) instead of lock hints. Libraries such as MassTransit and NServiceBus ship outbox and inbox implementations if you'd rather not build your own.
+
+> **Watch out!** Sent, but not marked. If `SaveChangesAsync` fails after a successful send, the next loop sends the same rows again. That's the expected at-least-once case: the stable `MessageId` and the consumers' inbox absorb it.
 
 **Cosmos DB variant:** write the order document and an "event" document in the same logical partition using a **transactional batch**, then let a **change feed** processor (or an Azure Function with a Cosmos DB trigger) publish new events to Service Bus. The change feed *is* your outbox reader.
 
@@ -880,6 +1073,56 @@ Ananya sees one order, one charge, one notification. She'll never know how many 
 3. **Choreography vs orchestration?** Choreography: services react to events, no central brain, great for short flows. Orchestration: a coordinator drives each step and its compensations, great for complex flows. Details in the [senior bank](#services-interview-senior).
 4. **What problem does the transactional outbox solve?** The dual-write problem: you can't atomically commit a database change and publish a message. Write the event to an outbox table in the same transaction, publish it afterwards, accept at-least-once delivery, and make consumers idempotent.
 5. **The message broker goes down mid-saga. What happens?** With an outbox, events wait in the database until the broker recovers; with Durable Functions, the orchestration resumes from its last checkpoint. The [principal bank](#services-interview-principal) has the full scenario.
+
+## Check your understanding
+
+1. A call to PayFlow times out. What do you know about the charge?
+
+<details><summary>Answer</summary>
+
+Nothing for certain: it may never have arrived, failed, or succeeded with the answer lost. Retry only with the same idempotency key, or ask PayFlow by reference.
+
+</details>
+
+2. Where must the idempotency key for Ananya's tap be generated, and why?
+
+<details><summary>Answer</summary>
+
+In the app, once per tap on "Pay", and reused by every retry of that tap. A key generated per attempt makes each retry look like a new intent.
+
+</details>
+
+3. Service Bus duplicate detection is on. Do you still need an inbox?
+
+<details><summary>Answer</summary>
+
+Yes. Duplicate detection catches repeated **sends** within its window; it doesn't stop the broker redelivering a message after a consumer crashed mid-processing.
+
+</details>
+
+4. Four layers each retry 3 times. How many calls can one failing checkout make to PayFlow, and what's the fix?
+
+<details><summary>Answer</summary>
+
+Up to 81 (3 × 3 × 3 × 3). Retry at one layer, with jitter and a budget; make the others fail fast.
+
+</details>
+
+5. Choreography or orchestration for a five-step checkout with timeouts and compensations?
+
+<details><summary>Answer</summary>
+
+Orchestration: one place to see the state, add deadlines and run compensations in order. Choreography suits short, stable flows.
+
+</details>
+
+6. What happens if Ordering publishes `OrderPlaced` first and then saves the order, and the save fails?
+
+<details><summary>Answer</summary>
+
+An event for an order that doesn't exist: Payments may authorise and a restaurant may start cooking. The outbox fixes both orderings by making the event part of the same transaction.
+
+</details>
 
 ## Key takeaways
 
