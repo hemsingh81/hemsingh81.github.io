@@ -9,6 +9,8 @@ summary: How to spot client problems worth solving, pitch an idea in business te
 
 Clients don't buy technology. They buy **solutions to problems that cost them time, money or risk**. The best opportunities come from listening closely, noticing a repeating pain, and offering a **small, low-risk first step** that proves value. Trust first, sales second.
 
+Picture a status call, fifty minutes in. The client's operations manager sighs: "Mondays are a write-off for my team." Everyone laughs and moves on. You write the sentence down. Six weeks later it's a funded proof of concept. This page is about those six weeks.
+
 ## Key takeaways
 
 - Clients buy **solutions to problems**, not technology.
@@ -30,6 +32,20 @@ flowchart TB
   L --> Q --> I --> P --> POC --> C
 ```
 
+**In plain English:** notice a problem, prove it's worth fixing, and offer the smallest experiment that shows your fix works. Each step earns the next.
+
+**The everyday analogy:** a good GP asks where it hurts, how often and since when, then runs one cheap test before anyone books surgery. Where the analogy breaks: the patient asked for help. A client usually hasn't, so you earn permission to examine.
+
+> **Boundary check:** the path assumes someone owns the problem and has budget. If nobody does, a perfect pitch goes nowhere. Keep the numbers and raise it when next year's budget is planned.
+
+> **Mini-challenge:** in your second week with a new client, before you've delivered anything, you want to send a proposal for a pain you've spotted. What's the risk?
+
+<details><summary>Answer</summary>
+
+From a newcomer, it reads as a sales pitch, and you haven't sized the pain with their numbers. Deliver reliably first, then ask the sizing questions.
+
+</details>
+
 ## Step 1: Listen for pain
 
 Signals that an opportunity exists:
@@ -44,6 +60,11 @@ Useful questions to ask clients:
 - "If you could fix one thing this quarter, what would it be?"
 - "What happens when this goes wrong? Who feels it?"
 
+**Edge cases and exceptions:**
+
+- **The complaint is about a person** ("Finance is always late"). That's politics. Ask what the delay costs and leave the person out of it.
+- **The loudest pain isn't the biggest.** One angry executive can drown out a quiet daily cost. Size both.
+
 ## Step 2: Size the pain
 
 Put rough numbers on it, and agree them with the client:
@@ -54,6 +75,10 @@ Put rough numbers on it, and agree them with the client:
 
 Example: "Ten repeat questions a day × 30 minutes of research each = about 5 hours a day of support time."
 
+**A worked example: size with a range.** The support lead says "loads of repeat questions". You ask how many a day ("eight to twelve") and how long each takes ("twenty minutes to an hour"). Low end: 8 × 20 minutes, about 2.7 hours a day. High end: 12 × 60 minutes, 12 hours. You say "between 3 and 12 hours a day" and ask which end feels right. "Nearer the low end, but it's our two seniors." That second half is the real cost (numbers illustrative).
+
+> **Boundary check:** hours saved aren't money saved unless the client can use them elsewhere. If freed time just disappears, lead with risk or speed, not a cost figure finance will pick apart.
+
 ## Step 3: Shape the idea in business language
 
 | Technology language | Business language |
@@ -61,6 +86,10 @@ Example: "Ten repeat questions a day × 30 minutes of research each = about 5 ho
 | "A RAG pipeline with a vector database" | "An assistant that answers repeat questions in seconds, with links to the source" |
 | "Dependency-aware DAG orchestration" | "Reports ready before market open, every day, with alerts if anything slips" |
 | "Microservices on Azure Functions" | "Approvals move online, so nothing gets lost and leadership sees progress live" |
+
+**In plain English:** say what changes for the people who feel the pain, in their words. The technology is the *how*; the business line is the *what* and *why*.
+
+> **Boundary check:** business language isn't vagueness. Never put an unmeasured number in the business line; "much faster, measured in week one" is safer.
 
 ## Step 4: Pitch a small first step
 
@@ -76,6 +105,8 @@ A one-page proposal works best:
 **Pitch script:**
 > "I noticed your team answers many of the same support questions each week, and the answers are spread across emails and runbooks. I'd like to propose a four-week proof of concept: an assistant that answers those questions from your own documents, with sources. If it answers most test questions correctly, we can discuss a full rollout. If it doesn't, you've learned that cheaply."
 
+> **Boundary check:** "start small" assumes the client can buy small. In some organisations a three-week POC takes as long to approve as a six-month project. Ask your account manager how this client buys first.
+
 ## Step 5: Run the POC well
 
 - Use **real data** (with the client's approval and the right security).
@@ -83,12 +114,27 @@ A one-page proposal works best:
 - Be honest about **limitations**.
 - Measure against the **success criteria agreed upfront**.
 
+**A worked example: the Friday update** (numbers illustrative):
+
+> **Week 2 of 4.** 31 of 40 test questions good (78%). **Weak spot:** answers that live only in old emails. **Next:** the other 80 questions. **Need:** 30 minutes with a senior engineer to check 10 answers.
+
+> **Boundary check:** if security forbids production data, a cleaned or synthetic test set is fine, but say so beside the result: clean data flatters.
+
+> 🔗 **Deep dive:** making a POC test set fair is covered in [LLMOps · Ch 2 · What makes a set "golden"](#llmops-golden-datasets/h-what-makes-a-set-golden).
+
+**Edge cases and exceptions:**
+
+- **The success measure turns out wrong** (users care that it's never wrong about payments, not about 80% overall). Change it openly, in writing, with the owner. Never after seeing results.
+- **People start using the POC for real.** It has no support or monitoring. Say what must happen first.
+
 ## Step 6: Convert to a project
 
 - Present results with **before-and-after numbers**.
 - Offer a **roadmap** in phases: pilot → wider rollout → reusable platform.
 - Show **reuse value**: "The same design can serve other teams."
 - Let the client's business owner **champion it internally**: give them the slides and numbers.
+
+> **Boundary check:** results don't fund themselves. If they land after budget planning closes, give the champion a small "bridge" request for this year and the roadmap for next.
 
 ## Worked example: TCW's first RAG application
 
@@ -100,6 +146,8 @@ Your CV says you "proposed and delivered TCW Group's first production RAG applic
 4. **Pitch:** position it as the first use of a reusable approach for AI across the firm.
 5. **Deliver:** built with retrieval, grounding, orchestration and evaluation.
 6. **Convert:** it became a funded, reusable capability, and the design became the firm's reference pattern.
+
+> **Boundary check:** this uses only what the CV says. Asked for numbers in an interview, give only figures you can defend.
 
 ## Golden rules
 
@@ -170,6 +218,8 @@ sequenceDiagram
 
 **Lesson:** **bring blockers in early and design around their concerns.** They become co-owners instead of gatekeepers.
 
+> **Boundary check:** if compliance's honest answer is "nothing this year", respect it and stop. Pitching around them burns next year's trust.
+
 ### Scenario 3: The proof of concept that only half worked
 
 **The setting:** Your 4-week POC answered 70% of test questions well. The target was 80%.
@@ -180,6 +230,14 @@ sequenceDiagram
 > "Here are the honest results. The assistant answered 70% of test questions correctly, against our 80% target. It was excellent on runbook questions (90%) and weak on questions answered only in old email threads (45%), because those emails are messy. Two options: clean and tag the top 200 email threads, which we estimate gets us above 80%, or launch now for runbook questions only, where it's already strong. We recommend launching for runbooks now and improving emails in phase two."
 
 **Why it works:** honesty about results, with **a clear explanation and a practical path**, builds more trust than a perfect-looking demo. Clients fund people they trust.
+
+> **Mini-challenge:** the sponsor asks you to present the result to leadership as "about 80%". What do you say?
+
+<details><summary>Answer</summary>
+
+Decline kindly and offer a true, strong framing: "Let's lead with 90% on runbooks, which is what we're launching." A rounded-up 70 surfaces later and costs the sponsor more than you.
+
+</details>
 
 ### Scenario 4: Turning one success into a programme
 
@@ -194,6 +252,8 @@ This is the idea behind a **reference architecture**: the step that turned TCW's
 
 **Lesson:** after the first success, **think platform, not project**.
 
+> **Boundary check:** a platform pays once two or three teams really need it. Building it before the second team asks is guessing.
+
 ### Scenario 5: When to stay quiet
 
 **The setting:** You spot a problem in a part of the client's system your company doesn't own. Another vendor runs it.
@@ -202,6 +262,40 @@ This is the idea behind a **reference architecture**: the step that turned TCW's
 > "I noticed their batch job failures could affect our reports. I'd like to raise it with the client as a risk. Can we agree how to do that without it looking like we're criticising the other vendor or chasing their work?"
 
 **Lesson:** **the client's success comes first.** Being helpful, not pushy, is what earns the next opportunity.
+
+## Check your understanding
+
+**1. What four things do you ask to size a pain?**
+
+<details><summary>Answer</summary>
+
+How often, how long each time, how many people, and the risk if it fails. Then agree the number with the client.
+
+</details>
+
+**2. Your POC hit 70% against 80%. Failure?**
+
+<details><summary>Answer</summary>
+
+Report the honest number, where it was strong and weak, and two practical options.
+
+</details>
+
+**3. What happens if the business hears an AI pitch before compliance does?**
+
+<details><summary>Answer</summary>
+
+Compliance hears it second-hand as a risk and stops it.
+
+</details>
+
+**4. You spot a failing job in another vendor's system. First move?**
+
+<details><summary>Answer</summary>
+
+Tell your own account manager and agree how to raise it with the client as a risk, not a pitch.
+
+</details>
 
 ## Related case studies
 

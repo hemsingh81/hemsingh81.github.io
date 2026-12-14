@@ -9,6 +9,8 @@ summary: Habits that build calm confidence and trust: active listening, body lan
 
 People trust leaders who are **calm, prepared, good listeners and honest**. That isn't a personality you're born with. It's a set of habits you can practise daily: **listen fully, pause before reacting, speak simply, keep promises, and give credit to others**.
 
+Wednesday, 16:05. The client's lead engineer calls your design "overcomplicated" in front of eleven people. Your face goes warm. Nobody will remember the diagram; they'll remember your next two seconds.
+
 ## Key takeaways
 
 - Presence is a set of **habits**, not a personality.
@@ -25,12 +27,14 @@ Daniel Goleman popularised emotional intelligence as four related skills:
 flowchart TB
   SA["Self-awareness<br/>Notice your own emotions and triggers"]
   SM["Self-management<br/>Stay calm and choose your response"]
-  SO["Social awareness<br/>Read how others feel; show empathy"]
+  SO["Social awareness<br/>Read how others feel, show empathy"]
   RM["Relationship management<br/>Influence, resolve conflict, build trust"]
   SA --> SM
   SO --> RM
   SM --> RM
 ```
+
+**The everyday analogy:** a good driver checks the dashboard, stays steady when cut up, watches other cars and signals early: the four skills in order. Where the analogy breaks: people, unlike cars, change when they notice you've noticed them.
 
 | Skill | Daily practice |
 |---|---|
@@ -39,9 +43,23 @@ flowchart TB
 | **Social awareness** | In each meeting, notice who hasn't spoken and how people react |
 | **Relationship management** | Once a day, thank someone specifically for something they did |
 
+**A worked example:** a week of notes (illustrative): Monday, defensive when an estimate was questioned; Wednesday, anxious when the client changed scope. Two triggers you can now prepare for.
+
+> **Boundary check:** emotional intelligence isn't niceness, and reading people can also serve manipulation. Intent decides.
+
+> **Mini-challenge:** in a review, a developer goes quiet and keeps checking their phone. Which skill notices that, and what's the next move?
+
+<details><summary>Answer</summary>
+
+Social awareness. Then, privately and later: "You went quiet in the review. Anything on your mind?"
+
+</details>
+
 ## Active listening
 
 Most people listen in order to reply. Leaders listen in order to **understand**.
+
+**The everyday analogy:** a good GP doesn't prescribe while you're still describing the pain. They ask, summarise ("so it's worse at night?") and only then treat.
 
 1. **Give full attention.** Close other tabs; look at the person or camera.
 2. **Don't interrupt.** Let them finish.
@@ -49,13 +67,37 @@ Most people listen in order to reply. Leaders listen in order to **understand**.
 4. **Paraphrase**: "So the main concern is the go-live risk, not the cost. Is that right?"
 5. **Notice feelings**: "It sounds like this has been frustrating."
 
+> **Boundary check:** paraphrase at turning points, not after every sentence. In an incident, answer first and listen later. And listening isn't agreeing: "I see why you want Friday" is not "it'll be Friday".
+
+**Edge case:** some people want to vent, not be fixed. If your solution lands badly, ask: "Do you want ideas, or just to get it off your chest?"
+
+> **Mini-challenge:** a tester says, "The new release process is a joke." Your first reply?
+
+<details><summary>Answer</summary>
+
+An open question, not a defence: "What happened that makes you say that?"
+
+</details>
+
 ## Staying calm under pressure
+
+**The everyday analogy:** pilots learn "aviate, navigate, communicate": fly the plane first. In a tense meeting, that's one slow breath first.
 
 - **Breathe slowly.** A slow breath out helps you settle.
 - **Name it, don't act on it:** "I'm feeling defensive right now." Naming the emotion makes it easier to choose your response.
 - **Buy time:** "Good question. Let me check the details and come back to you by 3 pm."
 - **Focus on the next step**, not on blame.
 - **Never reply to an angry email straight away.** Draft it, wait an hour, then edit.
+
+**A worked example: the one-hour email.**
+
+| First draft (17:02) | Sent version (18:05) |
+|---|---|
+| "As I've ALREADY explained, your team sent the data late." | "The test data arrived three days late, so testing moved. New date: 14 January. Can we agree a cut-off for data changes?" |
+
+Same facts; a date instead of a fight.
+
+> **Boundary check:** calm isn't hiding feelings; swallowed anger leaks out later. And "back to you by 3 pm" works only if you are.
 
 ## Body language and voice (in person and on video)
 
@@ -66,13 +108,25 @@ Most people listen in order to reply. Leaders listen in order to **understand**.
 - **Pause** before important points.
 - **Camera on**, good light on your face, quiet background for client calls.
 
+> **Boundary check:** "93% of communication is non-verbal" misreads Albert Mehrabian's 1960s studies of single words spoken in a clashing tone. And the hormone effects claimed for "power posing" failed to replicate.
+
+**Edge case:** eye-contact norms differ. In some cultures steady eye contact with a senior person feels rude, so notice how people look at you and match it.
+
 ## Building trust: small promises kept
+
+**The everyday analogy:** Stephen Covey's "emotional bank account": kept promises are deposits, broken ones withdrawals. Where the analogy breaks: one big deposit can't repay a big withdrawal.
 
 Trust comes from many small, kept promises:
 - If you say "I'll send it by 5", send it by 5, or tell them at 3 if you can't.
 - Admit mistakes quickly: "I got that wrong. Here's the fix."
 - **Give credit publicly**: "Ravi found the root cause."
 - **Take responsibility publicly** for team failures; deal with the details privately.
+
+**A worked example: resetting at 3 pm, not 5:01.**
+
+> "Heads-up: the cost estimate I promised for 5 needs one more check. It'll be 10 am tomorrow. Does that hurt your 11 o'clock?"
+
+> **Boundary check:** resets are for the exception. If you reset most promises, you have a planning problem: promise less, or later.
 
 ## Growing your leadership presence
 
@@ -81,6 +135,14 @@ Trust comes from many small, kept promises:
 - **Share what you learn**: a short LinkedIn post or internal session each month.
 - **Mentor someone.** Teaching makes your own thinking clearer.
 - **Read one book a quarter** from the sources below.
+
+> **Mini-challenge:** the team lists three design options and asks you, the most senior person, what you think. Answer first or last?
+
+<details><summary>Answer</summary>
+
+Usually last: once the senior person speaks, others tend to agree. Hear the room, then recommend clearly.
+
+</details>
 
 ## A simple personal growth plan
 
@@ -192,6 +254,60 @@ flowchart TB
 ```
 
 **Why it works:** in a crisis, people look for someone **calm, clear and decisive**. That is what presence really means.
+
+> **Boundary check:** coordinate only if nobody else already is. Two people giving orders is worse than none; take one clear job instead.
+
+> 🔗 **Deep dive:** incident update timing: [SRE and KQL cheat sheet — The communication cadence](#sre-cheatsheet/h-the-communication-cadence).
+
+> **Mini-challenge:** at 6:40 the team says, "We think we've found it. Five more minutes?" Your rule says roll back at 6:45. What do you do?
+
+<details><summary>Answer</summary>
+
+Give them until 6:45, no longer, and prepare the rollback now. A rule moved for every hope isn't a rule.
+
+</details>
+
+## Check your understanding
+
+**1. Name the four parts of emotional intelligence.**
+
+<details><summary>Answer</summary>
+
+Self-awareness, self-management, social awareness, relationship management.
+
+</details>
+
+**2. A senior person asks something you can't answer. What do you say?**
+
+<details><summary>Answer</summary>
+
+No guess. Say when you'll have the answer, then deliver by then.
+
+</details>
+
+**3. What happens if you reset most of your promises, even politely?**
+
+<details><summary>Answer</summary>
+
+People stop believing your dates. Promise less, or later.
+
+</details>
+
+**4. Is "93% of communication is non-verbal" true?**
+
+<details><summary>Answer</summary>
+
+No. It misreads Mehrabian's narrow studies.
+
+</details>
+
+**5. Someone is venting about a release. Fix or listen?**
+
+<details><summary>Answer</summary>
+
+Listen first, then ask whether they want ideas.
+
+</details>
 
 ## Related case studies
 

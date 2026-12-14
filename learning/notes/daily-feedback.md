@@ -9,6 +9,8 @@ summary: The SBI method for clear, fair feedback, how to balance kindness and ho
 
 Good feedback is **specific, timely, about behaviour (not personality), and given because you care**. Use the **SBI** method: describe the **Situation**, the **Behaviour** you saw, and its **Impact**. When you receive feedback, **listen, thank, clarify and reflect**. Don't defend straight away.
 
+Thursday, 17:40. A pull request has sat in review for three days, and you've typed and deleted "Can we talk about your code?" twice. What you send next decides whether tomorrow's chat is about the code or about blame.
+
 ## Key takeaways
 
 - Use **SBI**: Situation, Behaviour, Impact, then ask their view.
@@ -30,6 +32,10 @@ flowchart TB
   S --> B --> I --> Q
 ```
 
+**In plain English:** SBI sticks to what a camera could have recorded, plus what it caused. With no guesses about motives, there's no character to defend.
+
+**The everyday analogy:** an umpire doesn't say "you're a cheat". They say "your bat landed short of the crease, so that's one short." Nobody argues with the replay. Where the analogy breaks: an umpire's call is final; SBI ends with a question, because you may have missed something.
+
 ### Positive feedback example
 
 > "**In yesterday's client demo**, **you explained the data flow using the client's own report names**. **The client understood it immediately and approved the design in the meeting.** That was excellent. Please keep doing that."
@@ -37,6 +43,30 @@ flowchart TB
 ### Improvement feedback example
 
 > "**In this morning's stand-up**, **you spent about ten minutes on a technical detail that only affected two people.** **Others had to drop off before their updates.** Could we take deep dives into a separate call next time?"
+
+#### Turning judgements into behaviour
+
+Most feedback goes wrong in the **B**. The test: could a video camera have recorded it?
+
+| Judgement (invites a fight) | Behaviour (invites a discussion) |
+|---|---|
+| "You're careless." | "Two of the last three releases went out without the migration script." |
+| "You were rude to the client." | "You said 'that's not our problem' twice when the client raised the login bug." |
+
+> **Boundary check:** SBI fixes a moment, not a pattern. By the third SBI on the same behaviour, you need [Difficult conversations](#daily-difficult-conversations). And it's only as fair as your facts: second-hand reports need checking first.
+
+**Edge cases and exceptions:**
+
+- **You don't know the impact.** Don't invent one: "I'm not sure it caused a problem, but I noticed it."
+- **It's in writing.** Chat readers fill missing tone with the worst reading. Say it by voice; confirm the next step in writing.
+
+> **Mini-challenge:** spot the problem. "In yesterday's review, you were dismissive of the junior's idea, which hurt team morale."
+
+<details><summary>Answer</summary>
+
+"Dismissive" and "hurt morale" are judgements. Try: "you said 'that won't work' before she'd finished. She didn't speak again that meeting."
+
+</details>
 
 ## Be kind and honest at the same time: Radical Candor
 
@@ -49,6 +79,25 @@ Kim Scott's *Radical Candor* describes good feedback as **caring personally whil
 
 Aim for the top-right: honest because you want the person to succeed.
 
+A teammate's client demo was full of jargon. Four responses:
+
+| Quadrant | What gets said |
+|---|---|
+| Ruinous empathy | "Great demo!" Nothing changes. |
+| Obnoxious aggression | "Nobody understood a word of that." |
+| Manipulative insincerity | "Great demo!" to their face, "what a mess" behind their back. |
+| **Radical candor** | "The client asked 'what's an SLO?' twice, then went quiet. Shall we strip the jargon out together before Friday?" |
+
+> **Boundary check:** care is shown over weeks, not claimed in one sentence. Without trust, "I'm just being candid" sounds like a licence to be harsh.
+
+> **Mini-challenge:** a colleague points out what's wrong with people's work in the team channel, "so everyone learns". Which quadrant?
+
+<details><summary>Answer</summary>
+
+Obnoxious aggression: challenge with no visible care, in public. One-to-one, with a question, it could be candour.
+
+</details>
+
 ## Tips for giving feedback
 
 - **Give it soon**: within a day or two, while it's fresh.
@@ -58,6 +107,10 @@ Aim for the top-right: honest because you want the person to succeed.
 - **One point at a time.** Don't save up a list.
 - **Ask, don't only tell**: "How do you see it?"
 - **Agree a next step** and follow up.
+
+**Before and after:** three issues saved for the quarterly review bring three arguments. The day after the first slip, "The login estimate was two days and it took five. What did we miss?" is one fact and one question.
+
+> **Boundary check:** some people hate public praise, so ask first. And fixed praise-to-criticism ratios come from contested research: aim for genuine praise, not a quota.
 
 ## Receiving feedback
 
@@ -91,12 +144,36 @@ flowchart TB
 > Manager: "Your updates to the client are very detailed, but they sometimes miss the main point."
 > You: "Thank you, that's helpful. Could you point me to one recent example? … I see it. I'll start each update with the main point and a one-line summary."
 
+#### Why it stings: the three triggers
+
+Stone and Heen (*Thanks for the Feedback*) name three triggers:
+
+| Trigger | The voice in your head | What to do |
+|---|---|---|
+| **Truth** | "That's just wrong." | Ask for an example; find the part that's right |
+| **Relationship** | "Who are *you* to tell me?" | Deal with the message and the messenger separately |
+| **Identity** | "So I'm bad at my job." | Shrink it: one behaviour, not who you are |
+
+> **Boundary check:** these steps are for feedback given in good faith. Personal attacks or harassment aren't feedback: end the conversation calmly and take it to your manager or HR.
+
+> **Mini-challenge:** your manager says "You're not strategic enough." What exactly do you ask?
+
+<details><summary>Answer</summary>
+
+Clarify: "Can you give me a recent example, and what more strategic would have looked like?" A label needs its behaviour.
+
+</details>
+
 ## Asking for feedback
 
 Ask specific questions, not "Any feedback?":
 - "What's one thing I could do to make our design reviews more useful?"
 - "In the client meeting, was my explanation clear? What would you change?"
 - "What should I keep doing, start doing, and stop doing?"
+
+**A worked example:** after a design review, ask "From 1 to 10, how useful was today?", then "What would have made it a 10?" The second answer is the feedback.
+
+> **Boundary check:** asking creates a debt: if nothing changes, people stop answering. Juniors rarely criticise seniors face to face, so offer an anonymous route.
 
 ## Feedback for a whole team: the retrospective
 
@@ -106,6 +183,12 @@ At the end of each sprint, ask:
 - What will we try differently next sprint?
 
 Keep it **blame-free**: focus on the process, not people.
+
+**A worked example (illustrative):** *went well*, the hotfix shipped in 40 minutes; *didn't*, two people edited the same config file and the deploy failed twice; *we'll try*, one named owner per shared config file, checked at the next retro. Not "communicate better": an action needs an owner and a date.
+
+> **Boundary check:** blame-free isn't consequence-free: a repeated individual behaviour belongs in a private one-to-one.
+
+> 🔗 **Deep dive:** blame-free wording for incident reviews: [SRE and KQL cheat sheet — Blameless language, sentence by sentence](#sre-cheatsheet/h-blameless-language-sentence-by-sentence).
 
 ## Real-life scenarios
 
@@ -178,6 +261,48 @@ Even if it's true, it starts an argument.
 
 - [Real-world case studies](#daily-case-studies-real-world), case 7 (Pixar's Braintrust): candid feedback about the work, with the owner deciding.
 - [Real-world case studies](#daily-case-studies-real-world), case 1 (Google's Project Aristotle): feedback works where people feel safe.
+
+## Check your understanding
+
+1. Rewrite "You're always late" as behaviour.
+
+<details><summary>Answer</summary>
+
+"You joined the last three stand-ups about ten minutes after they started."
+
+</details>
+
+2. Telling everyone "great work" to keep the peace sits in which Radical Candor quadrant?
+
+<details><summary>Answer</summary>
+
+Ruinous empathy: care without challenge, so nobody learns what to change.
+
+</details>
+
+3. What happens if you save five issues for a quarterly review?
+
+<details><summary>Answer</summary>
+
+They feel ambushed and argue each point. Give it within days, one at a time.
+
+</details>
+
+4. A client says your screens are confusing. Point to the requirements, or ask for an example?
+
+<details><summary>Answer</summary>
+
+Ask for an example. Defending first hides the real requirement.
+
+</details>
+
+5. You asked for feedback and heard nothing. What would you try?
+
+<details><summary>Answer</summary>
+
+A specific question, an anonymous route, and visible action on what you get.
+
+</details>
 
 ## Self-check
 

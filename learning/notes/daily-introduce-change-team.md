@@ -9,6 +9,8 @@ summary: How to get a team to adopt a new tool, process or practice, using the A
 
 People don't resist change. They resist **being changed** without understanding why. To introduce something new, explain the **why**, let people **try it safely**, support them while they **learn**, and **celebrate early wins**. Start small with volunteers, then expand.
 
+Monday, 09:15. Licences for an AI coding assistant went live over the weekend with a two-line email. By Friday, a handful of people have tried it, a senior has called it "autocomplete with confidence issues" in the team channel, and a junior has quietly asked whether it's there to replace them. The tool is fine. The rollout isn't.
+
 ## Key takeaways
 
 - Explain the **why** before the what.
@@ -41,6 +43,26 @@ flowchart TB
 
 If adoption stalls, find which step is missing for that person.
 
+**The everyday analogy:** an adult learning to swim. They need a reason (a beach holiday with the children), the wish to join in, a lesson, practice in the shallow end, and a weekly slot so it sticks. Skip a step and they stay by the poolside. Where the analogy breaks: a team isn't one swimmer. Each person can be at a different step on the same day.
+
+**A worked example: diagnosing a stall.**
+
+| What you hear | Missing step | What to do |
+|---|---|---|
+| "Why are we doing this?" | Awareness | Show the problem with your team's own numbers |
+| "I went to the demo, but my tickets aren't like that." | Ability | Pair with them on one of their own tickets |
+| "We used it for a month, then the guidelines page went stale." | Reinforcement | Give the guidelines an owner; review them at retros |
+
+> **Boundary check:** ADKAR diagnoses people; it doesn't judge the change. If the tool is wrong for the work, perfect ADKAR just gets a bad tool adopted.
+
+> **Mini-challenge:** a developer says: "I'd use it, but my licence expired and nobody answered the ticket." Which step is missing?
+
+<details><summary>Answer</summary>
+
+Ability. They have awareness, desire and knowledge; the environment stops them. No talk will fix that. Fix the licence process.
+
+</details>
+
 ## Step-by-step rollout plan
 
 1. **Start with the problem, not the solution.** "We spend about a day per sprint writing test scaffolding by hand."
@@ -51,6 +73,17 @@ If adoption stalls, find which step is missing for that person.
 6. **Write simple guidelines**: when to use it, when not to, how to review it.
 7. **Expand to the whole team** with a short demo and pair sessions.
 8. **Make it normal**: add it to onboarding, the definition of done, or team templates.
+
+Rogers's research splits adopters roughly into innovators (2.5%), early adopters (13.5%), early majority (34%), late majority (34%) and laggards (16%). Your pilot volunteers are the first two groups. Most of the team waits for proof from people like them.
+
+> **Boundary check:** a volunteer pilot flatters the result: keen people on easy tasks. Before you expand, try it on one harder task, ideally with a sceptic.
+
+**Edge cases and exceptions:**
+
+- **The change is mandatory**, such as a security control. Don't offer "if it doesn't help, we stop". Explain the why honestly, then put all your effort into knowledge and ability.
+- **The novelty wears off.** Early numbers often rise because people are paying attention. Measure for a few weeks, not days.
+
+> 🔗 **Deep dive:** step 8 at organisation scale, making the new way the easiest way: [Enterprise Architecture · Ch 5 · Tech strategy, tech radar and roadmaps — Golden paths](#ea-tech-strategy/h-golden-paths-ankita-s-team-makes-the-standard-the-shortcut).
 
 The same eight steps as a flow, with the honest exit if the pilot doesn't pay off:
 
@@ -83,6 +116,8 @@ Your CV says you introduced AI-assisted development at TCW, driving GitHub Copil
 - **Ability:** "People tried it on real tasks, with the same code review as any other code."
 - **Reinforcement:** "It became part of how the team works, and at 3Pillar I'm now building on it to set up AI-assisted SDLC practices across projects."
 
+> **Boundary check:** tell only what you actually did. Interviewers probe numbers, so give figures only if you can explain how they were measured.
+
 ## How to present a new idea to the team
 
 Use this simple script:
@@ -96,6 +131,10 @@ Use this simple script:
 
 Asking for concerns early makes people part of the decision, not targets of it.
 
+**Filled in (illustrative):** "Twice this month we spent an hour re-debating the caching decision. The idea: half-page decision records. What's in it for you: fewer repeat debates. The ask: two of us try it for one month. What could go wrong?"
+
+> **Boundary check:** only ask for concerns you can act on. If the decision is already made, say so and ask how to make it work. Fake consultation is worse than none.
+
 ## Handling pushback
 
 | They say | You say |
@@ -104,6 +143,13 @@ Asking for concerns early makes people part of the decision, not targets of it.
 | "The old way works." | "It does. I want to check whether this saves us effort. Let the results decide." |
 | "This is just another management fad." | "Let's measure it. If the numbers don't improve, we drop it." |
 | "Will this replace us?" | "No. It takes the boring work so you can do more of the work that needs your judgement." |
+
+> **Boundary check:** say "no" to "Will this replace us?" only if it's true and within your authority. Otherwise say what you know and what you don't, and who can answer.
+
+**Edge cases and exceptions:**
+
+- **The pushback is right.** "We don't have time" during a release crunch is data. Move the pilot, don't argue.
+- **Silence.** No pushback often means no interest. Ask each person privately what would stop them using it.
 
 ## Mistakes to avoid
 
@@ -141,6 +187,16 @@ Rahul ignores it, Sneha worries quietly, and adoption fades in a month.
 
 **Lesson:** **give your biggest critic a role in the change.** Their scepticism becomes your quality control.
 
+> 🔗 **Deep dive:** what a sound review of AI-written code looks like: [Agentic Engineering · Ch 6 · Testing, self-healing builds and code review — Agentic code review: a first pass, not a verdict](#agentic-testing-review/h-agentic-code-review-a-first-pass-not-a-verdict).
+
+> **Mini-challenge:** in week two, the pilot pair reports test scaffolding is 40% faster (illustrative). Your manager says: "Great, roll it out to everything." What do you say?
+
+<details><summary>Answer</summary>
+
+"Yes to the next step, not to everything." The result covers one task type, with volunteers. Expand to test scaffolding for the whole team, track defects as well as speed, and pilot one harder task before going wider.
+
+</details>
+
 ### Scenario 2: Introducing Architecture Decision Records (ADRs)
 
 **The setting:** Decisions get re-debated every few weeks because nobody remembers why they were made. You want to introduce ADRs: short documents that record each important decision and its reasons.
@@ -157,6 +213,8 @@ Rahul ignores it, Sneha worries quietly, and adoption fades in a month.
 > "When the client asked last week why we chose Snowflake, we answered in two minutes by sharing ADR-004. Shall we keep going?"
 
 **Lesson:** **go first, make it tiny, and show a win** before asking everyone to commit.
+
+> 🔗 **Deep dive:** which decisions deserve an ADR at all: [Enterprise Architecture · Ch 3 · ADRs and RFC culture — What deserves an ADR: one-way and two-way doors](#ea-adr-rfc/h-what-deserves-an-adr-one-way-and-two-way-doors).
 
 ### Scenario 3: A new process that failed, and how to handle it honestly
 
@@ -181,10 +239,54 @@ Rahul ignores it, Sneha worries quietly, and adoption fades in a month.
 
 **Lesson:** if people are measured on something else, **change what's measured**, not just what's asked.
 
+> **Boundary check:** you rarely own the measures. Changing the definition of done needs the delivery manager, and often the client, to agree, because velocity drops for a sprint or two while tests catch up.
+
 ## Related case studies
 
 - [Architect case studies](#daily-case-studies-architect), case 3: building an AI-assisted delivery practice across projects.
 - [Real-world case studies](#daily-case-studies-real-world), case 5 (Microsoft): culture changes through leaders' everyday behaviour.
+
+## Check your understanding
+
+1. A teammate came to the demo but still uses the old way. Which ADKAR steps would you check first?
+
+<details><summary>Answer</summary>
+
+Desire and Ability. They know how, so either they don't see what's in it for them, or their real work doesn't fit the demo.
+
+</details>
+
+2. Why start with volunteers rather than the whole team?
+
+<details><summary>Answer</summary>
+
+Volunteers tolerate rough edges and become proof that others trust. The catch is that their results flatter the tool.
+
+</details>
+
+3. What happens if you change five things at once?
+
+<details><summary>Answer</summary>
+
+People can't tell what helped, the effort feels overwhelming, and one bad change discredits the rest.
+
+</details>
+
+4. Your sceptic says "AI code is full of bugs." Argue, or give them a role?
+
+<details><summary>Answer</summary>
+
+Give them a role: own the review rules. Their scepticism becomes your quality control.
+
+</details>
+
+5. Your new process clearly isn't working. What do you do?
+
+<details><summary>Answer</summary>
+
+Say so openly, take responsibility, and adjust or stop it. It earns trust for your next idea.
+
+</details>
 
 ## Self-check
 

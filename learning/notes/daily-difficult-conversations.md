@@ -9,6 +9,8 @@ summary: Calm, respectful ways to say no, give bad news, push back on unrealisti
 
 Difficult conversations go better when you **prepare, stay calm, state facts, show you care about their goal, and offer options**. Bad news gets worse with time, so share it early. "No" is easier to hear when it comes with "here's what we can do".
 
+It's 08:20. Rajesh's number is on your screen and your thumb is over "Call". You've rehearsed the first sentence three times. Every minute you wait, the news gets a little worse. This page is about pressing the button well.
+
 ## Key takeaways
 
 - Prepare: facts, their interests, options.
@@ -29,6 +31,25 @@ flowchart TB
   F --> I --> O --> R --> N
 ```
 
+**In plain English:** say what happened, why it matters to them, what the choices are, which one you'd pick, and who does what next. Facts first, so nobody argues about blame before the options.
+
+**The everyday analogy:** a good pilot's delay announcement: "A part needs replacing (facts). We'll be about 40 minutes late (impact). Connecting passengers can rebook now (options). I'd stay seated (recommendation). Next update in 20 minutes (next step)." Where the analogy breaks: passengers can't negotiate with the pilot. Your listener can, so leave room for their option.
+
+> **Boundary check:** options must be real. Offering one sensible choice and one absurd one is manipulation, and people notice. And for personal news (see Kiran below), this structure is too cold: listen first.
+
+**Edge cases and exceptions:**
+
+- **They reject every option.** Ask, "What would you need for one of these to work?" Their answer is often a fourth option.
+- **You have no options yet.** Say so, and give a time: "I'll have options by 2 pm."
+
+> **Mini-challenge:** what's missing? "The migration slipped a week because of data quality. Sorry about that. Let me know what you think."
+
+<details><summary>Answer</summary>
+
+Options, a recommendation and a next step. "Let me know what you think" hands them the problem.
+
+</details>
+
 ## Nonviolent Communication (NVC)
 
 Marshall Rosenberg's NVC gives a simple, non-blaming way to raise a problem:
@@ -37,6 +58,18 @@ Marshall Rosenberg's NVC gives a simple, non-blaming way to raise a problem:
 2. **Feeling:** how it affects you. "I'm concerned."
 3. **Need:** what matters. "We need confidence that releases are safe."
 4. **Request:** a specific ask. "Can we make the test report a required step before release?"
+
+**In plain English:** describe what happened like a camera would, then say why it matters and what you're asking for.
+
+> **Boundary check:** said word for word, NVC can sound like therapy in a stand-up. Keep the shape and use your normal voice; at work, the feeling step can be as small as "I'm concerned". Watch for "I feel that you…": that's a judgement wearing a feeling's clothes.
+
+> **Mini-challenge:** rewrite "You never write tests" using NVC.
+
+<details><summary>Answer</summary>
+
+"The last three pull requests had no tests (observation). I'm worried (feeling), because we need to trust a release before Friday (need). Could you add tests before asking for review (request)?"
+
+</details>
 
 ## Scripts for common situations
 
@@ -74,6 +107,15 @@ Good escalation is **early, factual and comes with what you've already tried**.
 4. **Focus on the fix:** "Here's what we'll do by end of day…"
 5. **Follow up in writing.**
 
+> **Boundary check:** these scripts are starting points. Read word for word, they sound rehearsed. Learn the shape, then use your own words.
+
+**Edge cases and exceptions:**
+
+- **The decision isn't yours to make.** Scope belongs to the product owner. Say "I'd recommend", not "no", and let them decide.
+- **Escalation feels like going over someone's head.** Tell them first: "I'm going to ask my manager for help on this; I wanted you to hear it from me."
+- **The underperformance continues after two honest talks.** Involve HR and follow your company's process. Don't diagnose health or personal issues yourself.
+- **The angry client becomes abusive.** Set a calm limit: "I want to fix this. Can we pick it up at 3 pm?"
+
 ## Before the conversation: preparation checklist
 
 - What is my **goal** for this conversation?
@@ -83,12 +125,19 @@ Good escalation is **early, factual and comes with what you've already tried**.
 - What will I do if they **react strongly**?
 - Choose the right **place**: private, and live (call or in person), not email.
 
+> **Boundary check:** "live, not email" has exceptions. When a record matters, call first and confirm in writing. And prepare points, not paragraphs, or you'll read a speech at someone who wants a conversation.
+
 ## During the conversation
 
 - Speak **slowly and calmly**. Your tone sets theirs.
 - **Listen more than you talk.**
 - Use **"I"** statements, not "you always…".
 - **Summarise** what you agreed before ending.
+
+**Edge cases and exceptions:**
+
+- **Silence after the bad news.** Let it sit. Filling it usually means softening the message until it's lost.
+- **They get upset or tearful.** Pause and offer a break. The decision can wait an hour; trust can't be rebuilt that quickly.
 
 ## Words to avoid
 
@@ -99,6 +148,8 @@ Good escalation is **early, factual and comes with what you've already tried**.
 | "It's impossible" | "Here's what is possible by that date" |
 | "As I said before…" | "Let me put it another way" |
 | "Calm down" | "I can see this matters a lot" |
+
+> **Boundary check:** better words won't fix an unfair message. And if they understood you and disagree, "Let me put it another way" sounds patronising; ask what they see differently.
 
 ## Real-life scenarios, played out
 
@@ -153,6 +204,10 @@ timeline
 
 **Why it works:** the client hears it **from you, early**, with **ownership and a fix**. Clients often trust you more after a well-handled incident.
 
+> **Boundary check:** check the contract first. Many contracts set a notification deadline and channel for incidents, and a friendly call doesn't replace a required formal notice. Also, only promise process changes, like the Tuesday releases, that you have the authority to make.
+
+> 🔗 **Deep dive:** why the follow-up names no individuals is explained in [SRE · Ch 9 · Why blame makes systems less safe](#sre-postmortems-chaos/h-why-blame-makes-systems-less-safe).
+
 ### Scenario 3: Pushing back on your own manager's estimate
 
 **The setting:** Your delivery manager has told the client the new module will take four weeks. Your team's estimate is seven.
@@ -161,6 +216,8 @@ timeline
 > "I want to help us meet the four-week commitment, and I'm worried we can't. The team's estimate is seven weeks, mainly because of the integration with the legacy system. Here are three options: deliver the core screens in four weeks and integration in week seven; add two developers, which gets us to about five weeks; or reset expectations with the client now, rather than in week four. Which would you prefer? I'm happy to come to the client conversation with you."
 
 **Why it works:** private, **data-based**, offers **options**, and offers to **share the hard conversation**, not dump it.
+
+If your manager still chooses four weeks, say your concern once more, in writing, then commit fully. See [Enterprise Architecture · Ch 10 · Disagree and commit, done properly](#ea-leading-influence/h-disagree-and-commit-done-properly).
 
 ### Scenario 4: The developer who keeps missing deadlines
 
@@ -175,6 +232,8 @@ timeline
 
 **Lesson:** **ask before you assume.** Many performance issues have a personal cause. Handling them with care earns deep loyalty.
 
+> **Boundary check:** offer only what you can deliver. Flexible hours or leave may need HR's approval, so say "let me check what we can do". And if the situation is beyond what a manager can help with, point to your company's support options.
+
 ### Scenario 5: Disagreeing with a senior client stakeholder in a meeting
 
 **The setting:** A client VP insists on a design you believe will cause security problems. Other people in the meeting agree with him, because he's senior.
@@ -183,6 +242,50 @@ timeline
 > "I can see the appeal: it's faster to build. I do have a concern I'd be failing you not to raise: this approach would store patient identifiers in the logs, which creates a compliance risk. Could I take an hour to compare both approaches on risk and effort, and share it with you tomorrow? If you still prefer your approach after seeing it, we'll document the decision and the risk, and proceed."
 
 **Why it works:** respectful, focused on **his interests** (compliance, avoiding problems), gives him a **dignified way to change his mind**, and records the decision either way.
+
+> **Boundary check:** if he still chooses his design, record the decision and the risk, then build it well. Going over his head is a last resort, for a real legal or safety risk.
+
+## Check your understanding
+
+**1. What are the five parts of a difficult message?**
+
+<details><summary>Answer</summary>
+
+Facts, impact, options, recommendation, next step.
+
+</details>
+
+**2. Your bug caused wrong figures, and the client hasn't noticed. What do you do?**
+
+<details><summary>Answer</summary>
+
+Tell them first, quickly, with the impact, an apology and the fix, then follow up in writing.
+
+</details>
+
+**3. What happens if you say "Sure, we'll try" to a late feature request?**
+
+<details><summary>Answer</summary>
+
+Rushed testing and weekend work, and the bug risk lands on the client.
+
+</details>
+
+**4. Flat no, or yes with conditions, to a request you can't fit?**
+
+<details><summary>Answer</summary>
+
+Neither: "No, but here's what we can do", with two real options.
+
+</details>
+
+**5. Before escalating past a colleague, what do you do?**
+
+<details><summary>Answer</summary>
+
+Tell them first, so they hear it from you.
+
+</details>
 
 ## Related case studies
 

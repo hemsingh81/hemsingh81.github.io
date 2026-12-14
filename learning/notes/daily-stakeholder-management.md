@@ -9,6 +9,8 @@ summary: How to find everyone who can affect your project, decide how much atten
 
 Projects rarely fail for technical reasons alone. They fail because **the wrong people weren't involved, the right people weren't informed, or someone powerful was surprised**. Stakeholder management means: **know who matters, know what they care about, and give each the right level of attention.**
 
+Thursday, 11:20, eleven days before go-live. An email arrives from someone you've never met, copied to your sponsor: "I'm the head of information security. Why am I only hearing about this today?" Every technical decision was sound. You just never shared one with them.
+
 ## Key takeaways
 
 - List **everyone** affected, not just the people in your meetings.
@@ -21,6 +23,8 @@ Projects rarely fail for technical reasons alone. They fail because **the wrong 
 
 Ask: "Who is affected by this project, who can influence it, and who can block it?"
 
+**The everyday analogy:** a wedding guest list. Forget a cousin and you'll hear about it for years; forget the person with the venue keys and there's no wedding.
+
 Typical stakeholders for a solution architect:
 
 | Group | Examples |
@@ -32,6 +36,11 @@ Typical stakeholders for a solution architect:
 | **Third parties** | Other vendors, platform providers, auditors |
 
 Don't forget the **quiet blockers**: security, compliance, procurement and operations. They can stop a project late if they're ignored early.
+
+**Edge cases and exceptions:**
+
+- **The sponsor changes.** The new one never agreed to your plan. Book one meeting to re-confirm goals and decisions.
+- **The real decision-maker isn't in the room.** If your contact keeps saying "I'll check", ask: "Who else needs to be comfortable with this?"
 
 ## Step 2: Map them on the power–interest grid
 
@@ -58,6 +67,16 @@ flowchart TB
 
 People move between quadrants. A security head with low interest becomes **very** interested the day you propose sending data to an AI service.
 
+> **Boundary check:** the grid is a snapshot, and it only sees formal power. A respected senior developer with no budget can still sink a design by doubting it in the corridor. Mitchell, Agle and Wood's 1997 "salience" model adds two more lenses: **legitimacy** (is their claim valid?) and **urgency** (does it need attention now?).
+
+> **Mini-challenge:** an external auditor will review the platform once, in month nine. Interest is low today. Which quadrant, and what do you do now?
+
+<details><summary>Answer</summary>
+
+Keep satisfied. Ask now what evidence they'll want, so you build the records in rather than reconstruct them later.
+
+</details>
+
 ## Step 3: Understand what each one cares about
 
 For each key stakeholder, write down:
@@ -78,6 +97,8 @@ Then **frame your message in their terms**:
 
 Same project, four different messages, all true.
 
+> **Boundary check:** framing changes the emphasis, never the facts. Test it: could all four people read all four messages without spotting a contradiction?
+
 ## Step 4: Agree who does what: RACI
 
 **RACI** makes roles clear for each key decision or deliverable:
@@ -86,6 +107,8 @@ Same project, four different messages, all true.
 - **A: Accountable:** owns the outcome and signs off (only one person).
 - **C: Consulted:** gives input before the decision.
 - **I: Informed:** told after the decision.
+
+**The everyday analogy:** a restaurant kitchen. Line cooks are **responsible** for the dishes; the head chef is **accountable** for every plate that leaves; the supplier is **consulted** about what's fresh; front of house is **informed** what's off the menu tonight.
 
 | Decision | Architect | Sponsor | Security | Product owner | Dev team |
 |---|---|---|---|---|---|
@@ -96,6 +119,21 @@ Same project, four different messages, all true.
 
 A RACI prevents the classic problems: two people both thinking they decide, or nobody thinking they do.
 
+**Edge cases and exceptions:**
+
+- **A committee as the A.** A committee can't be held to account. Name the chair as the A, and the committee as C.
+- **Too many Cs.** Every C adds delay. If a decision lists six, ask which two would change the outcome.
+
+Some teams prefer **DACI** (Driver, Approver, Contributors, Informed), which names who drives the decision forward.
+
+> **Mini-challenge:** spot the bug: "Security design: Architect A, Security A, Dev team R, Sponsor I."
+
+<details><summary>Answer</summary>
+
+Two As: when they disagree, nobody settles it. Pick one, and make the other C.
+
+</details>
+
 ## Step 5: Keep them aligned over time
 
 - **Communication plan:** who gets what, how often, in what format.
@@ -103,6 +141,16 @@ A RACI prevents the classic problems: two people both thinking they decide, or n
 - **No surprises:** if a key stakeholder will be affected, tell them **before** the meeting where it's announced.
 - **Pre-wire big decisions:** talk to key people individually before the decision meeting, so the meeting confirms rather than debates.
 - **Close the loop:** "You raised the logging concern last month. Here's what we changed."
+
+**The everyday analogy:** pre-wiring has a Japanese name, **nemawashi**, from gardening: digging carefully around a tree's roots before moving it, so it survives the move. Toyota made it a habit for decisions.
+
+**A worked example:** the one-line update for a disengaged sponsor, every Friday:
+
+> "Green. Data migration 70% done (target 75%). One decision needed by 15 March: keep the old reports for three more months, yes or no?"
+
+Status, one number, one dated decision: 20 seconds to read, so it gets read.
+
+> **Boundary check:** pre-wiring is consultation, not lobbying in secret. If people outside the circle feel the meeting was decided without them, you've lost trust. Pre-wire to hear objections, and change the proposal when they're right.
 
 ## Handling difficult stakeholders
 
@@ -114,6 +162,8 @@ A RACI prevents the classic problems: two people both thinking they decide, or n
 | **The scope expander** | Keeps adding "small" requests | Make the trade-off visible: "Yes, and here's what moves out." |
 | **The silent one** | Agrees in meetings, objects later | Ask privately: "What concerns would you have?" |
 | **Two conflicting stakeholders** | Want opposite things | Make the conflict visible to the sponsor with options; don't decide between them yourself |
+
+> **Boundary check:** these labels are for your private notes, never for the room or an email. And the "blocker" is sometimes right: the person who says no to everything may be the only one who has read the regulation.
 
 ## Real-life scenarios
 
@@ -150,6 +200,8 @@ A RACI prevents the classic problems: two people both thinking they decide, or n
 
 **In the meeting:** both have already seen it and shaped it. Approval takes ten minutes.
 
+> 🔗 **Deep dive:** a reusable template for this mapping, from the Enterprise Architecture track: [EA templates — 24. Stakeholder map](#ea-templates/h-24-stakeholder-map).
+
 The pre-wiring week in time order:
 
 ```mermaid
@@ -171,6 +223,48 @@ sequenceDiagram
   S-->>Y: Approved in ten minutes
 ```
 
+## Check your understanding
+
+**1. What are the four quadrants of the power–interest grid?**
+
+<details><summary>Answer</summary>
+
+Manage closely, keep satisfied, keep informed, monitor.
+
+</details>
+
+**2. How many Accountable people should a decision have?**
+
+<details><summary>Answer</summary>
+
+Exactly one.
+
+</details>
+
+**3. What happens if security is "low interest" and never consulted?**
+
+<details><summary>Answer</summary>
+
+It blocks late, when changes cost the most. Put security in the C column from day one.
+
+</details>
+
+**4. Two business heads want opposite priorities. Pick one, or escalate?**
+
+<details><summary>Answer</summary>
+
+Neither alone: take both options and your recommendation to the accountable sponsor.
+
+</details>
+
+**5. What's the risk of pre-wiring?**
+
+<details><summary>Answer</summary>
+
+It can look like a decision made in secret. Use it to hear objections, and change the proposal when they're right.
+
+</details>
+
 ## Self-check
 
 - Can I name the five people with the **most power** over my current project?
@@ -183,3 +277,4 @@ sequenceDiagram
 - Aubrey Mendelow, "Stakeholder Mapping" (1991): the power–interest grid.
 - Project Management Institute, *PMBOK Guide*: stakeholder identification and engagement; responsibility assignment (RACI) matrices.
 - R. Edward Freeman, *Strategic Management: A Stakeholder Approach* (1984).
+- Ronald K. Mitchell, Bradley R. Agle and Donna J. Wood, "Toward a Theory of Stakeholder Identification and Salience", *Academy of Management Review* (1997).

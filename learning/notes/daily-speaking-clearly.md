@@ -9,6 +9,8 @@ summary: Simple structures to make every answer, update and explanation clear, w
 
 Clear speakers do three things: **they say the main point first, they give a few reasons in a clear order, and they stop**. This page gives you five structures that make that easy, and shows each one with a real-life before-and-after example.
 
+Monday, 09:31. The director unmutes: "Thirty seconds, where are we?" You start with last Tuesday. By the time you reach today, she's gone, and has guessed the answer herself.
+
 ## Key takeaways
 
 - **Lead with the answer** (BLUF), then the reasons.
@@ -21,11 +23,28 @@ Clear speakers do three things: **they say the main point first, they give a few
 
 **BLUF** means "Bottom Line Up Front". It comes from military writing: put the conclusion first, then the details.
 
+**The everyday analogy:** a newspaper puts the story in the headline and first line, then adds detail in falling order of importance. Where the analogy breaks: a newspaper never needs a reply; your update should also say what you need back.
+
 | Before (unclear) | After (BLUF) |
 |---|---|
 | "So we looked at the pipeline yesterday and there were some issues with the Aladdin feed, and Airflow retried, and then the Snowflake load was a bit late, but…" | "**Today's reports are on time.** Yesterday one data feed was late; it retried automatically and caught up. No action is needed from you." |
 
 **When to use:** status updates, emails, answering a manager or client.
+
+> **Boundary check:** BLUF feels blunt with bad personal news ("Your project is cancelled"): add one human sentence. And to a sceptical room, a bare verdict invites a fight: name the shared problem first.
+
+**Edge cases and exceptions:**
+
+- **You don't have a bottom line yet.** Then that is the bottom line: "No root cause yet. Next update at 2 pm."
+- **High-context cultures and teams** may hear answer-first as rude. Keep the order, soften the tone: "In short, we're on track, and here's why."
+
+> **Mini-challenge:** rewrite this as BLUF: "We ran the load test twice, the first run had a config issue, the second showed 1,200 requests per second, which is above the 1,000 target."
+
+<details><summary>Answer</summary>
+
+"The system passes the load test: 1,200 requests per second against a 1,000 target. The first run was invalid because of a config issue, so we reran it."
+
+</details>
 
 ## Rule 2: PREP, for giving an opinion
 
@@ -38,6 +57,10 @@ Clear speakers do three things: **they say the main point first, they give a few
 
 **When to use:** meetings, design discussions, interviews ("What do you think about…?").
 
+**The everyday analogy:** a barrister's closing speech: here's my case, here's why, here's the evidence, so find for my client. Ending on the point is what the jury carries out of the room.
+
+> **Boundary check:** one example illustrates; it doesn't prove. For a data-minded room, make the E a number. In writing, restate the final point as an action.
+
 ## Rule 3: STAR, for telling a story about your work
 
 **STAR = Situation, Task, Action, Result.** It's the standard way to answer "Tell me about a time when…" in interviews.
@@ -48,6 +71,14 @@ Clear speakers do three things: **they say the main point first, they give a few
 > **Result:** "Manual effort dropped by 60% and processing errors by 25%."
 
 Tip: spend most of your time on **Action**, your own decisions, and always finish with a **Result**.
+
+**Edge cases and exceptions:**
+
+- **"We" hides you.** Interviewers score what you did. Say "I designed…", and credit the team in one line.
+- **The result was bad.** Tell it anyway and add what you learned and changed afterwards. Some call this STAR-L.
+- **No hard numbers.** Use an honest observable result ("the client signed phase two"), never an invented percentage.
+
+> **Boundary check:** a rehearsed STAR story can sound canned. Learn the four beats, not the script, and expect follow-ups: "What would you do differently?"
 
 ## Rule 4: SCQA, for explaining a problem or proposal
 
@@ -60,6 +91,18 @@ Tip: spend most of your time on **Action**, your own decisions, and always finis
 
 **When to use:** proposals, presentations, explaining why a change is needed.
 
+**The everyday analogy:** it's how children's stories work. Once upon a time (situation), one day the bridge collapsed (complication), how would they cross? (question), so they built a raft (answer). Listeners lean in at the complication.
+
+> **Boundary check:** when the audience already knows the situation, skip it and open on the complication. And if the complication isn't one they feel, the whole structure falls flat: find the version of the problem they lose sleep over.
+
+> **Mini-challenge:** which part of an SCQA does a busy executive need most if they read only one sentence?
+
+<details><summary>Answer</summary>
+
+The answer. That's why Scenario 5 below packs all four parts into one opening paragraph.
+
+</details>
+
 ## Rule 5: What → So what → Now what
 
 A quick way to share any update or finding.
@@ -68,12 +111,20 @@ A quick way to share any update or finding.
 > **So what:** "Users will notice, and the morning deadline is at risk."
 > **Now what:** "I'll add an index tonight and confirm the fix tomorrow morning."
 
+The three questions come from Terry Borton's 1970 reflective model, later adapted for professional practice. They work because each answers a question the listener would otherwise ask.
+
+> **Boundary check:** "now what" needs an owner and a time. "We should look into it" is a "so what" pretending to be a plan.
+
 ## Explaining technical things to non-technical people
 
 1. **Start with the business outcome**, not the technology.
 2. **Use an everyday comparison.** For example: "RAG is like an open-book exam: the AI looks up the answer in our own documents before replying."
 3. **Avoid jargon**, or explain it in one short sentence.
 4. **Check understanding**: "Does that make sense for your team?" (not "Do you understand?").
+
+Why is this so hard? The **curse of knowledge**. In a 1990 Stanford study, Elizabeth Newton asked people to tap out well-known songs. Tappers predicted listeners would name about half. Listeners named 3 out of 120. Once you know something, you can't easily imagine not knowing it.
+
+> **Boundary check:** every analogy breaks somewhere. "RAG is an open-book exam" can suggest the AI never makes mistakes. Say where the comparison stops: "unlike a student, it can still misread the book." And don't simplify for experts: an analogy given to a database administrator sounds patronising.
 
 | Too technical | Clear |
 |---|---|
@@ -87,6 +138,8 @@ A quick way to share any update or finding.
 - **Signpost:** "There are three reasons. First… Second… Finally…"
 - **Slow down on key numbers and names.**
 - **Finish strongly**: end with the point or the next step, not "…so yeah."
+
+> **Boundary check:** the goal isn't zero filler words. Linguists Herbert Clark and Jean Fox Tree found "uh" and "um" signal a coming pause, and listeners use them. An occasional one sounds natural; one per sentence distracts.
 
 ## Before you speak: the 10-second check
 
@@ -110,6 +163,14 @@ flowchart TB
   q -->|"a problem or a proposal"| scqa
   q -->|"a finding or quick update"| wsn
 ```
+
+> **Mini-challenge:** pick the structure. (a) The CFO asks, "Are we within budget?" (b) A peer asks why you prefer Service Bus to a database table queue. (c) You want approval for a new test environment.
+
+<details><summary>Answer</summary>
+
+(a) BLUF: "Yes, 4% under." (b) PREP: point, reason, example, point. (c) SCQA: the problem they recognise, then your answer.
+
+</details>
 
 ## Practice exercise
 
@@ -198,6 +259,48 @@ The interviewer doesn't know what *you* did or what "much better" means.
 
 **The habit:** when you feel a filler word coming, close your mouth and pause for one second. It feels long to you; it sounds confident to others.
 
+## Check your understanding
+
+**1. What does BLUF stand for, and when does it backfire?**
+
+<details><summary>Answer</summary>
+
+Bottom Line Up Front. With bad personal news, or a sceptical room that rejects the verdict before hearing why.
+
+</details>
+
+**2. Your STAR result was a failure. Tell it or skip it?**
+
+<details><summary>Answer</summary>
+
+Tell it, and add what you learned and changed.
+
+</details>
+
+**3. What does SCQA stand for?**
+
+<details><summary>Answer</summary>
+
+Situation, Complication, Question, Answer.
+
+</details>
+
+**4. What's the curse of knowledge?**
+
+<details><summary>Answer</summary>
+
+Knowing something makes it hard to imagine not knowing it.
+
+</details>
+
+**5. "We should look into the slow page." What's missing?**
+
+<details><summary>Answer</summary>
+
+A "now what": an owner and a time.
+
+</details>
+
 ## Related case studies
 
 - [Real-world case studies](#daily-case-studies-real-world), case 3 (NASA Columbia): the key caveat was buried, so decision-makers didn't see it.
@@ -216,3 +319,6 @@ The interviewer doesn't know what *you* did or what "much better" means.
 - BLUF: US military writing standard, widely adopted in business writing.
 - STAR method: standard behavioural-interview technique used by many employers.
 - PREP: common public-speaking structure taught in communication courses.
+- Terry Borton, *Reach, Touch and Teach* (1970): "What? So what? Now what?".
+- Chip Heath and Dan Heath, *Made to Stick* (2007): Elizabeth Newton's tapping study and the curse of knowledge.
+- Herbert H. Clark and Jean E. Fox Tree, "Using *uh* and *um* in spontaneous speaking", *Cognition* (2002).

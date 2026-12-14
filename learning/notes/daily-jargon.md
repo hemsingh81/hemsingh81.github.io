@@ -21,6 +21,8 @@ For each term you get **what it means**, **when to use it**, and **an example se
 
 > **The golden rule:** use a term only if you could explain it in one plain sentence if someone asks. And when talking to non-technical people, prefer the plain sentence.
 
+Picture a client call at 16:30. You say "the migration is on the critical path", and the finance director nods. Ten minutes later she asks, "So is it late or not?" The word was right; the listener didn't share it.
+
 ## Key takeaways
 
 - Use a term only if you can explain it in **one plain sentence**.
@@ -46,6 +48,25 @@ For each term you get **what it means**, **when to use it**, and **an example se
 | **Sync up** | A short catch-up | "Divya, can we sync up for 15 minutes after lunch?" |
 | **Unblock** | Remove what's stopping someone | "I'll chase the client today to unblock the team." |
 | **Spike** | A short, time-limited investigation to answer a question | "Let's do a two-day spike on whether Service Bus fits." |
+
+**In plain English:** these are shared labels that let a team say a lot in a few seconds. "Blocker" means "I'm stopped and need help", without a paragraph of explanation.
+
+**The everyday analogy:** pilots and air traffic control use fixed phrases ("hold short", "cleared to land") because a busy radio channel has no room for chit-chat, and everyone knows exactly what each phrase commits them to. Where the analogy breaks: aviation phrases are standardised; team jargon drifts, so check new joiners share your meaning.
+
+> **Boundary check:** shorthand only works between people who share it. A new joiner, an offshore partner or a client sitting in on stand-up may hear "bandwidth" or "spike" as noise.
+
+**Edge cases and exceptions:**
+
+- **Everything is a "blocker".** The word loses its force. Keep it for work that has completely stopped; call the rest a risk or a dependency.
+- **"Take it offline" as a dodge.** If the topic never comes back, people stop trusting the phrase. Name an owner and a time when you park it.
+
+> **Mini-challenge:** Divya says in stand-up, "Bit of a blocker: the API docs are a bit unclear." Is it really a blocker?
+
+<details><summary>Answer</summary>
+
+Probably not: she can still work, just more slowly. Better: "Heads-up: the API docs are unclear on error codes. I'll ask Ravi after stand-up." Save "blocker" for "I can't move".
+
+</details>
 
 ### Scenario: a crisp stand-up update
 
@@ -85,6 +106,25 @@ Same information, but in 15 seconds, and everyone knows exactly where things sta
 
 The words **out of scope** and **phase two** turn a "no" into a plan.
 
+**In plain English:** client words point the conversation at their business: what hurts, what success looks like, and what you'll knowingly leave out.
+
+**The everyday analogy:** a good doctor asks "where does it hurt?" (pain point) and "what would you like to be able to do again?" (outcome) before talking about treatment. Where the analogy breaks: a patient rarely negotiates scope; a client always does.
+
+> **Boundary check:** some of these words carry contractual weight. "Sign-off" and "out of scope" may map to clauses in a statement of work, so use them as the contract does.
+
+**Edge cases and exceptions:**
+
+- **An assumption said aloud is forgotten by Friday.** Write it in the RAID log or the minutes, or it isn't an assumption, just a hope.
+- **"Quick win" becomes a promise.** Clients hear a date. Say "a likely quick win, which I'll confirm after a look at the code".
+
+> **Mini-challenge:** in the first five minutes of a kick-off, the client mentions a reporting feature, and you reply, "That's out of scope." What went wrong?
+
+<details><summary>Answer</summary>
+
+Timing and tone. Before you understand their pain points, "out of scope" sounds defensive. Ask first ("What would that report let you do?"), then offer it as a phase-two option.
+
+</details>
+
 ## 3. Delivery and project management
 
 | Term | What it means | Example |
@@ -121,6 +161,29 @@ stateDiagram-v2
   Review --> Build: fix the root cause
   Hypercare --> [*]: extra support period ends
 ```
+
+**In plain English:** delivery words describe where a piece of work is on its way to users, and what happens if it stumbles.
+
+**The everyday analogy:** a wedding. The venue booking is on the **critical path** (slip it and the date moves); the rehearsal is **UAT**; the morning check that the caterer has arrived is the **go/no-go**; moving guests from the ceremony to the reception is the **cutover**; the aunt who sorts out problems all evening is **hypercare**. Where the analogy breaks: you can roll back a release, but not a wedding.
+
+**A worked example: a two-minute go/no-go.**
+
+> "UAT: 46 of 48 cases passed (illustrative); the two failures are cosmetic and logged. Rollback tested on Wednesday in 12 minutes. Hypercare rota agreed for two weeks. My recommendation: **go**. Any objections?"
+
+> **Boundary check:** velocity is a planning aid for one team, not a productivity score. Compare two teams' points, or set velocity as a target, and the numbers inflate without any more work getting done.
+
+**Edge cases and exceptions:**
+
+- **Rollback isn't always possible.** After a one-way data migration, the old version can't read the new data. Plan a **roll forward** (a quick fix release) and say so at go/no-go.
+- **Hypercare with no names** is just hope. Agree who answers which kind of issue, and until when.
+
+> **Mini-challenge:** your team's velocity is 40 points; another team's is 60. A manager asks why your team is slower. What do you say?
+
+<details><summary>Answer</summary>
+
+Points are sized by each team, so they don't compare. Answer with outcomes instead: features delivered, lead time, defects found after release.
+
+</details>
 
 ## 4. Architecture
 
@@ -173,6 +236,25 @@ flowchart LR
 > "We could, and it's simpler to start. The **trade-off** is the **blast radius**: one heavy report could slow down live transactions. Separating reporting from transactions keeps them independent. Given your **NFR** of sub-second response at peak, I'd recommend separating them. I'll write up the reasoning in an **ADR** so the decision is on record."
 
 Four precise terms, each one doing real work. No filler.
+
+**In plain English:** architecture words name qualities (how fast, how safe, how recoverable) and decisions (what we chose and why), so a design discussion can be about facts rather than taste.
+
+**The everyday analogy:** building a house. The NFRs are "must sleep six and survive a monsoon"; blast radius is why you fit fire doors; a single point of failure is the one staircase. Where the analogy breaks: houses rarely double their occupants overnight; systems do.
+
+> **Boundary check:** these terms impress engineers and lose executives. To a CFO, "idempotent" is "a retry can't charge the customer twice". And SLA is a contract term with money attached: never quote an SLA number unless it's in the contract. For the full story, see [SLA vs SLO](#sre-slos/h-sla-vs-slo-and-the-99-99-promise) and [RPO and RTO](#az-bcdr/h-rpo-and-rto-two-numbers-that-design-everything).
+
+**Edge cases and exceptions:**
+
+- **"Eventually consistent" with no number** worries people. Give the window: "up to a minute behind".
+- **An SLO looser than the SLA** means you'd breach the contract before your own alarms go off. Keep the SLO stricter.
+
+> **Mini-challenge:** the business agrees an RPO of 15 minutes. Backups run every hour. Does the design meet it?
+
+<details><summary>Answer</summary>
+
+No. A failure just before the next backup could lose up to an hour of data. You need something like continuous log shipping or replication with a lag under 15 minutes, or an honest conversation about changing the RPO.
+
+</details>
 
 ## 5. AI and LLMs
 
@@ -233,6 +315,25 @@ sequenceDiagram
 
 The executive hears that you know the risk by name, and that you have a concrete plan for it.
 
+**In plain English:** AI words describe how a model is told what to do, what it's allowed to look at, and how you check it didn't make things up.
+
+**The everyday analogy:** RAG and grounding are an **open-book exam**: the student may only answer from the pages in front of them, and must cite the page. Hallucination is the confident quiz guest who'd rather guess than say "I don't know". Where the analogy breaks: a student can tell when the book doesn't cover the question; a model needs guardrails to notice.
+
+> **Boundary check:** grounding **reduces** hallucination; it doesn't remove it. The model can still misread a correct source. That's why evals and a human in the loop stay in the plan. More on causes in [Hallucinations: why confident nonsense happens](#azure-how-ai-thinks/h-9-hallucinations-why-confident-nonsense-happens).
+
+**Edge cases and exceptions:**
+
+- **"Temperature zero means identical answers."** Not quite: outputs can still vary slightly between runs. Say "much more consistent", and test with evals rather than assuming.
+- **A bigger context window isn't better retrieval.** Models can miss facts buried in very long inputs; retrieving the right few chunks often works better.
+
+> **Mini-challenge:** a client executive says, "So you'll fine-tune the model on our policy documents?" The use case is answering staff questions about policies that change monthly. What's the better term to steer towards?
+
+<details><summary>Answer</summary>
+
+**RAG**. Policies change monthly; with retrieval you update the documents, not the model, and every answer can cite its source. Fine-tuning suits changing the model's style or format, not keeping facts fresh.
+
+</details>
+
 ## 6. Cloud, data and engineering
 
 | Term | What it means | Example |
@@ -251,6 +352,29 @@ The executive hears that you know the risk by name, and that you have a concrete
 | **Single source of truth** | One trusted place for a piece of data | "The warehouse becomes the single source of truth for positions." |
 | **Latency / throughput** | How long one request takes / how many requests per second | "Latency is fine. Throughput at month-end is the concern." |
 
+**In plain English:** these words describe how software gets built, released, paid for and fed with data, safely and repeatably.
+
+**The everyday analogy:** a restaurant's **soft opening** is a canary release: a few tables of friends first, the full room once the kitchen copes. A **feature flag** is the dish that's cooked but not yet on the menu. Where the analogy breaks: diners notice a bad dish; a 5% canary needs dashboards to notice anything.
+
+**A worked example: explaining a safe release to a project manager.**
+
+> "The new pricing screen ships on Tuesday behind a **feature flag**, switched off. Wednesday we turn it on for 5% of users, a **canary**. If errors stay at the normal rate for a day, we go to 100%. If not, we flip the flag off in seconds, with no redeploy."
+
+> **Boundary check:** feature flags are cheap to add and costly to forget. Each one doubles the paths to test; remove a flag once its feature is fully live. And a canary only protects you if someone is watching the right metric.
+
+**Edge cases and exceptions:**
+
+- **ELT and personal data.** "Load raw first" also loads raw personal data into the warehouse. Mask or exclude it on the way in.
+- **"Single source of truth" is political.** Two departments may each own "the" customer list. Agree who owns each data item before you name a source of truth.
+
+> **Mini-challenge:** "We'll do a canary release, so it's safe." What's missing?
+
+<details><summary>Answer</summary>
+
+What you'll watch and when you'll stop: the metric, the threshold and who rolls back. Without those, a canary is just a slower full release.
+
+</details>
+
 ## 7. Leadership and strategy
 
 | Term | What it means | Example |
@@ -265,6 +389,24 @@ The executive hears that you know the risk by name, and that you have a concrete
 | **Capability** | Something the organisation can now do repeatedly | "The goal is not one chatbot but a reusable AI capability." |
 | **Roadmap** | A time-based plan of what comes next | "I'll share a three-phase roadmap next week." |
 
+**In plain English:** leadership words describe how a team decides, disagrees and takes responsibility.
+
+**The everyday analogy:** a cricket captain hears the bowler's view on field placement, makes the call, and the bowler then bowls to that field with full effort. That's **disagree and commit**. Where the analogy breaks: a captain's call lasts one over; an architecture decision can last years, so record it.
+
+**A worked example: disagree and commit, said well.**
+
+> "I'd still choose Event Hubs for the reasons in my note. But we've heard every view, and the team chose Service Bus. I'm committed: I'll write the ADR and own the load test."
+
+> **Boundary check:** disagree and commit doesn't cover safety, legal or ethical problems. "Commit" to a design that leaks patient data and you're complicit; escalate instead.
+
+> **Mini-challenge:** a teammate says "disagree and commit" and then quietly builds their preferred option. What's gone wrong?
+
+<details><summary>Answer</summary>
+
+They disagreed but didn't commit. The phrase only works if support after the decision is real.
+
+</details>
+
 ## Words to use carefully (buzzword traps)
 
 Some words are so overused that they can sound empty. Use them only with something specific next to them.
@@ -278,6 +420,16 @@ Some words are so overused that they can sound empty. Use them only with somethi
 | "Low-hanging fruit" | "quick win", or name it: "the export button" |
 | "AI-powered" (alone) | say what the AI actually does: "drafts the summary for review" |
 | "Robust / scalable / seamless" (without proof) | add a number or fact: "handles 10× today's volume in tests" |
+
+> **Boundary check:** if the client's own strategy deck says "leverage" or "AI-powered", don't correct them. Mirror their headline word, then add the specific fact underneath it.
+
+> **Mini-challenge:** rewrite "Our seamless, AI-powered solution leverages synergies across your data estate."
+
+<details><summary>Answer</summary>
+
+One way: "The assistant drafts the monthly summary from your three finance systems; a person reviews it before it's sent." What, from where, and who checks.
+
+</details>
 
 ## Scenario: the same update, three ways
 
@@ -298,6 +450,40 @@ Precise words, each with a clear meaning, in plain sentences.
 2. **Use each one once** in a real meeting or message.
 3. **Explain each one in one plain sentence** out loud. If you can't, don't use it yet.
 4. **Notice** which terms your client and senior leaders use, and mirror their language.
+
+## Check your understanding
+
+1. What's the difference between an SLO and an SLA?
+
+<details><summary>Answer</summary>
+
+The SLO is your internal target; the SLA is the promise in the contract, usually with penalties. Keep the SLO stricter.
+
+</details>
+
+2. A deploy has a one-way database migration. What should you say at go/no-go about rollback?
+
+<details><summary>Answer</summary>
+
+That rollback isn't possible after the migration, and what the roll-forward plan is.
+
+</details>
+
+3. Your policies change monthly. RAG or fine-tuning?
+
+<details><summary>Answer</summary>
+
+RAG: update the documents, not the model, and cite sources.
+
+</details>
+
+4. A colleague says "disagree and commit" about a design that breaks data-protection law. Does it apply?
+
+<details><summary>Answer</summary>
+
+No. Legal, safety and ethical problems are escalated, not committed to.
+
+</details>
 
 ## Related case studies
 

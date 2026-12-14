@@ -9,6 +9,8 @@ summary: Ready-to-use introductions for interviews, client meetings, new teams a
 
 A good introduction answers three questions quickly: **Who are you? What have you done that matters here? Why are you here now?** Change the length and the focus to fit the audience. Always end with something that opens the conversation.
 
+Monday, 10:02. Eleven faces on a video call, and the host says, "Let's go round the room quickly." You're seventh. Six people will say their name and team, and nobody will remember any of it. You have fifteen seconds to be the one they follow up with.
+
 ## Key takeaways
 
 - Answer three questions fast: who you are, what you've done that matters here, why you're here.
@@ -32,6 +34,31 @@ flowchart TB
 - **Present:** your current role and what you are known for.
 - **Past:** one or two proof points, ideally with numbers.
 - **Future:** why this conversation, team or role makes sense for you.
+
+**In plain English:** say who you are now, prove it with one or two things you've done, then say why you're in this room. Three short beats, so the listener never has to work out the point.
+
+**The everyday analogy:** a good waiter recommending a dish: "Tonight's special is the lamb" (present), "the regulars keep ordering it" (past, as proof), "it goes well with your wine" (future, why it suits you). Where the analogy breaks: the waiter can read the menu aloud; you mustn't read your CV.
+
+**Before and after, same facts:**
+
+> Before: "I started in 2006 as a developer, then moved into .NET, then Azure, and these days I do architecture and some AI."
+>
+> After: "I'm a solution architect who designs Azure and AI systems for regulated businesses. At TCW, reports were ready before market open every day. Your role puts AI into a regulated setting, which is exactly what I do."
+
+> **Boundary check:** this is for **short, spoken** openers. If a panel asks you to "walk us through your CV", or a written bio has a set format, follow what they ask. And the structure hides nothing: a weak proof point in the middle stands out.
+
+**Edge cases and exceptions:**
+
+- **They've just read your CV.** Don't repeat it. Give the one thing it can't show: the judgement call behind a result.
+- **Career change.** Put the change in the present and use the past for transferable proof.
+
+> **Mini-challenge:** which beat is missing? "I'm a solution architect working on Azure and AI. At TCW I designed the reporting platform and the firm's first live RAG assistant."
+
+<details><summary>Answer</summary>
+
+The **future**. It ends on the past, so the listener has to guess why you're telling them. Add "I'm here because…", or a question.
+
+</details>
 
 ## Versions you can use
 
@@ -63,6 +90,17 @@ flowchart TB
   nw --> door
 ```
 
+**In plain English:** one story, told at different lengths and from different angles. The facts stay; the zoom level changes.
+
+**The everyday analogy:** cricket has T20, one-day and Test matches: same game, same players, but you don't play a Test innings in a T20 over. Where the analogy breaks: a match announces its format; a meeting often doesn't, so you read the room and choose.
+
+> **Boundary check:** a prepared version is a starting point, not a script. If bad news has just landed or the client is angry, drop the polish and respond to the moment. A word-perfect intro at the wrong time sounds tone-deaf.
+
+**Edge cases and exceptions:**
+
+- **A call round of 20 people.** Go under 15 seconds: name, role, one hook.
+- **You don't know why you were invited.** Say so and ask: "I've been asked to join for the architecture view. What would be most useful from me today?"
+
 ### 15 seconds: in a meeting or call round
 
 > "Hi, I'm Hem, solution architect at 3Pillar Global. I design enterprise systems on Azure and .NET, and lately AI systems. Right now I'm building an AI clinical documentation engine for a healthcare client."
@@ -86,6 +124,8 @@ Use the 60-second version and add, after each proof point:
 
 Example addition for TCW:
 > "The hard part wasn't the AI model, it was trust. So I designed it so every answer cites its sources, and we tested quality with a fixed set of questions before each release. The lesson I carry forward: in AI projects, design for trust first."
+
+> **Boundary check:** only go to 2 minutes when they ask. If eyes drift to the clock, finish the current proof point and offer to go deeper. For one full work story, use STAR from [Speaking clearly](#daily-speaking-clearly/h-rule-3-star-for-telling-a-story-about-your-work).
 
 ### Client kick-off meeting
 
@@ -114,6 +154,10 @@ Short, human, with a hook.
 - **Practise aloud** until it sounds natural, not memorised. Change a few words each time.
 - **Smile at the start and slow down.** Nerves make people speak fast.
 
+**A worked example: making a number honest.** "I improved performance" becomes "I cut the report run from 3 hours to 40 minutes" (illustrative). Before you say it, check: is it true, was it mostly your doing, and could you explain how in one sentence? If not, say "we" or drop the number.
+
+> **Boundary check:** numbers only help when they're yours to share. Client revenue and anything under NDA stay out, even in interviews. Relative numbers ("cut manual effort by 60%") are usually safe, and with no number at all, a before/after fact works.
+
 ## Common mistakes
 
 - Reading your CV aloud, year by year.
@@ -121,12 +165,22 @@ Short, human, with a hook.
 - Listing technologies instead of results.
 - Talking for 5 minutes when asked for a quick intro.
 
+> **Mini-challenge:** spot the problem. "I've worked with .NET, Azure, SQL Server, Snowflake, Python, Kubernetes, React and LLMs."
+
+<details><summary>Answer</summary>
+
+A technology list with no result; nobody remembers item five. Keep one or two and attach an outcome: "I design Azure and AI systems where every answer is traceable to its source."
+
+</details>
+
 ## Practice exercise
 
 1. Record the 60-second version on your phone.
 2. Listen back. Count filler words and check the time.
 3. Rewrite one sentence to be shorter. Record again.
 4. Repeat for the client and new-team versions this week.
+
+> **Boundary check:** practise the **beats**, not the words. A memorised script breaks at the first interruption. Being able to say it three slightly different ways means you're ready.
 
 ## Real-life scenarios
 
@@ -206,6 +260,48 @@ The team now expects criticism and extra work.
 > "Just one thing. My focus is to make sure the design works for your business and holds up in production. If anything technical isn't clear at any point, please stop me and ask."
 
 **Why it works:** short, doesn't repeat what your manager already said, and sets a **helpful tone**.
+
+> **Mini-challenge:** after your manager has introduced you to a sceptical steering committee, which line adds more: (a) "I've designed AI systems for finance, energy and healthcare", or (b) "If anything technical isn't clear, please stop me and ask"?
+
+<details><summary>Answer</summary>
+
+(b). Your manager already gave your credentials, so (a) repeats them and sounds like selling. (b) tells them how you'll behave and invites them in.
+
+</details>
+
+## Check your understanding
+
+1. What three questions should every introduction answer?
+
+<details><summary>Answer</summary>
+
+Who you are, what you've done that matters here, and why you're here now.
+
+</details>
+
+2. "I've read your CV. Tell me about yourself." What changes?
+
+<details><summary>Answer</summary>
+
+Don't repeat it. Lead with today, give the decision behind one result, and link to their role.
+
+</details>
+
+3. You're twelfth in a 20-person call round. How long do you speak?
+
+<details><summary>Answer</summary>
+
+Under 15 seconds: name, role, one hook.
+
+</details>
+
+4. What goes wrong if you memorise your intro word for word?
+
+<details><summary>Answer</summary>
+
+One interruption knocks you off script, and it sounds recited. Practise the beats instead.
+
+</details>
 
 ## Related case studies
 

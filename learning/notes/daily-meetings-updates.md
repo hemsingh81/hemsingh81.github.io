@@ -9,6 +9,8 @@ summary: How to run short, useful meetings, write status updates leaders read, a
 
 Every meeting needs a **purpose, an agenda and an outcome**. Every update should start with **the overall status and what you need**. Every email should make the reader's job easy: **subject says it all, main point first, clear ask, short**.
 
+Wednesday, 16:55. Eight people leave an hour-long call. Ask each one what was decided and you'll get five answers and three shrugs. Nobody was lazy; the meeting just never said out loud what it was for.
+
 ## Key takeaways
 
 - Every meeting needs a **purpose, agenda and outcome**.
@@ -43,12 +45,21 @@ flowchart TB
   run -.->|"side topic comes up"| park
 ```
 
+**In plain English:** a meeting is an expensive tool for one job: deciding, solving or aligning together. Use it only for that job, and leave with the result written down.
+
+**The everyday analogy:** a bus with a destination on the front, a timetable and a last stop. Passengers know where it's going before they board, and it doesn't wander off down side streets. Where the analogy breaks: a bus runs whether or not anyone boards; a meeting with no purpose should be cancelled.
+
 ### Before
 
 - **Is a meeting needed?** If it's just information, send an update instead.
 - **Purpose in one line:** "Decide between option A and B for the data store."
 - **Agenda** with times, shared in advance.
 - **Invite only the people needed** to decide or contribute.
+
+**Edge cases and exceptions:**
+
+- **The decision-maker can't come.** Don't hold a "decision" meeting without them. Turn it into a recommendation meeting, and send the recommendation for a yes by a date.
+- **Hybrid meetings.** People in the room dominate. Ask remote people first, and keep notes in a shared document everyone can see.
 
 ### During
 
@@ -69,6 +80,16 @@ Send notes within the same day:
 > - Ravi: estimate the migration effort, Fri
 > **Open question:** retention period, to be confirmed by the client by 6 Dec.
 
+> **Boundary check:** purpose-agenda-outcome is for working meetings. One-to-ones, team socials and early brainstorms need room to wander; forcing a decision there kills the ideas or the trust.
+
+> **Mini-challenge:** you're 25 minutes into a 30-minute meeting and no decision is close. What do you do?
+
+<details><summary>Answer</summary>
+
+Name what's stopping the decision ("we're missing the cost figures"), give one person the action to get it by a date, and say how the decision will be made: a short follow-up or a written yes.
+
+</details>
+
 ## Status updates leaders actually read
 
 Use **RAG status** (Red / Amber / Green) and lead with what matters.
@@ -84,6 +105,23 @@ Rules:
 - **Be honest early.** Amber is better than a surprise Red.
 - **Same format every week**, so people know where to look.
 
+**The everyday analogy:** a traffic light. Drivers don't read a paragraph at a junction; they read a colour and act. Your status colour should tell a leader whether to act, before they read a word. Where the analogy breaks: traffic lights change on a timer; your status should change the moment the facts do.
+
+> **Boundary check:** RAG only works if the colours are honest. "Watermelon" reporting (green outside, red inside) happens when Amber feels like a confession. If a project has been Amber for six weeks with the same risk, the real status is Red with no plan.
+
+**Edge cases and exceptions:**
+
+- **Red with no ask** just alarms people. Always pair Red with what you need and from whom.
+- **Two readers, two needs.** The sponsor reads the first two lines; the delivery team reads the rest. Write for both, in that order.
+
+> **Mini-challenge:** last week was Green. This week a vendor says a key API will be three weeks late, which moves go-live. You plan to "see if we can absorb it" before changing the colour. Good idea?
+
+<details><summary>Answer</summary>
+
+No. Report Amber now, with the impact and a plan: "Amber: vendor API three weeks late; we're testing a workaround and will confirm by Friday." A surprise Red later costs far more trust.
+
+</details>
+
 ## Daily stand-up: keep it to 15 minutes
 
 Each person answers:
@@ -92,6 +130,13 @@ Each person answers:
 3. What's blocking me?
 
 Problem-solving happens **after** the stand-up, with only the people involved.
+
+> **Boundary check:** the three questions are a habit, not a rule. The 2020 Scrum Guide dropped them, and keeps the 15-minute time-box and the focus on progress towards the sprint goal.
+
+**Edge cases and exceptions:**
+
+- **Teams across time zones.** A written stand-up in a channel, with a short live call twice a week, often beats a call at midnight for someone.
+- **Stand-up as a status report to the manager.** People talk to the boss, not each other. Have the manager speak last, or not at all.
 
 ## Writing clear emails
 
@@ -117,11 +162,19 @@ Problem-solving happens **after** the stand-up, with only the people involved.
 > Expected result: load time back under 2 seconds.
 > I'll confirm tomorrow morning.
 
+> **Boundary check:** main-point-first suits most work email, but not all. Some cultures and senior readers expect a greeting line before business, and bad news to a person (not a project) needs context before the headline.
+
 ## Chat messages (Teams / Slack)
 
 - **Don't send just "Hi".** Put the full question in the first message.
 - Use **threads** to keep topics together.
 - For anything **sensitive or emotional**, call instead.
+
+**Before and after:**
+
+> Before: "Hi Ravi" … (four minutes later) … "you there?"
+>
+> After: "Hi Ravi, does the orders API return 409 or 422 for a duplicate order? I'm writing the client error handling. No rush, any time today."
 
 ## Presenting to leaders or clients
 
@@ -129,6 +182,8 @@ Problem-solving happens **after** the stand-up, with only the people involved.
 - **One message per slide**, written as the slide title: "Option B costs less and ships two weeks earlier."
 - **Prepare for three likely questions.**
 - **Finish with the decision or next step you need.**
+
+> **Boundary check:** conclusion-first can backfire with a sceptical or surprised audience. If your recommendation contradicts what they believe, give one line of context first ("costs doubled since March"), then the conclusion. SCQA in [Speaking clearly](#daily-speaking-clearly/h-rule-4-scqa-for-explaining-a-problem-or-proposal) is built for that.
 
 ## Real-life scenarios
 
@@ -210,6 +265,32 @@ Problem-solving happens **after** the stand-up, with only the people involved.
 5. **"Decision needed today: approve Phase 1."**
 
 The other five slides go into the appendix. If she arrives with only 5 minutes, you show slides 1 and 5.
+
+## Check your understanding
+
+1. What three things should every meeting have?
+
+<details><summary>Answer</summary>
+
+A purpose, an agenda and an outcome, and notes sent the same day.
+
+</details>
+
+2. Your project has sat at Amber for six weeks with the same risk. What's the honest status?
+
+<details><summary>Answer</summary>
+
+Probably Red, with a plan and an ask. Long-running Amber is often a watermelon.
+
+</details>
+
+3. Does the Scrum Guide require the three stand-up questions?
+
+<details><summary>Answer</summary>
+
+No. Since 2020 it keeps the 15-minute time-box and the focus on the sprint goal; the format is up to the team.
+
+</details>
 
 ## Related case studies
 

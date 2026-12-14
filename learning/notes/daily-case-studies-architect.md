@@ -7,6 +7,8 @@ summary: Three end-to-end case studies of the situations a solution architect fa
 
 ## In short
 
+It's your first Monday on a project in month four of six. The status report on your screen says **green**. The migration tracker beside it is three weeks behind, the offshore and onshore leads haven't spoken directly in a week, and the sponsor expects good news on Friday. Which do you touch first?
+
 Real work never tests one skill at a time. A single week can need a calm status update, a hard conversation, a conflict resolved and an idea pitched. These three case studies follow a solution architect through realistic situations from start to finish. At each decision point, you'll see **the choice, the words used, and why**, with links to the skill pages.
 
 > **About these cases:** they are **composite case studies**, built from situations that commonly happen on consulting and enterprise projects. They are not records of specific real projects, and the names are invented. They are written so you can rehearse the skills.
@@ -36,6 +38,10 @@ A US asset-management client has a reporting modernisation project. The architec
 
 **Skills used:** active listening (*Presence and personal habits*), introducing yourself to a tired team (*Introducing yourself*).
 
+**The everyday analogy:** a new doctor on the ward reads the chart and talks to the nurses before changing any prescription. Where the analogy breaks: in an emergency (production down), you act first and listen after. A listening week suits a slow-burning problem, not a fire.
+
+> **Boundary check:** if go-live is ten days away, compress the week into two days and one decision. Say up front "this week I'm listening, decisions come next week", or silence reads as approval of the status quo.
+
 ### Week 2: tell the truth upward
 
 **Decision:** change the status from green to **amber**, with a recovery plan, before the client discovers the delay on their own.
@@ -49,6 +55,13 @@ A US asset-management client has a reporting modernisation project. The architec
 **Sponsor's reaction:** "Thank you for being straight with me. Phase it."
 
 **Skills used:** difficult conversations (pushing back on your own manager, giving bad news), BLUF status updates (*Meetings, updates and emails*).
+
+> **Boundary check:** bad news early is a gift only with a plan or a clear decision attached. Raw alarm with no options just moves your anxiety upward.
+
+**Edge cases and exceptions:**
+
+- **The sponsor asks "Why am I only hearing this now?"** Don't defend old reports; own the present: "You should have heard sooner. From now on you'll get the real status every Friday, risks first."
+- **The recovery depends on something you don't control,** such as the client fixing source data. Name that dependency in the update. Amber with a named dependency is honest; amber with hope is a red in waiting.
 
 **Real-world link:** GitLab's openness during its 2017 outage (*Real-world case studies*): early, honest news builds more trust than late surprises.
 
@@ -66,6 +79,13 @@ A US asset-management client has a reporting modernisation project. The architec
 
 **Skills used:** the five-step conflict method and "agree criteria first" (*Handling team conflict*), ADRs (*Daily jargon*).
 
+**What the architect said when they met together:**
+> "Before we compare designs, let's agree what good looks like. I've heard four things: month-end performance, what this team can support, cost and migration risk. Anything missing? Then let's score both options against those, together."
+
+> **Boundary check:** criteria first works when the clash is about priorities. If it's personal history, it needs a private conversation; if one design is simply wrong, you decide and explain why.
+
+> 🔗 **Deep dive:** Writing the ADR so the losing side still feels heard is covered in [Enterprise Architecture · Ch 3 · ADRs and RFC culture — Writing blamelessly: the context is a time capsule](#ea-adr-rfc/h-writing-blamelessly-the-context-is-a-time-capsule).
+
 ### Week 4: fix the handover process
 
 **What the architect did:** agreed with both team leads a written **end-of-day handover note**, a **14:00 US cut-off** for changing stories, and **build checks before merge**.
@@ -73,6 +93,8 @@ A US asset-management client has a reporting modernisation project. The architec
 **Result after three weeks:** broken builds fell from several a week to about one, and the blame messages stopped.
 
 **Skills used:** introducing a new process (*Introducing new things to the team*), offshore/onshore scenario (*Handling team conflict*).
+
+**Edge case:** a cut-off set in US time lands late at night for an offshore team, so check what it means in their time zone, and review the handover note at the next retro. Drop any field nobody reads, or the note quietly dies.
 
 ### Outcome
 
@@ -104,6 +126,14 @@ timeline
 - How would you handle it if the delivery manager refused to change the status?
 - Which of your current projects would benefit from a "listening week"?
 
+> **Mini-challenge:** spot what's wrong with the status line the project was sending before week 2: "**Status: Green.** Migration progressing well; some data-quality challenges being worked through. Team morale high."
+
+<details><summary>Answer</summary>
+
+Green while three weeks behind; the real risk hidden in soft words ("challenges being worked through"); no number, no plan, no decision asked. Compare it with the amber update in week 2: cause, recovery plan and a dated decision.
+
+</details>
+
 ## Case study 2: Winning over a sceptical client and turning it into new work
 
 ### Background
@@ -121,6 +151,10 @@ A healthcare client has had disappointing experiences with AI vendors. Their IT 
 
 **Skills used:** status updates (*Meetings, updates and emails*), building trust through small kept promises (*Presence and personal habits*), small talk (*Articulate*).
 
+**The everyday analogy:** a new restaurant wins regulars by getting the bread and the bill right before anyone trusts its tasting menu.
+
+> **Boundary check:** "don't mention AI" is a tactic for a burned client. For a client who asks about AI on day one, hiding what you know just wastes their time.
+
 ### Month 2: spot the real pain
 
 During a call, a clinical operations manager mentioned:
@@ -133,6 +167,11 @@ During a call, a clinical operations manager mentioned:
 
 **Skills used:** listening for pain, sizing the pain (*Turning ideas into client projects*).
 
+**Edge cases and exceptions:**
+
+- **The numbers are one person's estimate.** "Hours every week" is a feeling until measured. Ask to sit with a coder for an hour and time ten summaries.
+- **The person in pain can't buy.** Operations feels it; IT and finance sign. Size it in each one's terms: hours for operations, billing delays for finance.
+
 ### Month 3: involve the gatekeepers first
 
 Knowing the IT director's scepticism, the architect went to **compliance and the IT director first**, before any pitch:
@@ -141,6 +180,8 @@ Knowing the IT director's scepticism, the architect went to **compliance and the
 **Their conditions:** patient data stays in the client's own cloud; every suggestion is traceable to the source text; a human always approves; no "black box".
 
 **Skills used:** stakeholder management, gatekeepers as co-owners (*Stakeholder management*), influence through involvement (*Influencing and negotiation*).
+
+> **Boundary check:** early gatekeepers can stall you if their conditions keep moving. Get the conditions written down, and agree that meeting them earns a pilot.
 
 ### Month 4: the one-page proposal
 
@@ -159,6 +200,14 @@ Knowing the IT director's scepticism, the architect went to **compliance and the
 The pilot saved about 35% of time on standard summaries but struggled on complex multi-condition cases. The architect presented exactly that, with a recommendation: **roll out for standard cases now; improve complex cases in phase two**.
 
 **Outcome:** the client funded the rollout and a phase two.
+
+> **Mini-challenge:** your sales lead wants the results slide titled "Up to 35% time saved". Why push back, and what title would you use?
+
+<details><summary>Answer</summary>
+
+"Up to" is technically true but hides the complex cases, the same buried-caveat trap as NASA's Columbia slide (*Real-world case studies*). Use: "35% faster on standard summaries; complex cases need phase two." The director will find the complex cases anyway, and six months of trust rides on it.
+
+</details>
 
 The same six months from the IT director's side. The trust scores, from 1 (sceptical) to 5 (convinced), are illustrative:
 
@@ -221,6 +270,10 @@ The architect formed a small working group: **one enthusiast, one sceptic and on
 
 **Skills used:** turning your biggest critic into a co-owner (*Introducing new things to the team*), influence (*Influencing and negotiation*).
 
+**The everyday analogy:** asking the sceptic to write the rules is like asking the most cautious parent to plan the school trip's safety list. They see the risks enthusiasts miss.
+
+> **Boundary check:** this works with a principled sceptic. If their real aim is to block, they'll write rules nobody can follow. Add a constraint ("rules a team can follow in a normal sprint") and a review date.
+
 ### Step 3: answer the worried client
 
 The architect joined the client call:
@@ -238,6 +291,16 @@ The architect joined the client call:
 - After three months, adoption spread to most projects, led by teams' own results rather than mandates.
 
 **Skills used:** early adopters, reinforcement (*Introducing new things to the team*), knowledge sharing (*Coaching and mentoring*).
+
+> **Boundary check:** evidence beats mandates for adoption, not for safety. "No client secrets in prompts" is a rule from day one, whatever the pilots show.
+
+> **Mini-challenge:** two months in, an enthusiast lead says: "Review slows us down. Let's skip it for AI-written test files." What do you say?
+
+<details><summary>Answer</summary>
+
+No. The pilot itself found AI-written tests missed edge cases, which is why the edge-case rule exists. Offer to make review lighter (a short edge-case checklist), not optional, and measure how long review actually takes.
+
+</details>
 
 ### Lessons
 
@@ -265,3 +328,37 @@ flowchart TB
 ```
 
 Every case follows the same loop: **listen, build trust, communicate clearly, handle tension, influence, lead change, then listen again.**
+
+## Check your understanding
+
+1. Why did the architect spend week 1 listening instead of fixing the obvious problems?
+
+<details><summary>Answer</summary>
+
+The visible problems weren't the real ones: unclear handovers, an unrecorded decision and status reports that hid risk only showed up through listening.
+
+</details>
+
+2. When does "agree the criteria first" fail to settle a design conflict?
+
+<details><summary>Answer</summary>
+
+When the clash is personal, or when one option is simply wrong. The first needs a private conversation; the second needs a decision with reasons.
+
+</details>
+
+3. Why go to compliance and the IT director before pitching the AI idea?
+
+<details><summary>Answer</summary>
+
+They could block it. Asking for their conditions first made them co-owners, and the proposal was built around their rules.
+
+</details>
+
+4. The pilot saved 35% on standard cases and struggled on complex ones. What do you present?
+
+<details><summary>Answer</summary>
+
+Exactly that, with a recommendation: roll out for standard cases now, improve complex cases in phase two.
+
+</details>
