@@ -2586,7 +2586,7 @@ Here is what the EUDB pages say about each item the auditor raised:
 
 | Item | Position in the docs |
 |---|---|
-| Front Door and CDN | **Excluded**: global edge caching and anycast routing mean "not all traffic will stay" inside |
+| Front Door and CDN | **Excluded**: global edge caching and routing mean "not all traffic will stay" inside |
 | Entra ID | In scope if the tenant was created with an EU location, with residual transfers (sign-in logs for incident investigation, fraud IPs published globally) |
 | Defender for Cloud | Excluded, with limited US transfers; EU resource data rests in the EU if the tenant is provisioned there |
 | Log Analytics | Regional: data stays in the workspace's geography. Application Change Analysis is stored globally for now. |

@@ -79,7 +79,7 @@ sequenceDiagram
   participant C as Redis and database
   K->>R: Where is pulsestream.app?
   R->>D: Authoritative lookup if not cached
-  D-->>R: Front Door anycast address
+  D-->>R: nearby Front Door edge address
   R-->>K: Address with a TTL
   K->>E: QUIC or TCP plus TLS handshake
   K->>E: GET /@anushka
@@ -170,7 +170,7 @@ The right playbook:
 **What great candidates add:**
 - **Negative caching**: "this name doesn't exist" is also cached, controlled by the zone's SOA settings. Querying a name before you create it can make it look missing for a while.
 - You can't put a **CNAME at the zone apex**; Azure DNS **alias records** solve that for Azure resources.
-- DNS isn't a good fast-failover tool, because caches don't respect your wishes. Anycast at the edge (Front Door) fails over without DNS changes.
+- DNS isn't a good fast-failover tool, because caches don't respect your wishes. A global edge (Front Door) fails over between origins without any change to your DNS records.
 
 **Red flags:**
 - "Set TTL to zero." Many resolvers clamp very low TTLs, and you'd multiply query load for no benefit.
@@ -186,7 +186,7 @@ The right playbook:
 
 **Follow-up:** *Where does DNS fit in your failover plan for a regional outage?*
 
-**Answer:** Ideally, nowhere on the critical path. Users resolve to Front Door's anycast addresses, which don't change. Front Door health probes see the failed origin and route to the healthy region within its probe interval. If you do rely on DNS (Traffic Manager), budget for TTL plus client cache time in your RTO, and test it.
+**Answer:** Ideally, nowhere on the critical path. Users resolve to Front Door's edge addresses, which Front Door manages, so your records don't change. Front Door health probes see the failed origin and route to the healthy region within its probe interval. If you do rely on DNS (Traffic Manager), budget for TTL plus client cache time in your RTO, and test it.
 
 ---
 

@@ -1235,11 +1235,11 @@ spec:
 
 | Quantity | Value |
 |---|---|
-| One tuned worker processes (prefetch 20, 8 concurrent calls) | ~40 messages a second |
-| Payment provider burst ceiling | ~20,000 calls a second |
+| One tuned worker processes (prefetch 20, 8 concurrent calls) | \~40 messages a second |
+| Payment provider burst ceiling | \~20,000 calls a second |
 | Workers the payment ceiling supports | 20,000 ÷ 40 = **500** |
 | SQL connections per worker | 5 pooled |
-| SQL connections at 500 workers | 2,500, inside the orders database's ~3,000 limit with headroom |
+| SQL connections at 500 workers | 2,500, inside the orders database's \~3,000 limit with headroom |
 
 Those last lines set the real limit: CloudCart capped `maxReplicaCount` at **500**, derived from the payment and database ceilings, and wrote the sum next to the YAML. Any higher and the fastest autoscaler in the world just moves the bottleneck to the database. At the month-9 sale the queue peaked at 9,000 messages.
 

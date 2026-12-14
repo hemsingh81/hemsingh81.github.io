@@ -1365,7 +1365,7 @@ az policy state summarize --management-group mg-horizon-landingzones
 
 ### Q15. What is Azure Front Door, and how would you configure it in front of Horizon Shop?
 
-**Short answer:** Azure Front Door is Microsoft's **global layer-7 entry point**: an anycast edge network that terminates TLS close to the user, caches static content, applies a **web application firewall (WAF)**, and routes requests to the healthiest, fastest **origin** in an origin group. There are two current tiers: **Standard** (CDN, routing, custom WAF rules) and **Premium** (adds managed WAF rule sets, bot protection and **Private Link origins**). **Front Door (classic)** retires on 31 March 2027 and accepts no new profiles. For Horizon Shop: Premium, a WAF policy in prevention mode with the managed Default Rule Set (DRS 2.2 is GA on Front Door) and rate limits, origins in UK South and West Europe, Private Link to the origins, and caching rules for images and scripts.
+**Short answer:** Azure Front Door is Microsoft's **global layer-7 entry point**: a global edge network (DNS steers each user to a nearby point of presence) that terminates TLS close to the user, caches static content, applies a **web application firewall (WAF)**, and routes requests to the healthiest, fastest **origin** in an origin group. There are two current tiers: **Standard** (CDN, routing, custom WAF rules) and **Premium** (adds managed WAF rule sets, bot protection and **Private Link origins**). **Front Door (classic)** retires on 31 March 2027 and accepts no new profiles. For Horizon Shop: Premium, a WAF policy in prevention mode with the managed Default Rule Set (DRS 2.2 is GA on Front Door) and rate limits, origins in UK South and West Europe, Private Link to the origins, and caching rules for images and scripts.
 
 **Full answer:**
 
@@ -1399,7 +1399,7 @@ az afd origin-group create -g rg-horizon-edge-prod --profile-name afd-horizon-pr
   --sample-size 4 --successful-samples-required 3 --additional-latency-in-milliseconds 50
 ```
 
-> 🔗 **Deep dive:** [Chapter 2 · Core networking, load balancing and hybrid connectivity](#azs-networking). For anycast, Standard vs Premium and WAF rule sets in depth, read [Azure: Front Door Standard vs Premium](#az-load-balancing/h-front-door-standard-vs-premium). Tier 2 [Q17](#azs-interview-tier2) compares Front Door with the other load balancers.
+> 🔗 **Deep dive:** [Chapter 2 · Core networking, load balancing and hybrid connectivity](#azs-networking). For edge routing, Standard vs Premium and WAF rule sets in depth, read [Azure: Front Door Standard vs Premium](#az-load-balancing/h-front-door-standard-vs-premium). Tier 2 [Q17](#azs-interview-tier2) compares Front Door with the other load balancers.
 
 **What great candidates add:**
 - Front Door is HTTP(S) only. For TCP or UDP at global scale, look at the cross-region Load Balancer.

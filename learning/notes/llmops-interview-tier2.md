@@ -395,8 +395,8 @@ flowchart LR
 
 | Tier | Trigger | What runs | Gate | Time |
 |---|---|---|---|---|
-| **PR** | Any change to prompts, manifest, retrieval or guardrail config | Schema and contamination checks; 60-case smoke set stratified across intents | Deterministic checks pass; no smoke-set safety defects; no metric more than 0.3 below baseline | ~6 min |
-| **Main / pre-release** | Merge, or a new model version | Full 600-case golden set; safety slice; red-team suite | Groundedness mean ≥ 4.0, ≥ 90% at 4+, Relevance ≥ 4.0, safety defects 0%, ASR < 2%, regression tolerances | ~45 min |
+| **PR** | Any change to prompts, manifest, retrieval or guardrail config | Schema and contamination checks; 60-case smoke set stratified across intents | Deterministic checks pass; no smoke-set safety defects; no metric more than 0.3 below baseline | \~6 min |
+| **Main / pre-release** | Merge, or a new model version | Full 600-case golden set; safety slice; red-team suite | Groundedness mean ≥ 4.0, ≥ 90% at 4+, Relevance ≥ 4.0, safety defects 0%, ASR < 2%, regression tolerances | \~45 min |
 | **Nightly** | Schedule | Full set three times; scheduled red teaming in Foundry | Noise and drift tracking; alerts, not blocks | Hours |
 
 **A GitHub Actions sketch** (shape only — check the current docs for action versions and SDK calls):

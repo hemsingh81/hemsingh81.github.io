@@ -1017,7 +1017,7 @@ The changes, in the order Pradyumna's team shipped them, with the reason for the
 
 1. **Instrument first.** OpenTelemetry spans per stage, with route, model, input tokens, cached tokens and output tokens as attributes. Without this, every other change is a guess.
 2. **Fix throttling** (saves about 2.4 s at p95). Separate batch from live deployments, backend pool with PTU first, retries at one layer with jitter. Cheapest big win, and it also cuts cost.
-3. **Route** (saves about 3 s at p95 from the planner and part of decode). A small classifier sends 58% of questions to the lookup route: no rewrite, no planner, a small model, low verbosity. The planner runs only on the ~10% classified multi-hop.
+3. **Route** (saves about 3 s at p95 from the planner and part of decode). A small classifier sends 58% of questions to the lookup route: no rewrite, no planner, a small model, low verbosity. The planner runs only on the \~10% classified multi-hop.
 4. **Parallelise.** Classification, permission lookup and hybrid search start together. The query embedding is cached by normalised text.
 5. **Shrink the prompt.** 5 reranked chunks instead of 40, deduplicated; the static 3,800-token prefix first so it caches.
 6. **Shorten the output.** `verbosity: low`, a length cap per route, and reasoning effort `none` or `low` where the model supports it.

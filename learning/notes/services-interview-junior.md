@@ -750,7 +750,7 @@ A taste of an APIM policy that validates the token and rate-limits each caller:
 
 | Component | What it's for |
 |---|---|
-| **Azure Front Door** | Global entry point: anycast edge, TLS, WAF, caching, routing between regions |
+| **Azure Front Door** | Global entry point: edge PoPs, TLS, WAF, caching, routing between regions |
 | **API Management** | API product layer: auth, keys, quotas, transformations, versions, developer portal |
 | **Load balancer / Application Gateway** | Spreading traffic across instances in a region (Layer 4 or Layer 7) |
 

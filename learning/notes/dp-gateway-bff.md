@@ -423,7 +423,7 @@ Why does one round trip matter so much? Because on a mobile network the **round-
 |---|---|---|
 | New connections and TLS handshakes | Several, one per host and pool | 1 |
 | Network waves paid by the phone | 3 waves × (RTT + server time) | 1 × (RTT + server time) |
-| Server time per wave | ~150 ms | ~300 ms for both internal waves |
+| Server time per wave | \~150 ms | \~300 ms for both internal waves |
 | Rough total | 3 × (250 + 150) ms + handshakes ≈ 1.5–2.5 s, far worse on a weak cell | 250 + 300 ms + one handshake ≈ 0.7–0.9 s |
 | Bytes over the radio | 410 KB | 38 KB |
 

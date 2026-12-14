@@ -228,11 +228,11 @@ Three names aren't people: **PayFlex** (PulseStream's payment provider), **ClipK
 
 | Stage | Scale | The crisis | Chapter |
 |---|---|---|---|
-| Launch week | ~2,000 viewers; 3 people on the frontend | Comments drift out of sync; rewritten with `key={index}`, deleting one comment moves Kunal's reply and a "liked" heart; typing freezes for 300 ms | [Ch 1 · Thinking in React and how React really works](#react-how-it-works) |
+| Launch week | \~2,000 viewers; 3 people on the frontend | Comments drift out of sync; rewritten with `key={index}`, deleting one comment moves Kunal's reply and a "liked" heart; typing freezes for 300 ms | [Ch 1 · Thinking in React and how React really works](#react-how-it-works) |
 | Month 2 | A few thousand users; Avni joins | 14 copies of "Card", a `ProductCard` with 23 boolean props, global CSS turning every timer red | [Ch 2 · Components, props, composition and styling](#react-components) |
-| Month 3 | ~10K users; Mihir joins | Three taps on "+" add one item; a pushed cart array doesn't update; checkout is "loading and error at once" | [Ch 3 · State as a snapshot](#react-state) |
+| Month 3 | \~10K users; Mihir joins | Three taps on "+" add one item; a pushed cart array doesn't update; checkout is "loading and error at once" | [Ch 3 · State as a snapshot](#react-state) |
 | Month 5 | Video everywhere | ClipKit autoplay on scroll, chat focus, measuring a panel, `forwardRef` everywhere | [Ch 4 · Escaping React: refs and imperative interop](#react-refs) |
-| Month 6 | ~100K users | Search shows stale results; chat reconnects per keystroke; an effect loop sends 40,000 requests a second to Sid's API | [Ch 5 · Mastering useEffect, and when you don't need it](#react-effects) |
+| Month 6 | \~100K users | Search shows stale results; chat reconnects per keystroke; an effect loop sends 40,000 requests a second to Sid's API | [Ch 5 · Mastering useEffect, and when you don't need it](#react-effects) |
 | Month 8 | Hundreds of thousands | Debounce, localStorage and observer logic pasted into 11 components, each with its own bug | [Ch 6 · Building reusable custom hooks](#react-custom-hooks) |
 | Year 2 | Millions; PulseBoard in build | One `AppContext` re-renders 1,400 components per viewer-count tick; props drilled 10 layers | [Ch 7 · Prop drilling, Context and client state](#react-context-state) |
 | Year 2 | PulseBoard launches | 23 requests in waterfalls, one endpoint fetched 6 times, stale numbers, slow likes | [Ch 8 · Server state with TanStack Query](#react-server-state) |

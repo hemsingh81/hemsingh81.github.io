@@ -81,9 +81,9 @@ So the first deliverable isn't a pipeline. [Chapter 2](#de-oltp-ingestion) start
 | Tier | Example tables | Freshness need | Lane | Illustrative count |
 |---|---|---|---|---|
 | **Hot** | `Orders`, `OrderLines`, `Inventory`, `Prices`, loyalty `points_ledger` | Minutes; feeds the chatbot and intraday stock | Debezium to Event Hubs to Lakeflow pipelines | 30–40 |
-| **Warm** | Customers, stores, promotions, ERP shipments | Hourly is fine | Managed CDC: Fabric mirroring, Lakeflow Connect or Copy job CDC | ~300 |
-| **Cold or reference** | Country codes, store hierarchy, ERP lookups | Daily | Watermark or full reload | ~120 |
-| **Retire** | Tables nobody has read in a year | None | Stop ingesting | ~40 |
+| **Warm** | Customers, stores, promotions, ERP shipments | Hourly is fine | Managed CDC: Fabric mirroring, Lakeflow Connect or Copy job CDC | \~300 |
+| **Cold or reference** | Country codes, store hierarchy, ERP lookups | Daily | Watermark or full reload | \~120 |
+| **Retire** | Tables nobody has read in a year | None | Stop ingesting | \~40 |
 
 > **Aha!** The "retire" row is the cheapest CDC you'll ever build. On every real estate inventory, a chunk of the ingested tables have no downstream readers. Unity Catalog lineage and query history tell you which ones.
 
@@ -836,10 +836,10 @@ First, size the change. Illustrative numbers for a typical OmniRetail day, from 
 
 | Change type | Per day | Action | Embedding calls |
 |---|---|---|---|
-| Description, title, attributes or new products | ~9,200 chunks whose hash changed (about 0.4%) | Re-embed, `mergeOrUpload` | ~6,100 after the hash cache |
-| Price, stock or promotion changed | ~70,000 field merges | Partial `merge`, no embedding | 0 |
+| Description, title, attributes or new products | \~9,200 chunks whose hash changed (about 0.4%) | Re-embed, `mergeOrUpload` | \~6,100 after the hash cache |
+| Price, stock or promotion changed | \~70,000 field merges | Partial `merge`, no embedding | 0 |
 | Delisted, deleted or recalled | every chunk of each such product | `delete` | 0 |
-| Unchanged | ~2.42M chunks | Nothing | 0 |
+| Unchanged | \~2.42M chunks | Nothing | 0 |
 
 Roughly 6,100 embedding calls and about 2.1 million tokens a day instead of 2.43 million calls and about 840 million tokens: about $400 a month instead of $6,500 (illustrative). That's the cost fix and the 429 fix in one table. At 50 million products the shape is the same, and only batch sizes, writer parallelism and quota change.
 

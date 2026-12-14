@@ -36,7 +36,7 @@ Gauri Patil, the network and edge engineer, is already sketching load balancers 
 
 1. **1:1 direct messages** between users (including buyer–seller chats from a Drop).
 2. **Small group chats** (up to 256 members), e.g. friends planning a purchase.
-3. **Creator channels**: large one-to-many chats where a creator and moderators post, and up to ~100,000 fans can reply in a slower, moderated stream.
+3. **Creator channels**: large one-to-many chats where a creator and moderators post, and up to \~100,000 fans can reply in a slower, moderated stream.
 4. Text, emoji reactions, images and short videos, links with previews.
 5. **Sent, delivered and read receipts** for 1:1 and small groups.
 6. **Presence**: online now, or "last seen 5 minutes ago", visible only to people allowed to see it.
@@ -74,7 +74,7 @@ Gauri Patil, the network and edge engineer, is already sketching load balancers 
 | Delivery guarantee | At-least-once on the wire, **exactly-once as seen by the user** (dedup by client message ID) |
 | Durability | A message acknowledged as "sent" is never lost |
 | Availability | 99.99% for sending; presence and typing may degrade first |
-| Concurrent connections | ~10 million at peak, ~100 million at 10× |
+| Concurrent connections | \~10 million at peak, \~100 million at 10× |
 | History | Kept indefinitely for 1:1 and groups (user can delete); creator channels per policy |
 
 **The everyday analogy:** "exactly-once as seen by the user" is a deli counter ticket. If you accidentally pull two tickets, the server still calls your number once, because it recognises you. The machine (the network) may duplicate; the counter (the service) deduplicates.
@@ -83,10 +83,10 @@ Gauri Patil, the network and edge engineer, is already sketching load balancers 
 
 | Hop | Budget |
 |---|---|
-| Sender's phone to gateway | ~60 ms on mobile |
-| Gateway to Message service, dedup, sequence, Cosmos DB write | ~30 ms |
-| Delivery router, registry lookup, Redis pub/sub | ~10 ms |
-| Recipient's gateway to recipient's phone | ~60–150 ms on mobile |
+| Sender's phone to gateway | \~60 ms on mobile |
+| Gateway to Message service, dedup, sequence, Cosmos DB write | \~30 ms |
+| Delivery router, registry lookup, Redis pub/sub | \~10 ms |
+| Recipient's gateway to recipient's phone | \~60–150 ms on mobile |
 
 The mobile hops eat most of it. The server side has about 50 ms, which is why heartbeats and receipts must never share the send path's database.
 
@@ -119,7 +119,7 @@ Assumptions first, then maths. Method in [Numbers every engineer should know](#s
 - Average send rate = 1,600,000,000 ÷ 86,400 ≈ **18,500 messages per second**.
 - Peak ≈ 3× = **55,000 messages per second**.
 - **Edge case: New Year's Eve.** A 3× peak factor is an assumption. At midnight, message rates can spike far higher for a few minutes. Plan a shed order (typing, then presence, then receipts) for the moments the assumption breaks.
-- **Deliveries** (fan-out to recipients' devices): 1:1 messages go to ~2 devices for the recipient plus the sender's other devices for sync. Groups multiply. Assume an average of **4 deliveries per message** → **220,000 deliveries per second** at peak.
+- **Deliveries** (fan-out to recipients' devices): 1:1 messages go to \~2 devices for the recipient plus the sender's other devices for sync. Groups multiply. Assume an average of **4 deliveries per message** → **220,000 deliveries per second** at peak.
 
 ### Receipts, presence and typing (the hidden load)
 
@@ -139,21 +139,21 @@ Assumptions first, then maths. Method in [Numbers every engineer should know](#s
 ### Gateways
 
 - If one gateway instance comfortably holds **50,000 connections** (a planning number that leaves headroom for bursts and reconnect storms; measure your own), 15M connections ÷ 50,000 = **300 gateway instances** at peak, spread across regions and availability zones.
-- Memory per connection (buffers, TLS state, user context) of ~20–50 KB → 50,000 × 50 KB = **2.5 GB** per instance just for connections.
+- Memory per connection (buffers, TLS state, user context) of \~20–50 KB → 50,000 × 50 KB = **2.5 GB** per instance just for connections.
 
 ### Bandwidth
 
-- 220,000 deliveries per second × ~1 KB per frame (JSON envelope, compressed) ≈ **220 MB/s ≈ 1.8 Gbps** of outbound chat traffic at peak, excluding media (which goes through the CDN).
+- 220,000 deliveries per second × \~1 KB per frame (JSON envelope, compressed) ≈ **220 MB/s ≈ 1.8 Gbps** of outbound chat traffic at peak, excluding media (which goes through the CDN).
 
 | Quantity | Estimate |
 |---|---|
-| Concurrent device connections | ~15M at peak |
+| Concurrent device connections | \~15M at peak |
 | Messages | 18.5k/s average, 55k/s peak |
-| Deliveries | ~220k/s peak |
-| Heartbeats | ~500k/s (kept on gateways) |
-| Text storage | ~320 GB/day, ~29 TB hot (90 days) |
-| Media | ~24 TB/day (Blob + CDN) |
-| Gateway instances | ~300 at peak |
+| Deliveries | \~220k/s peak |
+| Heartbeats | \~500k/s (kept on gateways) |
+| Text storage | \~320 GB/day, \~29 TB hot (90 days) |
+| Media | \~24 TB/day (Blob + CDN) |
+| Gateway instances | \~300 at peak |
 
 > **Aha!** The message rate (55k/s) is not the scary number. The scary numbers are **connections** (15M) and **heartbeats** (500k/s). Chat systems are connection systems first and message systems second.
 
@@ -594,7 +594,7 @@ Cumulative receipts work **because** of per-conversation sequence numbers. Witho
 
 **Groups:** in a group of 50, per-member read receipts for every message would be 50× the traffic. PulseStream shows "Read by 12" with a details view on tap, computed on demand from cursors. In creator channels (Deep dive 5), receipts are **disabled** entirely.
 
-> **Aha!** Batching receipts turns ~400,000 receipt events per second into ~30,000. Same user experience, 90% less traffic, because "read up to N" carries the same information as N separate "read" events.
+> **Aha!** Batching receipts turns \~400,000 receipt events per second into \~30,000. Same user experience, 90% less traffic, because "read up to N" carries the same information as N separate "read" events.
 
 **Worked example: a group of 50, ten messages.** Per-message, per-member read receipts: 10 × 49 = **490 events**, each pushed to the sender. Cumulative and coalesced: each member sends one `readUpTo` when they open the chat, at most 49 events, and the sender gets one batched "Read by 12" update every couple of seconds.
 
@@ -669,7 +669,7 @@ A group of 8 friends and Anushka's fan channel with 100,000 members are differen
 |---|---|---|---|---|---|
 | 1:1 | 2 | Fan-out on write to both users' devices | Full | Yes | Both |
 | Small group | up to 256 | Fan-out on write to every member's live devices; inbox update per member | "Read by N" | Yes (throttled) | All members |
-| **Creator channel** | up to ~100,000 | **Fan-out on read**: members subscribe to a channel topic while viewing it; inbox shows only an unread hint | None | No | Creator and moderators post; fans reply in a slowed, moderated thread |
+| **Creator channel** | up to \~100,000 | **Fan-out on read**: members subscribe to a channel topic while viewing it; inbox shows only an unread hint | None | No | Creator and moderators post; fans reply in a slowed, moderated thread |
 
 **Why small groups fan out on write:** 256 members × a few devices is cheap, and it gives instant delivery and accurate unread counts.
 
@@ -726,7 +726,7 @@ stateDiagram-v2
 ```
 
 **Who receives presence updates?**
-- Not all friends: only friends **currently looking** at a screen that shows presence (the chat list or a conversation). The app subscribes to presence for the ~20–50 people visible, and unsubscribes when they scroll away.
+- Not all friends: only friends **currently looking** at a screen that shows presence (the chat list or a conversation). The app subscribes to presence for the \~20–50 people visible, and unsubscribes when they scroll away.
 - Users who hide their status, or who blocked the viewer, are filtered out server-side.
 - Updates are **coalesced** per viewer: at most one presence batch frame every few seconds.
 
@@ -748,9 +748,9 @@ public async Task<PresenceStatus> GetPresenceAsync(string userId)
 
 | Presence design | Writes per second at 15M connections | Gateway crash behaviour | Accuracy |
 |---|---|---|---|
-| Write on every heartbeat | ~500,000 | Users look online until their TTL expires; storm on reconnect | High but expensive |
-| Write on connect/disconnect only | ~Connection churn rate | Crashed gateway's users look online forever | Wrong after crashes |
-| **Connect/disconnect + node liveness + grace period** | Churn rate + ~30 node refreshes/s | Users flip offline within ~30 s, without a write storm | Good, cheap |
+| Write on every heartbeat | \~500,000 | Users look online until their TTL expires; storm on reconnect | High but expensive |
+| Write on connect/disconnect only | \~Connection churn rate | Crashed gateway's users look online forever | Wrong after crashes |
+| **Connect/disconnect + node liveness + grace period** | Churn rate + \~30 node refreshes/s | Users flip offline within \~30 s, without a write storm | Good, cheap |
 
 > **Production war story:** A second presence storm, separate from the gateway crash in the opening, was caused by a perfectly reasonable "mark everyone offline when the gateway disconnects them" handler. A rolling deploy of 30 gateways produced 30 waves of 50,000 offline-then-online events. **Lesson:** presence changes must be **debounced**, and liveness should hang off the **gateway**, not off every user.
 
@@ -919,7 +919,7 @@ Each conversation has a **home region** (where its sequence is assigned), usuall
 
 ### Scaling to 10× (150M concurrent connections, 550k messages/s)
 
-- **Gateways:** ~3,000 instances. Connection density per instance becomes a cost lever: tune buffers, use efficient frame formats (binary instead of JSON), and measure.
+- **Gateways:** \~3,000 instances. Connection density per instance becomes a cost lever: tune buffers, use efficient frame formats (binary instead of JSON), and measure.
 - **Registry:** shard the connection registry by `userId` across multiple Redis clusters; keep gateway-local caches for users with many devices.
 - **Message service:** partition by `conv` with consistent hashing; most conversations stay cold.
 - **Storage:** shorten the hot window to 30 days for inactive conversations; aggressive compression in the archive.
@@ -939,7 +939,7 @@ Each conversation has a **home region** (where its sequence is assigned), usuall
 | Best for | In-app notifications, live hints, moderate chat | Existing SignalR apps, dashboards | Very large chat with custom protocol and routing |
 
 **PulseStream's choice:**
-- **Chat (DMs, groups, channels): self-managed gateways on AKS.** At ~15M device connections with a custom binary protocol, custom routing and presence logic, owning the gateway is worth the operational cost. Gauri's team runs it as a platform with drains, autoscaling and load tests.
+- **Chat (DMs, groups, channels): self-managed gateways on AKS.** At \~15M device connections with a custom binary protocol, custom routing and presence logic, owning the gateway is worth the operational cost. Gauri's team runs it as a platform with drains, autoscaling and load tests.
 - **In-app notifications and feed hints: Azure Web PubSub** ([Case study 3](#sd-case-news-feed)), where a managed service is simpler and the scale per resource is manageable.
 
 A smaller company (under a few million concurrent connections) should usually **start with Web PubSub or SignalR Service** and move only if cost, protocol or routing needs force it.
@@ -1019,7 +1019,7 @@ flowchart TB
 | Ordering | Per-conversation `seq` assigned atomically | Timestamps; global order | Correct order without clocks; no global bottleneck |
 | Duplicates | Client message IDs as idempotency keys | Trusting the network | Retries are mandatory on mobile |
 | Live delivery | Redis pub/sub per gateway (lossy) + exact sync | Durable broker for every frame | Message is already durable; sync repairs gaps cheaply |
-| Receipts | Cumulative, coalesced | Per-message receipts | ~90% less traffic, same UX |
+| Receipts | Cumulative, coalesced | Per-message receipts | \~90% less traffic, same UX |
 | Presence | Connect/disconnect + node TTL + grace period | Write on every heartbeat | No storms; correct after crashes |
 | Groups | Write fan-out for small groups, read fan-out for creator channels | One model for all | Same celebrity maths as the feed |
 | Storage | Cosmos DB by conversation + monthly buckets + Blob archive | One giant table | Bounded partitions; cheap history |

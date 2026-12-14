@@ -695,7 +695,7 @@ There's also a floor. Every stamp pays a fixed baseline for its gateway, databas
 
 | Component in the flow | Azure service | Why this one | Alternative |
 |---|---|---|---|
-| Global routing | **Azure Front Door** `afd-melapass` with one origin group per stamp | Global anycast entry, path-based routing, health probes, WAF | Traffic Manager (DNS-based, no path routing) |
+| Global routing | **Azure Front Door** `afd-melapass` with one origin group per stamp | Global edge entry (DNS-steered PoPs), path-based routing, health probes, WAF | Traffic Manager (DNS-based, no path routing) |
 | Stamp container | Resource group `rg-melapass-prod-weu` (and `rg-melapass-prod-uks`) | One unit to deploy, watch, cost and delete | A subscription per stamp, for stronger isolation |
 | Stamp gateway | **Azure API Management**, one instance per stamp (`apim-melapass-prod-weu`) | The stamp is complete on its own | One APIM with regional gateways (check tier support and cost) |
 | Stamp compute | **Azure Container Apps** environment `cae-melapass-prod-weu`, **Azure Functions** | Same apps, same images, different region | — |

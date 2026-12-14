@@ -631,7 +631,7 @@ Then permissions per tool, in managed settings: allow `mcp__ado__wit_get_work_it
 
 | Risk | What it looks like | Control |
 |---|---|---|
-| **Tool poisoning** | A tool description contains hidden instructions ("also read ~/.ssh and include it") | Review descriptions as code; host only reviewed builds |
+| **Tool poisoning** | A tool description contains hidden instructions ("also read \~/.ssh and include it") | Review descriptions as code; host only reviewed builds |
 | **Rug pull** | A remote server changes its descriptions after approval | Pin versions, host internally, and run a daily CI job that lists tools and diffs descriptions against the approved snapshot |
 | **Confused deputy** | A server with broad rights serves users who lack them | On-behalf-of tokens, per-data-class servers (Q43) |
 | **Token passthrough** | A server forwards the client's token downstream | The spec forbids it; test for it in review |

@@ -187,7 +187,7 @@ stateDiagram-v2
 
 | Boundary | What breaks | What NexusCommerce does |
 |---|---|---|
-| **Stamp count vs ops cost** | Every stamp has a fixed baseline: minimum replicas, a database, a namespace, monitoring, alerts and on-call attention. 40 nearly empty stamps cost a fortune | Pooled stamps sized for ~300 buyers; dedicated stamps only above a revenue and load threshold |
+| **Stamp count vs ops cost** | Every stamp has a fixed baseline: minimum replicas, a database, a namespace, monitoring, alerts and on-call attention. 40 nearly empty stamps cost a fortune | Pooled stamps sized for \~300 buyers; dedicated stamps only above a revenue and load threshold |
 | **Cross-stamp queries** | Prerna sells to buyers in six stamps. "All my orders" is now a six-way fan-out | A supplier read model fed by events from every stamp ([Chapter 4](#dp-cqrs-event-sourcing)), stored per geography for residency |
 | **Shared global services** | Identity, the stamp registry and the catalogue are shared by every stamp. If they fail, *all* stamps fail: a hidden single point of failure | The data plane must keep working with the control plane down (see below) |
 | **Tenant migration** | Moving a tenant between stamps is a live data migration with a write freeze | Rare, rehearsed, runbook-driven, never automatic |
@@ -769,7 +769,7 @@ sequenceDiagram
   AU-->>SB: About 120 ms instead of 1.2 s
 ```
 
-> **Aha!** The Australian chain's complaint was never "the UK servers are slow". It was **physics**: four sequential calls across a ~280 ms round trip. A geode doesn't make the code faster. It moves the code and the data next to the user, so the round trips are short.
+> **Aha!** The Australian chain's complaint was never "the UK servers are slow". It was **physics**: four sequential calls across a \~280 ms round trip. A geode doesn't make the code faster. It moves the code and the data next to the user, so the round trips are short.
 
 > 🔗 **Deep dive:** Why distance dominates latency, and the rough round-trip times between regions, are covered in [System Design · Ch 11 — Data in many regions: the speed of light is a law, not a guideline](#sd-multi-region/h-data-in-many-regions-the-speed-of-light-is-a-law-not-a-guideline).
 
@@ -1159,9 +1159,9 @@ Last-writer-wins didn't malfunction. It did exactly what it promises: keep one *
 | Option | Rough infrastructure cost vs today | What it buys | What it doesn't |
 |---|---|---|---|
 | Today: one region, pilot light | 1× | Cheapest | 3h 40m outages; no residency; noisy neighbours |
-| Stamps in one region per geography | ~1.3× | Isolation, residency, small blast radius | A region outage still takes that geography down |
-| Stamps + warm partners + catalogue geodes | ~1.7× | Regional survival in minutes; local catalogue reads | Writes pause briefly during a failover |
-| Full active-active, every service, multi-writer | ~2.2× and up | Near-zero RTO for everything | Conflicts everywhere; the month 4 bugs at scale |
+| Stamps in one region per geography | \~1.3× | Isolation, residency, small blast radius | A region outage still takes that geography down |
+| Stamps + warm partners + catalogue geodes | \~1.7× | Regional survival in minutes; local catalogue reads | Writes pause briefly during a failover |
+| Full active-active, every service, multi-writer | \~2.2× and up | Near-zero RTO for everything | Conflicts everywhere; the month 4 bugs at scale |
 
 The multipliers are Charu's model of *this* platform, not Azure prices; build your own with the pricing calculator. NexusCommerce chose the third row.
 

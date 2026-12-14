@@ -504,7 +504,7 @@ What `actionOnUnmanage` means: if Ishwar removes a zone from `zones`, the stack 
 
 ### Q26. Front Door vs Application Gateway vs Traffic Manager vs Load Balancer: how do you choose?
 
-**Short answer:** Two questions: **global or regional?** and **HTTP(S) or not?** Global HTTP(S) → **Azure Front Door** (anycast, L7, caching, WAF). Regional HTTP(S) → **Application Gateway** v2 (L7, WAF, private frontends). Global non-HTTP, DNS-based → **Traffic Manager**. Regional L4 (any TCP/UDP) → **Load Balancer** Standard. A cross-region Load Balancer tier also exists for global L4.
+**Short answer:** Two questions: **global or regional?** and **HTTP(S) or not?** Global HTTP(S) → **Azure Front Door** (global edge, L7, caching, WAF). Regional HTTP(S) → **Application Gateway** v2 (L7, WAF, private frontends). Global non-HTTP, DNS-based → **Traffic Manager**. Regional L4 (any TCP/UDP) → **Load Balancer** Standard. A cross-region Load Balancer tier also exists for global L4.
 
 **Full answer:**
 
@@ -531,7 +531,7 @@ flowchart TB
 |---|---|---|---|---|
 | Scope | Global | Regional | Global | Regional (plus cross-region tier) |
 | Layer | L7 | L7 | DNS | L4 |
-| How clients reach it | Anycast to the nearest edge | Regional IP (public or private) | DNS answer, then direct to endpoint | Regional IP |
+| How clients reach it | DNS answer with a nearby edge PoP (unicast since May 2026) | Regional IP (public or private) | DNS answer, then direct to endpoint | Regional IP |
 | TLS termination | At the edge | At the gateway | No (not in path) | No |
 | WAF | Yes (Premium for managed rule sets plus bot protection; check SKUs) | Yes (WAF v2) | No | No |
 | Caching | Yes | No | No | No |
@@ -591,7 +591,7 @@ flowchart LR
 
 | Layer | Job |
 |---|---|
-| Front Door Premium | Anycast entry, TLS at the edge, caching, global WAF (managed rules, bot protection, rate limits), regional failover |
+| Front Door Premium | Global edge entry, TLS at the edge, caching, global WAF (managed rules, bot protection, rate limits), regional failover |
 | Application Gateway v2 | Private, regional L7 routing to many backends, end-to-end TLS, rewrite rules; **no second managed-rule WAF**, or a WAF tuned only for what the edge can't see |
 
 Origin lock-down options, strongest first:

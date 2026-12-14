@@ -815,9 +815,9 @@ Rules: tags are lower-case with hyphens; values come from catalogues, not free t
 
 | ID | Debt | Quadrant | Interest | Principal | Trigger | Owner |
 |---|---|---|---|---|---|---|
-| TD-012 | Two payment services | Reckless-inadvertent | Each new method built twice (~1 quarter of 2 teams); 2 on-call rotas | 3 quarters (RFC-012) | In progress | Payments |
-| TD-019 | LedgerOne risk rules | Prudent-deliberate (year 0 shortcut) | Pricing change takes ~10 weeks; vendor support ends | 4 waves | Wave plan, template 14 | Policy Pricing |
-| TD-027 | No contract tests between quotes and pricing | Prudent-inadvertent | 3 incidents last quarter, ~40 hours each | 3 weeks | Next incident or quarter 4 | Quotes |
+| TD-012 | Two payment services | Reckless-inadvertent | Each new method built twice (\~1 quarter of 2 teams); 2 on-call rotas | 3 quarters (RFC-012) | In progress | Payments |
+| TD-019 | LedgerOne risk rules | Prudent-deliberate (year 0 shortcut) | Pricing change takes \~10 weeks; vendor support ends | 4 waves | Wave plan, template 14 | Policy Pricing |
+| TD-027 | No contract tests between quotes and pricing | Prudent-inadvertent | 3 incidents last quarter, \~40 hours each | 3 weeks | Next incident or quarter 4 | Quotes |
 | TD-031 | Ledger is one large shared database | Prudent-deliberate (ADR-0007) | Schema changes need 3 teams to coordinate | 2–3 quarters | When a 4th team needs to write to it | Policy Core |
 
 > **Aha!** The interest column is what gets debt funded. "TD-027 costs about 120 engineer-hours a quarter in incidents, and fixing it costs about 120 hours once" is a sentence Kamini Sarin can approve in a minute. "We should add contract tests" is not.

@@ -507,7 +507,7 @@ az network private-endpoint create -g rg-studio-a -n pe-playerdata \
 
 | Option | Gain | Cost or risk |
 |---|---|---|
-| Private Link | Ships in weeks, works across tenants, no routing change | TCP/UDP and IPv4 only, one service per load balancer frontend, a ~5-minute idle timeout, and the caller's IP is hidden unless you parse Proxy Protocol v2 |
+| Private Link | Ships in weeks, works across tenants, no routing change | TCP/UDP and IPv4 only, one service per load balancer frontend, a \~5-minute idle timeout, and the caller's IP is hidden unless you parse Proxy Protocol v2 |
 | NAT at the edge | Handles flows started from either side | Appliances to run, double-NAT logs, and breaks apps that embed IPs |
 | Re-IP | The only clean end state, and it unlocks hub-spoke | Months of migration, and it needs downtime per workload |
 

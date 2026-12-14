@@ -255,24 +255,24 @@ Connection pooling. DNS is only consulted when a **new** connection opens, and a
 
 **How it works, step by step:**
 
-1. `api.pulsestream.example` points to Front Door, which announces the **same IP address from many edge locations worldwide** (anycast). Kunal's phone connects to the nearest edge, maybe in Mumbai, wherever any region is healthy.
+1. `api.pulsestream.example` points to Front Door, whose DNS answers with the address of a **nearby edge location** (unicast routing since May 2026; Front Door used one anycast address before that). Kunal's phone connects to that edge, maybe in Mumbai, wherever any region is healthy.
 2. The edge terminates TLS and looks at its **origin group**: the regions that can serve this route.
 3. Front Door continuously **health-probes** every origin and measures latency.
 4. It forwards the request to the best healthy origin (by **priority**, then **weight**, then **latency**).
 5. If an origin fails its probes, Front Door stops sending traffic there. **No DNS change is needed**: the phone keeps talking to the same edge IP.
 
-> **Watch out!** Microsoft's current Front Door docs describe **unicast** routing (since May 2026): DNS hands each client the address of an edge chosen from the client's or resolver's location, instead of one anycast IP everywhere (check the current docs). The failover story in this section doesn't change: the client keeps talking to the same edge, and the edge picks a healthy origin.
+> **Watch out!** The heading keeps its old name, but the edge is now chosen by DNS from the client's or resolver's location rather than by one anycast IP everywhere (check the current docs). The failover story in this section doesn't change: the client keeps talking to the same edge, and the edge picks a healthy origin.
 
 ```mermaid
 flowchart TB
-  U["Kunal's phone<br/>Pune"] --> E["Nearest Front Door edge<br/>same anycast IP worldwide"]
+  U["Kunal's phone<br/>Pune"] --> E["Nearest Front Door edge<br/>DNS-steered, unicast"]
   E --> HP{"Origin health<br/>and latency"}
   HP -->|"healthy, nearest"| IN["Central India origin"]
   HP -.->|"if India fails"| EU["West Europe origin"]
   HP -.->|"if both fail"| US["East US origin"]
 ```
 
-| | DNS-based (Traffic Manager) | Anycast HTTP (Front Door) |
+| | DNS-based (Traffic Manager) | Edge HTTP (Front Door) |
 |---|---|---|
 | **Layer** | DNS only | Layer 7 (HTTP/HTTPS) proxy |
 | **In the data path?** | No | Yes |
@@ -582,7 +582,7 @@ A DR plan that hasn't been rehearsed is a **hope document**. Practise like a fir
 
 ### Choosing routing
 
-| | DNS (Traffic Manager) | Anycast L7 (Front Door) |
+| | DNS (Traffic Manager) | Edge L7 (Front Door) |
 |---|---|---|
 | **Why** | Protocol-agnostic, not in the data path | Fast failover without DNS changes, edge features |
 | **When to use** | TCP/UDP services, multi-CDN, as a second layer | Public HTTP APIs, web apps, streaming over HTTPS |
@@ -612,7 +612,7 @@ A DR plan that hasn't been rehearsed is a **hope document**. Practise like a fir
 
 ```mermaid
 flowchart TB
-  U["Users worldwide"] --> FD["Azure Front Door Premium<br/>anycast, WAF, caching"]
+  U["Users worldwide"] --> FD["Azure Front Door Premium<br/>global edge, WAF, caching"]
   FD --> IN["Central India<br/>zone-redundant app tier"]
   FD --> EU["West Europe<br/>zone-redundant app tier"]
   subgraph DATA["Data layer"]

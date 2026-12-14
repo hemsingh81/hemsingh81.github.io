@@ -103,14 +103,14 @@ QuickCart sells electronics and home goods. It starts in one city, then expands 
 
 | Stage | Volume | Brokers in use | The crisis | Chapter |
 |---|---|---|---|---|
-| Launch year | ~20,000 orders a day | None, just HTTP calls | A slow email provider takes checkout down at lunchtime | [Ch 1](#messaging-why) |
-| Year 2 | ~200,000 orders a day | First Service Bus queue | 1,100 orders lost; Ishita charged twice for QC-20417; a cancellation processed before the order | [Ch 2](#messaging-delivery) |
+| Launch year | \~20,000 orders a day | None, just HTTP calls | A slow email provider takes checkout down at lunchtime | [Ch 1](#messaging-why) |
+| Year 2 | \~200,000 orders a day | First Service Bus queue | 1,100 orders lost; Ishita charged twice for QC-20417; a cancellation processed before the order | [Ch 2](#messaging-delivery) |
 | Year 2 | Same | Service Bus | Dual write: 3,200 orders saved but never shipped, plus a "ghost shipment" | [Ch 3](#messaging-outbox) |
 | Year 2–3 | Thousands of messages a second at peak | Service Bus Premium | A lock-expiry storm processes invoices 3–4 times; a filter rule that lets everything through; sessions capping concurrency | [Ch 4](#messaging-service-bus) |
 | Year 3 | Clickstream firehose arrives | + a replayable log (Kafka / Event Hubs) | A corrupted recommendations model needs 7 days of events that the queue already deleted | [Ch 5](#messaging-kafka) |
 | Year 3 | + NorthStar warehouses | + RabbitMQ (inherited) | One consumer hoards the queue while 19 starve; then every publisher is blocked | [Ch 6](#messaging-rabbitmq) |
 | Year 3 | Planning for 100,000 events a second | Three brokers | The board asks: "Why do we run three brokers?" | [Ch 7](#messaging-choosing) |
-| Black Friday, year 3 | Peak ~100,000 events a second, ~12× a normal Tuesday | All three | A poison message pins CPU at 100%; a wedged partition; a checkout half-done (payment taken, stock not reserved) | [Ch 8](#messaging-failures) |
+| Black Friday, year 3 | Peak \~100,000 events a second, \~12× a normal Tuesday | All three | A poison message pins CPU at 100%; a wedged partition; a checkout half-done (payment taken, stock not reserved) | [Ch 8](#messaging-failures) |
 | Year 4 | 40 consumer services | + Dapr and KEDA | Manual scaling is too slow; the CloudEvents envelope surprise | [Ch 9](#messaging-dapr-keda) |
 | Year 4 | Same | Moving NorthStar off RabbitMQ | A renamed field breaks 14 consumers at 2 a.m.; the bridge-and-shadow migration | [Ch 10](#messaging-schemas) |
 | Black Friday, year 4 | Peak again | Two brokers, deliberately | The war room: climbing lag, a DLQ that filled silently for three weeks, a geo failover that lost in-flight messages, a disk filling up | [Ch 11](#messaging-operations) |

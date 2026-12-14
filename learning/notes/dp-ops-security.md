@@ -743,7 +743,7 @@ stateDiagram-v2
 
 | Boundary | What breaks | Mitigation |
 |---|---|---|
-| **Probe storms** | Front Door probes from many edge locations; a canary write per probe hammers the database | Cache the regional result for ~10 seconds; use `HEAD` where the router allows it; keep the endpoint cheap |
+| **Probe storms** | Front Door probes from many edge locations; a canary write per probe hammers the database | Cache the regional result for \~10 seconds; use `HEAD` where the router allows it; keep the endpoint cheap |
 | **Information leaks** | A public deep endpoint tells attackers your dependency map and versions | Public endpoints return only a status code; deep detail behind authentication on an internal path |
 | **Cascading health** | Service A's readiness checks B, B's checks C, C's checks A: one failure marks everything unhealthy | Readiness never calls another service's health endpoint |
 | **When everything is unhealthy** | Routers differ: some fail open (send traffic anyway), some return errors | Know your router's behaviour; check the current docs for Front Door and Application Gateway |

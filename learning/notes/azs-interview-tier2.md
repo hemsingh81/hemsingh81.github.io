@@ -20,7 +20,7 @@ The questions cover:
 - **security and governance:** Entra ID vs External ID, Defender for Cloud plans, the Purview changes;
 - **operations and AI:** Managed Grafana vs Workbooks, Foundry deployment types, AI Search tiers, and Container Apps vs AKS.
 
-> **Aha!** Every good Tier 2 answer names **the limit** that forces the choice. "Front Door is global" scores little. "Front Door is anycast layer 7 at the edge, so it can't carry the TCP feed from the warehouse scanners; that's why the scanners use Load Balancer" scores well. Limits, not features, decide architectures.
+> **Aha!** Every good Tier 2 answer names **the limit** that forces the choice. "Front Door is global" scores little. "Front Door is layer 7 at the edge, so it can't carry the TCP feed from the warehouse scanners; that's why the scanners use Load Balancer" scores well. Limits, not features, decide architectures.
 
 ## How to use this tier
 
@@ -82,7 +82,7 @@ For the story behind every answer, read [the HorizonCloud story and Azure servic
 
 ### Q17. Load Balancer, Application Gateway, Front Door or Traffic Manager: how do you choose?
 
-**Short answer:** Ask two questions: **global or regional?** and **HTTP(S) or any TCP/UDP?** **Front Door** is global and HTTP(S): an anycast layer-7 edge with WAF, caching and Private Link origins. **Traffic Manager** is global and protocol-agnostic, but it's **DNS only**: it hands out an address and never sees the traffic. **Application Gateway v2** is regional and HTTP(S): a reverse proxy in your VNet with WAF, path routing and end-to-end TLS. **Load Balancer Standard** is regional (with a cross-region tier) and layer 4: any TCP or UDP at line rate, no TLS termination. Basic Load Balancer retired on 30 September 2025, Application Gateway v1 on 28 April 2026, and Front Door (classic) retires on 31 March 2027.
+**Short answer:** Ask two questions: **global or regional?** and **HTTP(S) or any TCP/UDP?** **Front Door** is global and HTTP(S): a layer-7 edge (DNS-steered points of presence) with WAF, caching and Private Link origins. **Traffic Manager** is global and protocol-agnostic, but it's **DNS only**: it hands out an address and never sees the traffic. **Application Gateway v2** is regional and HTTP(S): a reverse proxy in your VNet with WAF, path routing and end-to-end TLS. **Load Balancer Standard** is regional (with a cross-region tier) and layer 4: any TCP or UDP at line rate, no TLS termination. Basic Load Balancer retired on 30 September 2025, Application Gateway v1 on 28 April 2026, and Front Door (classic) retires on 31 March 2027.
 
 **Full answer:**
 
@@ -132,7 +132,7 @@ flowchart TB
 
 **Interviewer follow-up:** *Why not use Application Gateway in each region with Traffic Manager instead of Front Door?*
 
-**Answer:** You can, and it's valid when traffic must stay inside your VNets end to end. But you lose edge TLS termination, caching and anycast routing close to users, and failover waits for DNS TTLs. For public web traffic to Horizon Shop, Front Door gives faster failover and better latency for EU shoppers.
+**Answer:** You can, and it's valid when traffic must stay inside your VNets end to end. But you lose edge TLS termination, caching and edge routing close to users, and failover waits for DNS TTLs. For public web traffic to Horizon Shop, Front Door gives faster failover and better latency for EU shoppers.
 
 **Interviewer follow-up:** *The scanners need a static IP and must fail over to West Europe. What do you use?*
 

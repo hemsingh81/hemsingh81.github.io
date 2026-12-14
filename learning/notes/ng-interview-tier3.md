@@ -245,7 +245,7 @@ An eager push system such as `combineLatest` could briefly emit 64.99 (new subto
 
 **Follow-up:** *Gopal's order board holds 5,000 live orders. Each WebSocket message updates one order, and the totals `computed` is now slow. Redesign it.*
 
-**Answer:** Three changes. First, **normalise**: an entity store (SignalStore `withEntities`, or an `id → order` map) so one message replaces one entity, not the whole array. Second, **make totals incremental**: the method that applies a message adjusts running totals by the difference between the old and new order, instead of re-reducing 5,000 rows. Third, **batch**: buffer WebSocket messages and apply them once per animation frame, so 40 messages become one write and one refresh. Add CDK virtual scrolling so only the ~30 visible rows render. Then measure INP again (Q51).
+**Answer:** Three changes. First, **normalise**: an entity store (SignalStore `withEntities`, or an `id → order` map) so one message replaces one entity, not the whole array. Second, **make totals incremental**: the method that applies a message adjusts running totals by the difference between the old and new order, instead of re-reducing 5,000 rows. Third, **batch**: buffer WebSocket messages and apply them once per animation frame, so 40 messages become one write and one refresh. Add CDK virtual scrolling so only the \~30 visible rows render. Then measure INP again (Q51).
 
 **Follow-up:** *If the graph is glitch-free, can an effect that calls an API still misbehave?*
 

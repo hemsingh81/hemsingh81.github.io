@@ -1409,7 +1409,7 @@ How to prove it:
    - Make downstream calls asynchronous and bulk.
    - Checkpoint every N events, not every event.
    - If order matters only per key, fan out inside a partition by key hash, and checkpoint at the lowest completed offset.
-3. **Add partitions, which means changing tier.** Size them as the larger of ingress ÷ ~1 MB/s and egress ÷ ~2 MB/s per partition (Learn's Standard starting point), then load-test.
+3. **Add partitions, which means changing tier.** Size them as the larger of ingress ÷ \~1 MB/s and egress ÷ \~2 MB/s per partition (Learn's Standard starting point), then load-test.
    - Premium allows up to 100 partitions per hub (200 per PU across the namespace).
    - Dedicated allows 1,024 per hub.
    - Both can add partitions later, but never remove them.

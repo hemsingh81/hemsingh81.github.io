@@ -1000,10 +1000,10 @@ Using the same 819 GB baseline, here is what Qdrant documents for each option:
 
 | Method | Compression | RAM for vectors | Accuracy and speed per Qdrant docs |
 |---|---|---|---|
-| Scalar `int8` | 4x | ~205 GB | Error "usually less than 1%"; SIMD-fast |
-| Product (`x16` shown) | up to 64x | ~51 GB at x16 | Loses accuracy; slower than scalar; high-dimension only |
-| Binary 1-bit | 32x | ~26 GB | Up to 40x faster; best on high-dimension, centred models |
-| Binary 1.5 or 2-bit | ~21x or 16x | ~39 or ~51 GB | Between binary and scalar |
+| Scalar `int8` | 4x | \~205 GB | Error "usually less than 1%"; SIMD-fast |
+| Product (`x16` shown) | up to 64x | \~51 GB at x16 | Loses accuracy; slower than scalar; high-dimension only |
+| Binary 1-bit | 32x | \~26 GB | Up to 40x faster; best on high-dimension, centred models |
+| Binary 1.5 or 2-bit | \~21x or 16x | \~39 or \~51 GB | Between binary and scalar |
 
 The docs also list TurboQuant (1.18 and later). At 16–32x they say binary is faster but TurboQuant has better recall. Include it in the bake-off.
 

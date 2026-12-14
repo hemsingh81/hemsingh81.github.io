@@ -581,7 +581,7 @@ flowchart TB
 
 | Service | Layer | Scope | Pick it for |
 |---|---|---|---|
-| **Front Door Standard/Premium** | L7 | Global | Every public HTTP entry: anycast, WAF, caching, regional failover |
+| **Front Door Standard/Premium** | L7 | Global | Every public HTTP entry: global edge, WAF, caching, regional failover |
 | **Traffic Manager** | DNS | Global | Non-HTTP or DNS-level routing across regions |
 | **Cross-region Load Balancer** | L4 | Global | Global TCP/UDP with a single static anycast IP |
 | **Application Gateway v2** | L7 | Regional | Regional WAF, path routing, private APIs behind Front Door |

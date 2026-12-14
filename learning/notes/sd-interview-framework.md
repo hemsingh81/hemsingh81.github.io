@@ -354,7 +354,7 @@ You'll often interview at companies on other clouds, or with interviewers who ca
 
 | Concept | Azure | Common equivalents |
 |---|---|---|
-| Global anycast HTTP entry, CDN, WAF | Front Door | CloudFront + WAF, Cloud CDN + Cloud Armor, Cloudflare |
+| Global HTTP edge entry, CDN, WAF | Front Door | CloudFront + WAF, Cloud CDN + Cloud Armor, Cloudflare |
 | L4 load balancer | Azure Load Balancer | NLB, Cloud Load Balancing (TCP) |
 | L7 load balancer | Application Gateway | ALB, HTTP(S) Load Balancing |
 | API gateway | API Management | API Gateway, Apigee, Kong |

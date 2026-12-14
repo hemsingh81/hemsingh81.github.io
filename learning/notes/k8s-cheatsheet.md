@@ -760,7 +760,7 @@ flowchart TD
 | **Self-managed ingress-nginx** | In the cluster | Ingress | — | Upstream retired; no releases or CVE fixes after March 2026 | Never for new work |
 | **App routing Gateway API on Istio** | In the cluster, managed by AKS | Gateway API, with managed CRDs | Supported successor; no extra Azure resource; mesh features when you want them; Automatic's default from 1.36 | Runs on your nodes, so it uses your capacity and your upgrade window | Most clusters, including CloudCart's |
 | **Application Gateway for Containers (AGC)** | Outside the cluster, Azure-managed | Gateway API or Ingress | Scales independently of your nodes; WAF GA with DRS 2.1; fast endpoint updates | An extra Azure resource and bill; WAF supports DRS 2.1 only | You need a regional WAF and L7 outside the cluster |
-| **Azure Front Door** | Global edge | Not a cluster ingress | Global anycast entry, edge WAF, caching | Still needs an in-cluster or AGC entry point behind it | Multi-region, or public sites with heavy edge traffic |
+| **Azure Front Door** | Global edge | Not a cluster ingress | Global edge entry, edge WAF, caching | Still needs an in-cluster or AGC entry point behind it | Multi-region, or public sites with heavy edge traffic |
 
 Gateway API in one sentence each:
 

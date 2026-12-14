@@ -848,11 +848,11 @@ Each round follows the same shape: clarify, estimate, draw, choose, trace the da
 **Explicit non-requirements** (they save months): no global ordering (per-order is enough), no synchronous inventory except for scarce SKUs, no zero RPO across regions.
 
 **2 · Estimate capacity.**
-- Peak orders: about 3,000/sec platform-wide. Each order produces roughly 10 events (placed, authorised, reserved, allocated, notified…) → ~30k/sec. Clickstream ~60k/sec. Inventory changes ~10k/sec. Total ≈ **100k events/sec**.
+- Peak orders: about 3,000/sec platform-wide. Each order produces roughly 10 events (placed, authorised, reserved, allocated, notified…) → \~30k/sec. Clickstream \~60k/sec. Inventory changes \~10k/sec. Total ≈ **100k events/sec**.
 - At \~1 KB per event that's **\~100 MB/s** of ingress at peak.
-- EU is ~60% of peak → ~60k/sec in the EU region.
+- EU is \~60% of peak → \~60k/sec in the EU region.
 - If one consumer instance handles \~1,500 events/sec, the EU needs \~40 consumers for one group, so **\~80 partitions** with 2× headroom (partitions are hard to change later, so size for peak).
-- Steady state is about 8k/sec → ~690 GB/day raw for the analytics lake; after columnar compression, a few hundred terabytes over 7 years.
+- Steady state is about 8k/sec → \~690 GB/day raw for the analytics lake; after columnar compression, a few hundred terabytes over 7 years.
 - On Event Hubs Standard, a throughput unit is roughly 1 MB/s or 1,000 events/sec of ingress, and a namespace has a TU ceiling. 60 MB/s in one region points to **Premium or Dedicated** (check current limits and partition maximums).
 
 **3 · Architecture.**
@@ -883,7 +883,7 @@ flowchart TB
 |---|---|---|
 | 100k/sec firehose, many readers, replay, 7-year tail | **Event Hubs** (Kafka endpoint) or Kafka | Service Bus: cost and throttling at this rate; RabbitMQ: would need several federated clusters and can't hold years |
 | Per-order workflow, retries, DLQ, scheduled reminders | **Service Bus Premium** | Kafka: you'd hand-build DLQ, backoff and scheduling |
-| Critical-path latency | Event Hubs for the hot path; Service Bus carries commands where ~100–200 ms is acceptable | Measure p99 in load tests rather than trusting typical numbers |
+| Critical-path latency | Event Hubs for the hot path; Service Bus carries commands where \~100–200 ms is acceptable | Measure p99 in load tests rather than trusting typical numbers |
 
 **5 · Data flow for QC-20417.** Ishita clicks Buy → the EU Order API writes the order and an outbox row in one transaction and returns "order received" → the relay publishes `OrderPlaced` keyed by `QC-20417` → the bridge emits `CapturePayment` with `SessionId = QC-20417` and `MessageId = QC-20417:capture` → the payment worker captures with PayGate using that idempotency key → `PaymentCaptured` returns to the stream → inventory, shipping and notifications react → Capture lands everything in the lake.
 
@@ -928,7 +928,7 @@ Roughly: API and database commit tens of milliseconds, relay pickup tens to low 
 
 **1 · Clarify.** Which operations (authorise, capture, refund)? Peak rate? Does the provider support idempotency keys? PCI scope (card data must stay out of messages)? What's "zero" measured against? QuickCart's answer: the provider's settlement report must match QuickCart's ledger exactly, every day.
 
-**2 · Estimate.** Peak ~3,000 orders/sec → ~3,000 authorisations/sec, a similar number of captures later, plus refunds. Messages are small (under 2 KB). This is **command traffic**, not a firehose: Service Bus Premium territory. Size messaging units from a load test, not from a guess.
+**2 · Estimate.** Peak \~3,000 orders/sec → \~3,000 authorisations/sec, a similar number of captures later, plus refunds. Messages are small (under 2 KB). This is **command traffic**, not a firehose: Service Bus Premium territory. Size messaging units from a load test, not from a guess.
 
 **3 · Architecture.**
 
@@ -1008,7 +1008,7 @@ Refund the customer immediately (customer first), then treat it as a P1 because 
 
 **1 · Clarify.** How fresh must the website be (seconds or minutes)? Do online orders reserve store stock (click and collect)? What happens when a store loses connectivity? Which SKUs are scarce? QuickCart: website availability within 30 seconds; click and collect reserves stock; stores lose Wi-Fi for minutes at a time; scarce items are launches and consoles.
 
-**2 · Estimate.** 300 stores × ~50 stock changes a minute on a busy day = 15,000/min ≈ **250 events/sec**, perhaps **2,500/sec** at peak with deliveries and promotions. Events are tiny. Throughput isn't the challenge; **ordering, gaps and drift** are. 300 stores × 20,000 SKUs = 6 million store-SKU pairs in the read model.
+**2 · Estimate.** 300 stores × \~50 stock changes a minute on a busy day = 15,000/min ≈ **250 events/sec**, perhaps **2,500/sec** at peak with deliveries and promotions. Events are tiny. Throughput isn't the challenge; **ordering, gaps and drift** are. 300 stores × 20,000 SKUs = 6 million store-SKU pairs in the read model.
 
 **3 · Architecture.**
 
@@ -1072,7 +1072,7 @@ Trust the physical count, overwrite the read model for those pairs, and log the 
 
 **1 · Clarify.** Which channels and providers? Which messages are transactional (order confirmed, shipped, passcodes) versus marketing? What does "per-user ordering" mean: every message a user gets, or the lifecycle of one order? Quiet hours, opt-outs, frequency caps? QuickCart: "shipped" must never arrive before "confirmed" for the same order; marketing respects quiet hours and a daily cap; passcodes must arrive within seconds.
 
-**2 · Estimate.** Black Friday: ~2 million orders/day × ~4 transactional messages = **8M/day**, about 90/sec on average and around 1,000/sec at peak. A marketing campaign of 20M emails over 2 hours ≈ **2,800/sec**. The broker isn't the bottleneck; **provider rate limits** are, so the platform's real job is pacing.
+**2 · Estimate.** Black Friday: \~2 million orders/day × \~4 transactional messages = **8M/day**, about 90/sec on average and around 1,000/sec at peak. A marketing campaign of 20M emails over 2 hours ≈ **2,800/sec**. The broker isn't the bottleneck; **provider rate limits** are, so the platform's real job is pacing.
 
 **3 · Architecture.**
 
@@ -1141,7 +1141,7 @@ Follow one notification's trace: was the order event late (upstream lag), was it
 
 **1 · Clarify.** Which sources? How fresh (QuickCart: 5 minutes)? "Queryable for 7 years": every raw change, or curated history? GDPR erasure within 30 days? Who consumes: BI, data science, finance audit?
 
-**2 · Estimate.** About 8,000 changes/sec on average at ~1 KB ≈ **690 GB/day raw**. Compressed columnar files shrink that several-fold, so very roughly 100–150 GB/day, or a few hundred terabytes over 7 years before lifecycle tiering. Peak (Black Friday) is about 12× for a few hours, which the stream absorbs.
+**2 · Estimate.** About 8,000 changes/sec on average at \~1 KB ≈ **690 GB/day raw**. Compressed columnar files shrink that several-fold, so very roughly 100–150 GB/day, or a few hundred terabytes over 7 years before lifecycle tiering. Peak (Black Friday) is about 12× for a few hours, which the stream absorbs.
 
 **3 · Architecture.**
 

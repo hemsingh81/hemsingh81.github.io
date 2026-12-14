@@ -59,7 +59,7 @@ From [Numbers every engineer should know](#sd-numbers), roughly:
 
 | Read from | Typical latency |
 |---|---|
-| Memory in the same process | ~100 nanoseconds |
+| Memory in the same process | \~100 nanoseconds |
 | Redis in the same Azure region | well under 1 ms to a few ms, network included |
 | A database point read, same region | a few ms to tens of ms |
 | A database query with joins or scans | tens to hundreds of ms |
@@ -354,7 +354,7 @@ Because `ln` of a number between 0 and 1 is negative, the left side is "now plus
 
 | Protection in place | Cosmos DB reads when `post:42` expires |
 |---|---|
-| None (Thursday) | ~2,700 in the first 15 ms, then retries on top |
+| None (Thursday) | \~2,700 in the first 15 ms, then retries on top |
 | Request coalescing, 60 instances | 60 |
 | Coalescing plus a Redis lock | 1, while the others serve the stale value |
 | Stale-while-revalidate or XFetch | 1, **before** the expiry, so nobody waits |
@@ -644,7 +644,7 @@ You don't need to cache everything. Access patterns are usually skewed: a small 
 **Sizing method:**
 
 1. Estimate the **working set**: the items that will be read in a typical day (or TTL window).
-2. Take the top 20% (or whatever share covers ~80–95% of reads, from your real access logs).
+2. Take the top 20% (or whatever share covers \~80–95% of reads, from your real access logs).
 3. Multiply by the average **in-memory** item size, including key, data-structure overhead and serialisation.
 4. Add headroom (25–50%) for growth, fragmentation and replication buffers.
 5. Multiply by the number of copies (primary plus replicas, plus geo-replicas).

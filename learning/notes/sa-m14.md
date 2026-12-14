@@ -1942,7 +1942,7 @@ Compare the three options against what the ledger actually needs: no double debi
 
 | | Strong, two regions | Bounded staleness | Single write region, Session reads |
 |---|---|---|---|
-| Write latency | ~90 ms median, 166 ms p99 bound | Local, ~8 ms | Local, ~8 ms |
+| Write latency | \~90 ms median, 166 ms p99 bound | Local, \~8 ms | Local, \~8 ms |
 | Regional RPO (Learn) | 0 | Up to K and T; the multi-region minimum is 100,000 writes or 300 s | Under 15 minutes |
 | Read cost | 2× RU | 2× RU | 1× RU |
 | Main risk | Write stalls if a region is lost | Writes throttled when the lag exceeds the bound | Stale reads in East US |

@@ -201,7 +201,7 @@ By the end of Chapter 11, PulseStream looks like this. Don't worry if half of th
 flowchart TB
   subgraph EDGE["Edge"]
     DNS["Azure DNS"]
-    AFD["Azure Front Door<br/>anycast, CDN cache, WAF"]
+    AFD["Azure Front Door<br/>global edge, CDN cache, WAF"]
   end
   subgraph REGION["Each region: identical cell"]
     APIM["API Management<br/>auth, rate limits"]
