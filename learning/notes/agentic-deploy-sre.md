@@ -17,7 +17,7 @@ In this chapter SwiftLaunch and ApexBank split the work three ways: **agents rea
 
 ### SwiftLaunch: the 1 a.m. deploy nobody saw
 
-Quarter 2, a Tuesday night.
+Quarter 2, a Tuesday night. The print shop downstairs has been dark for hours. Chirag is at his kitchen table with cold chai, a laptop and one last PR between him and bed. The agent's summary says "refactor only, no behaviour change". It's the kind of sentence you believe at midnight.
 
 **00:38.** Chirag merges PR 958, "Tidy the waitlist service". An agent wrote most of it: 380 lines that move database access into a shared helper. The unit tests pass, because they mock the database. Chirag skims the diff at midnight, sees green ticks and merges.
 
@@ -49,7 +49,7 @@ You answer the second question first: "No agent should be able to block a deploy
 
 ### ApexBank: Deepa's 3 a.m. alert storm
 
-Month 5 of your time at ApexBank, a Thursday.
+Month 5 of your time at ApexBank, a Thursday. Deepa is asleep, phone face down. The change calendar, which would answer tonight's question in one glance, sits in a browser tab nobody has open.
 
 **02:38.** Inside the approved change window, Azure Pipelines deploys revision 57 of `fx-rates`. It's the .NET 8 service that supplies exchange rates to payments, cards and mobile banking. The change record says "Low risk: cache configuration tidy-up". The tidy-up renamed the cache TTL setting from minutes to seconds, but nobody converted the value. It's still `5`. The rate cache now expires every 5 seconds instead of every 5 minutes.
 
@@ -101,7 +101,9 @@ At the steering meeting, the leaders each set a condition:
 
 ### The rule of three: agents read, code decides, humans change production
 
-Think of a hospital emergency department. The **triage nurse** checks vital signs, reads the chart, asks the right questions and pages the right doctor with a crisp summary. The nurse doesn't operate. The **monitors** beep on fixed thresholds that nobody negotiates at 3 a.m. The **surgeon** decides and cuts.
+**In plain English:** split every operational job into three kinds of work: reading and explaining, deciding by a fixed rule, and changing production. Give the first to an agent, the second to plain code, and the third to a person. Each fails differently, and the split keeps every failure cheap.
+
+**The everyday analogy:** think of a hospital emergency department. The **triage nurse** checks vital signs, reads the chart, asks the right questions and pages the right doctor with a crisp summary. The nurse doesn't operate. The **monitors** beep on fixed thresholds that nobody negotiates at 3 a.m. The **surgeon** decides and cuts. Where the analogy breaks: a triage nurse is trained, licensed and accountable for what they say. An agent is none of those, so its notes must carry their evidence with them rather than ask for trust.
 
 The same three roles map onto agentic operations:
 
@@ -137,7 +139,40 @@ flowchart TB
 
 > **Aha!** The question is never "can the agent do this?" It's "**if the agent is wrong, how fast can we notice and undo it?**" Reading is always safe. Drafting is safe if a human reviews it. Writing to production is only safe when the change is reversible in seconds and the decision rule can be written down in advance, and then you don't need an LLM to make it.
 
+#### Worked example: sorting Pranav's wish list
+
+Pranav's 08:15 message asked two things: can an agent be on call, and can it stop the next PR 958? Here's every job from that night, placed in a role:
+
+| Job from the 1 a.m. night | Role | Why it lands there |
+|---|---|---|
+| Notice Postgres connections climbing | Monitor: an alert rule | A threshold you can write in daylight |
+| Work out that PR 958 caused it | Triage nurse: the agent | Reading a diff, logs and deploy history together is slow for a human at 1 a.m. |
+| Decide the new revision is unhealthy during a deploy | Monitor: the canary gate | Same numbers, same verdict, every time |
+| Move traffic back to the stable revision | Surgeon: a human tap, or the gate during a deploy | It changes production |
+| Write the two-line fix | Agent drafts, human merges | Drafting is safe because review sits behind it |
+| Stop the next leaky PR reaching 100% | Monitor: canary, gate and branch protection | Pranav's second question. The answer is code, not an agent |
+
+Only one row is the agent's alone: the one that cost Pranav 35 minutes.
+
+> **Boundary check:** the rule of three doesn't say agents are foolish and humans are wise. It says each role should hold only the power whose failure you can absorb. It stops working when the human is a rubber stamp: a surgeon who approves every agent note at 3 a.m. without reading it has quietly become the agent's write access.
+
+**Edge cases and exceptions:**
+- **The gate rolls back on its own.** That looks like code changing production, and it is. It's allowed because the rule and the action were both approved in daylight, and a weight change reverses in seconds.
+- **Nobody answers the page.** The default must be the safe one (hold, don't promote, keep paging the next person), never "let the agent decide".
+
+> **Mini-challenge:** Chirag suggests a shortcut: "If the triage agent's confidence is `high`, let it call the rollback workflow itself." Which role does that break, and what would you offer him instead?
+
+<details><summary>Answer</summary>
+
+It turns the triage nurse into the surgeon. The confidence field is the model's own opinion of itself, uncalibrated, and it's built from logs that attackers can write into. The war story later in this chapter has a `high` confidence answer that was simply wrong. Offer Chirag the two honest options: if the rule can be written down ("during a deploy, canary errors above the limit"), put it in the gate as code; if it can't, keep the one-tap human rollback.
+
+</details>
+
 ### Part 1 · Infrastructure as code an agent can write but never apply
+
+**In plain English:** the agent writes infrastructure changes as code in a branch. A chain of checks that use no AI decides whether the change is fit to show a human, a human decides whether to ship it, and only a pipeline can apply it.
+
+**The everyday analogy:** think of drawings for a house extension. The architect (the agent) can draw anything, quickly. Building control (lint, policy and what-if) checks the drawing against the regulations and against the house as it actually stands. The homeowner (the reviewer) signs. Only the licensed builder (the pipeline) picks up a hammer. Where the analogy breaks: building control inspects once, but Azure Policy inspects every deployment for ever, which is why it's the last line and not the first.
 
 **Why agents are good at it.** Bicep and Terraform are verbose, pattern-heavy and well documented. Most changes are variations on something already in the repo. Microsoft's **Azure Verified Modules** (AVM) give you vetted building blocks for both languages. An agent that reads your existing modules and the docs can draft a correct private-networked database module in minutes, a job a platform engineer finds tedious.
 
@@ -188,9 +223,40 @@ flowchart LR
 
 > **Try this yourself:** in a sandbox resource group, deploy a small storage account from Bicep. Then change one property, say `minimumTlsVersion`, and run `az deployment group what-if -g <your-rg> -f main.bicep`. Read the output, then run it again with `--no-pretty-print` and look at the JSON. That JSON is what the agent summarises.
 
+#### Worked example: the PgBouncer PR through all four gates
+
+The morning after PR 958, Tara runs `/infra-change enable built-in PgBouncer on the Postgres server and alert when active connections pass 400`. The Bicep it produces is in section 2 of the blueprint. Here's what each gate saw:
+
+| Gate | What it found | Outcome |
+|---|---|---|
+| Build and lint | One `no-unused-params` warning for a parameter the agent added and never used | The agent removed it and said so in the PR |
+| PSRule | No network, identity or TLS changes | Pass |
+| what-if against staging | `Modify` on the `pgbouncer.enabled` configuration, `Create` on the `pg-active-connections-high` alert, no deletes | The summary lists the restart risk as "unknown: check the docs" rather than guessing |
+| Human review | Tara reads a 12-line summary instead of the raw JSON | Approved, with a follow-up item |
+| Azure Policy at deploy | Nothing non-compliant | Pass |
+
+The follow-up item is the interesting part. The summary ended: "PgBouncer does nothing until the app connects on port 6432. No change in this PR does that." No gate could say it, because what-if knows Azure resources, not your connection strings. That sentence is the agent earning its place.
+
+> **Boundary check:** the four gates prove that the change is the one you meant and that it obeys the rules you wrote down. They don't prove it's a good idea. A perfectly compliant SKU upgrade can still triple the bill, and what-if can't see restarts, data loss inside a resource, or drift you never modelled.
+
+**Edge cases and exceptions:**
+- **A stale plan.** what-if ran on Monday; the PR merged on Thursday after someone else's change landed. Re-run what-if in the deploy pipeline and stop if it differs from the one that was reviewed. In Terraform, apply the saved plan file: it refuses to apply if the state has moved on.
+- **Policy in `audit`, not `deny`.** The pipeline looks guarded but nothing blocks. Check the effect on every non-negotiable assignment; [Azure Policy, RBAC and deployment stacks](#az-governance-policy/h-deployment-stacks-lifecycle-plus-deny-settings) shows how stacks and deny settings fit together.
+- **The agent edits its own gate.** An infra PR that also touches the `infra-plan` workflow or the PSRule configuration can weaken the check that judges it. Put those paths under CODEOWNERS so the platform team must approve.
+
+> **Mini-challenge:** a Terraform plan shows `["delete","create"]` on the production Postgres server, because the agent changed a property that forces replacement. The agent's prose summary says "1 change: server property updated". What happens next in SwiftLaunch's pipeline, and what should the reviewer ask for?
+
+<details><summary>Answer</summary>
+
+The deterministic step counts the replace as destructive, labels the PR `infra-high-risk` and branch protection asks for two approvals, whatever the prose says. The reviewer should reject the PR as written: replacing a stateful database means losing its data unless you migrate first. Ask for a design that avoids the replace, or a migration plan with a backup, a restore test and a window. And fix the summary prompt: a replace must always appear under DESTRUCTIVE CHANGES.
+
+</details>
+
 ### Part 2 · Canary verification: the gate decides, the agent explains
 
 A canary sends a small share of real traffic to a new version and watches it before everyone gets it. [Zero-downtime deployments](#services-deployments) covers the strategies in depth; here we care about **who decides** to promote.
+
+**The everyday analogy:** a restaurant trying a new recipe serves it to two tables on a quiet Tuesday before it goes on the menu. The head chef doesn't ask the waiter whether the diners "seemed happy". She counts the plates that came back. The waiter's job is to explain why table four sent theirs back. Where the analogy breaks: a bad dish only harms two tables, but a bad canary can still hurt everyone through anything the two versions share, such as the database.
 
 **Where canaries live on Azure:**
 
@@ -230,6 +296,39 @@ A canary sends a small share of real traffic to a new version and watches it bef
 
 The verdict comes from the gate. The agent's note is advisory and can't override it: a ROLLBACK verdict rolls back even if the agent writes "looks fine".
 
+#### Worked example: the gate reads one soak, line by line
+
+A Wednesday, 11:20, after a checkout change. These numbers are illustrative:
+
+| Revision | Requests | Server errors | Error rate | p95 |
+|---|---|---|---|---|
+| Stable | 9,600 | 19 | 0.20% | 180 ms |
+| Canary | 1,050 | 6 | 0.57% | 230 ms |
+
+The gate works down its rules in order:
+
+1. **Error rate.** The limit is max(1%, 2 × 0.20%) = 1%. The canary's 0.57% is under it. No rollback.
+2. **p95 for rollback.** 1.5 × 180 = 270 ms. 230 ms is under it. No rollback.
+3. **Sample size.** 1,050 is above 300. Enough evidence.
+4. **p95 for hold.** 1.2 × 180 = 216 ms. 230 ms is above it. **HOLD.**
+
+The verdict is HOLD with the reason "canary p95 230ms above 1.2x stable". The agent's note adds what the numbers can't: "The diff adds an uncached lookup of the merchant's theme on every checkout page. Check that call's duration in `AppDependencies` before promoting." A human caches the lookup and the next canary promotes.
+
+> **Boundary check:** a canary tests a version against whatever traffic it happened to get in 15 minutes. It doesn't test the month-end batch, the code path the 10% never hit, or a leak that takes an hour to bite. And it can't protect anything both revisions share: databases, queues, caches or a schema.
+
+**Edge cases and exceptions:**
+- **Too little traffic.** At 1 a.m. SwiftLaunch's canary may never reach 300 requests, so the gate holds for ever. Soak longer, send synthetic checks to the canary revision directly (Container Apps can give each revision its own address; check the docs), or accept that very quiet services promote on human judgement. [Low-traffic services](#sre-burn-rate/h-low-traffic-services) covers the same problem for alerting.
+- **Shoppers who switch revisions.** With a 90/10 split, one shopper's requests can hit both revisions. If the new one writes a cookie the old one can't read, users break in ways no per-revision chart shows. Keep every change readable by both versions.
+- **Schema changes.** Both revisions run against one database during the canary, so the schema must work for both. That's [expand and contract](#db-schema-migrations/h-expand-and-contract-the-four-phases).
+
+> **Mini-challenge:** the gate says PROMOTE at 11:40. At 12:30 the Postgres active-connections alert fires, and the new revision now has 100% of traffic. Was the gate wrong? What would you change?
+
+<details><summary>Answer</summary>
+
+By its own rules, no: every number passed in its 15-minute window, and a slow leak can pass a short soak. Add a **trend** check on database connections (rising all soak is a HOLD even below 70%), soak longer for PRs that touch data access, and keep the old revision active for 24 hours, as the workflow does, so the 12:30 rollback is still a weight change.
+
+</details>
+
 > **Aha!** **Canaries share databases.** A canary protects users from a bad *code path*. It doesn't protect a shared resource from bad *behaviour*. SwiftLaunch's PR 958 leaked connections. At 10% traffic it would have exhausted Postgres ten times more slowly, but it would still have exhausted it for **everyone**. That's why the gate watches database active connections, not just the canary's own error rate.
 
 > **Mini-challenge:** It's 02:10. The canary revision has served 41 requests with 0 errors and a p95 of 120 ms. The stable revision has served 3,900 requests with a 0.4% error rate and a p95 of 140 ms. What should the gate say, and why?
@@ -241,6 +340,10 @@ The verdict comes from the gate. The agent's note is advisory and can't override
 </details>
 
 ### Part 3 · The on-call SRE agent
+
+**In plain English:** when alerts fire, a small program bundles them into one incident, waits for the storm to finish arriving, then hands the bundle to an agent that can only read. The agent finds the first thing that went wrong, links it to a recent change and a runbook step, and writes a short report. A human decides.
+
+**The everyday analogy:** a hotel night manager when every room's phone rings at once. They look at the switchboard, see that the calls started on the third floor two minutes after the boiler engineer left, and ring the duty engineer with one sentence. Where the analogy breaks: the manager can walk upstairs and look. The agent sees only what its queries return, which is why every report must say what it didn't check.
 
 Here's the shape both companies end up with. The details differ (Part 6 and the blueprint), but the flow is the same:
 
@@ -271,12 +374,31 @@ flowchart LR
 
 | Tool | What it does | Guardrail baked in |
 |---|---|---|
-| `run_kql` | Runs a KQL query on the production workspace | First token must be an allowlisted table; blocks `externaldata`, `workspace()` and `app()` cross-resource calls; 24-hour lookback cap; 200-row cap; output wrapped and labelled as untrusted |
+| `run_kql` | Runs a KQL query on the production workspace | First token must be an allowlisted table; blocks `externaldata`, `workspace()` and `app()` cross-resource calls, and operators that reach other tables (`union`, `join`, `lookup` and similar); 24-hour lookback cap; 200-row cap; output wrapped and labelled as untrusted |
 | `failures_by_revision` | Error rate and p95 per app, revision and 5-minute bucket | App name sanitised before it goes into the query |
 | `recent_changes` | Successful deployments and config writes from `AzureActivity` | Fixed query; the agent can choose only the lookback |
 | `search_runbooks`, `get_runbook` | Finds the runbook step for a symptom | Served by a read-only MCP server (the [Chapter 5](#agentic-coding) hosting pattern); the token's audience is that server only |
 
 **Alert storms are a cost problem as well as a noise problem.** If 340 alerts start 340 agent runs, you pay for 340 investigations of the same incident and post 340 messages. Group first, wait for the storm to settle, run once, and let later alerts **join** the existing incident. The worker passes the whole group to the agent: "these 340 alerts arrived in 14 minutes; find the first."
+
+#### Worked example: why the fx-rates storm became two runs, not one
+
+The intake Function's key is the subscription plus a 15-minute bucket (minute minus minute mod 15). Replay the storm's first alerts through it (the seconds are illustrative):
+
+| Alert fired | Bucket | What the Function does |
+|---|---|---|
+| 02:44:20 | 02:30 | First in its bucket: claims an incident, queues a run for 02:47 |
+| 02:45:05 | 02:45 | First in a **new** bucket: claims a second incident, queues a run for 02:48 |
+| 02:45 to 02:58, 338 more | 02:45 | Stored; each one joins the second incident |
+
+The bucket edge at 02:45 split one storm into two runs: that's the "crude, but cheap" in the code comment, and why the war story below ends with 2 runs, not 1. The second run starts at 02:48 and sees only the alerts stored by then. That's fine: its job is the **first** anomaly, and later alerts are mostly echoes. A sliding window ("join any open incident for this subscription fired in the last 15 minutes") removes the split, at the price of a read before every write.
+
+> **Boundary check:** the triage agent shortens the hunt. It doesn't shorten detection or response. If the alert still goes to an inbox nobody reads, as SwiftLaunch's did at 01:07, a perfect triage waits there until 06:52 along with Leela's messages. Paging a human is the first fix, and the agent can only find causes that leave a trace in tables it may query.
+
+**Edge cases and exceptions:**
+- **Late arrivals.** Alerts that join after the run starts are never seen by the agent. Have the posting code add "N more alerts joined", and re-run only if a new app or subscription appears.
+- **Storms across subscriptions.** ApexBank's 27 services sit in several subscriptions, so a subscription-based key makes several incidents. Key on something wider, such as a landing-zone or service-group tag.
+- **Retries.** If the worker throws after posting, the queue trigger retries the message and the channel gets the same triage twice. Record "posted" in the incident row and check it before posting.
 
 **Telemetry is untrusted input.** That's the part people miss. Your logs contain text that attackers choose: URLs, user-agent strings, form fields echoed into exception messages. Put that in front of an agent and you've built a prompt-injection channel straight into your incident process. Simon Willison's **lethal trifecta** is private data, plus untrusted content, plus a way to send data out. The SRE agent has the first two by design: it reads production logs, and the logs contain attacker text. So the design removes the third leg:
 - The agent has **no outbound tools**: no web fetch, no shell, no email, no chat.
@@ -294,6 +416,10 @@ flowchart LR
 ### Part 4 · From triage to a draft hotfix PR
 
 At 3 a.m. the right fix is almost always **roll back**, not **fix forward**. The agent's runbook-driven recommendation should say so. Sometimes, though, rollback isn't possible: a migration has run, a partner API changed, or the bad config lives outside the deploy. Then a small hotfix is the fastest path, and an agent can draft it.
+
+**In plain English:** when rolling back won't do, a second agent writes a small fix as a draft pull request. It's a different agent from the one that read production, it has no production access, and its fix goes through the same review and canary as any other change.
+
+**The everyday analogy:** a newspaper. A reporter gathers quotes, a sub-editor writes the story, and only the editor sends it to print, so one forged quote can't reach the front page alone. Where the analogy breaks: a sub-editor can ring the source to check a quote. The drafter can't verify a triage summary, so it treats the summary as untrusted text.
 
 The trick is **two identities with no overlap**:
 
@@ -341,6 +467,32 @@ flowchart LR
 
 > **Small team tip:** SwiftLaunch's Slack summary ends with two links. One opens the `rollback` workflow and the other opens the `draft-hotfix` workflow, both in GitHub Actions with "Run workflow" one tap away. No Slack app, no bot tokens, no new infrastructure. The human taps from bed. The agent never does.
 
+#### Worked example: Chirag's morning hotfix for PR 958
+
+At 09:05 Chirag opens the `draft-hotfix` workflow from the Slack message. He pastes the incident key and types one line: "create the pg pool once at module load and reuse it". The drafter:
+
+1. branches `hotfix/<incident>` from `main`;
+2. moves `new Pool()` out of the request handler to module scope, with the pool size read from configuration;
+3. adds a test that calls the handler 50 times and asserts that only one pool exists;
+4. runs the suite, pushes, and opens a draft PR: two files, about twenty lines.
+
+Chirag reads it in four minutes, then adds the integration test against a real Postgres container himself, because a mock is how PR 958 got through. The canary promotes at 10:20. The agent saved the typing; the judgement about *which* test mattered stayed with a person.
+
+> **Boundary check:** a drafted hotfix is fast to write, not fast to trust. It still waits for review and the full canary, so at night it rarely beats a rollback. Don't use this flow for migrations, infrastructure or workflow files. The prompt forbids those paths; CODEOWNERS on them should too.
+
+**Edge cases and exceptions:**
+- **A migration has run.** Rolling back the code may break against the new schema. Design migrations as [expand and contract](#db-schema-migrations/h-expand-and-contract-the-four-phases) so the previous revision keeps working, and rollback stays possible.
+- **`main` has moved on.** If unreleased work merged since the bad deploy, a hotfix from `main` ships it too. Branch from the commit running in production when `main` is ahead.
+- **A test that never failed.** An agent can write a test that passes before and after the fix. Have CI run the new test against the base commit and expect a failure.
+
+> **Mini-challenge:** Uday suggests giving the hotfix drafter the triage agent's Log Analytics Reader role, "so it can check its fix against real data". What's the risk?
+
+<details><summary>Answer</summary>
+
+It merges the two identities. The drafter would read attacker-controlled log text **and** hold a write channel (pushing code), so a poisoned log line could steer its code. Keep them apart; give the drafter sanitised fixtures in the repo instead.
+
+</details>
+
 ### Part 5 · Blast-radius rules
 
 **Blast radius** is how much damage an action can do if it's wrong. Make it a written policy, not a vibe:
@@ -351,6 +503,8 @@ flowchart LR
 | **L1 · Propose** | Create branches, draft PRs, incident tickets, change-record drafts | The hotfix drafter, the IaC agent | Repo-scoped tokens; no Azure roles |
 | **L2 · Pre-approved actions** | Run a **named, reversible, idempotent** runbook: roll back to the previous revision, scale out to N replicas | A pipeline identity, **triggered by a human click** | The runbook is code-reviewed; the trigger is logged with who clicked |
 | **L3 · Break-glass** | Anything else in production | **Humans only**, never an agent | Just-in-time elevation through Microsoft Entra Privileged Identity Management (PIM): time-boxed (1–2 hours), justification, a second approver, full audit |
+
+**The everyday analogy:** a hospital ward's medicines. Anyone on the ward can read a chart (L0). A junior doctor writes a prescription a senior countersigns (L1). A nurse gives a dose under a pre-agreed protocol when a named condition is met (L2). Controlled drugs need two signatures, a register and a locked cabinet (L3). Where the analogy breaks: the nurse uses judgement inside the protocol. An agent gets no such latitude, so L2 runbooks are triggered by a human click, not by the agent.
 
 To place any new action on that scale, walk down this path:
 
@@ -373,6 +527,35 @@ flowchart TB
 5. **Break-glass is noisy.** Every PIM activation posts to the incident channel and appears in the review.
 6. **Each agent gets its own identity**, never a human's, so the activity log shows exactly what it touched. **Microsoft Entra Agent ID** is Microsoft's emerging identity framework for agents; check its status and licensing.
 
+#### Worked example: placing Deepa's five requests on the ladder
+
+After the pilot, Deepa brings five requests to the steering group:
+
+| Request | Level | Why |
+|---|---|---|
+| Let the agent see container restart counts | L0 | Pure read of system logs |
+| Let it open an Azure Boards item per incident | L1 | It proposes; no Azure role needed |
+| Scale `fx-rates` out to 10 replicas when CPU is high | L2 | Named, reversible, idempotent; a human clicks |
+| Restart the `fx-rates` revision | L3 for this service | A restart empties the in-memory rate cache, and a cold cache is exactly what melted the SQL database at 02:41. "Reversible" on paper, not in effect |
+| Rotate the database password | L3 | Key rotation is never automation's call (rule 3) |
+
+The restart row is the lesson: blast radius belongs to the action **and** what it touches.
+
+> **Boundary check:** levels describe permissions, not judgement. An L2 runbook is only safe when the reason for pressing it is right: scaling out a service that's failing on a database lock just adds clients to the lock.
+
+**Edge cases and exceptions:**
+- **Reversible with side effects.** Scaling in drops in-flight work; a feature flag can trigger a one-way migration. Prove reversibility in a [GameDay](#sre-postmortems-chaos/h-gamedays), not on paper.
+- **Reader sees more than you think.** Besides plain environment variables, deployment history shows every template parameter not marked `@secure()`. Mark them.
+- **Break-glass for humans.** [PIM: Owner on request, not on payroll](#az-governance-policy/h-pim-owner-on-request-not-on-payroll) covers the elevation settings in depth.
+
+> **Mini-challenge:** Deepa asks for a runbook that turns off the new recommendations feature flag in Azure App Configuration when its error rate spikes. Which level is it, and what must you check first?
+
+<details><summary>Answer</summary>
+
+L2: a flag flip is named, idempotent and reverses in seconds, so a pipeline identity can do it when a human clicks. During a deploy it could even be a gate rule written in code. First, check that the **off** path actually works: a flag nobody has turned off in six months can hide a broken fallback, and an L2 action that fails at 3 a.m. is worse than none.
+
+</details>
+
 > **Enterprise tip:** Shalini's team added one more rule at ApexBank: **the agent's read scope must be smaller than the on-call human's.** Log Analytics Reader on a whole workspace can expose tables with personal data. ApexBank routes the agent's queries to a workspace containing only operational tables, and uses table-level access where sensitive tables must coexist. Check the current docs for granular Log Analytics RBAC.
 
 ### Part 6 · Build your own, or use Azure SRE Agent?
@@ -382,6 +565,10 @@ You don't have to build any of this. **Azure SRE Agent** is Microsoft's managed 
 - **Autonomous mode:** it can carry out actions itself, within the permissions you grant.
 
 It runs under a managed identity with Azure RBAC, so its power is exactly the roles you give it. Check its current availability, regions, pricing model, supported integrations and which models it uses before deciding. These have been changing.
+
+**In plain English:** you can rent Microsoft's ready-made SRE agent or build your own with the Claude Agent SDK. Rent when your incidents look like Azure's problems. Build when they look like your code's problems. Large firms often do both.
+
+**The everyday analogy:** a hospital choosing between an agency locum and training its own registrar. The locum starts Monday and knows medicine, not your ward. The registrar takes months but learns your patients. Where the analogy breaks: you can't re-run a locum's last ten shifts to grade them, but you can replay your own incidents against either agent, and you should.
 
 A fair comparison:
 
@@ -405,11 +592,30 @@ A fair comparison:
 - **ApexBank runs both:** Microsoft's agent in Review mode for platform signals, its own Claude agent for application triage. Rekha's team assesses them **as two separate AI systems**.
 - **SwiftLaunch** started even smaller: a scheduled headless job that summarised overnight alerts and deploys into the team channel at 7 a.m., plus paging for real outages. After the 1 a.m. night it trialled both options and kept its own event-driven agent: its incidents were application bugs, and it wanted the draft-hotfix flow. Pranav: "If our pain were AKS node pools, I'd have bought, not built."
 
+#### Worked example: splitting ApexBank's quarter of incidents
+
+Rekha's team sorted the last quarter's 40 Sev 2 and above incidents (illustrative numbers) before choosing:
+
+| Shape | Count | Examples | Goes first to |
+|---|---|---|---|
+| Platform | 11 | Node pool out of IPs, a quota limit, an expired gateway certificate | Azure SRE Agent, Review mode |
+| Application | 29 | Bad deploys, config like the TTL rename, a partner API change | The Claude triage agent |
+
+Each agent then ran on replays of its share and was scored on one question: did it name the same first anomaly as the human review?
+
+> **Boundary check:** neither option removes paging, runbooks or the canary. A managed agent in Autonomous mode is exactly as dangerous as the roles its managed identity holds. "Managed" describes who maintains the code, not who is accountable for what it does.
+
+**Edge cases and exceptions:**
+- **Two agents, two answers.** When both comment on one incident with different triggers, the human follows the one that cites evidence for the **first** anomaly, and the disagreement becomes an eval case.
+- **Roles granted for a trial.** Contributor "just to try Autonomous mode" on a scope that includes production is how trials become incidents. Trial in a separate subscription.
+
 > **Small team tip:** whichever you pick, start in the read-only posture: Review mode for the managed agent, L0 for your own. Every team that started with write access and dialled it back has a story. No team that started read-only and earned its way up has one.
 
 ### Part 7 · Post-incident reviews the agent drafts and humans own
 
 A **post-incident review** (PIR) is the blameless write-up after an incident. It covers what happened, the impact, the timeline, the contributing factors, and the actions to prevent a repeat. Writing one well takes an engineer half a day, so PIRs get skipped or rushed, and the same incident happens again.
+
+**The everyday analogy:** air accident investigation. The flight recorders produce the timeline without anyone's opinion in it. The investigators decide what it means, and the report fixes the system rather than blaming the pilot. Where the analogy breaks: a flight recorder never interprets, but an agent does, and it can turn a messy night into a neat story at machine speed.
 
 An agent drafts the PIR from evidence that already exists:
 - **The incident record:** the triage JSON and the grouped alerts.
@@ -428,6 +634,34 @@ It drafts the summary, the impact, a minute-by-minute **UTC timeline**, the dete
 The agent can flag blaming language ("Chirag merged…" becomes "the change was merged…"), but a person signs off.
 
 Then the loop closes. Every PIR adds or updates a runbook, the runbook MCP server serves it, and next time the agent quotes it. Rekha's team also adds each real incident to the agent's **evaluation set**: replay the telemetry, check whether the agent finds the same first anomaly. That's how ApexBank answers "how often is it wrong?" (see [Evaluating agents](#agentic-evals)).
+
+#### Worked example: the first draft of PR 958's review
+
+The agent's draft and what the humans changed:
+
+| The agent drafted | The humans did |
+|---|---|
+| A UTC timeline from `AzureActivity`, the pipeline run and `AppRequests` | Kept it, and added Pranav's 35 minutes of diagnosis, which no table recorded |
+| Question: "the unit tests mocked the database; should waitlist changes need an integration test?" | Made it a factor, with Chirag as owner |
+| Question: "the failed-requests alert went to a shared inbox; was anyone paged?" | Made it the **first** factor; Pranav owns a weekly rotation with push alerts |
+| A line from the chat export: "Chirag merged it at midnight without reading it" | Flagged by the agent as blaming language; rewritten as "the change was merged on green checks" |
+| No mention of deploys going straight to 100% | Tara added it: the canary and gate, owned by her, due Friday |
+
+The last row matters most. The agent drafts from evidence that exists; the biggest contributing factor was something that **didn't** exist. See [contributing factors, not a root cause](#sre-postmortems-chaos/h-contributing-factors-not-a-root-cause).
+
+> **Boundary check:** a drafted PIR is only as complete as its evidence. Decisions made on a phone call, on a whiteboard or in someone's head aren't in any table, so the agent's timeline will look tidier than the night was. The humans' job is to put the mess back in.
+
+**Edge cases and exceptions:**
+- **Mixed clocks.** Chat in local time, Log Analytics in UTC and runner logs in another zone produce a false order of events. Convert everything to UTC before the agent sees it.
+- **Hindsight.** The agent knows the ending, so it writes "the alert clearly showed". Ask it to mark what was known at each minute.
+
+> **Mini-challenge:** a draft PIR says "Root cause: missing integration test". What's wrong with it, and how would you rewrite it?
+
+<details><summary>Answer</summary>
+
+One root cause hides the others, and it points at the last person to touch the code. Rewrite it as contributing factors: tests mocked the database; deploys went straight to 100% with no canary; the alert reached an unread inbox; nobody was on call. Each gets an action with an owner and a date. Then the fix is the system, not Chirag.
+
+</details>
 
 ### Replay: the same two nights, with the new process
 
@@ -455,6 +689,16 @@ Recovery: **11 minutes**, versus 6 hours 35. Tara goes back to sleep. The next m
 | 02:43 | Most of the storm never happens: 10% of traffic for 3 minutes produces 12 alerts, not 340. |
 | 02:46 | The SRE agent posts to Teams: "Canary for fx-rates r57 rolled back by the gate at 02:41. Cause: SQL CPU 100% from a cache miss rate of 98% (was 4%). The diff changed the TTL unit from minutes to seconds and kept the value 5. Recommended: fix forward in business hours; no action now." |
 | 02:47 | Deepa reads it on her phone and goes back to sleep. |
+
+ApexBank's gate differs from SwiftLaunch's in one row. For `fx-rates`, a CPU breach on its own database is a ROLLBACK, not a HOLD, because the CAB pre-approved that action for that service as part of the standard change.
+
+> **Mini-challenge:** in SwiftLaunch's replay, the canary leaked connections from 01:02. Why did the gate never roll it back on its own, so that Tara had to tap?
+
+<details><summary>Answer</summary>
+
+The gate is a one-shot check. It ran once, after the 15-minute soak at about 00:59, and returned HOLD: after hours, and probably under 300 requests. HOLD does nothing, and by 01:02 the gate had finished. From then on, only the alert and a human were watching. If you want continuous judgement during the canary, use a tool that re-runs its analysis on a schedule, such as Argo Rollouts or Flagger on AKS, or make your gate loop.
+
+</details>
 
 > **Aha!** In both replays, the biggest win isn't the agent. It's the **canary plus a gate**, which needs no AI at all. The agent turns a 2-hour hunt into a 5-minute read, and the gate shrinks the blast radius so there's less to hunt. Do them in that order.
 
@@ -1036,6 +1280,10 @@ ALLOWED_TABLES = {
     "AzureActivity", "AzureMetrics", "ContainerAppSystemLogs_CL", "ContainerAppConsoleLogs_CL",
 }
 BLOCKED = re.compile(r"\b(externaldata|workspace|app|cluster|database)\s*\(", re.I)
+# Checking only the first table isn't enough: these operators can pull in other
+# tables mid-query (or call plugins), so the agent simply doesn't get them.
+BLOCKED_OPERATORS = re.compile(
+    r"\b(union|join|lookup|toscalar|materialize|invoke|let|evaluate|search|find)\b", re.I)
 MAX_ROWS, MAX_HOURS, MAX_CHARS = 200, 24, 20_000
 
 
@@ -1045,6 +1293,10 @@ def _validate(kql: str) -> None:
         raise ValueError(f"table '{table}' is not on the allowlist")
     if BLOCKED.search(kql):
         raise ValueError("cross-resource and external-data operators are not allowed")
+    if BLOCKED_OPERATORS.search(kql):
+        raise ValueError("operators that can reach other tables are not allowed")
+    # This is a seatbelt, not the wall: the agent's managed identity can read
+    # only this workspace, so a query that slips past still can't go further.
 
 
 def _run(kql: str, hours: int) -> str:
@@ -1245,7 +1497,7 @@ def receive_alert(req: func.HttpRequest) -> func.HttpResponse:
         return func.HttpResponse("common alert schema required", status_code=400)
     ess = body["data"]["essentials"]
     if ess.get("monitorCondition") != "Fired":
-        return func.HttpResponse("resolved alerts are recorded, not triaged", status_code=202)
+        return func.HttpResponse("resolved alerts are not triaged", status_code=202)
     key = incident_key(ess)
     alerts_tbl.upsert_entity({"PartitionKey": key, "RowKey": ess["alertId"].split("/")[-1],
                               "essentials": json.dumps(ess)[:30000]})
@@ -1257,7 +1509,11 @@ def receive_alert(req: func.HttpRequest) -> func.HttpResponse:
     return func.HttpResponse("incident queued", status_code=202)
 
 
-@app.queue_trigger(arg_name="msg", queue_name="sre-incidents", connection="AzureWebJobsStorage")
+# Listen on the SAME account the HTTP function writes to. "SRE_STORAGE" is an
+# identity-based connection: app settings SRE_STORAGE__queueServiceUri (the
+# account in SRE_STORAGE_ACCOUNT) and SRE_STORAGE__credential = managedidentity.
+# Check the current Functions docs for the setting names.
+@app.queue_trigger(arg_name="msg", queue_name="sre-incidents", connection="SRE_STORAGE")
 async def run_triage(msg: func.QueueMessage) -> None:
     key = json.loads(msg.get_body().decode())["key"]
     grouped = [json.loads(e["essentials"])
@@ -1491,6 +1747,56 @@ A: Buy when incidents are Azure-platform shaped and you want fast value with lit
 
 **Q: What does "blast radius" mean for an agent's permissions?**
 A: How much damage a wrong action can do. Write levels down: L0 read, L1 propose, L2 pre-approved reversible runbooks triggered by a human, L3 break-glass for humans only through time-boxed PIM. Agents start at L0 and never get standing write.
+
+## Check your understanding
+
+1. Which of these may an agent do on its own at 3 a.m.: read logs, draft a hotfix PR, roll back a revision?
+
+<details><summary>Answer</summary>
+
+Read logs and draft a PR. A rollback is either the deterministic gate during a deploy (a rule approved in daylight) or a human tap. Never the agent.
+
+</details>
+
+2. what-if shows a resource as `Ignore`. Is that safe to wave through?
+
+<details><summary>Answer</summary>
+
+Usually, but know why. In incremental mode, resources missing from the template show as `Ignore`, not `Delete`, so what-if says nothing about drift you didn't model. That's what the nightly drift check is for.
+
+</details>
+
+3. A canary has 0 errors in 41 requests. Promote?
+
+<details><summary>Answer</summary>
+
+No: HOLD. Below 300 requests, "0%" is noise. A service failing 5% of the time would show zero errors in 41 requests about one time in eight.
+
+</details>
+
+4. Why does the SRE agent have no web, shell or chat tools, when posting a summary is its whole job?
+
+<details><summary>Answer</summary>
+
+It already reads private data and attacker-written log text, two legs of the lethal trifecta. Removing every outbound channel removes the third. Plain code posts to one fixed channel and strips URLs.
+
+</details>
+
+5. Restarting a revision undoes itself in seconds. Is it always an L2 action?
+
+<details><summary>Answer</summary>
+
+No. For `fx-rates` a restart empties the rate cache, and a cold cache is what overloaded the SQL database. Blast radius belongs to the action and what it touches, so it can be L2 for one service and L3 for another.
+
+</details>
+
+6. Your incidents are mostly AKS node pools and quotas. Build or buy?
+
+<details><summary>Answer</summary>
+
+Buy: Azure SRE Agent in Review mode with read-only roles. Build with the Claude Agent SDK when triage depends on your code, runbooks and non-Azure tools. Either way, replay past incidents to measure it.
+
+</details>
 
 ## Key takeaways
 

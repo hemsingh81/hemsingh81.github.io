@@ -28,7 +28,7 @@ By 10:15 the whiteboard has nine items on it:
 - **Claude Managed Agents**?
 - An **MCP server** for GitHub so the agent can read issues?
 
-**Wednesday, 16:40.** Tara notices something in the Anthropic Console. Chirag's experimental workflow runs Claude on **every push to every branch**, with no turn or budget cap. It has run 41 times since yesterday and spent **$63**. That's 4% of the month's budget in one day, on a branch nobody will merge.
+**Wednesday, 16:40.** Tara is reconciling the week's receipts when a line in the Anthropic Console makes her put her coffee down. Chirag's experimental workflow runs Claude on **every push to every branch**, with no turn or budget cap. It has run 41 times since yesterday and spent **$63**. That's 4% of the month's budget in one day, on a branch nobody will merge.
 
 That evening, Pranav messages you:
 
@@ -60,7 +60,9 @@ You have six weeks and a room full of people who each own one veto.
 
 ### The stack in five layers
 
-Think of it like setting up a delivery business. You choose the **vehicles** your drivers use (the surfaces developers work in), whether you also run **robot vans** on fixed routes (custom agents), **which depot** supplies the goods (where the model runs, and under whose contract), whether there's a **toll gate** that meters and controls every trip (the AI gateway), and the **road network** everything runs on (your SDLC hub).
+**In plain English:** "which AI should we use?" is really five separate questions. Answer them one at a time and each answer gets easier; answer them as one and you end up arguing about models when the real blocker is a contract.
+
+**The everyday analogy:** think of it like setting up a delivery business. You choose the **vehicles** your drivers use (the surfaces developers work in), whether you also run **robot vans** on fixed routes (custom agents), **which depot** supplies the goods (where the model runs, and under whose contract), whether there's a **toll gate** that meters and controls every trip (the AI gateway), and the **road network** everything runs on (your SDLC hub).
 
 ```mermaid
 flowchart TB
@@ -93,9 +95,27 @@ flowchart TB
 
 The gateway is optional: every surface can also talk to a model endpoint directly. Let's take the layers one at a time.
 
+Where the analogy breaks: in a delivery business, the vans don't care which depot loaded them. Here the depot (where the model runs) quietly removes options elsewhere: choose Foundry and Managed Agents disappears from layer 2; choose Azure DevOps and the managed Code Review disappears from layer 5.
+
+**A real-life worked example: the same five questions, two answers.**
+
+| Layer | SwiftLaunch (decided in week 2) | ApexBank (decided in week 9) |
+|---|---|---|
+| 1 · Surface | Claude Code CLI and IDE on Team seats | Claude Code CLI and VS Code under managed settings |
+| 2 · Custom agents | None yet | The Agent SDK on Container Apps |
+| 3 · Where Claude runs | The Anthropic API | Foundry, hosted on Azure, Data Zone Standard |
+| 4 · Gateway | None; workspace limits instead | Azure API Management |
+| 5 · Hub | GitHub | Azure DevOps |
+
+Only layer 1 is the same, which is why both teams can share `CLAUDE.md` habits, skills and hooks even though everything underneath differs.
+
+> **Boundary check:** the layers are separate decisions, not independent ones. A gate in one layer (ApexBank's "data stays in Azure" in layer 3) can rule out options in another. Draw the five layers first, then mark which choices each gate removes, before anyone scores anything.
+
 ### Layer 1: where developers work (Claude Code and MCP)
 
 **Claude Code** is Anthropic's agentic coding tool, and it comes in several surfaces that share the same harness, memory files and settings:
+
+**In plain English:** one agent, several windows onto it. Developers pick the window they like; the rules behind every window are the same.
 
 | Surface | Best for | Notes |
 |---|---|---|
@@ -120,6 +140,22 @@ All surfaces read the same `CLAUDE.md` files, the same `.claude/settings.json` a
 
 You can also set **effort**: `low`, `medium`, `high`, `xhigh` or `max`. Higher effort means more thinking, more tokens and usually better results on hard tasks. All four Claude 5 models support a 1M-token context window and up to 128K output tokens.
 
+**A real-life worked example: SwiftLaunch's routing on a normal Tuesday** (from ADR-007, below):
+
+| Task | Alias | Why |
+|---|---|---|
+| Label and summarise 12 new issues | `haiku` | Cheap, checkable, a human reads the result anyway |
+| Add the waitlist-count endpoint | `sonnet` | Ordinary coding, well covered by the `api-endpoint` skill |
+| Change refund handling in `packages/pay` | `opusplan` | Ojas marks payments as critical: Opus plans, Sonnet writes |
+| Untangle an 18-month-old race in session handling | `fable`, by name | One of Chirag's "named, hard problems", from the experiments workspace |
+
+> **Boundary check:** an alias is a moving target. `sonnet` means the newest Sonnet your provider offers, so it can change under you when a new model ships. That's fine for SwiftLaunch; for anything you've validated (ApexBank's model-risk sign-off), pin each alias to a deployment with the `ANTHROPIC_DEFAULT_*_MODEL` variables shown in the blueprint.
+
+**Edge cases and exceptions:**
+
+- **Bigger isn't free.** The 1M-token variants and `max` effort spend more tokens per call; on a small, well-scoped task they buy nothing. Default to the smallest setting that passes your golden tasks.
+- **Headless can't click "allow".** OAuth for remote MCP servers needs a browser, so CI uses a token in a header instead (above). Plan CI credentials separately from laptop sign-in.
+
 **MCP** (the Model Context Protocol) is how Claude Code reaches beyond the repository: GitHub issues, Azure DevOps work items, Azure resources, internal documentation. A few facts that shape your stack choice:
 - MCP servers use **stdio** (a local process) or **Streamable HTTP** (a remote server). The older HTTP+SSE transport is deprecated.
 - In Claude Code, servers can be scoped **local** (just you, the default), **project** (committed in `.mcp.json`) or **user** (all your projects).
@@ -131,15 +167,25 @@ You can also set **effort**: `low`, `medium`, `high`, `xhigh` or `max`. Higher e
 
 Sometimes the agent isn't a person at a terminal. It's a **PR triage bot**, a **migration factory** that upgrades 200 services, or an **on-call agent** that reads alerts. For those you have two options.
 
+**In plain English:** when the "developer" is a program, not a person, you either run the agent yourself (the SDK) or let Anthropic run it for you (Managed Agents). The trade is control against plumbing.
+
+**The everyday analogy:** running your own delivery vans versus hiring a courier. Your own vans go wherever you like and carry whatever you like, but you insure, fuel and park them. The courier is easier and comes with rules about what it will carry and where. Where the analogy breaks: with agents, "where the courier drives" is also where your data goes, so for ApexBank the courier's convenience is outweighed by residency.
+
 **The Claude Agent SDK** (Python `claude-agent-sdk`, TypeScript `@anthropic-ai/claude-agent-sdk`) gives you Claude Code's harness as a library: the same tools, hooks, subagents, MCP support, permissions, sessions and skills. **You host it**: on Azure, typically as a container on Container Apps. **You choose the model provider**: an API key, or a cloud provider such as Foundry. This is ApexBank's choice for internal agents, because the agent, its network and its identity all stay inside ApexBank's Azure estate.
 
 **Claude Managed Agents** (in beta) is the opposite trade. **Anthropic hosts the agent harness** for you, in a managed cloud sandbox or in a sandbox you host yourself. It removes a lot of plumbing. But it's **not available on Foundry**, and it's **not eligible for zero data retention** except in the self-hosted sandbox configuration. That makes it a reasonable option for a startup experimenting with background agents, and not the default for a regulated bank.
+
+> **Boundary check:** "you host it" means you own its patches, its identity and its logs. An SDK agent on Container Apps is one more service for Deepa's on-call rota, with a managed identity to scope and a version to keep current. Count that before choosing it for a single, small bot.
 
 > **Enterprise tip:** Microsoft also has its own agent platform, the Foundry Agent Service and the Agent Framework, covered in [Azure agents](#azure-agents). It's a fine choice for agents built around Azure OpenAI or multiple providers. In this masterclass we use the Claude Agent SDK because it shares Claude Code's permissions, hooks and `CLAUDE.md`, so your developers' guardrails and your bots' guardrails are the same code.
 
 ### Layer 3: where Claude runs
 
 This is the layer that decides most of ApexBank's non-negotiables. There are three main options.
+
+**In plain English:** this layer answers "whose computers process our prompts, and under whose contract?" The same model can sit behind different answers, and the label on each deployment tells you which.
+
+**The everyday analogy:** the same chef's recipes served in two kitchens. One is the canteen in your own building (hosted on Azure); the other is the chef's own restaurant across town (hosted on Anthropic infrastructure). The menu looks identical, and the label on each dish says which kitchen cooked it. Where the analogy breaks: in both kitchens, the chef's company still handles your order under its own terms. "Hosted on Azure" changes where; it doesn't remove Anthropic as a processor.
 
 | | Anthropic API (direct) | Microsoft Foundry, **hosted on Azure** | Microsoft Foundry, **hosted on Anthropic infrastructure** |
 |---|---|---|---|
@@ -190,11 +236,37 @@ flowchart LR
 
 > **Aha!** The best model isn't always where your data is allowed to go. Fable 5.2 is offered on Foundry only as **hosted on Anthropic infrastructure**. For ApexBank, whose rule is "data stays in Azure", Fable fails the residency gate no matter how well it scores. That's not a flaw in the scorecard. It's the scorecard working.
 
+**A real-life worked example: Rekha's three-line data-flow check.** In week 1 of the bake-off, she asks for one row per proposed deployment, and checks two things: the hosting label, and the deployment type against ApexBank's "US-only processing where offered" preference.
+
+| Proposed deployment | Hosting label | Deployment type | Verdict |
+|---|---|---|---|
+| Sonnet 5.5 | Hosted on Azure | Data Zone Standard (US) | **Pass** |
+| Fable 5.2 | Hosted on Anthropic infrastructure | Not applicable | **Fail** the residency gate |
+| A model offered only as Global Standard | Hosted on Azure | Global Standard | **Conditional:** stays in Azure but may route outside the US. Allowed only for non-sensitive work, with a written exception |
+
+Three rows, three different outcomes, and none of them depended on how clever the model was.
+
+> **Boundary check:** "prompts and outputs stay in Azure" is a statement about processing location. It isn't a statement about who may access data, how long it's retained or which terms apply; those come from the contracts and the retention settings. Residency is one gate, not the whole compliance answer.
+
+**Edge cases and exceptions:**
+
+- **Labels are per model, and can change.** A model offered "hosted on Anthropic infrastructure" today may be offered hosted on Azure later, and vice versa for previews. Record the label with a date and re-check it in every bake-off.
+- **Feature gaps bite late.** Code that uses the Files API or code execution on the direct API fails on Azure-hosted deployments. Run the golden tasks on the path you'll actually use, not on the one that's easiest to set up.
+- **ZDR is per model.** A ZDR arrangement doesn't automatically cover every model you deploy later; some require 30-day retention. Check eligibility when you add a deployment.
+
+> **Mini-challenge:** a product team at ApexBank wants Fable 5.2 for an internal prototype that reads only synthetic data, never customer data or production code. Does the residency gate still rule it out?
+
+<details><summary>Answer</summary>
+
+The gate as written says "data stays in Azure", so yes, unless someone with authority grants a scoped exception. That's the right outcome: the decision to send *any* data outside Azure is Rekha's and Shalini's, not the prototype team's. A sensible exception would be time-boxed, limited to a separate subscription with synthetic data only, and logged in the decision memo, with Azure Policy restricting which models can be deployed in regulated subscriptions.
+
+</details>
+
 > **Watch out!** Because there's **no built-in content filtering for Claude in Foundry**, don't assume Azure's defaults are protecting you. If your policy requires content filtering, add it yourself: Azure AI Content Safety, or the APIM `llm-content-safety` policy (check its support for the Anthropic Messages API on your tier).
 
 ### Layer 4: a gateway in front (Azure API Management)
 
-An **AI gateway** is a single front door that every agent request passes through. On Azure, that's **Azure API Management (APIM)**, which has policies built for model traffic:
+An **AI gateway** is a single front door that every agent request passes through. **In plain English:** one checkpoint that every model call passes, so identity, limits, metering and logging happen in one place instead of on 650 laptops. On Azure, that's **Azure API Management (APIM)**, which has policies built for model traffic:
 - **`llm-token-limit`** enforces tokens-per-minute limits and token quotas per key (per team, per engineer, per app). It **supports the Anthropic Messages API on APIM v2 tiers**.
 - **`llm-emit-token-metric`** sends token counts to Application Insights, with dimensions you choose, for **chargeback** (billing teams for what they use) or **showback** (just showing them). Check Anthropic support on your tier.
 - **`llm-content-safety`** checks prompts with Azure AI Content Safety. Check Anthropic support.
@@ -202,6 +274,8 @@ An **AI gateway** is a single front door that every agent request passes through
 - **Load balancing and circuit breakers** across several backends, for example two Foundry deployments in different regions.
 - **Managed identity to backends**, so no model keys live on laptops or in pipelines.
 - **MCP governance**: APIM can expose existing REST APIs as MCP servers and put governance in front of existing MCP servers.
+
+**The everyday analogy:** a motorway toll plaza with a number-plate camera. Every car passes it, so it can check who's allowed on, meter the trip, and send the bill to the right company. Where the analogy breaks: a toll plaza can't stop a car mid-journey. `llm-token-limit` counts tokens as they're used, so a long agent session can be cut off with a 429 halfway through a task.
 
 Here's what a request looks like through the gateway:
 
@@ -228,9 +302,30 @@ sequenceDiagram
 
 **When to skip the gateway.** A gateway adds a network hop (measure it, but it's usually small next to model latency), the cost of an APIM v2 instance, and one more thing to run. SwiftLaunch doesn't need one yet; workspace spend limits and per-run caps cover a six-person team. ApexBank needs one from the first wave, because it's the only place to enforce per-team limits, produce chargeback data and keep keys off laptops for 650 engineers.
 
+**A real-life worked example: is 20 million tokens a month enough?** The blueprint's policy gives each engineer a monthly quota of 20,000,000 tokens. Use the coding session from the cost-per-PR example below: about 1.2M input and 40K output, so roughly 1.24M tokens a session.
+
+- 20M ÷ 1.24M is about **16 sessions a month** per engineer.
+- An engineer running two agent sessions a working day uses that in about **8 working days**.
+- With prompt caching, much of that input is cache reads. Whether cached tokens count against the quota, and at what weight, depends on the policy's behaviour for your API; check the `llm-token-limit` docs before you set the number.
+
+That arithmetic is why the enterprise tip in the blueprint says to watch before you enforce: a quota set from a guess would have cut off ApexBank's heaviest users in their second week.
+
+> **Boundary check:** a gateway is a single point of failure by design. If APIM is down, nobody at ApexBank can reach Claude. Size it for the peak (650 engineers at 09:30 on a Monday), deploy it zone-redundant, and decide in advance whether a gateway outage means "no AI" or "fail over to a second region".
+
+**Edge cases and exceptions:**
+
+- **Streaming and counting.** With `estimate-prompt-tokens="false"`, the policy counts from the usage the model reports. A stream cut short may be counted differently from a completed one; test it with your client.
+- **One identity, many callers.** If a pipeline's workload identity runs jobs for twelve teams, its `oid` puts all twelve on one quota and one chargeback line. Give each team's service connection its own identity.
+
+> 🔗 **Deep dive:** The design of the same gateway, with failover and chargeback, as an interview answer: [Interview bank · Tier 3 — Q46. Design Azure API Management as ApexBank's AI gateway](#agentic-interview-tier3/h-q46-design-azure-api-management-as-apexbank-s-ai-gateway-token-limits-chargeback-and-failover).
+
 ### Layer 5: the SDLC hub (GitHub or Azure DevOps)
 
 The hub is where code, work items and pipelines live. It decides which **ready-made** agent integrations you get, and which you'll build yourself.
+
+**In plain English:** wherever your code already lives decides which agent features arrive ready-made and which you'll script yourself. It almost never justifies moving the code.
+
+**The everyday analogy:** the railway gauge. Trains built for one gauge run on that network without fuss; on another, you need adaptors at every border. Where the analogy breaks: here the adaptor is cheap. Running `claude -p` in an Azure Pipelines job is an afternoon's work, while changing gauge (moving 1,400 repos) takes years.
 
 | Capability | GitHub | Azure DevOps |
 |---|---|---|
@@ -245,11 +340,15 @@ Three notes on the agents that live inside GitHub:
 - The **GitHub Copilot coding agent** is GitHub's own agent harness, which can run Claude models. It reads GitHub's instruction files rather than Claude Code's settings and hooks, so you'd maintain guardrails in two places.
 - **GitHub Copilot Workspace** was a technical preview, and GitHub ended it in 2025 (check the GitHub changelog). Don't build a process on it. The agentic options on GitHub today are Claude Code (CLI and Action) and the Copilot coding agent.
 
+> **Boundary check:** "ready-made" means someone else's defaults. The GitHub Action is quick, but its trigger rules, permissions and caps are still yours to set, and the Copilot coding agent keeps its guardrails in different files from Claude Code. Fewer integrations you build yourself doesn't mean fewer you have to govern.
+
 > **Enterprise tip:** Don't migrate your SDLC hub to get an agent feature. Moving 1,400 repos, their pipelines, permissions and audit history is a multi-year programme; running `claude -p` in an Azure Pipelines job is an afternoon. ApexBank stays on Azure DevOps.
 
 ### The evaluation scorecard
 
-Now you have the options. Here's how to compare them on evidence. The eight criteria below are a condensed view of the full twelve-criterion matrix, with every option scored, in [the evaluation matrix and cheat sheet](#agentic-scorecard); this is the method.
+Now you have the options. Here's how to compare them on evidence. **In plain English:** first throw out anything that breaks a hard rule, then score what's left against what matters to *you*, with a written reason for every score.
+
+**The everyday analogy:** buying a house. Deal-breakers first: within half an hour of school, and no more than you can borrow. Then a weighted wish list for the survivors: garden, light, a quiet street. You never trade a deal-breaker for a nicer garden. Where the analogy breaks: houses don't change after you view them. Models and their hosting labels do, so the scorecard needs a re-test date. The eight criteria below are a condensed view of the full twelve-criterion matrix, with every option scored, in [the evaluation matrix and cheat sheet](#agentic-scorecard); this is the method.
 
 | Criterion | What it really means | How to measure it in a bake-off |
 |---|---|---|
@@ -279,13 +378,38 @@ Two rules make the scorecard work:
 
 Score each surviving option 1 to 5 on each criterion, **with a line of evidence for every score**, and multiply by the weights.
 
+**A real-life worked example: scoring B against C.** After Gate 1, ApexBank's weights sum to 100% across seven criteria. Here are the illustrative scores, each tied to a line of evidence from the week-5 table:
+
+| Criterion (weight) | B: APIM, `sonnet` | C: APIM, `opusplan` | Evidence |
+|---|---|---|---|
+| Latency (5%) | 4 | 3 | 7.0 vs 9.1 median minutes |
+| Context handling (15%) | 3 | 4 | C's lead came from the oldest, most tangled code |
+| Tool-use reliability (15%) | 4 | 4 | Similar rescue rates |
+| Security and ZDR (15%) | 5 | 5 | Same path, same controls |
+| Cost per PR (20%) | 4 | 3 | About $5.40 vs $7.10 per merged PR |
+| Enterprise compliance (15%) | 5 | 5 | Same path |
+| Developer experience (15%) | 4 | 4 | 4.0 vs 4.3 in the survey |
+| **Weighted total** | **4.15** | **4.05** | |
+
+A gap of 0.1 on a 5-point scale is noise. The honest reading is "both are good; each wins somewhere", which is exactly why the memo routes by task: `sonnet` by default, `opusplan` for the legacy core estate.
+
+> **Boundary check:** the weights are a statement of values, not a measurement. Move 10 points from cost to context handling and C wins, 4.15 to 4.05. That's fine, as long as the weights are agreed **before** anyone sees the scores, and written in the memo. Weights tuned after the results are a way to launder a decision already made.
+
+**Edge cases and exceptions:**
+
+- **Correlated criteria.** Latency, cost and model size usually move together, so scoring all three can count one fact three times. Note the correlation, or merge them.
+- **Gates expire.** Fable failed residency "on this date". Put a re-test date on every gate result, and re-run Gate 1 when hosting labels change.
+
 #### Cost per PR, properly
 
 Cost per token is easy to find and nearly useless on its own. A cheap model that needs three attempts and an hour of human rework is expensive. Measure this instead:
 
+**The everyday analogy:** judging a taxi by its rate per mile rather than by what the whole journey cost, including the wrong turn, the second taxi when the first broke down, and your time walking back. Where the analogy breaks: with agents, the "walk back" (human rework) usually costs far more than the fare.
+
 ```text
 cost per merged PR =
-    ( model spend on ALL agent runs, including failed and abandoned ones
+    ( model spend on ALL agent runs,
+      including failed and abandoned ones
     + model spend on automated review runs
     + CI minutes the agent triggered )
   / number of merged agent-assisted PRs
@@ -312,6 +436,8 @@ pie title Model spend per merged PR, about 4.26 dollars
 ```
 
 This ignores **prompt caching**, which makes repeated input much cheaper (check the current cache pricing), so real numbers are usually lower. At 120 agent-assisted PRs a month, that's roughly $510 of API spend. If interactive work is on per-seat plans instead, the seat cost is fixed, and cost per PR is the seat cost divided by PRs plus any API usage (CI, bots).
+
+> **Boundary check:** cost per merged PR rewards merging. A configuration that merges more PRs that later need hotfixes looks cheap here and expensive in [Chapter 10](#agentic-change-roi). Always read it next to change failure rate and rework.
 
 > **Mini-challenge:** ApexBank's config with Haiku 5.5 costs $0.90 in model spend per passed task; Sonnet 5.5 costs $1.90. Haiku passes 44% of golden tasks first time, Sonnet 71%. A failed task costs an engineer 45 minutes to finish by hand, at a loaded cost of $90 an hour. Which is cheaper per **completed** task?
 
@@ -377,9 +503,28 @@ flowchart TB
 
 > **Small team tip:** At six people, the scorecard is a 30-minute conversation with a table on a whiteboard, not a project. The discipline that matters is the **golden tasks**: real work from your own repo, with a check command. Five of them beat any public benchmark for your decision.
 
+> **Boundary check:** five tasks run twice can tell you a path is broken or badly slow. It can't tell you one model is better than another: 8 of 10 against 7 of 10 is one run's difference, well inside the noise. SwiftLaunch's question was "does the Foundry path work as well as the direct one?", which a small sample can answer. "Which model is best for us?" needs more tasks and more runs.
+
+**Edge cases and exceptions:**
+
+- **Golden tasks the agent has already seen.** A task taken from last month's merged PR may have its solution sitting in the repo's history or a branch. Start each run from the commit *before* the change, in a clean worktree, as the harness does.
+- **A check command that's too kind.** If the "test from the real PR" only asserts that a function exists, every attempt passes. Read each check and confirm it fails on the base commit.
+
+> 🔗 **Deep dive:** How to pick and maintain golden tasks so they stay honest over months is in [Evaluation matrix and cheat sheet — Choosing golden tasks](#agentic-scorecard/h-choosing-golden-tasks).
+
+> **Mini-challenge:** on Friday, Chirag argues for Fable 5.2 as the default: "It's the best model, and we're not a bank, so residency doesn't matter." Using only the numbers in this chapter, what's the strongest counter-argument?
+
+<details><summary>Answer</summary>
+
+Cost per merged PR, not residency. Sonnet already passed 8 of 10 golden tasks at about $4.30 per merged PR. A pricier model has to buy enough extra passes, or save enough human rework, to beat that, and nobody has measured that on SwiftLaunch's own tasks. ADR-007's answer is the right one: Fable for named, hard problems from the $150 experiments workspace, where its value can be measured, and `sonnet` by default.
+
+</details>
+
 ### ApexBank: a six-week bake-off
 
 ApexBank's version of the same method takes six weeks, because every gate has an owner and every claim needs evidence.
+
+**In plain English:** the same golden-task method as SwiftLaunch's, with more tasks, more runs, written gates and a sign-off at the end, so that an auditor can follow every step from question to decision.
 
 ```mermaid
 flowchart LR
@@ -456,7 +601,24 @@ What the numbers said:
 - **Haiku failed the variance test.** Only 14 of 30 tasks gave stable results. Rekha's verdict: fine for triage and summaries, not approved for code changes.
 - **Cost per merged PR**, once Bhavna added review runs, abandoned sessions and CI, came to about **$5.40** for B and **$7.10** for C: small next to the engineer time either saved.
 
+**A real-life worked example: what "22 of 30 stable" means for Rekha.** Config B passed 70% of its 90 runs, and 22 of its 30 tasks gave the same result all three times. So for 8 tasks, running the same prompt on the same commit sometimes passed and sometimes failed. Rekha's validation report turns that into a rule: for those 8 task *types*, the agent's output is a draft that a human must test, never a result anyone may rely on unchecked. The stable passes become the evidence for where agents may work with lighter review; the unstable ones become the list of places where review stays heavy.
+
+> **Boundary check:** three runs per task detects gross instability; it doesn't measure a reliable probability. For a task that passes 2 runs in 3, a 95% confidence interval for its true pass rate runs from about 9% to 99%. For high-stakes task types, run more repetitions before writing a number into a validation report.
+
+**Edge cases and exceptions:**
+
+- **The pilot knows it's being watched.** The 40 pilot engineers logged friction on config B for two weeks. People in a pilot try harder and complain more precisely than they will in wave 3; treat the DX score as an upper bound.
+- **The model moves mid-bake-off.** Pinned versions and `NoAutoUpgrade` exist for exactly this; see the first war story.
+
 **The decision memo, in one paragraph.** ApexBank adopts **Claude Code (CLI and VS Code)** and the **Claude Agent SDK** for internal agents, using **Claude models on Microsoft Foundry, hosted on Azure, in Data Zone Standard deployments where available**, with **pinned versions**, reached only **through Azure API Management** over **Private Endpoints**, signed in with **Entra ID**, billed in CCU against the **MACC**. **Azure DevOps** remains the hub; agents run headless in **Azure Pipelines** on self-hosted agents. Default model routing: `sonnet` for most work, `opusplan` for the legacy core estate, `haiku` for triage only. Rollout in four waves of about 150 engineers, each gated on the previous wave's metrics.
+
+> **Mini-challenge:** Madhav suggests dropping config A from wave 1 planning entirely, because "nobody will ever call Foundry without the gateway". Why did it earn its place in the bake-off anyway?
+
+<details><summary>Answer</summary>
+
+A is the control. Without it, you can't tell what the gateway itself costs. Because A and B ran the same tasks, the bake-off could show that APIM added about 0.2 seconds per call and no measurable quality loss, which is the evidence that made "always through the gateway" an easy rule to sign off rather than a leap of faith.
+
+</details>
 
 > **Enterprise tip:** Put the gate results in the memo, not just the winner. When the board asks "why not the newest model?", the answer "it failed our residency gate on this date, and we'll re-test when it's offered hosted on Azure" is far stronger than silence.
 
@@ -1018,6 +1180,7 @@ def run_once(task, config, run_no, repo_root):
         result = {"is_error": True, "subtype": "unparseable_output"}
     wall_s = round(time.monotonic() - started, 1)
 
+    sh(["git", "add", "--all", "--intent-to-add"], workdir, 60)   # so new files count too
     diffstat = sh(["git", "diff", "--shortstat"], workdir, 60).stdout.strip()
 
     # Hidden tests arrive only after the agent has finished, so it can't see or edit them.
@@ -1092,6 +1255,8 @@ Notes on using it well:
 
 Chapter 12 turns this harness into a permanent evaluation suite ([Evaluating agents](#agentic-evals)).
 
+> **Boundary check:** the harness measures whether the hidden tests pass, nothing more. A change that passes them but adds an unused dependency, ignores a coding rule or rewrites a file it shouldn't is still a "pass". Pair the pass rate with the diffstat column and a sample of human-reviewed diffs.
+
 ### Guardrails checklist
 
 - [ ] Every option is checked against **gates** (residency, security, compliance) before anyone scores it, and every rejection has a written reason.
@@ -1132,6 +1297,56 @@ There's no official integration, so run the CLI headless: install Node and `@ant
 
 **Q: What is MCP, and why does it matter when choosing a stack?**
 The Model Context Protocol is an open, JSON-RPC-based standard (spec 2025-11-25, now under the Agentic AI Foundation) for connecting agents to tools and data over stdio or Streamable HTTP, with OAuth 2.1 for remote servers. It means your agent's integrations (GitHub, Azure DevOps, Azure) aren't locked to one client, and you can govern them centrally, for example through managed settings or APIM. More in [Tier 1](#agentic-interview-tier1).
+
+## Check your understanding
+
+1. Name the five layers of the stack, and the one SwiftLaunch and ApexBank chose the same way.
+
+<details><summary>Answer</summary>
+
+Surface, custom-agent runtime, where the model runs, gateway and hub. Both chose Claude Code as the surface; everything underneath differs.
+
+</details>
+
+2. A Foundry deployment is labelled "hosted on Anthropic infrastructure". Does it pass ApexBank's "data stays in Azure" gate?
+
+<details><summary>Answer</summary>
+
+No. That label means prompts and outputs may be processed outside Azure. Only "hosted on Azure" deployments pass.
+
+</details>
+
+3. If ApexBank buys Claude through Foundry, who are its data processors?
+
+<details><summary>Answer</summary>
+
+Anthropic, as an independent data processor under its own terms, as well as Microsoft for Foundry and the infrastructure. Both sets of terms need review.
+
+</details>
+
+4. Haiku costs $0.90 per passed task and Sonnet $1.90. Why can Sonnet still be the cheaper choice?
+
+<details><summary>Answer</summary>
+
+Because failed tasks cost human time. With Haiku passing 44% and Sonnet 71%, the rework on Haiku's failures outweighs its token savings; per completed task Sonnet is about 45% cheaper.
+
+</details>
+
+5. What happens when an engineer exceeds their `llm-token-limit` quota at the gateway?
+
+<details><summary>Answer</summary>
+
+APIM returns a 429 and Claude Code backs off; the work stops until the quota allows more. That's why you watch real usage before setting enforced numbers.
+
+</details>
+
+6. Your hub is Azure DevOps and a vendor demo shows a great GitHub-only feature. Do you migrate?
+
+<details><summary>Answer</summary>
+
+No. Run Claude Code headless in Azure Pipelines and use the Azure DevOps MCP Server. Moving 1,400 repos is a multi-year programme; an agent feature isn't worth it.
+
+</details>
 
 ## Key takeaways
 

@@ -22,7 +22,7 @@ Each week also says **how it actually went**. SwiftLaunch followed half the plan
 
 ### SwiftLaunch: six engineers, six setups, zero numbers
 
-**Week 1, Friday, 16:00.** PR #412 ([Chapter 1](#agentic-what-is)), the 41-file auth refactor nobody could review, has been closed. "The redo" has started. Pranav uses the calm to ask everyone to share their screen and show how they actually use AI. It takes 40 minutes, and it's worse than he thought:
+**Week 1, Friday, 16:00.** PR #412 ([Chapter 1](#agentic-what-is)), the 41-file auth refactor nobody could review, has been closed. "The redo" has started. The print shop's presses thump through the floor as Pranav plugs each laptop into the meeting-room TV in turn. "Show me how you actually use AI. Not how you'd like to. How you did it this week." It takes 40 minutes, and it's worse than he thought:
 - **Chirag** clicked "don't ask again" on so many prompts that his agent now runs almost everything unchecked. "Prompts slow me down."
 - **Nupur** tried an agent once. It imported the old payments client in three places, and she hasn't opened it since. "It doesn't know our code, and I don't have time to teach it."
 - **Ojas** never installed anything. He owns payments, and he doesn't want a tool he doesn't understand anywhere near them.
@@ -60,7 +60,9 @@ Girish's real question, Madhav admits, isn't "why are we slow". It's "**what are
 4. **Guardrails before scale.** Settings and budget caps come before skills and CI automation.
 5. **Decide on day 30 with data, then keep measuring.** Each practice gets its own verdict, and the measuring goes on a schedule.
 
-Think of it as starting at a gym. You don't begin with a six-day split and a cupboard of supplements. You weigh in on day 1, go twice a week with a friend who knows the form, add weight only once the form is right, and check the numbers after a month, and every month after that.
+**In plain English:** measure first, share one setup, start small with people who'll tell you the truth, add safety before speed, and decide with numbers, then keep checking.
+
+**The everyday analogy:** think of it as starting at a gym. You don't begin with a six-day split and a cupboard of supplements. You weigh in on day 1, go twice a week with a friend who knows the form, add weight only once the form is right, and check the numbers after a month, and every month after that. Where the analogy breaks: at the gym only you get hurt. At SwiftLaunch, bad form lands on customers' checkouts, so the "guardrails before weight" rule matters more, not less.
 
 ```mermaid
 flowchart LR
@@ -82,7 +84,24 @@ flowchart LR
 | Keep, change or stop on day 30 | The whole team, with the numbers | People who don't believe in a practice quietly stop doing it |
 | What Uday writes himself | Uday and his mentor | Skills are built by doing, not by watching |
 
+> **Boundary check:** these rules suit a team small enough to sit round one table and trust each other. They assume everyone can see everyone's PRs and that one person can say "stop". Past about 20 engineers, or with outside contractors, "nudges in a shared file" stop being enough, and you need the locks in [the enterprise playbook](#agentic-enterprise).
+
+**Edge cases and exceptions:**
+
+- **A team with no sceptic.** If all six are enthusiasts, appoint one. Give Nupur's job (write down every failure) to whoever is most careful, and rotate it monthly so nobody becomes "the blocker".
+- **A team that's already all-in.** If everyone has used agents for months, you can't take a clean "before" baseline. Use the last 90 days anyway, label it "partial adoption", and compare against your own trend rather than an imagined zero.
+
+> **Mini-challenge:** Chirag argues that rule 4 is backwards: "Let's switch on CI review now and add caps when we see the bill." What does the week-2 story say about that, in one number?
+
+<details><summary>Answer</summary>
+
+$63. His uncapped every-push workflow spent about 4% of the monthly budget in one day on a branch nobody merged. Caps cost minutes to add; the first bill without them arrives before anyone looks.
+
+</details>
+
 ### Week 1: baseline, one CLAUDE.md, safe settings, two volunteers
+
+**In plain English:** a baseline is a photo of how the team delivers today, taken before anything changes, so that next month you're comparing against a fact instead of a feeling.
 
 **Day 1: take the baseline before anyone changes anything.** Tara runs the metrics script from the blueprint over the last 90 days of GitHub data, and keeps the final four weeks as the "before agents" comparison window. It takes about two hours, and most of that time goes on agreeing definitions, not running code.
 
@@ -105,6 +124,26 @@ flowchart LR
 | **Escaped defects** | Bugs found by customers, labelled `escaped`; the quality counterweight to speed |
 
 From day 1, SwiftLaunch adopts three labels. Every hotfix PR gets `hotfix`. Every production problem gets an `incident` issue that's closed when service recovers. Every customer-found bug gets `escaped`. Without labels, change failure rate is a guess.
+
+**A real-life worked example: one PR, two clocks.** Here's a single baseline-period PR, a waitlist export, as the metrics script sees it:
+
+| Event | When |
+|---|---|
+| First commit on the branch | Monday 10:00 |
+| PR opened | Tuesday 15:00 |
+| First human review | Wednesday 16:00 |
+| Merged | Wednesday 17:00 |
+| First successful deploy after the merge | Thursday 09:30 |
+
+**PR cycle time** (opened to merged) is 26 hours. **Lead time** (first commit to production) is 71.5 hours, about three days. **Time to first review** is 25 of those hours, about 35% of the lead time, close to the baseline's 38%. A team that measured only cycle time would miss the Monday and the Thursday, and those are exactly the days agents change most (writing faster) and least (waiting for deploys).
+
+> **Boundary check:** ninety days of a six-person team is roughly 200 merged PRs and fewer than ten failures. That's enough to see a big shift, not a subtle one. Agree definitions carefully and accept that the numbers are directional; precision you don't have is worse than none.
+
+**Edge cases and exceptions:**
+
+- **One deploy, many PRs.** If three PRs merge before one deploy, they share a deploy time. That's correct for lead time, but it means deployment frequency can fall while lead time improves. Read the two together.
+- **PRs that never deploy.** Docs and CI-only changes never reach the deploy workflow, so they have no lead time. The script skips them; say so in the report, or someone will "fix" the denominator.
+- **Rebased branches.** A rebase rewrites commit dates but keeps author dates, which is why the script uses `authoredDate`.
 
 **Numbers the team agrees not to report:** lines of code, "percentage of code written by AI", PR count, suggestion acceptance rate and tokens used. Each one rewards the wrong thing:
 - Lines of code and PR count reward volume.
@@ -129,6 +168,8 @@ From day 1, SwiftLaunch adopts three labels. Every hotfix PR gets `hotfix`. Ever
 
 Then name an **owner** who reviews it monthly, and accept changes only by PR, each line naming the mistake it prevents. [Chapter 4](#agentic-context) goes deep on context engineering.
 
+> 🔗 **Deep dive:** The four DORA metrics themselves, and how to collect them for any service, are in [Services · Deployments — Measuring delivery: the DORA metrics](#services-deployments/h-measuring-delivery-the-dora-metrics).
+
 **Day 2: the settings.** `.claude/settings.json` is committed to the repo:
 - **plan mode by default**, so new users read before anything changes;
 - **deny:** `.env` files, keys, `curl`, `printenv`;
@@ -152,6 +193,14 @@ Bypass mode is switched off in the shared file. Personal preferences, such as a 
 
 **How it actually went.** The redo was a success: six small PRs, median review time 22 minutes, one real bug caught in review. Nupur's verdict was "I still don't trust it. I trust the process." Tara committed the settings, and the baseline was taken. The one thing that slipped was the **CLAUDE.md owner**. Nobody took the job. The file grew unchecked, pointed agents at the old payments client, and by month 3 contributed to nine double refunds ([Chapter 4](#agentic-context)). Nupur owns it now.
 
+> **Mini-challenge:** the first baseline run reported a change failure rate of 0% (see War stories). Before anyone fixes the labels, which of the four DORA numbers can you still trust, and which is fiction?
+
+<details><summary>Answer</summary>
+
+Deployment frequency and lead time come from workflow runs and commit dates, which don't depend on labels, so they're trustworthy. Change failure rate and recovery time both depend on people labelling `hotfix`, `revert` and `incident`, so both are fiction until the labels exist. That's why the labels start on day 1, before the first "after" number.
+
+</details>
+
 ### Week 2: stack and budget, three skills, GitHub MCP, and a PR template
 
 **Stack and budget first.** On Monday Leela sets the cap: **$1,500 a month, all in, CI included**. Choosing how to spend it is a week of work on its own ([Chapter 2](#agentic-stack)). SwiftLaunch's ADR-007 settles it:
@@ -172,6 +221,35 @@ A **skill** is a written-down senior engineer: a `SKILL.md` file with instructio
 - **Risky skills are human-started.** `/db-migration` has `disable-model-invocation: true`, so it only runs when someone types it.
 - **Allowed tools are minimal.** The migration skill can *create* migration files but can't *apply* them.
 
+**In plain English:** a skill is a short, written "how we do this here" that the agent pulls out only when the task matches, so the knowledge is there when needed and out of the way when it isn't.
+
+**The everyday analogy:** the laminated recipe cards on a restaurant's kitchen wall. The head chef doesn't recite every recipe at the start of each shift; a cook takes down the right card when that dish is ordered. Where the analogy breaks: a cook reads the card's title and knows what it's for. The agent decides from the `description` alone, so a vague description is a card nobody can find, and a greedy one is a card that falls into every dish.
+
+**A real-life worked example: the endpoint skill, end to end.** In week 5 (the skills slipped, see below) Nupur asks: "Add an endpoint that returns the waitlist count for a storefront."
+
+1. The task mentions a new route under `apps/api/src/routes`, which matches the `api-endpoint` description, so Claude loads the skill.
+2. Step 1 of the skill: it writes the zod request and response schemas and **stops** to show them. Nupur spots that the count should exclude unsubscribed sign-ups and says so.
+3. It writes a thin route, one service function and the tests the skill asks for: success, validation failure, unauthorised, plus a unit test for the "exclude unsubscribed" rule.
+4. Its report lists one assumption it made rather than read: "storefront IDs are UUIDs". Nupur checks; they are.
+
+The skill turned a 20-minute review into a 6-minute one, because the shape of the PR was the shape every reviewer already expected.
+
+> **Boundary check:** a skill is guidance the model chooses to follow, not enforcement. `allowed-tools` limits what the skill grants, but it doesn't stop a session using other tools under your normal permission rules. Anything that must never happen (applying a migration, reading `.env`) belongs in settings or a hook, not in a skill's prose.
+
+**Edge cases and exceptions:**
+
+- **A greedy description.** "Use for any backend work" loads the skill into tasks it doesn't fit and spends context on every one. Name the folder, the file pattern or the verb.
+- **Two skills that both match.** If `api-endpoint` and a later `webhook-handler` skill both claim `apps/api/**`, the agent may pick either. Make descriptions mutually exclusive and say which wins.
+- **Skills drift like `CLAUDE.md`.** The reference endpoint `waitlist.ts` changes; the skill still points at the old pattern. Give each skill the same owner and monthly review as `CLAUDE.md`.
+
+> **Mini-challenge:** of the three skills, one contains a rule that really belongs in settings as well. Which rule, and why?
+
+<details><summary>Answer</summary>
+
+`db-migration`'s "Do NOT apply". Applying a migration is irreversible and shared, so it can't rest on the model reading a line of prose. The settings put `Bash(pnpm db:migrate *)` on `ask`, which makes a human the gate even if a session ignores the skill. The skill's job is the *how*; the settings' job is the *never without a human*.
+
+</details>
+
 **GitHub MCP.** A shared `.mcp.json` adds GitHub's remote MCP server, so Claude can read issues, PRs and review comments without anyone pasting them in. Each engineer's token is a **fine-grained personal access token with read access only**. Writing to GitHub stays with `gh` commands that ask first. The rule: **a new MCP server is a PR to `.mcp.json`, reviewed by two people.**
 
 **The PR template.** Every PR declares its AI assistance:
@@ -189,7 +267,13 @@ Disclosure isn't about blame. It **calibrates the review**. Reviewers read an ag
 
 ### Week 3: CI review and test generation
 
-**The plan: Claude reviews every non-draft PR.** It runs through `anthropics/claude-code-action@v1` with strict rules:
+**The plan: Claude reviews every non-draft PR.**
+
+**In plain English:** an AI first-pass reader looks at every PR before a human does, flags what it finds, and never decides anything. The human still approves.
+
+**The everyday analogy:** a proofreader who reads every chapter before the editor does. The editor's time goes on the argument, not the typos. Where the analogy breaks: a proofreader doesn't invent words that aren't in the dictionary; an AI reviewer can confidently flag a bug that isn't there, which is why it advises and never blocks.
+
+It runs through `anthropics/claude-code-action@v1` with strict rules:
 - one summary comment, findings ordered by severity, each with a file and line;
 - it never approves or requests changes;
 - branch protection still requires one **human** approval.
@@ -224,7 +308,21 @@ sequenceDiagram
 
 **How it actually went.** On-demand tests through `@claude` mentions worked from week 3. **Automatic review on every PR was deferred**. After Chirag's $63 day, Pranav wanted a month of cost data before adding anything that ran on its own. By week 9 the human review backlog had reached two days and hallucinated APIs were breaking the build. The review job arrived then, under pressure ([Chapter 6](#agentic-testing-review)). Pranav's verdict in hindsight: "The cost risk was solved by caps in week 2. Waiting was the expensive choice."
 
+**A real-life worked example: what one review run can cost.** A typical review on Sonnet 5.5 is about $0.18 at list price (the arithmetic is under budget caps below). The job's ceiling is `--max-budget-usd 1.00`, so a confused run that reads the whole repo stops at about five times the typical cost. `timeout-minutes: 15` stops a hung run, and the concurrency group with `cancel-in-progress: true` means three quick pushes to one PR leave one review running, not three. The worst case for one PR is bounded at minutes and a dollar; the worst case for the month is bounded by the $250 workspace limit.
+
+> **Boundary check:** an AI reviewer sees the diff and whatever it chooses to read. It won't notice the migration that *wasn't* added, the feature flag that should exist, or a business rule nobody wrote down. It shortens human review; it doesn't replace the question "is this the right change?"
+
+**Edge cases and exceptions:**
+
+- **Fork PRs.** Workflows on `pull_request` from forks don't get repository secrets, so the review job fails for outside contributors. That's the safe default. Don't "fix" it with `pull_request_target` ([Chapter 11](#agentic-security) explains why).
+- **`synchronize` multiplies runs.** Every push to an open PR re-runs the review. That's why 80 PRs became about 130 runs in the cost estimate.
+- **Comment loops.** A bot comment that mentions `@claude` can trigger the mention workflow. The blueprint's condition ignores bots and non-members; see the war story.
+
 ### Week 4: measure and decide
+
+**In plain English:** week 4 compares the "after" numbers with the "before" ones and asks a separate question about each practice: keep it, change it or stop it?
+
+**The everyday analogy:** a blood test. One number on its own means little; a doctor reads it against your last result and the normal range, and looks for the line that's quietly drifting. Where the analogy breaks: your blood doesn't change because you know it's being tested. Teams do.
 
 On day 28 Tara re-runs the metrics script for days 1–30. Pranav sends a five-question survey, loosely based on the **SPACE** framework (satisfaction, performance, activity, communication, efficiency). It asks about satisfaction, focus, confidence in quality, review load, and "would you be upset to lose this?"
 
@@ -244,6 +342,22 @@ On day 28 Tara re-runs the metrics script for days 1–30. Pranav sends a five-q
 | "I'd be upset to lose this" | — | 5 of 6 | Ojas: "neutral, ask me after payments" |
 
 > **Watch out!** Thirty days, six people and about 70 PRs is **directional, not statistical**. People also work differently when they know they're being measured (the Hawthorne effect). Trust a trend only after a quarter, which means **the measuring has to keep going after day 30.**
+
+**A real-life worked example: the line that was quietly drifting.** Multiply each median lead time by its review-wait share:
+
+| | Lead time | Share waiting for review | Days waiting | Days doing everything else |
+|---|---|---|---|---|
+| Baseline | 2.9 days | 38% | about 1.1 | about 1.8 |
+| Days 1–30 | 2.5 days | 44% | about 1.1 | about 1.4 |
+
+The waiting didn't shrink at all. **Every hour of the improvement came from writing and testing faster.** That tells you where the next gain has to come from: not more agent speed, but review capacity. The table was on screen at the decision meeting, and nobody did the multiplication.
+
+> **Boundary check:** day-30 numbers can tell you something is wrong; they can't tell you something is right. A flat change failure rate over one month with one incident is consistent with "no worse" and with "about to get worse". Make the decision provisional and give it a review date.
+
+**Edge cases and exceptions:**
+
+- **Goodhart's law.** Once lead time is the target, people split PRs to move the number, not to make review easier. Watch PR count and PR size together.
+- **Survivor bias.** Abandoned agent PRs never merge, so they never appear in lead time or cycle time. Count closed-unmerged PRs too, or the agent's failures vanish from the data.
 
 **The decision meeting** gave every practice its own verdict. Here's what was decided, and how each call aged:
 
@@ -272,16 +386,28 @@ timeline
   Month 6 : 61% of lead time is waiting for review : Metrics script run again : PR template arrives with the review redesign
 ```
 
+> **Mini-challenge:** the PR-size median fell from 190 to 170 lines, but the 90th percentile rose from 900 to 1,400. Predict what happens to review-wait share over the next quarter, and name the cheapest control that would have changed the prediction.
+
+<details><summary>Answer</summary>
+
+It rises, because the few huge PRs each take a reviewer an afternoon and block the queue behind them. It went to 61% by month 6. The cheapest control was already in the plan and slipped: the `ship-pr` skill's "over about 300 lines, propose a split", backed by the PR template's size checkbox. A CI check that labels PRs over a size limit costs ten minutes more.
+
+</details>
+
 ### Month 2: onboarding Uday without growing a dependency
 
 Uday is bright, keen and has used AI tools throughout his degree. That's both the opportunity and the risk.
 
 **The risk is skill atrophy, or for a junior, skills that never form.** A junior who accepts agent output learns to *prompt*, not to *program*. They can't review the agent's work, can't debug at 1 a.m., and can't tell a plausible wrong answer from a right one. **The opportunity** is a tutor with infinite patience, who'll explain a 400-line file at 11 p.m. without sighing.
 
+**In plain English:** a junior needs the agent to make them better, not just faster. The rules below make sure the thinking still happens in Uday's head, with the agent as a tutor rather than a ghost-writer.
+
+**The everyday analogy:** a learner driver in a dual-control car. The instructor's pedal is there for safety, but if the instructor drives every lesson from the passenger seat, the learner passes nothing. Where the analogy breaks: a learner knows when the instructor braked. Uday couldn't tell which lines in his PR were his judgement and which were the agent's, until Ojas asked.
+
 **What happened first.** The plan for Uday was thin: a laptop, a seat, the `CLAUDE.md` and a queue of starter tickets. Within a week he was shipping agent-written PRs that passed review. In his third week, Ojas asked him why a webhook handler verified the signature before parsing the body. Uday didn't know; the agent had written it. That was the moment the team wrote its onboarding rules:
 
 1. **Explain before merge.** Every PR from Uday includes his own explanation of the change, and any reviewer can ask him to walk through any line.
-2. **Plan mode, and an explain-first local file.** His gitignored `CLAUDE.local.md` (blueprint, section 12) tells Claude to explain the plan before writing code, to give hints and a failing test for core logic instead of the solution, and to ask him one comprehension question after each change.
+2. **Plan mode, and an explain-first local file.** His gitignored `CLAUDE.local.md` (blueprint, section 11) tells Claude to explain the plan before writing code, to give hints and a failing test for core logic instead of the solution, and to ask him one comprehension question after each change.
 3. **The agent as tutor.** A read-only `tutor` subagent answers "explain this module", "why does this test exist?" and "what would break if I removed this?", then quizzes him. Claude Code's output styles, including learning-focused ones, can help too; check the current options.
 4. **He writes the core; it writes the boilerplate.** Business rules, SQL and payments logic: Uday writes the first version, and the agent reviews it. Types, wiring and fixtures: the agent writes them and lists what it wrote.
 5. **Pairing.** Two sessions a week with Nupur, where she thinks aloud while reviewing agent output. One a week with Ojas on payments. Pairing with a human is where the *why* gets transferred.
@@ -311,11 +437,30 @@ journey
 - They can explain any PR they've opened, without the agent.
 - They start finding bugs in *agent* PRs.
 
+> **Boundary check:** these rules slow a junior down in month 1, on purpose, and they cost seniors about three hours of pairing a week. They're not for an experienced hire who is only new to the codebase; for that person the tutor subagent and a codebase tour are enough. Measure the cost honestly against rework on the junior's PRs.
+
+**Edge cases and exceptions:**
+
+- **"Just do it" at 6 p.m.** Deadlines are when rules slip. Uday's `CLAUDE.local.md` tells the agent to remind him of the file when he says "just do it" on payments, auth or migrations, which puts the rule in the one place he can't ignore.
+- **The tutor that's too kind.** A tutor subagent that answers every question fully teaches nothing. Its instructions say: one question back, wait, then explain.
+
+> **Mini-challenge:** in month 4, Uday opens a 120-line PR that passes CI and gets a quick approval from Chirag. In the walkthrough Ojas asks for, Uday can't explain why the retry uses the same idempotency key on every attempt. Merge or not?
+
+<details><summary>Answer</summary>
+
+Not yet. The code may well be right, but the gate is "explain it without the agent open", and he can't. Send it back with the question, not the answer: "What happens to a customer's card if the second attempt uses a new key?" Once he can answer that, he'll never forget it, which is the point of the gate. Approve it the same day.
+
+</details>
+
 > **Aha!** For a junior, the goal isn't "use the agent less". It's "**always be able to do without it**". The agent can be the tutor, but the human pairing builds the judgement, and the explain-before-merge gate keeps both honest when everyone's busy.
 
 ### Budget caps without a FinOps team
 
 SwiftLaunch's cap is $1,500 a month, CI included. There's no FinOps lead, so the caps have to enforce themselves.
+
+**In plain English:** put limits at every timescale, from one run to one month, so a runaway loop hits a wall in minutes and a slow drift gets noticed in days, without anyone watching a dashboard.
+
+**The everyday analogy:** a pay-as-you-go phone for a teenager. A cap on each call, a text when the week's spend looks high, and a monthly top-up that simply runs out. Where the analogy breaks: a phone's limits are exact. Claude Code's `--max-budget-usd` works from an estimate, and Cost Management data arrives hours late, so the real-time walls are the per-run caps.
 
 **Three ways to pay, and what each one caps:**
 
@@ -360,6 +505,23 @@ About 80 PRs a month (the day-30 rate of 18 a week), re-reviewed on new pushes, 
 
 The lesson: **for a small team, CI is cheap, and runaway loops are what's expensive.** Pranav's nine-hour Saturday cost more than two months of CI reviews.
 
+**A real-life worked example: Chirag's $63 day, replayed under ADR-007.** His every-push workflow ran 41 times for $63, about $1.54 a run. ADR-007's mention workflow caps a run at $2. So:
+
+| Change | Effect on that day |
+|---|---|
+| The $2 per-run cap alone | Nothing. Every run was already under $2; at most 41 × $2 = $82 |
+| Explicit trigger only (`@claude` or a schedule) | No runs at all, because nobody mentioned `@claude` on that branch |
+| The $250 workspace limit | A backstop: it would have stopped him around day four of the same behaviour |
+
+The per-run cap stops a *single* runaway. The trigger rule stops *many* modest runs. You need both, and the trigger is the one that saved money that week.
+
+> **Boundary check:** per-run caps bound each run, not the day. Ten PRs active at once with a concurrency group per PR can run ten capped jobs in parallel. Only the workspace limit (or, on Foundry, the kill switch) bounds the total.
+
+**Edge cases and exceptions:**
+
+- **Interactive sessions sit outside CI caps.** `--max-budget-usd` protects headless runs. Pranav's nine-hour Saturday was interactive; what stops that now is a Team seat with usage limits instead of a personal metered key, plus the `CLAUDE.md` rule "three different failures, stop and report".
+- **Prompt caching changes the estimate, not the cap.** Cached input is billed at a lower rate (check current cache pricing), so real runs often cost less than the worked example. Keep the caps where they are; just don't be surprised when the bill is lower.
+
 **Two things that aren't caps:**
 - **Cost Management data lags**, often by many hours. A daily script is a trend alarm, not a circuit breaker. Per-run caps and workspace limits are the real-time controls.
 - **The OpenTelemetry metric `claude_code.cost.usage`** is an *estimate*. It's great for seeing who uses what, but it isn't your bill.
@@ -381,9 +543,13 @@ SwiftLaunch's whole AI policy fits on one page, and every item has an owner:
 11. **Exit plan.** Build, test and deploy all work without any agent. Checked quarterly.
 12. **Customer questions.** Keep a one-page answer to "how do you use AI on our data?" ready. It arrives with the first enterprise customer ([Chapter 9](#agentic-enterprise)).
 
+> **Boundary check:** a one-page policy works because six people can hold it in their heads and Pranav can say "stop". It stops working when nobody reads the monthly report (item 9), which is exactly what happened after day 30. A checklist without a calendar entry is a wish list.
+
 ### What ApexBank can borrow, and what doesn't transfer
 
 Back to Madhav's list. You go through SwiftLaunch's plan line by line:
+
+**The everyday analogy:** a restaurant franchise. The recipe and the order of the kitchen's work travel from the first restaurant to the hundredth. The kitchen itself (the ovens, the suppliers, the health inspections) has to be rebuilt for each site. Where the analogy breaks: a franchise copies a recipe that's already proven. SwiftLaunch's plan is proven only in its order; half its steps slipped.
 
 | SwiftLaunch practice | ApexBank verdict | How it changes at 650 engineers |
 |---|---|---|
@@ -424,6 +590,16 @@ flowchart TB
 **What SwiftLaunch skips that ApexBank can't:** model-risk evidence, audit trails, data residency review, a review of Anthropic's commercial terms alongside Microsoft's, and separation of duties. SwiftLaunch will need a lighter version of several of these when its first enterprise customer sends a questionnaire.
 
 Madhav's summary for Girish: "**We can't copy their calendar. We can copy their order, and learn from what they skipped.**"
+
+> **Boundary check:** "copy the order" assumes ApexBank's pilot teams can act like SwiftLaunch: small, trusting and able to change their own process in a week. If a pilot team needs a change-board slot to edit its own `CLAUDE.md`, the order survives but the learning speed doesn't. Give pilot teams delegated authority over their own repo settings inside the managed guardrails.
+
+> **Mini-challenge:** Bhavna asks: "Can we copy SwiftLaunch's per-run `--max-budget-usd` caps and skip the gateway quotas?" What do you tell her?
+
+<details><summary>Answer</summary>
+
+Copy the per-run caps for every pipeline job: they cost nothing and stop runaway loops. But they can't replace gateway quotas, for three reasons: they don't cover interactive sessions on 650 laptops, they're estimates rather than billing data, and they produce no per-team numbers for chargeback. APIM's `llm-token-limit` and token metrics do all three. Same idea as SwiftLaunch, enforced where an enterprise can see it.
+
+</details>
 
 ## Small team vs enterprise: the trade-offs
 
@@ -478,29 +654,29 @@ This is the SwiftLaunch starter kit: the files Pranav now hands any founder who 
 
 ```text
 swiftlaunch/
-├── CLAUDE.md                          # shared, under 100 lines, owner named inside
-├── CLAUDE.local.md                    # personal, gitignored (Uday's is in section 12)
-├── .mcp.json                          # GitHub MCP, read-only tokens
-├── apps/web  apps/api  packages/pay  packages/db  infra/
-├── .claude/
-│   ├── settings.json                  # shared permissions and hooks
-│   ├── hooks/block_secrets.py         # from Chapter 1
-│   ├── hooks/format-changed.sh
-│   ├── agents/tutor.md                # read-only tutor for new engineers
-│   └── skills/
-│       ├── api-endpoint/SKILL.md
-│       ├── db-migration/SKILL.md
-│       └── ship-pr/SKILL.md
-├── .github/
-│   ├── pull_request_template.md
-│   └── workflows/
-│       ├── claude-review.yml
-│       ├── ai-cost-alert.yml
-│       └── dora-monthly.yml
-└── ops/
-    ├── budget.bicep
-    ├── ai-cost-alert.sh
-    └── dora_metrics.py
+|-- CLAUDE.md          # shared, under 100 lines, owner
+|-- CLAUDE.local.md    # personal, gitignored (section 11)
+|-- .mcp.json          # GitHub MCP, read-only tokens
+|-- apps/web  apps/api  packages/pay  packages/db  infra/
+|-- .claude/
+|   |-- settings.json            # permissions and hooks
+|   |-- hooks/block_secrets.py   # from Chapter 1
+|   |-- hooks/format-changed.sh
+|   |-- agents/tutor.md          # read-only tutor
+|   `-- skills/
+|       |-- api-endpoint/SKILL.md
+|       |-- db-migration/SKILL.md
+|       `-- ship-pr/SKILL.md
+|-- .github/
+|   |-- pull_request_template.md
+|   `-- workflows/
+|       |-- claude-review.yml
+|       |-- ai-cost-alert.yml
+|       `-- dora-monthly.yml
+`-- ops/
+    |-- budget.bicep
+    |-- ai-cost-alert.sh
+    `-- dora_metrics.py
 ```
 
 ### 2. CLAUDE.md, the day-1 template
@@ -1202,6 +1378,56 @@ A: Lines of code, "percentage written by AI", PR count, acceptance rate and toke
 
 **Q: What transfers from a startup's AI rollout to a bank's, and what doesn't?**
 A: The order transfers (baseline, foundations, habits, pipeline, evidence), and so do disclosure, junior onboarding and pilot-with-a-sceptic. The mechanisms and the timescale don't: keys become Entra and Foundry behind a gateway, repo settings become managed settings, the GitHub Action becomes a headless job in Azure Pipelines, and the day-30 decision becomes model-risk validation with eval evidence over a quarter.
+
+## Check your understanding
+
+1. Why take the baseline before anyone changes anything, rather than at the end of month 1?
+
+<details><summary>Answer</summary>
+
+Because once people change how they work, the "before" is gone. Without it you can't tell improvement from noise, and you can't notice when something gets worse.
+
+</details>
+
+2. Lead time fell from 2.9 to 2.5 days while the review-wait share rose from 38% to 44%. Did review get faster?
+
+<details><summary>Answer</summary>
+
+No. About 1.1 days of each was waiting for review both times. All the gain came from writing and testing; review capacity is the next bottleneck.
+
+</details>
+
+3. Which belongs in settings rather than a skill: "match the reference endpoint" or "never apply a migration"?
+
+<details><summary>Answer</summary>
+
+"Never apply a migration". It's irreversible, so it needs a control (an `ask` rule), not prose the model might skip.
+
+</details>
+
+4. A workflow's runs each cost about $1.50 and the per-run cap is $2. What stops it costing $60 a day?
+
+<details><summary>Answer</summary>
+
+Not the per-run cap. An explicit trigger (an `@claude` mention or a schedule) stops the runs happening, and the workspace limit is the monthly backstop.
+
+</details>
+
+5. Uday's PR passes review, but he can't explain one change without the agent open. What happens next?
+
+<details><summary>Answer</summary>
+
+It goes back to him with a question, not an answer, and merges once he can explain it. The gate is understanding, not green checks.
+
+</details>
+
+6. Which part of SwiftLaunch's 30 days should ApexBank copy exactly, and which part can't it copy?
+
+<details><summary>Answer</summary>
+
+Copy the order: baseline, foundations, habits, pipeline, evidence, plus scheduled measuring. It can't copy the calendar or the mechanisms: keys, repo-only settings and the GitHub Action become Foundry with Entra, managed settings and headless jobs in Azure Pipelines.
+
+</details>
 
 ## Key takeaways
 

@@ -15,7 +15,7 @@ This section teaches the **agentic software development lifecycle (agentic SDLC)
 
 SwiftLaunch rents one room above a print shop: six desks, one whiteboard and a wall calendar with a single date circled in red. Leela's investor demo, Friday.
 
-**Chirag Dubey**, the senior full-stack engineer, has waited all week for a quiet afternoon. The auth code is eighteen months of patches, and a new session library has sat in a branch since spring. At 1:40 p.m. he starts Claude Code with every permission prompt switched off, `claude --permission-mode bypassPermissions`, types one line and goes for coffee:
+**Chirag Dubey**, the senior full-stack engineer, has waited all week for a quiet afternoon. The auth code is eighteen months of patches, and a new session library has sat in a branch since spring. At 1:40 p.m. he starts Claude Code, types one line, clicks "don't ask again" on every permission prompt until nothing asks any more, and goes for coffee:
 
 > refactor auth to use the new session library and clean up anything related
 
@@ -42,7 +42,7 @@ Here's how the afternoon unfolded:
 ```mermaid
 timeline
   title Tuesday at SwiftLaunch, PR 412
-  1.40 pm : Chirag starts Claude Code in bypassPermissions mode : One line of prompt, then coffee
+  1.40 pm : Chirag starts Claude Code and clicks don't ask again on every prompt : One line of prompt, then coffee
   2.31 pm : PR 412 opens with 41 files changed : CI is green
   3.10 pm : Nupur says she can't review it
   4.05 pm : Ojas finds his webhook handler in the diff

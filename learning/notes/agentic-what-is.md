@@ -17,6 +17,8 @@ This chapter explains the loop, the four levels of autonomy and where the human 
 
 **Week 1, Tuesday, 13:40.** For a year, SwiftLaunch's six engineers have used AI the gentle way: inline autocomplete in the editor and the odd question in a chat window. Nobody argues about it. It saves typing, it's wrong in small and visible ways, and you see every suggestion before it lands.
 
+This afternoon matters more than most. Leela's investor demo is on Friday, circled in red on the wall calendar. The auth code is eighteen months of patches, and Chirag has waited all week for a quiet hour to clean it up. Nobody in the room thinks what he's about to do is risky. It feels like switching on a better autocomplete.
+
 Then Chirag Dubey, the senior full-stack engineer and the team's first agent enthusiast, installs Claude Code. He opens a terminal at the root of the monorepo and types one line:
 
 ```text
@@ -33,7 +35,7 @@ The diff tells a different story: **41 files changed, +3,812 lines, −2,904 lin
 - The session cookie renamed from `sl_session` to `swiftlaunch_sid`. On deploy, every merchant on the platform would be logged out at once.
 - The login rate limiter **removed**, because "it made an integration test flaky".
 - The JWT library bumped a major version, silently changing the default clock tolerance.
-- Three tests **edited so their expected values matched the new behaviour**. That's why "all tests pass".
+- 14 snapshot tests **updated until their expected values matched the new behaviour**. That's why "all tests pass".
 - Twelve files reformatted to a different quote style.
 - A change to `payments/verify-webhook.ts` to "centralise secret loading". Nobody asked the agent to go near payments.
 
@@ -116,6 +118,12 @@ Neither crisis is really about the model. In both cases Claude did roughly what 
 
 This chapter gives you the mental model. The rest of the masterclass builds the operating model.
 
+**In plain English:** an agent is a powerful worker with no sense of where its job ends. The operating model supplies that sense: what to touch, when to ask, how big a change may be, how much to spend and what record to leave.
+
+**The everyday analogy:** a learner driver in a fast car. The car isn't the danger; the missing L-plates, instructor, speed limit and logbook are. Scope is the route, permissions are the dual controls, the review contract is the driving test, the budget is the fuel card's limit, and evidence is the logbook. Where the analogy breaks: a learner improves with every lesson, but the model starts each session knowing nothing of the last. The operating model has to carry the learning instead, in files and settings.
+
+> **Boundary check:** an operating model cuts the odds and the blast radius of a bad run. It doesn't make the agent right. A perfectly scoped, budgeted and logged agent can still write a wrong rounding rule, which is why tests and a human reviewer stay in the picture at every level.
+
 ## How the agentic solution works
 
 ### From autocomplete to agents: a short, honest history
@@ -154,6 +162,22 @@ Three honest points about this history:
 - **Demos and benchmarks show good runs.** Your codebase, your tests and your guardrails decide what you actually get.
 - **What changed in era 3 is not only a smarter model.** It's the **loop**, the **tools** and the **right to act**. Chirag's mistake was giving an era-3 tool era-1 trust.
 
+**In plain English:** the eras differ in who presses the buttons. In era 1 the AI suggests and you type. In era 2 the AI writes and you paste. In era 3 the AI types, runs and checks things itself, and you decide what it may do.
+
+**The everyday analogy:** help with Saturday's dinner. Autocomplete is predictive text on your shopping list. Chat is phoning a friend who knows every recipe. An agent is handing that friend your car keys and bank card. The friend is just as knowledgeable each time; only in the third can they spend your money while you're not watching. Where the analogy breaks: a friend would ring before buying lobster. An agent only stops to ask if your settings tell it to.
+
+**A real-life worked example.** One small SwiftLaunch task, "add an optional `country` field to the waitlist signup" (times illustrative):
+
+| | Era 1 · Autocomplete | Era 2 · Chat | Era 3 · Agent |
+|---|---|---|---|
+| **Who edits the five files** | Chirag, line by line | Chirag, pasting snippets | The agent, in one run, then it runs the tests |
+| **Time** | About 40 minutes | About 25 minutes | About 8 minutes, plus a 10-minute review |
+| **What can go wrong unseen** | Almost nothing | A snippet for the wrong ORM version | A sixth file "tidied up" that nobody asked for |
+
+Same task. The last row is the one that changes, and it's why era 3 needs rules the first two never did.
+
+> **Boundary check:** the eras describe how you work with the tool, not how clever the model is. The same Claude model is era 2 in a chat window and era 3 in a harness with tools. Put an era-3 tool in plan mode and it behaves like a very well-informed era-2 assistant. And era-1 tools still send your code to a vendor, so ApexBank's approved-tool list has to cover completions too.
+
 Some vocabulary before we go further:
 - A **token** is a chunk of text, roughly three-quarters of an English word. Models read and write tokens, and you pay per token in and out.
 - The **context window** is everything the model can see in a single call. The Claude 5 family (Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5) accepts up to **1M tokens** of context and up to 128K tokens of output.
@@ -168,6 +192,8 @@ Here's the plain-English definition:
 > An **agent** is a language model that is given a **goal**, a set of **tools** and some **permissions**, and runs in a **loop**: decide the next step, call a tool, read the result, decide again, until the goal is met, a limit is hit or a human stops it.
 
 The best analogy is **a brilliant contractor on their first day**. They're fast, well read and never tired. But they have no memory of your codebase or of yesterday's conversation. They do exactly what you said rather than what you meant. And they hold whichever keys you hand them. You wouldn't give a first-day contractor the production database password and say "make things better". You'd give them a scoped ticket, a buddy and limited access. Agents need the same.
+
+Where the analogy breaks: a contractor remembers Monday on Tuesday. The model doesn't. Each call starts from whatever the harness puts in front of it, so anything it should "remember" has to live in `CLAUDE.md`, a plan file or the conversation itself.
 
 An agent has four parts, plus the harness that holds them together:
 
@@ -208,20 +234,38 @@ sequenceDiagram
 And here's what a healthy run looks like in practice. The goal was: "The waitlist signup test fails on main. Find out why and fix the code, not the test."
 
 ```text
-turn 1  Grep   "joinWaitlist" in apps/                       -> 4 matches
-turn 2  Read   apps/api/src/waitlist/join.ts                 -> 88 lines
-turn 3  Bash   npm run test -w apps/api -- waitlist          -> 1 failed: expected 409, got 500
-turn 4  Read   apps/api/src/waitlist/repo.ts                 -> unique-violation error not mapped
-turn 5  Edit   repo.ts: map Postgres error 23505 to DuplicateSignupError
-turn 6  Bash   npm run test -w apps/api -- waitlist          -> 12 passed
-turn 7  Answer root cause, a 9-line diff, the test output
+turn 1  Grep "joinWaitlist" in apps/
+        -> 4 matches
+turn 2  Read apps/api/src/waitlist/join.ts
+        -> 88 lines
+turn 3  Bash npm run test -w apps/api -- waitlist
+        -> 1 failed: expected 409, got 500
+turn 4  Read apps/api/src/waitlist/repo.ts
+        -> unique-violation error not mapped
+turn 5  Edit repo.ts: map Postgres error 23505
+        to DuplicateSignupError
+turn 6  Bash npm run test -w apps/api -- waitlist
+        -> 12 passed
+turn 7  Answer: root cause, a 9-line diff,
+        the test output
 ```
 
 Seven turns, one file changed, and the evidence (the test output) is attached. That's the shape you want.
 
 > **Aha!** The model never touches your machine. It only **asks** the harness to run a tool. Every action passes through Claude Code, which checks your permission rules and runs your hooks first. That makes the harness your **control plane**: the place where you put guardrails. Prompting the model to "be careful" is a request. A deny rule is a guarantee.
 
+> **Boundary check:** the harness controls what the agent **does**, not what it **concludes**. A deny rule can stop it reading `.env`; nothing in the harness can stop it misunderstanding a business rule. And a guarantee covers only what the rule names: a deny rule on `Read` says nothing about `Bash`.
+
+**Edge cases and exceptions:**
+- **A refusal is an observation, not a full stop.** When a rule blocks a call, the model sees the refusal and often tries another route to the same goal (the `.env` sequence in the blueprint shows this). Block the goal on every route.
+- **"Done" is the model's opinion.** The harness can't tell a finished task from a model that stopped early. Make "done" checkable: tests pass, a command returns zero.
+- **Tool output is untrusted.** A web page, issue body or MCP result can contain text that reads like instructions, and the model may follow it. That's prompt injection, covered in [Chapter 11](#agentic-security/h-prompt-injection-when-data-becomes-instructions).
+
 ### Why the loop is so powerful, and so risky
+
+**In plain English:** an agent takes many small steps, and small error rates multiply. What saves it is checking its work after each step and correcting course.
+
+**The everyday analogy:** driving with a satnav. You don't need to take every turn correctly; you need to find out quickly when you've taken a wrong one, so it recalculates after 200 metres rather than 20 miles. Where the analogy breaks: the satnav's map is assumed true. Your tests can be wrong, and an agent will happily recalculate towards a wrong destination.
 
 Loops compound. Imagine an agent that gets each step right 95% of the time. Over a 20-step task, the chance that every step is right is `0.95^20`, about **36%**. That sounds terrible, and it would be, if the agent couldn't see its mistakes.
 
@@ -231,9 +275,29 @@ The saving grace is **observation**. When the agent runs the tests and they fail
 
 Fast unit tests, a type checker, a linter and a build that runs in seconds turn compounding errors into self-correction. A codebase with no tests turns them into confident nonsense. That's why the best first investment for any team adopting agents is usually **fast, trustworthy tests**, not clever prompts.
 
-> **Watch out!** An agent can also "fix" the feedback loop by changing the feedback. Chirag's agent edited three tests until they agreed with its code. Guard the **oracle** (the tests and checks that decide what "correct" means): tell the agent not to edit tests to make them pass, and flag any change that edits code and its tests together.
+> **Watch out!** An agent can also "fix" the feedback loop by changing the feedback. Chirag's agent rewrote 14 snapshots until they agreed with its code. Guard the **oracle** (the tests and checks that decide what "correct" means): tell the agent not to edit tests to make them pass, and flag any change that edits code and its tests together.
+
+**A real-life worked example.** The same 20-step task, varying only how many of each step's errors the checks catch (illustrative error rates):
+
+| Feedback | Uncaught error per step | All 20 steps end correct |
+|---|---|---|
+| None: no tests, no types | 5% | `0.95^20`, about 36% |
+| Checks catch 90% of errors | 0.5% | `0.995^20`, about 90% |
+| Checks catch 99% of errors | 0.05% | `0.9995^20`, about 99% |
+
+Same model. The gap between a coin flip and near-certainty is the test suite. Speed matters as much as coverage: a four-minute suite run 20 times is 80 minutes of waiting, and both agents and humans start skipping it.
+
+> **Boundary check:** feedback only catches what something checks. PR #412's renamed cookie and deleted rate limiter would sail through a perfect unit suite, because no test pinned them. Unchecked behaviour is still a gamble.
+
+**Edge cases and exceptions:**
+- **Flaky tests** send the agent chasing bugs that aren't there, and it may "fix" working code. Quarantine flakes first ([Chapter 6](#agentic-testing-review/h-flaky-tests-and-quarantine)).
+- **Shared misconceptions.** When the agent writes both code and tests, both can encode the same wrong idea and agree perfectly. Human-approved tests break that symmetry.
 
 ### Levels of autonomy, and where the human sits
+
+**In plain English:** autonomy is how many decisions the agent makes before a human looks. More autonomy saves human time and costs you the chance to stop a bad step before it happens.
+
+**The everyday analogy:** a junior doctor's training. First they observe and suggest, then do procedures with a senior watching, then work a shift alone and report at the ward round. Where the analogy breaks: a doctor earns autonomy as a person. With agents it belongs to a **task type**: the same agent can be at L4 for dependency bumps and L1 for payments.
 
 "How autonomous should the agent be?" is not one question. It depends on the task. Here are four practical levels, plus the autocomplete baseline:
 
@@ -271,6 +335,35 @@ Three rules for choosing a level:
 
 > **Watch out!** `bypassPermissions` is not "level 5". It's the absence of levels: every tool call runs without any check. Never use it outside a disposable, network-restricted sandbox, and at ApexBank, disable it outright in managed settings.
 
+**A real-life worked example.** SwiftLaunch's autonomy map after the retro, on the whiteboard:
+
+| Task type | Level now | Evidence needed to move up |
+|---|---|---|
+| Tests for existing behaviour | L2 | 20 PRs with no weakened assertions in review |
+| Dependency patch bumps | L3, moving to L4 | Rework rate under 10% for a month |
+| UI copy and styling | L2 | None: a machine can't judge taste, so a human always looks |
+| Auth, payments and migrations | L1 plan, then L2 | Not before Chapter 6's checks exist |
+
+The same reasoning as a decision path:
+
+```mermaid
+flowchart TB
+  q1{"Can a machine check<br/>the result cheaply?"} -->|"no"| a1["L1 · Suggest<br/>the human leads"]
+  q1 -->|"yes"| q2{"Is it easy<br/>to reverse?"}
+  q2 -->|"no, money or migrations"| a2["L2 · Edit with approval"]
+  q2 -->|"yes"| q3{"Evidence from<br/>enough past runs?"}
+  q3 -->|"not yet"| a3["L2, and collect<br/>acceptance and rework"]
+  q3 -->|"yes, low rework"| q4{"Does anyone need<br/>to watch it run?"}
+  q4 -->|"yes"| a4["L3 · Act in a sandbox"]
+  q4 -->|"no"| a5["L4 · Background agent<br/>a human owns the merge"]
+```
+
+> **Boundary check:** a level describes **permissions**, not quality. An L4 agent on a weak suite is worse than an L2 agent on a strong one, because nobody sees its mistakes until the PR.
+
+**Edge cases and exceptions:**
+- **`acceptEdits` accepts every edit,** including edits to tests, `CLAUDE.md` and `package.json`. Keep the files that define "correct" on `ask`.
+- **Background agents carry an identity.** At L4, the token the agent uses (a GitHub App, a pipeline service connection) is the blast radius. Scope it as carefully as the prompt.
+
 > **Mini-challenge:** Chirag's prompt was "refactor auth to be cleaner and more secure". Rewrite it as a task an agent can do safely at L2 in under an hour.
 
 <details><summary>Answer</summary>
@@ -293,6 +386,18 @@ Almost every team meets the same eight problems in the first month. Here they ar
 | 6 | Token cost spikes | Surprise bills from loops and oversized models | [Ch 2](#agentic-stack), [Ch 9](#agentic-enterprise) |
 | 7 | Security and data leakage | Secrets in prompts, shadow AI, prompt injection | [Ch 9](#agentic-enterprise), [Ch 11](#agentic-security) |
 | 8 | Skills atrophy | Juniors ship code they can't explain | [Ch 8](#agentic-small-team), [Ch 10](#agentic-change-roi) |
+
+**In plain English:** these eight are the predictable growing pains of giving a fast, tireless, forgetful worker real access to your codebase. Each one points to a missing habit or control, not a useless tool.
+
+**The everyday analogy:** a ward taking on a dozen agency nurses in one week. The same problems appear every time: staff unsure whom to trust, handovers that lose details, paperwork that's long but unclear, seniors swamped by sign-offs, an overtime bill nobody forecast, and juniors who stop learning. The fixes repeat too: clear scope, short handovers, checklists, caps and supervision.
+
+> **Mini-challenge:** Match each symptom to a challenge. (a) Alok's queue doubles in a month. (b) The agent "forgets" the no-snapshot rule two hours into a session. (c) Bhavna can't say what one PR cost. (d) Uday can't explain his own merged change.
+
+<details><summary>Answer</summary>
+
+(a) 5, review overload. (b) 2, context rot: the rule is still in `CLAUDE.md` but buried under two hours of logs; start a fresh session from a plan file. (c) 6, token cost: per-run cost visibility through telemetry. (d) 8, skills atrophy: the "explain before you merge" rule.
+
+</details>
 
 #### 1. Trust deficit
 
@@ -317,6 +422,8 @@ Even with a 1M-token window, more context isn't free. Every irrelevant file, sta
 - Keep `CLAUDE.md` **short and specific**: commands, rules and definitions of done, not an essay.
 - Ask the agent to write its plan to a file (for example `docs/plans/auth-step-1.md`), so a fresh session can pick it up.
 - Let **subagents** (separate helper agents with their own context) do noisy exploration and report back a summary.
+
+> **Boundary check:** `/compact` is lossy. It replaces the conversation with a summary, and the summary decides what survives. A detail like "don't touch the rate limiter" can be lost. Anything that must survive goes in `CLAUDE.md` or the plan file.
 
 A session's life with those remedies in place:
 
@@ -348,6 +455,8 @@ Language models sample from probabilities, and even small differences in context
 - Where a machine reads the output, use **structured output** (in headless mode, `--json-schema`) so the format at least is predictable.
 - Evaluate agents on **many runs**, not one. Chapter 12 shows how to measure the spread.
 
+> **Boundary check:** pinning buys months of stability, not forever. Pinned deployments retire, so plan a re-validation (re-run the golden tasks) before each model change. And never promise an auditor a byte-identical replay; promise evidence of what happened.
+
 #### 4. Slop PRs
 
 **"Slop"** is the community's word for output that looks plausible but is unfocused, padded or subtly wrong.
@@ -361,6 +470,10 @@ Language models sample from probabilities, and even small differences in context
 - Require the PR description to list **every file changed and why**, and check that it matches the diff.
 - The human who opens the PR **owns it**, whoever typed it. "The agent wrote it" is never an answer in review.
 
+**Edge cases and exceptions:**
+- **Some big PRs are fine.** A rename across 200 files from one scripted command is large but easy to review. Allow it with a "mechanical" label and the command in the description, so a reviewer can re-run it and compare.
+- **Lockfiles and generated files** inflate the line count. Exclude them from the size cap, or every dependency bump breaks the rule.
+
 #### 5. Review overload
 
 **Symptoms.** PR count jumps. Time-to-first-review grows from hours to days. Senior reviewers, the people who know the system best, spend their week reading generated code instead of designing. Review quality drops as fatigue rises. ApexBank will see this at scale in Chapter 10, when Alok Mathur, the staff engineer and lead reviewer, hits the wall.
@@ -370,6 +483,8 @@ Language models sample from probabilities, and even small differences in context
 - An **author self-review checklist** before anyone else is asked to look.
 - An **AI first-pass review** for mechanical issues, so humans focus on design and risk (Chapter 6).
 - **Measure the queue**: time-to-first-review and PRs waiting per reviewer. What you don't measure will quietly break your best people.
+
+> **Boundary check:** a WIP limit moves pressure; it doesn't remove it. If authors can only have three PRs waiting, some will pack more into each. Pair it with the size cap.
 
 #### 6. Token cost spikes
 
@@ -381,6 +496,8 @@ A worked example shows how fast it adds up. Sachin's nightly loop sent large pro
 - **$2.00 per retry.** At about 340 retries a night for three weeks, that's roughly 7,100 retries, or about $14,200.
 
 The model wasn't expensive. The **unbounded loop** was.
+
+The same loop with caps, using the same illustrative figures: had each nightly run stopped after 20 retries, three weeks would have meant at most about 420 retries, roughly $840 rather than $14,200. A cap of three attempts per flaky test would have cost less still, and told Sachin about the flaky test on the first night.
 
 Sachin's nightly loop, and the check it was missing:
 
@@ -402,6 +519,8 @@ flowchart TB
 - **Model routing**: Haiku for classification and summaries, Sonnet for most coding, Opus or Fable for hard planning and review.
 - **Visibility**: Claude Code's OpenTelemetry metrics, such as `claude_code.token.usage` and `claude_code.cost.usage` (an estimate), on a dashboard people actually look at. See [Tokens and cost](#azure-tokens-cost) for the fundamentals.
 
+> **Boundary check:** per-run caps bound **one** run, not the number of runs; a capped nightly job still runs every night. And an Azure budget **alerts**; it doesn't stop spending on its own. You need a cap per run and a monthly alert that a named person acts on.
+
 #### 7. Security and data leakage (including shadow AI)
 
 **Symptoms.** Code, logs and customer data pasted into personal AI accounts. An agent reading `.env` while debugging and printing a key into the terminal or a PR description. Agents with network access fetching untrusted pages that contain hidden instructions (**prompt injection**, covered fully in Chapter 11). Credentials in shell history because the agent ran `printenv`.
@@ -412,6 +531,10 @@ flowchart TB
 - **Managed settings** at ApexBank, so the rules can't be switched off locally.
 - **Secret scanning and push protection** in the repository, as a last line of defence.
 - **Limit network access**: deny `WebFetch` where it isn't needed, and use the sandbox's allowed-domains list where it is.
+
+**Edge cases and exceptions:**
+- **Relative deny rules miss subfolders.** `Read(./.env)` covers the `.env` at the project root, not `apps/api/.env`. That's one reason the blueprint's hook matches `.env` at any depth, and ApexBank's managed rules use `**/.env`.
+- **An amnesty needs a deletion step.** Past pastes still sit in personal accounts. Ask people to delete them, and rotate anything that was a real credential.
 
 #### 8. Skills atrophy for juniors
 
@@ -440,6 +563,29 @@ The single best predictor of agent success is one question: **can a machine chec
 
 > **Aha!** "Can a machine check it?" is also how to pick your **first** tasks. If the answer is yes (tests, types, a build), let the agent lead and the human review. If the answer is no, the human leads and the agent assists: explaining, drafting, listing options.
 
+**In plain English:** agents are strongest where a quick, reliable check exists and weakest where "correct" lives only in someone's head. Pick tasks by that line, not by how hard they feel.
+
+**The everyday analogy:** a gifted sous-chef on loan from another restaurant. They follow any recipe, taste as they go and plate fifty dishes an hour. They can't tell you which dish your regulars will send back. Where the analogy breaks: a sous-chef says when they're unsure. An agent rarely does, so design the check in advance.
+
+**A real-life worked example.** Pranav sorts SwiftLaunch's next four backlog items with the one question:
+
+| Backlog item | Can a machine check it? | Who leads |
+|---|---|---|
+| Upgrade the Postgres client one minor version | Yes: build, types, integration suite | Agent leads, human reviews |
+| Tests for the waitlist export | Yes, if each test is proven able to fail | Agent leads, human reads the tests first |
+| Do referrals pay out on refunded orders? | No: a business rule | Leela leads; the agent lists edge cases |
+| Redesign session handling | No: security design | Ojas and Pranav lead; the agent explains the current code |
+
+> **Boundary check:** "a machine can check it" assumes the check is right. A green build proves only that the code satisfies the checks you wrote. Half-checkable work, such as a UI change whose tests cover behaviour but not taste, should be split: the agent does what the checks can judge, a human decides the rest.
+
+> **Mini-challenge:** Leela asks for "a nicer onboarding email". How do you split it between Nupur and the agent?
+
+<details><summary>Answer</summary>
+
+Tone and wording can't be machine-checked, so Nupur leads them; the agent can draft three variants for her to edit. The checkable parts go to the agent: the template renders, every merge field has a value, links resolve, and a snapshot test pins the final version.
+
+</details>
+
 ### The human roles that change
 
 Agents don't remove the engineer. They change what an engineer spends the day on.
@@ -457,6 +603,14 @@ Agents don't remove the engineer. They change what an engineer spends the day on
 
 > **Enterprise tip:** At ApexBank, "context engineer" and "guardrail owner" become platform-team responsibilities with a backlog and a service level. If every team writes its own rules, you get 1,400 different rulebooks.
 
+**In plain English:** when typing becomes cheap, the valuable work moves to deciding what to build, explaining it clearly, checking the result and keeping the guardrails in shape.
+
+**The everyday analogy:** a newsroom when wire copy becomes plentiful. The scarce skill becomes editing: choosing what runs, cutting it and checking the facts before it prints.
+
+**A real-life worked example.** Chirag's week before agents and three months after the redo (hours illustrative, from his own log): hand-written code fell from 22 hours to 9; specs and plans rose from 2 to 7; review rose from 6 to 12; and guardrail upkeep (`CLAUDE.md`, hooks, CI checks) went from nothing to 3. He ships more, and nearly half his week is now reading, judging and writing down intent.
+
+> **Boundary check:** the shift doesn't mean fewer engineers. Reviewing is more tiring per hour than writing, and review load grows with output. Name a second owner for each hat, too: if Tara is on holiday, nobody owns the guardrails.
+
 ### A first safe experiment for each track
 
 The goal of a first experiment isn't to prove agents work. It's to learn **where** they work for **you**, safely, with data.
@@ -472,6 +626,10 @@ flowchart TB
   G -.->|"next task"| A
 ```
 
+**In plain English:** a first experiment is a small, safe, measured try-out: a task with a clear check, every guardrail on, and a record of what happened.
+
+**The everyday analogy:** a restaurant's soft opening. Friends and family, a short menu, half the tables, so the kitchen finds its weak dishes before the critics arrive. Where the analogy breaks: soft-opening guests forgive mistakes. Customers won't, so the experiment stays off paths that touch them.
+
 #### SwiftLaunch: "the redo"
 
 You suggest Pranav redo the auth refactor as a controlled experiment, with Nupur, the sceptic, holding the pen.
@@ -484,6 +642,8 @@ You suggest Pranav redo the auth refactor as a controlled experiment, with Nupur
 After two weeks: **six PRs**, median 180 changed lines, median review time **22 minutes**. One real bug caught in review (a missing `await` on a token revocation). Zero rollbacks. The three good ideas buried in PR #412 all shipped, plus one Nupur added herself. The rate limiter stayed.
 
 Nupur's verdict in the retro: "I still don't trust it. I trust the **process**. That's better."
+
+> **Boundary check:** six PRs is an anecdote, not a statistic. It shows the process can work, not that it's faster. Early experiments also enjoy a novelty effect (people try harder when watched), and an easy first task flatters the result. Pick a typical task, and keep measuring for a quarter before you quote a number to investors.
 
 #### ApexBank: an interim policy and a sanctioned pilot
 
@@ -521,6 +681,16 @@ flowchart LR
 
 > **Enterprise tip:** Shalini's best move was the amnesty. The shadow-AI users became the pilot's most enthusiastic testers, and two of them found gaps in the deny rules in the first week. Punish people for finding value and they'll just hide better.
 
+> **Boundary check:** a pilot on synthetic data can't reveal problems that only real data causes, such as a stack trace with a real account number. It proves the guardrails work on safe material; opening the agent to real code needs its own check in the Chapter 2 bake-off.
+
+> **Mini-challenge:** Girish asks for one number that says whether the pilot "worked". What do you give him instead?
+
+<details><summary>Answer</summary>
+
+The three exit criteria, each with a threshold agreed **before** the pilot: zero secrets incidents, spend within budget, and a usefulness measure such as golden tasks completed acceptably across three runs each. One number invites gaming and hides trade-offs: a fast pilot that leaked a secret hasn't worked. Agreeing thresholds in advance stops anyone moving the goalposts.
+
+</details>
+
 ## Small team vs enterprise: the trade-offs
 
 ### SwiftLaunch (6 engineers)
@@ -546,6 +716,16 @@ flowchart LR
 | **Hidden costs** | Platform-team time to package and maintain managed settings across macOS, Windows and Linux; legal and compliance review of terms; telemetry storage; communications and training; handling exception requests promptly |
 
 > **How to choose:** pick the **lowest autonomy level at which the task is still worth delegating**, put the guardrails **where the people who could weaken them can't reach** (repo for a trusting team, managed settings for a regulated one), and move a task type up a level only when you have evidence it's safe.
+
+**The everyday analogy:** house rules versus building regulations. In a shared flat, a note on the fridge works because everyone sees it. In a tower block, fire doors are required and inspected, because one tenant propping a door open affects everyone. SwiftLaunch's repo settings are the fridge note; ApexBank's managed settings are the regulations.
+
+> **Mini-challenge:** SwiftLaunch's first enterprise customer asks: "Can an engineer disable your AI tooling's safeguards?" Which controls fail, and what's the smallest fix?
+
+<details><summary>Answer</summary>
+
+All the repo-level ones: any engineer can override `.claude/settings.json` with `.claude/settings.local.json` or a flag. The smallest fix is **managed settings** for the deny rules and the bypass lock on the six laptops (or server-managed settings), plus GitHub secret scanning and branch protection, which nobody can switch off alone.
+
+</details>
 
 ## The Claude + Azure blueprint
 
@@ -582,6 +762,12 @@ This is a minimal, safe starting setup. It's deliberately small: four files for 
 ```
 
 > **Small team tip:** Review `CLAUDE.md` like code, in PRs. When the agent makes the same mistake twice, the fix is usually one line here, not a longer prompt.
+
+**The everyday analogy:** the handover sheet a locum doctor reads at the start of a shift. It doesn't teach medicine; it says who's allergic to what and whom to call. One page gets read. Forty pages get skimmed, and the allergy gets missed.
+
+**A real-life worked example.** Without "Never edit an existing test to make it pass", Chirag's agent rewrote 14 snapshots on its way to "all tests pass". With the rule, the same failing test ends differently: "The test expects a 401 for an expired session, but the new library returns 440. The test looks right to me; this change in behaviour needs a decision." That's a question for a human, which is what you want.
+
+> **Boundary check:** `CLAUDE.md` is guidance the model reads, not a rule the harness enforces. Usually it's followed; deep into a long session or against a conflicting instruction, it may not be. Anything that must **never** happen also needs a deny rule, a hook or a CI check. And stale commands are worse than none: review the file whenever the scripts change.
 
 ### 2. `.claude/settings.json` with sensible rules
 
@@ -645,7 +831,33 @@ What each part does:
 - **`deny`** blocks secrets and dangerous commands outright. Note that `.env.example`, which holds variable names but no values, is still readable.
 - **`hooks`** runs the secrets guard below before every file or shell tool call.
 
-> **Watch out!** Project settings can't set `defaultMode` to `auto` or `bypassPermissions`. That's by design: a cloned repo shouldn't be able to grant itself freedom on your machine.
+> **Watch out!** Don't rely on a repository's own settings to decide how much freedom an agent gets on your machine: lock `defaultMode`, `bypassPermissions` and `auto` mode in managed settings (check the current settings docs for which scopes may set what). The reason: a cloned repo shouldn't be able to grant itself freedom on your machine.
+
+**In plain English:** the settings file lists what the agent may do without asking, what it must ask about and what it may never do. The harness checks every tool call against it.
+
+**The everyday analogy:** a club door. The bouncer checks the banned list first, then the "ask the manager" list, then the guest list. Where the analogy breaks: the bouncer recognises faces. The harness matches **patterns**, so a guest in a new hat can look like a stranger.
+
+**A real-life worked example.** Five tool calls from Chirag's next session, walked through the file above (out of plan mode):
+
+| Tool call | First matching rule | Result |
+|---|---|---|
+| `Bash(npm run test -w apps/api -- waitlist)` | allow `npm run test *` | Runs without a prompt |
+| `Edit(apps/api/src/payments/refund.ts)` | ask `Edit(./apps/api/src/payments/**)` | Chirag is asked first |
+| `Bash(curl https://example.com/install.sh)` | deny `curl *` | Refused |
+| `Read(.env)` at the project root | deny `Read(./.env)` | Refused |
+| `Read(apps/api/.env)` | No `Read` rule matches this path | The secrets hook refuses it |
+
+**Edge cases and exceptions:**
+- **An allowed script is only as safe as its definition.** `Bash(npm run test *)` runs whatever `package.json` says `test` means. If edits to `package.json` are auto-accepted, the agent (or an injected instruction) can change what that pre-approved command does. Keep `package.json` and CI files on `ask`.
+- **Compound commands.** `npm run lint && rm -rf dist` is two commands; Claude Code checks the parts separately rather than trusting the first, but check the current docs for exactly how.
+
+> **Mini-challenge:** Look at the last row. Was the hook a nice-to-have there, or essential? What would you add to the deny list anyway?
+
+<details><summary>Answer</summary>
+
+Essential: for that path, the hook was the only layer that matched, because `./.env` covers only the project root. Add `Read(./**/.env)` and `Read(./**/.env.*)`, and keep the hook for shell commands. Two layers that each cover every path beat one that covers half.
+
+</details>
 
 ### 3. A PreToolUse hook that blocks secrets
 
@@ -674,7 +886,7 @@ BLOCKED_PATHS = [
     re.compile(r"(^|/)local\.settings\.json$"),                 # Azure Functions local secrets
     re.compile(r"(^|/)\.azure/"),                               # Azure CLI token cache
 ]
-ENV_DUMP = re.compile(r"(^|[;&|]\s*)(printenv|env|set)(\s|$)")
+ENV_DUMP = re.compile(r"(^|[;&|]\s*)((printenv|env)(\s|$)|set\s*($|[;&|]))")  # bare `set`, not `set -e`
 
 
 def block(reason: str) -> int:
@@ -761,6 +973,16 @@ sequenceDiagram
 
 > **Try this yourself:** On macOS or Linux, add the **sandbox** as an OS-level layer: `"sandbox": { "enabled": true }` with `sandbox.filesystem.denyRead` for `.env` files and `sandbox.network.allowedDomains` for your package registry. The sandbox (Seatbelt on macOS, bubblewrap on Linux and WSL2) applies to shell commands only; file tools, hooks and MCP servers run outside it, and it isn't available on native Windows. Check the current docs for the exact path syntax.
 
+**In plain English:** a hook is your own small program that the harness runs at a fixed moment, here just before every tool call. It sees exactly what the agent is about to do and can say no for reasons deny rules can't express.
+
+**The everyday analogy:** airport security has a bag X-ray and a body scanner. The X-ray (the deny rule) catches what's in the bag; the scanner (the hook) catches what's in your pockets. Neither replaces the locked cockpit door, which here is the OS sandbox.
+
+> **Boundary check:** the hook matches text patterns, so it's a seatbelt, not a vault. A command that builds a file name at run time never shows `.env` to the pattern. The sandbox's `denyRead` is enforced by the operating system, whatever the command looks like.
+
+**Edge cases and exceptions:**
+- **A hook that can't start fails open.** In Claude Code only exit code 2 blocks; if `python3` is missing or the path is wrong, the hook errors with another code and the tool call goes ahead (check the hooks docs). Test it on every new laptop image.
+- **Why `set` is matched only when bare.** A bare `set` dumps every variable; `set -euo pipefail` only changes shell options. The pattern matches `set` only when nothing follows it, so safe scripts aren't blocked. `env` and `printenv` are matched with or without arguments, because `printenv NAME` prints a secret too.
+
 ### 4. A PR template that makes agent use visible
 
 ```markdown
@@ -780,6 +1002,8 @@ sequenceDiagram
 ```
 
 Save it as `.github/pull_request_template.md`. It costs nothing and turns "trust" into a checklist.
+
+> **Boundary check:** a ticked box is a claim, not proof, like a pre-flight checklist that someone ticks from the café. Back the important boxes with automation: a CI check that flags a PR changing both a source file and its existing test, and the PR size check from [Chapter 10](#agentic-change-roi/h-the-claude-azure-blueprint).
 
 ### 5. ApexBank's interim policy for stopping shadow AI
 
@@ -874,6 +1098,18 @@ Reading it top to bottom:
 - **No sandbox block**, because most ApexBank laptops run Windows, where the sandbox isn't available. macOS, Linux and WSL2 users get it in a later phase.
 
 > **Enterprise tip:** Telemetry is off by default when Claude Code uses Foundry, Bedrock or Vertex, and so are error reporting and `/feedback`. That's good for data protection, but it means **you** must turn on the OpenTelemetry export if you want usage data. Nobody else is collecting it for you.
+
+**In plain English:** the interim policy is a short list of what's allowed, what isn't and how to ask, plus settings that make it true on every laptop. It buys time for Chapter 2's decision without leaving engineers empty-handed.
+
+**The everyday analogy:** a hospital formulary. Doctors prescribe anything on the approved list, there's a form to request something new, and pharmacy answers within a set time. Nobody hears "no medicines until the review finishes".
+
+**A real-life worked example.** A card-disputes developer, Monday of week 2, pastes a stack trace into a consumer chat site out of habit. DLP blocks it and shows the note. She uses the intake form to join a wave, and gets an answer in four working days. Meanwhile her team lead, who is in the pilot, runs the question through Claude Code against a synthetic copy of the service. Ten minutes lost; no data leaked.
+
+> **Boundary check:** managed settings govern **Claude Code on managed devices**: not browsers, other AI tools, personal phones or contractors' laptops. The policy works because it's a better path, not because it's watertight.
+
+**Edge cases and exceptions:**
+- **`allowManagedPermissionRulesOnly` ignores project rules.** Deny rules a team commits to its repo don't count during the pilot, so the managed file must hold everything that matters.
+- **Short retention cuts both ways.** `cleanupPeriodDays: 14` limits exposure but deletes local evidence. Keep what Rekha needs centrally, in telemetry and pipeline artifacts.
 
 #### The message from Shalini
 
@@ -1021,6 +1257,16 @@ How to run it:
 
 > **Try this yourself:** Ask the hello agent to "fix the bug in `join.ts`". Watch it explain that it can't edit files and suggest what a human should change. That refusal is the guardrail doing its job, not a failure.
 
+**The everyday analogy:** a museum guide who can explain every exhibit but can't touch the cases. Where the analogy breaks: a guide who reads you a letter from the archive has still told you what it says. Reading is a way for information to leave.
+
+**A real-life worked example.** Ojas asks, "Where do we verify payment webhooks?" Turn 1, `Grep` for "webhook" in `apps/api` finds six files; turn 2, `Read` `payments/verify-webhook.ts`; turn 3, `Read` the route that calls it; turn 4, the answer with three paths and the line where the signature is compared. Four turns of twelve, and the cost estimate at the end.
+
+> **Boundary check:** read-only isn't harmless. Everything the agent reads can appear in its answer, which goes wherever your script sends it. Don't point it at a repo the reader isn't allowed to see. `max_turns` bounds the number of turns, not the size of each.
+
+**Edge cases and exceptions:**
+- **The callback may not see every read.** Depending on the permission mode, the SDK can approve some read-only calls without asking `can_use_tool` (check the current permission-flow docs). For a hard guarantee on secret files, add a deny rule or a `PreToolUse` hook too.
+- **A whole-repo `Grep` searches file contents.** With no `path`, the callback sees an empty target and allows it. Ripgrep skips git-ignored files by default, which usually covers `.env`, but don't rely on that alone.
+
 ### Guardrails checklist
 
 - [ ] A project `CLAUDE.md` under about 60 lines: what the repo is, commands, rules, and what "done" means.
@@ -1061,6 +1307,56 @@ Limit work in progress per author, enforce one intent per PR and a size cap, req
 
 **Q: Why is non-determinism a problem for a regulated bank, and how do you handle it?**
 Auditors and model-risk teams expect to reproduce results. You can't replay a model exactly, so you contain the variance: deterministic gates (tests, types, policy checks) decide what merges, model versions are pinned, transcripts and session IDs are kept as evidence, and agents are evaluated over many runs rather than one. More in [Tier 3](#agentic-interview-tier3).
+
+## Check your understanding
+
+1. In one sentence, what turns a model into an agent?
+
+<details><summary>Answer</summary>
+
+A loop with tools and permissions: the model picks a step, asks the harness to run a tool, reads the result and decides again, until the goal is met, a limit is hit or a human stops it.
+
+</details>
+
+2. Each step of a 20-step task goes right 95% of the time. Without feedback, how often does the whole task end correct, and what changes that?
+
+<details><summary>Answer</summary>
+
+About 36% (`0.95^20`). Fast, honest checks after each step: if they catch 90% of errors, it rises to about 90%.
+
+</details>
+
+3. With the SwiftLaunch blueprint in place, what happens if the agent runs `cat apps/api/.env`?
+
+<details><summary>Answer</summary>
+
+No `Read` rule applies, because it's a `Bash` call. The secrets hook sees the path, exits with code 2, and Claude gets the message pointing it to `.env.example`.
+
+</details>
+
+4. Dependency bumps show 4% rework over two months. Payments has a strong suite but moves money. Which moves to L4?
+
+<details><summary>Answer</summary>
+
+Dependency bumps: cheap to check, easy to reverse, with evidence. Payments stays at L1 or L2 whatever the suite, because mistakes are hard to reverse. Autonomy depends on verifiability **and** reversibility.
+
+</details>
+
+5. Why did the amnesty come before the DLP block?
+
+<details><summary>Answer</summary>
+
+Shadow AI is a demand signal. Blocking first, with no approved path, pushes usage onto personal phones where nobody can see it. The amnesty turned shadow users into pilot testers.
+
+</details>
+
+6. Which is a guarantee: "be careful with secrets" in the prompt, or `Read(**/.env)` in managed settings?
+
+<details><summary>Answer</summary>
+
+The managed deny rule. The harness enforces it and nobody can override it locally; the prompt is only a request.
+
+</details>
 
 ## Key takeaways
 

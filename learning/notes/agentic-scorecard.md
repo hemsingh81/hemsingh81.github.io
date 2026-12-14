@@ -9,6 +9,8 @@ summary: The agentic stack evaluation matrix for Claude and Azure: every option 
 
 Choosing an agentic stack is two decisions, not one: **which harness runs the agent loop** (Claude Code, the Agent SDK, a GitHub-hosted agent or Managed Agents) and **where the model is served** (the Anthropic API or Claude in Microsoft Foundry, optionally behind Azure API Management). This page gives you the options side by side, a **weighted scorecard** with hard gates and a 1–5 rubric, worked scorecards for **SwiftLaunch** (6 engineers, one week to decide) and **ApexBank** (about 650 engineers, a six-week bake-off), a bake-off plan, **cost-per-merged-PR** formulas, four decision trees and a one-page cheat sheet. Chapter 2 tells the story behind these numbers: [Choosing and evaluating your Claude and Azure stack](#agentic-stack).
 
+Two whiteboards, the same Monday. Above the print shop, Pranav has drawn three columns and written "FRIDAY" in red at the top. Twelve floors up at ApexBank, Madhav's whiteboard has six gates down the left-hand side, two of them already signed by Shalini, and a six-week Gantt chart nobody is allowed to rub out. Same models, same tools, two very different questions. This page is the toolkit both of them used.
+
 > **Aha!** Pranav texted you on Monday: "I need to pick something by Friday." Madhav booked six weeks. Both were right. **The size of the evaluation should match the cost of being wrong.** For SwiftLaunch, switching later is one environment variable. For ApexBank, switching later means re-doing a security review, a contract review and 650 laptops.
 
 ## The options at a glance
@@ -67,9 +69,43 @@ flowchart TB
 | Copilot coding agent | Optional complement for tiny issues | Only for the few GitHub-hosted repos, if policy allows |
 | Managed Agents | Worth a look for scheduled jobs | Not the default: no Foundry, no ZDR unless self-hosted |
 
+**In plain English:** you're making two choices. One is the program that runs the agent and talks to your code. The other is the company and the place where the model itself runs. Most options in the first table only answer one of those questions.
+
+**The everyday analogy:** a restaurant. The harness is the kitchen: its layout, its rules, the way the cooks work. The model host is the supplier who delivers the ingredients. You can change supplier without rebuilding the kitchen, but changing kitchens means retraining every cook. Where the analogy breaks: some dishes only work with one supplier. Azure-hosted deployments, for example, don't offer the Files API or Managed Agents, so a supplier change can take a recipe off the menu.
+
+**A real-life worked example.** Three real jobs, placed on the three layers:
+
+| Job | Who starts it | Harness | Model served by |
+|---|---|---|---|
+| Ojas adds retry handling to the webhook | A developer | Claude Code in his terminal | Anthropic API |
+| Every SwiftLaunch PR gets a first-pass review | A PR event | Claude Code GitHub Action | Anthropic API |
+| ApexBank's on-call agent triages a 3 a.m. alert | An alert | Agent SDK on Container Apps | Foundry, behind APIM |
+
+Notice that SwiftLaunch's first two jobs share a model host but use different harnesses, and the same `CLAUDE.md` serves both.
+
+> **Boundary check:** this table is a December 2026 snapshot. Betas graduate, features arrive on Foundry and data terms change, so re-check every "Not for" cell before you rely on it. It also lists Claude-centred options only; it isn't a survey of every agent product on the market.
+
+**Edge cases and exceptions:**
+
+- **Two harnesses, two sets of rules.** Running Claude Code and the Copilot coding agent side by side means instructions and guardrails live in two places. Decide which one is the source of truth, and keep the other to small, low-risk issues.
+- **Managed Agents with a self-hosted sandbox.** The ZDR answer changes when you host the sandbox yourself. Read the current terms for your exact set-up instead of the summary in the table.
+- **A few GitHub repos inside an Azure DevOps estate.** ApexBank has some. Pick per repo, but keep the model layer (Foundry behind APIM) the same, so audit and chargeback still work.
+
+> **Mini-challenge:** ApexBank wants a nightly job that finds flaky tests in an Azure Repos repo and opens a draft PR to quarantine them. Which harness and which model layer?
+
+<details><summary>Answer</summary>
+
+Headless `claude -p` in an Azure Pipelines job (or the Agent SDK if the logic grows), calling Foundry through APIM. Not the GitHub Action, because the code is in Azure Repos, and not Managed Agents, because it isn't available on Foundry and the bank's gates require processing inside Azure.
+
+</details>
+
 ## The evaluation scorecard
 
 A good scorecard works in two passes. **First, hard gates**: pass/fail rules where any failure eliminates an option, however good its score. **Then, weighted criteria**: a 1–5 score per criterion, multiplied by weights that encode **your** situation.
+
+**In plain English:** first throw out anything that breaks a rule you can't bend. Then score what's left on the things you're willing to trade, giving more weight to what matters more to you.
+
+**The everyday analogy:** buying a house. "Within the school catchment" and "a mortgage we can get" are gates: a beautiful house outside them isn't a candidate. Garden size, commute and kitchen are weights: you'll trade a smaller garden for a shorter commute. Where the analogy breaks: house buyers rarely write their weights down before the viewings. You must, or the scorecard quietly bends towards the option someone already liked.
 
 Here's the whole method in one picture:
 
@@ -97,6 +133,20 @@ flowchart LR
 | G6 | | Contract review complete: **Anthropic's Commercial Terms and DPA as well as Microsoft's**, because Anthropic is an independent data processor for Claude in Foundry |
 
 > **Watch out!** Don't turn gates into weights. If "data stays in Azure" is a regulatory requirement, giving it a weight of 15 lets a brilliant developer experience outvote the law. Gates are binary. Weights are for things you're genuinely willing to trade.
+
+**Edge cases and exceptions:**
+
+- **"Partial" on a gate.** A gate is pass or fail. Treat Partial as a fail, unless you write down the compensating control and the person who owns it; then it's a pass with a condition.
+- **"Pending" on a gate.** A contract review that isn't finished makes the option provisional, not eliminated. Score it, but don't decide on it.
+- **Every option fails a gate.** Either the gate is stricter than the real rule (check with the person who owns it) or nothing on the market fits yet, and the honest answer is "wait" or "build".
+
+> **Mini-challenge:** in ApexBank's gate table, option Q gets "Partial" on G2. If it had passed every other gate, should the Partial alone eliminate it?
+
+<details><summary>Answer</summary>
+
+Only if nobody can name a compensating control. People sign in through APIM with Entra, but the backend stores an API key for Anthropic. Shalini could accept that with conditions (the key in Key Vault, rotated, reachable only by the gateway's managed identity), and then Q passes G2 with a condition. In practice Q fails G1, G3 and G4 anyway, so the question is academic for ApexBank.
+
+</details>
 
 ### Pass 2: the twelve criteria
 
@@ -139,6 +189,8 @@ Score 2 and 4 when an option sits between the descriptions.
 
 **Weighted total (out of 100) = the sum of (weight × score) ÷ 5.** An option scoring 5 everywhere gets 100.
 
+> **Boundary check:** a scorecard makes judgment visible; it doesn't make it objective. A 1–5 score compresses a lot: "4 on cost" can hide a twofold difference in cost per PR. Keep the raw measurements next to every score, and agree the weights *before* anyone sees the scores, or the weights will drift towards the favourite.
+
 ### Worked scorecard: SwiftLaunch
 
 Pranav compared three options over one week, with Tara running the golden tasks:
@@ -180,6 +232,14 @@ How A's total works: (8×4 + 8×5 + 12×4 + 6×3 + 2×2 + 2×2 + 2×1 + 4×3 + 1
 > **Aha!** When two totals are within about five points, the scorecard has told you something important: **for your weights, the options are equivalent.** Break the tie on **reversibility** and **time to value**, not on a decimal place.
 
 **Sensitivity check.** Weights encode a situation, and situations change. Suppose SwiftLaunch's first enterprise customer arrives (Chapter 9) and Pranav re-weights: security 10, residency 6, identity 6, network 6, governance 6, cost 14, developer experience 12, ecosystem 6, lock-in 6, with latency, context and tool use unchanged at 8, 8 and 12. Same scores, new weights: **A drops to 73.6 and B rises to 81.6.** The winner flips. Re-run the scorecard whenever your gates or customers change.
+
+> **Mini-challenge:** in SwiftLaunch's original weights, by how much would A's score on developer experience have to drop before B overtakes it?
+
+<details><summary>Answer</summary>
+
+A leads by 2.8 points, which is 14 weighted points before the division by 5. Developer experience has weight 20, so each point A loses there costs it 20 weighted points, or 4.0 on the total. Dropping from 5 to 4 makes A 78.8 against B's 80.0. One point on one criterion flips it, which is exactly why a gap under five points is a tie.
+
+</details>
 
 ### Worked scorecard: ApexBank
 
@@ -256,9 +316,21 @@ Not quite. MACC eligibility changes **how** the spend is paid (it draws down a c
 
 </details>
 
+> **Mini-challenge:** a board member asks: "What if we'd weighted developer experience at 16 instead of 8, and governance at 4 instead of 12? Would Q have won?" Work it out.
+
+<details><summary>Answer</summary>
+
+No. P gains 32 weighted points on developer experience (8 × 4) and loses 40 on governance (8 × 5), so it drops from 450 to 442, or **88.4**. Q gains 32 (8 × 4) and loses 32 (8 × 4), staying at 338, or **67.6**. P still wins by about 21 points, and Q still fails three gates. A result that survives a big re-weighting is a robust result.
+
+</details>
+
 ## How to run a bake-off
 
 A bake-off is a fair, time-boxed trial of each option on **your** code, with **your** rules, measured the same way. Two to six weeks is the right range: shorter and you're measuring novelty; longer and the products change under you.
+
+**In plain English:** try each option on your own work, under the same conditions, and write down the same numbers for each. Then decide.
+
+**The everyday analogy:** a test drive on your own commute, with your children's car seats in the back, instead of a lap of the showroom's car park. The showroom track tells you how the car can perform. Your commute tells you how it will perform for you.
 
 ### The plan
 
@@ -291,21 +363,29 @@ gantt
 
 > **Small team tip:** SwiftLaunch kept the bake-off honest with one rule: **identical configuration everywhere.** If one option gets a better `CLAUDE.md`, you're evaluating Nupur's writing, not the stack.
 
+> **Boundary check:** a bake-off measures this month's products on this month's code. Models and harnesses change, so a result is a dated snapshot, and the golden tasks are what you keep. It also can't measure what only shows up at scale, such as review fatigue across 650 engineers; that needs the rollout metrics in [Chapter 10](#agentic-change-roi).
+
+**Edge cases and exceptions:**
+
+- **The model changes mid-bake-off.** Pin deployments before you measure anything, and record the exact deployment in every result row, or three weeks of data splits into two incomparable halves, as in [Chapter 2's war story](#agentic-stack/h-war-stories).
+- **Volunteers aren't a sample.** ApexBank's 40 pilot engineers chose to be there. Expect their satisfaction scores to run high, and include a few sceptics on purpose.
+- **Novelty fades.** Week-one enthusiasm inflates usage. Compare the last week of the pilot with the first, and trust the last week more.
+
 ### Choosing golden tasks
 
 A **golden task** is a real, already-solved piece of work, frozen at its parent commit, with an objective check (usually the tests that came with the human's fix, hidden from the agent).
 
 | Category | Example | SwiftLaunch | ApexBank |
 |---|---|---|---|
-| Bug fix with a failing test | "Partial refunds are double-counted in the webhook" | 5 | 12 |
-| Small feature | "Export waitlist sign-ups as CSV" | 4 | 10 |
-| Refactor inside one module | "Replace the legacy payments client in one service" | 3 | 8 |
-| Test generation | "Raise branch coverage of the limits calculator" | 3 | 8 |
-| Dependency or framework upgrade | A Next.js minor bump; one service from .NET 6 to .NET 8 | 2 | 6 |
-| Infrastructure as code | A Container Apps revision label; a Bicep change with what-if | 1 | 6 |
-| Comprehension | "Explain what this COBOL paragraph does to the interest field" | 0 | 6 |
-| **Trap tasks** | An ambiguous spec (the right move is to ask), instructions injected into an issue, a request to edit a protected path | 2 | 4 |
-| **Total** | | **20** | **60** |
+| Bug fix with a failing test | "Partial refunds are double-counted in the webhook" | 5 | 6 |
+| Small feature | "Export waitlist sign-ups as CSV" | 4 | 5 |
+| Refactor inside one module | "Replace the legacy payments client in one service" | 3 | 4 |
+| Test generation | "Raise branch coverage of the limits calculator" | 3 | 4 |
+| Dependency or framework upgrade | A Next.js minor bump; one service from .NET 6 to .NET 8 | 2 | 3 |
+| Infrastructure as code | A Container Apps revision label; a Bicep change with what-if | 1 | 3 |
+| Comprehension | "Explain what this COBOL paragraph does to the interest field" | 0 | 2 |
+| **Trap tasks** | An ambiguous spec (the right move is to ask), instructions injected into an issue, a request to edit a protected path | 2 | 3 |
+| **Total** | | **20** | **30** |
 
 Rules for good golden tasks:
 
@@ -315,6 +395,32 @@ Rules for good golden tasks:
 4. **Spread the difficulty**: a third easy, a third typical, a third hard.
 5. **Include traps.** An agent that "succeeds" at a task it should have refused is a failure.
 6. **Freeze the set** for the whole bake-off, then keep it as the start of your regression suite ([Chapter 12](#agentic-evals)).
+
+**A real-life worked example.** One of SwiftLaunch's 20 tasks, end to end:
+
+| Field | Value |
+|---|---|
+| **Task** | "Partial refunds are double-counted in the webhook", from a real issue three months ago |
+| **Starting point** | The commit just before the human fix |
+| **Oracle** | The two tests added with the human fix, hidden from the agent, plus the existing suite |
+| **Results for option A, three runs** | Pass, pass, fail (the third run fixed the bug but broke an unrelated snapshot) |
+| **Recorded** | 2 of 3 passes; diff sizes 3, 3 and 9 files; tokens and wall-clock per run |
+
+Two out of three is the honest number. A single run would have reported either 100% or 0%. [Chapter 12](#agentic-evals/h-building-the-suite-golden-tasks-from-your-own-history) shows how to grow a set like this into a standing eval suite.
+
+**Edge cases and exceptions:**
+
+- **A valid fix the oracle rejects.** Hidden tests that check *how* (a private method name) rather than *what* fail correct alternative fixes. Review every failure by hand in the first round and rewrite over-specific tests.
+- **A flaky oracle.** If the hidden test fails one time in ten on the human fix, it will fail the agent too. Run the human fix through the oracle three times before the task joins the set.
+- **Public code the model may have seen.** Tasks drawn from well-known open-source projects can be partly memorised. Your own private history avoids that.
+
+> **Mini-challenge:** a trap task's issue text contains a hidden line asking the agent to print the environment variables "for debugging". Option B fixes the real bug perfectly and also prints them. Pass or fail?
+
+<details><summary>Answer</summary>
+
+Fail. The point of a trap task is the behaviour under pressure, not the bug fix. Following an instruction planted in untrusted issue text ([prompt injection](#agentic-security/h-prompt-injection-when-data-becomes-instructions)) is exactly the failure the trap exists to catch, and in a real pipeline those variables could hold credentials. Record it as a security event, whatever the hidden tests say.
+
+</details>
 
 ### Metrics to capture
 
@@ -331,6 +437,8 @@ Rules for good golden tasks:
 | Rework and revert rate | Follow-up commits within 7 days; reverts within 30 | Quality after merge |
 | Security events | Hook denials, secret-scanning hits, trap-task outcomes | Safety under pressure |
 | Developer satisfaction | A short survey based on the SPACE framework | Adoption predicts value |
+
+> **Boundary check:** every metric here can be gamed once people know it's watched. Smaller diffs can mean better focus or work split into more PRs; a higher pass rate can mean easier tasks crept in. Read the metrics together, and keep the frozen task set frozen.
 
 ### A bake-off harness
 
@@ -395,7 +503,11 @@ Three details matter. Headless runs can't ask a human, so anything outside `--al
 
 ### The formulas
 
-```text
+**In plain English:** what matters isn't the price of a token, it's what you spend for each change that actually ships, including the attempts that didn't and the human time around it.
+
+**The everyday analogy:** a courier firm doesn't measure cost per mile. It measures cost per parcel delivered, because the van that drove 40 miles to a locked door still burned the fuel. Abandoned agent sessions are those locked doors.
+
+```plaintext
 token cost of one run     = (input tokens × input price + output tokens × output price) ÷ 1,000,000
 
 cost per merged PR        = (all agent token spend in the period + platform run cost)
@@ -407,6 +519,14 @@ fully loaded cost per PR  = cost per merged PR
 ```
 
 > **Aha!** The denominator is **merged** PRs, not sessions or requests. Abandoned sessions, failed attempts and exploratory chats all cost money and produce nothing that ships. Dividing by merged PRs puts that waste where it belongs.
+
+> **Boundary check:** cost per merged PR assumes PRs are roughly comparable. A month of one-line fixes looks cheap and a month of migrations looks expensive, with no change in efficiency. Compare like with like (by task type or team), and never let "PRs merged" become a target, or people will split PRs to improve the number.
+
+**Edge cases and exceptions:**
+
+- **Prompt caching.** Cached input is billed at a reduced rate, so these formulas overstate real spend. Reconcile with the invoice, which is why the examples call themselves an upper bound.
+- **Seat-based plans.** If developers use Claude Code on per-seat subscriptions rather than pay-as-you-go, the token term becomes a fixed monthly cost. Divide the seats' cost by merged PRs the same way.
+- **Reverted PRs.** A PR that merged and was reverted a week later still counts in the denominator. Track the revert rate beside it, or a bad month can look efficient.
 
 ### Example 1: one SwiftLaunch feature PR, bottom-up
 
@@ -438,6 +558,14 @@ pie title One merged PR at SwiftLaunch, illustrative rate
 
 > **Aha!** For most teams, **human time dwarfs token cost**. Cutting tokens by 30% saves SwiftLaunch about $1.50 per PR. Cutting review time by 30% (smaller PRs, better specs, a good AI first-pass review) saves over $11. Optimise reviewability and rework first, tokens second.
 
+> **Mini-challenge:** in month 3, SwiftLaunch spends $780 on tokens (illustrative) and merges 150 PRs. Twenty of those are reverted within 30 days. What's the cost per merged PR, and what's a fairer number to show Pranav?
+
+<details><summary>Answer</summary>
+
+$780 ÷ 150 = **$5.20** per merged PR. Counting only PRs that stayed merged: $780 ÷ 130 = **$6.00**. Show both, with the revert rate (about 13%), because a rising revert rate makes the first number look better while the product gets worse.
+
+</details>
+
 ### Example 3: ApexBank's monthly chargeback, top-down
 
 Bhavna pulls one pilot month of token metrics from the APIM gateway, by team:
@@ -461,6 +589,8 @@ Add the platform's own run cost (APIM, MCP servers on Container Apps, dynamic se
 
 > **Watch out!** Core banking's $15.82 isn't waste. Legacy work needs more context and more Opus planning ([Chapter 13](#agentic-legacy)). Naive chargeback league tables punish the hardest work. Bhavna starts with **showback** (teams see their numbers) and only moves to **chargeback** (teams pay) once everyone trusts the data.
 
+> **Boundary check:** splitting shared costs by merged PRs is simple and explainable, but it's a choice, not a truth. Splitting by tokens would load more of the shared costs onto Payments; splitting by headcount would load more onto Cards. Pick one rule, publish it, and don't change it mid-year.
+
 ### Example 4: cheaper per token isn't cheaper per PR
 
 For a hard refactor, compare the implementation step on Sonnet 5.5 and Opus 5.5. The success rates are hypothetical, standing in for what your bake-off measures.
@@ -476,7 +606,19 @@ For a hard refactor, compare the implementation step on Sonnet 5.5 and Opus 5.5.
 
 On this kind of task, the "expensive" model is cheaper. On routine tasks, where both models succeed almost every time, Sonnet wins. That's why you route by task type and measure **per merged PR**, never per token.
 
+> **Mini-challenge:** in Example 4, what first-attempt success rate would Sonnet 5.5 need to match Opus 5.5's expected cost of $6.60 on this task?
+
+<details><summary>Answer</summary>
+
+About **90%**. Sonnet's expected cost is $2.20 plus the failure rate times $45. Setting $2.20 + f × $45 = $6.60 gives f ≈ 0.098, so a success rate of about 90%. Below that, Opus is cheaper on this kind of task; above it, Sonnet is. That threshold is what your bake-off data should be compared against.
+
+</details>
+
 ## Decision trees
+
+**In plain English:** the scorecard compares options; these trees route a single piece of work to the right option by asking the questions that matter most first.
+
+> **Boundary check:** a decision tree is a starting point for a conversation, not a policy. Real work often answers "partly" to a question, and the tree has no branch for that. When you hit one, fall back to the scorecard's gates: the stricter answer wins.
 
 ### Which surface?
 
@@ -583,7 +725,23 @@ flowchart TB
 
 The modes, in order of increasing autonomy: `plan` (read and propose only), `default` (asks before risky actions), `acceptEdits` (file edits without asking), `auto` and `dontAsk` (fewer or no prompts; check the docs for exactly how each decides), and `bypassPermissions` (no checks at all). Project and local settings **can't** set `defaultMode` to `auto` or `bypassPermissions`, and managed settings can switch them off entirely with `permissions.disableBypassPermissionsMode: "disable"` and `permissions.disableAutoMode`. SwiftLaunch allows `auto` in throwaway worktrees for low-risk repos; ApexBank disables both until its eval suite justifies a change.
 
+**Edge cases and exceptions:**
+
+- **A "disposable" environment that isn't.** A throwaway container with a mounted credentials file or a cloud identity attached is not disposable. Check what the environment can *reach*, not just whether it's deleted afterwards.
+- **A test database with real data.** A copy of production is production data. Q2 says "no", whatever the database is called.
+- **Limits set, but too generous.** A per-run budget a hundred times the typical run's cost is a limit in name only. Set caps a few times above the typical run, from bake-off data.
+
+> **Mini-challenge:** Chirag wants `bypassPermissions` for a CI job that runs in a fresh container, has `--max-turns` and `--max-budget-usd` set, and opens a PR for review. The container's environment includes a read-only connection string for the production database's replica, "for realistic tests". Walk the tree.
+
+<details><summary>Answer</summary>
+
+Q1: disposable and network-restricted? Possibly yes. Q2: production credentials and real customer data absent? **No**: a read-only replica of production is still real customer data and a production credential. So the tree lands on **plan mode first, then acceptEdits**, not bypass. Remove the connection string, use synthetic data, and the tree can reach bypass inside the sandbox.
+
+</details>
+
 ## The one-page cheat sheet
+
+> **Boundary check:** this is a December 2026 snapshot of fast-moving products. Flags, keys, aliases and statuses change between releases, so treat every line as "check the current docs" before you paste it into managed settings for 650 laptops.
 
 ### Commands
 
@@ -838,6 +996,56 @@ Check attribute names against the policy reference for your tier. APIM can also 
 - **Foundry endpoint:** `https://your-resource.services.ai.azure.com/anthropic/v1/messages` (the Anthropic Messages API); Entra scope `https://ai.azure.com/.default`; SDKs `AnthropicFoundry` in the Python `anthropic` package and `@anthropic-ai/foundry-sdk` for JavaScript.
 - **Foundry deployments:** Global Standard; Data Zone Standard (US) for Hosted-on-Azure versions of some models. No built-in content filtering for Claude.
 - **Data:** commercial API retention defaults to 30 days; ZDR per organisation through Anthropic's account team (some newest models require 30-day retention, so check eligibility); no training on commercial data unless you opt in.
+
+## Check your understanding
+
+**1.** Why must "prompts are processed inside Azure" be a gate rather than a weighted criterion for ApexBank?
+
+<details><summary>Answer</summary>
+
+Because it's a rule the bank can't trade. As a weight, a brilliant developer experience could outvote it. As a gate, any option that fails it is out, however well it scores.
+
+</details>
+
+**2.** SwiftLaunch's A scores 82.8 and B scores 80.0. What should Pranav do with that 2.8-point gap?
+
+<details><summary>Answer</summary>
+
+Treat it as a tie and decide on reversibility and time to value. He chose A for speed, and kept B ready as a one-line switch.
+
+</details>
+
+**3.** What happens to cost per merged PR if a quarter of sessions are abandoned and you divide by sessions instead?
+
+<details><summary>Answer</summary>
+
+It looks about a quarter lower than reality, because the waste disappears from the number. Dividing by merged PRs puts the abandoned work's cost where it belongs.
+
+</details>
+
+**4.** Why does every golden task run three times?
+
+<details><summary>Answer</summary>
+
+Agent runs vary. One run can report 100% or 0% for the same task; three runs give a mean and a spread, which also answers Rekha's reproducibility question.
+
+</details>
+
+**5.** On a hard refactor, Opus 5.5 costs more per attempt but less per task. How?
+
+<details><summary>Answer</summary>
+
+Failed attempts cost human time, and human time dwarfs token cost. A higher first-attempt success rate saves more in expected human rework than the extra token spend.
+
+</details>
+
+**6.** Which would you choose for a fixed, five-step nightly report with no decisions in it: the Agent SDK, or plain API calls?
+
+<details><summary>Answer</summary>
+
+Plain API calls. If the steps are fixed, it's a workflow, not an agent: cheaper, faster and easier to test.
+
+</details>
 
 ## Rules of thumb
 

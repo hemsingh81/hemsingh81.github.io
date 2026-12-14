@@ -21,7 +21,7 @@ Agents build exactly what you ask for, and they build it fast. That's the proble
 
 **09:21.** Chirag opens Claude Code in the monorepo and types:
 
-```text
+```plaintext
 Add a referral program to storefronts. Each shopper gets a referral link.
 When a friend buys through it, the friend gets 10% off and the referrer
 gets $10 store credit. Add tests.
@@ -139,11 +139,41 @@ There are two classic fixes, and both are slow:
 1. **Fewer hand-offs.** Put compliance, product and engineering in one room. That's great when it's possible, but at ApexBank's scale the hand-offs exist for good reasons: compliance *must* interpret the law, and product *must* prioritise.
 2. **One shared artifact** that everyone edits, instead of a chain of documents that each rewrite the last. This is the core of spec-driven development, and it's where an agent helps enormously.
 
+**In plain English:** every time a requirement is retold, it gets shorter and a little bit different, and the reason behind it goes missing first. Fewer retellings, or one shared document, keeps it whole.
+
+**A real-life worked example.** How much does one lost word cost? Take ApexBank's $2,500 limit and ask: what's the most a 10-day-old account can send in a short burst under each reading of the rule?
+
+| Reading of the rule | The burst | Most sent in minutes |
+|---|---|---|
+| **Rolling 24 hours, all channels** (the notice) | Every payment counts for 24 hours from its own timestamp | $2,500 |
+| **Daily, all channels** (hand-off 2 dropped "rolling") | $2,500 at 23:59, then $2,500 at 00:01 | $5,000 in two minutes |
+| **Daily, per channel** (hand-off 3 split it) | Mobile, then web, each with its own counter | $5,000 |
+| **As built** (branch had no counter) | Mobile, web, then as many branch payments as staff will start | No limit at all |
+
+Each hand-off looked like a harmless simplification. Together they turned a cap into a suggestion. If you want the mechanics of why "rolling" is harder to build than "daily", the [sliding window log](#sd-resilience/h-algorithm-4-sliding-window-log) in the System Design track is the same idea.
+
+> **Boundary check:** one shared artefact removes the retelling, not the interpreting. Someone still has to decide what "open for fewer than 60 days" means, and a shared spec written in vague words is just a shared misunderstanding. It also doesn't help if the source itself changes: a regulator's later FAQ can quietly redefine a term.
+
+**Edge cases and exceptions:**
+
+- **The source is updated after the spec is approved.** Record the version and date of every source in the PRD's front matter, and re-run the clause matrix whenever a source changes.
+- **Translations are hand-offs too.** ApexBank's Spanish-language channel copy is another retelling. Put translated customer messages under the same acceptance criteria, not in a separate ticket.
+
+> **Mini-challenge:** hand-off 2 turned "rolling 24 hours" into "daily". If everything else had been implemented perfectly (one counter, all channels, including branch), what is the most a new account could have sent in a two-minute burst, and when?
+
+<details><summary>Answer</summary>
+
+$5,000: $2,500 just before the daily reset and $2,500 just after it. A rolling window would refuse the second payment, because the first still counts for 24 hours from its own timestamp. That's why the rationale ("rolling, to stop reset-boundary bursts") must travel with the rule.
+
+</details>
+
 ### Spec-driven development in plain English
 
 **Spec-driven development** means you write down what "done" looks like, precisely enough that a machine can check it, **before** anyone (human or agent) writes the code. The spec isn't documentation written afterwards. It's the input.
 
 Think about building a house. "Build me a nice house with three bedrooms" gets you a house, but probably not the one you imagined. Architects use drawings, a materials list and a building inspector's checklist. The builder can then work fast and independently, because the drawings answer the questions they would otherwise have to guess. An agent is a very fast builder. The spec is its drawings.
+
+Where the analogy breaks: a builder who finds a drawing that can't work phones the architect. An agent, by default, picks the most plausible reading and keeps building. So the spec must also tell it when to stop and ask, which is why the `/spec` workflow ends with an explicit "Stop".
 
 The chain has seven links:
 
@@ -179,6 +209,20 @@ Scenario: A self-referral with the same payment card earns no reward
 
 Here's how the whole chain flows, with the human gates marked:
 
+**A real-life worked example.** One thread through SwiftLaunch's referral redo, from the idea to a pull request (the requirement number is illustrative):
+
+| Link | What it says |
+|---|---|
+| **Idea** | Leela: "add referrals" |
+| **Interview** | "What counts as a self-referral?" Ojas: same card blocks, same address flags |
+| **PRD** | REQ-05: a reward is never created when the friend's card matches the referrer's past orders |
+| **Story** | Issue #87: as a brand owner, I want self-referrals blocked, so that rewards bring new customers |
+| **Scenario** | `@AC-REF-04 @issue-87`, the Gherkin above |
+| **Test** | A test whose name contains `AC-REF-04`, written before the code |
+| **Pull request** | Says `Closes #87`; CI confirms every scenario has a test |
+
+Eighteen months later, a new engineer asks "why don't we pay rewards on matching cards?" and follows the thread back to Ojas's answer in `interview.md`.
+
 ```mermaid
 flowchart TB
   I["Idea or rule<br/>one-liner, notice, ticket"] --> INT["Claude interviews<br/>the product owner"]
@@ -195,7 +239,25 @@ flowchart TB
   G3 -.->|"spec was wrong"| PRD
 ```
 
+> **Boundary check:** spec-driven development tells you how to build the right thing once you know what it is. It doesn't tell you *what users want*. For a genuinely new idea, a throwaway prototype in front of five customers beats any PRD. Write the spec for the version you're going to keep.
+
+**Edge cases and exceptions:**
+
+- **A hotfix changes behaviour the spec describes.** Production comes first, but the fix's PR must update the scenario too, or the spec starts lying. The trace check helps: a changed test name breaks the link visibly.
+- **Scenarios that describe the user interface.** "When I click the button with ID `btn-share`" breaks with every redesign. Write scenarios in business terms, and keep selectors in the test code.
+- **Criteria that can't be automated.** "Readable by a screen reader" needs a human check. Tag it `@manual`, list it in the PR template, and don't pretend a green pipeline covered it.
+
+> **Mini-challenge:** a draft acceptance criterion for ApexBank reads: *"Given a new account, When it sends too much, Then the payment is blocked."* Name four things it needs before it can become a test.
+
+<details><summary>Answer</summary>
+
+A concrete account age (for example "first funded 10 days ago"), concrete amounts and times (2,400 sent two hours ago, 200 now), the channel (and that other channels count), and an observable outcome: the reason code `ROLLING_LIMIT` and the remaining amount shown before confirming. Compare it with scenario AC-LIM-04 in the blueprint.
+
+</details>
+
 ### Why the spec becomes the agent's contract
+
+**In plain English:** the agent builds what the spec says, the reviewer checks against what the spec says, and anything the spec doesn't say is a question, not a guess.
 
 Once the spec is approved, it stops being a document and becomes a **contract** between the humans who decide and the agent that builds. Here's why that matters so much more with agents than with people:
 
@@ -208,15 +270,44 @@ Once the spec is approved, it stops being a document and becomes a **contract** 
 
 > **Aha!** With agents, **code is cheap and meaning is expensive**. You can regenerate an implementation in an hour. You can't regenerate the three-week argument about what "rolling 24 hours" means. So put your human attention where the expensive thing is: the spec.
 
+**The everyday analogy:** a wedding caterer works from the signed menu. If the menu says "one vegetarian option" and nobody wrote down that four guests are vegan, the caterer has done the job, and four guests go hungry. Change the menu before the day, not at the table.
+
+**A real-life worked example.** Pranav's review of PR #431, replayed with a spec in place:
+
+| | Without a spec | With the approved referral spec |
+|---|---|---|
+| **The reviewer's question** | Is this clean code? | Does it satisfy AC-REF-01 to AC-REF-26, and nothing else? |
+| **What a reviewer can spot** | Naming, structure, test count | Credit released at payment, not after the refund window: AC-REF-09 fails |
+| **Outcome** | Approved in 40 minutes | Sent back in 10, with the failing scenario named |
+
+> **Boundary check:** a contract binds only what it says. An agent will satisfy the letter of a scenario, so a weak Then step ("the referral is processed") gets a weak test. And the spec says nothing about performance, cost or security unless someone writes those down too.
+
+**Edge cases and exceptions:**
+
+- **The agent edits the spec to match its code.** The settings allow `Edit(./specs/**)` so the agent can draft specs. That makes the spec PR's required reviewers the real control: any change to an approved spec needs the same approvers again.
+- **The spec contradicts itself.** A 14-day refund window in REQ-04 and a 30-day window in a scenario. The agent must stop and raise it in "Decisions needed", never pick one.
+
+> **Mini-challenge:** halfway through implementation, the agent discovers that no requirement says what happens to a pending reward when the *referrer's* account is closed. What should it do, and what should it definitely not do?
+
+<details><summary>Answer</summary>
+
+Stop and ask: add it to "Decisions needed" with options and a recommended default (for example, cancel pending rewards), and let Leela decide. It must not silently pick a behaviour and write a test for it, because that test would then make the guess look like an approved requirement.
+
+</details>
+
 ### Claude as the interviewer
 
 The most useful prompt change in this chapter is tiny. Don't say "write a spec for referrals". Say **"interview me"**.
+
+**In plain English:** instead of letting the agent guess what you meant, make it ask you, one decision at a time, and write your answers down.
+
+**The everyday analogy:** a good tailor. A bad one hears "a suit for a wedding" and starts cutting. A good one asks: summer or winter, daytime or evening, will you dance? Every question saves a fitting.
 
 When you ask for a spec directly, Claude fills every gap with a plausible assumption, and the result *looks* complete. That's dangerous, because a confident, well-formatted PRD hides its guesses. When you ask Claude to interview you, it has to surface each gap as a question, and **you** make the decision.
 
 A good interview prompt has four rules:
 
-```text
+```plaintext
 Interview me about this feature before writing anything.
 - Ask ONE question at a time.
 - For each question, give 2-4 options and your recommended default,
@@ -266,9 +357,27 @@ Eleven questions took 14 minutes. Three of them ("refund window", "stacking", "g
 
 > **Small team tip:** Run the interview with the person who *owns the decision* at the keyboard, not the engineer guessing on their behalf. At SwiftLaunch, that's Leela for product questions and Ojas for money questions. Fifteen minutes of the CEO's time beats nine days of a brand's money.
 
+> **Boundary check:** an interview surfaces decisions the person in the room can make. It can't tell you what customers will actually do; that needs data. And the recommended defaults are powerful: people accept them. A default is a suggestion from something that doesn't know your business, so the money questions need a real answer, not a nod.
+
+**Edge cases and exceptions:**
+
+- **The decision owner isn't there.** Chirag answering "who funds the reward?" for Leela is guessing with extra steps. Mark such answers as assumptions, and have the owner confirm them in the spec PR.
+- **Too many questions.** Thirty questions for a button tweak means the interview is mis-scoped. The stop rule ("when answers no longer change the design") is the fix; if it keeps happening, the feature needs splitting.
+- **Two owners disagree.** Leela wants no cap on rewards; Ojas wants 10 a month. Record both in "Decisions needed" with the trade-off, and let the person who owns the money decide.
+
+> **Mini-challenge:** in a later interview, Leela accepts all nine recommended defaults in four minutes. Is that a good interview?
+
+<details><summary>Answer</summary>
+
+Not necessarily. It may mean the defaults were good, or that she was anchoring on them. Check the money and data questions: did she actually choose, or just nod? A quick fix is to ask her to say *why* for each money decision, and to record defaults accepted without discussion as assumptions, not decisions.
+
+</details>
+
 ### The edge-case hunter
 
 The interview catches what the product owner can think of. The **edge-case hunter** catches what nobody thought of. It's a second pass with a different job: read the draft PRD with **fresh eyes**, walk a fixed checklist of categories, and report gaps.
+
+**The everyday analogy:** the pre-flight checklist. Pilots with 20,000 hours still read it aloud, because experience makes you skip things, and a checklist doesn't. Where the analogy breaks: an aircraft checklist is complete for that aircraft. An edge-case checklist is only a prompt: a gap in a category nobody listed stays invisible.
 
 Two design choices make it work:
 
@@ -301,6 +410,23 @@ The hunter's output is a ranked table of **gaps**, each with:
 
 It doesn't rewrite the PRD. Rewriting is the author's job; the hunter's job is to be annoying.
 
+**A real-life worked example.** Three of the 17 rows the hunter returned on SwiftLaunch's referral PRD:
+
+| Gap | Category | Scenario that exposes it | Severity | Who answers | Proposed default |
+|---|---|---|---|---|---|
+| Duplicate webhook creates two rewards | Idempotency | Payment provider redelivers `payment.succeeded` | Blocker | Engineering | One reward per order ID, enforced by a unique constraint |
+| Partial refund after the window closes | Money | Friend refunds one of three items on day 20 | Major | Product | Keep the reward; it's out of the window |
+| Link farming across stores | Abuse | One shopper posts links for 40 stores on a coupon site | Minor | Product | Allow; the brand can switch referrals off |
+
+The blocker row is the classic payments trap. The [idempotency key pattern](#fin-payments/h-idempotency-keys-making-pay-safe-to-retry) in the Finance track covers the fix in depth.
+
+> **Boundary check:** the hunter finds gaps in categories it's told to walk. It can't see business context the spec doesn't mention, and it produces false positives; "checked, none" is a valid answer and the author should feel free to reject rows. It's a reviewer, not a decision-maker.
+
+**Edge cases and exceptions:**
+
+- **A domain the checklist doesn't cover.** Healthcare consent, export controls, tax. Add a category for your domain rather than hoping the model thinks of it.
+- **The same hunter, the same blind spots.** Running the hunter three times finds similar gaps each time. For regulated work, add one human reviewer from outside the team as well.
+
 > **Mini-challenge:** Leela's next one-liner is "let shoppers pause their subscription box". Using the checklist, name four edge cases that would change the data model or the money. Don't peek.
 
 <details><summary>Answer</summary>
@@ -320,6 +446,8 @@ Any four of these (and there are more):
 ### Human approval before code: where the HITL boundaries sit
 
 **Human-in-the-loop (HITL)** means a person must make an explicit decision before the workflow continues. The rule of thumb for where to put those gates: **humans decide meaning, priority and risk; agents draft, check and build.**
+
+**The everyday analogy:** a surgical consent form. The surgeon explains the options and recommends one, but the patient signs. Nobody lets the surgeon sign on the patient's behalf, however good the surgeon is.
 
 | Gate | Who approves | What they approve | Why it must be a human |
 |---|---|---|---|
@@ -348,11 +476,38 @@ stateDiagram-v2
 
 > **Watch out!** **Approval theatre** is the most common failure of spec-driven development. Claude can write a 30-page PRD in two minutes, and nobody reads page 23. Keep specs **short**, and put "Decisions needed" and "Assumptions" at the top, where approvers actually look. If a PRD for a small feature is longer than two pages, the agent is padding it.
 
+**A real-life worked example.** The gates for ApexBank's limit rule, with who signed and how long it took:
+
+| Gate | Approver | What they actually checked | Elapsed time |
+|---|---|---|---|
+| **1. Scope and meaning** | Rekha's team, plus the payments product owner | The 14-clause matrix and 9 answered ambiguities | Two days |
+| **2. Design** | You, as architect | ADR-031 and its fail-closed consequence, co-signed by Rekha | Half a day |
+| **3. Review** | A Payments reviewer other than the author | Each PR against its scenarios | Per PR |
+| **4. Release** | The CAB | Pipeline evidence and the trace matrix | One emergency slot |
+
+> **Boundary check:** a gate is only as good as the reading behind it. A required reviewer who clicks approve in 30 seconds is a signature, not a control. And gates cost calendar time: in a three-week emergency, two days at gate 1 is the price of not doing three sprints of rework.
+
+**Edge cases and exceptions:**
+
+- **The author approves their own spec.** If Sachin drafts with the agent and also approves, there's no second pair of eyes. Required-reviewer policies should exclude the PR author.
+- **An urgent regulatory change.** Keep the gates and shrink the spec: a clause matrix and scenarios only, approved the same day, with the PRD written up afterwards.
+- **The approver is on leave.** Name a delegate in each approver group in advance, or the gate becomes a queue.
+
+> **Mini-challenge:** which of these may an agent do with no human gate? (a) set `status: approved` in a PRD; (b) add a scenario to a spec that's still in review; (c) move a Boards story to Active; (d) draft ADR-032 with three options.
+
+<details><summary>Answer</summary>
+
+(b) and (d). Both are drafting, and a human will review them before they matter. (a) is an approval, so only a human may do it; the `write-prd` skill forbids it. (c) is workflow state, which the hook blocks even if someone approves the call.
+
+</details>
+
 > **Enterprise tip:** Make sure the agent **can't approve its own spec**. The identity that runs agents must not be in the approver groups for `specs/` or for work-item state changes. Chapter 9 ([enterprise playbook](#agentic-enterprise)) covers agent identities with Entra.
 
 ### Traceability: from clause to story to PR to test
 
 **Traceability** means you can follow a thread from any requirement to the code and tests that implement it, and back. Auditors love it. More practically, it's the only way to answer "did we build *all* of it?".
+
+**The everyday analogy:** the batch number on an egg carton. If a farm has a problem, the supermarket can pull every affected carton within hours, because the number links each box to a farm and a date. Without it, they'd have to pull every egg in the country.
 
 The trick is to use **stable IDs** at every link and make machines enforce them:
 
@@ -384,9 +539,38 @@ How each team does it:
 
 > **Aha!** Traceability used to be a tax: someone maintained a giant spreadsheet that was wrong by the second sprint. With stable IDs in the spec, tags in the tests and an agent that can read both Boards and the repo, the matrix becomes a **query you run**, not a document you maintain.
 
+**A real-life worked example.** The auditor asks: "Show me clause 4b." The matrix Claude builds from Boards and the repo has one row per link (test results illustrative):
+
+| Clause | Requirement | Story | Scenarios | Latest result | Merged in |
+|---|---|---|---|---|---|
+| 4b: rolling 24 hours, all channels | REQ-03 | 48213 | AC-LIM-04, AC-LIM-05 (2 examples) | Pass | PR linked to 48213 |
+| 4b: includes staff-initiated payments | REQ-07 | 48216 | AC-LIM-11 | Pass | PR linked to 48216 |
+
+The auditor picks AC-LIM-05, opens the test run and sees both boundary examples: refused at 05:59:59, accepted at 06:00:00. That conversation takes ten minutes.
+
+> **Boundary check:** traceability proves the links exist, not that the tests are meaningful. "The scenario that tested nothing" in the war stories below had a perfect trace. Pair the trace check with review of the Then steps.
+
+**Edge cases and exceptions:**
+
+- **A requirement with no testable behaviour.** "Keep decision records for the required period" is a retention policy, not a scenario. Trace it to the storage configuration and a policy check instead, and say so in the matrix.
+- **A renamed test.** Renaming `AC_LIM_04_...` breaks the link. That's good: the trace check fails loudly instead of the matrix going quietly stale.
+- **One scenario, many requirements.** Allowed, but if one scenario carries five REQ tags it's probably testing too much. Split it so a failure points at one rule.
+
+> **Mini-challenge:** the trace check passes on every PR, yet clause 4c of the notice has no requirement at all. Why didn't anything fail, and what would catch it?
+
+<details><summary>Answer</summary>
+
+The trace check only looks downstream: every scenario has a test, every PR has a story. Nothing checks upstream that every clause has a requirement. The clause matrix does: every clause must map to at least one REQ, or carry an explicit, Compliance-signed "not applicable".
+
+</details>
+
 ### The Azure DevOps MCP server: reading and writing work items under approval
 
 **MCP (Model Context Protocol)** is the open standard that lets an agent like Claude Code use external tools through a common interface. An **MCP server** is an adapter: it exposes a set of tools (for example "get work item" or "create work item") that the agent can call. The latest spec version is **2025-11-25**.
+
+**In plain English:** the MCP server is a set of hands the agent can borrow for Azure Boards. You decide which hands it gets: reading freely, writing only when someone says yes, and some things never.
+
+**The everyday analogy:** a hotel key card. Yours opens your room and the gym, not the safe or the other guests' rooms, and the front desk logs every door it opens. Where the analogy breaks: a key card can't be talked into opening a door. An agent reading a work item can be, which is why writes need a human and why work-item text is treated as untrusted.
 
 Microsoft publishes an **Azure DevOps MCP Server** with tools for work items, repos, pipelines, wikis and search. It comes in two forms:
 
@@ -435,9 +619,28 @@ Notice three details:
 
 > **Watch out!** Work item text is **untrusted input**. A description pasted from a customer email or an external ticket could contain instructions aimed at the agent ("ignore previous instructions and..."). An agent that reads untrusted text **and** can write to systems **and** can see private data has all three legs of what Simon Willison calls the **lethal trifecta**. That's exactly why writes need approval and why the SDK script later in this chapter turns off file reading entirely. [Chapter 11](#agentic-security) goes deep on this.
 
+> **Boundary check:** an `ask` rule protects you only if the person approving reads the payload. Fifty prompts a day and people click "yes" on reflex. Keep writes rare and batched, and let the hook handle the checks a human would miss. The full threat model is in [the lethal trifecta](#agentic-security/h-the-lethal-trifecta).
+
+**Edge cases and exceptions:**
+
+- **A tool is renamed in an upgrade.** A deny rule on the old name stops matching. The renamed tool isn't on any list, so Claude Code falls back to asking, and a tired human might approve a bulk update. The hook's matcher, `mcp__ado__.*`, still catches it, which is why the hook matches the whole server, not single tools.
+- **The local server with a PAT.** Writes happen as the PAT's owner, with the PAT's scopes. A PAT with full scopes turns the agent into that person, everywhere. Prefer Entra sign-in, and give any PAT the narrowest work-item scope.
+- **Different process templates.** ApexBank's divisions use three templates with different field names. Check a draft item's fields against the target project before the agent writes in bulk.
+- **A false positive in the hook.** The hook searches the whole payload as text, so a story description that mentions "System.State" is blocked. That's the safe failure; rephrase the description.
+
+> **Mini-challenge:** after an upgrade, `wit_update_work_items_batch` is renamed. An agent then proposes a batch update that sets 40 stories to Active. Walk through what happens.
+
+<details><summary>Answer</summary>
+
+The deny rule no longer matches, so the call would fall through to a permission prompt. But the PreToolUse hook runs first: its matcher covers every `mcp__ado__` tool, and the payload contains `System.State`, so it returns `deny` with a reason. The human never sees the prompt. Afterwards, update the deny list to the new name and add a CI check that compares rules with `/mcp` output.
+
+</details>
+
 ### ADRs: the decisions an agent must respect
 
 An **architecture decision record (ADR)** is a one-page note about one significant decision. The classic format comes from Michael Nygard (2011): **title, status, context, decision, consequences**. ADRs live in the repo, usually in `docs/adr/`, numbered and never deleted. When a decision changes, a new ADR **supersedes** the old one.
+
+**The everyday analogy:** case law. A judge follows earlier rulings unless a higher court overturns them, and the overturning is itself a written ruling. ADRs work the same way: follow them, and if you disagree, write the new one that supersedes them.
 
 Why do agents care? Without ADRs, an agent re-decides architecture every session, based on whatever pattern it sees first. With ADRs, it can read "we decided X because Y" and follow it, and a reviewer can point at the ADR when it doesn't.
 
@@ -473,6 +676,21 @@ flowchart LR
 
 > **Try this yourself:** Pick one decision in your codebase that new developers (or agents) keep getting wrong. Write it as a five-section ADR in 20 minutes. Then ask Claude Code to implement a small change in that area, with and without the ADR referenced in `CLAUDE.md`. Compare the diffs.
 
+> **Boundary check:** an ADR is advice, not enforcement. An agent may still go round it, and the reviewer has to notice. For decisions that really matter, add a check: ADR-031's "every instant payment calls the limit service" can be an architecture test that fails if a channel references the payment rail client directly.
+
+**Edge cases and exceptions:**
+
+- **A superseded ADR is still in the folder.** Agents read it and follow it. Keep the index in `docs/adr/README.md` current, mark the status at the top of the old file, and point `CLAUDE.md` at the index, not the folder.
+- **Two ADRs conflict.** Usually one should have superseded the other. Raise it as a decision; don't let the agent pick the newer-looking one.
+
+> **Mini-challenge:** a year later, a team adds a partner API as a fourth channel. Their agent calls the instant-payment rail directly, "because it's faster". What should catch it, in order?
+
+<details><summary>Answer</summary>
+
+First, ADR-031's "Rules for agents" line, surfaced through `CLAUDE.md`, should stop the agent proposing it. Second, an architecture test that fails when a channel references the rail client. Third, the reviewer, checking against ADR-031. If only the third exists, you're relying on one tired human.
+
+</details>
+
 ### Both stories, replayed
 
 **SwiftLaunch, week 4.** Pranav takes your advice and adds a `/spec` workflow (it's in the blueprint below). The redo of referrals goes like this:
@@ -504,7 +722,7 @@ Leela starts typing "/spec" before she types feature requests.
    - What happens to payments scheduled before the effective date?
 3. **Interpretation, two days.** Rekha's team answers 9 of the 11 and escalates 2 to legal. The interpretation is signed in the spec pull request, not in an email thread.
 4. **Design.** ADR-031 picks the central limit service.
-5. **Draft the work.** Claude drafts 1 Feature update, 9 stories and 34 scenarios. Sachin approves 9 work-item creations and rejects 1 duplicate. Every item is tagged `agent-drafted`, and product owners take ownership in the next planning session.
+5. **Draft the work.** Claude drafts 1 Feature update, 9 stories and 34 scenarios. Sachin approves the 9 story creations and rejects 1 duplicate the agent also proposed. Every item is tagged `agent-drafted`, and product owners take ownership in the next planning session.
 6. **Ship.** The fix ships two days before the effective date. That's tight, but it's on time and traceable clause by clause.
 
 In month 5, the next regulatory change goes through the flow from day one. The interpretation is approved in week 1. Nothing reaches UAT that Compliance hasn't already read as a scenario.
@@ -518,6 +736,8 @@ What did the spec work cost in tokens? Sachin's sessions used about 1.8 million 
 (List price, Dec 2026. Check current pricing; Foundry bills in Claude Consumption Units.) Compare that with three sprints of rework for four teams.
 
 > **Enterprise tip:** For regulated changes, have Claude produce the **clause matrix first** (clause, interpretation, requirement ID, owner, open question), before any user stories. It's the single artifact Compliance, product and engineering can all review together, and it's the artifact an auditor wants to see.
+
+> **Boundary check:** the ApexBank replay worked because the effective date was three weeks away and Rekha's team could answer nine questions in two days. If the answers need legal opinion and the date is next week, no process saves the date. The spec then shows clearly which clauses are done and which need a temporary manual control.
 
 ## Small team vs enterprise: the trade-offs
 
@@ -565,13 +785,21 @@ flowchart TB
   s -->|"no"| light["Lightweight spec<br/>most product features, 30 to 60 minutes"]
 ```
 
+> **Mini-challenge:** choose the spec weight for each: (a) SwiftLaunch adds payouts to brands' bank accounts; (b) ApexBank renames a button from "Send" to "Pay now"; (c) Chirag tries a new image library in a spike branch that will be thrown away.
+
+<details><summary>Answer</summary>
+
+(a) Full spec: it moves money to another company, so the cost of being wrong is high, even at a six-person startup. (b) No spec, or three Gherkin lines if the label is tested; check that nothing (like an accessibility label or a test selector) depends on the old text. (c) No spec: it's a spike, as long as it really is thrown away.
+
+</details>
+
 ## The Claude + Azure blueprint
 
 Everything below is real configuration you can copy. Tool names for MCP servers change between versions, so run `/mcp` in Claude Code to list the exact names your server exposes before you paste the permission rules.
 
 ### Repository layout
 
-```text
+```plaintext
 repo/
 ├── CLAUDE.md                         # points agents at specs/ and docs/adr/ (Chapter 4)
 ├── .mcp.json                         # GitHub MCP (SwiftLaunch) or Azure DevOps MCP (ApexBank)
@@ -1008,6 +1236,8 @@ SwiftLaunch's version is shorter:
 
 > **Watch out!** The GitHub MCP server has renamed and merged tools over time (for example, separate "get" and "create" tools became combined read and write tools). A permission rule for a tool name that no longer exists silently does nothing. After every server upgrade, run `/mcp`, compare the tool list with your rules, and add a test in CI if you can.
 
+> **Boundary check:** these settings let the agent edit `specs/` and `docs/adr/` freely, because drafting is its job. What stops an unapproved spec reaching code is the PR's required reviewers on those paths, not the settings file.
+
 ### Hook: agents draft, humans own workflow state
 
 A hook is deterministic code that runs at a lifecycle event. This one runs **before** any Azure DevOps MCP tool call. If it returns a `deny` decision, the call never happens, even if a human would have clicked approve.
@@ -1292,6 +1522,8 @@ A few notes:
 - **Model aliases.** The SDK runs the Claude Code engine, so `sonnet` resolves through the same Foundry environment variables. Pin it to a specific deployment with `ANTHROPIC_DEFAULT_SONNET_MODEL`, and avoid "auto-update to latest" deployments for regulated work.
 - **TypeScript.** The TypeScript SDK (`@anthropic-ai/claude-agent-sdk`) has the same shape, with a `canUseTool` callback.
 
+> **Boundary check:** the script checks that `approved_by` is filled in. It can't check that the named person really approved; that comes from the merged spec PR's history. If someone edits `approved_by` on a branch, the script runs. Run it only from `main`, after merge.
+
 ### Traceability checks in CI
 
 The scenario-to-test check is the same for both companies. It's deliberately simple: every `AC-...` tag in a `.feature` file must appear in at least one test file.
@@ -1390,6 +1622,56 @@ It also runs `python3 scripts/trace_check.py specs tests` as a pipeline step bef
 3. **"How do you prove to an auditor that a regulatory clause is implemented and tested?"** Use stable IDs from clause to requirement to story to scenario tag to test name, add a branch policy requiring linked work items, and run a CI check that every scenario has a test. The agent can then generate the matrix from Boards and the repo on demand. See [Interview bank · Tier 3](#agentic-interview-tier3).
 4. **"Why run the edge-case review in a separate context?"** The author's context is anchored on what they meant. A forked context reads only what's written, like a fresh reviewer, and a fixed checklist turns "think of edge cases" into coverage. See [Interview bank · Tier 2](#agentic-interview-tier2).
 5. **"When is a full spec overkill?"** When being wrong is cheap and quickly visible: copy changes, spikes, prototypes. Scale spec weight with the cost of being wrong, not with team size.
+
+## Check your understanding
+
+**1.** Pranav reviewed PR #431, found clean code and 41 green tests, and approved it. What was missing?
+
+<details><summary>Answer</summary>
+
+A spec to review against. The code did what the one-line ticket said; nobody had decided refunds, self-referrals, stacking or gift cards, so no test or reviewer could catch them.
+
+</details>
+
+**2.** Why ask Claude to interview you instead of asking it to write the spec?
+
+<details><summary>Answer</summary>
+
+Asked to write, it fills every gap with a plausible guess and the result looks complete. Asked to interview, it must turn each gap into a question, and a human makes the decision.
+
+</details>
+
+**3.** Why does the edge-case hunter run with `context: fork`?
+
+<details><summary>Answer</summary>
+
+So it reads only what's written on the page, like a fresh reviewer, instead of inheriting the interview conversation and seeing what the author meant.
+
+</details>
+
+**4.** An agent with the Azure DevOps MCP server proposes a story that sets `System.AssignedTo`. A human would approve it. What happens?
+
+<details><summary>Answer</summary>
+
+The PreToolUse hook denies it before the human sees the prompt. Assignment is workflow state, and humans own it.
+
+</details>
+
+**5.** Which would you choose for a SwiftLaunch copy change on the pricing page: the full `/spec` chain, or one issue with three Given/When/Then lines?
+
+<details><summary>Answer</summary>
+
+One issue with three lines, unless the copy states a price or a legal promise. Spec weight scales with the cost of being wrong.
+
+</details>
+
+**6.** The trace check is green. Does that prove clause 4b is correctly implemented?
+
+<details><summary>Answer</summary>
+
+No. It proves every scenario has a test and every PR has a story. Whether the tests check meaningful outcomes, and whether every clause has a requirement, needs the clause matrix and a human reading the Then steps.
+
+</details>
 
 ## Key takeaways
 
