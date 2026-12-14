@@ -29,6 +29,8 @@ Key facts, as of December 2026:
 
 ### Week 1, Thursday 14:00: the demo
 
+Meeting room two, 13:58. Nilesh's laptop shows a chat box, a blinking cursor and the prospect's logo. Across the table sit the prospect's finance lead, with a printed invoice face down in front of them, and the legal lead, with a copy of the master services agreement bristling with yellow tabs. Jayashree murmurs, "Twenty minutes. Keep it boring." It won't be.
+
 DocuMind AI is six weeks old. Its pitch is simple: upload your contracts, policies, product manuals and support articles, and ask questions in plain English. **Jayashree Mokashi**, the CEO and founder, has booked a demo with a prospective customer's finance and legal leads. She has asked **Nilesh Bapat**, the AI engineer, to show the prototype he built over a weekend.
 
 The prototype is honest and small. It's the shape almost everyone builds first:
@@ -113,11 +115,15 @@ Your Monday note starts with the sentence that sets the tone for the rest of thi
 
 ### 1. Tokenisation: the model reads chunks, not letters
 
+**In plain English:** before a model reads anything, a fixed dictionary chops your text into pieces and swaps each piece for a number. The model only ever does maths on those numbers. Almost every surprise in this chapter starts here.
+
 #### The analogy: a phrasebook, not an alphabet
 
 Imagine learning a language from a phrasebook that only lists common fragments: "the", "ing", "tion", "contract", "termin", "ate". To write any word, you string fragments together. Common words get one fragment. Rare words get several. A word you've never seen still works, because in the worst case you can spell it with tiny fragments, down to single bytes.
 
 That's what a tokenizer does. It turns text into a sequence of **token IDs** from a fixed vocabulary (often around 100,000 to 200,000 entries in modern models), and the model only ever sees those IDs.
+
+Where the analogy breaks: a traveller with a phrasebook can still sound out the letters when they need to. The model can't look inside a token. Whatever it knows about the letters in `berry`, it had to learn from training text, and it can be wrong.
 
 #### Byte-pair encoding, worked by hand
 
@@ -199,7 +205,39 @@ Arithmetic is harder still, for three reasons:
 
 > **Try this yourself:** run the tokenizer code from the implementation section on `£48,371.50`, `48371.50` and `48 371,50` (the French format). Count the tokens and look at where the digit groups fall. Then ask a chat model to add 23 random six-digit numbers, and compare its answer to Python's `sum()`.
 
+#### A real-life worked example: one clause, six languages
+
+DocuMind serves six languages, and Gitanjali sized the first support-index budget on English text. Here's the same 48-word termination clause in three of them. The counts are **illustrative**; run `show_split` on your own corpus for real ones.
+
+| Version | Words | Tokens (illustrative) | Five such chunks |
+|---|---|---|---|
+| English | 48 | about 64 | about 320 |
+| German | 41 | about 85 | about 425 |
+| Polish | 39 | about 95 | about 475 |
+
+Fewer words, more tokens. A budget sized on English chunks overflows for a Polish tenant, and the guard drops chunk 5: correct behaviour from the guard, a design bug upstream.
+
+> **Boundary check:** token counts belong to one tokenizer. A count from `o200k_base` is exact for models that use it and only an estimate for any other. Tokenisation explains why letter-level and arithmetic tasks are fragile; it doesn't mean the model always fails them. "Usually right" is still not good enough for an invoice total. And the vocabulary is frozen at training time: you can't teach it `ERR-9042B` as one token.
+
+**Edge cases and exceptions:**
+
+- **Invisible characters from PDFs.** Non-breaking spaces, soft hyphens and zero-width characters tokenise differently from plain text, so a phrase copied from a PDF may not match the "same" phrase in a filter or a cached prefix. Normalise Unicode and whitespace at ingestion, and keep the original only for display.
+- **Leading spaces and capitals.** ` Termination` and `Termination` are different tokens. Stop sequences and exact-match checks on model output should normalise case and whitespace before comparing.
+- **A model upgrade can change the encoding.** Budgets measured with the old tokenizer drift. Re-measure token counts as part of every model upgrade.
+
+> **Mini-challenge:** Gitanjali's first ingestion job estimated each chunk's size as characters divided by 4. Two weeks later, the budget log shows chunk 5 dropped on most Polish questions and almost no English ones. What's going on, and what's the lasting fix?
+
+<details><summary>Answer</summary>
+
+"Four characters per token" is an English rule of thumb. Polish, with its diacritics and inflections, costs more tokens per character, so the estimate undercounted and five "budget-sized" Polish chunks didn't fit. The guard behaved correctly by dropping a whole chunk and logging it. The lasting fix is to count with the real tokenizer at ingestion, store the token count as a field on each chunk, and budget from that field. Size chunks in tokens, not characters, so every language gets the same room.
+
+</details>
+
 ### 2. Token economics: every number on your bill is a token count
+
+**In plain English:** every request is metered in tokens, and the meters run at different rates. Your architecture, not the price list, decides which meter does most of the running.
+
+**The everyday analogy:** a print shop charges per page. Pages you bring in to be read are cheap. Pages it already scanned for you this morning are cheaper still. Pages it writes for you cost several times more. Where the analogy breaks: the print shop hands you every page it wrote. A reasoning model bills you for pages you never see.
 
 #### The rules of thumb
 
@@ -251,6 +289,34 @@ The model wrote a 140-token answer. At illustrative prices (input £2.00 per mil
 
 > **Watch out!** Output tokens dominate faster than you expect when you turn on reasoning. A reasoning model that thinks for 2,000 hidden tokens before writing a 150-token answer bills you for 2,150 output tokens. That's why [Chapter 3](#rag-context-engineering) routes simple FAQs away from high reasoning effort.
 
+#### Where the money goes in the cheapest row
+
+Split the cached top-5 row of that table into its meters, using the same illustrative prices (cached input at 10% of the input rate):
+
+| Meter | Tokens | Illustrative rate per million | Cost per question |
+|---|---|---|---|
+| Uncached input | 2,100 | £2.00 | £0.0042 |
+| Cached input | 1,500 | £0.20 | £0.0003 |
+| Output | 140 | £8.00 | £0.0011 |
+| **Total** | | | **£0.0056** |
+
+Once retrieval is lean, 140 output tokens are a fifth of the bill.
+
+> **Boundary check:** token prices make one request's cost predictable, not the month's. The bill is tokens times volume, and volume is the term you don't control. Cutting input tokens only pays while recall holds: five chunks are cheaper than forty only if the answer is still in the five. None of the prices on this page are real.
+
+**Edge cases and exceptions:**
+
+- **Tokens you didn't write.** Tool definitions and JSON schemas are sent on every call. An agent with dozens of tools can spend thousands of input tokens before it reads the question. Send only the tools a route needs ([Where the tokens went](#rag-tool-calling/h-where-the-tokens-went)).
+- **Retries bill twice.** A request that timed out on your side may have completed, and been billed, on the provider's. Log request IDs and reconcile usage with billing.
+
+> **Mini-challenge:** a rival model's input and output prices are both 30% lower. On DocuMind's golden set, though, it needs the top 10 chunks (about 6,000 input tokens) to match the accuracy the current model gets from the top 5 (3,600 tokens). Using the illustrative prices above, uncached, is it cheaper per question?
+
+<details><summary>Answer</summary>
+
+No. The rival costs 6,000 × £1.40 per million = £0.0084 for input, plus 140 × £5.60 per million = about £0.0008 for output: about **£0.0092**. The current model's top-5 design costs **£0.0083**. The "30% cheaper" model is about 10% dearer per question, and it has a slower first token and more middle for answers to get lost in. Compare cost per *correct* answer at equal quality, never price per token.
+
+</details>
+
 #### Tokens are also latency and memory
 
 Tokens are also time and memory: **time to first token (TTFT)** grows with input length, total time grows with output length, and GPU memory grows with tokens in flight, which is why providers rate-limit by tokens per minute. The next three sections explain why.
@@ -258,6 +324,10 @@ Tokens are also time and memory: **time to first token (TTFT)** grows with input
 ### 3. Embeddings vs logits: the two ends of the model
 
 Engineers new to LLMs often blur two different things that both get called "the model's output". Keeping them apart avoids a whole class of design mistakes.
+
+**In plain English:** the same kind of network can do two jobs. An embedding model turns a passage into one point on a map, so similar passages sit close together. A generative model turns the context into a score for every possible next token. Search uses the first; answers use the second.
+
+**The everyday analogy:** a library employs a cataloguer and a storyteller. The cataloguer files every book by subject so you can find its neighbours. The storyteller reads what you hand over and tells you what comes next. You wouldn't ask the cataloguer for a story, or the storyteller to shelve. Where the analogy breaks: at DocuMind they aren't one person with two hats. `text-embedding-3-large` and the GPT-6.x chat model are separate models trained separately. They share an architecture family, not weights.
 
 #### The forward pass in one picture
 
@@ -289,7 +359,34 @@ Two consequences matter for architecture:
 
 > 🔗 **Deep dive:** the beginner's view of embeddings as "a map of meaning" is in [Embeddings: a map of meaning](#azure-how-ai-thinks/h-8-embeddings-a-map-of-meaning), and the distinction between embedding vectors and generated text is in [Two kinds of model output you should never confuse](#azure-embeddings/h-two-kinds-of-model-output-you-should-never-confuse). Embedding internals, index structures and dimension choices are in [Chapter 6](#rag-embeddings-indexes).
 
+#### A real-life worked example: a confidence flag on "90"
+
+Suppose the contract-analysis deployment returns `logprobs` (check your model first). The answer reads "ninety (90) days", and the token `90` has a log-probability of -0.46.
+
+1. Convert it: e to the power of -0.46 is about **0.63**. The model gave `90` roughly 63% of its probability, the same as the temperature-1.0 row in [section 7](#rag-llm-internals/h-7-sampling-turning-probabilities-into-text).
+2. Compare it with DocuMind's review threshold, say 0.8 (illustrative).
+3. Below the threshold, so the extraction goes to Mrunal's legal review queue instead of straight into the report.
+
+A second contract returns -0.02 for the same token, about 0.98, and passes straight through.
+
+> **Boundary check:** a log-probability says how sure the model was of the token it wrote, not whether the token is true. A model can be 99% sure of a clause number it invented. A low probability can also mean several right answers competed, such as `90` and `ninety`. Use it to triage what a person checks, never as a fact check.
+
+**Edge cases and exceptions:**
+
+- **Mixed embedding spaces.** Vectors from two embedding models, or two dimension settings, aren't comparable, and their similarity scores are meaningless. Tag every vector with its model and dimensions ([Re-embedding without mixing spaces](#rag-embeddings-indexes/h-re-embedding-without-mixing-spaces)).
+- **Probability split across spellings.** `90`, ` 90` and `ninety` share the model's belief. For fields you'll check, use a structured output with an integer field, so there's only one way to write the answer.
+
+> **Mini-challenge:** a teammate re-embeds `support-kb` with a newer embedding model over the weekend, but the query service still embeds questions with the old one. On Monday, recall on the golden set is close to random. Why, and how do you stop it happening again?
+
+<details><summary>Answer</summary>
+
+Each embedding model defines its own space, so comparing an old-model query with new-model documents compares coordinates on two different maps. Store the model tag on the index, make the query service read it, and switch both together, for example by swapping an alias ([Chapter 6](#rag-embeddings-indexes)).
+
+</details>
+
 ### 4. Self-attention: how each token looks back at the others
+
+**In plain English:** each token in the prompt updates its own meaning by glancing back at earlier tokens and borrowing from the ones that matter. "Total" borrows from "invoice", so it knows which total it is.
 
 #### The analogy: a meeting where everyone asks one question
 
@@ -300,6 +397,8 @@ Picture a meeting where each attendee (a token) has three cards:
 - a **value** card: "if you pick me, here's what I'll tell you".
 
 Every attendee compares their query against everyone's keys, decides how much attention to pay to each person, and leaves with a weighted blend of their values. In a generative model there's one rule: **you can only look at people who spoke before you** (causal masking). That's self-attention.
+
+Where the analogy breaks: in a real meeting you choose whom to listen to, and you can change your mind. In the model, the cards are produced by learned matrices fixed at training time, and there are dozens of these meetings (heads) running in parallel in every layer.
 
 #### The maths, small enough to do by hand
 
@@ -358,7 +457,37 @@ A real model runs many heads per layer (one may link "clause 14.4" to the headin
 
 > **Interview tip:** asked "why is attention quadratic?", say every token scores every earlier token, so the score matrix is n by n. Then add the nuance: optimised kernels make it much faster in practice, but prefill still grows faster than linearly with prompt length, and KV-cache memory grows linearly.
 
+#### A real-life worked example: what trimming the prompt does to the grid
+
+Count the score grid for one head in one layer:
+
+| Design | Prompt tokens | Grid cells (n × n) | About half, after the causal mask |
+|---|---|---|---|
+| Prototype: 40 chunks | 10,300 | about 106 million | about 53 million |
+| Top 5 after reranking | 3,600 | about 13 million | about 6.5 million |
+
+Cutting the prompt by 65% cuts the attention arithmetic by about 88%. Optimised kernels never store the whole grid, but the work still grows this way.
+
+> **Boundary check:** attention lets every token see every earlier token; it doesn't promise the model will look at the right one. Weight spread thinly over thousands of similar tokens is one suggested contributor to lost in the middle. The quadratic term also matters mainly for long prompts: for short ones, the rest of each layer dominates the cost.
+
+**Edge cases and exceptions:**
+
+- **Near-duplicates dilute attention.** Five versions of the same clause compete for the same weight, and the model may blend them into an answer no version says. Filter to the effective version before the prompt ([Versions and effective dates](#rag-chunking/h-versions-and-effective-dates-the-policy-that-changed-in-june)).
+- **The causal mask cuts both ways.** With the question last, context tokens are processed without knowing it; only the answer tokens see both. For very long prompts, some teams state the question before the context too. Measure before adopting it.
+
+> **Mini-challenge:** Sushma asks for the top 10 chunks instead of the top 5 on comparison questions, taking the prompt from about 3,600 to about 6,000 tokens. Tokens grow by two-thirds. By roughly what factor does the attention grid grow?
+
+<details><summary>Answer</summary>
+
+(6,000 ÷ 3,600) squared is about **2.8 times**. Tokens grew 1.67 times; attention work grew 2.8 times. "Just add more chunks" gets expensive quickly, and adds middle.
+
+</details>
+
 ### 5. Context windows, the KV cache and why long prompts are slow
+
+**In plain English:** the context window is the most the model can handle in one request, counting what you send, what it thinks and what it writes. The model reads your whole prompt in one burst before its first word, makes notes as it reads (the KV cache), and then writes one token at a time, consulting those notes.
+
+**The everyday analogy:** a restaurant kitchen. Prep (prefill) is chopping everything before service: no plate leaves until it's done, and a bigger order means longer prep. Plating (decode) is one dish at a time from the prepped trays. The trays on the counter are the KV cache, and counter space is finite, so one enormous order crowds out everyone else's. Where the analogy breaks: a kitchen can reuse chopped onions for any dish. Prompt caching only reuses a *prefix*: the first ingredient that differs throws away everything after it.
 
 #### The context window is a budget, not a container
 
@@ -426,7 +555,37 @@ If two requests start with the same tokens, the keys and values for that prefix 
 
 The design rule: **stable content first, variable content last.** One changed character near the top invalidates everything after it. [Chapter 3](#rag-context-engineering) builds the prompt layout around this.
 
+#### A real-life worked example: how clause 14.4 vanished, and how the guard saves it
+
+Here's the 14:20 request, with an illustrative guard limit of 8,000 tokens:
+
+1. The stuffed context is about 10,300 tokens. Nilesh's guard trims the joined context string from its end before appending the question.
+2. It removes 2,300 tokens. At about 226 tokens per chunk (9,050 ÷ 40), that's roughly the last ten chunks, including the end of the termination section.
+3. The model summarises what it was given. The answer is fluent, complete-looking and missing clause 14.4. Nothing is logged.
+
+The replacement `fit_chunks` guard, given the same 8,000 tokens, keeps whole chunks by reranker score and logs about ten dropped IDs. One belongs to the MSA the user named, so the answer says it couldn't fit the whole agreement instead of pretending.
+
+> **Boundary check:** a bigger window raises the ceiling, not the quality; the window limits what the API accepts, not what the model uses well (section 6). The KV-cache sizes above are for a hypothetical open model. Azure doesn't publish hosted internals, so measure TTFT rather than derive it. Prompt caching only helps with an identical prefix of at least 1,024 tokens, reused within the cache lifetime.
+
+**Edge cases and exceptions:**
+
+- **Reasoning eats the output budget.** At high effort, `max_output_tokens` of 1,200 can be spent entirely on hidden reasoning, giving `status: "incomplete"` and no visible text. Size the output reserve by effort level, and log `reasoning_tokens` to tune it.
+- **Chat history grows every turn.** Turn 20 resends turns 1 to 19, so cost and TTFT creep up all conversation long. Window or summarise history ([Short-term memory: window, summary and budget](#rag-memory-security/h-short-term-memory-window-summary-and-budget)).
+- **Serialisers break caching.** A JSON library that reorders keys, or a tool list built from an unordered collection, changes the prefix bytes on every call. Serialise deterministically.
+
+> **Mini-challenge:** predict `cached_tokens` for the second of two back-to-back requests on a GPT-5.5 deployment. (a) The prompts share their first 1,000 tokens exactly, then differ. (b) They share their first 1,300 tokens exactly, then differ.
+
+<details><summary>Answer</summary>
+
+(a) **0.** The minimum is 1,024 identical leading tokens, and 1,000 falls short. (b) About **1,280**: the first 1,024 tokens, plus two whole 128-token increments (1,152 and 1,280); the partial increment up to 1,300 doesn't count. On GPT-5.6 and later, explicit breakpoints let you choose where the cached prefix ends instead.
+
+</details>
+
 ### 6. Lost in the middle: long context is not evenly read
+
+**In plain English:** long prompts aren't read evenly. Models use what sits at the start and the end of the context more reliably than what's buried in the middle, so *where* you put a fact affects whether it gets used.
+
+**The everyday analogy:** a juror at a three-day trial remembers the opening statements and the closing speeches, and goes hazy on Tuesday afternoon's witness. Where the analogy breaks: the juror's memory fades over time. The model has every token in front of it at once, perfectly preserved. It isn't forgetting; it's how its attention ends up distributed, and the cause is still debated.
 
 #### The research
 
@@ -464,6 +623,35 @@ The 14:12 failure was a textbook case: the answer chunk sat at position 19 of 40
 2. **Order deliberately.** If you must send many chunks, put the strongest at the start and end, weaker ones in the middle. The beginner version is in [Ordering: beat "lost in the middle"](#azure-rag-patterns/h-16-ordering-beat-lost-in-the-middle).
 3. **Put the question last**, after the context, and repeat the key instruction near the end for long prompts.
 
+#### A real-life worked example: the MSA question, reordered
+
+After reranking, the 14:12 question returns five chunks, best first (scores illustrative):
+
+| Rank | Chunk | Score |
+|---|---|---|
+| 1 | Termination for convenience: ninety days' notice | 0.94 |
+| 2 | Termination for cause | 0.81 |
+| 3 | Notices: how and where to serve them | 0.77 |
+| 4 | Definitions | 0.62 |
+| 5 | Termination for insolvency | 0.58 |
+
+`edge_order` places them as 1, 3, 5, 4, 2. The answer chunk is now **first** of five instead of 19th of 40, and the weakest sit in the middle, where a lapse costs least.
+
+> **Boundary check:** the U-curve is a tendency measured on particular models and tasks in 2023. Newer models flatten it to varying degrees, so it's a reason to measure, not a constant. Edge ordering trusts the reranker: if the reranker is wrong, its mistake sits confidently at the edge. And ordering does nothing for questions that need many facts spread across the whole context.
+
+**Edge cases and exceptions:**
+
+- **Aggregation questions** such as "list every termination right across these 12 contracts" have no single needle; every chunk matters. Extract per document and combine in code (map-reduce) instead of one giant prompt.
+- **Two versions of one clause** at positions 1 and 5 give the model two "right" answers. Filter by effective date before ordering.
+
+> **Mini-challenge:** for a comparison question, the reranker returns 8 chunks. After `edge_order`, at which positions do the 7th- and 8th-best chunks land?
+
+<details><summary>Answer</summary>
+
+The output is 1, 3, 5, 7, 8, 6, 4, 2. The 7th-best lands at position 4 and the 8th-best at position 5: the dead centre, which is exactly where you want your weakest evidence. The best and second-best hold the two edges.
+
+</details>
+
 #### Needle in a haystack vs RULER
 
 When vendors advertise "near-perfect recall at 1M tokens", they usually mean a **needle-in-a-haystack (NIAH)** test. That harness, published on GitHub by Greg Kamradt in November 2023, hides one out-of-place sentence (the "needle") at various depths in a long filler text and asks the model to retrieve it. It produces a neat heat map of depth against context length.
@@ -482,6 +670,8 @@ NIAH is the easiest possible long-context task: one distinctive fact, unrelated 
 
 ### 7. Sampling: turning probabilities into text
 
+**In plain English:** the model never picks a word outright. It produces a probability for every candidate, and a separate step, the sampler, draws one. Settings such as temperature decide how adventurous that draw is.
+
 #### The analogy: a weighted raffle
 
 After the forward pass, the model holds a raffle. Every possible next token has some tickets: "90" might hold 62% of them, "30" 21%, "ninety" 9%, and a long tail shares the rest. The **sampler** draws one winner. The settings change how many tickets each token holds before the draw.
@@ -498,6 +688,8 @@ flowchart LR
 ```
 
 *The sampler runs once per output token. Penalties and temperature reshape the scores, top-p trims the tail, then a random draw picks the token.*
+
+Where the analogy breaks: a raffle is drawn once. The model draws for every token, and each draw changes the next raffle. One odd early pick, "thirty" instead of "ninety", and the rest of the sentence commits to it fluently.
 
 #### Temperature
 
@@ -517,6 +709,8 @@ A worked example with three candidate tokens after "terminate on" and their logi
 
 At 1.0, roughly one run in three picks something other than `90`. That's the 14:15 failure: the right answer was the favourite, but the raffle was wide open.
 
+Satish's Friday printout follows from the same table. If his agents ask one question three times, the chance that all three answers say `90` is 0.63 × 0.63 × 0.63, about **0.25**. Three times out of four, at least one run disagrees, and one disagreement is enough to lose an agent's trust. At temperature 0.2 it's 0.99 cubed, about 0.97.
+
 #### Top-p (nucleus sampling)
 
 Top-p keeps only the most likely tokens whose probabilities add up to *p*, and redistributes the tickets among them. With top-p 0.9 and the temperature-1.0 row above, `90` (0.63) plus `30` (0.23) is 0.86, which is under 0.9, so `ninety` also stays. With top-p 0.8, only `90` and `30` survive. Top-p cuts the long tail of bizarre tokens without fixing the order of the favourites. The usual advice is to tune temperature **or** top-p, not both.
@@ -529,6 +723,13 @@ Both reduce repetition by lowering the logits of tokens that have already appear
 - **Frequency penalty** subtracts an amount proportional to how many times the token has appeared. It discourages the same word being used again and again.
 
 For factual extraction and RAG answers, leave both at 0. Penalising repetition can push the model away from repeating the exact clause number or product code it should quote.
+
+> **Boundary check:** low temperature reduces variance; it doesn't fix a wrong favourite. If retrieval missed the clause, temperature 0 gives you the same wrong answer every time, consistently. On models that reject temperature, your levers are effort, structured outputs and the prompt itself.
+
+**Edge cases and exceptions:**
+
+- **Long answers drift more.** A small per-token chance of a different pick compounds over 500 tokens, so long free-text answers vary far more than short extractions. Extract the key field with a structured output and compare that.
+- **Temperature and top-p together** trim twice and make results hard to reason about. Tune one and leave the other at its default.
 
 #### Seeds and the limits of determinism
 
@@ -548,6 +749,10 @@ So **temperature 0 doesn't guarantee identical output**. Design for variance: lo
 > </details>
 
 ### 8. Reasoning models vs chat models
+
+**In plain English:** a reasoning model works on scrap paper before it answers. You don't get to read the scrap paper, but you pay for every line of it, and you wait while it's written.
+
+**The everyday analogy:** asking a receptionist versus asking a barrister. "Where's the lift?" gets an instant answer from the receptionist. Ask the barrister and they open a file, consider three readings of "lift" and bill you for an hour. Reasoning effort is choosing who answers. Where the analogy breaks: you can tell a barrister to keep it short, and they will. Effort is a hint, not a cap. The amount of thinking varies question by question, so `max_output_tokens` is your only hard limit on the bill.
 
 #### What changes
 
@@ -597,13 +802,43 @@ stateDiagram-v2
 
 > **War story:** in month 2, DocuMind's support bot answers "How do I reset my password?" with a reasoning model at `high` effort. Each answer takes 9 seconds and bills about 1,800 output tokens, of which 1,700 are hidden reasoning. [Chapter 3](#rag-context-engineering) tells that story and the routing fix. Prompting differences between reasoning and chat models are in [Prompting reasoning models vs chat models](#azure-prompt-engineering/h-part-3-prompting-reasoning-models-vs-chat-models).
 
+#### A real-life worked example: the password reset, priced
+
+Price the month-2 war story above at this chapter's illustrative output rate of £8.00 per million tokens:
+
+| Setting | Output tokens | Illustrative output cost per answer | Per 1,000 FAQ answers | Time to answer |
+|---|---|---|---|---|
+| `high` effort | about 1,800 (1,700 hidden) | £0.0144 | £14.40 | about 9 seconds |
+| `none` effort, same answer text | about 100 to 150 | about £0.001 | about £1 | a second or two (illustrative) |
+
+Same answer, about fifteen times the output cost. [Chapter 3](#rag-context-engineering) routes easy questions to a lower effort.
+
+> **Boundary check:** more effort helps multi-step problems; it doesn't add knowledge. If the evidence isn't in the context, high effort spends more tokens arriving at the same "not specified", or at a more elaborate guess. Accepted effort values differ by model and API, so a value that works on one deployment can return a 400 on the next.
+
+**Edge cases and exceptions:**
+
+- **An empty answer with HTTP 200.** High effort plus a small `max_output_tokens` can spend the whole budget thinking. Check `status`, and set the cap per effort level from logged `reasoning_tokens`.
+- **Defaults change with the model.** A deployment moved to a model with a different default effort changes cost and latency overnight. Set effort explicitly on every call.
+
+> **Mini-challenge:** Sushma's contract-risk review runs at `high` effort with `max_output_tokens` of 1,200. About 7% of responses come back with `status: "incomplete"` and no visible text. Name two fixes, and one thing the UI must never do.
+
+<details><summary>Answer</summary>
+
+Raise `max_output_tokens` so reasoning and answer both fit (size it from the logged `reasoning_tokens` at p99), or lower the effort, or split the review into smaller per-clause questions. The UI must never show an incomplete response as a finished review: an empty or half-written risk report that looks complete is worse than an error.
+
+</details>
+
 ### 9. Streaming with server-sent events
+
+**In plain English:** streaming sends the answer piece by piece as the model writes it, so people start reading after a second instead of waiting for the end. It only works if nothing in between holds the pieces back.
+
+**The everyday analogy:** a relay of waiters carrying soup from the kitchen a bowl at a time. If one waiter in the chain insists on filling a whole tureen before walking on, the diner gets everything at once, at the end, lukewarm. Where the analogy breaks: waiters get tired, but an open connection doesn't. Idle timers on load balancers and proxies do close quiet connections, though, which is why heartbeats exist.
 
 #### What SSE is
 
 Without streaming, the API returns one JSON document when the answer is complete. With streaming, it returns a `text/event-stream` response that stays open while the model writes. Each event is a few lines of text followed by a blank line:
 
-```text
+```plaintext
 event: response.output_text.delta
 data: {"type":"response.output_text.delta","delta":"Either party may"}
 
@@ -660,9 +895,40 @@ The usual culprits, from the browser inwards:
 
 > **Watch out!** Some gateway features need the whole response. Token-counting policies, content filters that inspect the full output, and response caching all interact with streaming. With Azure API Management's `llm-token-limit` policy, for example, streaming responses always use estimated token counts. Test your streaming path end to end, through every hop, with a slow, long answer, before you demo it.
 
+#### A real-life worked example: finding the hop that buffers
+
+After the demo, Pradyumna measures time to first token at three points for the same slow, long answer:
+
+| Measured at | Before the fix | After the fix (illustrative) |
+|---|---|---|
+| DocuMind API, first delta from Azure OpenAI | 1.2 s | 1.2 s |
+| Leaving the reverse proxy | 62 s | 1.2 s |
+| Browser, first word painted | 62 s | 1.3 s |
+
+The gap opens at exactly one hop, so that's where the fix goes.
+
+> **Boundary check:** streaming improves *perceived* latency, not total time or cost; a 60-second answer still takes 60 seconds. It also conflicts with checks that need the whole answer. You can't validate JSON, verify every citation or redact personal data in text the user has already seen. Either check sentence by sentence as you relay, or hold the stream until checks pass and accept a later first word.
+
+**Edge cases and exceptions:**
+
+- **An error after the words.** A content-filter or error event can arrive after half the answer is on screen. The UI must be able to mark the answer as incomplete, not leave half an answer looking finished.
+- **The user leaves.** If the browser disconnects and your API doesn't cancel the upstream call, the model keeps writing and you keep paying. Pass cancellation through, as the C# relay does with its token.
+
+> **Mini-challenge:** for audit, someone adds an API Management policy on the streaming route that logs the full response body. Predict what users see, and suggest a better way to meet the audit need.
+
+<details><summary>Answer</summary>
+
+The spinner comes back: a policy that reads the whole body makes the gateway buffer the stream until it ends. Log usage from the final completed event and metadata (status, sizes, chunk IDs) at the DocuMind API instead.
+
+</details>
+
 ### 10. The current model landscape, as of December 2026
 
 Model names on Microsoft Learn change monthly, so treat this table as a snapshot dated December 2026 and check the models page before you choose.
+
+**In plain English:** model names, limits and supported parameters change every few months. Treat any table of models as a dated snapshot, and treat your model choice as configuration you test, not code you hard-wire.
+
+**The everyday analogy:** a railway timetable is right on the day it's printed; then trains are withdrawn. Check the departures board, not last year's printout. Where the analogy breaks: a replacement train still reaches the same station, but a new model can answer the same prompt differently behind the same deployment name.
 
 | Family | Examples | Context window | Notes |
 |---|---|---|---|
@@ -676,6 +942,26 @@ Model names on Microsoft Learn change monthly, so treat this table as a snapshot
 | o-series | o1, o3, o4-mini and others | — | **Retired 2026-11-19** |
 
 Two rules follow. **Keep deployment names in configuration** (generic names like `chat-primary` and `chat-fast`) and log the model family and version. And **treat a model upgrade as a release**: tool support, parameters and default effort change between versions, so run your evaluation set first.
+
+**A real-life worked example: moving `chat-primary` up a generation.** When GPT-6.2 arrives, Anand approves moving `chat-primary` from `gpt-5.6-sol` to `gpt-6.2-sol`. The change is one configuration value. The evaluation run before release finds two breaks, both from this chapter's tables:
+
+1. A legacy ticket-triage path still sends `tools` on Chat Completions, where `gpt-6.2-*` always fails. Fix: move it to the Responses API.
+2. The FAQ route asks for `reasoning_effort: none`, which `gpt-6.2-sol` rejects. Fix: use `low`, and re-measure the route's cost and latency.
+
+> **Boundary check:** this snapshot is December 2026; names, windows and retirement dates move. Generic deployment names protect your *code* from a rename. Only an evaluation run protects your *behaviour* from a new model.
+
+**Edge cases and exceptions:**
+
+- **Regional availability.** A model that's GA in one region may be missing, or quota-limited, in another. Check your regions before designing around a model.
+- **Previews on customer paths.** `gpt-chat-latest` and other previews can change behaviour without notice. Keep them off production routes.
+
+> **Mini-challenge:** `chat-fast` is about to move from `gpt-5.4-mini` to `gpt-6.2-astra`. Which of these break? (a) FAQ calls with `reasoning_effort: none`; (b) ticket classification on Chat Completions with a `tools` array; (c) a 300,000-token prompt.
+
+<details><summary>Answer</summary>
+
+(a) breaks: `gpt-6.2-astra` rejects effort `none`. (b) breaks: `gpt-6.2-*` fails whenever `tools` is sent on Chat Completions. (c) works on both: 300,000 tokens fits the mini model's 400,000 window and the GPT-6.2 window. Cost and latency will change too, so re-measure even what doesn't break.
+
+</details>
 
 ```mermaid
 quadrantChart
@@ -766,6 +1052,14 @@ Use the knowledge in this chapter whenever you design or debug anything that cal
 
 > **Watch out!** The most dangerous failures in this table are the silent ones: your own truncation, a reasoning model that used its whole budget thinking, and a stream that ended with an error event. Each one returns HTTP 200. Monitor the **content** of responses (status, finish reasons, output length, `cached_tokens`), not only HTTP codes.
 
+> **Mini-challenge:** Satish asks for one guarantee: "the same question gets the same answer, word for word." Temperature 0, a fixed seed, or structured outputs: which one delivers it?
+
+<details><summary>Answer</summary>
+
+None of them. Temperature 0 and seeds are best effort, and structured outputs fix the shape, not the words. Identical text needs a stored answer: a cache keyed on the normalised question, tenant and access rights, invalidated when sources change ([Semantic caching: reusing answers, carefully](#rag-multimodal-latency/h-semantic-caching-reusing-answers-carefully)).
+
+</details>
+
 ## Architecture decision matrix
 
 ### Prompt size: how much context to send
@@ -777,6 +1071,14 @@ Use the knowledge in this chapter whenever you design or debug anything that cal
 | Top 10 after reranking, ordered at the edges | about 6,000 | Low to moderate | Moderate | Moderate | Comparison questions across several documents |
 | One whole document (for example a 120-page MSA) | about 90,000 | High without caching; much lower with a cache hit | Moderate to high | High uncached, lower cached | Deep work on one document, many questions per session |
 | Many whole documents near the window limit | 500,000+ | Very high | Very high | Very high | Rare offline analysis; see [Chapter 2](#rag-vs-long-context) |
+
+> **Mini-challenge:** Sushma's lawyers want a "deep work" mode: about 30 questions in one session about a single 120-page MSA, with cross-references. Which row of the prompt-size table would you start from, and what must be true for it to be affordable?
+
+<details><summary>Answer</summary>
+
+The whole-document row: about 90,000 tokens sent as a **byte-identical prefix** (instructions, then the MSA), with each question last. After the first question, most of those tokens should come back as `cached_tokens`, cutting cost and TTFT, provided nothing personal or time-dependent sits before the document and questions arrive within the cache lifetime. [Chapter 2](#rag-vs-long-context) has the maths.
+
+</details>
 
 ### Sampling settings by task
 
@@ -929,6 +1231,14 @@ if __name__ == "__main__":
 ```
 
 Log `dropped` on every request. If a document the user named explicitly is dropped, tell the user rather than answering without it.
+
+> **Mini-challenge:** a teammate "optimises" `fit_chunks` by replacing the `else` branch with `break`, reasoning that once one chunk doesn't fit, nothing else will. Spot the bug.
+
+<details><summary>Answer</summary>
+
+Chunks are sorted by score, not size. A large 4th chunk might not fit while smaller 5th and 6th chunks would. With `break` they vanish without being logged: a quiet return of the truncation bug.
+
+</details>
 
 **C#** (`Microsoft.ML.Tokenizers`; shape only — the tiktoken encodings ship as separate data packages):
 
@@ -1235,6 +1545,48 @@ No. Seeds are best effort: batching changes floating-point summation order, whic
 **Q5. Streaming works locally but users see a long spinner in production. What do you check?**
 
 Every hop for buffering: edge, reverse proxy, compression middleware, gateway policies that read the body, a framework that doesn't flush, and load balancer idle timeouts. Compare TTFT at the API with TTFT at the browser to find the gap. Fix with buffering and compression off on the stream route, a flush per event and heartbeats, and handle `error` events inside a 200.
+
+## Check your understanding
+
+1. Why can `£48,371.50` and `48371.50` give a model different trouble, even though they're the same amount?
+
+<details><summary>Answer</summary>
+
+They tokenise differently: the digits fall into different groups, so there's no stable column alignment for the model to add with. That's one reason the fix for invoice 4471 computes totals in code and lets the model explain them.
+
+</details>
+
+2. What happens if you call a reasoning model at `high` effort with `max_output_tokens` of 500 on a long contract question?
+
+<details><summary>Answer</summary>
+
+It may spend the whole budget on hidden reasoning and return HTTP 200 with `status: "incomplete"` and little or no visible text. Check `status` on every response, and size the output budget for the effort level.
+
+</details>
+
+3. Single-fact Q&A over contracts: 40 raw chunks or the top 5 after reranking? Why?
+
+<details><summary>Answer</summary>
+
+The top 5. It's cheaper (about 3,600 input tokens instead of 10,300), gets the first token out sooner, and leaves almost no middle for the answer to get lost in, provided recall on the golden set holds.
+
+</details>
+
+4. The system prompt starts with "Today is {date} {time}". What does that do to prompt caching?
+
+<details><summary>Answer</summary>
+
+No two requests share their first tokens, so `cached_tokens` stays near zero. Stable content goes first, byte-identical; anything personal or time-dependent goes last.
+
+</details>
+
+5. Streaming works direct from the API but not through the gateway. Which kind of gateway policy is the usual suspect?
+
+<details><summary>Answer</summary>
+
+Anything that reads or rewrites the whole response body, such as body logging or response transformation, forces buffering. Keep streaming routes free of body-reading policies, and compare TTFT at the API with TTFT in the browser to find the hop.
+
+</details>
 
 ## Key takeaways
 

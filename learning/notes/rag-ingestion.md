@@ -28,9 +28,11 @@ The core ideas of this chapter:
 
 Month 2's fixes are working. Answers now cite chunk IDs, the verifier catches invented ones, and Mrunal hasn't seen a fabricated clause in three weeks. So when a pilot customer's procurement lead complains that DocuMind quoted the wrong price for Tier 2 support in year 3 of a supplier contract, **Sushma Karve** assumes a retrieval miss.
 
+The email on her screen at 09:40 is four lines long. "Your tool told our finance team that Tier 2 support in year 3 costs £22,050. Your own copy of the contract says £13,230. We nearly budgeted £8,820 too much. Which of your numbers should we trust?" Sushma forwards it to you with a single line of her own: "Retrieval again?"
+
 It isn't. The citation is valid. The chunk is from the right contract, Schedule 2, "Support Charges". The quote is verbatim. The chunk just says this:
 
-```text
+```plaintext
 Support Charges Year 1 Year 2 Year 3 Tier 1 Tier 2 Tier 3 £8,400 £12,000
 £21,000 £8,820 £12,600 £22,050 £9,261 £13,230 £23,153 All charges exclusive
 of VAT and subject to clause 7.3
@@ -46,7 +48,7 @@ You ask **Gitanjali Sathe** to pull 500 documents at random from the 50,000-PDF 
 
 **Two-column policies interleave.** About a fifth of the policy documents use a two-column layout. The extractor read straight across both columns, line by line, so the support bot's chunks look like this:
 
-```text
+```plaintext
 Employees may carry over up to five days      Claims must be submitted within 30
 of unused leave into the next holiday year    days of the expense being incurred,
 with their manager's written approval.        with receipts attached.
@@ -81,17 +83,16 @@ timeline
 
 Gitanjali's sample gives a rough picture of the whole corpus. The percentages are illustrative, but they shaped every decision that followed:
 
-```mermaid
-pie title Parsing defects in a 500-document sample, illustrative
-  "No defect found" : 252
-  "Table flattened or scrambled" : 88
-  "Multi-column reading order wrong" : 61
-  "Scanned, little or no text" : 68
-  "Chart or diagram content lost" : 47
-  "Headers and footers inside body text" : 84
-```
+| What Gitanjali found (illustrative) | Documents out of 500 |
+|---|---|
+| No defect found | 252 |
+| Table flattened or scrambled | 88 |
+| Scanned, little or no text | 68 |
+| Multi-column reading order wrong | 61 |
+| Chart or diagram content lost | 47 |
+| Headers and footers inside body text | 84 |
 
-*Almost half the corpus had at least one defect that changes answers. Headers and footers overlap with the other categories.*
+*Almost half the corpus (248 of 500) had at least one defect that changes answers. One document can have several defects, so the defect rows add up to more than 248: that's why this is a table, not a pie chart.*
 
 The deeper findings:
 
@@ -100,6 +101,14 @@ The deeper findings:
 - **No quality signal.** There was no check on characters per page, OCR confidence, or whether a document produced any chunks at all.
 - **No manifest.** Nobody could answer "which parser version produced the chunks for this contract?" or "which documents have never been indexed?" without scanning the index.
 - **No way to reprocess.** The pipeline ran once on upload. Fixing the parser would have meant re-uploading 50,000 files.
+
+> **Mini-challenge:** suppose the prototype had one check, "every document must produce at least one chunk". Which of the four failure families would it have caught, and which would still have reached customers?
+
+<details><summary>Answer</summary>
+
+Only the **scans**, and only the ones that produced literally nothing (a stamp's stray characters would still make a chunk). Scrambled tables, interleaved columns and lost charts all produce plenty of fluent-looking chunks. That's the lesson of month 3: the dangerous failures aren't empty, they're **wrong**, so checks must look at structure and plausibility, not just existence.
+
+</details>
 
 ### Why "use a better PDF library" is the wrong fix
 
@@ -136,9 +145,11 @@ flowchart LR
 
 A Word file knows it has a heading, three paragraphs and a table. A PDF doesn't. A PDF page is closer to a set of instructions for a pen plotter: choose this font at this size, move the pen to these coordinates, draw these glyphs, move again, draw a line from here to there. The page *looks* like paragraphs, columns and tables because the instructions put ink in the right places. The structure exists only in the reader's eye.
 
+**In plain English:** a PDF records where to put ink, not what the ink means. Columns, tables and paragraphs are things **you** see; the file only knows "these letters, at these coordinates". Any tool that pulls text out has to guess the structure back.
+
 Here's a simplified fragment of a page's **content stream**, the list of drawing operators inside the PDF:
 
-```text
+```plaintext
 BT                         % begin a text object
 /F1 10 Tf                  % font F1 at 10 points
 72 700 Td                  % move to x=72, y=700 (points from bottom-left)
@@ -163,6 +174,35 @@ Other ways the content stream misleads a naive extractor:
 - **Hyphenation is baked in.** "termin-" at the end of one line and "ation" on the next.
 - **Running headers, footers and page numbers** are ordinary text on every page.
 - **A scan has no text operators at all.** The page is one image, drawn with a single `Do` operator. There's nothing to extract.
+
+Where the pen-plotter analogy breaks: a plotter at least draws in a sensible order. A PDF producer can draw the footer first, a table column by column, or each word as a separate run, and the page still looks perfect.
+
+**A real-life worked example.** Why Schedule 2 came out column by column. The contract's authoring tool drew the pricing table one **column** at a time (illustrative operator order):
+
+| Drawing order | String drawn | At (x, y) |
+|---|---|---|
+| 1–3 | `Tier 1`, `Tier 2`, `Tier 3` | x = 72, y = 610, 596, 582 |
+| 4–6 | `£8,400`, `£12,000`, `£21,000` (Year 1) | x = 200, same three y values |
+| 7–9 | `£8,820`, `£12,600`, `£22,050` (Year 2) | x = 300 |
+| 10–12 | `£9,261`, `£13,230`, `£23,153` (Year 3) | x = 400 |
+
+An extractor that joins runs in **drawing order** emits exactly the scrambled chunk from the incident. One that sorts by y then x would have produced correct rows here, but interleaves the two-column policies. Neither heuristic knows which document it's looking at; that's why the fix is detection, not a cleverer sort.
+
+> **Boundary check:** text extraction is fine, and cheapest, when the PDF is born-digital, single-column and table-free, such as a report exported straight from Word. It stops working the moment structure carries meaning: columns, tables, forms, figures or scans. And it never tells you it has failed.
+
+**Edge cases and exceptions:**
+
+- **Text drawn as outlines.** Some design tools convert text to vector shapes. The page looks born-digital, but there are no text operators, so it behaves like a scan. The quality check on characters per page catches it; route it to OCR.
+- **Hidden text.** White-on-white text, text under images or off-page text is extracted as if it were visible. It can be stale content or a deliberate prompt-injection attempt. Treat extracted text as untrusted data, and prefer layout output with reading order ([Ch 3 · Prompt injection in one page](#rag-context-engineering/h-prompt-injection-in-one-page)).
+- **Rotated pages and right-to-left scripts** defeat "sort by y, then x" completely. Layout analysis handles both; check the language support list for your scripts.
+
+> **Mini-challenge:** a supplier's PDFs extract perfectly in testing, then a new batch from the same supplier comes out scrambled. Nothing in your code changed. What's the likeliest cause?
+
+<details><summary>Answer</summary>
+
+The supplier changed how they **produce** the PDFs: a new template, a new export tool, or "print to PDF" instead of "save as PDF". The pages look identical; the content streams don't. That's why quality checks run on every document, not only when your own code changes.
+
+</details>
 
 ```mermaid
 flowchart LR
@@ -191,14 +231,42 @@ flowchart LR
 3. **Recognise characters** in each line, with a language model smoothing ambiguous characters ("0" vs "O", "1" vs "l").
 4. **Return words with positions and confidence**: each word gets a bounding polygon and a confidence score between 0 and 1.
 
+**The everyday analogy:** a pharmacist reading a handwritten prescription. Most words are obvious; one is ambiguous, and a good pharmacist knows **which one** and phones the doctor rather than guessing. OCR's per-word confidence is that "I'm not sure about this word" signal. Where the analogy breaks: the pharmacist knows medicine and can tell a plausible dose from an absurd one. OCR's language model only knows which letters usually follow which, so "£13,230" misread as "£18,230" looks perfectly plausible to it.
+
 In Azure, OCR lives in Document Intelligence's **Read** model, and the **Layout** model runs it underneath, so you don't call OCR separately for a scanned PDF. Two practical points matter for a RAG pipeline:
 
 - **Confidence is a signal you should keep.** A page whose mean word confidence is low (faint stamps, handwriting, a fax of a fax) should be flagged. DocuMind stores the mean and the minimum per page in the manifest and quarantines pages below a threshold for review.
 - **Mixed documents are common.** A signed contract is often 40 born-digital pages plus 2 scanned signature pages. Layout handles each page as it finds it; a PDF-library pipeline needs per-page detection ("this page has almost no text operators, so OCR it").
 
+**A real-life worked example.** One of the 6,800 scanned invoices through Layout, page by page (confidences illustrative):
+
+| Page | What's on it | Mean word confidence | Lowest word | Outcome |
+|---|---|---|---|---|
+| 1 | Clean laser-printed invoice | 0.98 | 0.91 | Indexed |
+| 2 | Line items, a coffee ring across one row | 0.93 | 0.41, the amount `£1,2?0` | Indexed, word flagged |
+| 3 | Faxed delivery note with a rubber stamp | 0.71 | 0.22 | Page quarantined for review |
+
+Page 2 passes on its mean, but its lowest word is an amount. DocuMind stores the minimum too, and any low-confidence **number** is marked in the chunk's metadata so the answer can say "this figure may be misread; see the scan".
+
+> **Boundary check:** OCR turns pixels into words, not into structure: it won't tell you which words form a table cell or a heading (that's layout analysis, next). Its accuracy falls steeply with image quality, and no confidence score makes a fax of a fax readable.
+
+**Edge cases and exceptions:**
+
+- **Handwriting and signatures.** Handwritten notes in margins are often the most important words on a page (an amended date, an initialled change). OCR may read them poorly or skip them. Flag pages with handwriting for review rather than trusting the text.
+- **Wrong language assumptions.** A Polish invoice read with English-biased recognition mangles diacritics, and BM25 then can't match the words. Check detected language against the tenant's expected languages.
+- **Stamps over text.** A "PAID" stamp across a line item produces confident nonsense words. Low minimum confidence on a page is the signal.
+
+> **Mini-challenge:** a scanned page has mean confidence 0.96 and minimum 0.30. Quarantine the page, index it, or something else?
+
+<details><summary>Answer</summary>
+
+Something else: index it, but find **which** word scored 0.30. If it's a number, a date or a party name, mark the chunk as containing a low-confidence value and show the image with any answer that quotes it. If it's a smudge in a footer, ignore it. A page-level mean alone would hide the one word that matters.
+
+</details>
+
 ### Layout analysis: from words to structure
 
-OCR gives you words and positions. **Layout analysis** gives you structure: which words form a paragraph, which paragraphs are headings, which regions are tables and figures, and the order a human would read them in. Document Intelligence's Layout model (`prebuilt-layout`, REST API v4.0 `2024-11-30`, GA since November 2024) returns:
+OCR gives you words and positions. **Layout analysis** gives you structure: which words form a paragraph, which paragraphs are headings, which regions are tables and figures, and the order a human would read them in. (In plain English: it looks at the page the way you do and marks it up: this is a heading, these two blocks are columns, this grid is a table, this is a caption.) Document Intelligence's Layout model (`prebuilt-layout`, REST API v4.0 `2024-11-30`, GA since November 2024) returns:
 
 | Element | What you get | Why RAG cares |
 |---|---|---|
@@ -238,6 +306,34 @@ sequenceDiagram
 
 > **Watch out!** Don't throw away the analysis JSON after chunking. DocuMind stores every result under `parsed/{docId}/{versionHash}/layout.json` in Blob Storage. When Chapter 5's chunker changed in month 4, re-chunking 50,000 documents took an hour and cost almost nothing, because nothing had to be re-parsed.
 
+**The everyday analogy:** a newspaper sub-editor with a red pen, marking up a page before it's typeset: "headline", "column one", "column two", "caption", "table, three rows". Where the analogy breaks: the sub-editor knows the story. Layout only sees geometry and appearance, so a bold sentence in the middle of a paragraph can be tagged as a heading, and a borderless table can look like three paragraphs.
+
+**A real-life worked example.** Schedule 2 through Layout. Instead of a stream of prices, the table comes back as cells (abridged):
+
+| `rowIndex` | `columnIndex` | `kind` | `content` |
+|---|---|---|---|
+| 0 | 3 | `columnHeader` | Year 3 |
+| 2 | 0 | `rowHeader` | Tier 2 |
+| 2 | 3 | `content` | £13,230 |
+
+"Tier 2, year 3" is now a lookup, not a guess: row 2, column 3, £13,230. Drawing order no longer matters, because the cell's position on the page decides its row and column.
+
+> **Boundary check:** Layout detects structure; it doesn't understand it. It won't tell you that a table is a price list with a 5% uplift, that "Schedule 2" overrides clause 7, or that a footnote changes a cell's meaning. And it works page by page: structure that spans pages is still partly your job.
+
+**Edge cases and exceptions:**
+
+- **Tables spanning pages** come back as one table per page. Stitch consecutive tables with matching column counts, and carry the header forward (the second war story shows what happens if you don't).
+- **Borderless tables** (aligned columns with no lines) are detected less reliably. The table-sanity check ("a Schedule heading but zero tables") catches the worst cases.
+- **Footnotes and superscripts.** A "¹" next to a price that means "excluding VAT" may become a separate footnote paragraph. Keep footnotes in the same chunk as the table they annotate.
+
+> **Mini-challenge:** Layout tags a repeated line, "Draft for discussion only", as `pageHeader` on every page of a contract. The chunker drops page headers. Is that safe?
+
+<details><summary>Answer</summary>
+
+Not here. Dropping it removes the one signal that this is a **draft**, not the signed agreement. Drop headers from chunk **text** to reduce noise, but keep meaningful ones (draft, confidential, superseded) as document **metadata**, so retrieval can filter drafts out and answers can warn.
+
+</details>
+
 ### Content Understanding vs Document Intelligence
 
 **Azure AI Content Understanding** is the newer service. Where Document Intelligence is a set of trained models that detect layout and extract fields deterministically, Content Understanding wraps extraction around generative models that you deploy in Foundry. Its API `2025-11-01` is GA for production, and the `2026-06-01-preview` API adds an agentic mode, in-page classification, signature detection and document metadata.
@@ -250,7 +346,7 @@ The building blocks:
 - **Output** as Markdown, or JSON matching your field schema.
 - **Bring your own models**: it uses your Foundry LLM and embedding deployments, so your quota, region and data-handling choices apply.
 
-The difference is easiest to see as "read" versus "read and understand". Document Intelligence Layout tells you *where* the table is and what's in each cell. Content Understanding can also tell you *what it means* ("this is a pricing schedule; the annual uplift is 5%") and fill a schema from it, at the cost of an LLM in the loop.
+The difference is easiest to see as "read" versus "read and understand". In plain English: Document Intelligence copies the page faithfully; Content Understanding also tells you what the page **says**, at the price of an LLM in the loop. Document Intelligence Layout tells you *where* the table is and what's in each cell. Content Understanding can also tell you *what it means* ("this is a pricing schedule; the annual uplift is 5%") and fill a schema from it, at the cost of an LLM in the loop.
 
 | Dimension | Document Intelligence Layout | Content Understanding |
 |---|---|---|
@@ -284,9 +380,37 @@ quadrantChart
 
 DocuMind's decision: **Layout for every PDF and image**, because it handles tables, columns and scans at a predictable per-page cost; **Content Understanding for the contract-metadata extraction** that feeds Sushma's product (parties, effective dates, renewal terms), where its confidence and grounding scores replace a hand-built extraction prompt; and a **vision model for figures**, described next.
 
+**The everyday analogy:** a copy typist and a paralegal. The typist reproduces every page exactly, quickly and the same way every time. The paralegal reads the contract and fills in a summary sheet: parties, start date, renewal terms, with a margin note on anything unclear. Where the analogy breaks: a paralegal who isn't sure says so in words. Content Understanding gives you a number between 0 and 1, and you decide what number means "ask a human".
+
+**A real-life worked example.** Contract metadata for Sushma's product, from one supplier agreement (fields and confidences illustrative):
+
+| Field | Method | Value | Confidence | Source | Action |
+|---|---|---|---|---|---|
+| Parties | Extract | DocuMind's customer and Harbourline Services Ltd | 0.97 | Page 1 | Accepted |
+| Effective date | Extract, normalised | 2026-04-01 | 0.92 | Page 1 | Accepted |
+| Renewal term | Generate | "Auto-renews for 12 months unless 90 days' notice" | 0.64 | Clause 14.2 | Sent to legal review |
+| Contract type | Classify | Supply agreement | 0.95 | Whole document | Accepted |
+
+The renewal term was **generated** from a clause with an exception, so its confidence is low and it goes to Mrunal's queue. That routing is the value: the bulk of fields flow straight through, and human attention lands where the model was unsure.
+
+> **Boundary check:** confidence is a triage signal, not a guarantee; a 0.95 field can still be wrong. Generated fields can also vary between runs, so store the result once with its model and analyzer version, rather than regenerating on demand and getting a different answer next week.
+
+**Edge cases and exceptions:**
+
+- **Model changes move fields.** Because Content Understanding uses your Foundry deployments, upgrading the model can change generated values. Treat a model change like a parser change: rerun the golden documents before switching.
+- **Region and quota.** It runs where your model deployments and quota are. A region without capacity for the model you need blocks the whole extraction path; check availability before you design around it.
+
+> **Mini-challenge:** Anand asks why DocuMind doesn't run Content Understanding on all 50,000 PDFs "for consistency". Give two reasons.
+
+<details><summary>Answer</summary>
+
+Cost and determinism. Layout gives reading order and tables at a predictable per-page price; adding LLM tokens for every page buys nothing for documents that only need layout. And the bulk ingestion path benefits from **same input, same output**: a re-run that subtly changes chunk text would churn chunk content and embeddings for no gain. Use Content Understanding where its fields earn their cost.
+
+</details>
+
 ### Charts and figures: describing them with a vision model
 
-Layout detects figures and returns their images, but it doesn't tell you that a line chart shows maximum operating temperature falling from 55 °C to 40 °C as load rises. For that, DocuMind sends each figure to a **vision-capable chat deployment** with a structured prompt:
+Layout detects figures and returns their images, but it doesn't tell you that a line chart shows maximum operating temperature falling from 55 °C to 40 °C as load rises. In plain English: a chart's meaning lives in pixels, so to make it searchable you have to turn it into words. For that, DocuMind sends each figure to a **vision-capable chat deployment** with a structured prompt:
 
 1. **Filter first.** Logos, signatures and decorative images aren't worth describing. Skip figures below a size threshold, and use a cheap classification call (or Content Understanding's classify method) to keep only charts, diagrams and tables-as-images.
 2. **Give context.** Send the figure image, its caption, and the paragraph before and after it. A chart titled "Figure 4" means nothing without the text that refers to it.
@@ -298,7 +422,40 @@ The cost is image tokens: each image is tiled and billed as input, as explained 
 
 > **Watch out!** Vision models read charts approximately. They misread values between gridlines, confuse similar colours, and occasionally invent a data point. Never let a figure description be the only source for a number that matters commercially. The answer should say "approximately, read from Figure 4 on page 12" and link the image. Retrieval directly over page images (ColPali-style visual retrieval) is the alternative, covered in [Chapter 11](#rag-multimodal-latency).
 
+**The everyday analogy:** describing a chart to a colleague over the phone. You don't read out every pixel; you say "temperature on the y-axis, load on the x-axis, a line falling from about 55 to about 40". Where the analogy breaks: your colleague can ask "where does it cross 45?". The description is written once at ingestion, so it must anticipate the questions, which is why the prompt asks for axes, series and key points.
+
+**A real-life worked example.** Figure 4 on page 12 of a device manual becomes this chunk:
+
+```plaintext
+Description generated from a chart image; values are
+approximate. Figure 4, page 12: maximum operating
+temperature against load. Line chart. X axis: load, 0 to
+100 %. Y axis: temperature, degrees C. One series, max
+operating temperature: about 55 C at 0 % load, about 48 C
+at 50 %, about 40 C at 100 %. Takeaway: the limit falls
+roughly linearly with load.
+```
+
+Now "what's the maximum operating temperature at full load?" retrieves the chunk, and the answer says "approximately 40 °C, read from Figure 4 on page 12", with the image linked.
+
+> **Boundary check:** a description makes a chart **findable**, not **exact**. If a number from a chart matters commercially, the source of truth must be a table or text, and the answer must say the value is approximate.
+
+**Edge cases and exceptions:**
+
+- **Tables pasted as images.** A screenshot of a spreadsheet isn't a chart. Route it through Layout's table detection (OCR reads it) rather than asking a vision model to describe it.
+- **Multi-panel figures.** "Figure 7 (a)–(d)" needs one description per panel, or the questions about panel (c) get an answer about (a).
+
+> **Mini-challenge:** the vision step costs more than expected, and half the "figures" are company logos on every page. Name two cheap fixes before touching the model.
+
+<details><summary>Answer</summary>
+
+Skip images below a size threshold, and deduplicate by image hash, so the same logo on 40 pages is classified once and skipped everywhere. Both happen before any image tokens are spent. (Chapter 11's figure cache uses the same hash idea.)
+
+</details>
+
 ### Word, HTML and Markdown: formats that already have structure
+
+**In plain English:** these formats store headings, tables and lists as real structure, so you read the structure directly instead of guessing it from coordinates. The work moves from "recover the structure" to "decide what to leave out".
 
 Not everything is a PDF, and the other formats are easier, because structure is in the file:
 
@@ -308,7 +465,28 @@ Not everything is a PDF, and the other formats are easier, because structure is 
 
 Whatever the source, every parser emits the same **normalised document**: Markdown text plus a list of elements, each with a type (heading, paragraph, table, figure description), a section path, a page number where pages exist, a bounding region where available, and a character span. That normalised form is the contract between parsing and chunking. The chunker never needs to know whether a heading came from a Word style, an HTML `h2` or a Layout `sectionHeading` role.
 
+**The everyday analogy:** receiving a recipe as a typed card rather than a photo of a handwritten page. Everything's legible; your job is just to ignore the coffee-shop advert printed on the back. Where the analogy breaks: a Word file can carry **invisible** extras (tracked deletions, comments, hidden text) that a reader never sees but a parser reads by default.
+
+> **Boundary check:** "structure in the file" is only as good as the author's habits. A Word document where every heading is just bold body text has no `Heading1` styles to find, and comes out as one flat section. Check for documents with no headings at all and route them to Layout, which detects headings visually.
+
+**Edge cases and exceptions:**
+
+- **Embedded objects.** A DOCX can contain an embedded spreadsheet or a pasted image of a table. The native parser sees an object, not its content. Extract images and send them down the figure path.
+- **JavaScript-rendered HTML.** A help-centre page fetched without running its scripts may contain only a loading spinner. If HTML pages yield almost no text, render them in a headless browser at crawl time.
+
+> **Mini-challenge:** Ketaki asks whether comments in a negotiated DOCX can ever be indexed. What do you answer?
+
+<details><summary>Answer</summary>
+
+Not by default: comments often hold negotiation positions and personal remarks never meant for the final reader. If a tenant explicitly wants them, index them as a separate content type with their own access control and a clear label, so an answer never presents a comment as contract text.
+
+</details>
+
 ### Table serialisation: four strategies
+
+**In plain English:** a table is a grid, but models read a line of text. You have to decide how to "read the grid aloud" so every number keeps its row and column labels.
+
+**The everyday analogy:** reading a train timetable to someone over the phone. "08:12, 08:42, 09:12" is useless; "the 08:12 from Leeds arrives in York at 08:37" works, because each time carries its labels. Where the analogy breaks: on the phone you choose which train to read out; at ingestion you don't know the question yet, so every row must be self-describing.
 
 A table is two-dimensional; an embedding model and a language model read one dimension. **Serialisation** is the choice of how to turn the grid into text. It's a decision per table type, not a global setting. Take Schedule 2's pricing table:
 
@@ -324,7 +502,7 @@ A table is two-dimensional; an embedding model and a language model read one dim
 
 **3. Row-wise text (linearisation).** Each row becomes a self-contained sentence with its headers repeated:
 
-```text
+```plaintext
 Schedule 2, Support Charges. Support tier: Tier 2. Year 1: £12,000. Year 2: £12,600. Year 3: £13,230. All charges exclusive of VAT, subject to clause 7.3.
 ```
 
@@ -355,9 +533,29 @@ flowchart TB
 
 > **Interview tip:** when asked how to handle tables in RAG, don't say "convert them to Markdown". Say that the parser must preserve cell structure first (layout analysis, not text extraction), that serialisation is chosen per table by size and complexity, that large tables are split into row groups with the header repeated in each, and that "embed a summary, generate from the raw table" decouples retrieval quality from answer precision.
 
+> **Boundary check:** serialisation preserves what Layout found; it can't repair a table Layout misread. Row-wise text and summaries also cost tokens at ingestion, and a summary is generated text, so it can be wrong. The raw table, not the summary, must be what the model quotes from.
+
+**Edge cases and exceptions:**
+
+- **"Ditto" cells.** Empty cells that mean "same as above" become empty values in row-wise text. Forward-fill them only when the table's convention is clear, and record that you did.
+- **Units in the header.** "Price (£ thousands)" turns `12` into £12,000. Row-wise text must repeat the **full** header, units included, or the model quotes £12.
+- **Totals rows.** A "Total" row serialised as a row looks like another tier. Tag it as a total in metadata so "Tier 3 price" never retrieves it.
+
+> **Mini-challenge:** a 400-row parts price list is queried like "what's the year 2 price of `DM-PRO-4410`?". Which serialisation, and what else do you add?
+
+<details><summary>Answer</summary>
+
+Row-wise text in row groups (about 10 rows each) with headers repeated, since the table is far over 60 rows and questions target single rows. Also extract each row's SKU into an identifier field, so BM25 can match `DM-PRO-4410` exactly ([Ch 7 · Extract identifiers at ingestion](#rag-hybrid-rerank/h-2-extract-identifiers-at-ingestion)). Better still, if the price list exists as a spreadsheet, query it with a tool instead.
+
+</details>
+
 ### The ingestion pipeline: event-driven, idempotent, replayable
 
 The prototype parsed a file inside the upload request. That's fine for ten files and a disaster for 50,000: uploads time out, a parser failure loses the document, and there's no way to reprocess. The production shape is an event-driven pipeline, and every stage is designed for at-least-once delivery, because that's what Azure's eventing gives you.
+
+**In plain English:** the upload only drops the file in storage. Everything after that happens later, in small, retryable steps, each recorded in a ledger (the manifest), so any document can be processed again, and any failure is visible.
+
+**The everyday analogy:** a parcel sorting office. Parcels arrive at the dock (the landing container), each gets a tracking number (the document and version IDs), conveyor belts carry them between stations (the queue), and damaged parcels go to a separate cage with a label saying why (quarantine and dead letters). Where the analogy breaks: a parcel exists once. An event can arrive **twice**, so every station must recognise a parcel it has already handled.
 
 ```mermaid
 flowchart LR
@@ -451,6 +649,33 @@ stateDiagram-v2
 
 *Every document version is always in exactly one state, and the manifest says which.*
 
+**A real-life worked example.** One contract, four events, in one afternoon (illustrative):
+
+| Time | Event | Version ID | What the worker does | Index afterwards |
+|---|---|---|---|---|
+| 14:02 | `BlobCreated` for `msa.pdf` | `v-a1` | Claims, parses, checks, indexes 212 chunks | 212 chunks of `v-a1` |
+| 14:02 | The same event, redelivered | `v-a1` | Parse key already `completed`: acknowledge and stop | Unchanged |
+| 14:30 | `BlobCreated`, identical file re-uploaded | `v-a1` | Same hash, same parse key: acknowledge and stop | Unchanged |
+| 16:10 | `BlobCreated`, edited file | `v-b7` | New version: indexes 214 chunks, then retires `v-a1` | 214 chunks of `v-b7` |
+
+Four events, one parse per real change, and never a moment when the contract was missing from search.
+
+> **Boundary check:** idempotency makes duplicates harmless; it doesn't make events **ordered**. Event Grid and Service Bus can deliver a later event before an earlier one, so the pipeline must decide "latest wins" from data it controls (blob version or last-modified time), not from arrival order.
+
+**Edge cases and exceptions:**
+
+- **Delete overtakes create.** A user uploads a file and deletes it a minute later; the delete is processed first, then the create indexes a document that no longer exists. Before indexing, check that the blob still exists (and is still the same version); if not, stop.
+- **A lease held by a failed attempt.** If a transient error leaves the claim in `processing` until its lease expires, every redelivery in the meantime bounces off "in progress elsewhere" and the message dead-letters within minutes. The worker in implementation section 5 releases its claim when a transient error escapes.
+- **Erasure versus backfill.** A reprocessing job that started before an erasure request can re-index the erased document from a stale queue message. Check the manifest's deleted flag at the start of every run ([Ch 10 · Forgetting: GDPR by design](#rag-memory-security/h-forgetting-gdpr-by-design)).
+
+> **Mini-challenge:** a customer uploads the same 8,000 contracts twice in one morning by mistake. How many Layout calls does DocuMind pay for, and why?
+
+<details><summary>Answer</summary>
+
+About 8,000, not 16,000. Each file's version ID is the hash of its bytes, so the second upload produces the same parse keys, and the worker acknowledges those messages without parsing. Only files that genuinely differ (one re-saved with a new timestamp inside the PDF, for example) are parsed again.
+
+</details>
+
 The manifest itself is small. DocuMind's model in Cosmos DB, partitioned by tenant (partitioning choices are in [Cosmos DB partitioning](#db-cosmos-partitioning)):
 
 ```mermaid
@@ -494,6 +719,10 @@ erDiagram
 
 Azure AI Search, now branded "Foundry IQ (Azure AI Search)", can do much of this pipeline for you, in the **pull** model. An **indexer** reads from a data source (Blob Storage, ADLS Gen2, SharePoint and others), runs a **skillset**, and writes into the index. With **integrated vectorization**, the skillset chunks and embeds, and **index projections** write one search document per chunk.
 
+**In plain English:** instead of writing your own workers, you describe the pipeline as configuration and let the search service run it on a schedule: read files, parse, chunk, embed, index.
+
+**The everyday analogy:** a set menu versus cooking to order. The set menu is quick, consistent and needs no chef of your own, but you can't ask for the sauce on the side. Where the analogy breaks: a restaurant tells you when it's out of an ingredient. A skill that times out at 5 minutes still charges you, and the document simply doesn't arrive.
+
 The relevant skill is the **Document Layout skill** (`Microsoft.Skills.Util.DocumentIntelligenceLayoutSkill`). It calls Document Intelligence v4.0 (`2024-11-30`) and returns either Markdown sections or chunked text:
 
 - `outputMode`: `oneToMany`.
@@ -514,7 +743,26 @@ Its status needs care. The skill was in preview through 2024 and 2025. Its Learn
 
 DocuMind runs **both**. The `support-kb` index, built from short Markdown and HTML support articles, uses an indexer with integrated vectorization: it's simple, and change detection comes free. The `contracts-v2` index uses the custom push pipeline above, because contracts need table policies, figure descriptions, stable chunk IDs, a manifest and GDPR-grade deletion.
 
+> **Boundary check:** the indexer gives you scheduling, change detection and deletion detection for free, but only the policies its skills support. The moment you need per-table serialisation, figure descriptions, quality gates or your own chunk IDs, you're fighting the tool rather than using it.
+
+**Edge cases and exceptions:**
+
+- **Deletion needs a signal.** The indexer only removes a document if it can see the deletion, through a deletion-detection policy such as blob soft delete. Without it, a deleted article stays searchable indefinitely.
+- **Long documents near the limit.** A 300-page manual that takes just over 5 minutes fails, is charged, and fails again on the next run. Split it upstream, or route long documents to the push pipeline.
+
+> **Mini-challenge:** Satish's team edits a support article's Markdown in place. When does `support-kb` show the new text?
+
+<details><summary>Answer</summary>
+
+On the indexer's next scheduled run after the edit, once change detection sees the new last-modified time. Until then the old chunks answer. If an edit is urgent (a dangerous instruction), trigger the indexer on demand, or push the corrected chunks directly.
+
+</details>
+
 ### Quality checks on parsed output
+
+**In plain English:** before a parsed document goes into the index, measure a few cheap things about it (how much text, how confident the OCR was, how garbled it looks) and stop the ones that look broken.
+
+**The everyday analogy:** the quality-control station at the end of a bottling line. Nobody tastes every bottle, but every bottle is weighed and its cap checked, and the underfilled ones are pulled off the belt. Where the analogy breaks: a bottle is either full or not. A parsed document can be perfectly "full" of fluent text in the wrong order, which is why the reading-order score exists.
 
 The month-3 failures were silent. Quality checks make them loud. They run after parsing and before chunking, cost almost nothing, and catch most of what Gitanjali's audit found:
 
@@ -545,6 +793,32 @@ pie title Where DocuMind's ingestion cost goes per 1,000 pages after the redesig
 ```
 
 *Layout dominates. Filtering decorative figures and storing raw results to avoid re-parsing were the two biggest savings.*
+
+**A real-life worked example.** Three documents through the checks, with metrics as the code in section 7 computes them (illustrative):
+
+| Document | Chars per page | Mean OCR confidence | Garbage ratio | Reading-order score | Result |
+|---|---|---|---|---|---|
+| Born-digital leave policy, old extractor | 2,900 | n/a | 0.001 | **0.31** | Quarantined: possible interleaved columns |
+| Same policy through Layout | 2,850 | n/a | 0.001 | 0.04 | Passed |
+| Faxed invoice | **140** | **0.71** | 0.012 | 0.08 | Quarantined: very little text, low OCR confidence |
+
+The first row is month 3's silent failure made loud: the same document that had been feeding Satish's agents mixed answers for two months now fails a check in milliseconds.
+
+> **Boundary check:** quality checks catch documents that **look** broken. They can't catch a table that parsed cleanly into the wrong cells, or a correct parse of a wrong document. That's what the golden document set and the retrieval check are for.
+
+**Edge cases and exceptions:**
+
+- **Averages hide pages.** The sample code averages characters and OCR confidence across the document, so a 42-page contract with 2 scanned signature pages passes. Compute per-page values from each page's spans when mixed documents are common, and flag pages, not just documents.
+- **Legitimately sparse pages.** Cover pages, signature pages and "intentionally left blank" pages trip text-per-page checks. Flag rather than fail single sparse pages.
+- **Thresholds per tenant.** A tenant whose corpus is mostly scanned delivery notes will sit near the OCR threshold all the time. Tune thresholds per document type and watch the quarantine rate, not just the pass rate.
+
+> **Mini-challenge:** the quarantine rate for one tenant jumps from 1% to 30% overnight. Nothing in the pipeline changed. What do you look at first?
+
+<details><summary>Answer</summary>
+
+Which **check** is failing, and on which documents. A jump confined to one tenant usually means a new document source or template: a new scanner, a new export tool, a new header the detection doesn't know. Open three quarantined documents next to their parsed output before changing any threshold.
+
+</details>
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -876,6 +1150,10 @@ def handle(event: dict, deps) -> None:
     except PermanentError as e:
         deps.quarantine(tenant, doc_id, version_id, [str(e)])
         deps.runs.upsert_item({"id": key, "tenantId": tenant, "state": "quarantined", "reasons": [str(e)]})
+    except Exception:
+        # Release the claim, or every redelivery hits "in progress elsewhere" until the lease expires.
+        deps.runs.upsert_item({"id": key, "tenantId": tenant, "state": "retrying", "leaseUntil": now()})
+        raise
     # Transient errors propagate: the message is abandoned and redelivered,
     # and dead-letters after the queue's max delivery count.
 ```
@@ -1062,7 +1340,7 @@ The indexer that runs this skillset authenticates to Blob Storage and Azure Open
 
 ## War stories
 
-> **War story:** *The 6,800 invisible invoices.* When the scanned PDFs were found, the instinct was to reprocess them all at once. **Pradyumna Kale** stopped it: 6,800 documents averaging 4 pages through Layout, with the workers' default concurrency, would have hit Document Intelligence's throughput limits within minutes and starved the live ingestion queue. The backfill ran as a separate job on its own queue at a fixed rate overnight, and the live queue kept priority. By Thursday morning every scan was indexed, 212 pages had been quarantined for low OCR confidence, and Satish's team had a short list to check by hand. **Lesson:** reprocessing is production traffic. Give it its own queue, its own rate and a lower priority than live work.
+> **War story:** *The 6,800 invisible invoices.* When the scanned PDFs were found, the instinct was to reprocess them all at once. **Pradyumna Kale** stopped it: 6,800 documents averaging 4 pages through Layout, with the workers' default concurrency, would have hit Document Intelligence's throughput limits within minutes and starved the live ingestion queue. The backfill ran as a separate job on its own queue at a fixed rate overnight, and the live queue kept priority. By Thursday morning of week 12 every scan was indexed, 212 pages had been quarantined for low OCR confidence, and Satish's team had a short list to check by hand. **Lesson:** reprocessing is production traffic. Give it its own queue, its own rate and a lower priority than live work.
 
 > **War story:** *The table that was right on every page but one.* After the redesign, a customer's 90-page rate card still produced a wrong answer. Layout had parsed it correctly: the table spanned 14 pages, and Layout returned it as 14 tables, each starting with the header row repeated by the PDF author, except page 9, where the author hadn't repeated it. Row-wise serialisation gave page 9's rows the header from... nothing, so "Year 3: £13,230" became "£13,230" with no label. The fix was a stitching step: tables on consecutive pages with the same column count are merged when the next one has no header, and inherit the previous header. **Lesson:** layout analysis gives you structure per page. Documents have structure across pages, and some of it is your job.
 
@@ -1089,6 +1367,56 @@ Uploads land in Blob Storage; Event Grid sends `BlobCreated` and `BlobDeleted` e
 **Q5. How do you know your parser is working, without reading 50,000 documents?**
 
 Per-document metrics: characters per page, OCR confidence, garbage ratio, a reading-order score, repeated-line detection, table counts, chunk yield and page-count match, with thresholds that quarantine failures. A golden set of hard documents with expected output for regression tests on every parser change. And a retrieval check: recall@5 on a golden question set before and after, because parsing that looks better but retrieves worse isn't better.
+
+## Check your understanding
+
+1. **Recall:** why did the Tier 2 price come out wrong even though the citation was valid?
+
+<details><summary>Answer</summary>
+
+The extractor emitted the table column by column, so the chunk's text was a stream of prices with no row labels. The model read it in a reasonable but wrong way, and the verifier could only confirm the quote was in the chunk, not that the chunk was right.
+
+</details>
+
+2. **What happens if** you keep only the chunks and throw away `layout.json`?
+
+<details><summary>Answer</summary>
+
+Every chunking or embedding change has to re-parse every document: paying Layout again and taking days instead of an hour. Storing the raw result makes re-chunking almost free.
+
+</details>
+
+3. **Which would you choose** for 6,000 born-digital Markdown support articles: Document Intelligence Layout, or a native Markdown parser?
+
+<details><summary>Answer</summary>
+
+A native Markdown parser, through an indexer with integrated vectorization if you like. The structure is already explicit, so Layout adds cost and nothing else.
+
+</details>
+
+4. **What happens if** the same `BlobCreated` event is delivered twice?
+
+<details><summary>Answer</summary>
+
+Nothing new. The version ID (a hash of the bytes) and the parse key are the same, so the second worker finds the parse key `completed` in the manifest and acknowledges the message. Deterministic chunk IDs mean that even a repeated upsert changes nothing.
+
+</details>
+
+5. **Which would you choose** for a 12-row pricing table with merged header cells: Markdown, HTML, row-wise text, or summary plus raw?
+
+<details><summary>Answer</summary>
+
+Summary plus raw HTML. Small enough to keep whole, merged cells rule out Markdown, the summary matches natural-language questions, and the raw HTML gives the model exact values to quote.
+
+</details>
+
+6. **What happens if** a chart's description is the only source for a warranty temperature limit?
+
+<details><summary>Answer</summary>
+
+The answer rests on an approximate reading that a vision model may have got wrong. Label it approximate, link the image, and find the number in a table or text before anyone relies on it commercially.
+
+</details>
 
 ## Key takeaways
 

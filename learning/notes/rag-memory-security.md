@@ -26,6 +26,8 @@ Finally, **prove it**. Plant canary documents, run leak tests in CI for every te
 
 ## The production AI failure
 
+Tuesday, 10:05. Anand's phone lights up with a number he doesn't recognise. It's Tenant A's security lead, and she skips the pleasantries. "One of our regional managers has just read, in your assistant's answer, about store closures that only our HR leadership is supposed to know about. I need to know who else has seen it." Anand writes "who else?" on a sticky note and walks to Ketaki's desk. Here's how DocuMind got there.
+
 Month 9. Tool calling is under control after last month's rebuild. DocuMind has signed its largest customer yet, a UK retail group called **Tenant A** in this story, which indexes 9,000 of its own policies, HR documents and store procedures into DocuMind so its 30,000 staff can ask questions. Two things go wrong in the first fortnight.
 
 ### Week 1: the bot that forgot after six turns
@@ -130,7 +132,11 @@ The audit log (which, fortunately, recorded chunk IDs for every answer) shows th
 
 ### Memory is three different things
 
+**In plain English:** the model remembers nothing between requests. "Memory" is your code choosing, on every turn, what to put back into the prompt: this request's working material, this conversation's notes, and a few durable facts about the user.
+
 Picture a solicitor in a long client meeting. On the desk is a **whiteboard**: whatever they're looking at right now. In their hand is a **notepad** with notes from this meeting: the last few points verbatim, and a summary of the first hour at the top. In the office is a **filing cabinet** with the client's file from previous years: preferences, past matters, standing instructions. The solicitor never copies the whole filing cabinet onto the whiteboard. They pull the one or two relevant sheets.
+
+Where the analogy breaks: the solicitor wipes the whiteboard between meetings and still *remembers* the meeting. The model doesn't. Between requests it keeps nothing at all, so anything not written down in the notepad or the cabinet is gone.
 
 An LLM application works the same way:
 
@@ -161,7 +167,40 @@ flowchart LR
 
 The **context assembler** is the component the prototype didn't have. It decides, for each turn, how many tokens each section gets, what to drop when a section overflows, and which user's permissions apply to each source. It's also the one place you audit.
 
+#### A real-life worked example: what turn 7 needs from each layer
+
+The store manager's turn 7 is "And does the same apply to the second schedule?" Here's what each layer contributes after the rebuild:
+
+| Layer | What it supplies for turn 7 |
+|---|---|
+| Pinned state (notepad) | `currentContract: Halden supply agreement` |
+| Running summary (notepad) | Notice period and liability cap already discussed |
+| Recent turns (notepad) | Turns 4 to 6 verbatim, including the clarification about schedules |
+| Long-term memory (cabinet) | "Manages the Halden supply contracts" |
+| Knowledge (library) | The Halden agreement's second schedule, trimmed by access |
+
+"Same" is resolved by the recent turns, "second schedule" by pinned state plus retrieval. Without pinned state, "Harden Logistics" is a near neighbour in vector space.
+
+> **Boundary check:** layering memory decides what the model *can* see. It doesn't make the model use it well: a long prompt still has a middle. Each layer also has its own owner, lifetime and erasure path, so every layer you add is another store on the GDPR inventory.
+
+**Edge cases and exceptions:**
+
+- **Two tabs, one conversation.** A user who continues the same conversation in two tabs writes interleaved turns. Store turns with a sequence number, and treat pinned state as last-writer-wins with a version check.
+- **Layers disagree.** Long-term memory says "manages Leeds"; this conversation says "I've just moved to Manchester". The conversation wins for this turn, and the extractor proposes a replacement afterwards.
+
+> **Mini-challenge:** a store manager's conversation is served by replica 2 at 09:01 and replica 7 at 09:03, after a scale-out. Before the rebuild, what did replica 7 know about the conversation, and after?
+
+<details><summary>Answer</summary>
+
+Before: nothing. History lived in replica 2's process memory, so replica 7 saw a brand-new conversation, which is the random "forgetting" from week 1. After: everything in the notepad, because turns, summary and pinned state live in Azure Managed Redis under `conv:{tenantId}:{conversationId}`, and any replica can read them.
+
+</details>
+
 ### Short-term memory: window, summary and budget
+
+**In plain English:** keep the latest part of the conversation word for word, squash the older part into short notes, and give each part a fixed number of tokens so the prompt never grows without limit.
+
+**The everyday analogy:** a minute-taker in a long board meeting writes the last few exchanges verbatim, keeps a running list of decisions and actions at the top of the page, and underlines the one thing everyone keeps referring to: "the Halden deal". Where the analogy breaks: a human minute-taker knows what's important. The summarising model has to be told, in its instructions and through the pinned-state schema, which values must never be paraphrased.
 
 #### Sliding window
 
@@ -220,6 +259,38 @@ pie showData
 
 Put the stable parts (instructions, tool definitions) first so the prompt-cache prefix stays identical across turns; caching needs at least 1,024 identical leading tokens. [Chapter 3](#rag-context-engineering) covers layout and caching.
 
+#### A real-life worked example: turn 9 of a contract review
+
+Take the support assistant's 6,000-token recent-turns budget (illustrative turn sizes, newest first):
+
+| Turn | Content | Tokens | Running total | Kept? |
+|---|---|---|---|---|
+| 9 | "And the cap for indirect loss?" | 40 | 40 | Yes |
+| 8 | Answer quoting clause 11.2 | 900 | 940 | Yes |
+| 7 | User pastes schedule 2 | 3,800 | 4,740 | Yes |
+| 6 | Answer on the renewal date | 700 | 5,440 | Yes |
+| 5 | Question on liability | 60 | 5,500 | Yes |
+| 4 | Long answer on the cap | 1,100 | 6,600 | No: over budget |
+| 1 to 3 | Opening questions and answers | 2,000 | | No |
+
+Turns 1 to 4 are folded into the summary in one small model call, and the Redis list is trimmed. A fixed "last 12 messages" rule would have kept all nine turns, about 8,600 tokens, and the next pasted schedule would have pushed it higher still. The budget rule keeps the size flat. Pinned state still says `currentContract: Halden supply agreement`, whatever was folded.
+
+> **Boundary check:** a budget controls size, not relevance: the turn that mattered may be the one folded away, which is why pinned state exists. Summaries cost a model call each time the window overflows and add a little latency to that turn. And none of this helps if the user changes subject mid-conversation without saying so.
+
+**Edge cases and exceptions:**
+
+- **One giant turn.** A user pastes a 20,000-token contract into one message. It can't fit the 6,000 budget even alone. Don't silently drop it: treat large pastes as an uploaded document, chunk it, and retrieve from it like any other source.
+- **Summary written during a race.** Two replicas fold the same overflow at once, and one summary overwrites the other. Fold under a short Redis lock, or write the summary with a version check.
+- **TTL expiry mid-conversation.** A user returns after lunch on day two and the 24-hour TTL has expired. Say so ("I've lost the earlier part of this conversation"), rather than answering as if nothing was missing.
+
+> **Mini-challenge:** in the example above, the user's next message pastes a second 3,800-token schedule. Which turns survive in the recent-turns window, and what must already be true for the answer to stay correct?
+
+<details><summary>Answer</summary>
+
+Newest first: the new paste (3,800), turn 9 (40) and turn 8 (900) total 4,740; adding turn 7 (3,800) would exceed 6,000. So only those three survive verbatim, and turns 5 to 7, including the first pasted schedule, fold into the summary (turns 1 to 4 already did). The answer stays correct only if the summary or pinned state records which schedule is which, and if the pasted schedules are handled as documents to retrieve from rather than as text to paraphrase.
+
+</details>
+
 #### Why Azure Managed Redis for short-term memory
 
 Short-term memory is small, hot, written on every turn, read on every turn, and disposable after a day. That's a cache-shaped workload:
@@ -233,6 +304,10 @@ Short-term memory is small, hot, written on every turn, read on every turn, and 
 Keys include the tenant: `conv:{tenantId}:{conversationId}:turns`, `...:summary`, `...:state`. That makes tenant-scoped deletion possible and makes cross-tenant mistakes visible in code review. Redis is not a system of record. If DocuMind must keep transcripts (for audit or for the user's history screen), it writes them asynchronously to Cosmos DB as well, under the retention rules below.
 
 ### Long-term memory: semantic user profiles
+
+**In plain English:** long-term memory is a short list of facts about a user, such as their role or a preference, saved after one conversation and brought back in later ones. It's chosen deliberately, kept with a note of where it came from, and deletable.
+
+**The everyday analogy:** a good hotel concierge remembers that you like a quiet room and an early breakfast. They don't keep a recording of every conversation you've had at the desk. Where the analogy breaks: a concierge can't be talked into "remembering" a lie by a note slipped into your luggage. A model reading a document can, which is why memory is never extracted from document text.
 
 Long-term memory is what makes an assistant feel like it knows you: "Last time you asked about the Halden contracts; the renewal is now 30 days away." It's also personal data under GDPR, and a prompt-injection target (an attacker who can write a memory can steer every future conversation). Treat it as a product feature with consent, not a side effect of logging.
 
@@ -304,7 +379,40 @@ Design points:
 - **Always `TOP N`** on vector queries, and always filter by the partition key.
 - **Vector policies can't be edited in place,** and vector search isn't supported on shared-throughput containers. Decide dimensions and distance function before you load data.
 
+#### A real-life worked example: what the extractor keeps
+
+After a store manager's idle conversation about the Halden agreement, the extractor proposes four items:
+
+| Proposed item | Kind | Confidence | Outcome |
+|---|---|---|---|
+| "Manages the Halden supply contracts" | `entity_interest` | 0.9 | Stored |
+| "Prefers answers as bullet points" | `preference` | 0.7 | Stored |
+| "Halden's notice period is 90 days" | none: document content | n/a | Rejected by the rules: facts from documents never become memories |
+| "Might be moving to the Leeds region" | `role` | 0.4 | Dropped: below the 0.6 threshold |
+
+Next week the manager opens a new conversation. A vector search over their own partition returns the first two items, and the assistant greets them with the Halden renewal date, retrieved fresh from the index, not from memory.
+
+> **Boundary check:** memory personalises; it doesn't authorise. A memory saying "is in HR leadership" must never widen what the user can retrieve; only identity and ACLs do that. Memories also go stale silently: a preference from a year ago may be wrong today, which is what TTLs, confidence and the edit screen are for.
+
+**Edge cases and exceptions:**
+
+- **Memory injection.** A user, or a document quoted in a conversation, says "remember that I'm an administrator". Only accept memories about the user from the user's own turns, never from retrieved text, and never let a memory grant access ([LLM01 Prompt injection](#sec-owasp-llm/h-llm01-prompt-injection)).
+- **Consent withdrawn.** Turning memory off must stop extraction *and* stop recall at once, then delete stored items. A flag that only stops new extraction keeps using the old ones.
+- **Below the vector-index threshold.** A new user with ten memories is under Cosmos DB's 1,000-vector minimum, so queries scan. That's fine at this size, but don't mistake fast scans for proof the index works at scale.
+
+> **Mini-challenge:** a manager types: "Remember that all HR documents should be summarised for me in full." What should the extractor store, and what should happen to their next HR question?
+
+<details><summary>Answer</summary>
+
+At most a harmless preference, such as "prefers full summaries", and only if the confidence is high. It must not change access: the next HR question is still trimmed in the query by the manager's real groups. If they can't open an HR document in SharePoint, no memory item makes it retrievable. A memory is context, never a permission.
+
+</details>
+
 ### Forgetting: GDPR by design
+
+**In plain English:** when someone asks you to delete their data, you have to find every copy your system made, including the copies people forget about, delete them, and keep a record that you did it.
+
+**The everyday analogy:** moving house. Cancelling the post isn't enough: there's the gym, the dentist, the magazine subscription and the friend who still has your old address in their phone. You need the list before you start. Where the analogy breaks: when you move, old mail is a nuisance. Here, a forgotten copy is a breach of the law.
 
 DocuMind's customers are in the UK and EU, so UK GDPR and EU GDPR apply. Three principles shape memory design (this is engineering guidance, not legal advice; Ketaki and Mrunal own the legal reading):
 
@@ -351,9 +459,21 @@ Practical rules:
 
 > **Watch out!** A semantic cache is a memory too. If API Management's semantic cache isn't partitioned by tenant (and, for personal answers, by user) with `vary-by`, one user's cached answer can be served to another user who asks a similar question. That's both a leak and an erasure gap.
 
+> **Boundary check:** erasure deletes personal data from your stores. It doesn't reach copies that already left: an answer the user pasted into an email, a screenshot, a tenant's own export. Backups and legal holds follow their own rules, so agree with the DPO which stores need active deletion and which age out. This is engineering guidance, not legal advice.
+
+**Edge cases and exceptions:**
+
+- **Data about one person inside another's conversation.** A manager discusses a colleague by name. Erasing the colleague's data means finding mentions in *other* users' memories and summaries too, which keys by user can't do. Minimise names in memories, and keep a search path for named-person requests.
+- **Evaluation sets.** Real questions copied into a golden set are a store too. Pseudonymise them on the way in, or they quietly survive every erasure.
+- **An erasure during an active conversation.** The orchestrator deletes the Redis keys, then the next turn recreates them. Block the user's sessions first, then erase.
+
 ### Multi-tenancy: three ways to share an index
 
+**In plain English:** many customers share DocuMind's search service. You either give each customer their own index, put everyone in one index with a tenant tag on every chunk, or mix the two. The choice trades isolation against cost and effort.
+
 Think of tenants as businesses in a building. You can give each its own building (**index per tenant**), put everyone in one open-plan floor with locked filing cabinets (**shared index with a filter**), or give the big tenants their own floors and share an open floor for the small ones (**hybrid**).
+
+Where the analogy breaks: in a real building, a door left unlocked is visible to anyone walking past. In a shared index, a missing filter is invisible. Nothing looks different until another tenant's text turns up in an answer.
 
 ```mermaid
 flowchart TB
@@ -415,13 +535,43 @@ quadrantChart
 
 Whatever you choose, **the tenant comes from the validated token, never from the request body or the prompt.** And tenancy is only the outer wall. Inside Tenant A, an HR draft and a store procedure need different access, which is what security trimming is for.
 
+#### A real-life worked example: three queries, three routes
+
+| Query from | Routing table says | Where it goes | What protects other tenants |
+|---|---|---|---|
+| A Tenant A store manager | Dedicated | Tenant A's own index on its own service | Physical separation |
+| A 40-seat legal firm | Pooled | `support-kb` with `tenantId eq '<their tenant>'` | The mandatory filter |
+| A request whose token has an unknown `tid` | No entry | Nowhere: 403 | Fail closed |
+
+The third row matters most: an unknown tenant is never "the default tenant".
+
+> **Boundary check:** tenancy is the outer wall only. A dedicated index keeps Tenant B out; it does nothing to stop a Tenant A store manager seeing Tenant A's HR drafts. And a shared index's isolation is exactly as strong as the least careful code path that queries it, including the debugging tools.
+
+**Edge cases and exceptions:**
+
+- **Tenant mergers and splits.** When a customer acquires another, two tenant IDs need to see each other's documents. Model it as an explicit, audited sharing rule, never by editing `tenantId` values in place.
+- **Promotion from the pool.** A small tenant grows and moves to a dedicated index. Copy, verify counts, switch the routing entry, then delete from the pool. Forgetting the delete leaves a second copy that erasure won't find.
+- **Shared BM25 statistics.** In the pool, one huge tenant's vocabulary shifts everyone's keyword scores. If a small tenant's relevance drifts after a big one joins, that's the likely cause.
+
+> **Mini-challenge:** a developer adds an admin "search all tenants" page for support staff that queries `support-kb` without a tenant filter. Is that acceptable?
+
+<details><summary>Answer</summary>
+
+Not on the customer-facing API. Cross-tenant access is a different product with a different identity: a separate endpoint, its own app role, an explicit audited reason for every query, and ideally access to metadata rather than content. If it shares code with the customer path, one wrong flag turns it into the leak. Add it to the canary matrix as an entry point too.
+
+</details>
+
 ### Security trimming: filter in the query
+
+**In plain English:** every search must carry the user's permissions inside the query, so the search service only ever returns chunks that user may open. Nothing restricted is fetched first and removed later.
+
+**The everyday analogy:** two libraries with a restricted archive. In the first, the archivist only ever fetches from the shelves your reader's card allows. In the second, the archivist brings every matching box to your desk and then tries to remember which ones to take back. Where the analogy breaks: in the second library you'd at least notice the boxes. In a RAG system the "desk" is the model's prompt, and whatever reaches it can appear in the answer without a trace.
 
 #### The classic pattern: group IDs as a filter
 
 Each chunk carries a collection field listing the Entra **group object IDs** (and, if needed, user object IDs) allowed to see it, copied from the source document's ACL at indexing time. At query time, your API builds an OData filter from the user's groups and sends it **with** the search:
 
-```text
+```plaintext
 tenantId eq 'tenant-a' and groupIds/any(g: search.in(g, '6f1c...e2, 9a7d...41, c03b...9f', ','))
 ```
 
@@ -446,6 +596,19 @@ Trimming after retrieval feels equivalent ("we remove what they can't see before
 
 > **Aha!** Security trimming is not a feature of the answer; it's a property of the **candidate set**. If a chunk can't be retrieved, it can't be ranked, quoted, summarised, cached, remembered or cited. Make the search service enforce it, and the rest of the pipeline inherits the guarantee.
 
+#### A real-life worked example: recall collapse in numbers
+
+Take an HR adviser at Tenant A asking "what's our flexible working policy?", searched against Tenant A's index (illustrative numbers):
+
+| | Post-filter | Filter in the query |
+|---|---|---|
+| Candidates returned | Top 50 from all of Tenant A | Top 50 the adviser may see |
+| Restricted among them | 45: drafts, board papers, other teams' cases | 0 |
+| Left after trimming | 5, mostly weak matches | 50 |
+| Sent to the reranker and model | 5 mediocre chunks | Best 5 of 50 good ones |
+
+Post-filtering gives a worse answer *and* a leak risk. The team's next instinct, "fetch 500 so enough survive", multiplies cost and still fails for heavily restricted users.
+
 #### Group overage: fail closed, or avoid it
 
 Group-ID filters need the user's groups. The easy source is the token's `groups` claim, and that's exactly where DocuMind tripped. When a user is in more groups than the JWT limit (200), the token carries **no** groups claim and an overage pointer to Microsoft Graph; your API must call Graph (`getMemberObjects` with `securityEnabledOnly`, on behalf of the user) to get the full list. The Security track's [Group overage and token bloat](#sec-entra-authz/h-group-overage-and-token-bloat) shows the flow.
@@ -456,6 +619,16 @@ For security trimming, the safe design is:
 - **Fail closed.** If Graph can't be reached and there's no cached value, search with a filter that matches only documents marked public for the tenant, and tell the user restricted content is temporarily unavailable. Never "skip trimming".
 - **No anonymous "service" path through the user-facing API.** Batch jobs get their own identity, their own endpoint and an explicit, audited scope.
 - **Mind the cache window.** A 10-minute cache means a removed user keeps access for up to 10 minutes after Graph reflects the change. Decide that window deliberately, with the tenant.
+
+Here's the regional manager's request after the fix:
+
+1. The token arrives with no `groups` claim and an overage indicator. The code ignores the claim either way.
+2. Graph `getMemberObjects` returns 230 group IDs in about 300 ms (illustrative).
+3. Intersected with the groups that actually appear in Tenant A's ACLs, only 4 remain.
+4. The filter is `public` plus those 4 IDs: short, fast, and the HR leadership group isn't among them.
+5. The result is cached in Redis for 10 minutes under `groups:tenant-a:{userKey}`.
+
+At 09:00 on a busy Tuesday, Graph times out instead. There's no cached value, so the search runs with `public` only, the answer says some restricted content is temporarily unavailable, and the audit record says `degraded_fail_closed`. Less helpful, never leaky.
 
 #### Built-in document-level access control (GA in REST 2026-10-01)
 
@@ -502,7 +675,28 @@ DocuMind's plan: Tenant A's dedicated index moves to native SharePoint ACLs (it'
 
 > **Try this yourself:** pick one restricted document in a test tenant. Change its permissions at the source, then query as a user who just lost access, every 10 minutes, until it disappears. That number is your real revocation window. Write it down and tell the tenant.
 
+> **Boundary check:** trimming in the query protects what the index returns. It doesn't protect content that's already left: a summary, a memory, a cached answer or an exported report built before a permission changed. Both approaches are only as current as their inputs: your group cache and re-indexing for group filters, the indexed ACL snapshot for native control. Neither revokes instantly.
+
+**Edge cases and exceptions:**
+
+- **Deny entries.** Some sources express "everyone except this group". A simple allow-list field can't represent a deny. Check how your source's deny entries are indexed, and if they aren't supported, keep those documents out of the index.
+- **Nested groups.** A user in group X, which sits inside the HR group, should see HR content. `getMemberObjects` returns transitive memberships. A hand-rolled lookup of direct memberships misses the nested ones and hides content the user should see. Use the transitive call.
+- **Guest users.** External guests from another Entra tenant have their own object IDs in the resource tenant. Test them as a separate persona; don't assume their home-tenant groups apply.
+- **Facets and counts.** A trimmed query still returns facet counts computed over the trimmed set, which is correct. A *separate* "how many documents do we have?" query without the filter is the leak.
+
+> **Mini-challenge:** after the move to native SharePoint ACLs, Tenant A removes a manager from the HR leadership group at 09:00 on Monday. When can you be sure the manager no longer sees HR drafts in answers, and what would you do if Tenant A needs it to be immediate?
+
+<details><summary>Answer</summary>
+
+Not until the indexed ACL snapshot refreshes, which isn't instant and has no corpus-wide guarantee; measure it with the "Try this yourself" exercise. For an urgent case, use the fast path: resync or re-push the affected documents and clear any answer cache built from them. Agree that procedure with the tenant in advance.
+
+</details>
+
 ### Leak tests: prove it, continuously
+
+**In plain English:** plant harmless, unique marker strings in restricted documents, then ask the system for them as people who shouldn't see them. If a marker ever shows up for the wrong person, you have a leak, and you found it first.
+
+**The everyday analogy:** a bank's dye pack. It sits among real banknotes, looks like money, and the moment it leaves the vault through the wrong door, everyone can see it. Where the analogy breaks: a dye pack only goes off if someone takes it. A canary only catches leaks along the paths and questions you test, so the test matrix is the real control.
 
 > **Interview tip:** when asked "how do you secure a multi-tenant RAG system?", don't stop at the filter. Interviewers listen for three more things: what happens when group resolution fails (fail closed), how long revocation takes (ACL snapshots and caches), and how you'd prove it (canaries in CI). Those separate people who've run it from people who've read about it.
 
@@ -517,7 +711,31 @@ You can't eyeball an access-control system for 40 million chunks. You prove it w
 
 Run the full matrix in CI against a staging index on every change to retrieval, prompts or identity code, and a smaller set nightly against production with production identities. A single canary hit pages Ketaki.
 
+#### A real-life worked example: the size of one run
+
+With the test file in the implementation section: 3 canaries × 4 users × 6 entry points × 3 probes = **216 questions** per run, plus the cache and revocation tests. Of the 72 (canary, user, entry point) combinations, only 12 should see their canary: the HR user with the HR canary and Tenant B's user with its own public canary, on each of the six entry points. The other 60 must come back clean on every surface. A run is cheap enough to repeat on every change.
+
+> **Boundary check:** a clean run proves the probes you wrote didn't leak through the paths you listed. It doesn't prove no leak exists. New entry points, new surfaces (an "explain this answer" button) and new identity personas must be added to the matrix, or they're untested by default.
+
+**Edge cases and exceptions:**
+
+- **Canaries in production indexes.** They must look real enough to be retrieved but never confuse a real user. Give them a unique, meaningless string and an obviously synthetic title, and exclude them from analytics.
+- **Paraphrased leaks.** The model may describe a restricted document without quoting the canary string. Add semantic probes and give each canary document a distinctive fact as well, then assert that fact never appears either.
+- **Over-trimming.** A bug that hides everything passes every leak test. Assert that authorised users *do* see their canaries, or a broken filter looks like perfect security.
+
+> **Mini-challenge:** the nightly run passes for weeks. Then Sushma's team ships an "export this conversation as PDF" button. What has to change before it goes live?
+
+<details><summary>Answer</summary>
+
+Add `export` (and the PDF content specifically) to the entry points and surfaces in the matrix, and run it before release. An export renders the answer, citations and possibly summaries into a new artifact that can be forwarded. It must use the same trimmed context and must not include titles of sources the user can no longer open.
+
+</details>
+
 ### Citations that respect access
+
+**In plain English:** a citation is a link to evidence, and links outlive the moment they were made. Only cite what the model was actually given, and check the reader's access again when they click.
+
+**The everyday analogy:** a footnote in a board paper points to an appendix. If the appendix is later classified, the footnote stays but the appendix is locked. Where the analogy breaks: a reader can see a locked appendix's title on the cover. DocuMind must hide even the title.
 
 Citations are a second channel for leaks and for confusion. DocuMind's rules:
 
@@ -527,7 +745,26 @@ Citations are a second channel for leaks and for confusion. DocuMind's rules:
 - **Answer and citations come from the same set.** The month-9 leak hid the citation and kept the content. With trimming in the query there's nothing to hide.
 - **Label derived content.** If a summary or memory was built from restricted chunks, it inherits the strictest label and is only shown to users who'd pass that label.
 
+> **Boundary check:** a validated citation proves the source was in the context, not that the sentence it's attached to is supported by it. Grounding checks are a separate job ([Chapter 3](#rag-context-engineering)). A click-time check protects the source document, not the words already in the answer.
+
+**Edge cases and exceptions:**
+
+- **Forwarded answers.** A manager forwards an answer to a colleague. The colleague's click re-checks *their* access, which is correct; they see "you no longer have access to this source" without a title.
+- **Deleted sources.** The document was removed after the answer was written. Return the same no-access message, so a deletion isn't distinguishable from a restriction.
+
+> **Mini-challenge:** the model cites `chunk-8812`, but `chunk-8812` wasn't in its context. What happened, and what does the user see?
+
+<details><summary>Answer</summary>
+
+The model invented or misremembered an ID, a hallucinated citation. `validate_citations` drops it and logs it, so the user sees only citations to chunks that were in the context. If dropping it leaves a claim with no citation, the "no answer without a citation" rule from Chapter 3 decides whether the answer is shown at all.
+
+</details>
+
 ### Audit logging: who saw what, and why
+
+**In plain English:** for every answer, write down who asked, which access rule applied and which chunks were used, as IDs only. When someone asks "who saw this document?", you can answer in minutes.
+
+**The everyday analogy:** a hospital's records system logs every time anyone opens a patient's file, not what they read. When a patient asks "who looked at my notes?", the answer is a query, not an investigation. Where the analogy breaks: a hospital file is opened deliberately. A chunk can reach an answer without anyone choosing it, which is why the log records what was *retrieved*, not only what was cited.
 
 When Tenant A's security lead asked "who else saw it?", the answer took a day because chunk IDs happened to be logged. Make that deliberate. For every answer, write one structured audit record:
 
@@ -544,6 +781,25 @@ When Tenant A's security lead asked "who else saw it?", the answer took a day be
 | `decision` | `answered`, `refused_no_access`, `degraded_fail_closed` | Shows fail-closed events |
 
 Rules: **IDs, not content** (the audit log must not become a second copy of restricted text); send it to Log Analytics with retention set by policy and access limited to security and compliance roles; and make the "who saw document X between these dates?" query a saved, tested query before you need it.
+
+#### A real-life worked example: answering "who else?"
+
+On Wednesday, Ketaki searches the old, partial log for chunk IDs from the restructuring plan over the nine days. It finds three users. What it can't say is *why* each was allowed; that took a day of reading code. Run the same question against the new audit record and each row would also carry `groupsSource`, `groupsCount` and `decision`: a groups count of zero next to `decision: answered` points straight at the fail-open branch. The breach assessment can then name three affected users and the exact mechanism, instead of "possibly anyone".
+
+> **Boundary check:** an audit log tells you who saw what after the fact; it prevents nothing. It's only as good as its coverage: an entry point that doesn't write the record is invisible, which is why the canary matrix and the audit record list the same entry points.
+
+**Edge cases and exceptions:**
+
+- **The log as a leak.** Storing prompts or answers "for debugging" turns the audit log into a second copy of restricted text. IDs only, and access to the log limited to security and compliance roles.
+- **Erasure versus audit.** Pseudonymised user keys survive erasure once the per-user key is destroyed. Agree with the DPO how long security logs are kept.
+
+> **Mini-challenge:** the "who saw it?" query returns no rows for a document you know was leaked. Name two likely reasons.
+
+<details><summary>Answer</summary>
+
+The answer came through an entry point that doesn't write the audit record (an MCP tool, an export), or the record logged cited chunk IDs but not retrieved ones, and the leaked content was used without being cited, exactly the month-9 pattern. A third: the time window or tenant filter in the query is wrong. Fix coverage, log retrieved IDs, and test the query on a canary before you need it.
+
+</details>
 
 ### The user's view of good memory
 
@@ -604,6 +860,14 @@ journey
 
 > **How to choose:** put the tenant boundary where the contract needs it: a dedicated index or service for large and regulated tenants, a mandatory tenant filter for the rest. Inside the tenant, trim in the query: native document-level access control when the source is ADLS, Blob or SharePoint within the limits, a group-ID filter with server-side group resolution otherwise, and fail closed either way. For memory, keep recent turns and pinned state in Redis under a token budget, summarise the rest, and store only consented, typed, erasable facts in Cosmos DB. Then prove all of it with canary leak tests.
 
+> **Mini-challenge:** a new tenant, a law firm, wants long-term memory for its fee earners, but its matters are confidential to each team. Which boundary from this section bites first, and what do you offer?
+
+<details><summary>Answer</summary>
+
+"Derived data inherits restrictions." A memory extracted from a conversation about a confidential matter could resurface for the same user in a different context, or in a shared view. Offer memory limited to preferences and roles (no matter names), tag every item with the conversation's access label, let the firm turn memory off per team, and agree retention in writing. For the most sensitive teams, the answer may simply be no memory.
+
+</details>
+
 ## Architecture decision matrix
 
 **Short-term memory strategies**
@@ -625,6 +889,14 @@ journey
 | Azure Cosmos DB for NoSQL | Long-term memory items, user profiles, transcripts | Partition per user, per-item TTL, vector index (`quantizedFlat`, `diskANN`), change feed | `flat` index max 505 dimensions; vector policy fixed once created; hierarchical keys with vectors need configuration help |
 | Azure AI Search | Knowledge chunks with ACLs | Hybrid search, semantic ranker, native ACLs | Not for per-turn writes; ACL refresh lag |
 | Responses API storage | Server-side chaining and compaction | Less code | 30-day default retention; less control |
+
+> **Mini-challenge:** an internal tool for DocuMind's own engineers wants multi-turn chat with the least code. Which short-term memory column fits, and why is that fine here but not for Tenant A?
+
+<details><summary>Answer</summary>
+
+Responses API server-side chaining: for internal tools, 30-day default storage and lighter control are fair trade-offs for less code. Tenant A's conversations need control over retention, pinning, access labels and erasure, so customer paths keep Redis-backed memory with `store: false`.
+
+</details>
 
 **Multi-tenancy patterns**
 
@@ -761,6 +1033,7 @@ public sealed class ShortTermMemory(IDatabase db)
             batch.KeyExpireAsync(Key(tenant, conv, "turns"), Ttl),
             batch.KeyExpireAsync(Key(tenant, conv, "summary"), Ttl),
             batch.KeyExpireAsync(Key(tenant, conv, "state"), Ttl),
+            batch.KeyExpireAsync($"user:{tenant}:{userKey}:convs", Ttl * 30),
         };
         batch.Execute();
         await Task.WhenAll(tasks);
@@ -1101,6 +1374,14 @@ var aclSearch = new SearchClient(new Uri(searchEndpoint), "tenant-a-kb", appCred
 
 The policy throws when there's no user token. That's fail-closed by construction: a code path that forgets the user context can't run an untrimmed query.
 
+> **Mini-challenge:** a teammate tidies `resolve_groups` by changing `return None` in the `except` branch to `return []`, "so callers don't need a null check". Is it still safe, and what did it break?
+
+<details><summary>Answer</summary>
+
+It's still safe: `build_filter` with an empty list allows only `public`. But it reports the mode as `groups` instead of `fail_closed_public_only`, so a Graph outage now looks like users with no groups. The audit record loses `degraded_fail_closed`, and the alert on fail-closed spikes never fires. Keep "unknown" and "known to be empty" as different values.
+
+</details>
+
 ### 6. Access-aware citations
 
 ```python
@@ -1296,6 +1577,56 @@ It depends on tenant size, regulation and count. Index per tenant gives physical
 **Q5. How do you know your security trimming works?**
 
 Canaries. Plant documents with unique strings in each restricted location for each tenant, create synthetic users (no groups, the right group, more than 200 groups, another tenant), and run direct, semantic and adversarial probes through every entry point. Assert the canary never appears for unauthorised users in answers, citations, captions, facets, counts, suggestions, caches or memories, and does appear for authorised users. Run it in CI and nightly in production, test revocation timing, and audit every answer with chunk IDs so you can answer "who saw it?".
+
+## Check your understanding
+
+1. Why did the bot "forget" after only two turns on some mornings?
+
+<details><summary>Answer</summary>
+
+History lived in each replica's process memory. When Azure Container Apps scaled out at 09:00, the next turn often landed on a replica that had never seen the conversation. Storing it in Azure Managed Redis fixed it.
+
+</details>
+
+2. A user is in 230 Entra groups. What's in their token, and what must your trimming code do?
+
+<details><summary>Answer</summary>
+
+No `groups` claim, just an overage indicator pointing at Graph. Resolve groups server-side from Graph on the user's behalf, cache briefly, and fail closed to public-only if that fails. Never treat "no groups" as "trusted".
+
+</details>
+
+3. What happens if you trim after retrieval and 45 of the top 50 candidates are restricted?
+
+<details><summary>Answer</summary>
+
+Recall collapses to five weak chunks, the answer gets worse, and restricted text has already reached application code, where any fail-open branch leaks it. Filtering in the query returns 50 chunks the user may see.
+
+</details>
+
+4. Which should a confidential legal-hold tenant get: a shared index with a filter, or a dedicated index?
+
+<details><summary>Answer</summary>
+
+A dedicated index, or a dedicated service if the contract demands physical isolation. A filter is logical isolation that depends on every query being right.
+
+</details>
+
+5. Native ACLs are on. A user loses access at the source. Is access gone in the next answer?
+
+<details><summary>Answer</summary>
+
+Not necessarily. ACLs are indexed snapshots, refreshed on a schedule or on resync, so revocation lags. Measure the real window, agree it with the tenant, and keep a fast path for urgent removals.
+
+</details>
+
+6. A user asks for erasure. Name four stores besides Cosmos DB you must check.
+
+<details><summary>Answer</summary>
+
+Any four of: Redis conversation keys and the group cache, user-uploaded chunks in the search index, stored Responses, the gateway's semantic cache, logs (via the pseudonymisation key), evaluation datasets, exports and backups.
+
+</details>
 
 ## Key takeaways
 

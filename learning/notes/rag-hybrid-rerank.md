@@ -39,6 +39,8 @@ There is an article about exactly this error. It's `KB-1187`, written by a senio
 
 The bot never retrieved `KB-1187`. By 15:00, 37 tickets have followed the bot's advice, and 11 customers have lost offline drafts.
 
+At 15:20 Satish pauses the bot for sync questions and walks over to Gitanjali's desk with two windows open side by side. On the left, the bot's answer, neatly cited to three real articles. On the right, `KB-1187`, bold warning first. "Every citation checks out," he says. "It just never opened the one page that mattered." One of the 11 customers had written a week of field reports offline on a laptop, on trains, and now has nothing to show for it.
+
 ### Tuesday: the room
 
 **Anand Deshmukh** pulls the team together. **Gitanjali Sathe**, who owns search, has already reproduced it:
@@ -105,6 +107,14 @@ mindmap
 
 *Five kinds of miss. Hybrid search fixes the first two, query transformation the third, and reranking the fourth and fifth.*
 
+> **Mini-challenge:** three new reports arrive on Wednesday. Put each in its branch of the mind map. (1) "Asked about SSO, got nothing useful", though the article is titled "Single sign-on setup". (2) "Asked about firmware `DM-PRO-4410`, got the 4401 manual." (3) "The right article was there, at rank 7."
+
+<details><summary>Answer</summary>
+
+(1) **Short and rare terms**: an acronym the article never writes. Glossary expansion on the query plus hybrid search. (2) **Exact identifiers**: an identifier field with an analyzer that keeps SKUs whole, then the reranker. (3) **Ranking depth**: recall is fine, precision isn't, so it's the reranker's job. Three reports, three different fixes, which is why Gitanjali sorts before she builds.
+
+</details>
+
 ## Under the hood
 
 ### Two kinds of search, two kinds of memory
@@ -117,6 +127,26 @@ The second librarian has a card index. Every word in every book has a card listi
 
 The first librarian is **dense vector search**. The second is **sparse keyword search**, which in Azure AI Search, Elasticsearch, OpenSearch and Lucene means **BM25**. The rest of this chapter is about getting both librarians to work on every question, and then asking a third, slower expert to check their picks.
 
+**In plain English:** there are two ways to decide that a passage matches a question. One compares **meanings**, so different words can still match. The other compares **words**, so the exact string has to appear. Each is blind exactly where the other sees.
+
+Where the analogy breaks: real librarians can talk to each other ("you take the codes, I'll take the vague ones"). The two retrievers never confer. Each produces its own ranked list, and the only conversation they have is the fusion step later in this chapter, held entirely in ranks.
+
+**A real-life worked example.** Four questions from DocuMind's month-6 logs, and which librarian finds the right chunk in the top 5 (from Gitanjali's reproduction; illustrative):
+
+| Question | Vector librarian | Keyword librarian | Why |
+|---|---|---|---|
+| "ERR-9042B sync fails after 4.2 update" | No (rank 9) | Yes (rank 1) | One rare code decides it |
+| "Why does my laptop stop syncing after updates?" | Yes | No | The article says "client" and "upgrade", never "laptop" or "updates" |
+| "DM-PRO-4410 firmware notes" | No (4401 wins) | Yes, with the right analyzer | Near-identical codes look alike as vectors |
+| German question, English policy | Yes, with multilingual embeddings | No | No shared words at all |
+
+> **Boundary check:** "meaning versus words" is a useful split, not a law. Vectors do carry some exact-term signal, and BM25 with stemming catches some variation. What the split predicts reliably is the **failure** pattern: vector search fails on rare identifiers, keyword search fails on paraphrase and other languages.
+
+**Edge cases and exceptions:**
+
+- **Famous identifiers embed fine.** "HTTP 404" or "ISO 27001" appeared millions of times in training text, so their vectors carry meaning. It's **your** codes, invented last quarter, that vectors can't place.
+- **Very short queries** ("VPN") are hard for both: the keyword side matches thousands of chunks, the vector side averages several meanings. Expansion helps more than either retriever.
+
 ### How BM25 works
 
 BM25 ("Best Matching 25", from the Okapi research system in the 1990s) scores a document for a query by adding up a score for each query term. Each term's score has two parts:
@@ -124,18 +154,28 @@ BM25 ("Best Matching 25", from the Okapi research system in the 1990s) scores a 
 - **IDF (inverse document frequency):** how rare the term is across the whole index. Rare terms carry more information.
 - **TF with saturation:** how often the term appears in this document, with diminishing returns, adjusted for document length.
 
+**In plain English:** BM25 gives a passage points for every query word it contains. Rare words are worth a lot, common words almost nothing, and saying a word ten times earns only a little more than saying it twice.
+
+**The everyday analogy:** finding someone in a phone book. "Smith" narrows nothing down: there are pages of them. "Wojciechowska" narrows it to one line. A rare surname is **evidence**; a common one is noise. That's IDF. Where the analogy breaks: a phone book has one entry per person, but a chunk can repeat a word to look more relevant, which is why BM25 also needs the saturation half.
+
 The standard form is:
 
 ```text
-score(D, Q) = Σ over terms q in Q of  IDF(q) × ( f(q, D) × (k1 + 1) ) / ( f(q, D) + k1 × (1 − b + b × |D| / avgdl) )
+score(D, Q) = sum over terms q in Q of
+              IDF(q) * TF(q, D)
 
-IDF(q) = ln( 1 + (N − n(q) + 0.5) / (n(q) + 0.5) )
+TF(q, D) = f(q, D) * (k1 + 1)
+           / ( f(q, D) + k1 * (1 - b + b * |D| / avgdl) )
+
+IDF(q) = ln( 1 + (N - n(q) + 0.5) / (n(q) + 0.5) )
 
 N       = number of documents (chunks) in the index
 n(q)    = number of chunks that contain q
 f(q, D) = how many times q appears in chunk D
-|D|     = length of D in tokens; avgdl = average chunk length
-k1      = saturation constant (commonly 1.2); b = length normalisation (commonly 0.75)
+|D|     = length of D in tokens
+avgdl   = average chunk length
+k1      = saturation constant (commonly 1.2)
+b       = length normalisation (commonly 0.75)
 ```
 
 Azure AI Search uses BM25 for full-text relevance, and the commonly used defaults are k1 = 1.2 and b = 0.75. You can tune both per index through the similarity setting; the exact property names and allowed ranges are in the docs, so check the current docs before you change them.
@@ -193,6 +233,22 @@ Query: "ERR-9042B sync fails". Assume the analyzer produces the tokens `err`, `9
 
 > **Aha!** BM25's scores aren't on a fixed scale. 17.9 means nothing on its own; it only means "more than 8.0 for this query". That's why you can't simply add BM25 scores to cosine similarities, and why fusion works on **ranks** instead.
 
+> **Boundary check:** BM25 only counts words that are **literally there**, after the analyzer has had its say. It knows nothing of synonyms, paraphrase or other languages, and IDF is only as good as the corpus statistics behind it. Change the corpus a lot (a bulk upload of release notes) and the same query can rank differently tomorrow without any code change.
+
+**Edge cases and exceptions:**
+
+- **Statistics per shard.** On a multi-partition index, Azure AI Search computes term statistics per shard by default, so the same chunk can score slightly differently depending on where it lives. A query option to use global statistics exists (`scoringStatistics`); check the current docs before relying on it, and expect it to cost a little latency.
+- **Duplicated chunks dilute IDF.** If one release note was indexed 500 times through a re-upload bug, `9042b` now appears in 512 chunks, its IDF falls from 9.68 to about 5.97, and a code that used to decide the ranking merely helps. Deduplicate at ingestion.
+- **Chunks that are lists of codes.** `KB-3301`, the list of all error codes, contains `9042b` once in a short chunk, so it scores well while explaining nothing. That's exactly why chunk E sits at BM25 rank 3 in the fusion table below, and why a reranker follows.
+
+> **Mini-challenge:** a user types only "sync fails". Using the IDF table, which chunk wins, A or B, and why?
+
+<details><summary>Answer</summary>
+
+Chunk B. Without the code, A scores only `sync` (2.408) and nothing for `fails`, while B scores 3.783 + 4.264 = 8.047. BM25 has no idea that A is "about" sync failures in a deeper sense; it counts what's written. The question has become a meaning question, and that's the vector librarian's job.
+
+</details>
+
 #### Analyzers decide what a "term" is
 
 The worked example assumed tokens `err` and `9042b`. That assumption is where many teams go wrong. Before BM25 sees any text, an **analyzer** splits it into tokens and normalises them. A standard Lucene-style analyzer splits on hyphens and punctuation and lower-cases everything, so:
@@ -217,7 +273,17 @@ Splitting is mostly fine for ranking, because `9042b` is still rare. But it has 
 
 > **Watch out!** You can't change a field's analyzer on an existing index; you have to add a new field or rebuild the index. Gitanjali adds a new `codes` field to `support-kb` and backfills it with a re-index, rather than editing `content`. Plan identifier fields on day one for any corpus with codes.
 
+**Edge cases and exceptions (analyzers):**
+
+- **Case.** A plain keyword analyzer keeps the whole value as one token **without lower-casing it**, so `err-9042b` typed in lower case won't match `ERR-9042B`. Either upper-case identifiers on both sides (ingestion and query) or build a custom analyzer from a keyword tokenizer plus a lowercase filter. Note that the Python `ERR-` pattern in the implementation section is case-sensitive, so a lower-case code in a ticket isn't extracted at all; add `re.IGNORECASE` if your users type that way.
+- **Variants of the same code.** Users write `ERR 9042B`, `ERR9042B` and `err-9042-b`. A pattern tokenizer won't unify these; normalise them in your extraction code, then index and query the normalised form.
+- **Stemming surprises.** A language analyzer may stem `fails` and `failing` to one root, which helps prose but can merge product names that look like English words. Keep names and codes out of stemmed fields.
+
 ### Why dense vectors miss codes and acronyms
+
+**In plain English:** an embedding turns a whole chunk into one point that captures its **gist**. Codes are a tiny part of the gist and look alike to the model, so the point barely moves when the code changes.
+
+**The everyday analogy:** a police sketch artist. Give her a witness and she'll draw a face you'd recognise: build, hair, expression. Ask her for the number plate of the car and she has nothing useful, because the sketch was never meant to hold exact characters. Where the analogy breaks: the artist knows she doesn't have the plate. An embedding gives you a confident nearest neighbour either way.
 
 Now the first librarian. [Chapter 6](#rag-embeddings-indexes) explains how `text-embedding-3-large` (at 1,024 dimensions with MRL truncation, in DocuMind's case) turns a chunk into a point in space. Three things about that process work against identifiers.
 
@@ -253,6 +319,32 @@ There are dense models designed to close part of this gap. Learned sparse models
 
 > **Interview tip:** when asked "why not just use a better embedding model?", say that no embedding model can know what a code means if the code was invented after training, and that a single pooled vector per chunk will always dilute a 5-token identifier in a 400-token chunk. Then name the fix: hybrid retrieval with an identifier-aware keyword field.
 
+**A real-life worked example.** Gitanjali's `debug` output for the query "ERR-9042B" on its own, vector side only (cosine similarities illustrative, ranks as she found them):
+
+| Chunk | What it's about | Cosine similarity | Vector rank |
+|---|---|---|---|
+| `KB-1186` | `ERR-9042A`, a licensing error | 0.861 | 1 |
+| `KB-3301` | The list of all error codes | 0.855 | 2 |
+| `KB-1187` | `ERR-9042B`, the token cache fix | 0.849 | 3 |
+
+The three scores sit within about 0.01 of each other: to the model they're the same kind of text. The wrong article wins by a hair, and nothing in the score warns you that the hair is the whole question.
+
+> **Boundary check:** dense vectors aren't bad at identifiers because they're badly trained. They're doing exactly what they were built for, smoothing over surface differences. No model upgrade changes that for codes invented after training; only an exact-match signal (BM25 or a filter) or a reranker that reads both texts does.
+
+**Edge cases and exceptions:**
+
+- **Numbers inside prose.** "Version 4.2" and "version 4.12" embed almost identically, as do "30 days" and "90 days". If the number decides the answer, extract it as metadata and filter, as [Chapter 5 · Metadata](#rag-chunking/h-metadata-what-goes-on-the-back-of-the-card) does.
+- **Negation.** "Do not reinstall" and "reinstall" sit close together as vectors. This is one more reason a cross-encoder, which reads the words together with the question, belongs in the pipeline.
+- **An exact ID in the question.** When the user gives an article or contract ID, don't search at all: filter or look it up directly. It's faster and can't be wrong.
+
+> **Mini-challenge:** Nilesh suggests fine-tuning the embedding model on DocuMind's 900 error codes so vectors finally "know" them. Name two problems.
+
+<details><summary>Answer</summary>
+
+First, new codes ship every release, so the model is out of date the day a client update introduces `ERR-9043C`, and you'd re-embed every chunk in `support-kb` after each retrain. Second, even a code-aware model pools a 5-token code into one vector for a 400-token chunk, so the dilution problem stays. An identifier field plus BM25 handles new codes the moment they're indexed, for free.
+
+</details>
+
 ### Hybrid search: run both, fuse the ranks
 
 A **hybrid query** runs a full-text (BM25) query and one or more vector queries in parallel, then merges the result lists into one. The merge is the hard part, because the two scores live on different scales. BM25 gave chunk A 17.9; the vector score for the same chunk might be 0.84. Adding them would let BM25 drown the vector signal on one query and vanish on the next.
@@ -260,12 +352,17 @@ A **hybrid query** runs a full-text (BM25) query and one or more vector queries 
 **Reciprocal rank fusion** sidesteps scales entirely. It throws the scores away and uses only each document's **rank** in each list:
 
 ```text
-RRF_score(d) = Σ over result lists r of  1 / (k + rank_r(d))      with k = 60
+RRF_score(d) = sum over result lists r of
+               1 / (k + rank_r(d)),   with k = 60
 ```
 
 A document that doesn't appear in a list gets nothing from that list. The method comes from Gordon V. Cormack, Charles L. A. Clarke and Stefan Büttcher, "Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods" (SIGIR 2009). They report that k = 60 "was fixed during a pilot investigation and not altered during subsequent validation". Azure AI Search uses the same constant.
 
 Why add k at all? Without it, rank 1 would score 1/1 = 1.0 and rank 2 would score 0.5: the top spot in one list would dominate everything. With k = 60, rank 1 scores 1/61 ≈ 0.0164 and rank 10 scores 1/70 ≈ 0.0143. The curve is flat enough that **being found by both retrievers beats being first in one**. That's the behaviour you want: agreement is evidence.
+
+**In plain English:** ask both retrievers, then combine their **positions** in the two lists rather than their scores. A chunk both of them rank fairly high beats a chunk only one of them loves.
+
+**The everyday analogy:** two wine judges. One marks out of 20, the other out of 100, and one is famously generous. You can't add a 17 to a 92. But you can add their **rankings**: a wine both put in their top five beats one that a single judge adored and the other never tasted. Where the analogy breaks: RRF throws away **how much** better first place was. A chunk that BM25 rates far above everything else gets the same 1/61 as one that won by a whisker.
 
 #### The worked fusion table
 
@@ -336,6 +433,14 @@ A few Azure details matter in practice:
 - **Full-text recall is capped.** Full-text search stops at 1,000 matches, and `maxTextRecallSize` (preview) controls how many text results feed the fusion. For a query with very common words, the text list may be shallow.
 - **`debug`** (`vector`, `semantic` or `all`) returns the subscores, which is how Gitanjali found the rank-9 problem in the first place.
 
+> **Boundary check:** RRF can only reorder what the retrievers returned. A chunk missing from **both** lists scores zero, and a chunk that only one retriever finds can still be beaten by "fairly good on both" chunks, as chunk A was. Fusion raises recall into the candidate set; it never guarantees the right chunk comes first.
+
+**Edge cases and exceptions:**
+
+- **An empty list.** If the text query matches nothing (a German question over English text), hybrid quietly becomes vector-only for that query. That's fine, but your dashboards should know which list contributed, or you'll misread the scores.
+- **Many chunks from one document.** Five chunks of one long article can fill the top of the fused list and crowd out a second source. Cap chunks per document after fusion, or retrieve parents ([Ch 5 · Strategy 5: parent-child](#rag-chunking/h-strategy-5-parent-child-small-to-big)).
+- **Vector `k` sets the list's depth.** With `k` = 10, a chunk at vector rank 11 contributes nothing at all. DocuMind uses 50 so the fusion sees enough of both lists.
+
 > **Mini-challenge:** in the fusion table, chunk A is ranked 1 by BM25 and 9 by vectors. What vector rank would it need to overtake chunk B, if nothing else changed?
 >
 > <details><summary>Answer</summary>
@@ -347,6 +452,10 @@ A few Azure details matter in practice:
 ### Query transformation: fix the question before you search
 
 Sometimes the documents are fine and the **question** is the problem. Users write "it's broken after the update", "DPA stuff for Germany", or a 300-word ticket where the useful part is one line. Query transformation uses an LLM (or rules) to turn the user's text into better search input. The beginner's catalogue is in [Part 1: Fix the question before you search](#azure-rag-patterns/h-part-1-fix-the-question-before-you-search-pre-retrieval); here is the engineering view of the four that matter most.
+
+**In plain English:** before searching, rewrite what the user typed into what the index can match: pull out the codes, spell out the acronyms, resolve "the German one", or ask several versions of the question at once.
+
+**The everyday analogy:** a good pharmacist. A customer says "something for my tummy, the thing my sister had". Before reaching for a shelf, the pharmacist turns that into a searchable request: which symptoms, since when, which product the sister used. Where the analogy breaks: the pharmacist asks the customer. A query rewriter guesses silently, and a wrong guess sends the search confidently in the wrong direction.
 
 #### Query rewriting
 
@@ -432,9 +541,39 @@ quadrantChart
 
 DocuMind's rule after month 6: **deterministic transformations always** (identifier extraction, glossary expansion), **one fast LLM rewrite for conversational turns**, and multi-query, HyDE or step-back **only on routes where the golden set shows a gain**. In practice that meant multi-query and HyDE for the contract-analysis route and nothing extra for support.
 
+**A real-life worked example.** One follow-up turn in the support chat, after the agent first asked about `ERR-9042B`:
+
+| Step | Output |
+|---|---|
+| User's turn | "same thing after SSO login, is it safe to reinstall?" |
+| Identifier extraction (regex) | none in this turn; `ERR-9042B` carried from the previous turn |
+| Glossary expansion | "SSO" becomes "SSO single sign-on" |
+| Single LLM rewrite | "ERR-9042B after SSO single sign-on login, is reinstalling the client safe" |
+| Final search text | `ERR-9042B` + the rewrite |
+
+The rewrite resolved "same thing" from history and kept the code untouched, so `KB-1187` and its bold "do not reinstall" line come back first.
+
+> **Boundary check:** query transformation fixes **wording** problems. It can't find what isn't indexed, and every LLM-based transformation adds latency and a new way to fail. Treat each one as part of the retriever: versioned, tested on the golden set, and switched on per route.
+
+**Edge cases and exceptions:**
+
+- **Glossaries are per route and per tenant.** "DPA" means a data processing agreement in a contract and a data protection authority in a regulator's letter, and a customer may use it for something else again. Key the glossary by route and tenant, or expansion becomes confident misdirection.
+- **Rewrites and caches.** If you cache results by the rewritten query, two different users' questions can collapse into one cache key. Cache on the original question plus the tenant, never on the rewrite alone.
+- **Long tickets.** A 300-word ticket with a stack trace makes a poor query. Extract identifiers and the user's one-line ask first; don't embed the whole log.
+
+> **Mini-challenge:** the contract route uses HyDE. Mrunal asks, "What's the liability cap in this customer's MSA, clause 11.2?" Should HyDE run on this question?
+
+<details><summary>Answer</summary>
+
+Not as the deciding signal. The question carries a clause number and a named agreement, which are exact lookups: filter by the agreement and match `CLAUSE 11.2` in the identifier field. HyDE would write a generic liability clause with a made-up cap, which is precisely the drift that hurts. If HyDE runs at all here, it must stay an extra, half-weight vector query, as in implementation section 5.
+
+</details>
+
 ### Two-stage retrieval: a fast net, then a careful eye
 
 The first stage (hybrid search) has to look at millions of chunks in tens of milliseconds, so it must be cheap per document. The second stage only looks at 50, so it can afford to be expensive per document. That's the whole idea of **two-stage retrieval**, and it's how every serious search engine works.
+
+**In plain English:** first, cast a wide, cheap net to catch every passage that might be relevant. Then let a slower, smarter model read just those fifty carefully and put them in order.
 
 #### Bi-encoders and cross-encoders
 
@@ -443,6 +582,8 @@ The embedding model is a **bi-encoder**. It encodes the query and each document 
 A reranker is usually a **cross-encoder**. It takes the query and one document **together** as a single input and outputs one relevance score. Every word in the query can attend to every word in the document. It can notice that the query says `ERR-9042B` and this chunk says `ERR-9042A`, and that this is a mismatch, not a near-match. It can notice that the chunk says "do not reinstall" and the question is about what to do. The price is that nothing can be precomputed: for 50 candidates, you run the model 50 times (in a batch) on every query.
 
 The analogy is hiring. The bi-encoder is a CV keyword filter: fast, runs on thousands of CVs, and judges each CV against a fixed idea of the job. The cross-encoder is the interview: slow, expensive, and only for the shortlist, but it judges the candidate against the actual questions.
+
+Where the analogy breaks: an interviewer can ask for more than the CV. The semantic ranker reads only about the first 2,000 tokens it builds from each document's title, keywords and content fields. If the deciding sentence sits beyond that, the interview never sees it.
 
 ```mermaid
 flowchart LR
@@ -537,9 +678,29 @@ The budget explains three design decisions:
 - **Rewrite only when needed.** The first turn of a conversation is usually self-contained; only follow-ups need history resolution.
 - **No HyDE on the support route.** An extra LLM generation before search would eat the headroom.
 
+> **Boundary check:** a reranker improves **order**, never recall: it can't promote a chunk stage one didn't return. It also adds the single largest retrieval cost in the budget (about 250 ms here) and a throttling limit per search unit, so it needs capacity planning like any other dependency.
+
+**Edge cases and exceptions:**
+
+- **The answer is in the tail of a long chunk.** The ranker summarises each document to about 2,000 tokens. Keep chunks well under that, or put the most important fields first in the semantic configuration.
+- **Fewer than 50 candidates.** A tight filter (one tenant, one product version) may return 12 results. The ranker still orders them, but it can't add the 13th. Don't read a low top score as "bad ranking" when it's really "thin candidates".
+- **Peak-hour throttling.** At 09:00 the semantic ranker's concurrency limit can queue requests. Decide in advance what happens when it times out: fall back to the fused order and mark the answer "low confidence", rather than failing the whole request.
+
+> **Mini-challenge:** Gitanjali's team proposes quadrupling support chunks from 400 to 1,600 tokens "so the reranker sees more context". Predict the effect on the semantic ranker, and on the prompt.
+
+<details><summary>Answer</summary>
+
+The ranker still reads only about 2,000 tokens per document, so it sees each chunk whole but has less room for title and keywords, and the deciding sentence is diluted by more unrelated text. The prompt's top 5 grows from about 2,000 to 8,000 tokens, which costs money and pushes more text into the "lost in the middle" zone. Better: keep chunks small for ranking and expand to the parent section after reranking.
+
+</details>
+
 ### Scoring profiles and filters
 
 Two more tools shape what comes back, and they're often confused.
+
+**In plain English:** a filter decides what's **allowed** in the results. A scoring profile decides what's **preferred** among the allowed. One is a wall, the other is a nudge.
+
+**The everyday analogy:** a busy restaurant. The door policy is a filter: no booking, no entry, whoever you are. The host who seats regulars by the window is a scoring profile: everyone inside still eats, some just get a better table. Where the analogy breaks: in hybrid search with a reranker, the semantic ranker re-seats the whole room afterwards, so the host's choice may not survive to the end.
 
 A **filter** is a hard rule: documents that fail it are excluded. "Only `support-kb` chunks for product version 4.x", "only contracts for this tenant", "only policies with `effective_to` empty". Filters are OData expressions over `filterable` fields. For vector queries, `vectorFilterMode` decides whether the filter runs **before** the HNSW search (`preFilter`, the default for new indexes, accurate but can be slower on very selective filters) or **after** it (`postFilter`, faster but can return fewer than k results when the filter is selective). The beginner's explanation is in [Vector search with filters: pre vs post](#azure-semantic-search/h-vector-search-with-filters-pre-vs-post).
 
@@ -562,9 +723,39 @@ For DocuMind's support index, Gitanjali's profile weights `codes` at 5, `title` 
 
 > **Watch out!** A scoring profile is never a security control. If a chunk must not be seen, it must be filtered out in the query. [Chapter 10](#rag-memory-security) covers security trimming with native document-level access control in depth.
 
+**A real-life worked example.** Satish's agent asks about `ERR-9042B` for a customer on client 4.2. The filter is `product_version eq '4.x'`. Before and after Gitanjali notices a gap (illustrative):
+
+| Chunk | `product_version` | Old filter `eq '4.x'` | Fixed filter, including generic articles |
+|---|---|---|---|
+| `KB-1187`, the token cache fix | `4.x` | Included | Included |
+| `KB-0777`, general sync troubleshooting | empty (applies to all versions) | **Excluded** | Included |
+| `KB-0310`, the 3.x installer | `3.x` | Excluded | Excluded |
+
+The fixed filter is `product_version eq '4.x' or product_version eq null`. A null never equals anything, so every article written for **all** versions was silently invisible to version-filtered queries.
+
+> **Boundary check:** filters are exact and absolute, which is why they're right for tenants and permissions and dangerous for preferences: one wrong value removes results with no error. Scoring profiles are safe to get slightly wrong but give no guarantees, and their effect on a hybrid query after fusion and reranking must be measured, not assumed.
+
+**Edge cases and exceptions:**
+
+- **Freshness boosts and superseded articles.** A boost on `last_updated` lifts an old article that someone just fixed a typo in. Filter superseded versions out; don't rely on freshness to bury them.
+- **Very selective filters with post-filtering.** One tenant with 200 chunks in a multi-million-chunk index can get fewer than 5 vector results after `postFilter`. Use `preFilter` for tenant and permission filters ([Ch 5 · Pre-filtering vs post-filtering](#rag-chunking/h-pre-filtering-vs-post-filtering)).
+- **Values from the user's text.** Never take tenant or version from what the user typed. They come from the authenticated session, and they're escaped before they reach OData (implementation section 3).
+
+> **Mini-challenge:** Sushma wants contract answers to prefer the customer's own negotiated clauses over DocuMind's standard templates, but still show templates when nothing negotiated exists. Filter or scoring profile?
+
+<details><summary>Answer</summary>
+
+A scoring profile, such as a tag or magnitude boost on an `is_negotiated` field. A filter would hide the templates completely, so questions with no negotiated clause would get no answer. Then check on the golden set that the boost still matters after the semantic ranker re-sorts; if it doesn't, pass the preference to the prompt, or apply it after reranking.
+
+</details>
+
 ### Measuring the gains: a small golden set
 
 Every change in this chapter can make things worse. HyDE can drift. A rewrite can strip a code. A scoring profile can bury the right answer. So before Gitanjali ships anything, she builds a **golden set**: 60 real questions taken from support tickets, contract queries and product questions, each labelled with the chunk IDs that answer it. Satish's team labels the support ones, Mrunal the legal ones. It takes two people three days.
+
+**In plain English:** write down real questions and the passages that answer them. After every change, run all of them through the retriever and count how often, and how high, the right passage comes back.
+
+**The everyday analogy:** a cricket coach's net session with a bowling machine set to the same deliveries every week. Because the balls don't change, you can see whether the batter did. Where the analogy breaks: real bowlers invent new deliveries. Your users do too, so the golden set needs new questions from fresh failures every month, or it slowly measures last season.
 
 Three numbers come out of it:
 
@@ -575,7 +766,9 @@ Three numbers come out of it:
 A tiny worked MRR example with five questions, where the first correct chunk appeared at ranks 1, 3, none, 2 and 1:
 
 ```text
-MRR = (1/1 + 1/3 + 0 + 1/2 + 1/1) / 5 = (1 + 0.333 + 0 + 0.5 + 1) / 5 = 0.567
+MRR = (1/1 + 1/3 + 0 + 1/2 + 1/1) / 5
+    = (1 + 0.333 + 0 + 0.5 + 1) / 5
+    = 0.567
 ```
 
 Here are DocuMind's results on the 60-question set (illustrative but typical in shape):
@@ -596,6 +789,34 @@ Read it the way Anand did. The biggest single jump in recall@5 came from the rer
 > **Try this yourself:** take 20 questions from your own logs, label the correct chunk for each, and compute recall@5 and MRR for vector-only and hybrid. If you have any identifiers in your corpus, the gap will be obvious in an afternoon.
 
 Sixty questions is enough to see a 10-point change; it isn't enough to see a 2-point one. Building a larger, versioned evaluation set, scoring generated answers (not only retrieval) with LLM judges, and gating releases in CI are covered in the [LLMOps and AI Evaluation track](#llmops-story).
+
+**A real-life worked example.** Five of the 60 questions, scored for one configuration, hybrid plus the semantic ranker (ranks of the first correct chunk; illustrative):
+
+| Question | Rank of first correct chunk | In top 50? | In top 5? | Reciprocal rank |
+|---|---|---|---|---|
+| ERR-9042B sync fails | 1 | Yes | Yes | 1.000 |
+| DM-PRO-4410 firmware notes | 2 | Yes | Yes | 0.500 |
+| Clause 14.2(b) notice | 4 | Yes | Yes | 0.250 |
+| SCCs for a Polish subsidiary | 12 | Yes | **No** | 0.000 (outside the top 10) |
+| Restore a deleted shared folder | not found | **No** | No | 0.000 |
+
+Recall@50 = 4/5 = 0.80, recall@5 = 3/5 = 0.60, MRR@10 = 1.75/5 = 0.35. The two misses need different fixes: the SCC question **was** retrieved, so it's a ranking or expansion problem; the folder question never was, so it's stage one (vocabulary, chunking, or a missing document).
+
+> **Boundary check:** retrieval metrics say whether the right passage **reached** the prompt, not whether the answer was right. And with 60 questions, each question moves recall by about 1.7 points, so differences of 2–3 points are noise. Use the set to make big decisions; use the LLMOps-style harness to make small ones.
+
+**Edge cases and exceptions:**
+
+- **Labels that point at chunk IDs.** Re-chunking renames every chunk, and the golden set silently scores zero. Label by document and passage (or a text span), then map to chunk IDs at scoring time.
+- **Unlabelled correct answers.** A second article that also answers the question counts as a miss if nobody labelled it. When a "miss" looks right on inspection, add the label rather than trusting the number ([LLMOps · Building labelled qrels](#llmops-rag-eval/h-building-labelled-qrels)).
+- **Questions with no answer.** Include a few whose correct result is "nothing relevant", and check the top reranker score stays low for them. Otherwise you never test the "I can't find that" path.
+
+> **Mini-challenge:** after adding a glossary, recall@5 moves from 0.75 to 0.77 on the 60 questions, and p95 is unchanged. Ship it?
+
+<details><summary>Answer</summary>
+
+The 0.02 change is about one question (0.02 × 60 = 1.2), so the aggregate proves nothing either way. Look at **which** questions changed: if the acronym questions improved and nothing regressed, ship it, because it's cheap and deterministic. If one acronym question improved and another unrelated one regressed, investigate before calling it a gain.
+
+</details>
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -1101,6 +1322,56 @@ HyDE (Gao, Ma, Lin and Callan, arXiv 2212.10496) generates a hypothetical answer
 **Q5. How do you prove a retrieval change helped?**
 
 A small golden set of real questions, labelled with the correct chunks by domain owners, including past failures. I report recall@50 (does stage one find it), recall@5 (does it reach the prompt), MRR (is it near the top) and p95 latency. The gap between recall@50 and recall@5 tells me whether to invest in reranking or in stage one. Answer-level scoring with LLM judges and CI gates is the next layer, which the [LLMOps and AI Evaluation track](#llmops-story) covers.
+
+## Check your understanding
+
+1. **Recall:** why does a token that appears in 12 chunks out of 200,000 dominate a BM25 score?
+
+<details><summary>Answer</summary>
+
+IDF. Its IDF is about 9.68, eight times that of a common word like "error" (1.20). Rarity is evidence, so one rare code can outweigh several common words.
+
+</details>
+
+2. **What happens if** you threshold on the fused `@search.score` of a hybrid query to decide "no good answer"?
+
+<details><summary>Answer</summary>
+
+You get random refusals. RRF scores are tiny (at most about 1/61 per list) and their range depends on how many lists were fused, so a fixed threshold means different things on different queries. Threshold coarsely on `@search.rerankerScore` instead.
+
+</details>
+
+3. **What happens if** the identifier field uses a plain keyword analyzer and a user types `err-9042b` in lower case?
+
+<details><summary>Answer</summary>
+
+No exact match: a keyword analyzer keeps case. Normalise identifiers to one case at ingestion and at query time, or use a custom analyzer with a lowercase filter.
+
+</details>
+
+4. **Which would you choose:** a reranker or a better first stage, when recall@50 is 0.70 and recall@5 is 0.62?
+
+<details><summary>Answer</summary>
+
+The first stage. The small gap between recall@50 and recall@5 says ranking is already doing well with what it gets; the problem is that the right chunk often isn't among the 50 at all. A reranker can't promote what wasn't retrieved.
+
+</details>
+
+5. **Which would you choose:** a filter or a scoring profile, to keep one tenant's chunks out of another tenant's answers?
+
+<details><summary>Answer</summary>
+
+A filter, always, from the authenticated context. A scoring profile only reorders; the other tenant's chunks would still be eligible to appear.
+
+</details>
+
+6. **What happens if** HyDE replaces the original query on an identifier question?
+
+<details><summary>Answer</summary>
+
+The model writes a plausible passage with an invented or generic fix, and the search lands near whatever it guessed. The real `ERR-9042B` article can drop out entirely. Keep BM25 and the original query vector; add HyDE only as an extra, lower-weight vector query.
+
+</details>
 
 ## Key takeaways
 

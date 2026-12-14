@@ -27,6 +27,8 @@ Each needs a different fix, and each fix costs more than one-shot RAG, so the ar
 
 ### Month 7, week 1: the 15-second answers
 
+Thursday, 16:40. Sushma Karve is screen-sharing the contract bot with a customer's head of procurement. The question goes in, and the spinner turns. Eleven seconds. Fifteen. "Is it thinking, or has it crashed?" the customer asks, only half joking. At 38 seconds the answer appears, and it's right. Nobody on the call remembers that part. At the next desk, Pradyumna Kale is watching the p95 line on his latency panel climb past 15 seconds for the third day running.
+
 After month 6, retrieval is good. Recall@5 on the golden set is 0.88. **Sushma Karve**'s contract-analysis customers start asking harder questions, and the single-shot pipeline can't answer them.
 
 A customer's legal team asks: "For every supplier on our 2024 master agreement, is the liability cap in their 2026 amendment lower than the cap in the original?" That needs, for each supplier, the original cap, the amendment, and a comparison. To handle questions like this, **Nilesh Bapat** wraps the retriever in a tool-calling loop: the model can call `search_contracts` as many times as it likes. It works. It also takes **15 seconds at p95**, sometimes 40, because the model searches one supplier at a time, re-reads every result, and sometimes searches the same thing twice.
@@ -103,6 +105,20 @@ One-shot RAG is a librarian who fetches the five best pages for your question an
 
 All three are useful. The research assistant is slower and more expensive than the librarian, and the analyst's notes cost a fortune to write and go stale. The architecture question is always the same: **which questions justify which helper?**
 
+**In plain English:** some questions need one look-up, some need several look-ups in a row, and some can only be answered by someone who has already read everything. Each kind needs a different helper, and the expensive helpers should only be called when the cheap one can't do the job.
+
+Where the analogy breaks: a human research assistant notices when they've wasted an afternoon and stops. A model-driven loop has no sense of time or money; it stops only when your code makes it. And the analyst's briefing notes don't update themselves when a new contract arrives.
+
+**A real-life worked example.** Three questions from month 7, matched to their helper (latencies illustrative):
+
+| Question | Helper | Live retrievals | Latency |
+|---|---|---|---|
+| "What's the notice period in the Acme MSA?" | Librarian: one-shot hybrid RAG | 1 | Under 3 s |
+| "For each 2024 MSA supplier, is the 2026 amendment's cap lower?" | Research assistant: plan and fan out | 1 plan, then parallel subqueries | About 5 s |
+| "Top five themes across 10,000 contracts?" | Analyst: GraphRAG reports | None at question time | Seconds from cache; hours to build |
+
+> **Boundary check:** the ladder is a cost ladder, not a quality ladder. A higher rung isn't "better RAG". On a single-fact question, an agent is slower and dearer, and it can be less accurate, because every extra search drags in more plausible distractors.
+
 ### Query routing
 
 A **router** is a small, fast classification step in front of retrieval. It reads the question (plus a little chat history) and returns a structured decision: which retriever, which filters, and how hard the question is. It's one LLM call with structured output and low or no reasoning effort, typically 200–400 ms. For very high volume, a fine-tuned small classifier or even keyword rules can handle the obvious cases first. The beginner's version of routers and cascades is in [Cheap first: routers and cascades](#azure-agents/h-cheap-first-routers-and-cascades).
@@ -124,6 +140,38 @@ Three rules make routing safe:
 2. **Text-to-SQL never writes SQL against raw tables with a privileged login.** It runs as a read-only role over curated views, with row-level security per tenant, a statement timeout and a row cap. [Chapter 9](#rag-tool-calling) is where DocuMind's Text-to-SQL drafts a dangerous query and where the full defences live; don't ship this route before reading it.
 3. **Web search is opt-in per tenant and never mixed silently with private documents.** Answers that use web results must say so. On Azure, web grounding is typically a tool in Foundry Agent Service or a remote web knowledge source in agentic retrieval; availability, data-handling terms and regions vary, so check the current docs before enabling it for EU and UK customers.
 
+**In plain English:** a router is a receptionist. It reads the question and sends it to the right desk before anyone does expensive work.
+
+**The everyday analogy:** the triage nurse in A&E. She spends two minutes with each patient and decides: GP, X-ray or resus. She doesn't treat anyone; she sends them. Send a sprained ankle to resus and an expensive team is wasted; send a heart attack to the waiting room and the outcome is far worse. Where the analogy breaks: a nurse asks a follow-up question by instinct. The router can only ask when `clarify` is one of its options, so make sure it is.
+
+**A real-life worked example.** Five questions reach the contract route within one Monday-morning minute (illustrative):
+
+| # | Question | Router output | What happens next |
+|---|---|---|---|
+| 1 | "How many of our contracts auto-renew in Q1?" | `sql` | One read-only query over the metadata view returns an exact count |
+| 2 | "What's the notice period in the Acme MSA?" | `single`, counterparty "Acme" | Counterparty resolved to one ID, then one hybrid search |
+| 3 | "Compare liability caps across the 2024 MSA suppliers and their amendments" | `multi` | Knowledge base at `low` effort |
+| 4 | "Has the UK regulator said anything about AI clauses this year?" | `web` | This tenant hasn't opted in, so the bot says its documents don't cover regulator guidance |
+| 5 | "And the other one?" with no history | `clarify` | "Which agreement do you mean?" |
+
+Five router calls at 200–400 ms each, and only one question takes the expensive path.
+
+> **Boundary check:** a router chooses only among routes you built. It can't make a weak retriever strong, and its accuracy caps everything downstream: at 95% routing accuracy, one question in twenty starts on the wrong path however good the rest is. It also adds a model call to every request, so on a product with only one kind of question it's pure overhead.
+
+**Edge cases and exceptions:**
+
+- **Compound questions** ("How many contracts renew in Q3, and what does the Acme one say about notice?") straddle two routes. Send them to `multi`, whose planner can mix a SQL step with searches. Never force one route and silently drop half the question.
+- **Follow-ups that inherit a route.** "And for Northwind?" after a `single` question needs the earlier route and filters. Pass the last few turns (the code below passes four) and put follow-ups in the golden set.
+- **Router failure or refusal.** Fall back to `single`, never to `multi`. The safe default is the cheap one.
+
+> **Mini-challenge:** a user asks: "List every contract where Northwind Freight is the supplier, and tell me which ones leave data-protection liability uncapped." Which route should handle it, and what goes wrong if the router picks `single`?
+
+<details><summary>Answer</summary>
+
+It's list-then-check. The list is an exact set ("every contract with this counterparty"), which is a SQL step; the check is a passage question per contract. Route it to `multi`, so the plan runs the SQL list first and then one subquery per contract in parallel. With `single`, one hybrid search returns the five most similar chunks, perhaps all from one contract, and the answer covers a fraction of the list while sounding complete.
+
+</details>
+
 #### Metadata filters from the question (self-query)
 
 Many "multi-hop" questions are really one search with the right **filter**. "Termination clauses in German contracts signed after 2025" is a single hybrid search with `language eq 'de' and signed_date ge 2025-01-01`. The router can extract filters as part of its structured output, which is often called **self-query**.
@@ -132,9 +180,29 @@ The danger is that the model writes filters the user isn't allowed to apply, or 
 
 > **Watch out!** Counterparty names are where self-query goes wrong. The user types "Norrvik", the contracts say "Norrvik Logistik GmbH". Resolve names against a lookup table of known counterparties (fuzzy match, then exact ID). If there's no match, that is itself the answer: "I couldn't find a contract with a counterparty called Norrvik." That single check would have prevented the week-3 failure.
 
+**A real-life worked example.** The same question, "Does the Norrvik agreement allow assignment without consent?", in two tenants:
+
+| Step | The week-3 tenant | A tenant that does hold the contract |
+|---|---|---|
+| Router extracts | counterparty "Norrvik" | counterparty "Norrvik" |
+| Lookup table | No counterparty within the fuzzy-match threshold | One match: "Norrvik Logistik GmbH", ID `cp-0193` |
+| Code builds | Nothing: no search runs | `counterpartyId eq 'cp-0193'`, plus the tenant and permission filters |
+| User sees | "I couldn't find a contract with a counterparty called Norrvik in your workspace." | An answer cited from that agreement only |
+
+The model chose a value; your code decided what the value meant.
+
+**Edge cases and exceptions:**
+
+- **Two plausible matches** ("Northwind Freight Ltd" and "Northwind Freight GmbH"): don't pick one. Return `clarify` with both names.
+- **Over-tight filters.** A wrong extracted filter (`doc_type` set to amendment when the user meant the base contract) silently excludes the answer. That's why the corrective step below relaxes filters on its one retry.
+
 ### Agentic retrieval in Foundry IQ (Azure AI Search)
 
 You could build the plan-and-fan-out loop yourself, and section 5 of the implementation shows how. But Azure AI Search, now **Foundry IQ (Azure AI Search)**, has it built in as **agentic retrieval**.
+
+**In plain English:** agentic retrieval is one search request that does its own planning. A model breaks your question into smaller searches, runs them at the same time, and hands back one merged, ranked pile of evidence with a log of what it did.
+
+**The everyday analogy:** the head chef at the pass. A table orders six dishes. The chef doesn't cook them one at a time; she calls them out to the grill, fry and pastry stations at once, and one tray comes back. Where the analogy breaks: the head chef tastes every plate before it leaves. The knowledge base doesn't judge whether its merged results answer the question; that grading is still your job, in the next two sections.
 
 **The objects:**
 
@@ -194,9 +262,36 @@ Three more details matter for DocuMind:
 
 > **Interview tip:** when someone says "agentic retrieval", ask "whose loop?". A built-in plan-and-fan-out step (like Foundry IQ knowledge bases) is one bounded call with a runtime cap. A free-running agent with a search tool is an unbounded loop. They have very different latency, cost and failure profiles, and the first is usually what the use case needs.
 
+**A real-life worked example.** The week-1 question, replayed through `contracts-kb` at `low` effort during the pilot (counts illustrative):
+
+1. The planner reads "For every supplier on our 2024 MSA, is the 2026 amendment's cap lower than the original?" and writes the three subqueries in the diagram above.
+2. They run in parallel, in about 1.5 seconds, and each is reranked.
+3. The merged payload lists 15 suppliers, not 17. Two MSAs never use the word "supplier"; they say "Contractor", so the hybrid search for the list missed them.
+4. The activity log shows exactly that subquery and its results, which is how Gitanjali found the gap in ten minutes instead of a day.
+
+The lesson went straight into the design: a list of contracts is an exact set, so it now comes from SQL over metadata, and only the clause look-ups go to the knowledge base.
+
+> **Boundary check:** one retrieve call is bounded by its effort level and `maxRuntimeInSeconds`, but it is still **one plan**. The planner can't read the results and plan again inside the same call. If the second hop depends on what the first one found ("find the clause the amendment refers to, then read that clause"), you need a second call or your own loop. And it retrieves; it never decides whether the evidence is good enough.
+
+**Edge cases and exceptions:**
+
+- **Over-splitting.** The planner can turn a simple question into three subqueries and triple the search cost. Keep single-hop questions on the one-shot route, and use `minimal` effort when your code already has a well-formed query.
+- **Runtime cap reached.** You get partial results. Read the activity log for which subqueries finished, and say in the answer what wasn't searched.
+- **Missing user token.** Make the client fail closed if the `x-ms-query-source-authorization` value is absent, and test what your index returns without it rather than assuming.
+
+> **Mini-challenge:** the planner writes the subquery "2026 amendment liability cap". One supplier's change is dated December 2025 and titled "Variation Agreement". What happens to that supplier, and what stops it happening again?
+
+<details><summary>Answer</summary>
+
+The subquery's keywords and meaning both lean towards "2026" and "amendment", so the variation agreement ranks low or not at all. That supplier is reported as missing, or worse, compared against the original cap as if nothing had changed. The fix is metadata, not wording: ingestion tags it `docType = amendment` with an `amendsDocId` whatever its title says ([Chapter 5](#rag-chunking)), and the plan filters on those fields instead of hoping the words match.
+
+</details>
+
 ### Corrective RAG: grade the evidence before you trust it
 
 **CRAG** comes from "Corrective Retrieval Augmented Generation" by Shi-Qi Yan, Jia-Chen Gu, Yun Zhu and Zhen-Hua Ling (arXiv 2401.15884). Its idea is simple and directly addresses the Norrvik failure: **check the retrieved documents before generating, and change course if they're bad.**
+
+**In plain English:** before the model writes anything, look at what the search brought back and ask "is this actually about the question?" If yes, use it. If no, try again or admit you didn't find it.
 
 In the paper, a lightweight **retrieval evaluator** scores each retrieved document's relevance to the question. The overall confidence then triggers one of three actions:
 
@@ -205,6 +300,8 @@ In the paper, a lightweight **retrieval evaluator** scores each retrieved docume
 - **Ambiguous** (in between): use **both** the refined documents and the external search.
 
 The analogy is a lawyer's trainee who brings back a stack of files. Before writing the memo, a good senior lawyer flicks through and says "these three are the right files, these two are about a different client, go back and find the actual contract". CRAG makes that check a step in the pipeline instead of hoping the model notices.
+
+Where the analogy breaks: the senior lawyer knows the client and spots the wrong party by name. A reranker score measures topical relevance only, so an assignment clause from the wrong supplier can score as well as one from the right supplier. That's why the ambiguous band below asks a party-aware question, and why counterparty resolution happens before search.
 
 **Adapting CRAG for a private corpus.** DocuMind can't fall back to the public web for a customer's contract, and shouldn't. So the "incorrect" branch becomes:
 
@@ -223,6 +320,34 @@ The analogy is a lawyer's trainee who brings back a stack of files. Before writi
 
 Most questions are graded "correct" by the reranker alone, so the LLM grader runs on only a minority of requests. That keeps CRAG's added latency close to zero on the common path.
 
+**A real-life worked example.** The Norrvik question again, this time with the counterparty check switched off, so the grader has to catch it alone (timings illustrative):
+
+| Step | What happens | Elapsed |
+|---|---|---|
+| Retrieve | Five assignment clauses from other suppliers; top reranker score 0.8 | 0.9 s |
+| Grade | 0.8 is below 1.0: **incorrect** | +0 s |
+| Rewrite | "Norrvik Logistics assignment consent clause", with the document-type filter relaxed | +0.4 s |
+| Retrieve again | Top score 0.9: still incorrect, and no retries left | +0.9 s |
+| Abstain | "I couldn't find an agreement with a counterparty named Norrvik in your workspace. I searched for assignment and consent clauses." | Total about 2.2 s |
+
+No generation call ran at all. The failure path is cheaper than the old wrong answer, and far cheaper than the general counsel's phone call.
+
+> **Boundary check:** CRAG catches **weak** evidence, not wrong evidence that scores well. A chunk from the 2024 original that scores 3.1 for a question about the 2026 amendment sails through as "correct". Version and party mistakes need metadata filters and the groundedness check. Thresholds also belong to one reranker and one corpus; recalibrate them whenever either changes.
+
+**Edge cases and exceptions:**
+
+- **Score drift after a ranker update.** The same golden-set questions shift band, and last quarter's thresholds over- or under-abstain. Alert when the weekly abstention rate moves by more than a few points.
+- **Languages score differently.** If German chunks top out lower than English ones on the golden set, keep per-language thresholds rather than one compromise.
+- **Ten ambiguous chunks means ten grader calls.** Batch them: one structured-output call that grades the whole list.
+
+> **Mini-challenge:** for "What is the liability cap in the Northwind Freight 2026 amendment?", the reranker's top scores are 2.7, 2.6, 1.2, 0.9 and 0.4. Which chunks reach generation, does the LLM grader run, and what risk is left?
+
+<details><summary>Answer</summary>
+
+The top score is at least 2.5, so the grade is **correct**: the chunks scoring 1.5 or more (2.7 and 2.6) go to generation, and the LLM grader doesn't run. The remaining risk is a wrong version: if both chunks come from the 2024 original, which uses almost the same wording, they're topically perfect and factually wrong. Only an effective-date or document-type filter, or a groundedness check that confirms the cited clause belongs to the named amendment, catches that.
+
+</details>
+
 ### Self-RAG: critique retrieval and the answer
 
 **Self-RAG** comes from "Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection" by Akari Asai, Zeqiu Wu, Yizhong Wang, Avirup Sil and Hannaneh Hajishirzi (arXiv 2310.11511). The paper **trains** a language model to emit special **reflection tokens** as it generates:
@@ -234,6 +359,10 @@ Most questions are graded "correct" by the reranker alone, so the LLM grader run
 
 Because the model emits these tokens itself, it can decide when to retrieve, generate candidates from several passages, and pick the best-supported one.
 
+**In plain English:** Self-RAG asks four questions at four moments: do I need to look anything up? Is what I found relevant? Does each sentence I wrote follow from what I found? Did I answer what was asked?
+
+**The everyday analogy:** cricket's review system. The on-field umpire gives a decision, and the third umpire checks the replay and overturns it only on clear evidence. The groundedness check is the third umpire for every claim in the answer. Where the analogy breaks: the third umpire has a camera that recorded what actually happened. Your grader is another model reading the same text, and it can be wrong too. It's a second opinion, not ground truth.
+
 You can't use the paper's trained model with an Azure OpenAI deployment; the flagship models don't emit Self-RAG's reflection tokens. What production systems take from Self-RAG is the **structure**: decide whether to retrieve, grade relevance, check that the answer is supported, and check that it answers the question. Each check becomes an explicit step with a grader: a reranker score, a small LLM call with structured output, or a rule.
 
 | Self-RAG reflection | Production equivalent at DocuMind |
@@ -244,6 +373,23 @@ You can't use the paper's trained model with an Azure OpenAI deployment; the fla
 | IsUse | Answer check: does the answer address the question asked (not a neighbouring one)? |
 
 The groundedness check is the one that would have caught the month-2 hallucinated clause from [Chapter 3](#rag-context-engineering) as well. It's one extra LLM call after generation, so it adds latency. DocuMind runs it synchronously only on the contract route, where a wrong clause is expensive, and asynchronously (sampled, for monitoring) on support. Scoring generated answers at scale with LLM judges is covered in the [LLMOps and AI Evaluation track](#llmops-story).
+
+**A real-life worked example.** A contract answer comes back with three claims (illustrative):
+
+| Claim | Cited chunk | Groundedness grader |
+|---|---|---|
+| "Liability is capped at the fees paid in the previous 12 months." | Clause 12.1 | Supported |
+| "The cap doesn't apply to data-protection breaches." | Clause 12.3 | Supported |
+| "The supplier must report a breach within 24 hours." | Clause 12.3 | **Not supported**: 12.3 says nothing about timing |
+
+The third claim came from model memory. The graph takes the one allowed regeneration with the note "claim 3 is unsupported; remove it or cite a chunk that supports it". The new answer keeps the first two claims and adds "the retrieved clauses don't state a notification period". One extra grader call, roughly 0.6–1 second, on the contract route only.
+
+> **Boundary check:** grounded isn't the same as correct. If retrieval brought back the superseded version of a clause, an answer can be perfectly grounded in it and still wrong. The check is also probabilistic, so it needs a golden set of its own (see "the grader that agreed with everything" in the war stories).
+
+**Edge cases and exceptions:**
+
+- **Inferences that join two clauses** ("so the cap doesn't cover this leak") are supported only by both chunks together. Give the grader every chunk the claim cites, or it flags sound reasoning as unsupported.
+- **Numbers and dates in different forms** ("12 months" against "the twelve months before the claim") trip graders. Normalise numbers in code where you can, and include such pairs in the grader's golden set.
 
 ### The agent as a state machine
 
@@ -282,6 +428,39 @@ Two exits matter as much as the happy path:
 
 - **Abstain** is a first-class outcome, with its own response template, its own metric and its own dashboard. Mrunal asked for a weekly sample of abstentions so she can see whether the bot is too cautious.
 - **Clarify** is cheaper than guessing. A one-line question back to the user ("Which agreement do you mean: the 2024 MSA or the 2026 amendment?") saves a wasted retrieval and a wrong answer.
+
+**In plain English:** instead of telling a model "keep going until you're done", you draw the agent as a flowchart with named boxes, fixed arrows and a counter on every loop, then write code that can only move along those arrows.
+
+**The everyday analogy:** railway signalling. Trains run only on laid track, signals decide which way the points switch, and a train can circle a loop line only as many times as the timetable allows. Where the analogy breaks: a signaller can stop everything by hand in an emergency. Your graph has no human at the lever, so the emergency exits (Abstain, Clarify) must be drawn in from the start.
+
+**A real-life worked example.** The Norrvik request from the CRAG example, traced through the graph:
+
+| # | State | Counter after the step | Decision |
+|---|---|---|---|
+| 1 | Route | — | Document question, go to Retrieve |
+| 2 | Retrieve | attempts 0 | 5 chunks |
+| 3 | Grade | attempts 0 | Top 0.8, incorrect, a retry is left |
+| 4 | Rewrite | attempts 1 | New query, relaxed filter |
+| 5 | Retrieve | attempts 1 | 5 chunks |
+| 6 | Grade | attempts 1 | Top 0.9, incorrect, no retries left |
+| 7 | Abstain | — | Specific "not found" |
+
+Seven steps, two searches, no generation, and every step is in the trace with its counter. When Mrunal asks "why did it say not found?", the answer is a table, not a guess.
+
+> **Boundary check:** a state machine makes failures visible and bounded; it doesn't make the graders right. Every new edge is also a new path to test, so each one needs a golden-set question that exercises it, or it will first run in production.
+
+**Edge cases and exceptions:**
+
+- **Two cycles, one counter.** Rewrite is reached from Grade and from LlmGrade. Share a single retry counter across every path back to Retrieve, or the two loops can each use their full allowance.
+- **Streaming.** You can't unsend a token that later fails the grounding check. Stream progress ("searching 3 sources") while the graph runs, and stream the answer only after CheckGrounded passes.
+
+> **Mini-challenge:** to "fetch more evidence", a developer adds the edge `CheckGrounded --> Retrieve` for unsupported claims, without touching any counter. What can now happen, and what's the smallest safe fix?
+
+<details><summary>Answer</summary>
+
+Retrieve, Grade, Generate, CheckGrounded, Retrieve can cycle with no counter on that loop. In the LangGraph version it runs until the `recursion_limit` of 12 stops it with an error, so the user gets a failure after several seconds instead of an answer or an honest abstention. The smallest fix is to send that edge to Rewrite, which increments the shared `attempts` counter, and to add a golden-set case that exercises it.
+
+</details>
 
 ### Iterative retrieval budgets
 
@@ -325,11 +504,45 @@ gantt
 
 > **Aha!** Most of the latency of an agent loop is **model thinking between tool calls**, not the tools themselves. Fewer, larger, parallel steps beat many small sequential ones. That's why a single planning call followed by parallel subqueries is the default shape for multi-hop retrieval.
 
+**In plain English:** a budget is a hard stop written in code: this many searches, this many tokens, this many seconds. When it's reached, the agent answers with what it has and says what it couldn't do.
+
+**The everyday analogy:** a builder's fixed-price quote with a ceiling. When the money runs out, the work stops and you get a list of what wasn't done, not a surprise invoice. Where the analogy breaks: a builder can phone you to ask for more. The agent can't, so the "here's what's missing" sentence in its answer is that phone call.
+
+**A real-life worked example.** The 17-supplier comparison under the multi-hop budget from section 4 of the implementation: 8 tool calls, 6 seconds, 16,000 context tokens, with each search charged 4,000 tokens and each list call 500.
+
+| Call | Tool | Calls used | Tokens charged | Result |
+|---|---|---|---|---|
+| 1 | List the 2024 MSA suppliers | 1 | 500 | 17 suppliers |
+| 2 | Search the original caps | 2 | 4,500 | 17 caps found |
+| 3 | Search the 2026 amendment caps | 3 | 8,500 | 12 found |
+| 4 | Search caps for the 5 missing | 4 | 12,500 | 2 more found, 14 in total |
+| 5 | Search "variation agreements" for the last 3 | — | Would be 16,500 | Refused: "Context budget used. Answer now." |
+
+The answer: "I compared 14 of the 17 suppliers; the amendments for 3 weren't found", with their names. Notice that the **token** budget stopped the loop at five calls, long before the eight-call limit. Budgets interact, and the tightest one wins.
+
+> **Boundary check:** budgets cap cost and latency; they don't make a partial answer correct. A budget set too tight quietly turns answerable questions into "14 of 17" answers. Track how often each budget is hit per route; if one stops a fifth of multi-hop questions, either the budget or the plan is wrong.
+
+**Edge cases and exceptions:**
+
+- **Estimated against actual tokens.** The C# budget charges 4,000 per search whatever comes back. Charge the tokens actually returned, or one large result set slips under the estimate.
+- **A budget shared by accident.** Registering the budget object as a singleton in dependency injection means the first few requests of the day spend everyone's allowance. Create it per request, as the code does.
+- **Parallel tool calls.** If the framework is configured to run several tool calls at once, a plain `++` counter can let two calls past the last slot. Use an atomic counter once concurrency is on.
+
+> **Mini-challenge:** with the same budget (8 calls, 16,000 tokens, 4,000 per search, 500 per list), what's the largest number of searches that can succeed if the agent never calls the list tool, and which limit stops the next one?
+
+<details><summary>Answer</summary>
+
+Four. Four searches charge exactly 16,000 tokens, which is not over the limit; the fifth would make 20,000 and is refused by the token budget. The call budget of 8 is never reached.
+
+</details>
+
 ### GraphRAG: answering questions about the whole corpus
 
 Jayashree's "top five themes" question needs a different kind of index. **GraphRAG** comes from "From Local to Global: A Graph RAG Approach to Query-Focused Summarization" by Darren Edge, Ha Trinh, Newman Cheng, Joshua Bradley, Alex Chao and colleagues at Microsoft (arXiv 2404.16130). The open-source library is `graphrag`, at **version 3.3.0** (released 2026-10-08) as of December 2026.
 
 The analogy: one-shot RAG is searching a library for the right page. GraphRAG is hiring analysts to read the whole library in advance, draw a map of who and what is connected to what, group the map into neighbourhoods, and write a briefing note on each neighbourhood. When someone asks "what are the big themes?", you read the briefing notes, not the books.
+
+**In plain English:** GraphRAG reads every document in advance with an LLM, writes down who and what is connected, groups those connections into topics, and writes a summary of each topic. Questions about the whole collection are then answered from the summaries. Where the analogy breaks: real analysts notice when a new book arrives. GraphRAG's notes are frozen at the last build, and the analysts are paid by the page every time you rebuild.
 
 #### The indexing pipeline
 
@@ -358,6 +571,23 @@ Step by step:
 6. **Community reports.** For every community at every level, an LLM writes a **report**: a title, a summary, key findings and an importance rating, grounded in the entities, relationships and claims inside it.
 7. **Embeddings.** Entity descriptions, text units and community reports are embedded for the local and DRIFT query modes.
 
+**A real-life worked example.** Three clauses from three contracts, as the pipeline sees them (illustrative):
+
+| Source text | Entities and relationships extracted | Community |
+|---|---|---|
+| Northwind Freight MSA: "No sub-processor without prior written approval." | Northwind Freight `--requires approval for-->` sub-processor appointment | A: sub-processor control |
+| Acme MSA: "Sub-processors may be appointed on 30 days' notice; the Customer may object." | Acme `--notice and objection for-->` sub-processor appointment | A: sub-processor control |
+| Brightwater MSA: "Liability is capped at 12 months' fees, except data-protection breaches." | liability cap `--excludes-->` data-protection breach | B: liability limits |
+
+Community A's report might read "sub-processor terms vary between prior approval and notice-and-objection". Multiply that by thousands of contracts and you have the raw material of a theme.
+
+> **Boundary check:** the graph only contains what the extraction prompt looks for. An entity type you didn't list (service credits, say) is mostly invisible, so its theme can't emerge. Extraction is also non-deterministic: two builds from the same input differ a little, so don't diff two builds and call the changes "trends".
+
+**Edge cases and exceptions:**
+
+- **Defined terms.** "Northwind Freight Ltd", "Northwind" and "the Supplier" become three nodes unless resolved. Map them through the counterparty table before or after extraction.
+- **Boilerplate.** Clauses copied into every contract form huge, dense communities that tell you everyone has a governing-law clause. Filter template text before extraction.
+
 #### The query modes
 
 The library offers four query methods: **Global**, **Local**, **DRIFT** and **Basic**.
@@ -366,6 +596,21 @@ The library offers four query methods: **Global**, **Local**, **DRIFT** and **Ba
 - **Local search** answers questions about **specific entities**. It finds the entities most related to the question (by embedding their descriptions), then gathers their relationships, neighbouring entities, the source text units and the relevant community reports, and packs them into one context window.
 - **DRIFT search** (announced by Microsoft Research in November 2024, shipped in the library) combines the two. It starts with a global-style primer from the most relevant community reports, generates follow-up questions from that primer, and answers them with local search, then folds everything into one answer. Use it for questions that are broad but anchored, such as "How do our suppliers' liability terms differ, and which suppliers are outliers?"
 - **Basic search** is plain vector RAG over the text units, included for comparison.
+
+| Question | Best tool |
+|---|---|
+| "Top five recurring themes across all contracts" | Global |
+| "What do we know about Northwind Freight across all its agreements?" | Local |
+| "How do suppliers' liability terms differ, and which are outliers?" | DRIFT |
+| "What's the notice period in clause 13.1 of the Acme MSA?" | None of them: one-shot hybrid RAG |
+
+> **Mini-challenge:** Sushma asks: "Which counterparties appear both in sub-processor disputes and in liability-cap carve-outs?" Which query mode fits, and is GraphRAG needed at all?
+
+<details><summary>Answer</summary>
+
+It's entity-centred across two topics, so local search (or DRIFT, if it should also explain the differences) fits better than global, which returns themes rather than a list. But if sub-processor terms and carve-outs are already extracted as metadata fields, it's a SQL query, which is exact, instant and costs no tokens. Check the cheap route first.
+
+</details>
 
 ```mermaid
 sequenceDiagram
@@ -407,11 +652,11 @@ This is where the debate in week 2 got heated. Here's the arithmetic Pradyumna p
 
 | Stage | Calls | Input tokens per call | Output tokens per call | Total tokens |
 |---|---|---|---|---|
-| Extraction, first pass | 113,600 | ~3,700 (prompt, examples, text) | ~1,000 | ~534 M |
-| Gleaning, one extra pass | 113,600 | ~4,900 (includes the first output) | ~500 | ~614 M |
-| Description summaries | ~150,000 | ~1,500 | ~200 | ~255 M |
-| Community reports | ~20,000 | ~8,000 | ~1,500 | ~190 M |
-| **Total** | | | | **~1.59 billion** |
+| Extraction, first pass | 113,600 | \~3,700 (prompt, examples, text) | \~1,000 | \~534 M |
+| Gleaning, one extra pass | 113,600 | \~4,900 (includes the first output) | \~500 | \~614 M |
+| Description summaries | \~150,000 | \~1,500 | \~200 | \~255 M |
+| Community reports | \~20,000 | \~8,000 | \~1,500 | \~190 M |
+| **Total** | | | | **\~1.59 billion** |
 
 *Compare that with embedding the same corpus for vector RAG: about 125 million tokens through an embedding model, once.*
 
@@ -441,6 +686,18 @@ The cost isn't just the first build:
 - **Query cost.** Global search maps over many community reports. At level 1 with, say, 1,200 reports of about 1,000 tokens each, one question reads more than a million tokens. That's affordable for a weekly board report and absurd for a chat box with thousands of users.
 
 **DocuMind's decision.** No GraphRAG for chat. Instead, a **per-tenant "portfolio insights" batch job** for the enterprise tier, run weekly on a small model with one gleaning pass at most, prompt-tuned for contract entities, and cached by index version. Global search results are pre-computed for a fixed set of questions ("top themes", "unusual terms", "obligations by counterparty") and shown on an insights page with links into the contracts. Free-form global questions are allowed, rate-limited, for a few named users per tenant.
+
+> **Boundary check:** the arithmetic scales with the corpus **and** with the number of rebuilds. If one tenant held all 10,000 contracts, a weekly full rebuild would be 52 builds a year, roughly £120,000 at the illustrative small-model rates, before any query cost. That's why the incremental path, a small model and a measured pilot come before any commitment.
+
+One more trap: the 13-hour figure assumes no 429s. On a quota shared with live chat, the batch job and your users throttle each other, so give the job its own deployment or an off-peak window.
+
+> **Mini-challenge:** Pradyumna proposes dropping the gleaning pass. Using the table and the illustrative rates, roughly how many tokens, how much money and how much time does one build save, and what do you give up?
+
+<details><summary>Answer</summary>
+
+Gleaning is about 614 million tokens: 113,600 × 4,900, or about 557 million input, plus 113,600 × 500, or about 57 million output. At £1 and £4 per million, that's about £557 + £227, roughly £780, so a build falls from about £2,300 to about £1,500. At 2 million tokens a minute it saves about 5 hours of the 13. You give up the entities the first pass missed; measure how many on the 5% pilot before deciding.
+
+</details>
 
 > **Watch out!** **Community reports mix documents.** A community about "sub-processor approval" summarises clauses from many contracts. If one GraphRAG index spans several tenants, or users with different permissions, a community report can leak one customer's terms into another's answer. There's no way to security-trim a summary after the fact. Build **one graph per tenant** (and per permission boundary inside a tenant if needed). [Chapter 10](#rag-memory-security) explains why trimming must happen before retrieval, and summaries are the extreme case.
 
@@ -479,6 +736,8 @@ quadrantChart
 
 *Positions are illustrative. LazyGraphRAG's position reflects the announcement's claims, not DocuMind's measurements.*
 
+> **Boundary check:** neither alternative is free. LazyGraphRAG moves LLM cost from indexing to query time, so a popular global question is paid for on every ask unless you cache it. RAPTOR's summaries still paraphrase and still mix documents, so the one-index-per-permission-boundary rule applies to its trees too.
+
 ## Boundaries, trade-offs and anti-patterns
 
 ### When to use it
@@ -497,6 +756,14 @@ quadrantChart
 - **Don't use GraphRAG as a better vector index.** For local questions, hybrid search with a reranker is cheaper, fresher and better cited.
 - **Don't build one GraphRAG index across tenants or permission levels.** Summaries can't be security-trimmed.
 - **Don't add an LLM grader where a score will do.** Use the reranker score first and the LLM grader only for the ambiguous band.
+
+> **Mini-challenge:** Satish wants the support bot to "become agentic", because some questions need two look-ups: error code, then the fix for that firmware version. Most support questions are single-hop, and the p95 target is under 4 seconds. What do you build?
+
+<details><summary>Answer</summary>
+
+Not a free-running agent. The two-hop shape is known in advance, so code it as two steps: an exact look-up of the error code (keywords, not vectors, as in [Chapter 7](#rag-hybrid-rerank)), then a hybrid search for the fix filtered by firmware version. The router keeps every single-hop question on the one-shot path, CRAG grading runs on both, and the retrieval budget stays at about 2 seconds. No GraphRAG: nobody is asking about the whole corpus.
+
+</details>
 
 ### Hard boundaries and failure modes
 
@@ -947,6 +1214,56 @@ Retrieval returned topically relevant but wrong-party chunks, the reranker score
 **Q5. How would you route between Text-to-SQL, vector search and web search?**
 
 A fast model with structured output picks from a fixed enum: SQL for counts, lists and metadata filters; hybrid search for passages; agentic retrieval for multi-document questions; a pre-built summary index for corpus-wide themes; web only for public information and only when the tenant allows it; and clarify when the question is ambiguous. Code validates the route and builds filters from allow-listed values. Text-to-SQL runs read-only over curated views with row-level security, timeouts and row caps. Each route has its own golden-set questions, so a router change that misroutes counting questions is caught before release.
+
+## Check your understanding
+
+1. Why is "top five themes across 10,000 contracts" unanswerable by top-k retrieval, however good the reranker?
+
+<details><summary>Answer</summary>
+
+The answer is a property of the whole corpus. No set of five chunks contains it, so better ranking just picks five better-looking but equally partial chunks.
+
+</details>
+
+2. The router fails to parse its output. Which route should the code fall back to, and why?
+
+<details><summary>Answer</summary>
+
+`single`: the cheap, safe default. Falling back to an agentic route turns every router hiccup into a slow, expensive request.
+
+</details>
+
+3. What happens if a question's top reranker score is 1.8?
+
+<details><summary>Answer</summary>
+
+It's in the ambiguous band, so a fast LLM grader checks each chunk ("does it answer the question about the right party?"). Kept chunks go to generation; if none survive, the graph rewrites once or abstains.
+
+</details>
+
+4. Your multi-hop answers say "compared 9 of 17" far more often than last month. Name two likely causes.
+
+<details><summary>Answer</summary>
+
+A budget that has become too tight (bigger result sets now hit the token budget sooner), or a retrieval regression, such as amendments missing their `docType`, so subqueries miss them. Check budget-hit rates and the activity logs before raising any limit.
+
+</details>
+
+5. A pilot proposes one GraphRAG index across all tenants "for richer communities". What do you say?
+
+<details><summary>Answer</summary>
+
+No. Community reports summarise text from many documents, and a summary can't be security-trimmed after the fact. Build one graph per tenant and per permission boundary.
+
+</details>
+
+6. Foundry IQ agentic retrieval or your own agent loop for "compare caps across these suppliers"?
+
+<details><summary>Answer</summary>
+
+Agentic retrieval: it's the standard plan-and-fan-out shape, bounded by effort and `maxRuntimeInSeconds`. Write your own loop only when a later hop depends on what an earlier one found, and give it budgets in code.
+
+</details>
 
 ## Key takeaways
 
