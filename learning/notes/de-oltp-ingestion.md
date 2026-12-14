@@ -31,6 +31,8 @@ Key facts to anchor on:
 
 ### Month 1, Tuesday 11:00: checkout slows every hour
 
+11:02 on a Tuesday, four weeks into the job. You're halfway through a coffee when the store operations channel lights up: a screenshot of the checkout page with a spinner that won't stop, and one line from the e-commerce team. "Is something running on the orders database? Baskets are timing out." Nobody has deployed since Friday. By 11:06 the spinner is gone and the graphs look innocent. You'll see the same spinner at noon.
+
 The 6:00 AM job is fixed. Chapter 1's bronze, silver and gold layers run before 03:00, and Shubhangi Nerurkar's dashboard has shown one revenue number for three weeks. So the business asks for more: **hourly** sales, for the store operations team.
 
 Dinesh Lokhande already has an hourly script. It was written for a stock report years ago, and it does what the first version of every extract does:
@@ -93,6 +95,14 @@ sequenceDiagram
 
 Lock escalation and isolation levels are covered properly in the Databases track ([Lock escalation](#db-concurrency/h-lock-escalation)). What matters here is the lesson for a data engineer: **the cost of your extract is paid by the source**, in locks, CPU, I/O and memory, at the moment it runs.
 
+> **Mini-challenge:** Umesh's first instinct is to add an index on `ModifiedAt` and put the hourly job back on. Does the index alone fix Tuesday?
+
+<details><summary>Answer</summary>
+
+It fixes the **blocking**, mostly. With an index the query seeks to about 40,000 rows instead of scanning 600 million, holds far fewer locks and is unlikely to escalate. It fixes **none** of Wednesday's problems: deletes stay invisible, the price job still skips the column and long transactions still commit behind the bookmark. It also adds a write cost to every order insert and update on the busiest table in the company, and the job still reads the primary. An index is a good first aid; it isn't a capture design.
+
+</details>
+
 ### Wednesday: the 3,100 orders that never went away
 
 On Wednesday, finance reconciles the month and finds **3,100 cancelled orders** still counted as sales in `gold.fact_sales`. Together they're worth about **$210K** (illustrative).
@@ -146,7 +156,9 @@ pie title Month 1 target, 500 source tables by ingestion pattern
 
 ### Full loads, and why they stop scaling
 
-A **full load** copies the entire table on every run and replaces the target. It's like counting every item in the warehouse each night to find out what changed: slow, but impossible to get wrong.
+**In plain English:** a full load throws away yesterday's copy and takes a fresh one. It's the simplest way to be right, and the most expensive way to stay right as the table grows.
+
+A **full load** copies the entire table on every run and replaces the target. It's like counting every item in the warehouse each night to find out what changed: slow, but impossible to get wrong. Where the analogy breaks: a stock count is checked by people who notice a missing aisle. A full load trusts whatever the source returns, so an empty or half-finished read looks exactly like a warehouse that was emptied overnight.
 
 Full loads have real virtues:
 
@@ -158,7 +170,30 @@ They fail on size. A full load reads every row, every run, from the source, acro
 
 > **Aha!** A full load into the lake doesn't have to be a destructive overwrite. Land each full snapshot in bronze as a new, dated set of rows, then compute the difference in silver: rows in today's snapshot but not yesterday's are inserts, rows missing from today's are **deletes**. It's how you capture deletes from sources that offer nothing else, and the cost is lake storage, not source load.
 
+#### A worked example: catching a closed store with a snapshot diff
+
+`dbo.Stores` has 1,180 rows (illustrative). It has no change capture, and nobody will add any for a table this small. Each night the full load lands a dated snapshot in bronze, and silver compares the last two by the key `StoreId`:
+
+| Key | In Monday's snapshot | In Tuesday's snapshot | Silver concludes |
+|---|---|---|---|
+| 214 | Yes, "Dayton Mall" | No | **Delete**: the store closed, mark it inactive |
+| 305 | Yes, "Akron East" | Yes, "Akron Eastgate" | **Update**: the row hash changed |
+| 990 | No | Yes, "Columbus Outlet" | **Insert**: a new store |
+| The other 1,178 | Yes | Yes, same hash | No change |
+
+Three changes found, one of them a delete no watermark could ever see, and the source did nothing but answer one cheap `SELECT` at 02:00.
+
+> **Boundary check:** a full load's cost grows with the table, not the change, so it has a ceiling: once the read or the rewrite no longer fits its window, or the source feels it, you've outgrown it. Snapshot diffs find deletes only at snapshot granularity: a row created and deleted between two snapshots is never seen.
+
+**Edge cases and exceptions:**
+
+- **The empty snapshot.** The source is mid-reload by its owner, or a permissions change returns zero rows, and the diff "deletes" every store. Guard the apply: refuse any diff that deletes more than a set share of rows (say 5%) and page instead.
+- **No stable key.** Without a business key you can't tell an update from a delete plus an insert. Hash the whole row as a fallback, and accept that every edit looks like a replacement.
+- **Small tables grow.** "Under 1 GB" today is a review date, not a promise. Record each table's size in `etl.ingestion_control` and alert when one crosses the threshold.
+
 ### High-watermark loads: the bookmark
+
+**In plain English:** remember the newest change you copied last time, and next time ask only for rows newer than that. It's cheap because you read only the tail of the table.
 
 A **high-watermark load** remembers the highest value it has seen of a column that only goes up, and next time reads only rows above it. It's a bookmark in a book that people keep adding pages to: you only read the new pages.
 
@@ -181,7 +216,30 @@ Two details matter. The **upper bound** is fixed at the start of the run, so row
 
 Watermark loads are cheap and simple, and for **append-only** tables (sales events, clickstream, audit logs) with an indexed, engine-maintained column, they're often the best choice. Lakeflow Connect's query-based database connectors (GA 2026-05-29 for SQL Server, PostgreSQL, Oracle, MySQL and others) and Fabric's Copy job both offer this pattern as a managed option, using a cursor column instead of CDC.
 
+#### A worked example: the 12:00 run, with a lookback
+
+Here is one run of the `OrderLines` watermark load with the 15-minute lookback described below (numbers illustrative):
+
+1. The bookmark in `etl.watermarks` says **11:00:00**: the highest `ModifiedAt` the 11:00 run loaded.
+2. The run fixes its upper bound **from the source**: `SELECT MAX(ModifiedAt)` returns **11:59:58**.
+3. It reads from **10:45:00** (bookmark minus 15 minutes) to 11:59:58: **41,200 rows**, of which **2,900** were already loaded last hour.
+4. The silver MERGE updates those 2,900 to identical values (no harm done) and inserts or updates the rest.
+5. The marketplace batch stamped 10:58 to 11:06 and committed at 11:07 is now inside the window. Captured.
+6. Only after the lake commit does the bookmark move to 11:59:58.
+
+Now suppose the batch had started at 10:30 and committed at 10:55. Its rows stamped 10:30 to 10:45 sit outside every window. That is the lookback's limit in one line.
+
+> **Boundary check:** a watermark is only as trustworthy as the column behind it. It's safe for append-only tables with an indexed, engine-maintained column, and it never sees deletes. A lookback narrows the late-commit gap but can't close it, and every minute of lookback is re-read on every run.
+
+**Edge cases and exceptions:**
+
+- **`NULL` in the watermark column.** `WHERE ModifiedAt > @x` never matches a `NULL`, so rows inserted by a path that leaves it empty are skipped for ever. Make the column `NOT NULL` with a default, or treat `NULL` rows separately.
+- **Local time and daylight saving.** A `datetime` in local time repeats an hour every autumn, and the watermark skips or double-reads it. Store UTC, or use `rowversion`.
+- **No index.** Without one, the cheap query becomes Tuesday's 38-minute scan. Check the plan before you schedule it hourly.
+
 ### Three ways a watermark lies
+
+**The everyday analogy:** a teacher takes the register by ticking each child who walks past the desk. A child who leaves by the back door is never ticked out (a delete). A child who swaps seats without passing the desk is still recorded in the old one (an update that skips the column). And a child who was in the corridor when the register closed, then slips in, is marked absent all day (a late commit). Where the analogy breaks: the teacher can look round the room. A watermark query can't; it sees only the stamps.
 
 A watermark answers "which rows have a newer stamp than my bookmark?" That's not the same as "what changed?" It differs in three ways, and Wednesday found all three.
 
@@ -208,7 +266,19 @@ flowchart TB
 
 The deeper point is that a watermark asks the **table** what changed. The only component that truly knows what changed, in commit order, including deletes, is the database's **log**. Everything that follows in this chapter reads the log, or something derived from it.
 
+> **Boundary check:** these aren't rare bugs; they're the design. Any table that's updated or deleted by more than one code path will eventually trip at least one of them. Periodic key reconciliation detects the damage after the fact; only log-based capture prevents it.
+
+> **Mini-challenge:** Dinesh proposes switching the `OrderLines` watermark from `ModifiedAt` to a new `rowversion` column. Which of the three lies does that fix?
+
+<details><summary>Answer</summary>
+
+Only the second. The engine bumps `rowversion` on every insert and update, so the price-correction job can no longer slip past. Deletes are still invisible, because a deleted row has no `rowversion` either. Late commits remain, because `rowversion` is assigned when the row is written, not when the transaction commits. It's a better watermark, not a change log.
+
+</details>
+
 ### SQL Server Change Tracking: a ledger of which rows changed
+
+**In plain English:** Change Tracking makes SQL Server keep a short list of which rows changed and how, so your job can ask "what's different since last time?" and get an exact answer, deletes included.
 
 Think of **Change Tracking (CT)** as a sign-in book at the door of each table. Every time a row is inserted, updated or deleted, SQL Server writes the row's **primary key**, the kind of operation and a **version number** into an internal side table, **in the same transaction** as the change. It doesn't record the old or new values; just "row 1042 changed in version 88,211".
 
@@ -244,9 +314,41 @@ What you need to know about CT:
 - **No history of values.** If a row changed five times since your last sync, you see one change and read the current value. For a lake copy, that's usually what you want. For "every price a product ever had", it isn't.
 - **Retention is a cliff.** CT keeps changes for a retention period (2 days by default, set per database) and an auto-cleanup task deletes older ones. If your job falls behind by more than the retention, the versions it needs are gone. `CHANGE_TRACKING_MIN_VALID_VERSION` tells you the oldest version still available; if your bookmark is older, you **must** do a full reload of that table. Your job must check this every run, not hope.
 - **Use snapshot isolation for extraction.** Microsoft's guidance is to read the current version and the changes inside a `SNAPSHOT` transaction, so the version number and the rows you read describe the same moment. That needs `ALLOW_SNAPSHOT_ISOLATION ON` on the database, and it reads row versions instead of taking shared locks, so it doesn't block writers.
+
 For OmniRetail's `Orders` problem, CT is the quickest win: no new infrastructure, deletes captured, no dependency on `ModifiedAt`, and a cheap query. Umesh agrees on one condition: the extraction must read from a **replica**, which you'll see below.
 
+#### A worked example: one hour of `OrderLines` changes
+
+The bookmark is version **88,000**. During the hour, these things happen (illustrative):
+
+| What the application did | What `CHANGETABLE(CHANGES ...)` returns |
+|---|---|
+| Line 1042 updated three times (quantity, then price, then status) | One row: `U`, key 1042, latest version |
+| Line 1043 deleted | One row: `D`, key 1043 |
+| Line 1077 inserted | One row: `I`, key 1077 |
+| Line 1090 inserted at 11:10, deleted at 11:40 | One row for key 1090, reported as a change you must treat as a delete (check the current docs for exactly how an insert-then-delete is reported) |
+
+The job joins the keys to the live table: 1042 and 1077 return current values; 1043 and 1090 return nothing, which is what the `LEFT JOIN` expects. It saves **88,400** as the new bookmark after the lake commit. Three writes to line 1042 cost the lake one row; that's the trade CT makes.
+
+> **Boundary check:** CT tells you **that** a row changed, never **what it was before**. If the business ever asks "what was the price before the correction?", CT can't answer; you need CDC or a history table. And it puts a small write inside every user transaction on tracked tables, which is the one cost the order service feels directly.
+
+**Edge cases and exceptions:**
+
+- **Primary key updates.** Changing a key value looks like the old key leaving and a new key arriving, so silver must handle a delete and an insert from one statement. Check the current docs for how your version reports it.
+- **`TRUNCATE TABLE`.** A truncate isn't logged row by row, so CT can't report each delete; the minimum valid version moves instead and every consumer must reload. Ask source owners to tell you before they truncate a tracked table.
+- **Cleanup lag.** Auto-cleanup runs in the background, so changes older than retention may linger for a while. Never rely on that: the check against `CHANGE_TRACKING_MIN_VALID_VERSION` is the only contract.
+
+> **Mini-challenge:** Line 1090 above was inserted and deleted between two runs, so the lake never saw it. The extraction now hands silver a delete for a key silver has never had. What must the silver MERGE do?
+
+<details><summary>Answer</summary>
+
+Nothing, quietly. The delete branch must apply only `WHEN MATCHED`, so an unmatched delete is a no-op, not an error and not an insert of an empty row. Write a test for it: "delete for an unknown key leaves silver unchanged". Otherwise you create ghost rows full of nulls.
+
+</details>
+
 ### SQL Server CDC: reading the transaction log
+
+**In plain English:** CDC keeps a full diary of every change to a table, with the values before and after, in the exact order the changes committed. You read the diary instead of the table.
 
 **Change Data Capture (CDC)** works differently. Instead of a sign-in book written during each transaction, it hires a clerk who reads the **transaction log** after the fact and copies every change into a journal.
 
@@ -291,7 +393,38 @@ The Databases track shows CDC used for a live migration in [2. T-SQL: CDC on the
 
 SQL Server 2025 adds **change event streaming** (preview), which streams changes from the engine to Azure Event Hubs without a capture table in between. It's worth watching; don't build on a preview feature for the ERP.
 
+#### A worked example: one stock update, seen through CDC
+
+At 14:02 the ERP moves 40 units of SKU `TBL-0091` in the Columbus warehouse from on-hand to reserved. One `UPDATE` produces two rows in `cdc.dbo_StockLevels_CT` (values illustrative):
+
+| `__$start_lsn` | `__$operation` | `QtyOnHand` | `QtyReserved` |
+|---|---|---|---|
+| `0x0000A1F3...` | 3 (before) | 120 | 10 |
+| `0x0000A1F3...` | 4 (after) | 80 | 50 |
+
+Both rows share the commit's LSN. At 14:30 a second update moves 20 more. The hourly read asks `fn_cdc_get_net_changes` for the range: it returns **one** row for the key, operation 4, with the final values (60 and 70). The full-history function (`fn_cdc_get_all_changes`) would return all four rows, which is what you want for an audit of stock movements.
+
+> **Boundary check:** CDC gives you the change, not the reason: it records that 40 units moved, not which order reserved them. It's only as healthy as the capture job, and on SQL Server that means SQL Server Agent must be running.
+
+**Edge cases and exceptions:**
+
+- **The empty range.** When nothing changed since the last run, the "from" LSN is past the "to" LSN and the change functions raise an error instead of returning no rows. Check `@from_lsn <= @to_lsn` first and return an empty result (the code in example 3 does).
+- **`TRUNCATE TABLE` is refused** on a CDC-enabled table. An ERP purge job that truncates a staging table will start failing the day you enable CDC on it. Find those jobs first.
+- **Big batch updates.** One statement that touches 5 million rows writes 10 million change rows (before and after). Change tables and capture latency spike together; size retention storage for the worst batch, not the average day.
+
+> **Mini-challenge:** After Friday's ERP patching, SQL Server Agent doesn't restart. Nobody notices. What breaks, in what order?
+
+<details><summary>Answer</summary>
+
+First, nothing visible: the ERP keeps working. The capture job isn't reading the log, so change tables stop growing and `log_reuse_wait_desc` shows `REPLICATION`: the log can't truncate and keeps growing. The lake's next reads return no new changes, which looks like a quiet weekend. OmniRetail's 24-hour lag alert fires on Saturday evening, which is the first signal. Left alone, the log eventually fills its disk and the ERP stops accepting writes. That's why the lag alert exists, and why "Agent running" belongs on the post-patching checklist.
+
+</details>
+
 ### Retention, log growth and the cost to OLTP
+
+**In plain English:** both features keep changes for a limited time and then throw them away. If your reader is away longer than that, the changes it needed are gone, and the only way back is to copy the whole table again.
+
+**The everyday analogy:** a shop's CCTV keeps seven days of footage and then records over it. If the manager is on holiday for ten days and comes back to investigate something from day one, the tape has already been reused. Nobody did anything wrong; the retention was shorter than the absence.
 
 Both CT and CDC put cost on the source. Here's what Umesh needs to see before he'll sign off:
 
@@ -312,7 +445,31 @@ Both CT and CDC put cost on the source. Here's what Umesh needs to see before he
 
 The single most important number is **retention versus your worst outage**. If the lake ingestion can be down for a long weekend (Friday night to Tuesday morning is about 80 hours) and retention is 2 days, you lose your change history and must full-reload. OmniRetail sets CT retention to **7 days** and CDC retention to **5 days** on the ERP, and alerts when any consumer's bookmark is more than 24 hours behind.
 
+#### A worked example: sizing CDC on the ERP
+
+The ERP's `StockLevels` table sees about **2 million updates a day** (illustrative). Each update writes two change rows (before and after) of roughly 200 bytes:
+
+| Step | Arithmetic | Result |
+|---|---|---|
+| Change rows per day | 2,000,000 updates × 2 rows | 4,000,000 rows |
+| Bytes per day | 4,000,000 × 200 bytes | about 800 MB |
+| Held for retention | 800 MB × 5 days | about **4 GB** |
+
+Four gigabytes on the ERP's data disk is the price of surviving a long weekend. With the default 3 days it would be about 2.4 GB, and the 80-hour outage above would wipe out the history.
+
+> **Boundary check:** longer retention isn't free: it's more storage on the source, a bigger cleanup job and, for CT, a larger internal table to join against. It buys time to recover, not correctness: a reader that doesn't check the minimum valid version still loses data silently, however long retention is.
+
+> **Mini-challenge:** OmniRetail plans to freeze the lake platform for **nine days** during a storage migration. CT retention on the orders database is 7 days. What are the options, and which would you pick?
+
+<details><summary>Answer</summary>
+
+Three options: raise CT retention to, say, 12 days before the freeze (cheap, reversible, but plan the extra side-table size with Umesh); keep a minimal extractor running that lands changes in bronze during the freeze (more moving parts); or accept a full reload of every tracked table afterwards (heavy on the source). Raising retention ahead of time is usually the right call. Whatever you choose, the minimum-valid-version check stays on, so a mistake fails loudly instead of quietly.
+
+</details>
+
 ### PostgreSQL logical replication: WAL, publications and slots
+
+**In plain English:** PostgreSQL already writes every change into its own log before doing anything else. Logical replication lets you read that log as a stream of row changes, and a slot makes sure the database keeps the log until you've read it.
 
 PostgreSQL has no CDC feature by that name, because it doesn't need one. Every change is already written to the **write-ahead log (WAL)** before it's applied, so the database can recover after a crash. **Logical decoding** turns that low-level log (which says "these bytes changed on this page") into logical changes ("row with `member_id` 7731 in `loyalty.points_ledger` was inserted with these values").
 
@@ -346,6 +503,14 @@ Things that catch teams out:
 - **Initial snapshot.** A new slot only sees changes from its creation onwards. Debezium takes a consistent **snapshot** of existing rows first, then streams from the slot. On a large table, that snapshot is a long-running read: plan it like any other heavy query.
 - **Failover.** Historically a logical slot existed only on the primary and was lost on failover, forcing a re-snapshot. PostgreSQL 17 added failover slots that can be synchronised to a standby; flexible server has its own support for keeping slots across HA failover. Check the current Azure docs before you rely on either.
 
+> **Boundary check:** logical replication streams **row changes in commit order**, and only for published tables. It doesn't send schema changes, it needs a replica identity for updates and deletes, and every slot is a promise the server must keep on its own disk.
+
+**Edge cases and exceptions:**
+
+- **Unchanged large values.** PostgreSQL stores big text and JSON values out of line (TOAST). An update that doesn't touch such a column doesn't log its value, so Debezium emits a placeholder for it (`__debezium_unavailable_value` by default). Silver must keep the old value when it sees the placeholder, or use `REPLICA IDENTITY FULL` on that table.
+- **Huge transactions.** Changes are decoded and sent at commit, so a points recalculation that updates 3 million rows arrives as one burst when it commits, not gradually. Plan consumer capacity for the biggest batch job, not the average minute.
+- **`REPLICA IDENTITY FULL` costs WAL.** Every update and delete logs the whole old row. On `points_ledger` it's an interim fix: add the primary key and switch back to the default.
+
 ### The slot that filled the disk
 
 Here's the danger, and it's the one Umesh fears most. A replication slot **guarantees** that WAL is kept until its consumer confirms it. That's what makes it reliable. It's also what makes it dangerous: **if the consumer stops, the WAL keeps growing.**
@@ -367,6 +532,18 @@ stateDiagram-v2
 
 *With a cap, the worst case is a lost slot and a re-snapshot. Without a cap, the worst case is a production outage. Choose the cap.*
 
+#### A worked example: a Friday-night outage, with and without the cap
+
+Suppose `psql-omni-loyalty` writes about **2 GB of WAL an hour** and has **156 GB** of free disk (both illustrative). At 20:00 on Friday, an expired credential stops Kafka Connect:
+
+| Time | Retained WAL | No cap | Cap of 64 GB, alerts as below |
+|---|---|---|---|
+| Fri 20:10 | 0.3 GB | Nobody knows | Alert: slot inactive for 10 minutes |
+| Fri 22:30 | 5 GB | Nobody knows | Alert: 5 GB of consumer lag |
+| Sat 06:00 | 20 GB | Nobody knows | Page: 20 GB |
+| Sat 12:00 to Sun 04:00 | 32 to 64 GB | Disk filling | `wal_status` shows `extended`; past 64 GB it turns `unreserved` and the slot is **lost** |
+| Mon 08:00 | 120 GB | 36 GB free; one busy sale away from a stopped database | Re-snapshot the two loyalty tables; database never at risk |
+
 The defences, all of which OmniRetail applies:
 
 1. **Cap retained WAL** with `max_slot_wal_keep_size` (PostgreSQL 13 and later). If a slot needs more than that, PostgreSQL invalidates it (`wal_status = 'lost'`) instead of filling the disk. You lose the slot and must re-snapshot, which is annoying; you keep the database, which is the point. PostgreSQL 18 also added `idle_replication_slot_timeout` to invalidate slots that sit unused for too long (check the current docs and Azure's supported parameters).
@@ -377,7 +554,21 @@ The defences, all of which OmniRetail applies:
 
 The Databases track explains why held-back horizons cause bloat in [The xmin horizon: who's holding it back](#db-postgres-mvcc/h-the-xmin-horizon-who-s-holding-it-back). A replication slot is one of the "suspects" in that story; this is why.
 
+> **Boundary check:** the cap protects the database, not the data. A lost slot means a full re-snapshot, and changes in the gap reach the lake only through that snapshot, so deletes during the gap show up as rows missing from the snapshot. Size the cap so a realistic outage (a weekend) fits under it.
+
+> **Mini-challenge:** Kafka Connect is up and the slot shows `active = true`, but `consumer_lag` has grown for two hours. Which OmniRetail alert fires, and what's the likely cause?
+
+<details><summary>Answer</summary>
+
+Not the inactivity alert: the connector is connected. The 5 GB lag alert fires once lag passes 5 GB (two and a half hours at the example's 2 GB an hour). "Active but not advancing" usually means the connector is stuck: a task failed on one event it can't convert while the worker stays up, or the consumer can't write to Event Hubs. That's why OmniRetail alerts on **lag in bytes**, not only on `active`.
+
+</details>
+
 ### Debezium into Event Hubs over the Kafka protocol
+
+**In plain English:** Debezium reads each database's change log and rewrites every change as a standard message: "this row, before, after, when". Event Hubs is the post room those messages go through on their way to the lake.
+
+**The everyday analogy:** a court stenographer records every word in the order it was spoken, and a news agency wires each line to subscribers. Where the analogy breaks: the wire is at-least-once, so a subscriber may read the same line twice after a hiccup and has to notice.
 
 **Debezium** is an open-source set of CDC connectors. It reads PostgreSQL logical replication slots, SQL Server CDC change tables, MySQL binlogs, Oracle redo logs and more, and turns each change into a structured event with the row's **before** and **after** values, the operation (`c` create, `u` update, `d` delete, `r` snapshot read), and source metadata (LSN, transaction ID, commit time). Every source looks the same downstream, which is its biggest gift.
 
@@ -417,7 +608,27 @@ Design decisions that matter:
 
 Fabric offers a managed alternative for this path: **Eventstreams** can read CDC from Azure SQL Database, SQL Server on a VM, PostgreSQL and others, and a preview feature called **DeltaFlow** turns Debezium-style CDC events into analytics-ready tables. Eventstreams are also at-least-once.
 
+#### A worked example: the restart that resent 50 events
+
+Number the events 1, 2, 3 for simplicity. Debezium has sent events up to number 200 to Event Hubs, and Event Hubs has acknowledged them. Its last **committed offset**, the source position it saves periodically, covers event 150. The worker is then restarted for patching:
+
+1. On restart, Debezium resumes from its committed offset, 150.
+2. It sends the changes from 151 to 200 **again**. Event Hubs now holds two copies of each.
+3. The bronze stream appends both copies; bronze is a faithful record, duplicates included.
+4. The silver MERGE sees member 7731's change (event 180, carrying one LSN) twice. The first applies; the second fails the `s.lsn > t._source_lsn` guard and is ignored.
+
+> **Boundary check:** Debezium plus Event Hubs guarantees order **per key within a partition**, never across tables or partitions. A tier change in `members` and the ledger entry that caused it travel in different event hubs and can arrive in either order, so don't join them in flight; join in silver after both have landed.
+
+**Edge cases and exceptions:**
+
+- **Event size.** Event Hubs caps the size of one event by tier. A row with a large JSON column can exceed it and stop the connector. Check the current limit and exclude or trim oversized columns.
+- **Event Hubs retention.** Events expire after the hub's retention period, whether or not anyone read them. If the bronze stream is down longer than that, the events are gone and the slot has already moved on: recovery is a re-snapshot.
+
 ### Fabric mirroring: zero-ETL replication
+
+**In plain English:** mirroring is change capture as a product. You choose the source and the tables, and Fabric keeps an up-to-date Delta copy in OneLake without you writing or running a pipeline.
+
+**The everyday analogy:** a postal redirection. You don't drive back to the old house to collect letters; the Post Office forwards every one to your new address. Where the analogy breaks: the redirection still needs the old house's postman to do the work, and mirroring still runs a change mechanism on your source.
 
 The patterns so far are all "build your own replication": choose a capture method, run a process that reads it, land the changes, merge them. **Fabric mirroring** is Microsoft's answer to "can the platform just do that for me?"
 
@@ -445,7 +656,38 @@ Mirroring isn't free of trade-offs:
 
 At OmniRetail, Vrushali plans a month-3 pilot: mirror `sql-omni-orders` into a Fabric workspace and compare freshness, source impact and cost with the Change Tracking pipeline. If mirroring wins for orders, Change Tracking is retired for those tables. Chapter 6 ([de-warehouse-showdown](#de-warehouse-showdown)) covers the wider Databricks vs Fabric decision.
 
+#### A worked example: what the month-3 pilot will measure
+
+Vrushali writes the pilot's scorecard before it starts, so the result can't be argued after the fact:
+
+| Measure | Change Tracking pipeline | Mirroring | Who signs off |
+|---|---|---|---|
+| Freshness at the lake, p95 | Measured over two weeks | Measured over the same two weeks | Shubhangi |
+| Extra CPU and log on `sql-omni-orders` | Baseline | Same window, same load | Umesh |
+| Hours of engineering per month to run it | Counted from tickets | Counted from tickets | Vrushali |
+| Can it answer "as at last quarter end"? | With silver history | Only with extended mirroring | Kalpana |
+| Monthly cost | Pipeline compute | Capacity share and queries | Swati |
+
+The rule is written down too: mirroring wins if it's at least as fresh, no heavier on the source and cheaper to run, and history still has a home.
+
+> **Boundary check:** mirroring is a **current-state copy** on a **running capacity**. Pause the capacity and replication stops; ask for last quarter and the 1-day vacuum retention means the mirror can't show it.
+
+**Edge cases and exceptions:**
+
+- **Unsupported shapes.** Tables without primary keys, some data types and some source features aren't mirrored, or not fully. Run the source's limitations list against your 40 tables before the pilot, not after.
+- **The source still has a slot.** For PostgreSQL, mirroring uses logical replication, so the slot cap and alerts from this chapter still apply to a slot you didn't create.
+
+> **Mini-challenge:** In month 4 the external auditor asks to see the orders table exactly as it was on the last day of the quarter. If orders had been mirrored with default settings, could you answer from the mirror?
+
+<details><summary>Answer</summary>
+
+No. The mirror shows **now**, and its Delta history is vacuumed after about a day by default. You'd need Change Data Feed through extended mirroring, captured from before the quarter end, or a silver table that keeps history (SCD2 or dated snapshots). Chapter 5 tells how OmniRetail answered the auditor with Delta time travel and retention settings ([Week 3: the audit and the vanished history](#de-delta-streaming/h-week-3-the-audit-and-the-vanished-history)).
+
+</details>
+
 ### Integration runtimes: who does the copying, and from where
+
+**In plain English:** a pipeline is only a plan. Some computer has to run it, and that computer has to be somewhere it can reach both the source and the lake. The integration runtime is that computer.
 
 All the capture methods above answer "what changed?". The next question is "**what process reads it, and where does that process sit on the network?**" In Azure Data Factory, that's the **integration runtime (IR)**: the compute that actually runs a Copy activity, reads from the source and writes to the sink.
 
@@ -458,7 +700,11 @@ Think of a courier company. ADF is the dispatcher: it decides which parcels go w
 | **Self-hosted IR** | Your Windows machines, in your network | Anything that machine can reach | On-premises databases, files and VNet-only resources |
 | **Azure-SSIS IR** | Microsoft-managed cluster | Depends on VNet setup | Running existing SSIS packages (lift and shift) |
 
+> **Boundary check:** an IR decides **reachability**, not permission. The right IR can reach the ERP and still fail on a login; the wrong IR can't reach it however good the credentials. Each linked service names one IR, so a factory usually runs several. Chapter 3 shows how one metadata-driven pipeline picks the right one per table ([Integration runtimes: Azure, Self-Hosted and Managed VNet](#de-adf-orchestration/h-integration-runtimes-azure-self-hosted-and-managed-vnet)).
+
 ### Self-hosted IR for the ERP behind the firewall
+
+**The everyday analogy:** a secure building won't let couriers in. So a member of staff inside rings head office every few minutes: "any jobs for me?" When there is one, they collect the boxes from the stockroom and drive them out to the depot themselves. Nobody outside ever needs a key to the front door.
 
 The ERP's server accepts no inbound connections from the internet, and it never will. A **self-hosted integration runtime (SHIR)** solves this by turning the connection around: it's a Windows service you install on a machine **inside** the distribution centre's network, and it makes **outbound HTTPS connections only** (port 443) to the Data Factory service to ask for work. No inbound firewall rule is needed.
 
@@ -491,9 +737,38 @@ What matters in production:
 - **Credentials.** Managed identity can't authenticate to an on-premises SQL Server, so the ERP login is a real credential. Store it in Key Vault, give the data factory's managed identity `Key Vault Secrets User` on that vault only, and reference it from the linked service.
 - **Patching and egress.** The SHIR is software you run: own its updates (and the Java runtime if it writes Parquet), and take the outbound allow-list from the current docs, not a blog.
 
+#### A worked example: patching night, with two nodes
+
+`shir-dc-columbus` runs on two servers. On the second Tuesday of the month (the war story below is the version with one node):
+
+1. At 22:00 node 1 starts its updates. ADF sees it go offline and stops sending it work.
+2. The 23:00 ERP copy goes to node 2, which runs it alone, a little slower.
+3. At 23:20 node 1 comes back and re-registers. Work spreads across both again.
+4. Nobody is paged, and the morning stock report has every warehouse.
+
+The only rule that makes this work: never patch both nodes in the same window.
+
+> **Boundary check:** a SHIR moves data out; it doesn't make the on-premises side secure or fast. The ERP login, the server's patching and the link's bandwidth are still yours, and a SHIR node is a Windows server you must run like any other.
+
+**Edge cases and exceptions:**
+
+- **Registered but not copying.** Nodes talk to the ADF service, but copies to the lake time out because the storage endpoint isn't on the firewall's allow-list, or on-premises DNS resolves it to a public address the firewall blocks. Test both destinations at install time.
+
+> **Mini-challenge:** The distribution-centre IT technician opened exactly one outbound port in month 1. Which one, to where, and why was one enough?
+
+<details><summary>Answer</summary>
+
+Port 443, outbound only, to the Data Factory service endpoints and the lake's storage endpoint (its private endpoint, where ExpressRoute or VPN carries the traffic). One was enough because the SHIR **calls out** for work and **pushes** data to the sink; nothing ever connects in.
+
+</details>
+
 The Fabric equivalent is the **on-premises data gateway** (Windows only, no container support, up to 10 nodes in a cluster), which Fabric pipelines, Copy jobs, Dataflow Gen2 and mirroring of on-premises SQL Server use. If OmniRetail moves this ingestion to Fabric Data Factory later, the SHIR is replaced by a gateway on the same two machines.
 
 ### Managed VNet IR and private endpoints
+
+**In plain English:** a managed VNet IR is Data Factory's own private network, with one private doorway per Azure resource you explicitly add. Your databases can then close their public doors entirely.
+
+**The everyday analogy:** a hospital's staff corridor. Each ward has a keycard door onto it, and the ward sister decides whether the corridor's card is accepted. A porter in the corridor can reach only the wards that said yes. Where the analogy breaks: a porter can knock and ask; a managed private endpoint the owner never approved simply sits **pending**, and the copy fails with a network error rather than a polite refusal.
 
 The Azure sources are the opposite problem. `sql-omni-orders`, `psql-omni-loyalty` and `stomnilakeprod` live in Azure, but OmniRetail's landing zone policy (from the Azure Infrastructure track's [Anatomy of a private endpoint](#az-private-endpoints-dns/h-anatomy-of-a-private-endpoint)) disables their public network access. The default Azure IR can't reach them.
 
@@ -527,9 +802,28 @@ Trade-offs to know:
 - **PostgreSQL over private endpoints** works for flexible servers deployed with public access and private endpoints; servers deployed with VNet integration (delegated subnet) are reached differently. Check which networking mode `psql-omni-loyalty` uses before designing the path.
 - **Fabric's equivalent** is the **VNet data gateway**, deployed into your own VNet. Managed VNets and private endpoints for Fabric Data Factory are listed by Microsoft as "to be determined", so ADF's managed VNet IR remains the more mature option for private Azure sources at the time of writing.
 
+#### A worked example: the first run after deployment
+
+1. The Bicep in example 11 creates the managed private endpoint `mpe-sql-omni-orders`. On the SQL server it appears as a **pending** connection.
+2. The first test copy fails: the endpoint exists, but nobody has approved it.
+3. Umesh approves it in the portal. Status: **Approved**.
+4. The next copy waits about three minutes (illustrative) for compute to start in the managed VNet, then runs.
+5. With `timeToLive: 10`, the next activity within ten minutes reuses warm compute and starts in seconds.
+
+> **Boundary check:** the managed VNet limits where the IR can go; it doesn't limit what a pipeline does once there. An approved endpoint to the lake still lets a buggy pipeline overwrite the wrong folder. Exfiltration protection is only as strong as your discipline about which endpoints you approve.
+
+**Edge cases and exceptions:**
+
+- **Approval is a person.** An endpoint approved by someone who then leaves still works; one rejected by mistake fails silently until a copy runs. List pending and rejected endpoints in your weekly checks.
+- **Start-up per activity.** With no TTL, each of 500 hourly copies can pay the start-up wait. Batch activities, or set a TTL and accept its cost.
+
 All of these connections authenticate with the data factory's **managed identity** wherever the target supports Entra ID: Azure SQL, Storage, Key Vault and Event Hubs do. That's the pattern from the Security track's [Entra auth to data services: no connection strings](#sec-managed-identity/h-entra-auth-to-data-services-no-connection-strings).
 
 ### Reading from replicas, snapshot isolation and throttling
+
+**In plain English:** read from a copy rather than the database customers are using, read a consistent moment without making writers wait, and read slowly enough that nobody notices you were there.
+
+**The everyday analogy:** in a busy library, you don't take the reference book off the librarian's desk while she's serving a queue. You read the copy in the reading room, and you don't photocopy all 600 pages at once. Where the analogy breaks: the reading-room copy of a database is a few seconds behind, which is fine for analytics and wrong for anything that must see the very latest order.
 
 The last piece is manners: how to read from an OLTP database without hurting it.
 
@@ -573,6 +867,33 @@ quadrantChart
 ```
 
 *Tuesday's extract sat in the worst quadrant: heavy on the primary and still an hour old. Every target pattern moves left and up.*
+
+#### A worked example: Tuesday, replayed with good manners
+
+Here's the same 11:00 extraction after the month-1 changes (numbers illustrative):
+
+| | Tuesday, month 1 | Three weeks later |
+|---|---|---|
+| Where it reads | Primary | Readable secondary replica |
+| How it finds changes | 38-minute scan of 600M rows | `CHANGETABLE` returns about 40,000 keys in seconds |
+| Locks on the orders table | Escalated table lock | None: snapshot isolation reads versions |
+| Checkout p95 at 11:00 | 9 seconds | About 300 ms, unchanged |
+| Deletes captured | None | All of them |
+
+> **Boundary check:** a replica takes your reads off the primary's CPU, not off the system: long snapshot transactions on a secondary can still hold back row-version cleanup on the primary in some configurations. Keep extraction transactions short wherever they run.
+
+**Edge cases and exceptions:**
+
+- **Failover swaps roles.** After a failover, `ApplicationIntent=ReadOnly` may land you on a different replica, or briefly on none. Make the job retry, not fail over to the primary on its own.
+- **Snapshot isolation and DDL.** A snapshot transaction fails if a table it reads is altered during the transaction. Coordinate source schema changes with extraction windows.
+
+> **Mini-challenge:** Umesh's colleague asks, "Why not just turn RCSI on and be done with it?" What do you answer?
+
+<details><summary>Answer</summary>
+
+RCSI changes how **every** read-committed transaction behaves, including the vendor's order service, which requires it off. `ALLOW_SNAPSHOT_ISOLATION` only makes row versions **available**; a transaction gets them only if it asks with `SET TRANSACTION ISOLATION LEVEL SNAPSHOT`. So the extractor opts in, and the vendor's code is untouched. You pay for the version store either way, so Umesh watches it.
+
+</details>
 
 ### What OmniRetail chose, source by source
 
@@ -649,6 +970,14 @@ The 500 tables in `etl.ingestion_control` each get a `load_pattern` column (`ful
 | Typical latency | Hours | Minutes to hours | Minutes | Seconds to minutes | Seconds | Seconds to minutes |
 | Operational risk | Run time grows with table | Silent data loss | Retention cliff | Log growth, retention cliff | Slot bloat, disk full | Per-source limits; paused capacity stops it |
 | Needs | Nothing | Reliable ordering column | Primary key | Primary or unique key for net changes | `wal_level=logical`, replica identity | Supported source, Fabric capacity |
+
+> **Mini-challenge:** Merchandising wants a new `dbo.Promotions` table in `sql-omni-orders` in the lake. It has 2 million rows, rows are updated and deleted, and finance needs "which promotion price applied at the time of each order". Which capture method?
+
+<details><summary>Answer</summary>
+
+CDC. Finance's question needs **every** past value, in commit order, which only CDC (or logical replication on PostgreSQL) keeps. Change Tracking would give the current promotion and lose the price that applied last Tuesday; a watermark would also miss deletes. Feed the CDC changes into an SCD2 table in silver ([Slowly changing dimensions](#de-elt-medallion/h-slowly-changing-dimensions-types-1-2-and-3-with-real-rows)).
+
+</details>
 
 ### Which path into the platform?
 
@@ -813,6 +1142,17 @@ DECLARE @min_lsn  binary(10) = sys.fn_cdc_get_min_lsn(N'dbo_StockLevels_v1');
 
 IF @from_lsn < @min_lsn
     THROW 50002, 'CDC retention exceeded for dbo_StockLevels_v1. Full reload required.', 1;
+
+-- Nothing new since the last run: the CDC functions raise an error on an empty range,
+-- so return the same columns with no rows, and leave the watermark where it is.
+IF @from_lsn > @to_lsn
+BEGIN
+    SELECT CAST(NULL AS varchar(22)) AS _lsn, CAST(NULL AS int) AS _op,
+           WarehouseId, Sku, QtyOnHand, QtyReserved,
+           CAST(NULL AS varchar(22)) AS _extract_lsn
+    FROM   dbo.StockLevels WHERE 1 = 0;
+    RETURN;
+END;
 
 SELECT  CONVERT(varchar(22), __$start_lsn, 1) AS _lsn,
         __$operation                          AS _op,   -- 1 delete, 2 insert, 4 update (after)
@@ -1231,6 +1571,48 @@ A self-hosted integration runtime: a Windows service installed on at least two s
 **Q5. When would you choose Fabric mirroring over building CDC pipelines?**
 
 When the target is Fabric, the source is on the GA list (Azure SQL Database, SQL MI, SQL Server, Azure Database for PostgreSQL, Cosmos DB, Oracle, Snowflake and others), and a current-state copy is what's needed. Mirroring removes the pipeline: changes arrive as often as every 15 seconds and are merged into Delta in OneLake, and on F2 and above the replication compute doesn't consume capacity. Caveats: per-source limitations, it still uses a change mechanism on the source (a slot, for PostgreSQL), replication stops if the capacity is paused, and it gives current state, so history needs Change Data Feed through extended mirroring or a CDC path.
+
+## Check your understanding
+
+**1. Why can't a high-watermark load see a hard delete?**
+
+<details><summary>Answer</summary>
+
+It asks the table for rows with a newer stamp than the bookmark. A deleted row has no stamp because it no longer exists, so there's nothing to return. You need soft deletes, periodic key reconciliation, a snapshot diff or log-based capture.
+
+</details>
+
+**2. A Change Tracking job's bookmark is version 70,000 and `CHANGE_TRACKING_MIN_VALID_VERSION` returns 72,500. What must happen?**
+
+<details><summary>Answer</summary>
+
+The job must stop and fail loudly, then the table must be fully reloaded and the bookmark reset. The changes between 70,000 and 72,500 have been cleaned up; reading `CHANGETABLE` anyway returns an incomplete answer with no error.
+
+</details>
+
+**3. What happens if a Debezium connector stops and the server has no `max_slot_wal_keep_size`?**
+
+<details><summary>Answer</summary>
+
+The slot keeps every WAL file after its position, so the disk fills at the server's WAL rate until the database stops accepting writes. With a cap, the slot is invalidated instead and you re-snapshot, which is annoying but leaves the database running.
+
+</details>
+
+**4. You need every intermediate price of a SQL Server table for an audit. Change Tracking or CDC?**
+
+<details><summary>Answer</summary>
+
+CDC. Change Tracking records only that a key changed and gives you the current value; CDC keeps each change with before and after values in LSN order.
+
+</details>
+
+**5. The ERP is on-premises with no inbound access. Which runtime, and which direction do connections go?**
+
+<details><summary>Answer</summary>
+
+A self-hosted integration runtime on at least two servers inside the network (in Fabric, the on-premises data gateway). It connects **outbound** on HTTPS to the service for work and writes outbound to the lake; nothing connects in.
+
+</details>
 
 ## Key takeaways
 

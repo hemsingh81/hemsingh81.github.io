@@ -1368,8 +1368,8 @@ sequenceDiagram
   participant F as rpt.DailySales
   participant D as Executive dashboard
   J->>F: INSERT Sunday store sales, committed
-  J--xJ: out of tempdb space on the online half, fails at 06:00
-  Note over J,F: Half of Sunday already in the table
+  J--xJ: out of tempdb space on the next step, fails at 06:00
+  Note over J,F: All of Sunday already in the table
   J->>F: 06:40 operator reruns from step 1, INSERT all of Sunday again
   F-->>D: 07:55 dashboard shows 8.2M dollars, the real figure is 4.1M
   D-->>D: no freshness or completeness indicator shown

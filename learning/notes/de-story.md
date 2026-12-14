@@ -50,7 +50,7 @@ The night operator does what the runbook says: "If NightlySalesRollup fails, rer
 
 Within the hour the chief financial officer replies to the whole executive list: "Is Sunday really twice last Sunday?"
 
-It isn't. The first run had already committed the store sales half of its insert before it failed on the online half. The retry inserted everything again. The procedure uses plain `INSERT INTO rpt.DailySales`. It has no key to check, no partition to replace and no record of what it already did. A retry that should have repaired the night made it worse.
+It isn't. The first run had already committed the whole of Sunday's insert before it failed on the next step, the online-channel summary. The retry inserted everything again. The procedure uses plain `INSERT INTO rpt.DailySales`. It has no key to check, no partition to replace and no record of what it already did. A retry that should have repaired the night made it worse.
 
 > **Watch out!** "Just re-run it" is the most dangerous sentence in data engineering when the pipeline isn't idempotent. A job is **idempotent** when running it twice leaves the same result as running it once. Chapter 1 makes every OmniRetail load idempotent before it fixes anything else.
 

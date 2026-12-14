@@ -42,6 +42,8 @@ At 06:00 on your first morning, a SQL Server Agent job called `NightlySalesRollu
 3. A SQL Agent job loads the CSV files into staging tables on a reporting SQL Server, then runs a 2,400-line stored procedure that cleans, joins and aggregates them into `rpt.DailySales`.
 4. The executive dashboard, owned by **Shubhangi Nerurkar**, Head of BI and analytics, refreshes from `rpt.DailySales` at 07:00.
 
+At 06:03 your phone buzzes before you've found the coffee machine. It's Shubhangi: "Welcome to OmniRetail. The dashboard has no Sunday, the board meets at nine, and the only person who understands the job is on a train." The person on the train is Dinesh. The job is six years old.
+
 This morning, step 3 ran out of tempdb space at 05:52 and failed at 06:00. Sunday was the first day of a promotion, so there were more orders than the procedure had ever seen.
 
 ```mermaid
@@ -68,7 +70,7 @@ timeline
 
 The night operator follows the runbook: "If NightlySalesRollup fails, rerun from step 1." The rerun takes 75 minutes. At 07:55 Shubhangi's dashboard finally loads, and Sunday shows **$8.2M** in sales. The real figure, which finance confirms by lunch, is **$4.1M**.
 
-What happened is the most common data bug in the world. The stored procedure began with an `INSERT INTO rpt.DailySales SELECT ...` from staging. The first run had committed the store sales half of the insert before it failed on the online half. The rerun inserted *everything* again. Nothing in the table could tell the first run's rows from the second's.
+What happened is the most common data bug in the world. The stored procedure began with an `INSERT INTO rpt.DailySales SELECT ...` from staging. The first run had committed the whole of Sunday's insert before it failed on the next step, the online-channel summary. The rerun inserted *everything* again. Nothing in the table could tell the first run's rows from the second's.
 
 By 08:30 the dashboard has been screenshotted into two Slack channels and one email to the CEO, with the caption "best day ever?".
 
@@ -161,7 +163,9 @@ flowchart LR
 
 ### From ETL appliances to cloud ELT
 
-Picture a restaurant in 1999. The kitchen is tiny and expensive, so vegetables are washed, peeled and chopped at a prep company across town, then delivered ready to cook. If the prep company chops the carrots wrong, you can't un-chop them, and you never see the carrots as they arrived. That's **ETL**: extract, transform, *then* load.
+**In plain English:** ETL cleans and reshapes data *before* it reaches the warehouse and throws the original away. ELT stores the original first and does the cleaning inside the platform afterwards. The second order exists because storage became cheap and compute became rentable by the hour.
+
+**The everyday analogy:** picture a restaurant in 1999. The kitchen is tiny and expensive, so vegetables are washed, peeled and chopped at a prep company across town, then delivered ready to cook. If the prep company chops the carrots wrong, you can't un-chop them, and you never see the carrots as they arrived. That's **ETL**: extract, transform, *then* load.
 
 For about twenty years, enterprise data worked this way for good reasons:
 
@@ -177,6 +181,8 @@ Three things changed in the cloud:
 3. **Open table formats** (Delta Lake, Apache Iceberg) put transactions, schema enforcement and time travel on top of plain Parquet files in object storage. The lake became reliable enough to be the warehouse.
 
 So the order flipped to **ELT**: extract, **load raw**, then transform inside the platform with SQL or Spark. The kitchen is now big and rented by the hour, so the carrots arrive as they came out of the ground, you keep a sample of every delivery, and you can re-chop the whole season's carrots if you change the recipe.
+
+Where the analogy breaks: carrots go off. Raw data doesn't, but it does become a liability: keeping every raw file means keeping every raw email address and card token in it too, which is the governance cost the next paragraph names.
 
 ```mermaid
 flowchart TB
@@ -202,9 +208,21 @@ ELT is not free of trade-offs. You're now storing personal data in raw form, whi
 
 There is still a place for transformation on the way in, usually called "light ETL" or "EtLT": masking a national insurance number before it ever reaches the lake, decompressing a mainframe format, or filtering a firehose of IoT data down to what you need. The rule is: transform on the way in only when keeping the raw form is illegal, impossible or pointless.
 
+**A real-life worked example: Tuesday's supplier file, two ways.** In Dinesh's ETL world, the mapping bug overwrote 90 days of marketplace history, and the SFTP server had kept only 7 days of files. Best case: re-ask the supplier for 83 days of files and hope they match what was sent. In the ELT world you built by week 4, every file the supplier ever sent is in bronze with its `_source_file` and `_ingested_at`. The fix is: correct the silver mapping to read columns by name, rerun silver for the 90 affected days, rerun gold with `replaceWhere` per day. A few hours of compute, no phone call to the supplier, and an audit trail showing exactly which files fed which numbers.
+
+> **Boundary check:** ELT only gives you replay for what you actually kept. If bronze holds yesterday's *snapshot* of a table rather than its changes, you can replay the snapshots, not the history between them. Replay also needs the old *code*: version your transformations, or "rerun with the old logic" becomes guesswork.
+
+**Edge cases and exceptions:**
+
+- **Sources you're not allowed to copy raw.** Some contracts or laws forbid storing certain fields at all. That's the EtLT case: tokenise or drop in transit, and record in the bronze metadata exactly what was removed.
+- **Replay at scale has a price.** Rebuilding seven years of silver from bronze can take days of compute. Keep silver snapshots or deep clones at sensible points so a replay starts from last quarter, not from year one.
+
 ### Batch, micro-batch and streaming: three ways to pull the trigger
 
-Think of a postal service. **Batch** is one delivery a day: everything that arrived since yesterday, in one van. **Micro-batch** is a van every five minutes. **Streaming** is a courier who leaves the moment each letter arrives. All three deliver the same letters to the same address. What changes is how fresh each letter is when it arrives, and how many vans you pay for.
+**In plain English:** batch, micro-batch and streaming differ only in *when* the same processing wakes up: once a night, every few minutes, or continuously. The work per record is the same; what changes is freshness and how long you pay for compute.
+
+**The everyday analogy:** think of a postal service. **Batch** is one delivery a day: everything that arrived since yesterday, in one van. **Micro-batch** is a van every five minutes. **Streaming** is a courier who leaves the moment each letter arrives. All three deliver the same letters to the same address. What changes is how fresh each letter is when it arrives, and how many vans you pay for.
+Where the analogy breaks: a post van doesn't need to know what it delivered yesterday. A Spark query does, which is what its checkpoint is for, and why switching triggers later doesn't lose or repeat data.
 
 The important insight for a data engineer is that, in Spark Structured Streaming, **these are the same program with a different trigger**. The query reads from a source with a checkpoint that remembers what it has processed, then writes to a sink. The trigger decides *when* it wakes up:
 
@@ -242,13 +260,32 @@ quadrantChart
 
 *Bottom right is where most "streaming" projects quietly end up: always-on compute serving a report that people read once a day.*
 
+**A real-life worked example: three consumers, one bronze table.** The orders bronze table feeds three things at OmniRetail. The 07:00 dashboard needs yesterday by 06:30: an `availableNow` run at 01:00, about 25 minutes of compute a day. Store replenishment needs the last 15 minutes: `processingTime="5 minutes"` on a small cluster, running 24 hours a day. The low-stock signal on the website needs seconds: real-time mode, on its own pipeline. Same source, same checkpointed code pattern, three triggers, and compute hours of roughly 0.4, 24 and 24 a day (illustrative). The first is where most of the value is.
+
+> **Boundary check:** "same code, different trigger" holds for stateless and simply windowed queries. A query that keeps state (deduplication, windows) behaves differently under a nightly trigger: state only advances when the job runs, so a watermark that suits a 5-minute stream can hold a nightly job's windows open for a day. Test the query under the trigger you'll actually use.
+
+**Edge cases and exceptions:**
+
+- **`availableNow` after a long outage** processes the whole backlog before it stops, in several micro-batches. A job that usually runs 25 minutes can run for hours after a week's backlog. Bound it with a timeout and alert on duration.
+- **Fabric mirroring isn't a Spark trigger.** It replicates a source database into OneLake continuously, but transformations on top still need their own schedule. "Near real time in bronze" doesn't mean near real time in gold.
+
+> **Mini-challenge:** Swati asks why the replenishment stream costs so much more than the dashboard job, when it processes the same rows. What's the answer in one sentence, and what single change would cut it most?
+>
+> <details><summary>Answer</summary>
+>
+> The stream pays for a cluster 24 hours a day while the nightly job pays for about 25 minutes, even though the rows are the same. If replenishment can tolerate 15 minutes, schedule an `availableNow` run every 15 minutes on job compute, or a serverless job, so compute only runs while there's work.
+>
+> </details>
+
 > **Interview tip:** when an interviewer asks "batch or streaming?", answer with the trigger. "I'd write it as a Structured Streaming query over Auto Loader with a checkpoint, and trigger it with `availableNow` on a schedule. If the business later needs 5-minute freshness, I change the trigger, not the code." That shows you understand that incremental processing and low latency are separate decisions.
 
 A note on **exactly-once** before we go further. Auto Loader records the files it has seen in its checkpoint, and Delta's transaction log records which batches were committed, so **file to Delta via Structured Streaming is exactly-once** when the checkpoint is intact. That guarantee covers *that query*. It does not cover a cron job that copies the same file into the landing folder twice under two names, or a downstream job that inserts without a key. We'll come back to this in [Exactly-once vs effectively-once](#de-elt-medallion/h-exactly-once-vs-effectively-once) below.
 
 ### The medallion architecture: three rooms in a restaurant kitchen
 
-A good restaurant kitchen has three areas. **Receiving** is where deliveries arrive: every box is logged with the supplier, the time and the delivery note, and nothing is cooked there. **Prep** is where ingredients are washed, trimmed, checked and portioned into standard containers. **The pass** is where dishes are assembled from prepped ingredients, exactly as the menu describes them.
+**In plain English:** the medallion architecture is three layers with different promises. Bronze promises "this is exactly what we received". Silver promises "this is clean and correct". Gold promises "this answers a business question in the agreed way". Each layer is built only from the one before it.
+
+**The everyday analogy:** a good restaurant kitchen has three areas. **Receiving** is where deliveries arrive: every box is logged with the supplier, the time and the delivery note, and nothing is cooked there. **Prep** is where ingredients are washed, trimmed, checked and portioned into standard containers. **The pass** is where dishes are assembled from prepped ingredients, exactly as the menu describes them.
 
 The **medallion architecture** is that kitchen for data:
 
@@ -287,6 +324,17 @@ flowchart LR
 
 It's a convention, not a product. Databricks documents it as "a recommended best practice but not a requirement". Fabric calls it "the recommended design approach for Fabric" and suggests either a lakehouse per layer, or lakehouses for bronze and silver with a warehouse for gold, ideally each in its own workspace. Snowflake teams often use the same idea with names like `RAW`, `STAGING` and `MARTS`, and dbt projects with `staging`, `intermediate` and `marts` folders. The names matter less than the **rules**. A medallion architecture without rules is just three folders.
 
+Where the kitchen analogy breaks: a kitchen throws away peelings. Bronze keeps everything, including the rows silver rejects, because the rejected rows are evidence too.
+
+**A real-life worked example: one order line's journey.** Order `O-88213`, line 2, a coffee machine sold at store 112 on Sunday. 01:04: it lands in `bronze.orders_raw` as a JSON payload with `_source_file`, `_run_id` and a hash. At 01:04 it arrives *again* (the export retried); bronze keeps both rows. 01:30: silver types it, finds two rows with the same business key and the same hash, and keeps one. It joins the customer's SCD2 row valid on Sunday. 02:00: gold writes it into `fact_sales` with `net_amount` computed by finance's definition, inside the `replaceWhere` slice for Sunday. If anyone asks "why is this sale in the dashboard?", every step back to the exact file is one query.
+
+> **Boundary check:** three layers don't make data correct; rules do. A silver that doesn't enforce types or deduplicate is just a second copy of bronze, paid for twice. And a layer is a promise to its readers, so if analysts read bronze directly because silver is late, you've lost the promise without anyone noticing.
+
+**Edge cases and exceptions:**
+
+- **Data that's born clean.** A mirrored table from Azure SQL may already be typed and unique. Silver can then be a view, or skipped for that table, as long as the promises still hold.
+- **More than three layers.** Many teams add a "platinum" or "serving" layer for AI retrieval or extracts. That's fine if each layer has a written rule; it's a smell if it's because nobody trusted gold.
+
 At OmniRetail, you fix the names for the rest of the track:
 
 - ADLS Gen2 account `stomnilakeprod`, with containers `bronze`, `silver` and `gold`.
@@ -294,6 +342,10 @@ At OmniRetail, you fix the names for the rest of the track:
 - The main fact table is `gold.fact_sales`, and the customer dimension is `silver.dim_customer`, kept as SCD Type 2.
 
 ### Bronze: the evidence locker
+
+**In plain English:** bronze is the untouched copy of everything that arrived, with labels saying where and when it came from. It's what lets you replay history and answer "what did we actually receive?"
+
+**The everyday analogy:** a police evidence locker. Every item is bagged as found, labelled with who brought it in and when, and never altered; investigators work on copies. Where the analogy breaks: an evidence locker keeps items as long as the case needs. Bronze must also delete personal data on lawful request, so "never altered" has one governed exception.
 
 Bronze has one job: **prove what you received**. If an auditor, a regulator or an angry supplier asks "what did you get on the night of the 14th?", bronze answers exactly.
 
@@ -317,9 +369,22 @@ The rules for bronze:
 5. **Long retention.** Keep bronze for as long as you might need to replay. At OmniRetail that's seven years for sales (a finance rule), with cold storage tiers for old files.
 6. **Restricted access.** Bronze contains raw personal data. Few people need to read it.
 
+**A real-life worked example: Tuesday, replayed with bronze.** Assume the feed has a header row (OmniRetail made that a condition of onboarding after week 1). The supplier's new file arrives with this header: `…, discount_amount, loyalty_points, tax_amount, …`. Auto Loader reads it with every column as a string and the expected schema from the earlier files, so `discount_amount` and `tax_amount` land in their own columns by name, and `loyalty_points` lands in `_rescued_data` as `{"loyalty_points": "120"}`. An alert fires on the first non-empty `_rescued_data`. Nothing shifts, nothing is overwritten, and Dinesh decides on Wednesday whether silver should carry the new column.
+
+> **Boundary check:** bronze protects you from *losing* data, not from *misreading* it. A headerless CSV still maps by position, and a supplier who swaps two columns of the same type fools any schema check. For those feeds, agree a header or a contract with the supplier, and check value ranges in silver.
+
+**Edge cases and exceptions:**
+
+- **Re-sent files.** A supplier re-sending 90 days creates 90 days of duplicate bronze rows. That's correct (it's what you received); silver's business-key dedupe absorbs them. Don't "clean" bronze.
+- **Huge payloads.** A single 2 GB JSON file can't be split by most readers and lands as one slow task. Ask for line-delimited JSON, or split it in a landing step and record that you did.
+
 > **Watch out!** "Immutable" means the *pipeline* never rewrites bronze. It doesn't mean you can't run `OPTIMIZE` on it: compaction rewrites files without changing rows, and the Delta log records it. What you must not do is `VACUUM` bronze with a short retention while auditors expect time travel. Chapter 5 tells that story.
 
 ### Silver: one clean version of each thing
+
+**In plain English:** silver turns raw rows into one clean, correctly typed, de-duplicated version of each business thing, with history where history matters. It's the layer everyone else builds on.
+
+**The everyday analogy:** a hospital's patient record, built from referral letters, lab slips and ward notes. Each patient appears once, with a consistent date format and a history of changes, however many forms arrived. Where the analogy breaks: a records clerk can phone the ward to check a smudged entry. Silver can't ask; it quarantines the row and lets a person decide.
 
 Silver is where data becomes trustworthy. Each silver table represents **one business entity** (an order, an order line, a customer, a product, a store) at a declared level of detail, with clean types and no duplicates.
 
@@ -332,7 +397,20 @@ The rules for silver:
 5. **Keep history where it matters.** Entities whose attributes change and whose history affects reporting (customer segment, store region, product category) become **SCD Type 2** dimensions. `silver.dim_customer` is OmniRetail's first.
 6. **No business aggregation.** Silver doesn't sum anything. It's the clean, detailed truth that many gold tables are built from.
 
+**A real-life worked example: two versions of one line.** Order line `O-88213|2` arrives twice in one batch: once with `quantity = 1, modified_at = 09:14:02`, and once, after a customer edit, with `quantity = 2, modified_at = 09:14:40`. Silver keeps the row with the later `modified_at`, whichever arrived first, and MERGEs it only if it's newer than what silver already has. Arrival order, retries and replays can't change the answer: quantity 2.
+
+> **Boundary check:** "latest by source timestamp" assumes the source clock is trustworthy and fine-grained. Two updates in the same millisecond, or a source whose `modified_at` isn't updated by every change, need a better ordering column, such as a CDC sequence number ([Chapter 2](#de-oltp-ingestion)).
+
+**Edge cases and exceptions:**
+
+- **A quarantine nobody reads** is a polite way to drop rows. Put a row count and an owner on every quarantine table, and alert when it grows.
+- **Deletes.** A row deleted at the source doesn't "arrive" in an incremental feed. Silver needs either CDC delete events or a periodic full comparison, or deleted orders live on in every report.
+
 ### Gold: shaped for the question
+
+**In plain English:** gold holds the tables people actually query, shaped around their questions and carrying the one agreed definition of each metric. It's always rebuilt from silver, never edited by hand.
+
+**The everyday analogy:** the menu. Every dish has one recipe, written down, and the kitchen makes it the same way every time; nobody improvises the house curry at table six. Where the analogy breaks: a menu can offer two versions of a dish. Gold shouldn't offer two "revenues": if finance and e-commerce need different measures, they get different names.
 
 Gold is built for people and programs that ask questions. Its rules:
 
@@ -354,7 +432,20 @@ Gold is built for people and programs that ask questions. Its rules:
 
 *Each layer has one writer. Two jobs writing the same silver table is how concurrent-write bugs start (Chapter 5).*
 
+**A real-life worked example: Wednesday's three revenues, settled.** Finance's $26.4M becomes `net_amount` in `fact_sales`, owned by Shubhangi. The BI dashboard's $28.9M was gross order value including cancelled orders; it becomes `gross_amount`, clearly named, with cancellations filtered by a documented flag. E-commerce's $27.7M, by dispatch date and online only, becomes a separate measure on a dispatch-date fact. Three numbers can still exist; they just can't all be called "revenue". (Figures are the page's illustrative ones.)
+
+> **Boundary check:** "rebuildable from silver" stops being true the moment gold holds anything silver doesn't: a manual adjustment, a target typed in by finance, a forecast. Put those inputs in their own silver tables with an owner, so a rebuild includes them.
+
+**Edge cases and exceptions:**
+
+- **Restated history.** When finance changes a definition, every past day in gold changes. Announce it, rebuild with `replaceWhere` per day, and keep the old figures in a dated snapshot for anyone who quoted them.
+- **Gold read by AI.** A retrieval index built on gold inherits its freshness and its definitions. If gold is rebuilt, the index must be too ([Chapter 7](#de-vector-pipelines)).
+
 ### Kimball in one page: facts, dimensions and grain
+
+**In plain English:** a star schema splits data into *facts* (things that happened, with numbers) and *dimensions* (the who, what, where and when that describe them). The grain says exactly what one fact row means. Get the grain wrong and every total is wrong.
+
+**The everyday analogy:** a till receipt. Each line is a fact: one product, a quantity, a price. The header (store, date, cashier, loyalty card) is the context, the dimensions. Where the analogy breaks: a receipt prints its context once. A star schema stores it once too, but links every line to it by key, so the store's region can change without reprinting old receipts, which is what SCD Type 2 handles.
 
 Ralph Kimball's dimensional modelling has outlived every tool it was first built on, because it matches how people ask questions: "how much (a measure) of what, where, when and for whom (the context)?"
 
@@ -425,7 +516,28 @@ Two keys sit on every fact row, and they do different jobs:
 - **`order_id, line_number`** is the **business key** from the source. It's what you `MERGE` on, so a rerun updates the same row instead of adding a new one.
 - **`customer_sk`** is a **surrogate key** pointing at the exact *version* of the customer that was true when the sale happened. That's what makes SCD Type 2 work.
 
+**A real-life worked example: the mixed-grain trap.** Someone proposes adding a `delivery_charge` column to `fact_sales`. Delivery is charged per *order*, not per *line*. An order with three lines and a delivery charge of 5.00 (illustrative) would carry 5.00 on each line, and "total delivery revenue" would read 15.00. Either allocate the charge across lines by a written rule, or put it in a separate fact at order grain. The grain sentence, "one row per order line", is what makes the mistake visible before it ships.
+
+> **Boundary check:** star schemas are built for questions you can predict: totals by date, store, product and customer. For exploratory questions across many processes, or for ML features, a wide flat table or the silver layer may serve better. Stars also need *conformed* dimensions agreed across teams; without that agreement you get one star per team and Wednesday again.
+
+**Edge cases and exceptions:**
+
+- **Late-arriving dimensions.** A sale arrives before its new customer does. Point it at an "unknown" member (`-1`, as production example 6 does) and fix the key when the customer lands, or the sale silently drops out of inner joins.
+- **Many-to-many.** A sale under two promotions at once breaks the one-key-per-dimension rule. Use a bridge table with weights, or the promotion totals double-count.
+
+> **Mini-challenge:** An analyst sums `quantity` from `fact_sales` joined to a promotions table that has one row per *store per day per active promotion*. Store 112 ran two promotions on Sunday. What happens to store 112's units, and what's the fix?
+>
+> <details><summary>Answer</summary>
+>
+> Every Sunday sale at store 112 matches two promotion rows, so units double. The promotions table has a different grain from the fact. Either model promotions as a factless fact and query it separately, or attach a promotion key to each sale line at the grain of the line (or through a weighted bridge), never join a daily list to line-level facts.
+>
+> </details>
+
 ### Slowly changing dimensions: types 1, 2 and 3 with real rows
+
+**In plain English:** when a descriptive fact about a customer or product changes, you must decide whether old reports should show the old value or the new one. SCD types are the names for those decisions.
+
+**The everyday analogy:** a passport. Type 1 is correcting a misspelt name: the old spelling was never true, so it's simply replaced. Type 2 is a new passport after a change of name: the old one is cancelled but kept, and old visas still point to it. Type 3 is the "previous name" field on a form. Where the analogy breaks: a passport office decides once for everyone. You decide per *column*, which is why one dimension usually mixes types.
 
 Customers move, products change category, stores move region. A **slowly changing dimension (SCD)** is a policy for what happens to history when a dimension attribute changes. Kimball numbers them from 0 to 7; three cover nearly every real case.
 
@@ -480,13 +592,36 @@ Three details make or break SCD2 in production:
 2. **Compare a hash of the Type 2 columns**, not each column one by one. It's faster, and adding a Type 2 column later is a one-line change.
 3. **Make the surrogate key deterministic.** A hash of `customer_id` and `valid_from` gives the same key on every rebuild. An identity column gives a different number each time you rebuild the table, which breaks every fact row that points at it. (On Databricks, identity columns on Delta tables also disable concurrent transactions on that table; check the current docs.)
 
+> **Boundary check:** SCD2 keeps the history of the *dimension*, not of the facts. If an old sale's amount is corrected, SCD2 doesn't help; that's a fact restatement. And SCD2 history is only as good as the changes you capture: if the source overwrites a customer's tier twice between two nightly loads, the middle value never existed as far as the dimension knows. Use CDC when intermediate states matter.
+
+**Edge cases and exceptions:**
+
+- **Out-of-order changes.** If Tuesday's change arrives after Wednesday's, a naive SCD2 closes the wrong row. The MERGE in production example 4 ignores changes older than the current row's `valid_from`; a Lakeflow AUTO CDC flow with `sequence_by` reorders them properly.
+- **Two changes with the same timestamp.** `valid_from` equal to `valid_to` on the same row produces a zero-length version, and the deterministic key can collide. Break ties with a sequence number.
+- **Changes back to an old value.** Silver to Gold to Silver is three rows, not two. A hash comparison handles it correctly; a "has this value been seen before?" shortcut doesn't.
+
+> **Mini-challenge:** Customer `C-10482` is upgraded to Gold at 09:14 on 2 March. Her online order placed at 09:10 that morning is loaded at 11:00. Which `customer_sk` does the sale get, and why?
+>
+> <details><summary>Answer</summary>
+>
+> `501`, the Silver row. Production example 6 joins on the **order time** (09:10) against `valid_from` and `valid_to`, and 09:10 falls before the 09:14 change. The load time (11:00) doesn't matter, which is the point of using the source's change time for `valid_from`.
+>
+> </details>
+
 ### Data Vault, briefly
+
+**In plain English:** Data Vault is a way of modelling the integration layer so that new sources can be added without remodelling, and every value keeps its full history and origin. It trades simplicity for adaptability and audit.
 
 You'll meet **Data Vault** in large enterprises, banks and insurers. It models the integration layer as **hubs** (one row per unique business key, like a customer number), **links** (relationships between hubs, like customer-places-order) and **satellites** (descriptive attributes with full history, hanging off hubs and links). Hash keys are the usual hub surrogate. It's very good at absorbing many changing sources without remodelling, and at full auditability; the price is many more tables and joins, so teams usually build Kimball stars on top of it for reporting. Data Vault 2.1 is current, per the Data Vault Alliance. OmniRetail doesn't need it: four main sources and a strong medallion silver layer do the same job with fewer moving parts.
 
+> **Boundary check:** Data Vault isn't a reporting model. Nobody should point a dashboard at hubs and satellites; every report needs a star or a flat table built on top. If you adopt it, budget for that second layer from day one.
+
 ### Idempotency: the property that makes retries boring
 
-A light switch is idempotent: pressing "on" twice leaves the light on. A doorbell isn't: pressing it twice rings twice. Dinesh's `INSERT INTO rpt.DailySales` was a doorbell.
+**In plain English:** a load is idempotent if running it again, with the same input, changes nothing. That one property turns retries, reruns and backfills from incidents into routine.
+
+**The everyday analogy:** a light switch is idempotent: pressing "on" twice leaves the light on. A doorbell isn't: pressing it twice rings twice. Dinesh's `INSERT INTO rpt.DailySales` was a doorbell.
+Where the analogy breaks: a light switch has one state. A pipeline has two kinds of state, the target table and its bookkeeping (watermarks, run logs, checkpoints), and both must end up the same on a rerun.
 
 **An idempotent pipeline produces the same final state whether it runs once or many times for the same input.** That's not a nice-to-have. In any real platform, runs *will* be repeated:
 
@@ -497,6 +632,8 @@ A light switch is idempotent: pressing "on" twice leaves the light on. A doorbel
 - the source re-sends a file it already sent.
 
 If your pipeline isn't idempotent, every one of those becomes an incident. If it is, every one of those is a non-event.
+
+> **Boundary check:** idempotent means "same input, same result". It doesn't mean "same result whatever the input". If the source changed between two runs (a late order line arrived), the second run *should* produce a different result. A job that reads "now" (`current_date()` in a filter) silently changes its input between runs, so pass the slice as a parameter instead.
 
 ### The retry that duplicated a day of sales
 
@@ -586,7 +723,16 @@ sequenceDiagram
 
 *One commit for the whole slice, and the watermark moves only after it. A retry at any point converges to the same state.*
 
+> **Boundary check:** `replaceWhere` makes a *slice* idempotent; it doesn't stop two different jobs owning overlapping slices. If the store job and the online job each replaced "sale_date = Sunday", each would delete the other's rows. One slice, one owner: here, one job writes all channels for the day.
+
+**Edge cases and exceptions:**
+
+- **Late lines for a closed day.** An order line for Saturday that arrives on Monday isn't in Monday's slice. Either rerun Saturday's slice (`replaceWhere` makes that safe) or MERGE late lines on the business key, as OmniRetail does.
+- **A slice with no rows.** If silver returns nothing for a day (an upstream outage), `replaceWhere` writes an empty slice and *deletes* the day in gold. Check row counts against an expected range before the write, and fail the job instead.
+
 ### Five tools for idempotent pipelines
+
+**In plain English:** there are five standard ways to make a load safe to repeat. Each answers one question: which row is this, which slice do I own, where did I get to, which run wrote this, and did I already commit this streaming batch.
 
 You'll use these five patterns in every chapter that follows. Each answers a different question.
 
@@ -627,6 +773,13 @@ mindmap
 
 *Most production pipelines use at least three of these at once.*
 
+> **Boundary check:** each tool protects one boundary. A perfect MERGE in silver doesn't help if the bronze ingest appended a renamed duplicate file, and a watermark doesn't help if the write it guards isn't idempotent. Walk the pipeline hop by hop and name which tool protects each one; any hop with no name is where the next duplicate comes from.
+
+**Edge cases and exceptions:**
+
+- **MERGE on a key that isn't unique in the source.** Two source rows for one target row make Delta fail the MERGE. Deduplicate the batch first, as tool 1 says, by a deterministic ordering column.
+- **Run IDs that change on retry.** ADF and Lakeflow Jobs give each *attempt* a new run ID, so rows from a failed attempt and its retry carry different IDs. That's why tool 4 pairs the run ID with a logical run key.
+
 ```mermaid
 stateDiagram-v2
   [*] --> Pending
@@ -644,6 +797,10 @@ stateDiagram-v2
 
 ### Exactly-once vs effectively-once
 
+**In plain English:** you can't guarantee a message crosses a network exactly once. You can guarantee that a duplicate, when it arrives, changes nothing. That second guarantee, called effectively-once, is what every reliable data platform actually builds.
+
+**The everyday analogy:** recorded delivery with a reference number. The courier may knock twice if nobody signed the first time, but the warehouse books the parcel in once, because the reference is already on the shelf. Where the analogy breaks: couriers usually know they delivered. A network sender often doesn't, so duplicates aren't an exception to design around; they're normal.
+
 People say "exactly-once" to mean three different things, and only one of them is achievable across systems.
 
 - **Exactly-once delivery** means each message crosses the network exactly once. In a distributed system with failures, you can't have it: if the sender doesn't hear an acknowledgement, it must either resend (risking a duplicate) or not (risking a loss).
@@ -651,6 +808,8 @@ People say "exactly-once" to mean three different things, and only one of them i
 - **Effectively-once** is what you build end to end: **at-least-once delivery plus idempotent writes**. Duplicates may arrive; they never land twice. This is what every pattern in the previous section gives you.
 
 The Messaging track explains why with service-to-service messages ([8. Kafka into a database: effectively-once, done properly](#messaging-delivery/h-8-kafka-into-a-database-effectively-once-done-properly)). For data platforms, the practical rule is short: **assume at-least-once everywhere, and make every write idempotent.** Azure Event Hubs is at-least-once. Fabric Eventstreams are at-least-once. An ADF retry is at-least-once. A human rerunning a job is at-least-once. Design for the duplicate, and "exactly-once" becomes something you can prove with a row count, not something you hope for.
+
+> **Boundary check:** effectively-once needs a key that identifies the *event*, not the *message*. If a till resends a sale with a new message ID, every dedupe on message ID lets it through. Dedupe on the business event's own identity (`order_id, line_number`, or a till-generated event ID).
 
 > **Mini-challenge:** a job reads new orders since the watermark, MERGEs them into silver on `order_id`, then advances the watermark. It crashes after the MERGE commits but before the watermark update. What happens on the retry, and is any data wrong?
 >
@@ -698,11 +857,15 @@ The changes, in order of impact:
 
 ### When to use it
 
+**In plain English:** the patterns in this chapter pay off when data comes from several places, feeds several people, and might need to be rebuilt. They're overhead when none of that is true.
+
 - **ELT into a lakehouse** whenever you have more than one source, more than one consumer, or any chance you'll need to replay history. That's nearly every analytics platform.
 - **Medallion layers** when several teams build on the same data, when auditors need to see raw evidence, or when source quality is uneven. The layers let each team trust the layer below.
 - **SCD Type 2** for dimensions whose history changes the meaning of past facts: customer segment, store region, product category, price list, organisation hierarchy.
 - **`availableNow` triggers** for most reporting pipelines: incremental, checkpointed, and only paying for compute while running.
 - **Streaming or real-time mode** when a business decision genuinely depends on seconds: fraud, inventory reservation, live pricing, operational alerting.
+
+**A real-life worked example: the HR headcount report.** In month 2 the HR team asks for a monthly headcount report from one clean HR system, read by four people. One source, one consumer, no replay needs: a single tested view over a mirrored table, refreshed monthly, with no bronze, silver and gold of its own. Meanwhile the marketplace feeds, with uneven quality, many consumers and a history of surprises, get the full medallion treatment. Same platform, two depths, each justified.
 
 ### When NOT to use it
 
@@ -711,6 +874,8 @@ The changes, in order of impact:
 - **Don't use SCD2 on fast-changing attributes** like "last login time" or "basket value". The dimension explodes. Use a mini-dimension (Kimball Type 4) or keep it as a fact.
 - **Don't put business logic in bronze.** Not even "just a filter". The day someone needs the filtered rows, they're gone.
 - **Don't use Data Vault** because it sounds rigorous. Use it when you have dozens of overlapping sources and strict audit needs, and a team to run it.
+
+> **Boundary check:** "don't build three layers" is about tables, not about rules. Even the HR view needs a written definition and an owner, and a rerun must still be harmless. The rules scale down; the folders don't have to.
 
 ### Hard boundaries and costs
 
@@ -721,6 +886,14 @@ The changes, in order of impact:
 - **ANSI mode changes behaviour.** Spark 4 jobs that relied on silent nulls from bad casts or integer overflow now fail. That's correct, but migrating old Spark 3 code needs testing; the setting is `spark.sql.ansi.enabled`, and you should leave it on.
 - **Streaming state isn't free.** Deduplication and windows keep state; watermarks bound it. Real-time mode on Databricks needs classic compute (not serverless notebooks or jobs), and Delta isn't a real-time-mode source or sink. Check the current docs before designing around it.
 - **Exactly-once stops at the system boundary.** Writing from Spark to Azure SQL, Cosmos DB or an API is at-least-once unless the target write is idempotent.
+
+> **Mini-challenge:** The gold job for Sunday uses `replaceWhere "sale_date >= DATE'2026-03-01'"` by mistake, with only Sunday's rows in the DataFrame. What happens to Monday and Tuesday in `fact_sales`?
+>
+> <details><summary>Answer</summary>
+>
+> The predicate is wider than the data written, so Delta deletes every row from 1 March onwards and inserts only Sunday's: Monday and Tuesday vanish from gold in one atomic commit. Delta's check only rejects rows *outside* the predicate, not a predicate wider than your data. Recover with time travel or `RESTORE`, rerun the lost days, and add a test that the predicate equals exactly the slice the job owns.
+>
+> </details>
 
 ## Tool and architecture showdown
 
@@ -755,6 +928,14 @@ The changes, in order of impact:
 | Need to find or undo one bad run | `_run_id` column plus time travel | Keep log retention long enough |
 | File landing zone gets the same file twice | Auto Loader's file log, plus `_record_hash` dedupe in silver | Renamed duplicates look like new files |
 
+> **Mini-challenge:** The loyalty system sends a nightly *full* extract of 3 million customer rows, not changes. Which idempotency pattern fits `silver.dim_customer`, and what does the full extract let you detect that a change feed wouldn't?
+>
+> <details><summary>Answer</summary>
+>
+> A MERGE on `customer_id` with the SCD2 hash comparison: unchanged rows match and do nothing, changed rows close and open versions, new rows insert. Because the extract is complete, a customer present yesterday and missing today has been deleted at the source, which a watermark-based change feed would never tell you. Handle that explicitly (close the current row, or flag it), and guard against a truncated extract by checking the row count before acting on "missing" customers.
+>
+> </details>
+
 ### Which SCD type?
 
 | Attribute | Example | Type | Why |
@@ -764,6 +945,8 @@ The changes, in order of impact:
 | One recent reorganisation, before and after | Store region after a restructure | 3 | Side-by-side reporting for a period |
 | Fast-changing bands | Age band, basket-size band | 4 (mini-dimension) | Keeps the main dimension from exploding |
 | Never changes | Date of first purchase | 0 | Retain original |
+
+**A real-life worked example: the store region reorganisation.** Suppose OmniRetail moves 40 stores from "North" to a new "Midlands" region (an illustrative scenario). Finance wants this year's reports in the new regions and a side-by-side view for the year-on-year comparison. Region on `dim_store` becomes Type 2 (history stays true) with a Type 3 `previous_region` column for the comparison year. Two types on one attribute, each answering a different question, and both written into the dimension's documentation.
 
 ### Modelling approach for the layers
 
@@ -1070,6 +1253,7 @@ select
     order_id, line_number, sale_date, store_id, channel, customer_sk,
     quantity, gross_amount, discount_amount, tax_amount,
     gross_amount - discount_amount - tax_amount - returned_amount as net_amount,
+    _ingested_at,                         -- kept so the incremental filter below can read it from {{ this }}
     '{{ invocation_id }}' as _run_id
 from {{ ref('orders_with_customer') }}
 {% if is_incremental() %}
@@ -1093,6 +1277,7 @@ models:
         constraints: [{ type: not_null }]
       - name: net_amount
         data_type: decimal(14,2)
+      # ...every other selected column, each with its data_type: an enforced contract must list them all
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments: { combination_of_columns: [order_id, line_number] }
@@ -1211,6 +1396,56 @@ A customer moves from Silver to Gold loyalty tier on March 2 and changes email. 
 **Q5. Can you get exactly-once from Event Hubs to Delta?**
 
 Not as delivery: Event Hubs is at-least-once, and so is any retry. Inside Spark, Structured Streaming with a checkpoint and the Delta log gives exactly-once processing for that query, because it replays only uncommitted batches. End to end, what you build is effectively-once: at-least-once delivery plus idempotent writes. In `foreachBatch` that means a MERGE on a deterministic key, or `txnAppId` and `txnVersion` so Delta skips a batch it has already committed, and dedupe on the event's own ID because a producer may send the same event twice in different batches.
+
+## Check your understanding
+
+1. **Recall.** What does bronze promise that silver doesn't?
+
+<details><summary>Answer</summary>
+
+That it holds exactly what was received, unchanged, with where and when it came from. Silver promises clean and correct, which means it has already changed things.
+
+</details>
+
+2. **What happens if** a job appends store sales, then online sales, as two commits, fails between them and is retried in full?
+
+<details><summary>Answer</summary>
+
+Store sales land twice: each append was atomic, but the job wasn't. Replace the day in one `replaceWhere` commit, or MERGE on the business key.
+
+</details>
+
+3. **What happens if** a customer changes tier and email on the same day, and `dim_customer` uses Type 2 for tier and Type 1 for email?
+
+<details><summary>Answer</summary>
+
+The current row is closed and a new one opens with the new tier and the new email; the closed row keeps the old email. Old sales still point at the old version.
+
+</details>
+
+4. **Which would you choose?** A report read once a day at 08:00, today fed by an always-on stream with a 10-second trigger.
+
+<details><summary>Answer</summary>
+
+`availableNow` on a nightly schedule. Same code, a one-line change, and compute only while it runs.
+
+</details>
+
+5. **Spot the bug.** A silver dedupe keeps the latest row per key ordered by `_ingested_at`. What goes wrong on a replay?
+
+<details><summary>Answer</summary>
+
+`_ingested_at` is arrival order, not the source's change order. A replayed old file arrives "latest" and can win over a newer version. Order by the source's change time or a CDC sequence number.
+
+</details>
+
+6. **Which would you choose?** A national ID that must never land in the lake untokenised: ETL, ELT or EtLT?
+
+<details><summary>Answer</summary>
+
+EtLT: tokenise in transit, land everything else raw, and record in the bronze metadata that the field was transformed.
+
+</details>
 
 ## Key takeaways
 

@@ -277,7 +277,7 @@ At OmniRetail the layers have fixed homes: the ADLS Gen2 account `stomnilakeprod
 
 The analogy: a light switch versus a doorbell. Pressing "on" twice leaves the light on: idempotent. Pressing the doorbell twice rings twice: not idempotent. Every pipeline write should behave like the switch.
 
-**OmniRetail's week-1 crisis:** the `NightlySalesRollup` stored procedure began with a plain `INSERT INTO rpt.DailySales SELECT ...` from staging. On Monday it committed the store sales half of Sunday's insert, then ran out of tempdb space on the online half and failed at 06:00. The runbook said "rerun from step 1", so at 06:40 the night operator did. The rerun inserted everything again, and at 07:55 the dashboard showed Sunday at **$8.2M** when the real figure was **$4.1M**. Dinesh's procedure was not careless; it was safe while it ran as one transaction, and it stopped being safe when someone split it in two to limit log growth.
+**OmniRetail's week-1 crisis:** the `NightlySalesRollup` stored procedure began with a plain `INSERT INTO rpt.DailySales SELECT ...` from staging. On Monday it committed the whole of Sunday's insert, then ran out of tempdb space on the next step (the online-channel summary) and failed at 06:00. The runbook said "rerun from step 1", so at 06:40 the night operator did. The rerun inserted everything again, and at 07:55 the dashboard showed Sunday at **$8.2M** when the real figure was **$4.1M**. Dinesh's procedure was not careless; it was safe while it ran as one transaction, and it stopped being safe when someone split it in two to limit log growth.
 
 ```mermaid
 sequenceDiagram

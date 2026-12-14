@@ -44,6 +44,8 @@ The 5 TB daily orders job from month 3 is fixed and finishes at 04:10 most night
 
 On Tuesday it isn't. At 05:52 the job that builds `gold.fact_sales` fails with `FileNotFoundException` on a file in the silver store-sales folder, `abfss://silver@stomnilakeprod.dfs.core.windows.net/store_sales/`. The on-call engineer reruns it at 06:20 and it succeeds. At 07:00 the dashboard shows Monday's UK store revenue at **1.7 times** its usual level. The UK managing director emails Bharat Ketkar his congratulations at 07:08. Shubhangi pulls the dashboard at 07:15.
 
+At 07:20 she's at your desk. "The UK had its best Monday ever, apparently. Bharat has already forwarded the congratulations. Tell me it's real." You open the store-sales folder and count the files for Monday: 632. A normal Monday has about 410. "It isn't real," you say. "And nothing in the platform could have known."
+
 By 09:00 the cause is clear, and nobody did anything wrong. `silver.orders` has been a Delta table since week 1 ([Chapter 1](#de-elt-medallion)), but the store sales and returns that feed `gold.fact_sales` beside it still live in an older folder that nobody migrated. That store-sales "table" is a folder of plain Parquet files, partitioned by `order_date`, with two writers:
 
 1. The main nightly store-sales job, which rewrites yesterday's partition with dynamic partition overwrite.
@@ -67,7 +69,7 @@ sequenceDiagram
     Folder-->>Gold: 232 of Main plus 400 of Returns
     Gold->>Folder: read a file Returns has just deleted
     Folder-->>Gold: FileNotFoundException
-    Note over Gold,Folder: The 06:20 rerun reads both sets, so Monday is counted almost twice
+    Note over Gold,Folder: The 06:20 rerun reads both sets, so more than half of Monday is counted twice
 ```
 
 *No locks, no versions, no "commit". Whatever is in the folder when you list it is the table.*
@@ -146,9 +148,13 @@ The design goals you write on the whiteboard:
 
 ### Delta in one picture: a folder of files plus a ledger
 
-Think of a land registry. Fields and houses exist on the ground, but who owns what is decided by the registry's ledger. If someone builds a shed on your field without registering it, the shed exists, but it isn't yours. If the registry records a sale, the sale is real the moment the entry is written, however long the paperwork took.
+**In plain English:** a Delta table is a folder of ordinary Parquet files plus a small diary of changes. The diary, not the folder, says which files belong to the table right now. Because every change is one new diary entry, a reader can never see half a change.
+
+**The everyday analogy:** think of a land registry. Fields and houses exist on the ground, but who owns what is decided by the registry's ledger. If someone builds a shed on your field without registering it, the shed exists, but it isn't yours. If the registry records a sale, the sale is real the moment the entry is written, however long the paperwork took.
 
 A Delta table works the same way. The Parquet data files are the houses. The `_delta_log` folder is the registry. A file that isn't named in the log is not part of the table, even though it sits in the folder. A file that the log marks as removed is no longer part of the current version, even though it stays on disk until VACUUM deletes it.
+
+Where the analogy breaks: a land registry is kept by one clerk. Delta's log has no clerk; any writer may add the next entry, and the rules for who gets to write it are the subject of the concurrency section below.
 
 ```mermaid
 flowchart TB
@@ -175,7 +181,18 @@ flowchart TB
 
 *The log decides membership. `part-0099` was written by a job that crashed before committing, so no reader ever sees it.*
 
+**A real-life worked example: Tuesday, replayed on Delta.** The main job writes its 412 files, invisible to everyone, then commits version 421, which removes Monday's old files and adds the 412. The returns script, converted to a `MERGE`, writes its corrected files and tries to commit 421, finds it taken, checks that version 421 didn't touch the rows it read, and commits as 422 (the concurrency section shows exactly this). The 05:50 build reads one version and gets one complete Monday. No `FileNotFoundException`, because nothing deletes a file a version still names until VACUUM, days later. Compare the folder: 232 of the main job's files plus 400 of the script's is 632 files where about 410 belong, which is how more than half of Monday was counted twice, and why the UK tiles, whose stores happened to sit mostly in the surviving files, showed 1.7 times their usual revenue.
+
+> **Boundary check:** "the log is the table" holds only for writers that go through the log. A Parquet reader pointed at the folder, an `azcopy` job or a lifecycle rule doesn't know the log exists. It will happily read orphans and removed files, or delete files the log still needs. That's why OmniRetail made these tables Unity Catalog managed tables with no path-based access.
+
+**Edge cases and exceptions:**
+
+- **Orphans cost money.** Files from failed writes (`part-0099`) sit on storage until VACUUM removes them. A job that fails every night for a week can leave terabytes behind; VACUUM's dry-run mode tells you how much before you delete anything.
+- **Readers that cache file lists.** An engine that caches a table's file list (some BI connectors, external Parquet readers) can serve a stale version. Read Delta tables through a Delta-aware engine or the catalog, never through raw file paths.
+
 ### What is inside a commit
+
+**In plain English:** each diary entry lists what changed: which files joined, which left, and a short summary of what's inside each new file. That summary is what lets a query skip most files without opening them.
 
 Each commit is a newline-delimited JSON file named after its version number, padded to 20 digits. Each line is one **action**. The main ones are:
 
@@ -198,7 +215,15 @@ A trimmed commit for the returns `MERGE` looks like this (shape only; real commi
 
 The `stats` on each `add` are what make Delta fast without indexes. A query with `WHERE store_id = 40` skips every file whose min/max range doesn't include 40. This is **data skipping**, and liquid clustering exists to make those ranges narrow.
 
+**A real-life worked example: one store, two layouts.** Suppose `silver.store_sales` for one day has 400 files (illustrative). Written in arrival order, every file holds tills from all over the estate, so nearly every file's `store_id` range runs from about 1 to about 990, and a query for store 40 skips almost nothing. Clustered by `store_id`, each file covers a narrow band, roughly 2 or 3 stores each, so the same query reads a handful of files. Same data, same query; the only difference is how tight the min/max ranges in the `add` actions are.
+
+> **Boundary check:** statistics are collected only for the first 32 columns by default (`delta.dataSkippingNumIndexedCols`), so a filter on column 40 gets no skipping at all. Put the columns you filter on early in the schema, or set the property, or on Databricks name them with `delta.dataSkippingStatsColumns`. And min/max stats can't help a filter like `LIKE '%coffee%'`.
+
 ### Checkpoints: how a reader finds the current version quickly
+
+**In plain English:** a checkpoint is a summary page: "here is every file in the table as of version 420". A reader starts from the newest summary and reads only the few diary entries written after it.
+
+**The everyday analogy:** a bank statement's "balance brought forward". Nobody adds up every transaction since you opened the account; you start from last month's balance and add this month's lines. Where the analogy breaks: a bank never loses old statements. Old Delta log entries *are* cleaned up after the log retention period, which is one of the two clocks that limit time travel.
 
 Replaying thousands of JSON files on every query would be slow. So every so often the writer also produces a **checkpoint**: a Parquet file that holds the complete state of the table at one version, meaning every live file and the current metadata. (OSS Delta writes one every 10 commits by default, controlled by `delta.checkpointInterval`; Databricks manages this itself. Check the current docs for your runtime.) A small `_last_checkpoint` file points at the newest one.
 
@@ -222,9 +247,19 @@ sequenceDiagram
 
 That last note is the read half of ACID: **snapshot isolation**. It's the same idea as row versioning in a database, which keeps old versions so readers never block writers; [MVCC: every row is a stack of dated photographs](#db-postgres-mvcc/h-mvcc-every-row-is-a-stack-of-dated-photographs) in the Databases track explains it for PostgreSQL. Delta does it with whole files instead of rows.
 
+> **Boundary check:** snapshot isolation means a long query sees the table as it was when it started. A two-hour report started at 05:00 won't include a correction committed at 05:30. That's correct behaviour, but explain it to whoever asks why the report "missed" the fix.
+
+**Edge cases and exceptions:**
+
+- **A missing or corrupt checkpoint** usually isn't fatal; readers can fall back to an older checkpoint and replay more JSON, so queries get slower rather than wrong. If the log entries needed to bridge the gap have been cleaned up, the older versions become unreadable.
+- **Tables with millions of files** produce large checkpoints. That's another reason to compact small files: fewer `add` entries means a smaller checkpoint for every reader.
+
 ### Optimistic concurrency: how two writers agree
 
-Delta has no lock server. Writers are **optimistic**: each does its work and checks at the very end, like two people editing a wiki page. The first save succeeds. At the second save the wiki asks: "did the other person touch the paragraphs you edited?" If not, your edit goes in. If so, you get a conflict.
+**In plain English:** two writers can work on a Delta table at the same time without asking permission. At the end, only one can claim the next version number. The other checks whether the winner changed anything it relied on: if not, it simply takes the next number; if so, it fails rather than guess.
+
+**The everyday analogy:** Delta has no lock server. Writers are **optimistic**: each does its work and checks at the very end, like two people editing a wiki page. The first save succeeds. At the second save the wiki asks: "did the other person touch the paragraphs you edited?" If not, your edit goes in. If so, you get a conflict.
+Where the analogy breaks: a wiki compares paragraphs. Delta compares *files* (or rows, with row-level concurrency) that each writer read, which is coarser than you'd hope: two MERGEs can conflict while changing different rows that happen to share a file.
 
 The steps are:
 
@@ -272,7 +307,23 @@ Two settings change how often these happen:
 
 > **Interview tip:** for "how does Delta handle concurrent writers?", give three parts: put-if-absent on the next commit file gives mutual exclusion; the loser checks for logical conflicts against what it read; and narrow predicates plus row-level concurrency reduce conflicts. Add that it relies on the storage's atomic "create if absent", which ADLS Gen2 provides.
 
+**Edge cases and exceptions:**
+
+- **Hot tables starve.** Optimistic concurrency works when conflicts are rare. Twenty small jobs each updating the same recent rows every minute will spend most of their time retrying. Batch them into one writer, or append to a staging table and MERGE once.
+- **Blind appends almost never conflict.** An `INSERT` that reads nothing can commit alongside almost anything under `WriteSerializable`. That's why bronze appends scale where silver MERGEs don't.
+- **Retries need idempotent writers.** If your job catches a conflict and retries, the retry must re-read the table, not reuse the DataFrame computed from version 420.
+
+> **Mini-challenge:** The returns MERGE condition is `t.order_id = s.order_id AND t.line_no = s.line_no`, without `order_date`. Tonight the main job rewrites 30 November while returns for 12 November are merged. Which exception is likely, and what's the one-line fix?
+>
+> <details><summary>Answer</summary>
+>
+> Without the date in the condition, the MERGE must scan the whole table to find matches, so it "read" the 30 November files too. When the main job's commit added files there, the MERGE likely fails with `ConcurrentAppendException` (or `ConcurrentDeleteReadException` if the main job removed files the MERGE had read). Add `t.order_date = s.order_date` to the condition, as production example 3 does, so the MERGE reads only the dates it changes.
+>
+> </details>
+
 ### ACID on ADLS Gen2: what the storage gives and what Delta adds
+
+**In plain English:** ACID is the set of promises a database makes: all or nothing, rules always hold, people don't see each other's half-done work, and committed means kept. A lake table gets these promises from two places working together: the storage account and the Delta log.
 
 Each letter of ACID comes from a different place:
 
@@ -287,9 +338,20 @@ Azure Data Lake Storage with a **hierarchical namespace** offers atomic single-f
 
 The limit: the log orders commits for **one table**. If the nightly job updates `gold.fact_sales` and `gold.dim_store` and fails between them, one is updated and the other isn't. Unity Catalog **catalog commits** (GA 2026-05-08) fix this; see the Unity Catalog section.
 
+> **Boundary check:** the safe-multi-writer story depends on the storage's atomic "create if absent". ADLS Gen2 provides it. Amazon S3 historically didn't, which is why open-source Delta on S3 needs an extra coordination service (a DynamoDB-based log store) for writers on several clusters. If you ever run Delta on another store, check its storage configuration page before trusting concurrent writers.
+
+**Edge cases and exceptions:**
+
+- **Soft delete and versioning on the storage account** don't replace Delta time travel, and can hide problems: a "deleted" commit file restored by an operator can resurrect a version in the middle of the log. Leave the log alone and recover through `RESTORE`.
+- **Cross-region replication** of the storage account copies files in no guaranteed order. A secondary copy can hold a commit whose data files haven't arrived. Treat a geo-replicated lake as needing a consistency check before use, not as a hot standby.
+
 > **Watch out!** ACID covers commits through the Delta protocol only. Anyone who deletes or overwrites files directly in the storage account (Storage Explorer, `azcopy`, a lifecycle-management rule, a well-meaning clean-up script) can still break the table, because the log will name files that no longer exist. Unity Catalog managed tables close this door by not allowing path-based access at all.
 
 ### Time travel and the two retention clocks
+
+**In plain English:** because Delta doesn't delete replaced files straight away, you can ask for the table as it was at an earlier version or time. But it keeps old files only for a while, so time travel is a short-term undo, not a long-term memory.
+
+**The everyday analogy:** a shop's CCTV. You can rewind last Tuesday's footage, but the recorder overwrites anything older than a week. If the police ask about something from last month, the footage is gone, however clearly the log book says a camera was recording. Where the analogy breaks: CCTV keeps every minute equally. Delta keeps old versions only for files that changed, so a table that's rewritten nightly loses history much faster than one that only grows.
 
 Because removed files stay on disk and the log keeps old versions, you can read the table as it was:
 
@@ -332,7 +394,21 @@ So what do you do about audits? Three rules:
 
 **VACUUM LITE** (Public Preview, DBR 16.4 LTS and above) finds expired files from the log instead of listing storage, which is much faster on huge tables. It needs a successful full VACUUM within the log retention window, or it asks for `VACUUM FULL`, the default mode.
 
+**A real-life worked example: what 35 days of reach would cost.** Kalpana asks whether `silver.orders` could simply keep 35 days of time travel. You'd set both clocks: `delta.deletedFileRetentionDuration` to 35 days and `delta.logRetentionDuration` to at least 35 days, because reach is the shorter of the two. The cost is the files you keep. Suppose (illustrative) the nightly MERGE rewrites 2% of the 140 TB table: that's about 2.8 TB of replaced files a night, or close to 100 TB extra for 35 days. A deep clone at quarter close costs one copy of the table, once, and keeps it as long as you like. Kalpana picks the clone for audit, and 14 days of undo for silver.
+
+> **Boundary check:** time travel answers "what did the table say at version 418?", not "who changed row 17 and why?". `DESCRIBE HISTORY` records operations, not row-level before-and-after values. If you need a row-level audit trail, keep it on purpose: a change data feed, or SCD Type 2 history in the table itself.
+
+**Edge cases and exceptions:**
+
+- **`RESTORE` is a new commit,** not a rewind. The versions after the restore point stay in history, and their files are still subject to VACUUM. Restoring to a version whose files have gone fails, so restore quickly or not at all.
+- **`TIMESTAMP AS OF` uses commit times,** not business dates. "As of quarter close" means the last commit before midnight, which may not include the late refunds posted at 00:20. Agree the cut-off with finance, then snapshot at that version.
+- **A shallow clone of an audit table** looks like a snapshot and isn't one. If the source is vacuumed, the clone breaks. The quarter-close rule says deep clone for a reason.
+
 ### Schema enforcement vs schema evolution
+
+**In plain English:** a Delta table knows its columns and types, and by default refuses data that doesn't fit. When you *want* the table to change shape, you say so explicitly. The default protects you; the exception is a decision.
+
+**The everyday analogy:** a wedding with a seating plan. The usher turns away a guest who isn't on the list (enforcement). If the couple decide to add a table for late RSVPs, they tell the usher first (evolution). Where the analogy breaks: the usher checks names, not intentions. A guest on the list who has changed completely since the invitation still gets in, just as a `price` column that switched from dollars to cents passes schema enforcement.
 
 Delta rejects a write with an extra column, a missing non-nullable column or an incompatible type. That's **schema enforcement**, and it's what you want in silver and gold. (It can't catch a column whose *meaning* changes without its type changing; that's [Chapter 8](#de-quality-governance).) **Schema evolution** is the deliberate opposite:
 
@@ -349,7 +425,18 @@ The rule for OmniRetail is one sentence per layer:
 | Silver | Enforce. Changes arrive through a reviewed pull request that alters the table first. |
 | Gold | Enforce, plus a data contract (Chapter 8). |
 
+**A real-life worked example: the supplier's new column.** A marketplace supplier adds `promo_code` to its CSV feed. Bronze (evolve) accepts it: Auto Loader adds the column and earlier rows show it as null. The silver job selects named columns, so `promo_code` simply doesn't flow on, and nothing fails. A data engineer then raises a pull request that adds `promo_code` to silver, backfills it from bronze, and updates the contract. Had silver used `mergeSchema` too, the column would have appeared in gold dashboards the same night, with no owner and no definition.
+
+> **Boundary check:** enforcement checks names, types and nullability, not meaning or ranges. It won't catch a negative quantity, a cents-for-dollars switch or a store ID that doesn't exist. Those need expectations or contract checks, as the Lakeflow section and [Chapter 8](#de-quality-governance) show.
+
+**Edge cases and exceptions:**
+
+- **Case-only differences.** Delta column names are case-insensitive but case-preserving, so a source that sends `StoreId` and `storeid` in one file produces a conflict, not two columns. Normalise names in bronze.
+- **Narrowing is never automatic.** Type widening goes `INT` to `BIGINT`, never back. A source that changes `amount` from `DECIMAL(12,2)` to `DECIMAL(10,2)` must be cast deliberately, or the write fails.
+
 ### Deletion vectors: crossing out a line instead of reprinting the book
+
+**In plain English:** instead of rewriting a big file to delete a few rows, Delta can keep a small note saying "ignore these rows". Writes get much cheaper; reads do a little extra work until the file is tidied up.
 
 Without deletion vectors, deleting one row from a 256 MB Parquet file means **rewriting the whole file**, so a MERGE touching 50,000 rows across 8,000 files rewrites 8,000 files ("copy-on-write"). A **deletion vector** is a small bitmap next to the file saying "rows 17, 902 and 40,113 are deleted". Readers apply it as they scan, and an update becomes "mark the old row, write the new row to a small new file" ("merge-on-read"): cheap writes, slightly more read work, periodic compaction.
 
@@ -360,13 +447,30 @@ The facts that matter:
 - Deleted rows are **still physically present** in the old files. For a privacy erasure that must remove the data, run `REORG TABLE … APPLY (PURGE)` (or OPTIMIZE) to rewrite the affected files, then VACUUM after the retention period. Kalpana's right-to-erasure runbook has exactly those three steps and a date on the last one.
 - Iceberg readers through **IcebergCompatV2** can't handle deletion vectors; **IcebergCompatV3** can. More on that under UniForm.
 
+**A real-life worked example: the nightly refunds MERGE.** Take the page's own numbers: 50,000 refunded lines spread over 8,000 files of about 256 MB. Copy-on-write rewrites all 8,000 files, about 2 TB of writing, to change 50,000 rows. With deletion vectors the MERGE writes 8,000 tiny bitmaps plus one or two small files holding the 50,000 updated rows. Reads pay a small tax until OPTIMIZE folds the vectors back in, which predictive optimization schedules for you.
+
+> **Boundary check:** deletion vectors make *writes* cheap by making *erasure* lazy. Until a purge rewrites the file and VACUUM removes the old one, the "deleted" personal data is still on disk. For privacy, a deletion vector is a promise to delete, not a deletion.
+
 ### OPTIMIZE: paying the small-file tax
+
+**In plain English:** many small files make every query slow, because opening a file costs about the same whether it holds ten rows or ten million. OPTIMIZE rewrites many small files into a few big ones.
+
+**The everyday analogy:** a removals firm faced with 2,000 half-empty shoeboxes. Packing them into 40 proper crates means unpacking every shoebox once, but after that every trip is cheaper. Where the analogy breaks: crates don't get reshuffled. A clustered Delta table's OPTIMIZE also sorts rows into better crates, which is the subject of the next section.
 
 Streaming writes, frequent MERGEs and over-partitioned tables produce small files; Chapter 4 ended with 2 million. **OPTIMIZE** bin-packs them into large ones (OSS Delta targets 1 GB; Databricks autotunes from 256 MB for smaller tables up to 1 GB at 10 TB), and running it twice does nothing the second time. On Databricks, **optimized writes** and **auto compaction** prevent many small files in the first place; both are always on for MERGE, UPDATE and DELETE.
 
+> **Boundary check:** OPTIMIZE is a writer. It removes files other writers may be reading, so it can conflict with a MERGE on the same data (this chapter's first war story) and it creates removed files that VACUUM must later clear. And it can't fix a table whose *reads* are slow for other reasons, such as a filter on a column with no statistics.
+
+**Edge cases and exceptions:**
+
+- **Compacting a table nobody queries** is money spent for nothing. Predictive optimization weighs this; a hand-written nightly OPTIMIZE over every table doesn't.
+- **Compaction doubles storage for a while.** The old files stay until VACUUM, so a big OPTIMIZE on a 140 TB table needs headroom, and triggers exactly the storage alarm that tempted week 3's clean-up script.
+
 ### ZORDER (legacy) vs liquid clustering
 
-Picture a library. **Partitioning** puts books in separate rooms by year: great if every visitor asks for one year, terrible if rooms end up holding three books each. **ZORDER** re-shelves a whole room by an interleaving of two or three attributes; changing the attributes means re-shelving the library. **Liquid clustering** is a librarian who shelves new books near their neighbours and tidies only the messy shelves, and you can change the shelving rule at any time.
+**In plain English:** how rows are grouped into files decides how many files a query must open. Partitioning, ZORDER and liquid clustering are three ways of grouping; liquid clustering is the one that keeps up cheaply when data and questions change.
+
+**The everyday analogy:** picture a library. **Partitioning** puts books in separate rooms by year: great if every visitor asks for one year, terrible if rooms end up holding three books each. **ZORDER** re-shelves a whole room by an interleaving of two or three attributes; changing the attributes means re-shelving the library. **Liquid clustering** is a librarian who shelves new books near their neighbours and tidies only the messy shelves, and you can change the shelving rule at any time.
 
 | | Hive-style partitioning | ZORDER (legacy) | Liquid clustering |
 |---|---|---|---|
@@ -407,13 +511,38 @@ quadrantChart
 
 Databricks' guidance is blunt: don't partition tables under 1 TB, use liquid clustering from 1 TB to 100 TB, and try it first even above that.
 
+Where the library analogy breaks: a librarian can tidy one shelf while readers browse another. Clustering rewrites are commits, so on a busy table they compete with your MERGEs for the next version; row-level concurrency is what keeps that peaceful.
+
+> **Boundary check:** clustering helps queries that filter on the clustering keys. A query that filters on nothing, or on a column outside the keys, still scans everything. And with up to 4 keys, adding a fifth popular filter means choosing which one to lose; `CLUSTER BY AUTO` makes that choice from query history, which may not match next quarter's questions.
+
+**Edge cases and exceptions:**
+
+- **Very low-cardinality keys** such as `channel` (three values) cluster poorly on their own; pair them with a higher-cardinality key or leave them to statistics.
+- **Old readers.** Clustered tables need reader version 3. An external tool on an older Delta library fails to read the table at all, so check every reader before the conversion, as the migration rule says.
+
+> **Mini-challenge:** After week 2, someone proposes keeping `PARTITIONED BY (order_date)` on `silver.orders` and adding liquid clustering on `store_id` and `customer_id` "to get both". What happens?
+>
+> <details><summary>Answer</summary>
+>
+> It isn't allowed: liquid clustering can't be combined with partitioning or ZORDER, because it replaces both. Cluster by `order_date`, `store_id` and `customer_id` instead (or use `CLUSTER BY AUTO`), and on DBR 18.1+ convert the existing table in place with `ALTER TABLE … REPLACE PARTITIONED BY WITH CLUSTER BY`.
+>
+> </details>
+
 ### Predictive optimization: maintenance you don't schedule
+
+**In plain English:** instead of you scheduling compaction and clean-up jobs table by table, the platform watches how each managed table is used and does the maintenance when it pays off.
+
+**The everyday analogy:** a building's facilities team that cleans the busy floors daily and the archive floor monthly, without being asked. Where the analogy breaks: the team doesn't know which floor the auditors will want next quarter. Retention is still your decision, set as a table property.
 
 **Predictive optimization** runs `OPTIMIZE`, `VACUUM`, `ANALYZE` and `REFRESH INDEX` on serverless jobs compute when it predicts the work will pay off, and chooses keys for `CLUSTER BY AUTO`. It's **on by default for Unity Catalog managed tables** (Delta and Iceberg), needs the Premium plan, and can be set at account, catalog, schema or table level, with lower levels inheriting. It doesn't run on external tables or tables received through OpenSharing, and it doesn't run ZORDER. Its VACUUM honours `delta.deletedFileRetentionDuration`, so for longer time travel set the property; don't disable predictive optimization.
 
 Its history is in `system.storage.predictive_optimization_operations_history`, which Swati Mhatre uses to see maintenance cost per catalog. It replaced eleven hand-written OPTIMIZE and VACUUM jobs at OmniRetail.
 
+> **Boundary check:** predictive optimization runs on serverless compute you pay for, and it only covers managed tables. External tables, the shared-in supplier tables and anything still outside Unity Catalog keep whatever maintenance you schedule. Swati's monthly review of the history table is how you notice when its cost stops matching its benefit.
+
 ### UniForm and Iceberg interoperability
+
+**In plain English:** Delta and Iceberg are two "diary" formats over the same kind of Parquet files. UniForm writes both diaries for one table, so engines that speak only Iceberg can read it without a copy.
 
 Delta and **Apache Iceberg** solve the same problem with different metadata. Iceberg keeps a tree of metadata files (a table metadata file, manifest lists and manifests) instead of a commit log, and it's the format that Snowflake, Trino, many query engines and the Fabric OneLake shortcuts speak natively. Iceberg is at 1.12.0, its **v3 spec is final** (deletion vectors, VARIANT, row lineage, geospatial types, default values), and v4 is in development.
 
@@ -453,6 +582,8 @@ Two OSS details trip people up. In Delta 4.4 the UniForm Iceberg module supports
 
 [Chapter 6](#de-warehouse-showdown) shows how OmniRetail uses this to let its UK finance team keep using Snowflake without copying `gold.fact_sales` into it.
 
+> **Boundary check:** UniForm gives Iceberg engines **read-only** access, and the Iceberg metadata is generated after each Delta commit, so an Iceberg reader can briefly see an older version than a Databricks reader. If another engine must write, or must see exactly the same version at the same moment, use a managed Iceberg table instead.
+
 > **Mini-challenge:** `gold.fact_sales` uses liquid clustering and must be readable by an Iceberg engine that only supports Iceberg v2. What two table settings do you need, and what do you give up?
 >
 > <details><summary>Answer</summary>
@@ -463,9 +594,13 @@ Two OSS details trip people up. In Delta 4.4 the UniForm Iceberg module supports
 
 ### Structured Streaming: a table that never stops growing
 
+**In plain English:** a stream is treated as a table that keeps getting new rows. You write an ordinary query, and Spark runs it again and again over just the new rows, keeping running totals in between.
+
 Structured Streaming treats the stream as an **unbounded table** with new events appended at the bottom. You write an ordinary DataFrame query, and on each trigger Spark reads only the new rows, updates its state (running totals, open windows, dedup keys) and writes changed results to a sink.
 
-Think of a sorting depot's conveyor belt. Every few seconds a worker takes everything new, updates the tally board, and writes in a logbook "handled up to parcel 81,422". If the worker faints, the next one reads the logbook and carries on from 81,423. The logbook is the **checkpoint**, the tally board is the **state**, and the parcels must be re-collectable, so the source must be **replayable**.
+**The everyday analogy:** a sorting depot's conveyor belt. Every few seconds a worker takes everything new, updates the tally board, and writes in a logbook "handled up to parcel 81,422". If the worker faints, the next one reads the logbook and carries on from 81,423. The logbook is the **checkpoint**, the tally board is the **state**, and the parcels must be re-collectable, so the source must be **replayable**.
+
+Where the analogy breaks: a depot worker never re-sorts a parcel. A restarted Spark query can reprocess the last batch, which is harmless only because the sink is idempotent (see exactly-once sinks below).
 
 #### Triggers: when does the worker pick up parcels?
 
@@ -478,6 +613,11 @@ Think of a sorting depot's conveyor belt. Every few seconds a worker takes every
 | `realTime="5 minutes"` | Real-time mode. The interval is the **checkpoint** interval, not the latency. | Sub-second Kafka-shaped pipelines. |
 
 > **Aha!** `availableNow` gives batch jobs streaming's bookkeeping (exactly-once tracking, checkpoints, no hand-kept watermark tables) while still running on a schedule and shutting down. Most OmniRetail "streaming" jobs needed hourly freshness, so they became `availableNow` jobs and the always-on clusters went away.
+
+**Edge cases and exceptions:**
+
+- **A slow batch delays the next one.** With `processingTime="1 minute"`, a batch that takes 90 seconds starts the next one immediately, late. Watch the batch duration against the trigger interval; a stream that never catches up needs more compute or less work per batch.
+- **`availableNow` caps each run's work** by source options (files or offsets per batch), not by wall clock. A month's backlog processes in several batches within one run, so a "five-minute hourly job" can run for hours after an outage. Give it a timeout and an alert.
 
 #### Checkpoints: the logbook
 
@@ -509,6 +649,8 @@ sequenceDiagram
 
 Rules every team learns once, painfully: **one checkpoint per query, for life** (sharing corrupts both; deleting one restarts from scratch); some changes, such as new grouping keys, are **incompatible with an existing checkpoint** and need a new query plus a backfill; and no storage lifecycle rule may ever touch a checkpoint.
 
+> **Boundary check:** a checkpoint records *where* the query got to, not *what* the source still holds. If Event Hubs' retention expires before a stopped query restarts, the offsets in the checkpoint point at events that no longer exist, and the query fails or skips ahead, depending on its settings. Size source retention to your longest plausible outage, and bronze is still your replay of last resort.
+
 #### Exactly-once sinks
 
 "Exactly-once" in streaming means: **every input record affects the output exactly once, even across failures and retries**. It's built from three parts, and missing any one breaks it:
@@ -516,6 +658,8 @@ Rules every team learns once, painfully: **one checkpoint per query, for life** 
 1. A **replayable source**: Kafka or Event Hubs offsets, or files tracked by Auto Loader.
 2. The **checkpoint**, recording which offsets each batch covered.
 3. An **idempotent sink**: writing the same batch twice has the same effect as writing it once.
+
+**The everyday analogy:** paying a bill by bank transfer with a reference number. The bank can replay its batch file (replayable source), the clerk ticks off which batch she's done (checkpoint), and the supplier ignores a second payment with the same reference (idempotent sink). Where the analogy breaks: the supplier would eventually notice a double payment. A non-idempotent sink never does; the duplicate just becomes part of the number.
 
 The Delta sink is idempotent out of the box: it records the query and batch IDs in a `txn` action and skips a batch it has already committed. `foreachBatch` hands you a DataFrame per batch, so the sink is your code and its idempotency is your job:
 
@@ -525,7 +669,16 @@ The Delta sink is idempotent out of the box: it records the query and batch IDs 
 
 The Kafka sink, including Event Hubs through its Kafka endpoint, is **at-least-once**, so its consumers must tolerate duplicates.
 
+**Edge cases and exceptions:**
+
+- **Two queries, one `txnAppId`.** If you copy a job that appends to the same table and forget to change `txnAppId`, the second query's batches look "already done" to Delta and are skipped silently. Derive it from the query name, never hard-code it.
+- **Non-deterministic batches.** A `foreachBatch` that calls `current_timestamp()` or reads a changing lookup table can produce different output on replay. Idempotency on the key still protects the row count; it doesn't make the values the same.
+
 #### Watermarks and late events: a worked timeline
+
+**In plain English:** events can arrive late. A watermark is the rule for how long Spark keeps a time window open for stragglers before it declares the window final and forgets it. Too short and you drop real sales; too long and you keep huge state and publish final numbers late.
+
+**The everyday analogy:** last orders at a pub. The landlord calls time 15 minutes after the last round he's seen poured, not by the clock on the wall; anyone who arrives after that is turned away, however good their excuse. Where the analogy breaks: a pub has one clock. A Spark job with several streams takes the *slowest* stream's watermark by default, so one quiet stream can keep every window open.
 
 Two clocks run in every event stream:
 
@@ -582,9 +735,21 @@ Back to Saturday: Spark behaved exactly as configured. Raising the watermark to 
 2. **Keep bronze complete.** No watermark there, so every event lands.
 3. **Restate from bronze.** An hourly job recomputes the last 48 hours of windows and MERGEs into gold, flagging changed windows as "restated". Managers prefer an honestly revised number to a silently wrong one.
 
+> **Boundary check:** a watermark is a lower bound on what Spark keeps, not an exact cut-off. Spark *may* still count a record that's slightly later than the threshold, depending on batch timing, so don't use watermark behaviour to enforce a business rule like "ignore refunds after 30 minutes". Filter for that explicitly.
+
+> **Mini-challenge:** On Saturday the store pulse used 15-minute windows and a 30-minute watermark. Just as the backlog landed, the newest event Spark had seen was 14:10, from a southern store. Which windows were final, and would the 14 stores' 13:35 events have been counted when they arrived?
+>
+> <details><summary>Answer</summary>
+>
+> Watermark = 14:10 − 30 minutes = 13:40. Every window ending at or before 13:40 (up to 13:15–13:30) was final, which matches "closed the windows from 11:00 to 13:30". The 13:30–13:45 window ends at 13:45, after the watermark, so it was still open and events at 13:35 were counted. Everything from the outage before 13:30 fell into final windows and was dropped from the aggregate, but not from bronze, which is why the restatement job could fix it within the hour.
+>
+> </details>
+
 > 🔗 **Deep dive:** the System Design track shows a minimal windowed stream in [Databricks structured streaming with a watermark](#sd-data-pipelines/h-databricks-structured-streaming-with-a-watermark). This chapter's version adds checkpoints, idempotent sinks and the restatement path.
 
 #### Real-time mode: when seconds are too slow
+
+**In plain English:** micro-batches are quick, but each one has fixed overhead, so latency can't go much below about a second. Real-time mode keeps tasks running and processes each record as it arrives, for the few pipelines that need milliseconds.
 
 Each micro-batch must be planned, scheduled and committed, which puts a floor on latency. That's too slow for signals like "stock just hit zero, hide it from click-and-collect". **Real-time mode** keeps long-running tasks processing records as they arrive and checkpoints in the background. As of December 2026:
 
@@ -599,6 +764,10 @@ So real-time mode is a **Kafka-to-Kafka** (or Kafka-to-service) tool. At OmniRet
 
 ### Auto Loader: files in, exactly once
 
+**In plain English:** Auto Loader watches a folder and loads each new file exactly once, remembering what it has seen, so you never write "which files are new?" logic yourself.
+
+**The everyday analogy:** a post room with a signed-for register. Every parcel is logged on arrival and handed on once; a second delivery of the same parcel is spotted in the register. Where the analogy breaks: the register knows parcels by name and path. A partner that overwrites a file with the same name may not be re-ingested, depending on settings; check `cloudFiles.allowOverwrites` before relying on either behaviour.
+
 Most bronze data arrives as files: SaaS exports, ERP extracts, ADF copy outputs. "List the folder and load the difference" breaks at a few million files. **Auto Loader**, the `cloudFiles` source, reads ADLS, Blob storage and Unity Catalog volumes in JSON, CSV, XML, Parquet, Avro, ORC, text and binary. It records discovered files in RocksDB inside the checkpoint, giving **exactly-once** ingestion into Delta. It does **not** guarantee file order, so use a sequence column. It discovers files in two ways:
 
 | Mode | How it works | When |
@@ -608,7 +777,16 @@ Most bronze data arrives as files: SaaS exports, ERP extracts, ADF copy outputs.
 
 It infers and evolves the schema, supports type widening, and puts values that don't fit into a **rescued-data column** instead of dropping them. Databricks recommends running it **inside Lakeflow pipelines**, which manage schema locations and checkpoints for you.
 
+**Edge cases and exceptions:**
+
+- **Partial files.** A file picked up while a partner is still writing it lands half a file. Have partners write to a temporary name and rename, as ADF's storage event triggers require in [Chapter 3](#de-adf-orchestration).
+- **Schema changes stop the stream on purpose.** When Auto Loader meets a new column in `addNewColumns` mode it records the new schema and stops; the restart picks it up. Configure the job to retry, or the first new column becomes a 3 a.m. page.
+
 ### Lakeflow Spark Declarative Pipelines: declare the tables, not the jobs
+
+**In plain English:** instead of writing jobs that read, transform and write in a set order, you write one function per table saying what it should contain. The engine works out the order, the checkpoints and the retries, and checks your quality rules on every row.
+
+**The everyday analogy:** ordering from a menu rather than cooking. You say "the gold sales table, made from silver orders", and the kitchen decides the order of work. Where the analogy breaks: a restaurant hides the kitchen. A pipeline's event log shows every step, row count and expectation result, and you'll need it the first time something drops rows.
 
 **Lakeflow Spark Declarative Pipelines** (formerly Delta Live Tables; also just "Lakeflow pipelines") flip the model: you **declare the tables you want and how each is derived**, and the engine builds the graph, manages checkpoints, retries, ordering and schema, and records quality metrics. They're built on **Apache Spark Declarative Pipelines** (open-source since Spark 4.1) and need the Premium plan on Azure Databricks. The Python API is:
 
@@ -656,13 +834,22 @@ flowchart LR
 
 New in 2026: the **sink API** (GA 2026-05-15) writes to Kafka, Event Hubs or external tables; the **Lakeflow Pipelines Editor** is GA; and "pipelines on Databricks SQL" are now **standalone pipelines**, GA on serverless since 2026-11-11.
 
+> **Boundary check:** `expect_or_drop` makes bad rows disappear from silver, with only a count in the metrics. Without a quarantine table (or someone reading the counts), dropped rows are as silent as Chapter 3's "log on failure" step. OmniRetail drops only rows it can afford to lose, and alerts when a drop count exceeds an agreed threshold.
+
 > **Interview tip:** "Streaming tables or materialized views?" Streaming tables for append-mostly sources processed once (bronze, silver); materialized views for results that must reflect updates and deletes (gold). Then add cost: a view that can't refresh incrementally recomputes in full, and `EXPLAIN CREATE MATERIALIZED VIEW` (GA on DBSQL and DBR 17.3+) tells you in advance.
 
 ### Unity Catalog: one front desk for every table
 
 Back to week 5. Storage access control answers "who can read this folder?", never "who can read customer email addresses?", because storage doesn't know what a table or a column is.
 
-**Unity Catalog** is a hotel front desk. Guests never get a master key to the building (the storage account). They ask for a room (a table); the desk checks the register (grants and policies) and hands out a key card that works briefly (a short-lived, down-scoped credential), and logs every door opened.
+**In plain English:** Unity Catalog is the one place that knows every table, who owns it, who may read which columns and rows, and where its data came from and goes. Engines ask it for access instead of holding keys to the storage.
+
+**The everyday analogy:** **Unity Catalog** is a hotel front desk. Guests never get a master key to the building (the storage account). They ask for a room (a table); the desk checks the register (grants and policies) and hands out a key card that works briefly (a short-lived, down-scoped credential), and logs every door opened.
+Where the analogy breaks: a hotel has one front door. Anyone still holding a storage key from the old days walks straight past the desk, which is why OmniRetail removed storage-level grants for people once the tables were registered.
+
+**A real-life worked example: Kalpana's three questions, a month later.** *Which tables hold customer email?* A query over the governed tags returns 23 columns in 17 tables (illustrative), proposed by Data Classification and confirmed by owners. *Who can read them?* Unmasked: `grp-privacy-officers`, through one ABAC policy. Everyone else with `SELECT` sees `***@domain`. *What do they feed?* The `column_lineage` query in production example 8 lists every downstream table and dashboard. Three questions that took a week of guessing now take an afternoon.
+
+> **Boundary check:** Unity Catalog governs access *through* it. It can't see a CSV someone exported to a laptop, a copy in another cloud, or a Power BI dataset that imported the data. Governance of what leaves the catalog belongs to [Chapter 8](#de-quality-governance) and the Security track.
 
 #### The three-level namespace
 
@@ -708,6 +895,11 @@ Grants say who can read a table. They can't say "everyone can read `silver.dim_c
 
 Some ABAC features are still Beta as of 2026-11-30: metastore-level policies, DENY policies, identity attributes from Entra, context attributes, and policies attached to views. Cross-engine ABAC, where external engines reading managed tables get filters and masks enforced server-side, is Beta (2026-05-28). Plan for them; don't depend on them yet.
 
+**Edge cases and exceptions:**
+
+- **Untagged columns are unprotected.** ABAC follows tags, so a new `customer_email_2` column that nobody tagged is readable by everyone with `SELECT`. Run classification on new tables and alert on untagged columns that look like PII.
+- **Masks on join keys.** Masking `email` breaks any join or `GROUP BY` that uses it for users who see the masked value. Join on a surrogate key, never on a masked column.
+
 #### Lineage
 
 Unity Catalog captures lineage **automatically, down to column level**, for Spark DataFrame and SQL workloads across all workspaces on the metastore, including jobs, notebooks, dashboards, model serving and registered external assets. Limits: the UI keeps lineage from 2024-09-01 onward; the system tables `system.access.table_lineage` and `column_lineage` keep a rolling **395 days**, so copy them if you need longer; nothing survives **renames** or covers **RDD** code; and impact analysis is Beta (2026-11-23). Kalpana's third question became one SQL query over `column_lineage`, shown in the code section.
@@ -721,6 +913,10 @@ Unity Catalog captures lineage **automatically, down to column level**, for Spar
 **Catalog commits** (catalog-managed Delta tables), GA on Databricks since **2026-05-08**, make Unity Catalog the source of truth for commits. That unlocks **multi-statement, multi-table transactions** (the quarter-close restatement updates `gold.fact_sales` and `gold.restatement_log` together or not at all) and **safe external writes** through the Unity REST API. They're off by default except through Databricks' automatic upgrades. In OSS Delta the feature is in the protocol but no release note calls it GA yet; check the current docs.
 
 ### OpenSharing: share the table, not a copy
+
+**In plain English:** OpenSharing lets another organisation read your live table without you sending them a copy. You grant access; they read the current version; you revoke and it stops.
+
+**The everyday analogy:** lending a library card rather than photocopying the book. Where the analogy breaks: once a supplier has read the data, they can save their own copy. Revocation stops future reads, not what was already downloaded.
 
 OmniRetail's top 30 suppliers want daily sell-through. The old way, CSV files over SFTP, was stale and impossible to revoke. **OpenSharing** (formerly Delta Sharing; renamed 2026-06-10 under the Linux Foundation, non-breaking) shares live tables: the recipient's engine asks the sharing server for the current version's files and gets short-lived, pre-signed URLs. Nothing is copied, and revoking the grant stops access at once.
 
@@ -749,6 +945,8 @@ The facts:
 - Shareable: Delta and managed Iceberg tables, views, materialized views, streaming tables, volumes, models and notebooks. **Tables with row filters or column masks can't be shared**, so OmniRetail shares a restricting view per supplier.
 - Legacy open-recipient tokens issued before 2026-02-25 **expire on 2027-02-25**. Rotate them now.
 
+> **Boundary check:** the recipient's queries run on *their* compute, but the file reads come from *your* storage, so heavy recipients show up as egress and storage transactions on your bill. Share narrow, pre-filtered views (as OmniRetail does, one per supplier) rather than whole fact tables.
+
 ## Boundaries, trade-offs and anti-patterns
 
 ### When to use it
@@ -758,6 +956,8 @@ The facts:
 - **`CLUSTER BY AUTO`** for any large table filtered on more than a date.
 - **`availableNow` streaming** for hourly freshness; always-on streams only where minutes matter.
 - **Lakeflow pipelines** for medallion flows with expectations; **real-time mode** for sub-second Kafka-to-Kafka signals.
+
+**A real-life worked example: four tables, four answers.** The supplier sell-through table: Delta, managed, shared through a view. The store pulse: a micro-batch stream with a restatement job, because minutes matter and late data must be counted. The low-stock signal: real-time mode, Kafka in and Kafka out, because the website needs it in under a second. The ERP purchasing extract, loaded once a night and read by three analysts: a plain `availableNow` job, no always-on stream, because nothing about it needs one.
 
 ### When NOT to use it
 
@@ -782,6 +982,14 @@ The facts:
 | ABAC | Policies on views now evaluate as the session user; several features still Beta. |
 | Lineage system tables | 395 days rolling; nothing across renames or for RDDs. |
 
+> **Mini-challenge:** A product manager asks for the gold `fact_sales` table to be updated "in real time" using real-time mode, so the executive dashboard is never more than a second old. What do you tell her?
+>
+> <details><summary>Answer</summary>
+>
+> Real-time mode can't write to Delta: its sources and sinks are Kafka-shaped, and Delta is neither. `fact_sales` stays on micro-batches. Then ask what decision needs second-level freshness. If the honest answer is "none, but it would be nice", a `processingTime` stream of a minute or so, or an hourly `availableNow` job, serves the dashboard at a fraction of the cost.
+>
+> </details>
+
 ## Tool and architecture showdown
 
 **Table format for shared lake tables**
@@ -803,6 +1011,8 @@ The facts:
 | Sub-second Kafka-to-Kafka signals | Real-time mode | Millisecond latency; but no Delta sink. |
 | No-code ingestion and routing inside Fabric | Fabric Eventstreams | Many connectors and a Kafka endpoint; delivery is **at-least-once**, so make sinks idempotent. |
 | Existing simple SQL stream jobs with outputs Eventstream lacks | Azure Stream Analytics | Still supported; its Power BI output stops on 2027-10-31. |
+
+**A real-life worked example: the UK finance team's request.** UK finance reads `gold.fact_sales` from Snowflake and wants to *write* a forecast table that Databricks jobs then read. Down the format table: a Parquet folder fails at "concurrent writers"; Delta with UniForm fails at "read-only"; managed Iceberg passes, readable and writable through the Iceberg REST Catalog. So `fact_sales` stays Delta with UniForm for their reads, and the forecasts become a managed Iceberg table, the same pattern production example 9 uses for `omni.gold.supplier_forecasts`.
 
 **Governance and lineage**
 
@@ -1123,6 +1333,56 @@ The watermark is the latest event time seen minus an allowed lateness. With 10-m
 **Q4. What changed with Unity Catalog ABAC at GA, and why should a data engineer care?**
 
 ABAC went GA on 2026-04-28: governed tags plus row-filter and column-mask policies at catalog, schema or table level, applying to every matching column including future ones. The breaking change is that for views and functions over ABAC-protected tables, policies evaluate as the session user, not the view owner. Views that used owner rights to expose unmasked data now return masked values. Engineers must test views after enabling policies, and should stop using owner-rights views as an access pattern.
+
+## Check your understanding
+
+1. **Recall.** A file sits in a Delta table's folder but isn't named in any commit. Is it part of the table?
+
+<details><summary>Answer</summary>
+
+No. The log decides membership. It's an orphan from a failed or uncommitted write, invisible to readers, and VACUUM removes it.
+
+</details>
+
+2. **What happens if** two jobs MERGE into the same table at the same time, touching different dates, with the date in both MERGE conditions?
+
+<details><summary>Answer</summary>
+
+Both succeed. One wins the next version; the other finds no overlap with what it read and commits as the version after.
+
+</details>
+
+3. **What happens if** you run `VACUUM … RETAIN 24 HOURS` after turning off the retention check, then try to read a version from three days ago that the nightly MERGE has since rewritten?
+
+<details><summary>Answer</summary>
+
+`DESCRIBE HISTORY` still lists the version, but its removed data files are gone, so the query fails. That's week 3's audit.
+
+</details>
+
+4. **Which would you choose?** A finance table must be reproducible exactly as at quarter close for seven years.
+
+<details><summary>Answer</summary>
+
+A `DEEP CLONE` at the agreed cut-off version, owned and access-controlled like any other table, plus long bronze retention. Not time travel, and never a shallow clone.
+
+</details>
+
+5. **Spot the bug.** A copied streaming job appends to the same Delta table through `foreachBatch`, with a new checkpoint folder and the same hard-coded `txnAppId` as the original. Its first batches write nothing. Why?
+
+<details><summary>Answer</summary>
+
+The new query's batch IDs start again from 0, and the table's log has already seen those `txnAppId`/`txnVersion` pairs from the original, so Delta skips them as duplicates. Give each query its own `txnAppId`.
+
+</details>
+
+6. **Which would you choose?** Hourly freshness for an ERP feed, today run by an always-on stream.
+
+<details><summary>Answer</summary>
+
+An `availableNow` job on an hourly schedule: the same checkpoints and exactly-once bookkeeping, with no cluster running between hours.
+
+</details>
 
 ## Key takeaways
 

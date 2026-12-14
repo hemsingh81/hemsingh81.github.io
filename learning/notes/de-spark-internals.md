@@ -29,14 +29,18 @@ Key facts to anchor on:
 
 ### Month 3, Wednesday 03:10: task 87 of 100
 
+07:04 on a Wednesday. Your phone lights up on the kitchen table: a message from Shubhangi Nerurkar with a screenshot of the executive dashboard. The date in its corner says **yesterday**. Under it, four words: "Is this real? Board's at nine." You open the job page on your phone, toast in hand, and see a red run that started before three and failed at 06:20. Here's what happened while you slept.
+
 By month 3, ingestion is quiet. The metadata-driven framework from Chapter 3 lands every table on time, and the orders history in `omni.bronze.orders_raw` has grown to **5 TB** of Delta. The job that turns it into `gold.fact_sales` is `daily_orders_enrichment`, a PySpark notebook that **Dinesh Lokhande** ported from the old reporting scripts. It worked well for two years at a tenth of the size.
 
 At 03:10 on Wednesday, the job's main stage starts 100 tasks. **Ninety-nine finish in about two minutes.** One, task 87, keeps running. At 03:40 it's still running. At 03:55 the executor running it dies:
 
 ```text
-ExecutorLostFailure (executor 14 exited caused by one of the running tasks)
-Reason: Remote RPC client disassociated. Likely due to containers exceeding
-thresholds, or network issues. Check driver logs for WARN messages.
+ExecutorLostFailure (executor 14 exited caused by one
+of the running tasks)
+Reason: Remote RPC client disassociated. Likely due to
+containers exceeding thresholds, or network issues.
+Check driver logs for WARN messages.
 ...
 java.lang.OutOfMemoryError: Java heap space
 ```
@@ -122,6 +126,14 @@ timeline
 
 *Skew made the failure, spill made it slow, OOM made it fatal, and small files made every attempt start late.*
 
+> **Mini-challenge:** At 07:35 someone suggests the quick fix: "Double the workers to 80 and rerun before the board meeting." Will the rerun finish?
+
+<details><summary>Answer</summary>
+
+Almost certainly not. Task 87 is **one task on one core**; 80 workers give the other 99 tasks more room, but task 87 still has to sort 243 GB with the same per-task memory and dies the same way. You'd pay for twice the cluster for the same failure. The fast, safe fix that morning is the one the review found: prune `dim_store` so it broadcasts, or turn AQE back on, and rerun.
+
+</details>
+
 ### What the review found
 
 At Friday's blameless review, you start with the obvious: "Dinesh's job was right for the data it was written for. The data grew 10 times, the platform let a 2019 setting ride along into 2026, and nothing told us one key held 38% of the rows. We fix the system." The findings:
@@ -138,6 +150,8 @@ The rest of this chapter explains the machinery behind each finding, then fixes 
 ## Under the hood
 
 ### Driver and executors: the head chef and the line cooks
+
+**In plain English:** one process plans the work and many processes do it. If you understand which is which, you know whose memory you're using with every line of code.
 
 When `daily_orders_enrichment` runs on Azure Databricks, three kinds of process are involved:
 
@@ -167,7 +181,31 @@ flowchart LR
 
 *The driver plans and schedules; executors read, compute, shuffle and write. Data never flows through the driver unless you ask it to.*
 
+#### A worked example: counting the brigade
+
+OmniRetail's job cluster for `daily_orders_enrichment` has 40 workers with 16 cores each (illustrative, and the numbers used later in this chapter):
+
+| Piece | How many | What that means |
+|---|---|---|
+| Driver | 1 | Plans every stage; holds any broadcast table while building it |
+| Executors | 40, one per worker | Each runs up to 16 tasks at once |
+| Task slots | 40 × 16 = 640 | At most 640 partitions processed at the same moment |
+| Stage 14's tasks | 100 | Only 100 of 640 slots busy; 540 idle from the start |
+
+That last row is a quiet second finding: with 100 shuffle partitions, five-sixths of the cluster had nothing to do even before task 87 went wrong.
+
+> **Boundary check:** more executors add parallelism only up to the number of partitions in a stage, and do nothing for a task that's already too big. The driver doesn't scale out at all: there's exactly one, so anything that funnels data to it has a hard ceiling.
+
+**Edge cases and exceptions:**
+
+- **The driver as a bottleneck without OOM.** Planning a query over 2.1 million files, or scheduling 200,000 tiny tasks, keeps the driver busy while executors wait. If executors are idle and the driver's CPU is pegged, look at files and task counts.
+- **Lost executors lose shuffle files.** When an executor dies, the shuffle files it wrote may have to be recomputed by re-running earlier stages. One OOM can therefore cost more than one task.
+
 ### Jobs, stages and tasks
+
+**In plain English:** Spark breaks your work into a tree. Each request for a result is a job, each job splits wherever data must be reshuffled, and each piece is cut into one small task per chunk of data.
+
+**The everyday analogy:** a wedding banquet. The booking is the job. Each course is a stage: all the starters must leave the kitchen before the mains are plated, because the same counters are needed. Each plate is a task, and every plate in a course goes through the same steps. Where the analogy breaks: a kitchen can start the mains while the last starter is served; a Spark stage normally waits for every task of the stage before it.
 
 Spark breaks work into three levels, and the Spark UI is organised the same way.
 
@@ -204,11 +242,23 @@ The number of tasks in a stage comes from different places:
 
 That last row is a second way to get "one task runs forever": a JDBC read from Azure SQL with no partitioning options is a single task reading the whole table through one connection. OmniRetail avoids JDBC for big reads entirely; bronze is fed by CDC ([Chapter 2](#de-oltp-ingestion)).
 
+> **Boundary check:** "one task per partition" is the rule that makes everything else in this chapter true. It's why a stage can never finish before its biggest partition does, and why adding cores never helps a single huge task.
+
+> **Mini-challenge:** A notebook cell does `df = orders.join(dim_store, "store_id")`, then `print(df.count())`, then `df.write.saveAsTable("omni.gold.tmp")`. How many jobs run, and how many times is the join computed?
+
+<details><summary>Answer</summary>
+
+At least two jobs, one per action (Spark may add small extra jobs, for example to compute a broadcast or sample data). The join runs **twice**, once for `count()` and once for the write, because nothing was cached or saved in between. On 5 TB that's an expensive print statement. Write once, then count the table.
+
+</details>
+
 ### Lazy transformations and actions
+
+**In plain English:** writing a transformation is writing a recipe, not cooking it. Spark cooks only when you ask for a result, and then it can reorganise the whole recipe first.
 
 Transformations (`filter`, `select`, `join`, `groupBy`, `withColumn`) don't do anything when you call them. They add a step to a **plan**. Only an **action** makes Spark run the plan. That's **lazy evaluation**, and it's what lets Catalyst optimise the whole pipeline at once: it can push a filter written at the end of your code down into the file scan at the start.
 
-The analogy is a restaurant order. A waiter who ran to the kitchen after every word ("steak", "medium", "no, chips instead") would waste everyone's time. Spark waits until you say "that's all" (the action), then plans the whole meal.
+The analogy is a restaurant order. A waiter who ran to the kitchen after every word ("steak", "medium", "no, chips instead") would waste everyone's time. Spark waits until you say "that's all" (the action), then plans the whole meal. Where the analogy breaks: a waiter writes the order down once. Spark re-reads the whole recipe from the top for every action, which is why a DataFrame used twice is computed twice.
 
 ```mermaid
 sequenceDiagram
@@ -238,7 +288,26 @@ Two consequences catch people out:
 - **Errors appear late.** A bad cast written in cell 3 fails when the write in cell 9 runs. Under ANSI mode (below), more of those errors are real failures rather than silent nulls.
 - **Recomputation.** If two actions use the same DataFrame, Spark computes it twice unless you `cache()` it. Caching a 5 TB DataFrame is rarely the answer; writing an intermediate Delta table usually is.
 
+#### A worked example: the filter written last, applied first
+
+Dinesh's original notebook read all of `orders_raw`, joined, added columns, and only in its final cell filtered to the last three days. Because nothing runs until the write, Catalyst sees the whole plan at once and moves that filter to the scan:
+
+| | What the code says | What actually runs |
+|---|---|---|
+| Step 1 | Read `orders_raw` (5 TB) | Read only files whose statistics can hold the last three days |
+| Step 2 | Join to `dim_store` | Join the small slice |
+| Step 3 | Filter `order_date >= today - 3` | Already applied at step 1 |
+
+The filter "moved" because laziness let the optimiser see it. It moves only when it's on a column the scan can use. A filter on a column computed by a Python UDF stays where you wrote it.
+
+**Edge cases and exceptions:**
+
+- **Hidden actions.** `display()`, schema inference on JSON or CSV, and some `describe()` calls run jobs. If a "planning-only" cell takes minutes, it isn't planning only.
+- **`cache()` is lazy too.** It caches on the next action, and only the partitions that action touches. A `cache()` followed by `limit(10).show()` caches almost nothing.
+
 ### Narrow vs wide transformations, and the shuffle
+
+**In plain English:** some steps can be done where the data already sits; others need rows from everywhere brought together. The second kind is the shuffle, and it's where most of a job's time and most of its failures live.
 
 A **narrow** transformation produces each output partition from **one** input partition: `filter`, `select`, `withColumn`, `map`. No data moves between executors; Spark chains them inside one stage.
 
@@ -268,7 +337,31 @@ flowchart LR
 
 > **Aha!** Skew is not a Spark bug. It's the shuffle doing exactly what it promises: **all rows with the same key meet in the same place**. That guarantee is what makes joins and aggregations correct. The fix is either to avoid the shuffle (broadcast), split the hot key on purpose (salting, AQE skew join), or change the key.
 
+#### A worked example: what stage 14's shuffle really moved
+
+Before the fix, stage 12 wrote every needed orders column, hashed by `store_id`, into 100 buckets (illustrative sizes, consistent with the Spark UI table above):
+
+| Bucket | Share of rows | Shuffle data |
+|---|---|---|
+| The bucket `ONL-001` hashed to | about 38% | 243 GB |
+| Each of the other 99 | about 0.6% each | about 3.9 GB each |
+| **Total** | 100% | about **630 GB** |
+
+Broadcasting `dim_store` removes this shuffle entirely: zero bytes of orders cross the network for the join. Pruning columns before a shuffle you can't avoid shrinks every row in it.
+
+> **Boundary check:** you can't eliminate every shuffle: aggregations, distinct counts and big-to-big joins need one. What you control is **how much** data crosses (prune and filter first), **how many** buckets it lands in, and whether one key can dominate a bucket.
+
+**Edge cases and exceptions:**
+
+- **Null keys are a key.** Every row with a `NULL` join key hashes to the same bucket. Filter them before an inner join; route them separately for a left join (see the first war story).
+- **`coalesce()` is narrow, `repartition()` is wide.** `coalesce(10)` merges partitions without a shuffle but can leave a few tasks doing all the work; `repartition(10)` shuffles everything to balance it.
+- **Two hot keys can collide.** Two large stores can hash to the same bucket by chance. Skew can come from the hash, not only from one key.
+
 ### Catalyst: from your code to a physical plan
+
+**In plain English:** Catalyst reads what you asked for, rewrites it into the cheapest equivalent it can find, and chooses how each step will run.
+
+**The everyday analogy:** a satnav. You say where you want to go; it checks the road names exist (analysis), drops pointless detours (logical optimisation), then picks motorway or back roads from what it knows about traffic (physical planning). Where the analogy breaks: a satnav with last year's traffic data picks last year's best route. Catalyst with stale table statistics does the same.
 
 Every DataFrame or SQL query goes through **Catalyst**, Spark's optimiser, in four phases:
 
@@ -295,7 +388,27 @@ flowchart LR
 
 You can read every phase with `df.explain(mode="extended")`, and statistics with `mode="cost"`. Look for `Exchange hashpartitioning(store_id, 100)` (a shuffle into 100 partitions), `SortMergeJoin` vs `BroadcastHashJoin`, and `PushedFilters` on the scan.
 
+#### A worked example: reading the plan for the join
+
+Before the fix, the formatted plan for the join showed, in shortened form:
+
+```text
+SortMergeJoin [store_id], [store_id], LeftOuter
+:- Sort [store_id]
+:  +- Exchange hashpartitioning(store_id, 100)
+:     +- Scan orders_raw
++- Sort [store_id]
+   +- Exchange hashpartitioning(store_id, 100)
+      +- Scan dim_store  (all 14 columns)
+```
+
+Three things to read in it: `SortMergeJoin` (not broadcast), `hashpartitioning(store_id, 100)` (the fixed 100 partitions) and "all 14 columns" on the dimension (the 40 MB that missed the threshold). After pruning, the same query shows `BroadcastHashJoin`, and no `Exchange` above the orders scan.
+
+> **Boundary check:** Catalyst can only optimise what it can see. A Python UDF is a black box: no filter pushes through it and no statistic describes its output. Its cost-based choices are only as good as the statistics; Unity Catalog managed tables keep them fresh through predictive optimisation, other tables may not.
+
 ### Tungsten and whole-stage code generation
+
+**In plain English:** once the plan is chosen, Tungsten makes it cheap to run: rows packed as raw bytes, memory managed by Spark itself, and several steps compiled into one tight loop.
 
 Catalyst decides *what* to run. **Tungsten** is the set of changes that make it run fast on a JVM:
 
@@ -307,7 +420,21 @@ Catalyst decides *what* to run. **Tungsten** is the set of changes that make it 
 
 Two things break codegen and send rows back through slower paths: **Python UDFs** (rows are shipped to a Python worker and back) and very wide expressions that exceed generated-code size limits. Replacing a Python UDF with built-in functions is often the single biggest speed-up in a legacy notebook.
 
+> **Boundary check:** Tungsten speeds up each row's processing, not the shape of the job. Skew, spill and small files are distribution problems; a faster inner loop just reaches them sooner.
+
+> **Mini-challenge:** A legacy stage applies a Python UDF `clean_sku(s)` that upper-cases and trims SKU codes. The plan shows `BatchEvalPython` and no `*(n)` marker around it. What would you change, and what do you expect?
+
+<details><summary>Answer</summary>
+
+Replace it with built-ins: `F.upper(F.trim(F.col("sku")))`. The stage goes back into code generation (and into Photon where it's on), rows stop travelling to a Python worker and back, and Catalyst can now push filters on `sku` through it. A UDF that only calls string functions is pure overhead.
+
+</details>
+
 ### Photon
+
+**In plain English:** Photon is a faster engine that Databricks slots in underneath Spark. Same plans, same results, different motor.
+
+**The everyday analogy:** fitting a more powerful engine to a delivery van. Every route gets quicker. A van stuck behind one enormous parcel that must be unloaded by hand still waits, just with the engine running more efficiently.
 
 **Photon** is Databricks' native, vectorised query engine written in C++. Catalyst still plans the query; Photon **executes** the physical operators it supports, processing columns in batches with CPU vector instructions, and falls back to regular Spark for anything it doesn't support.
 
@@ -322,7 +449,16 @@ Photon makes skew **faster**, not **fixed**. A task holding 38% of the data is s
 
 Fabric has a comparable idea, the **Native Execution Engine** (Apache Gluten with Velox), available in Fabric Runtime 1.3 and 2.0 and toggled with `spark.native.enabled`.
 
+**Edge cases and exceptions:**
+
+- **Partial plans.** A plan can run partly in Photon and partly in classic Spark. Each switch costs a conversion, so a single UDF in the middle of a fused stage can make Photon slower than expected; look for transitions in the plan.
+- **Short queries.** Queries under about two seconds see no gain, so Photon on a cluster that runs mostly tiny queries is cost with no speed-up.
+
 ### Adaptive Query Execution
+
+**In plain English:** Catalyst plans before it has seen the data. AQE lets Spark change its mind halfway through, once it knows how big each piece really is.
+
+**The everyday analogy:** a satnav that re-routes. You set off on the planned motorway; at the first junction it sees the jam ahead and sends you round it. Where the analogy breaks: AQE only gets a junction at each shuffle boundary. Between them, it's committed to the road it's on, which is why it can't rescue a broadcast that was too big from the start.
 
 AQE has been **on by default since Spark 3.2** (`spark.sql.adaptive.enabled = true`). It re-plans at every shuffle boundary using the actual size of each shuffle partition. It has three features that matter here.
 
@@ -359,9 +495,43 @@ AQE's limits are as important as its features:
 
 In the Spark UI's SQL / DataFrame tab, an AQE plan shows `AdaptiveSparkPlan isFinalPlan=true` and `AQEShuffleRead` nodes labelled `coalesced` or `skewed`, with counts. That's your proof it did something.
 
+#### A worked example: stage 14 with AQE switched back on
+
+Take the Spark UI numbers from the crisis and apply AQE's skew rule to them:
+
+| Check | Arithmetic | Result |
+|---|---|---|
+| Median partition | From the stage summary | 3.9 GB |
+| Factor test | 5 × 3.9 GB = 19.5 GB; is 243 GB bigger? | Yes |
+| Size test | Is 243 GB bigger than 256 MB? | Yes |
+| Verdict | Both tests pass | **Skewed**: split it |
+| Split size | Roughly the size of a normal partition, about 3.9 GB | About **62** tasks of about 3.9 GB |
+
+Each of those 62 tasks gets a copy of the `dim_store` rows for `ONL-001`, which is tiny. The stage now has about 161 tasks of similar size instead of 99 small ones and a monster. Each still spills, because 3.9 GB is too much per task (that's the spill fix, killer two), but none of them holds 243 GB.
+
+> **Boundary check:** AQE splits **skewed join partitions**, merges small partitions and switches join strategies. It doesn't fix skew in windows or non-combinable aggregates, it can't help before the first shuffle, and it can only split as finely as the data's layout allows. It's a safety net, not a substitute for knowing your keys.
+
+**Edge cases and exceptions:**
+
+- **Both sides skewed on the same key.** AQE can split one side and replicate the other, but when both are huge for the same key, the replication itself gets expensive. Salt, or rethink the join.
+- **Coalescing undoes your partition count.** Setting 4,000 partitions with AQE on doesn't mean 4,000 tasks; AQE merges toward the advisory size. Read `AQEShuffleRead` to see what actually ran.
+- **Serverless chooses for you.** On serverless, many AQE settings are managed and `spark.conf.set` may be ignored. Design jobs that don't need the knobs.
+
+> **Mini-challenge:** With AQE on, a later stage computes `row_number() over (partition by store_id order by order_ts)` across all orders. Does AQE split `ONL-001`'s window partition?
+
+<details><summary>Answer</summary>
+
+No. Skew-join handling applies only to joins. A window needs every row of a partition key in one place, in order, so `ONL-001`'s 38% lands in one task again. Re-key the window (partition by `order_line_id` for deduplication) or aggregate to store-day rows first, as the code section shows.
+
+</details>
+
 > **Try this yourself:** On a small dev cluster, build a skewed table with `big = spark.range(50_000_000).withColumn("k", F.when(F.col("id") % 10 < 4, F.lit(0)).otherwise(F.col("id") % 1000))` and a second one with `other = spark.range(5_000_000).withColumn("k", F.col("id") % 1000)`. Set `spark.sql.autoBroadcastJoinThreshold` to `-1` so Spark can't dodge the shuffle, then run `big.join(other, "k").count()` with AQE off and again with AQE on. Compare the join stage's max and median task times, and find the `skewed` count on the `AQEShuffleRead` node.
 
 ### Executor memory: why tasks spill
+
+**In plain English:** each task gets a share of its executor's memory to sort and join in. When its slice of data doesn't fit, it overflows to disk (spill), and when even that can't work, it crashes (OOM).
+
+**The everyday analogy:** sixteen cooks sharing one long counter. Each has a bit of space to chop on. Give one cook a whole side of beef and they pile it on the floor and fetch pieces back (spill). Give them a single cut too big to lift and the station shuts down (OOM). Where the analogy breaks: on a counter, a cook can borrow a neighbour's space; in Spark the share is set by how many tasks run at once, and an idle neighbour doesn't help much.
 
 Every executor's JVM heap is divided up. After a small reserved amount, a fraction (`spark.memory.fraction`, 0.6 by default in the Spark docs) becomes **unified memory**, shared by **execution** (shuffles, joins, sorts, aggregations) and **storage** (cache). Execution can borrow from storage and evict cached blocks; `spark.memory.storageFraction` protects part of storage from eviction. Outside the heap, **memory overhead** covers the JVM itself, off-heap buffers and Python worker processes. On Databricks the platform sets these from the node type; check the current docs before changing them.
 
@@ -371,9 +541,34 @@ When a task's sort or hash table doesn't fit, Spark **spills**: it serialises pa
 
 When even spilling isn't enough, because a single key's rows, a huge array or a hash-table build side can't be split, the task throws **OutOfMemoryError**, the executor dies, and Spark retries the task elsewhere, where it fails the same way.
 
+#### A worked example: memory per task on the month-3 cluster
+
+Assume each worker gives its executor a heap of about 48 GB (illustrative; Databricks sets this from the node type):
+
+| Step | Arithmetic | Result |
+|---|---|---|
+| Unified memory | (48 GB minus about 0.3 GB reserved) × 0.6 | about 28.6 GB |
+| Tasks running at once | 16 cores | 16 tasks |
+| Execution memory per task, at best | 28.6 GB ÷ 16 | about **1.8 GB** |
+| A "healthy" partition in stage 14 | From the stage summary | 3.9 GB of shuffle data |
+
+A 3.9 GB partition into a 1.8 GB space: every task spills, exactly as Thursday's measurements showed. At 128 MB per partition, the same 1.8 GB holds it many times over.
+
+> **Boundary check:** spill is a performance problem, not a correctness one; the answer is still right, just slow. OOM is different: it happens when something can't be split (one key's rows in a sort-merge, a huge array, a hash table's build side) and no amount of spilling helps.
+
+**Edge cases and exceptions:**
+
+- **Python lives outside the heap.** Pandas UDFs and Python workers use memory overhead, not the JVM heap. A Python-heavy job can be killed by the container limit while the heap looks fine.
+- **Caching shrinks execution memory.** Cached blocks share the unified pool. Execution can evict them, but only down to the protected storage fraction.
+- **Fewer cores, more memory per task.** Running 8 tasks per executor instead of 16 doubles each task's share. It's a valid lever for a shuffle-heavy job, at the cost of parallelism.
+
 > **Watch out!** Bigger workers make skew failures slower, not rarer. Task 87 would OOM on any worker size that couldn't hold 243 GB of sort buffers, and doubling memory doubles the bill for every healthy task too. Fix the distribution first, then size the workers.
 
 ### Spark 4.x: what changed that matters here
+
+**In plain English:** Spark 4 is stricter about bad data and better at messy data. Both changes surface problems that used to hide.
+
+**The everyday analogy:** a new auditor who refuses to round. The old one let "about right" through; the new one sends back every line that doesn't add up. The first week is painful, and every finding was already there.
 
 Apache Spark is at **4.3.0** (released 2026-10-30), and the project has moved to a quarterly feature-release cadence. Databricks Runtime 18 runs on Spark 4.1, and Fabric Runtime 2.0 runs Spark 4.1 with Delta 4.2. Azure Synapse is frozen at Spark 3.5, with no Spark 4 runtime. Two changes matter most to a migration like Dinesh's.
 
@@ -387,6 +582,31 @@ Apache Spark is at **4.3.0** (released 2026-10-30), and the project has moved to
 | Invalid date string to `DATE` | `NULL` | Error |
 
 When OmniRetail moved the job to DBR 18, it failed on day one with a cast error: 0.2% of SKU codes in the ERP feed contained letters, and for years they'd been silently turned into nulls and dropped from the margin report. ANSI mode found a data quality bug that had been costing real money. The right response is not to turn ANSI off; it's to use `try_cast`, `try_divide` and friends **where you've decided a null is the correct answer**, and to route the bad rows to a quarantine table where someone owns them ([Chapter 8](#de-quality-governance)).
+
+#### A worked example: the SKU cast, before and after
+
+The ERP feed sends `sku_code` as a string, and the margin job casts it to a number for a lookup:
+
+| `sku_code` | Spark 3.5 (non-ANSI) | Spark 4, `CAST` | Spark 4, `try_cast` plus quarantine |
+|---|---|---|---|
+| `"104233"` | 104233 | 104233 | 104233 |
+| `"10A233"` | `NULL`, row quietly dropped by the join | **Job fails** | `NULL`; row copied to quarantine with the reason |
+| `""` | `NULL` | **Job fails** | `NULL`; quarantined |
+
+0.2% of rows looks small until you multiply it by years of margin reports. The third column is the design: the job keeps running, and a named person sees every bad code.
+
+**Edge cases and exceptions:**
+
+- **Turning ANSI off to "unblock" a migration.** It works, and it re-hides the bug. If you must, scope it to one job with a ticket and a date, never a cluster policy.
+- **Overflow in old aggregations.** An `int` sum that silently wrapped under the old behaviour now fails. Cast to `bigint` or `decimal` before summing money or counts.
+
+> **Mini-challenge:** After the move to DBR 18, a job fails on `x / 0` in a margin calculation where `x` is revenue and the divisor is units sold. Should you use `try_divide`?
+
+<details><summary>Answer</summary>
+
+Only if "no margin per unit" is the right business answer for zero units, which it usually is: a product with no units sold has no per-unit margin. Then `try_divide` returning `NULL` is a decision, written down. If zero units should never happen (say, on a sales line), the error is a data quality finding: quarantine the row and find out why.
+
+</details>
 
 **VARIANT** is a native type for semi-structured data, added in Spark 4.0 and GA with shredding, enabled by default, in 4.1. Spark 4.3 adds functions for transforming VARIANT values and `JSON_TABLE`. It stores JSON-like data in an efficient binary encoding, and "shredding" stores frequently used fields as real columns behind the scenes so queries on them are fast. OmniRetail's e-commerce orders carry an `order_attributes` JSON blob (gift wrap, delivery slot, promo codes) whose fields change every few months. Parsing it into a `STRING` column means re-parsing on every query; exploding it into a fixed schema means breaking on every change. VARIANT is the middle ground. On the Delta side, VARIANT arrived in Delta 4.0, and Delta 4.2 blocks Spark 4.0 clients from writing to variant tables, so keep reader and writer versions aligned.
 
@@ -519,6 +739,8 @@ The thresholds, as documented:
 
 OmniRetail's rule of thumb: **broadcast deliberately up to about 100 to 200 MB of in-memory size, measured, on memory-sized workers; above that, don't broadcast, fix skew another way.** The 40 MB `dim_store` was over the 10 MB default only because it dragged along two columns the job never used. Selecting six columns made it 6 MB, and Spark broadcast it on its own.
 
+> **Boundary check:** a broadcast trades a shuffle for driver and executor memory. It's the best join there is while the small side stays small, and a time bomb once it doesn't: every executor holds a full copy, so a 2 GB table on 40 executors is 80 GB of cluster memory before any work starts.
+
 ### Job compute vs all-purpose compute vs serverless
 
 | | All-purpose compute | Jobs compute (job clusters) | Serverless (jobs and notebooks) |
@@ -550,11 +772,34 @@ quadrantChart
 
 *Repeatable work belongs on the right. Whether it needs a cluster you configure decides top or bottom.*
 
+#### A worked example: what Wednesday cost, in machine-hours
+
+Swati's question has a number behind it. Using the story's figures:
+
+| | Wednesday, month 3 | After the fixes |
+|---|---|---|
+| Compute | All-purpose cluster, 40 workers, shared | Serverless jobs |
+| Run time | About 3 hours, four failed attempts | About 16 minutes (the "after" timeline above) |
+| Worker-hours | 40 × 3 = **120**, at the higher all-purpose rate | A small fraction of that, at the jobs rate |
+| Output | Nothing; yesterday's dashboard | `gold.fact_sales` by 03:30 |
+
+The saving didn't come from a cheaper rate first. It came from fixing the job so it finishes, then running it on compute that exists only while it runs.
+
+> **Boundary check:** serverless removes cluster management, not data problems. A skewed join on serverless is still one huge task; you just can't see or tune the cluster underneath it.
+
 OmniRetail's policy after month 3:
 
 - **All-purpose compute** is for people, with auto-termination and a **cluster policy** that forbids attaching scheduled jobs.
 - **Production jobs default to serverless jobs** compute. `daily_orders_enrichment` moved there once it no longer depended on tuning knobs, which was the point of fixing it properly.
 - **Jobs compute** with a policy is the exception for jobs that need specific Spark configuration, libraries or networking that serverless doesn't support. The policy enforces AQE on, Photon on, auto-scaling limits and tags for chargeback.
+
+> **Mini-challenge:** A streaming job keeps custom state and needs a specific Spark setting for its state store. Swati wants everything on serverless jobs. Where does this job go?
+
+<details><summary>Answer</summary>
+
+Jobs compute with a cluster policy, the documented exception. Serverless limits Spark configuration, so a job that depends on a setting serverless ignores would run differently there, or not at all. The quadrant chart puts it top right for that reason. Record why it's an exception, and revisit when serverless supports what it needs.
+
+</details>
 
 ### Spark platforms on Azure in late 2026
 
@@ -739,6 +984,12 @@ enriched = (orders_salted.alias("o")
 
 Choosing `SALT_BUCKETS`: divide the hot key's shuffle size by the partition size you want. 243 GB at about 8 GB per task suggests 32; at 128 MB per task it would suggest about 2,000, which would make the small side's replication silly. Salting trades a bigger small side and more tasks for even task sizes; it's a dial, not a switch.
 
+**Edge cases and exceptions for salting:**
+
+- **Both sides must agree on the bucket count.** Change `SALT_BUCKETS` on one side only and some salted rows find no partner; with a left join they come back with null store attributes and no error. Keep the number in one place.
+- **The hot-key list goes stale.** A new mega-store or a marketing campaign creates a new hot key. Read `hot_keys` from the weekly diagnosis, not from a constant.
+- **Salting an aggregate needs two steps.** Aggregate by key and salt first, then by key alone. One step with a salt column gives you N partial answers per key.
+
 **Skewed windows and aggregates.** AQE doesn't split these, so change the key or the shape of the computation:
 
 ```python
@@ -893,6 +1144,8 @@ What each lever does, from the Databricks docs:
 
 Unity Catalog managed tables tune file sizes automatically, and predictive optimisation is **on by default** for them. It doesn't run ZORDER and ignores Z-ordered files; teach ZORDER as legacy and migrate its columns to clustering keys.
 
+> **Boundary check:** compaction treats the symptom after the fact; optimised writes and a sensible trigger prevent it. `OPTIMIZE` also rewrites data, so it costs compute and creates files that `VACUUM` later removes, and old versions stay readable only until then ([Chapter 5](#de-delta-streaming) covers retention).
+
 For writers you control directly (a Structured Streaming job appending every few seconds), use a sensible trigger interval and let optimised writes and auto compaction do the rest, rather than calling `coalesce(1)` on every micro-batch, which turns a parallel write into a single-task write.
 
 > 🔗 **Deep dive:** how the Delta transaction log records these files, why `VACUUM` deletes the ones `OPTIMIZE` replaced, and how liquid clustering lays data out, are the subject of [Chapter 5](#de-delta-streaming).
@@ -1019,6 +1272,56 @@ Every file costs a listing entry, a metadata read and an open; millions of them 
 **Q5. All-purpose, jobs or serverless compute for a production pipeline?**
 
 Not all-purpose: it's for interactive work, it's billed at a higher rate than jobs compute, and it mixes production with people's notebooks. My default is serverless jobs compute: fast start, Photon always on, no cluster to size, and automatic retries tuned by the platform, but limited Spark configuration and some unsupported workloads. Where a job needs custom configuration, libraries or networking that serverless doesn't support, I use jobs compute with a cluster policy that enforces AQE, Photon, autoscaling limits and cost tags. Either way, the job is defined in a bundle in Git.
+
+## Check your understanding
+
+**1. A stage has 200 tasks. 199 finish in a minute and one runs for 40. What do you check first, and where?**
+
+<details><summary>Answer</summary>
+
+Skew. In the Stages tab, compare the slow stage's max with its median for shuffle read and duration; then run a `groupBy(key).count()` on the join or window key, and check the nulls. Then read the plan for the join type.
+
+</details>
+
+**2. Why can't a bigger cluster rescue task 87?**
+
+<details><summary>Answer</summary>
+
+One partition is one task on one core. More workers add slots for other tasks; they don't split task 87's 243 GB or give it meaningfully more memory. Bigger workers just make the same failure more expensive.
+
+</details>
+
+**3. AQE is on. A 300 GB partition feeds a sort-merge join; the median is 2 GB. Is it treated as skewed?**
+
+<details><summary>Answer</summary>
+
+Yes. It's more than 5 times the median (10 GB) and more than 256 MB, so AQE splits it into several tasks and replicates the matching rows from the other side.
+
+</details>
+
+**4. A notebook calls `toPandas()` on a 50 GB DataFrame. Which process dies, and what happens to the job?**
+
+<details><summary>Answer</summary>
+
+The driver, because every row is pulled to it. A driver failure ends the whole application, not one task, so there's no retry on another executor. Write to a table instead, or aggregate first so the result is small by design.
+
+</details>
+
+**5. `orders_raw` is 5 TB, partitioned by `store_id` and `order_date`, with appends every few minutes. Which two changes stop the small files?**
+
+<details><summary>Answer</summary>
+
+Optimised writes and auto compaction on the table, so appends write fewer, larger files; and replacing the partitioning with liquid clustering, since Databricks advises no partitioning under 1 TB and at least 1 GB per partition. Then run `OPTIMIZE` once to compact what's there.
+
+</details>
+
+**6. Under ANSI mode, `CAST('12A' AS INT)` fails a job. When is `try_cast` the right fix?**
+
+<details><summary>Answer</summary>
+
+When you've decided a `NULL` is the correct answer for that value, and you route the bad rows somewhere a person will see them. Using `try_cast` everywhere just to make errors go away brings back the silent nulls ANSI mode was there to catch.
+
+</details>
 
 ## Key takeaways
 

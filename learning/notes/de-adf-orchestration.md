@@ -28,6 +28,8 @@ Key facts to anchor on:
 
 ### Month 2, Monday 02:14: the failure nobody saw
 
+At 08:31 on Monday, Shubhangi stands at your desk holding her phone, the dashboard open on it, every tile a calm green. "It says we have 1,400 coffee machines in Columbus," she says. "We have 300. Every light on this screen is green. So which light was supposed to be red?" You open the ADF monitor. Five hundred rows, every one of them **Succeeded**. That's the question this chapter answers.
+
 By month 2 the 6:00 AM crash from week 1 is gone. The nightly cron scripts that **Dinesh Lokhande** wrote years ago, and which carried OmniRetail's reporting for longer than anyone expected, have been replaced by Azure Data Factory. In month 1 the team fixed the locking `SELECT *` and put a Self-Hosted integration runtime in the distribution centre so ADF could reach the on-premises ERP ([Chapter 2](#de-oltp-ingestion)).
 
 To move fast, a contractor generated the pipelines from a template: **one pipeline per source table**. Five hundred of them. Each one has its own source dataset, its own sink dataset, its own trigger, and, because the template said so, a tidy error-handling step: if the Copy activity fails, a Stored Procedure activity writes the error into a log table.
@@ -134,13 +136,17 @@ flowchart LR
 
 ### ADF in one picture: a control plane that borrows muscles
 
-Think of ADF as an **air traffic control tower**. The tower doesn't fly planes. It holds the schedule, gives clearances, tracks every flight and raises the alarm when one goes missing. The planes are the **integration runtimes**: compute that actually connects to a source, reads bytes and writes them somewhere else.
+**In plain English:** ADF is two things wearing one name. One part decides what should run and when, and keeps the records. The other part, which you choose and sometimes run yourself, actually connects to databases and moves the bytes. Most confusion about ADF comes from blaming one part for what the other part does.
+
+**The everyday analogy:** think of ADF as an **air traffic control tower**. The tower doesn't fly planes. It holds the schedule, gives clearances, tracks every flight and raises the alarm when one goes missing. The planes are the **integration runtimes**: compute that actually connects to a source, reads bytes and writes them somewhere else.
 
 That split explains most of ADF's behaviour:
 
 - **The factory** (the control plane) stores pipeline definitions, evaluates triggers, runs the control-flow logic (If, ForEach, Until), records every run, and exposes monitoring. It's a regional Azure service you never patch.
 - **The integration runtime** (the data plane) does anything that touches data: Copy, Lookup, Script, Stored Procedure, Mapping Data Flows, and dispatching work to external compute such as Azure Databricks.
 - **External compute** does heavy transformation: a Databricks notebook, a Fabric notebook, a stored procedure in Azure SQL. ADF calls it and waits.
+
+Where the analogy breaks: a control tower can talk to any plane in its airspace. ADF can only hand work to a runtime that is online and asking for work. If the plane never calls the tower, the tower just waits, and that is exactly what happened at 02:14.
 
 ```mermaid
 flowchart LR
@@ -174,7 +180,27 @@ flowchart LR
 
 *The factory decides; the integration runtime moves bytes. Choosing the runtime is choosing the network path, and therefore the security review.*
 
+**A real-life worked example: who did what at 02:14.** Follow one ERP table, `inv.stock_balance`, through Monday night:
+
+| Time | Control plane (the factory) | Data plane (`shir-dc-columbus`) |
+|---|---|---|
+| 02:00 | Trigger fires; the pipeline run starts; the Copy task is queued | Node 1 polls, picks up the task, starts reading from the ERP |
+| 02:14 | Still waiting for the Copy to report back | Windows Update restarts node 1, then node 2; the open connection dies |
+| 02:14 | Copy reported as failed with a connection error | Nothing is running; both nodes are rebooting |
+| 02:15 | Runs the failure path, logs the error, marks the run Succeeded | Back online, polling, with no work to do |
+
+The tower behaved perfectly; the pipeline told it to file a crash as a landing. The fix belongs in the pipeline's logic (control plane) *and* the SHIR's patching (data plane): two separate review actions.
+
+> **Boundary check:** the control plane is a managed regional service you don't patch, but it isn't your high-availability story. If the region has an outage, the factory's triggers stop too. And everything the data plane touches (SHIR nodes, the ERP's firewall, the private endpoints) is availability you own. "ADF is managed" covers roughly half the boxes in the picture.
+
+**Edge cases and exceptions:**
+
+- **External compute fails on its own clock.** If ADF starts remote work with a Web call and polls it with Until, cancelling the pipeline only stops the polling; the remote job carries on. Check that cancellation reaches the remote side.
+- **The factory's region isn't the data's region.** The Azure IR can auto-resolve to a region near the sink, but metadata and run history stay in the factory's region. If data residency matters, pin the IR's region and check the current docs on where the factory stores metadata and run history.
+
 ### Control flow vs data flow
+
+**In plain English:** some steps in a pipeline only make decisions ("what next?"); others actually move or change rows. ADF calls both kinds "flow", which is unhelpful. Keep the deciding and the doing apart, and each stays simple.
 
 ADF uses the word "flow" for two very different things, and mixing them up causes real design mistakes.
 
@@ -185,13 +211,27 @@ ADF uses the word "flow" for two very different things, and mixing them up cause
 - The **Copy activity** moves data from a source to a sink with optional column mapping and type conversion. It is the workhorse: fast, cheap, and deliberately dumb. It doesn't join, aggregate or deduplicate.
 - **Mapping Data Flows** are visual Spark transformations (joins, aggregates, derived columns, SCD patterns) that ADF compiles and runs on a Spark cluster it manages for you. They are still supported, but the compute options are changing: Compute Optimized data flows retired on 31 August 2024, and Memory Optimized data flows retire on 1 April 2027 in favour of General Purpose.
 
-The analogy is a **kitchen ticket rail versus the stove**. The ticket rail (control flow) decides which dish is cooked next and what happens if the fish is off. The stove (data flow) does the cooking. You don't cook on the ticket rail, and you shouldn't make the stove decide the order of service.
+**The everyday analogy:** a **kitchen ticket rail versus the stove**. The ticket rail (control flow) decides which dish is cooked next and what happens if the fish is off. The stove (data flow) does the cooking. You don't cook on the ticket rail, and you shouldn't make the stove decide the order of service.
+Where the analogy breaks: a chef can glance at the rail and taste the pan in one movement. In ADF, every hand-off between control flow and data flow is a separate activity run with its own start-up time and its own line on the bill.
 
 OmniRetail's rule, which you'll see in the framework below: **ADF does control flow and Copy. Transformations happen in Databricks** ([Chapter 4](#de-spark-internals)) or in SQL, where they can be version-controlled, unit-tested and reused. Mapping Data Flows are allowed only for small, self-contained jobs with a named owner.
+
+**A real-life worked example: the duplicate loyalty rows.** In month 2 the loyalty team asks for duplicates to be removed "during the copy". A contractor proposes a ForEach over the 64 loyalty tables that runs a Lookup per table to find duplicate keys and a Script to delete them before the copy. That's control flow doing data work: 128 activity runs, each a query on the production loyalty database. The design that shipped instead: Copy lands the rows untouched in bronze, and the silver `MERGE` in Databricks keeps the latest row per key. One copy per table, no deletes on the source, and the deduplication rule lives in version-controlled code with a test.
+
+> **Boundary check:** "ADF does control flow and Copy" is a house rule, not a law. A tiny lookup-table join for a SaaS feed with no Spark anywhere near it is cheaper in a Mapping Data Flow than in a new Databricks job. The rule's real point is ownership: whatever transforms the data must be testable, versioned and owned.
+
+**Edge cases and exceptions:**
+
+- **Copy does convert types.** It's "dumb" about rows, not about types. A `datetimeoffset` from SQL Server landing in Parquet, or a `numeric(38,10)` with values beyond what the sink type holds, can lose precision or fail. Check the type mapping page for your connector pair and test with edge values.
+- **Column mapping by name is case-sensitive in places.** An upstream rename from `OrderID` to `OrderId` can turn a mapped column into a missing one. OmniRetail's explicit `column_list` makes the copy fail loudly instead.
 
 > **Aha!** The Copy activity is fast *because* it doesn't transform. The moment you want to join or deduplicate during the copy, you've crossed from data movement into data transformation, and you want a proper engine and the ELT pattern from [Chapter 1](#de-elt-medallion): land raw, then transform.
 
 ### Linked services, datasets, activities and pipelines
+
+**In plain English:** ADF splits "where is the system and how do I log in", "which data inside it", "what step do I take" and "in what order" into separate objects. Each can take parameters, so one object can serve hundreds of tables.
+
+**The everyday analogy:** a postal system. The linked service is the street address and the door key. The dataset is "second shelf on the left". The activity is "collect the parcel". The pipeline is the round. Where the analogy breaks: a real postman can't be told a different street at every stop. A parameterised linked service can, which is the whole trick, and also how one bad parameter can point a pipeline at the wrong server.
 
 ADF has a small object model. Learning it well is most of learning ADF.
 
@@ -225,7 +265,20 @@ erDiagram
 
 *Every object can be parameterised. That's the whole trick behind a metadata-driven framework.*
 
+**A real-life worked example: one ERP table resolved at run time.** The control row for `erp.inv.stock_balance` says `source_type = SqlServerOnPrem`, `database_name = ErpProd`, `integration_runtime = shir-dc-columbus`. At run time the child pipeline passes `ErpProd` to the dataset, the dataset passes it to `ls_erp_sqlserver`, the linked service fetches the password secret from Key Vault and routes through the SHIR, and the Copy activity sends its own query. Nothing is specific to this table.
+
+> **Boundary check:** parameters remove copies, not differences. If two sources need genuinely different behaviour (a different authentication method, a different runtime), forcing them through one parameterised object with a tangle of `@if` expressions is worse than two plain objects. Parameterise across *instances* of the same kind of system, not across kinds.
+
+**Edge cases and exceptions:**
+
+- **Expressions are evaluated as strings until they aren't.** `"@item().priority"` passes a number, but `"@{item().priority}"` (string interpolation) passes text. A stored procedure expecting `int` then fails at run time, not at publish. Use the plain form for typed values.
+- **Managed private endpoints are per target, not per parameter.** A parameterised Azure SQL linked service can be pointed at any server name, but the Managed VNet IR can only reach servers that have an approved private endpoint. A new server in the control table needs an endpoint request first.
+
 ### The key activities, one by one
+
+**In plain English:** activities are the verbs of a pipeline: read a list, loop over it, branch, call another pipeline, call a web address, wait for something, copy, run SQL. Eight verbs are enough for almost any ingestion framework, and each has one habit that catches people out.
+
+**The everyday analogy:** a recipe card. "For each guest, if they're vegetarian, use the other pan; keep stirring until it thickens." The card never touches food. Where the analogy breaks: a cook rereads the card for free. Every activity in ADF, including the loop's own bookkeeping, is a billed activity run.
 
 You can build almost any ingestion framework with eight activities. Here is what each does, and the one thing about each that bites.
 
@@ -263,7 +316,21 @@ Two more activities appear in the framework because they make failures honest:
 - **Set Variable** stores values within a run, such as the new watermark.
 - **Fail** ends the pipeline with a status of Failed, a message and an error code of your choice. It's the activity that the 500 generated pipelines were missing.
 
+**A real-life worked example: counting one hourly run.** The `hourly-core` batch group holds the 212 Azure SQL tables. One master run makes 1 Lookup and 1 ForEach. Each child makes about 7 activity runs on the happy path: two Lookups, two Set Variables, a Delete, a Copy and a stored procedure. That's about 1,500 activity runs an hour, 36,000 a day, before any retry. The old estate made two or three per table (a Copy, sometimes a watermark step, and the log step only on failure), so the framework costs *more* activity runs per table. It pays for itself in the 497 pipelines nobody maintains, not on the bill. Counts are illustrative.
+
+> **Boundary check:** activities are for orchestration-sized data: a list of tables, a status, a watermark. The moment an activity's output is a dataset (thousands of rows from a Lookup, a big JSON body from Web), you've hit output caps and made the control plane carry data it was never built to hold. Land it in storage with Copy and pass the *path* instead.
+
+**Edge cases and exceptions:**
+
+- **An empty ForEach succeeds.** If the Lookup returns no rows (every table disabled, or the wrong batch group name), the ForEach runs zero iterations and the master reports Succeeded. Add an If Condition on `@greater(length(activity('Lookup_ControlTable').output.value), 0)` that fails the run when a batch group is unexpectedly empty.
+- **ForEach iterations don't run in order** when `isSequential` is false, even if the array is sorted by priority. Priority decides who *starts* first, not who finishes first.
+- **Activity retries and trigger retries stack.** A Copy with `retry: 2` inside a window with a trigger `retryPolicy` of 2 can run up to nine times for one window. Pick one layer to own retries.
+
 ### Dependency conditions: how a pipeline decides it failed
+
+**In plain English:** each arrow in a pipeline says *when* the next step may run: after success, after failure, after either, or when the previous step was skipped. The pipeline's final verdict is worked out from the steps at the very end of each branch, and that rule decides whether your alert fires.
+
+**The everyday analogy:** a smoke alarm wired to a diary instead of a siren. When it detects smoke, it writes "smoke, 02:14" neatly in the diary and reports that it has done its job. It has. Nobody wakes up. Where the analogy breaks: a smoke alarm never has to decide whether the fire was handled. ADF does, and it decides by looking only at the last step on each branch.
 
 Every arrow between activities carries a condition: **Succeeded**, **Failed**, **Completed** (either) or **Skipped**. Combined, they give you if-then-else and try-catch without code.
 
@@ -287,9 +354,42 @@ flowchart TB
 
 The fixed pattern is "log, then re-raise": the failure path writes its log row, then a **Fail** activity ends the run as Failed with the original error message. Now the platform's alerts (which watch failed runs) see the failure, and the log table has the detail.
 
+**A real-life worked example: Monday, replayed.** Here are the 19 ERP runs under the two designs:
+
+| | Generated template | Fixed child pipeline |
+|---|---|---|
+| Copy at 02:14 | Failed | Failed |
+| Failure path | Log row written, Succeeded (leaf) | Log row written, then Fail activity (leaf) |
+| Success path | None | `Advance_Watermark` skipped |
+| Run status | **Succeeded** | **Failed**, error code `INGEST_TABLE_FAILED` |
+| Metric alert on failed runs | Silent | Fires once per master run |
+| Watermark | Untouched | Untouched |
+| What Shubhangi hears by 07:00 | Nothing; a green dashboard with day-old stock | That the ERP owner was alerted at about 02:20 and the reload is running |
+
+The documented evaluation rule, in full: look at every leaf; if a leaf was **skipped**, look at its parent instead; the pipeline succeeds only if every activity evaluated that way succeeded. That rule has a consequence worth knowing. In the fixed pipeline the Copy has **both** a success path and a failure path ("do if else"), so when the Copy fails, the skipped `Advance_Watermark` leaf sends the rule back to the failed Copy, and the run would fail even without the Fail activity. The Fail activity still earns its place: it carries a clear message and error code, and it keeps the run honest if someone later deletes the success branch. Check the error-handling page for the exact wording of the rule.
+
+> **Boundary check:** making a run fail tells monitoring that something is wrong; it doesn't tell anyone *what* or *whose*. A failed master run with 212 tables inside it is one alert. Pair the honest status with the run log and the owner column (step 8), or you've swapped silence for noise.
+
+**Edge cases and exceptions:**
+
+- **Two arrows into one activity are an AND.** An activity that depends on A *Succeeded* and B *Failed* runs only when both are true. To mean "if either fails", give each its own handler, or collect them under a Completed dependency and test the statuses.
+- **"Completed" doesn't mean "succeeded".** A step joined with Completed runs after a failure too. That's right for "log, then fail", and wrong for "advance the watermark".
+
 > **Watch out!** A ForEach marks itself Failed if any iteration fails, but only after *all* iterations finish. Your alert fires once per master run, not once per table, so the alert must link to the run log, where each failed table appears with its owner.
 
+> **Mini-challenge:** Suppose the contractor's template had also had a success-path step after the Copy (a watermark update on Succeeded) as well as the log step on Failed. On Monday at 02:14, would the 19 runs still have reported Succeeded?
+>
+> <details><summary>Answer</summary>
+>
+> No. With both paths present, the failed Copy leaves the success-path step **skipped**. The documented rule evaluates a skipped leaf's parent instead, and the parent (the Copy) failed, so the run is marked Failed and Dinesh's alert fires. The template only had a failure path after the Copy, which made the log step the single leaf, and its success decided the run.
+>
+> </details>
+
 ### Integration runtimes: Azure, Self-Hosted and Managed VNet
+
+**In plain English:** an integration runtime is the machine that actually opens the connection to a database and carries the rows. Which one you choose decides which network the data crosses, who patches the machine, and how fast the copy can go.
+
+**The everyday analogy:** three kinds of courier. The **Azure IR** is a national courier's van on public roads: always available, can reach any public address. The **Managed VNet IR** is the same courier with a pass for private gated estates, issued one estate at a time. The **Self-Hosted IR** is your own van, kept inside your own warehouse, which can reach the back rooms nobody else can, and which you have to service, insure and refuel. Where the analogy breaks: your own van doesn't wait to be dispatched; it phones head office every few seconds asking for jobs, which is why nobody needs to open the warehouse gate.
 
 The integration runtime (IR) is where most real-world ADF problems live, because it decides **which network the data travels through** and **whose CPU does the work**.
 
@@ -332,6 +432,16 @@ Month 2's fixes for the SHIR are simple and dull, which is the point:
 - **Cap concurrency.** Each node has a concurrent jobs limit. Set it to what the ERP can take, not to what the node can take.
 - **Private path to the lake.** The SHIR writes to `stomnilakeprod` through a private endpoint reached over the company's ExpressRoute, so ERP data never crosses the public internet.
 
+**A real-life worked example: sizing the ERP path.** The nightly ERP batch group has 171 tables. Each SHIR node takes 8 concurrent jobs, so two healthy nodes give 16 slots, and the ERP master's ForEach `batchCount` of 6 uses six of them. With one node down for patching, 8 slots remain: still enough for the 6 copies, so the batch finishes late rather than failing. With both nodes in one patch group, there are 0 slots for as long as the restart takes, and every in-flight copy dies. Umesh's worst case: 6 ERP queries at once. All numbers are OmniRetail's settings from the throttling table below; the timings are illustrative.
+
+> **Boundary check:** two SHIR nodes give high availability for *new* work, not for work in flight. A copy running on a node that dies fails and must be retried; it doesn't migrate. And the SHIR's throughput is bounded by its own CPU, memory and network link, so adding DIUs in the Copy settings does nothing for a SHIR copy.
+
+**Edge cases and exceptions:**
+
+- **Auto-update can restart the service.** The SHIR can update itself on a schedule you choose. Put that window outside the batch windows too, or you've rebuilt Monday's outage with a different cause.
+- **Managed VNet IR cold starts.** Each activity can wait for compute unless a time-to-live keeps it warm. For a 212-table hourly batch that's fine; for a 30-second Lookup it can dominate the run time.
+- **Private endpoint approval is a human step** on the target resource. A new Azure SQL server in the control table can't be reached until its owner approves the managed private endpoint, so add "endpoint approved" to the onboarding checklist.
+
 > 🔗 **Deep dive:** the network side, private endpoints and the DNS that makes them work, is in [Anatomy of a private endpoint](#az-private-endpoints-dns/h-anatomy-of-a-private-endpoint), and the on-premises path is in [Hybrid connectivity: Site-to-Site VPN vs ExpressRoute](#az-hub-spoke/h-hybrid-connectivity-site-to-site-vpn-vs-expressroute) in the Azure Infrastructure track.
 
 **Identity.** The factory has a **managed identity**. Azure SQL, PostgreSQL (with Entra authentication), ADLS Gen2 and Key Vault all accept it, so the linked services in the framework carry no passwords. The on-premises ERP can't accept an Entra token, so its read-only login's password lives in **Key Vault**, and the linked service references the secret by name. The SHIR fetches it at run time through the factory.
@@ -339,6 +449,10 @@ Month 2's fixes for the SHIR are simple and dull, which is the point:
 > 🔗 **Deep dive:** why managed identity beats connection strings, and how tokens reach the workload, is in [What a managed identity really is](#sec-managed-identity/h-what-a-managed-identity-really-is) in the Security and Identity track.
 
 ### Triggers: schedule, tumbling window and storage event
+
+**In plain English:** a trigger is what starts a pipeline. A schedule trigger is a clock. A tumbling window trigger is a clock with a memory: it remembers every time slot and whether that slot's work succeeded. A storage event trigger is a doorbell that rings when a file arrives.
+
+**The everyday analogy:** a deli counter. The schedule trigger is the shop opening at 08:00 whatever happens. The tumbling window trigger is the ticket machine: every ticket gets served exactly once, in order if you like, and a missed ticket can be called again. The storage event trigger is the bell on the door. Where the analogy breaks: the deli's ticket machine doesn't print tickets for last Tuesday. A tumbling window trigger with a past start time does, and calls them all.
 
 A trigger decides **when** a pipeline runs and **what it's told** about why. There are three types worth knowing well.
 
@@ -369,6 +483,14 @@ stateDiagram-v2
 
 *Each window is a small state machine. A start time six months back puts thousands of windows into Queued at once, and only maxConcurrency stands between them and your database.*
 
+> **Mini-challenge:** `tr_tw_hourly_core` uses a self-dependency. On Saturday the 03:00 window fails because a source server is down for planned maintenance, and the on-call engineer is told only on Monday morning. How many windows are waiting, and what's the right fix: rerun all of them, or something smaller?
+>
+> <details><summary>Answer</summary>
+>
+> From 04:00 Saturday to about 08:00 Monday is roughly 52 hourly windows, all waiting on the failed 03:00 window. Rerun **only** the 03:00 window from the monitor. When it succeeds, the dependency is satisfied and the queued windows run in order, at the trigger's `maxConcurrency`. Rerunning everything by hand would bypass that throttle.
+>
+> </details>
+
 **Storage event trigger.** Fires when a blob is created (or deleted) in a storage account, filtered by path prefix and suffix. It uses Azure Event Grid, so the subscription needs the Event Grid resource provider registered, and the trigger passes `folderPath` and `fileName` to the pipeline. It's right for files that arrive at unpredictable times, like the SaaS partner feeds OmniRetail gets as CSV drops. Two cautions: events can arrive more than once, so the pipeline must be idempotent; and a partner that writes a file in several appends can trigger on a partial file, so agree on a "write to a temp name, then rename" convention or a `_SUCCESS` marker file.
 
 > **Try this yourself:** In a dev factory, create a tumbling window trigger on a pipeline that only runs a Wait activity, with hourly windows, a start time 48 hours in the past and `maxConcurrency` 2. Start it and watch the monitor queue 48 windows and run them two at a time. Fail one window on purpose (make the Wait follow a Fail activity for one window), then rerun just that window from the monitor.
@@ -381,7 +503,21 @@ stateDiagram-v2
 | "A partner drops a file whenever they like" | Storage event | Event-driven, no polling |
 | "Reload six months" | Tumbling window **on a separate backfill path**, throttled | Planned operation, not a side effect |
 
+**A real-life worked example: the 05:00 window.** `tr_tw_hourly_core` has hourly windows, a 15-minute delay and a self-dependency (illustrative settings). The window 05:00–06:00 closes at 06:00. At 06:15 the delay ends, and the trigger checks that the 04:00–05:00 window succeeded. It did, so the run starts with `windowStart = 05:00` and `windowEnd = 06:00`, and the child pipelines write into `ingest_window_end=…T06-00` folders. If the 04:00 window had failed, the 05:00 window would sit in WaitingOnDependency, and so would every window after it, until someone reruns 04:00.
+
+> **Boundary check:** a tumbling window guarantees that each *window* runs once to success; it doesn't guarantee each *row* lands in the right window. Rows committed late, or with a modified-at time inside an already-processed window, are only caught because the watermark (not the window) bounds the query. Windows organise work; watermarks protect data.
+
+**Edge cases and exceptions:**
+
+- **Self-dependency turns one failure into a queue.** With self-dependency on, a single failed window blocks every later window. That's correct for ordered loads, and a nasty surprise at 03:00 if nobody is alerted. Alert on windows waiting longer than an hour, not only on failures.
+- **Clock changes.** Schedule triggers can follow a time zone with daylight saving, so a "02:00 daily" run can happen twice, or not at all, on the changeover nights in some zones; check the docs for how your zone is handled. Tumbling windows are fixed-size intervals, so OmniRetail keeps them in UTC and converts for humans.
+- **Some tumbling window properties are fixed once published.** The docs list properties, such as the frequency and interval, that can't be edited after publishing (check the current list), so a change can mean a new trigger with a new start time. Treat the trigger as versioned infrastructure, not a setting to tweak in the portal.
+
 ### The backfill storm, in numbers
+
+**In plain English:** a backfill is reloading the past. The danger isn't the amount of work; it's doing all of it at once. Throttling means deciding, before you press start, how much load the source can take, and setting every layer so it can't exceed that.
+
+**The everyday analogy:** a dam. Opening every sluice at once floods the village; opening four lets the same water through over a night and nobody notices. Where the analogy breaks: a dam has one set of gates. ADF has five, at the trigger, pipeline, loop, copy and runtime, and the flow through them multiplies rather than adds.
 
 Here is what Tuesday looked like from the database's point of view, and what the same backfill looks like when it's throttled. The numbers are illustrative.
 
@@ -404,6 +540,14 @@ gantt
 
 *A throttled backfill takes longer on the clock and far less out of the source. The source database's headroom, not ADF's maximums, sets the speed.*
 
+> **Mini-challenge:** Umesh says the loyalty replica can take 40 concurrent queries. Vrushali wants to speed the backfill up by raising the backfill trigger's `maxConcurrency` from 4 to 8, with ForEach `batchCount` 8 and two-way partitioned reads. Approve or reject?
+>
+> <details><summary>Answer</summary>
+>
+> Reject as proposed: 8 windows × 8 tables × 2 partitions = 128 concurrent queries, more than three times Umesh's limit. Options that fit under 40: `maxConcurrency` 4 with `batchCount` 5 and no partitioning (20), or `maxConcurrency` 2 with `batchCount` 8 and two-way reads (32). Better still, use daily windows: 24 times fewer runs, no extra load.
+>
+> </details>
+
 Throttling works at **every layer**, because concurrency multiplies:
 
 | Layer | Setting | OmniRetail value |
@@ -417,9 +561,22 @@ Throttling works at **every layer**, because concurrency multiplies:
 
 Multiply the right-hand column and you get the true worst case: 4 windows × 8 tables × parallel reads per table. If that number is bigger than what Umesh says the source can take, change one of the factors before the backfill starts.
 
+**A real-life worked example: Tuesday's arithmetic, checked.** 180 days × 24 hours = 4,320 windows per trigger, which is the "about 4,300" in the story. 64 triggers × 4,320 windows is 276,480 runs owed, the "276,000 runs" in the review. 64 triggers × `maxConcurrency` 50 = 3,200 runs allowed at once, each opening at least one connection. The throttled design has **one** backfill trigger for the whole loyalty batch group, not 64, so the worst case is 4 windows × 8 tables = 32 concurrent copies, or 64 if each copy splits its read in two. Umesh's read replica can take that comfortably (his estimate), so the backfill runs. A 100-fold cut in peak connections, for a few more hours on the clock.
+
+> **Boundary check:** throttling caps the *rate*, not the *total*. 276,000 hourly windows is still 276,000 pipeline runs' worth of activity runs, whatever the concurrency. Where you can, backfill in bigger windows (daily, or one window per month) on the backfill trigger, which cuts the number of runs by 24 or more without touching the source any harder.
+
+**Edge cases and exceptions:**
+
+- **The smallest cap wins, and it can surprise you.** If the backfill trigger calls a master whose pipeline-level `concurrency` is 2, the trigger's `maxConcurrency` of 4 is irrelevant: two windows run and two queue. Work out the effective number from every layer, not the one you just changed.
+- **Queued runs still count against limits.** Thousands of queued pipeline runs can hit per-factory limits and delay unrelated pipelines. Bound the backfill with an `endTime` so it can't queue the whole of history.
+
 ## Boundaries, trade-offs and anti-patterns
 
 ### When to use it
+
+**In plain English:** ADF is at its best as a reliable mover of many similar tables from many places, especially places behind firewalls. It's at its worst when asked to be a transformation engine or a real-time system.
+
+**The everyday analogy:** a fleet of removal vans. Superb for moving 500 households on a schedule, including from flats with awkward back entrances. Useless as a kitchen, and slow as an ambulance. Where the analogy breaks: removal firms charge by the job. ADF charges by activity runs and data movement, so a framework that does many small things per table costs more per table than you'd guess from the size of the data.
 
 ADF, and the metadata-driven pattern on top of it, earns its place when:
 
@@ -428,6 +585,8 @@ ADF, and the metadata-driven pattern on top of it, earns its place when:
 - **You need a broad no-code connector catalogue**: SaaS APIs, SFTP, Oracle, SAP, other clouds.
 - **The team is Azure-first and wants a managed service** with monitoring, retries, alerts and RBAC built in, and Git and ARM deployment for free.
 
+**A real-life worked example: three requests in one week.** In month 2, three requests land on your desk. (1) Load the 171 ERP tables nightly from behind the distribution centre's firewall: every bullet above applies, so it's ADF with the SHIR. (2) Show in-store stock to the website within 30 seconds of a sale: that's streaming, the first bullet below, so it goes to CDC and Structured Streaming in [Chapter 5](#de-delta-streaming). (3) Pull a new marketing SaaS feed into OneLake for analysts, with no private network: Fabric Copy job, because it's new work with nothing holding it back.
+
 ### When NOT to use it
 
 - **Heavy transformation.** Big joins, SCD2 merges and deduplication belong in Spark or SQL. Use ADF to call them, not to be them.
@@ -435,6 +594,13 @@ ADF, and the metadata-driven pattern on top of it, earns its place when:
 - **Greenfield work on Fabric.** Microsoft recommends Fabric Data Factory for new work. If OneLake is your lake and Fabric is your platform, start there (see the showdown below).
 - **Code-first, heavily tested DAGs.** A Python-first team wanting local development and asset lineage will be happier with Airflow 3 or Dagster.
 - **Pure Databricks pipelines.** If every step is a notebook, a SQL task or a Lakeflow pipeline, Lakeflow Jobs orchestrates them natively with table-update and file-arrival triggers, and adding ADF only adds a hop.
+
+> **Boundary check:** "don't use ADF for heavy transformation" doesn't mean ADF can't *trigger* heavy transformation. Calling a Databricks job from ADF is fine when the job is one step in a wider flow that ADF already owns. The anti-pattern is the reverse: rewriting a Spark job's logic as ADF activities.
+
+**Edge cases and exceptions:**
+
+- **Near-real-time by stealth.** A schedule trigger every 5 minutes looks like streaming until each run takes 6 minutes. Runs overlap, watermarks race, and costs climb. If the freshness target is under about 15 minutes (an illustrative threshold), design for streaming.
+- **Simple renames and casts are fine in Copy.** The line is crossed at joins, aggregates and deduplication.
 
 ### Hard boundaries and costs
 
@@ -452,6 +618,14 @@ Numbers here are documented limits at the time of writing. Check the current doc
 
 **Cost shape (no prices).** ADF bills for activity runs, data movement (DIU-hours, or a smaller charge on the SHIR), Mapping Data Flow cluster time and inactive pipelines. The framework means fewer pipelines but more activity runs per table, so Swati Mhatre, the FinOps analyst, tracks cost per table loaded. The wider FinOps discipline is in [Chapter 8](#de-quality-governance) and in the Enterprise Architecture track's [FinOps chapter](#ea-finops).
 
+> **Mini-challenge:** Swati notices an Until loop in one SaaS child pipeline that polls an export API with a 1-second Wait and a 2-hour timeout. The export usually takes 40 minutes. Roughly how many activity runs does one export cost, and what would you change?
+>
+> <details><summary>Answer</summary>
+>
+> Each iteration runs at least the Web call and the Wait, so about 2 activity runs per second for 2,400 seconds: around 4,800 activity runs for one export, every night, per feed. Change the Wait to 60 seconds (about 80 runs), or better, have the SaaS platform call back a webhook when the export is ready, if it supports one.
+>
+> </details>
+
 ### Anti-patterns OmniRetail retired
 
 | Anti-pattern | Why it hurts | Replacement |
@@ -462,11 +636,23 @@ Numbers here are documented limits at the time of writing. Check the current doc
 | Passwords in linked services | Secrets in ARM templates and the UI | Managed identity; Key Vault for the ERP login |
 | SHIR nodes in one patch group | Windows Update becomes an outage | Two nodes, patched on different nights |
 
+> **Mini-challenge:** Spot the anti-pattern. A new pipeline, `pl_ingest_promo_codes`, calls `etl.advance_watermark` on the **Completed** condition after the Copy, "so the watermark always stays current". What goes wrong, and when?
+>
+> <details><summary>Answer</summary>
+>
+> Completed fires after a failure too. The first time the Copy fails, the watermark moves past rows that never landed, and the next run starts after them: those promo-code rows are skipped forever, silently. It's the "watermark updated before the copy" anti-pattern wearing a different dependency arrow. The watermark step must hang off **Succeeded** only.
+>
+> </details>
+
 > **Interview tip:** when asked "how would you load 500 tables with ADF?", the weak answer is "a pipeline per table, generated by a script". The strong answer starts with the control table's columns, explains where the watermark is stored and when it moves, names the concurrency limits at each layer, and ends with how a failed table reaches a human.
 
 ## Tool and architecture showdown
 
 ### ADF's status in 2026, and the Fabric path
+
+**In plain English:** ADF isn't going away, but it's no longer where Microsoft wants new work to start. Fabric Data Factory is the successor, built into Fabric. The question for an existing estate is not "when must we leave?" but "what would make leaving cheap, and what still blocks it?"
+
+**The everyday analogy:** a car model that's still made, serviced and sold, while the showroom puts the new model at the front door. Nobody forces you to trade in. But the new features go on the new model first, and one day the dealer stops stocking your parts.
 
 ADF is a current, documented and supported Azure service. There is no retirement notice for ADF itself. What changed is Microsoft's recommendation: the ADF introduction page now describes **Fabric Data Factory as the next generation of Azure Data Factory**, says new users should start with Fabric, and says existing workloads can upgrade.
 
@@ -522,7 +708,16 @@ flowchart LR
 - **Each quarter:** re-run the assessment tool and re-check the comparison page for network parity.
 - **New SaaS and file feeds** with no private-network requirement go straight to **Fabric Copy jobs**.
 
+> **Boundary check:** the comparison page's "about 90% of activities available" is a count, not a guarantee for *your* estate. The 10% you use most may be in the gap. Run the assessment tool on your factory before quoting any migration percentage to a steering group.
+
+**Edge cases and exceptions:**
+
+- **Mounting isn't migrating.** A mounted factory runs as ADF, billed as ADF, with ADF's features. It's a viewing window and a staging point, not a conversion.
+- **Global parameters and ARM parameter files don't translate one-to-one.** They become variable libraries, which have their own per-stage model. Plan the parameter mapping as its own work item.
+
 ### The Airflow situation in late 2026
+
+**In plain English:** Airflow 2 has stopped getting fixes, and the two Microsoft-managed ways to run Airflow on Azure are either closed to new users or still on Airflow 2. Anyone with Airflow 2 DAGs has to choose: move to Airflow 3, run on an end-of-life line, or move the work elsewhere.
 
 Airflow is the most widely used open-source orchestrator, and in 2026 its versions matter more than usual.
 
@@ -532,6 +727,13 @@ Airflow is the most widely used open-source orchestrator, and in 2026 its versio
 - **Fabric's Apache Airflow job** lists only **Airflow 2.10.5** on its concepts page (June 2026), and it doesn't support private networks. Whether it supports Airflow 3 yet isn't confirmed in the sources for this chapter; check the current docs before you plan a move.
 
 So the honest options for OmniRetail's 14 DAGs were: move to Fabric and stay on an end-of-life Airflow line for now; run Airflow 3 yourself (on AKS, or through a third-party managed service) and own the upgrade work; or stop using Airflow for these jobs. Nine of the 14 DAGs only ran Databricks notebooks in sequence; five pulled SaaS APIs. You'll see the choice below.
+
+> **Boundary check:** migrating Airflow 2 DAGs to Airflow 3 isn't a version bump. Tasks no longer touch the metadata database directly, SLAs became Deadline Alerts, and `catchup_by_default` flipped to False, so a DAG that relied on catch-up silently stops backfilling. Review every DAG.
+
+**Edge cases and exceptions:**
+
+- **"It still runs" isn't a plan.** An end-of-life Airflow 2 environment can keep running for months. The risk is the day a security fix or a provider package needs a newer core, and there isn't one.
+- **Provider packages move independently.** Pin their versions and test upgrades in a copy of the environment.
 
 ### Choosing an orchestrator
 
@@ -588,6 +790,17 @@ flowchart TB
 
 *Start from where the work runs and who writes it, not from which tool you used last.*
 
+**In plain English:** there is no best orchestrator, only the best fit for a layer. Ask where the work runs, who writes the pipelines, how private the sources are and who will be on call for the tool itself.
+
+**A real-life worked example: the 14 DAGs through the decision path.** The nine notebook DAGs: "Do all steps run on Databricks?" Yes, so Lakeflow Jobs. The five SaaS pulls: not Databricks; the platform isn't Fabric-only for ingestion; not a code-first team with many systems; "Azure ingestion", so ADF child pipelines driven by the control table. Fourteen DAGs, two answers, zero Airflow.
+
+> **Boundary check:** the decision path is a starting point for Azure-centred teams. A company running many clouds, many non-Microsoft systems and a strong Python testing culture may land on Airflow 3 or Dagster for everything, and be right. Write down *why* you chose.
+
+**Edge cases and exceptions:**
+
+- **Two orchestrators, one dependency.** When ADF lands a file and Lakeflow Jobs transforms it, neither tool sees the whole chain. Put the end-to-end freshness check (step 8's SLA query, extended to silver and gold) outside both tools.
+- **Event triggers can fire twice** for one change, so every downstream job must be idempotent, as [Chapter 1](#de-elt-medallion) requires.
+
 **What OmniRetail chose:**
 
 - **Ingestion** of the 500 tables: ADF, metadata-driven, on Managed VNet and Self-Hosted IRs. Fabric Copy jobs for new SaaS feeds.
@@ -596,6 +809,14 @@ flowchart TB
 - **Revisit** Airflow 3 or Dagster if the number of non-Azure systems grows, or if the team's Python testing culture outgrows what ADF and Jobs offer.
 
 > **Watch out!** "Let's put everything in one orchestrator" sounds tidy and usually isn't. One orchestrator **per layer** with **data-based hand-offs** (a file lands, a table updates) beats one orchestrator that has to reach into every system with credentials and polling loops.
+
+> **Mini-challenge:** Abhay's chatbot team needs a nightly job that reads the gold product table in Databricks, calls an embedding API, and writes to a vector index. Every step is a Databricks notebook. A colleague suggests adding it to ADF "so everything is in one monitor". Which orchestrator, and what single risk do you check?
+>
+> <details><summary>Answer</summary>
+>
+> Lakeflow Jobs: every step runs on Databricks, so ADF only adds a hop and a second place to look when it fails. Trigger it on a table update of the gold product table. The risk to check is the one in this section's edge cases: a table-update trigger can fire more than once, so the embedding step must be idempotent (content hashing, as [Chapter 7](#de-vector-pipelines) builds) or a duplicate fire re-embeds and re-bills everything.
+>
+> </details>
 
 ## Production code and pipeline blueprints
 
@@ -1756,6 +1977,56 @@ A tumbling window trigger creates one window per interval from its start time, i
 **Q4. ADF, Fabric Data Factory, Lakeflow Jobs, Airflow 3 or Dagster: how do you choose in 2026?**
 
 Start from where the work runs and who builds it. If every step runs on Databricks, Lakeflow Jobs, with table-update or file-arrival triggers, avoids an extra hop. If the platform is Fabric and OneLake, Microsoft recommends Fabric Data Factory for new work, but I'd check gaps that matter, for example managed private endpoints and SSIS, which the comparison page lists as to be determined. ADF remains supported and strong for hybrid, private-network ingestion at scale, and its migration tools (mount in Fabric, an assessment tool and a migration assistant in preview) give a path later. For many heterogeneous systems and a code-first team, Airflow 3 or Dagster; Dagster if the team thinks in assets and wants strong local testing. And Airflow 2 has been end of life since April 2026, while Fabric's Airflow job still lists 2.10.5, so "managed Airflow on Azure" needs checking.
+
+## Check your understanding
+
+1. **Recall.** Which part of ADF evaluates triggers and records run history, and which part opens the connection to the ERP?
+
+<details><summary>Answer</summary>
+
+The factory (control plane) evaluates triggers, runs control flow and records runs. The integration runtime (data plane), here `shir-dc-columbus`, connects to the ERP and moves the bytes.
+
+</details>
+
+2. **What happens if** a Copy activity fails, and its only follow-on step is a Stored Procedure on the Failed path that succeeds?
+
+<details><summary>Answer</summary>
+
+The log step is the only leaf and it succeeded, so the pipeline run is marked Succeeded and an alert on failed runs stays silent. That's Monday at 02:14. End the failure path with a Fail activity.
+
+</details>
+
+3. **What happens if** a tumbling window trigger with hourly windows and `maxConcurrency` 10 has its start time moved 30 days into the past?
+
+<details><summary>Answer</summary>
+
+It creates 720 past windows and runs up to 10 at a time, each starting its own pipeline run and its own copies. Multiply by the ForEach `batchCount` and any partitioned reads to get the real load on the source.
+
+</details>
+
+4. **Which would you choose?** A partner drops CSV files at unpredictable times, and each file must be loaded once.
+
+<details><summary>Answer</summary>
+
+A storage event trigger filtered on the `_SUCCESS` marker (or a renamed final file), with an idempotent load into a folder named after the file, so a duplicate event replaces rather than duplicates.
+
+</details>
+
+5. **Spot the bug.** `batchCount` is set to `@item().max_parallel` so each source can choose its own concurrency. Why won't this work?
+
+<details><summary>Answer</summary>
+
+`batchCount` takes a literal number, not an expression. Different concurrency per source needs separate ForEach activities or separate master pipelines, which is why OmniRetail has three masters with 20, 8 and 6.
+
+</details>
+
+6. **Which would you choose?** A new project on a Fabric-first platform, with no private-network or SSIS needs, or the existing ADF framework?
+
+<details><summary>Answer</summary>
+
+Fabric Data Factory: Microsoft recommends it for new work, and nothing on the gap list blocks it. Keep ADF where it's still needed (managed private endpoints for OmniRetail's ingestion), and review the gap list each quarter.
+
+</details>
 
 ## Key takeaways
 
