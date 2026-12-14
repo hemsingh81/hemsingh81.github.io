@@ -13,13 +13,16 @@ A directive owns **its own host element and nothing else**. A pipe should be **p
 
 ### Month 5, Tuesday: the page that got slower the longer you browsed
 
+The complaint arrives at 09:12 on a Tuesday, in a chat window, in lower case: "your headphones page gets slower the more i look at it. is that a feature." By Thursday it will be the least of QuickCart's problems.
+
 QuickCart is five months old. Shreya Bhat, the UX designer, has just delivered the spring redesign of the product card: **hover to zoom** the photo, a **was/now price** for the Spring Sale, and **richer seller descriptions** on product pages. Yash Saxena built most of it in a week. It ships on Monday.
 
 **09:12, Tuesday.** A shopper's chat message: the "Headphones" page "gets slower the more I look at it". Riya Malhotra opens it (48 product cards) and records sixty seconds of ordinary browsing in Chrome DevTools. The flame chart is a wall of one function:
 
 ```text
-DiscountedPricePipe.transform     calls: 40,320     total: 1,896 ms
-  Intl.NumberFormat (constructor)  calls: 40,320     total: 1,210 ms
+Function                          Calls     Total
+DiscountedPricePipe.transform     40,320  1,896 ms
+  Intl.NumberFormat constructor   40,320  1,210 ms
 ```
 
 Forty thousand price calculations in a minute, for 48 prices that never changed. Every hover takes 300 to 400 ms to respond.
@@ -58,7 +61,8 @@ Three bugs in fifteen lines:
 
 ```text
 ReferenceError: document is not defined
-    at ZoomOnHoverDirective.ngOnInit (zoom-on-hover.directive.ts:7:17)
+    at ZoomOnHoverDirective.ngOnInit
+       (zoom-on-hover.directive.ts:7:17)
 ```
 
 ### Thursday: the description that asked for your password
@@ -120,15 +124,21 @@ flowchart LR
   S --> S1["*qcHasPermission<br/>built-in: at-if, at-for"]
 ```
 
+Where the analogy breaks: you can put any number of stickers on a box, but an element can host only **one component**. It can carry as many attribute directives as you like.
+
 > **Aha!** Since Angular 17 the everyday structural jobs moved into the template language as `@if`, `@for` and `@switch` ([Chapter 2](#ng-templates)). You'll write far fewer structural directives than old tutorials suggest, and far more attribute directives, because they're the cleanest way to share behaviour.
 
 A directive finds its elements with a CSS-like **selector**. `[qcTooltip]` matches any element with that attribute; `img[qcZoomOnHover]` matches only images, which stops someone zooming a `<div>`. The style guide asks you to **prefix** selectors (QuickCart uses `qc`) so they never clash with HTML or library attributes.
+
+> **Boundary check:** a selector is matched **when the template is compiled**, against the markup you wrote. A directive never attaches to HTML inserted at runtime through `[innerHTML]` or a third-party widget, and `[attr.qcTooltip]` doesn't match `[qcTooltip]`: it's a plain attribute binding, not the directive's input.
 
 ### Attribute directives: you own your host, and only your host
 
 Here's the rule Yash's directive broke:
 
 > **A directive's world is its host element.** It may listen to its host, change its host's classes, styles and attributes, and measure its host. It never goes looking for other elements.
+
+**The everyday analogy:** a lodger. You may repaint your own room, hang your own pictures and lock your own door. You may not wander the corridor opening other people's doors, which is exactly what `document.querySelector` does.
 
 Angular gives you a declarative way to do all of that: the **`host` property** of `@Directive` (and `@Component`). Read its keys like template syntax, because that's what they are:
 
@@ -147,9 +157,28 @@ Three things make this better than wiring listeners by hand:
 2. **It works on the server.** Bindings render as plain attributes and classes; listeners attach only in the browser.
 3. **Host bindings are change-detected like template bindings.** Read a signal there and the host updates when it changes.
 
+**A real-life example:** the same 30-page browsing session, before and after Riya's rewrite.
+
+| | Month-5 directive | Directive with `host` |
+|---|---|---|
+| Zoom works on card 37 | No, it zooms card 1 | Yes |
+| `scroll` listeners after 30 pages | 1,440 | 0; it has none |
+| Detached cards in the heap | Every visited card | None after garbage collection |
+| Server render | `ReferenceError` | Renders the `qc-zoomable` class |
+
+> **Boundary check:** "only your host" is a rule about **reaching**, not about reacting. Listening on `document:keydown.escape` is fine: it's declared, owned and removed on destroy. Searching the document for another element is not.
+
+**Edge cases and exceptions:**
+
+- **Global host listeners multiply.** Forty-eight zoomable images means 48 `document` keydown listeners. Each is cheap, but put global listeners on a single parent component when the count can reach thousands.
+- **A host binding and a template binding set the same class or style.** The template binding generally wins over a directive's host binding; check the styling-precedence rules before two sources fight over one property.
+- **High-frequency host events** (`pointermove`, `scroll`) schedule change detection on every event. Move them into a render hook with `Renderer2.listen`, as `ZoomOnHover` does below.
+
 Inputs work as on components ([Chapter 2](#ng-templates)): `input()`, `input.required()`, an `alias` so the input can share the selector's name, and a `transform` such as `booleanAttribute`, which turns `<img qcZoomDisabled>` (an empty string) into `true`.
 
 ### Directive composition with `hostDirectives`
+
+**In plain English:** a component can say "whenever I'm used, also apply these directives to my element". The person using the component gets the extra behaviour without writing anything.
 
 Sooner or later one element needs several behaviours: "track hover and focus", "show a tooltip", "be a button". Older code reached for **inheritance** (`class InfoButton extends TooltipBase`), which breaks the moment you need two parents.
 
@@ -171,9 +200,21 @@ The rules are short:
 - They run **before** the host that includes them: constructors, lifecycle hooks and host bindings.
 - The host can `inject()` them, and a host directive can have its own `hostDirectives`. That's how `Tooltip` gets hover and focus tracking from a tiny `FocusHover` brick.
 
+Where the analogy breaks: LEGO bricks are visible on the outside of the model. Host directives aren't: nothing in the template tells a reader that `qcInfoButton` also brings a tooltip, focus tracking and their listeners. Document them on the component.
+
+> **Boundary check:** composition shares **behaviour**, not **markup**. A host directive can't add elements to the template; if the brick needs its own DOM, it's a component, or it appends nodes itself and owns their cleanup, as `Tooltip` does.
+
 > **Watch out!** Every host directive is a real instance on every element that uses the host. Six of them on a cell component in a 2,000-row table means 12,000 extra objects. Compose what every instance needs; let templates add the optional extras.
 
+**Edge cases and exceptions:**
+
+- **The same directive twice on one element**, once through `hostDirectives` and once in the template, is an error. Either compose it or let templates add it, not both.
+- **Unexposed inputs are invisible.** `<button qcInfoButton [qcTooltip]="…">` fails to compile, because `InfoButton` exposes the tooltip's input only as `hint`.
+- **The list is fixed at compile time.** You can't add a host directive conditionally. For behaviour only some instances need, let templates add the directive instead.
+
 ### Structural directives, `TemplateRef` and `ViewContainerRef`
+
+**In plain English:** a structural directive holds a piece of template that isn't on the page yet, and decides when to print copies of it, and how many.
 
 A structural directive gets two things through `inject()`:
 
@@ -181,6 +222,17 @@ A structural directive gets two things through `inject()`:
 - **`ViewContainerRef`**: the **spot on the page** where stamped copies go. In the DOM it's an invisible comment node.
 
 Stamping is `viewContainer.createEmbeddedView(template, context)`; removing everything is `viewContainer.clear()`. The **context** is an object the stamped copy can read, which is how `@for` hands you `$index`.
+
+**A real-life example:** Gopal signs in to QuickCart Admin. His grants arrive 300 ms after the order page renders.
+
+| Moment | `grant()` | What the directive does |
+|---|---|---|
+| First render | `null` | Stamps the `askLead` template |
+| Grants arrive | `{ refunds:write, maxRefund: 500 }` | Clears, stamps the Refund button once |
+| An unrelated signal changes | same `Grant` object | Nothing: the outcome didn't change |
+| A support lead revokes the grant | `null` | Clears, stamps `askLead` again |
+
+Re-stamping only when the outcome changes matters: a button stamped on every check would lose focus and any half-typed refund note.
 
 ```mermaid
 flowchart LR
@@ -191,6 +243,8 @@ flowchart LR
 ```
 
 By default the template type-checker doesn't know the context's shape, so `let grant` is typed `any`. A **static `ngTemplateContextGuard`** method fixes that. It's a TypeScript type guard the compiler reads; it never runs in the browser. With strict templates on ([Chapter 1](#ng-mental-model)), `grant.maxRefund` is then checked and autocompleted.
+
+> **Boundary check:** a structural directive decides what is **rendered**, not what is **allowed**. Anyone with DevTools can call the refund endpoint directly, which is why the API re-checks every permission ([Chapter 7](#ng-routing) and [Chapter 9](#ng-http)).
 
 ### What the `*` really means
 
@@ -220,6 +274,14 @@ The language inside the quotes is **microsyntax**:
 
 That last row is why good directives put the main value in the context **twice**, as `$implicit` and under their own name, so both `let grant` and `as grant` work. And one element can carry only **one** `*`; wrap the other in an `<ng-container>`.
 
+> **Mini-challenge:** Riya writes `*qcHasPermission="'refunds:write' as grant; else askLead"`. What does it desugar to, and why does `grant` still work?
+
+<details><summary>Answer</summary>
+
+`<ng-template [qcHasPermission]="'refunds:write'" let-grant="qcHasPermission" [qcHasPermissionElse]="askLead">`. The `as` form reads the context property named like the directive. It works because `HasPermission` puts the grant in the context twice, as `$implicit` and as `qcHasPermission`. A directive that only set `$implicit` would leave `grant` undefined here.
+
+</details>
+
 ### Pipes: pure, impure and the memo on the fridge
 
 A **pipe** transforms a value for display, as in `{{ price | currency: 'EUR' }}`. It's a class with a `transform()` method. The interesting part is **when** Angular calls it.
@@ -241,7 +303,9 @@ sequenceDiagram
   Pipe-->>Slot: 159.20
 ```
 
-An **impure** pipe (`pure: false`) has no sticky note. Angular calls it **every time it checks that view**. That's the 40,000. In month 5 the storefront ran on Zone.js with the old check-everything default ([Chapter 11](#ng-change-detection) tells that story), so every DOM event with a listener triggered a check of the whole tree. Yash's mouse and scroll listeners kept that going at about **14 passes a second**:
+Where the analogy breaks: there isn't one fridge. Every place a pipe appears in a template, and every row of a `@for`, gets its **own** note. Forty-eight cards means 48 notes, and the same arguments at two call sites are computed twice.
+
+An **impure** pipe (`pure: false`) has no sticky note. Angular calls it **every time it checks that view**. That's the 40,000. In month 5 the storefront ran on Zone.js with the old check-everything default ([Chapter 11](#ng-change-detection) tells that story), so every DOM event with a listener triggered a check of the whole tree ([Zone.js: a doorbell wired to every door](#ng-change-detection/h-zone-js-a-doorbell-wired-to-every-door)). Yash's mouse and scroll listeners kept that going at about **14 passes a second**:
 
 > 48 prices × 14 passes a second × 60 seconds = **40,320 calls a minute**
 
@@ -252,6 +316,14 @@ So why was it impure? Because of a **mutation**. The promotion service added rul
 > **Aha!** When a pure pipe shows a stale value, the bug is almost never the pipe. Someone **mutated** an object instead of replacing it. Replace it (`signal.update(list => [...list, rule])`) and the pure pipe updates by itself.
 
 Impure is right only when the output depends on something **outside the arguments** that Angular can't see. The built-in `async` pipe is impure because it watches an Observable; `json`, `keyvalue` and `slice` are impure so they notice changes inside objects. In your own pipes, pass the hidden dependency in as an argument instead. The relative-time pipe below does exactly that with a clock.
+
+> **Boundary check:** a pure pipe remembers **one** previous call per call site, not a cache of every answer. Flip between two arguments and it recomputes every time. And "pure" is a promise **you** make: if `transform` reads anything other than its arguments, Angular will happily show a stale answer.
+
+**Edge cases and exceptions:**
+
+- **A method call as an argument.** `product | discountedPrice: activePromos()` where `activePromos()` builds a new `Map` on each call defeats the memo: a new reference on every check. Pass a signal's value, which keeps its reference until it really changes.
+- **Hidden injected state.** A pure translation pipe that reads the current language from a service won't re-run when the language changes. Pass the language in as an argument.
+- **Setup per instance.** Each use of a pipe gets its own instance, per row. Heavy setup in the constructor, like building an `Intl` formatter, runs 48 times on a 48-card page; share formatters through a cache.
 
 > **Try this yourself:** Put `console.count('pipe')` in a pure pipe, load the page and wiggle the mouse. Then set `pure: false` and repeat. The difference is what you'd pay in production.
 
@@ -286,6 +358,24 @@ protected readonly reviewPlural: Record<string, string> = {
 
 These pipes are **locale-aware**. They use the app's `LOCALE_ID` (default `en-US`); for other locales you register the data once (`registerLocaleData(localeDe)` from `@angular/common/locales/de`) and set `LOCALE_ID` or pass a locale argument. The `currency` pipe's default code comes from the `DEFAULT_CURRENCY_CODE` token (`USD` unless you change it), and `DATE_PIPE_DEFAULT_OPTIONS` sets the date pipe's default time zone and format. [Chapter 4](#ng-di) sets these tokens per region; [Chapter 13](#ng-a11y-i18n) covers locales for the EU launch.
 
+> **Boundary check:** built-in pipes format; they don't convert. `currency: 'USD'` puts a dollar sign on a euro amount without changing the number. The amount and its currency must travel together from the API, as `{ amountMinor, currency }` does in this track.
+
+**A real-life example:** one price, three locales (output shown as the `currency` pipe renders it).
+
+| `LOCALE_ID` | `{{ 1299 \| currency: 'EUR' }}` |
+|---|---|
+| `en-IE` | €1,299.00 |
+| `de-DE` | 1.299,00 € |
+| `fr-FR` | 1 299,00 € (the space is a narrow no-break space) |
+
+Same number, same pipe, three answers. That's why prices travel as numbers and only become strings at the last moment, in the template.
+
+**Edge cases and exceptions:**
+
+- **Time zones on the server.** The `date` pipe defaults to the runtime's local zone. The browser and an SSR server in UTC can render "23:30" and "00:30" for the same order, and hydration shows one, then the other. Set a time zone with `DATE_PIPE_DEFAULT_OPTIONS`, or pass one explicitly.
+- **Missing locale data.** Setting `LOCALE_ID` to `de` without registering its data throws a "missing locale data" error at runtime. Register it in the same place you set the token.
+- **Currency digits.** The `currency` pipe uses each currency's standard digits, so JPY shows none. Don't force `'1.2-2'` on every currency.
+
 ### Pipe or `computed()`?
 
 [Chapter 5](#ng-signals) introduces `computed()`, a signal derived from other signals and cached until one of them changes. Both are memoised derivations. So which one?
@@ -299,9 +389,13 @@ These pipes are **locale-aware**. They use the app's `LOCALE_ID` (default `en-US
 
 > **Rule of thumb:** if the value is only for showing and the same transform appears in many templates, make it a pipe. If code also needs it (to disable a button, sort a list, count something), make it a `computed()`.
 
+> **Boundary check:** a `computed()` lives in a class instance, so it's shared only by templates that can see that instance. A pipe is reusable across any template that imports it. If two unrelated components need the same derived **state**, put the `computed()` in a service, not in both components.
+
 "Placed 3 minutes ago" is display: a pipe. "This order is late" is state, because the row turns red *and* a dashboard counts late orders: a `computed()`.
 
 ### Touching the DOM safely
+
+**The everyday analogy:** renting a flat. You may hang pictures with the landlord's hooks (bindings and `Renderer2`), and you may measure the rooms (reads in a render hook). You may not knock through a wall because it's quicker (`nativeElement.innerHTML = …`), and you certainly don't do it during the viewing, when nobody lives there yet (on the server).
 
 Most DOM changes should be **bindings**: `[class.x]`, `[style.y]`, `[attr.z]`, `@if`. Some jobs genuinely need the real element: measuring, focusing, handing it to a chart library. Angular gives you four tools:
 
@@ -327,6 +421,12 @@ flowchart TB
   H --> C["Register cleanup<br/>with DestroyRef"]
   R --> C
 ```
+
+**Edge cases and exceptions:**
+
+- **A third-party library that touches `window` when it's imported** breaks SSR even if you never call it. Load it with a dynamic `import()` inside `afterNextRender`, so the server never evaluates it.
+- **`ElementRef` on the server** is a node in a server-side DOM with no layout. Reading `clientWidth` there returns zero, which is worse than an error because nothing complains.
+- **`Renderer2.setProperty(el, 'innerHTML', html)`** is not sanitised. Going through the renderer keeps you SSR-safe; it doesn't make HTML safe.
 
 ### Render hooks: `afterNextRender` and `afterEveryRender`
 
@@ -355,9 +455,21 @@ flowchart LR
   R --> P["Browser paints<br/>once"]
 ```
 
+**A real-life example:** the category page equalises card heights. Each of 48 cards reads its height, then writes a CSS variable. Written as one `mixedReadWrite` callback per card, card 2's read comes after card 1's write, so the browser recalculates layout 48 times in one frame. Split into `earlyRead` and `write`, all 48 reads happen first and all 48 writes after: one layout. On a mid-range phone that can be the difference between a smooth scroll and a visible stutter (the exact cost depends on the page; measure it in the Performance panel).
+
 Each phase receives the previous phase's return value, so a measurement flows straight into the write. **`afterRenderEffect()`** combines a render hook with a signal effect: it re-runs its phases after a render whenever a signal it read has changed. The tooltip below uses it to position itself only while open.
 
 **Cleanup** goes through `DestroyRef.onDestroy(() => …)`: observers, global listeners, nodes appended to `<body>`, widget instances. If Angular didn't create it, Angular won't destroy it.
+
+> **Boundary check:** render hooks run after Angular renders, and in a zoneless app Angular renders only when something tells it to. If nothing changes, `afterEveryRender` doesn't run, so it's not a timer. And a hook inside a component that hasn't rendered yet, such as one inside a `@defer` block still waiting, doesn't run at all.
+
+> **Mini-challenge:** Yash's first tooltip measures its host in the `write` phase and sets the bubble's position in the `read` phase. It works. What's wrong, and when would you notice?
+
+<details><summary>Answer</summary>
+
+The phases are swapped. Reading layout in `write` happens after other components have written styles, which forces a synchronous layout; writing in `read` dirties layout again after everyone measured, so the next component's read is stale or forces another layout. With one tooltip you'd never notice. With dozens of components doing the same in one frame, you get layout thrashing: janky hovers on budget phones. Measure in `earlyRead`, write in `write`.
+
+</details>
 
 > **Legacy vs modern:** older code measured in `ngAfterViewInit`, often inside `setTimeout` "to wait for the DOM", and cleaned up in `ngOnDestroy`. `ngAfterViewInit` runs on the server too, the `setTimeout` is a guess, and nothing batches reads and writes across components. Render hooks fix all three.
 
@@ -392,9 +504,19 @@ flowchart TB
 
 The warning Yash saw wasn't a bug. It was the bouncer **doing its job**; the coloured cells were collateral damage, because the sanitiser strips `style` attributes along with everything dangerous.
 
+Where the analogy breaks: a bouncer only checks people who come through **his** door. Angular's sanitiser checks Angular's bindings. HTML written through `nativeElement.innerHTML`, `Renderer2.setProperty`, or a third-party library that sets `innerHTML` itself walks in through the side entrance.
+
 > **Aha!** A `<script>` tag inserted through `innerHTML` **never runs**; the HTML spec says so, and that fact lulls people. But `<img src="x" onerror="…">` runs its handler the moment the image fails to load. That was the wall-mount payload.
 
 `DomSanitizer` has five methods that **switch the bouncer off** for one value: `bypassSecurityTrustHtml`, `…Style`, `…Script`, `…Url` and `…ResourceUrl`. Each returns a wrapper meaning "I, the developer, have personally checked this". Angular believes you. The names are long and scary on purpose. Legitimate uses exist (an embed URL **you** built from an allowlisted video ID), but a string a seller, customer, URL or editable API field can influence is **never** one of them. Wrapping the call in a `| trustHtml` pipe doesn't make it safe; it makes the bypass easier to use everywhere.
+
+**Edge cases and exceptions:**
+
+- **Video embeds.** Binding a seller's video URL to `<iframe [src]>` throws, because it's a resource URL. The right fix is to accept only a video **ID**, check it against a pattern, build the URL yourself from a fixed host, and only then mark that string as trusted.
+- **Markdown descriptions.** A Markdown library turns text into HTML. Bind its output with plain `[innerHTML]` so Angular's sanitiser still runs; never bypass because "the library already escaped it".
+- **Server-rendered pages** are sanitised on the server too, so a payload stripped there never reaches the browser's HTML.
+
+> **Boundary check:** the sanitiser protects **the page**, not your data. The malicious description still sat in the database, and could reach an email template, a mobile app or a CSV export that has no Angular sanitiser at all. Validate and clean on the server as well; the server side is covered in [Security & Identity · OWASP Top 10 for web and APIs — Cross-site scripting](#sec-owasp-web-api/h-5-cross-site-scripting-when-a-note-becomes-a-program).
 
 Sanitisation is the first line of defence. [Chapter 9](#ng-http) adds two more: a **Content Security Policy** (the browser refuses scripts from domains you didn't list) and **Trusted Types** (the browser refuses raw strings in dangerous sinks like `innerHTML`). With those in place, even this bypass would have been stopped by the browser.
 
@@ -403,6 +525,14 @@ Sanitisation is the first line of defence. [Chapter 9](#ng-http) adds two more: 
 <details><summary>Answer</summary>
 
 The URL sanitiser rewrites it to `unsafe:javascript:alert(document.cookie)` and logs a dev-mode warning. The browser doesn't know an `unsafe:` scheme, so the click does nothing and no script runs. You should still validate on the API (only `https:` URLs) so the value never reaches a template.
+
+</details>
+
+> **Mini-challenge:** choose the tool for each job on the product page: (a) highlight the search term inside a product name, (b) move focus to the first invalid field after a failed submit, (c) show "Only 3 left" when stock is under 5, (d) show weights in kilograms or pounds by region.
+
+<details><summary>Answer</summary>
+
+(a) A pure pipe that returns **segments** (`{ text, match }[]`) rendered with `@for` and `<mark>`, not an HTML string bound with `[innerHTML]`; that keeps the product name text, never markup. (b) A render hook (`afterNextRender` with an `injector`) after the error summary renders, then `focus()`. (c) `@if (stock() < 5)`: a plain template condition, no directive. (d) A pure pipe with the unit system passed in as an argument (or read from the region token and passed in), because it's display formatting reused in many templates.
 
 </details>
 
@@ -585,6 +715,8 @@ Usage in `product-card.html`, inside a wrapper with `overflow: hidden`:
 ```
 
 The directive touches **only its host**, every listener is a host listener or registered with `DestroyRef`, nothing runs on the server, and moving the mouse no longer triggers change detection.
+
+> **Boundary check:** the zoom changes only a CSS `transform`, so the layout around the card never moves. If a design asked the zoom to resize the card itself, every `pointermove` would trigger layout for the whole grid, and no directive pattern would save you; change the design.
 
 ### 2. HasPermission: a typed structural directive for QuickCart Admin
 
@@ -975,6 +1107,8 @@ export class DiscountedPricePipe implements PipeTransform {
 
 The component exposes `protected readonly promoIndex = inject(PromoStore).index;` and imports `DiscountedPricePipe` and `CurrencyPipe`. After the fix: **48 calls on first render, 48 when promotions change, zero otherwise.** Because the pipe is pure, Angular hands back the **same** `PriceView` object on every check until an argument changes, so `@let price` creates nothing new per pass.
 
+> **Boundary check:** the pipe's price is for **display**. The server computes what the shopper pays, and both sides must round the same way. 8,950 cents at 15% off is 7,607.5 cents. `Math.round` rounds halves up; .NET's `Math.Round` rounds halves to even by default. Here both give 7,608, but at 7,606.5 they split (7,607 against 7,606). A one-cent gap between the card and the basket is the kind of bug that reaches the CFO. The rounding modes themselves are compared in the [Fintech cheat sheet — Rounding modes](#fin-cheatsheet/h-rounding-modes).
+
 ### 5. Relative time: a pure pipe with a clock, or a `computed()`
 
 The tempting version reads the clock inside an impure pipe (`transform(at) { return format(Date.now() - at); }` with `pure: false`). It runs on every check, and under zoneless it can **freeze**, because nothing tells Angular that time has passed. The fix is to make time an **input**: one shared clock signal ticks every 30 seconds.
@@ -1311,6 +1445,56 @@ It escapes the host and finds the wrong element, breaks SSR (no global `document
 
 **Q: A colleague wants `bypassSecurityTrustHtml` to keep a designer's styling. Your answer?**
 No: any user-editable field becomes stored XSS. Change the content model (structured blocks styled by your CSS), allowlist-sanitise HTML on the server, keep Angular's sanitiser on, and add CSP and Trusted Types. A [Tier 3](#ng-interview-tier3) favourite.
+
+## Check your understanding
+
+1. Why did `document.querySelector('.product-image')` make all 48 zoom directives act on the first card?
+
+<details><summary>Answer</summary>
+
+It searches the whole document and returns the first match. Every directive ran the same search and got the same element. A directive should use its own host through `host` bindings or `ElementRef`.
+
+</details>
+
+2. A pure pipe shows an old price after a new promotion is added with `rules.push(rule)`. What's the bug, and what's the fix?
+
+<details><summary>Answer</summary>
+
+The array was mutated, so its reference didn't change and the pure pipe reused its memo. Replace the array (`signal.update(list => [...list, rule])`). Don't make the pipe impure.
+
+</details>
+
+3. What happens if you call `getBoundingClientRect()` in a constructor during SSR? And in `afterNextRender`?
+
+<details><summary>Answer</summary>
+
+In the constructor on the server there's no layout and, with globals, no `document` at all: an error or a meaningless zero. `afterNextRender` never runs on the server, and in the browser it runs after rendering, when layout exists.
+
+</details>
+
+4. Which of these does Angular's sanitiser stop: `<script>` in `[innerHTML]`, an `onerror` attribute in `[innerHTML]`, a `javascript:` URL in `[href]`, HTML set with `nativeElement.innerHTML`?
+
+<details><summary>Answer</summary>
+
+The first three: scripts and handler attributes are stripped, and the URL gets an `unsafe:` prefix. The last one bypasses Angular entirely, so nothing checks it.
+
+</details>
+
+5. "Order is late" drives a red row, a badge and a dashboard counter. Pipe or `computed()`?
+
+<details><summary>Answer</summary>
+
+`computed()`. Code needs the value, not just a template. A pipe can only feed the template it sits in.
+
+</details>
+
+6. You need hover and focus tracking on buttons, tabs and menu items. Base class or `hostDirectives`?
+
+<details><summary>Answer</summary>
+
+`hostDirectives` with a small `FocusHover` brick. Composition works across unrelated components, avoids single-inheritance limits and keeps the brick's inputs private unless exposed.
+
+</details>
 
 ## Key takeaways
 

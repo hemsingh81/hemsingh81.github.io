@@ -13,6 +13,8 @@ A deploy should be a **boring button**, not a 14-step wiki page. In this chapter
 
 **Year 4, week 30. Thursday, 15:30. Release day.**
 
+Manav has two monitors and a cold cup of chai. The left one shows the runbook; the right one shows four terminal tabs with almost identical prompts. Behind him, Tarun's team is waiting for a refunds fix that support has been chasing for a week. Nothing about this afternoon feels risky. That's the risk.
+
 Manav opens the wiki page "Storefront and Admin deploy runbook (v7)". It has **14 steps**. Step 3 says "build each environment separately". Every environment needs its own build because the API URLs live in `environment.staging.ts`, `environment.prod-eu.ts`, `environment.prod-us.ts` and `environment.prod-apac.ts`, and the CLI swaps them in at build time.
 
 So Manav runs `ng build` four times on his laptop. Six minutes each. Then he zips each output and uploads it, deleting the old files first "to keep things clean".
@@ -66,23 +68,26 @@ You write five problems on the whiteboard:
 
 ### What `ng build` actually produces
 
+**In plain English:** a production build turns your TypeScript into a folder of plain files that any web server can hand out. Knowing which of those files change every release, and which never change, decides every caching and deployment rule in this chapter.
+
 Run a production build and look in `dist/`. For a client-rendered app like QuickCart Admin you get a `browser` folder. For the server-rendered storefront ([Chapter 12](#ng-ssr)) you also get a `server` folder:
 
 ```text
 dist/apps/storefront-shell/
-├─ browser/
-│  ├─ index.html                 not hashed: the table of contents
-│  ├─ main-4FJ2KQ7A.js           hashed: name changes when content changes
-│  ├─ chunk-7QF3K2LM.js          lazy routes and @defer blocks
-│  ├─ chunk-PX93DD1T.js
-│  ├─ styles-H6TRM2QB.css
-│  ├─ media/                     hashed images and fonts referenced from CSS
-│  ├─ favicon.ico                copied from public/
-│  ├─ config.json                copied from public/ (we'll overwrite it per environment)
-│  └─ products/
-│     └─ index.html              a prerendered route, if you prerender any
-└─ server/
-   └─ server.mjs                 the Node SSR server (plus its chunks)
++- browser/
+|  +- index.html          not hashed: the table of contents
+|  +- main-4FJ2KQ7A.js    hashed: new content, new name
+|  +- chunk-7QF3K2LM.js   lazy routes and @defer blocks
+|  +- chunk-PX93DD1T.js
+|  +- styles-H6TRM2QB.css
+|  +- media/              hashed images and fonts from CSS
+|  +- favicon.ico         copied from public/
+|  +- config.json         copied from public/, then
+|  |                      overwritten per environment
+|  +- products/
+|     +- index.html       a prerendered route, if any
++- server/
+   +- server.mjs          the Node SSR server, plus chunks
 ```
 
 The exact file names and extras (for example a client-only shell for client-rendered routes, or a list of prerendered routes) vary between versions. Look at your own output once; it's worth five minutes.
@@ -92,7 +97,7 @@ Two kinds of files matter:
 - **Hashed files** (`main-4FJ2KQ7A.js`). The hash is a fingerprint of the content. If one character changes, the name changes. So a given name **always** means the same bytes, and it's safe to cache it **forever**.
 - **Unhashed files** (`index.html`, `config.json`, `ngsw.json`, `federation.manifest.json`). Same name, new content every release. These must **never** be cached for long.
 
-Think of a library. Books are never edited in place: a new edition gets a new catalogue number (hashed files). The **card catalogue** (`index.html`) is rewritten every day to point at the current editions. You can photocopy a book and keep it forever. You must never photocopy the catalogue and trust it next month.
+Think of a library. Books are never edited in place: a new edition gets a new catalogue number (hashed files). The **card catalogue** (`index.html`) is rewritten every day to point at the current editions. You can photocopy a book and keep it forever. You must never photocopy the catalogue and trust it next month. Where the analogy breaks: a library keeps every old edition on the shelf. A web host only keeps what you deployed last, unless you make it keep more.
 
 ```mermaid
 flowchart LR
@@ -103,12 +108,32 @@ flowchart LR
   MAIN -.->|"fetched at startup"| CFG["config.json<br/>no-cache"]
 ```
 
+**A worked example: a one-line fix to refunds.** Tarun's team changes one line in the refunds screen. Here's what the next build renames:
+
+| File | New name? | Why |
+|---|---|---|
+| The refunds chunk | Yes | Its content changed |
+| `main-*.js` | Yes | It contains the refunds chunk's *name*, which changed |
+| `index.html` | Same name, new content | It points at the new `main` |
+| The other 40 chunks and `styles-*.css` | No | Not a byte changed |
+
+A returning user downloads two small files and gets everything else from cache. The flip side: Gopal's open tab still holds the old `main`, which still asks for the old refunds chunk.
+
+> **Boundary check:** a hash only proves "same bytes", not "same behaviour". Upgrading Angular or the build tool renames almost every file, so the release after an upgrade is the one that hurts old tabs and cold caches most.
+
+**Edge cases and exceptions:**
+
+- **Files in `public/`** are copied as they are, with **no** hash. A `public/logo.svg` behind a one-year cache rule keeps the old logo for a year. Reference images from CSS or components if you want them hashed, or give `public/` files a short cache.
+- **`outputHashing` switched off** in some configuration means every file is "unhashed". Check `angular.json` for each configuration you deploy.
+
 ### Two kinds of apps, two kinds of hosting
 
 QuickCart has two very different frontends:
 
 - **QuickCart Admin** is a pure single-page app (SPA). After the build it's **just files**. Any static host can serve it.
 - **QuickCart Storefront** is server-rendered. Every page request runs Angular in a **Node.js process** to produce HTML. It needs a place that runs a server.
+
+**The everyday analogy:** a sandwich shop that sells pre-packed sandwiches from a fridge (the SPA: any shelf will do) versus a kitchen that makes each order fresh (SSR: you need cooks on shift). Where the analogy breaks: prerendering is a kitchen that makes every sandwich at 6 a.m. and puts them in the fridge, which works until the price on the label changes at noon.
 
 | Option | Serves | Runs Node SSR? | Best for |
 |---|---|---|---|
@@ -132,6 +157,8 @@ flowchart TB
   q3 -->|"revisions, traffic splits, scale-out"| aca["Container Apps"]
 ```
 
+> **Boundary check:** "SSR or not" is decided per route, not per app. A storefront can prerender its static help pages, server-render product pages and client-render the account area, and still needs a Node host for the routes that render per request.
+
 ### Azure Static Web Apps for the Admin SPA
 
 **Azure Static Web Apps** (SWA) hosts static files on a global network and adds the things an SPA always needs. All of it is configured in one file, `staticwebapp.config.json`, placed in the root of your build output (in an Angular project, put it in `public/` and the build copies it there).
@@ -144,7 +171,18 @@ flowchart TB
 - **Preview environments.** Every pull request gets its own temporary URL with that PR's build. Radhika can click through a new refunds screen before it merges.
 - **Linked backends.** SWA can proxy `/api/*` to an Azure Functions app, App Service, Container Apps or API Management, so the SPA and its API share an origin. Check which plans support it.
 
+**A worked example: four requests to Admin, after the fix.**
+
+| Request | What SWA does | Result |
+|---|---|---|
+| `/orders/QC-20417`, a deep link | No file there, so the navigation fallback serves `/index.html` | 200, Angular's router shows the order |
+| `/chunk-OLD12345.js`, deleted | Excluded from the fallback | An honest 404, so the error handler can prompt a reload |
+| `/.auth/login/aad` | Built-in authentication | Redirect to Microsoft Entra ID |
+| `/api/refunds` | Linked backend | Proxied to the BFF on the same origin |
+
 > **Watch out!** SWA route rules protect what the **server sends**. Once Angular is loaded, client-side navigation never asks the server. So you still need route guards ([Chapter 7](#ng-routing)) for the UI and, above all, role checks in the **API**. A role rule on `/refunds/*` is a nice extra, not your security boundary.
+
+> **Boundary check:** SWA replaces the whole site on every deploy, has a maximum app size per plan, and offers fewer cache and routing knobs than Front Door. That's the price of zero-ops hosting; check the plan's quotas before you archive months of old chunks into it.
 
 ### Blob static website, and why it's handy for remotes
 
@@ -152,7 +190,13 @@ An Azure Storage account can serve a container named `$web` as a **static websit
 
 Its superpower is that uploads are **additive**. Upload release 42 and release 41's chunks are still there unless you delete them. That makes Blob a great home for files that must outlive a release, like the Checkout and Catalog **micro-frontend remotes** from [Chapter 15](#ng-micro-frontends).
 
+**The everyday analogy:** a self-storage unit. You keep adding boxes, and nothing is thrown away unless you do it. Where the analogy breaks: storage units have a fixed size; a container just grows, so give it a lifecycle rule that deletes hashed files older than your longest-lived tab.
+
+> **Boundary check:** additive uploads protect *old* tabs. They don't make a release atomic: while a large upload is in progress, a new `remoteEntry.json` can briefly point at chunks that haven't finished uploading. Upload hashed files first and the unhashed entry files last.
+
 ### App Service (Linux, Node) for the SSR storefront
+
+**In plain English:** App Service is a managed place to run one Node process per instance, with health checks and a spare copy (the slot) you can swap in.
 
 **App Service** runs your Node server with very little ceremony:
 
@@ -162,6 +206,10 @@ Its superpower is that uploads are **additive**. Upload release 42 and release 4
 - **Deployment slots** (Standard tier and up; check your plan) give you a `staging` copy of the app with its own URL. Deploy there, warm it up, test it, then **swap**. If something's wrong, swap back in seconds. Settings marked as **slot settings** stay with the slot, so staging keeps staging's config through a swap.
 - **Key Vault references** let an app setting point at a secret, such as `@Microsoft.KeyVault(SecretUri=...)`, resolved through the app's managed identity.
 
+**A worked example: a slot swap.** At 10:00 the pipeline deploys release 42 to `staging`. At 10:02 it warms `/healthz` and three product pages. At 10:04 it swaps: production now runs 42, and `staging` holds 41. At 10:20 an error spike appears, and swapping back takes seconds, because 41 is still running and warm.
+
+> **Boundary check:** a swap moves code and any setting **not** marked as a slot setting. If `QC_REGION` isn't a slot setting, staging's value travels into production with the swap. Slots also share the plan's instances, so warming a busy staging slot steals CPU from production.
+
 ### Azure Container Apps for the SSR storefront
 
 **Azure Container Apps** (ACA) runs containers without you managing Kubernetes. For an SSR storefront it adds three useful things:
@@ -170,11 +218,20 @@ Its superpower is that uploads are **additive**. Upload release 42 and release 4
 - **Traffic splitting and labels.** Send 90% of traffic to revision 41 and 10% to revision 42. Give revision 42 a **label** like `green`, and it gets its own URL for smoke tests before any customer sees it. Rollback means moving the weight back.
 - **Scale rules.** An **HTTP scale rule** adds replicas when concurrent requests per replica pass a threshold. Keep **minimum replicas** at 1 or more so the first shopper of the morning doesn't wait for a cold start.
 
+**A worked example: sizing the scale rule.** Concurrency is requests per second times seconds per request (Little's Law). With illustrative numbers: a normal Tuesday brings 600 requests per second at 150 ms each, so about 90 requests are in flight; at 60 per replica, that's 2 replicas. Black Friday is about twelve times busier: 7,200 requests per second, about 1,080 in flight, 18 replicas. The `--max-replicas 40` ceiling leaves headroom for slower responses under load.
+
+**Edge cases and exceptions:**
+
+- **Traffic splits are per request, not per shopper.** HTML rendered by revision 42 can ask for a chunk that only revision 42 has, and the next request may land on revision 41. Serve hashed files from a store every revision can read (Blob behind Front Door, uploaded before traffic moves), and check the docs before relying on session affinity with multiple revisions.
+- **Cold replicas.** A new replica must start Node and load the server bundle before it's useful. Scale out early (a lower concurrency threshold) rather than late.
+
 QuickCart chose Container Apps for the storefront because Black Friday needs aggressive scale-out and because revision-based canaries fit how Tarun's team wants to release. App Service with slots is an equally sound choice. The comparison table in the trade-offs section shows when each wins.
 
 ### Azure Front Door: one front door for everything
 
-**Azure Front Door** (Standard or Premium) is a global entry point. Shoppers connect to a nearby Microsoft edge location; Front Door terminates TLS there, serves cached files from the edge, and forwards the rest to your origins over Microsoft's network. It adds:
+**The everyday analogy:** a chain of local post-office counters. You hand your parcel to the counter nearest you; popular items are kept in stock at the counter; everything else travels on the company's own vans to the right depot. Where the analogy breaks: each counter keeps its own stock, so the first shopper to ask a given edge location for a new `main` file waits for the trip to the origin.
+
+**Azure Front Door** (Standard or Premium) is a global entry point. DNS steers each shopper to a nearby Microsoft edge location (a point of presence); Front Door terminates TLS there, serves cached files from the edge, and forwards the rest to your origins over Microsoft's network. It adds:
 
 - **Caching** at the edge, controlled per route and by rule sets.
 - **Compression** of text responses (HTML, JS, CSS, JSON, SVG) when enabled on the route.
@@ -182,7 +239,7 @@ QuickCart chose Container Apps for the storefront because Black Friday needs agg
 - **WAF** (web application firewall) policies. Managed rule sets and bot protection need the **Premium** tier; check the tier comparison for the current split.
 - **Health probes** and failover between origins in different regions.
 
-> **Watch out!** **Azure Front Door (classic) retires on 31 March 2027.** If you still run a classic profile, plan the migration to Standard or Premium now. Some older Azure CDN offerings are being retired too; check Microsoft Learn for dates.
+> **Watch out!** **Azure Front Door (classic) retires on 31 March 2027.** If you still run a classic profile, plan the migration to Standard or Premium now. Some older Azure CDN offerings are being retired too; check Microsoft Learn for dates. For example, classic Front Door and Azure CDN Standard from Microsoft (classic) have accepted no new profiles since 15 August 2025, and that CDN offering retires on 30 September 2027.
 
 The caching rules that matter for Angular fit in one table:
 
@@ -195,6 +252,11 @@ The caching rules that matter for Angular fit in one table:
 | `/api/*` | not cached at the edge | Personal, dynamic data |
 
 `no-cache` doesn't mean "don't store". It means "check with the server before using it". With an `ETag`, that check is a tiny 304 response.
+
+**Edge cases and exceptions:**
+
+- **The resolver decides the edge.** Front Door picks the point of presence from the shopper's IP, or from their DNS resolver's IP when the resolver doesn't pass a client subnet. A shopper in Singapore using a distant public resolver can be steered far away. If APAC latency looks odd in RUM, check resolvers before blaming the origin.
+- **Query strings split the cache.** With `UseQueryString`, `main-4FJ2KQ7A.js?v=1` and `?v=2` are two cache entries. Hashed files don't need query strings; ignore them for those paths.
 
 Lock your origins so they only accept traffic **from your Front Door**: App Service access restrictions with the `AzureFrontDoor.Backend` service tag plus a check of the `X-Azure-FDID` header, and equivalent ingress restrictions on Container Apps and SWA (check each service's current guidance). Otherwise attackers simply skip your WAF. For the networking background, see [Networking, DNS, CDNs and the edge](#sd-networking) and [Gateways, APIs and discovery](#services-gateways).
 
@@ -217,6 +279,8 @@ sequenceDiagram
 
 Browsers word the error differently: Chromium says "Failed to fetch dynamically imported module", Firefox "error loading dynamically imported module", Safari "Importing a module script failed". Same cause every time: **the tab is older than the files on the server**.
 
+**The everyday analogy:** an old printed restaurant menu that a regular kept in his pocket. He orders "dish 42", but the kitchen took it off the menu last week. The kitchen isn't broken and neither is he; they're just from different weeks.
+
 Three layers of defence, from server to browser:
 
 1. **Keep old assets for a while.** Don't delete the previous releases' hashed files on deploy. Hashed names can't collide, so keeping the last few releases (or the last 14 days) costs a little storage and saves every old tab. On Blob, simply never delete. On hosts that replace the whole site atomically, such as SWA or a new container image, **merge** recent releases' hashed files into the new artefact before you deploy.
@@ -224,6 +288,16 @@ Three layers of defence, from server to browser:
 3. **Pin each tab to a version with a service worker.** `@angular/service-worker` downloads **all** files of a version up front and serves them from its cache, so an old tab keeps working on its old version. `SwUpdate` tells you when a new version is ready, so you can prompt the user, and `unrecoverable` tells you when a tab can't continue.
 
 The service worker is perfect for **QuickCart Admin**: Gopal's 10-hour tabs are exactly its use case. For the **SSR storefront**, be careful: a service worker that answers navigations from its cache serves the client-side shell instead of fresh server-rendered HTML. Read the service worker guide's navigation section before adding one to an SSR app. QuickCart uses layers 1 and 2 for the storefront and all three for Admin.
+
+> **Boundary check:** "keep old assets" only works for as long as you keep them. Laptops sleep with tabs open for weeks, so no retention period covers everyone. Layer 2 is the safety net that makes the retention period a cost decision rather than a correctness one.
+
+> **Mini-challenge:** Admin keeps 14 days of old hashed files. A support agent comes back from a three-week holiday, wakes her laptop, and clicks **Orders** in a tab from before the break. What happens, layer by layer?
+
+<details><summary>Answer</summary>
+
+Layer 1 can't help: her chunk was deleted after 14 days. If the service worker (layer 3) still has her old version cached, it serves the chunk and she carries on, then sees the "new version" prompt. If the browser evicted that cache, the worker reports `unrecoverable` or the import fails, and layer 2 shows "QuickCart has been updated. Reload to continue". In every case she gets a prompt, never a silent dead button.
+
+</details>
 
 > **Try this yourself:** Open your app, then deploy a change that alters a lazy route. Without reloading, click into that route. If you see a blank area or a console error, you've reproduced the crisis. Now add layer 1 and try again.
 
@@ -235,6 +309,8 @@ The wrong-API incident happened because **every environment had its own build**.
 - one wrong terminal tab ships the wrong config.
 
 The fix: build **once**, then inject environment-specific config at **deploy time** or **run time**.
+
+**The everyday analogy:** a restaurant chain prints one menu for every branch and puts the day's specials on a chalkboard by the door. Nobody reprints the menu because the Leeds branch has run out of soup.
 
 ```mermaid
 flowchart LR
@@ -250,13 +326,22 @@ How config reaches the app depends on the host:
 - **SPA on Static Web Apps.** The pipeline writes `config.json` into the artefact right before uploading it to each environment. The JavaScript is byte-for-byte identical; only one small JSON file differs. The app loads it with `provideAppInitializer` **before** anything else runs.
 - **SSR on App Service or Container Apps.** The server reads **environment variables** (app settings or container env). It serves them at `/config.json` for the browser, provides them to the server-side render through dependency injection, and transfers them to the client with `TransferState` so the browser doesn't fetch them twice.
 
+**A worked example: crisis day, replayed.** Before: 4 builds of about 6 minutes each, 24 minutes of laptop time, and 4 artefacts that were never compared. After: 1 build in CI, then 4 deploys that each write a small `config.json` in seconds. The staging artefact and the US artefact are now byte-for-byte the same JavaScript; only the JSON differs, and the pipeline writes it from the GitHub environment, not from a terminal tab.
+
 What may go in that config? Only things that are **public anyway**: API base URLs, the Application Insights connection string, the build version, region, and already-evaluated feature flags. Anything shipped to a browser is readable by anyone with DevTools.
+
+**Edge cases and exceptions:**
+
+- **Reading config too early.** A provider factory or a service constructor that reads `RuntimeConfig.value` before the app initializer finishes will throw. Read config lazily, at the point of use.
+- **Things that must be compiled out.** Debug tools and mock data you never want in production belong to build-time configuration, because runtime config can't tree-shake code away.
 
 > **Watch out!** **Secrets never go in the bundle**, nor in `config.json`. A PayGate API key in `environment.prod.ts` is a public PayGate API key. Secrets live in **Key Vault** and are used only on servers (the SSR server or the .NET BFF), through a **managed identity**: Key Vault references in App Service app settings, or Key Vault-backed secrets in Container Apps. More in [Security, secrets and governance](#services-security).
 
 ### CI/CD with GitHub Actions and OIDC
 
 The pipeline replaces the wiki page. It does the same thing every time, on a clean machine, with logs.
+
+**The everyday analogy:** a visitor badge printed at reception, valid for one building and one day, instead of a copy of the master key kept in someone's drawer.
 
 ```mermaid
 flowchart LR
@@ -275,7 +360,16 @@ Key ideas:
 - **The SWA deploy action** (`Azure/static-web-apps-deploy`) uploads a folder you've already built (`skip_app_build: true`), creates preview environments for PRs and closes them when the PR closes. It authenticates with the SWA **deployment token** stored as a secret; newer setups can use a GitHub-based deployment authorisation policy instead (check the SWA docs).
 - **Azure DevOps** works the same way: multi-stage YAML pipelines, **environments** with approvals and checks, and service connections that use **workload identity federation** (the same OIDC idea).
 
+> **Boundary check:** OIDC is only as tight as the subject you trust. A federated credential for `repo:quickcart/frontend:*` lets any branch or workflow in the repo deploy to production. Trust specific environments, and protect those environments with reviewers.
+
+**Edge cases and exceptions:**
+
+- **Environments change the subject.** When a job declares `environment: storefront-production`, the token's subject names the environment, not the branch. A credential written for `ref:refs/heads/main` won't match, and login fails.
+- **Forks.** Workflows run for pull requests from forks can't request an OIDC token by default, which is exactly what you want: preview deploys from forks need a separate, deliberately limited path.
+
 ### Blue-green and rollback, per host
+
+**The everyday analogy:** an understudy waiting in the wings in full costume. If the lead loses their voice, the swap takes one cue, not a new rehearsal.
 
 | Host | Release safely | Roll back |
 |---|---|---|
@@ -286,9 +380,13 @@ Key ideas:
 
 Code rollback is instant on slots and revisions. Data isn't: if a release changes an API contract or a database schema, the old frontend must still work with it. That's the expand-and-contract discipline in [Zero-downtime deployments](#services-deployments).
 
+> **Boundary check:** a rollback is a deploy too. Redeploying release 41 to SWA replaces the site, so tabs already running release 42 lose *their* chunks. Keep the newest release's hashed files in the archive as well, so rolling back doesn't break the shoppers who moved forward. The general strategies are in [Services · Strategy 3: Blue-green](#services-deployments/h-strategy-3-blue-green).
+
 ### Real-user monitoring with Application Insights
 
 Server-side monitoring saw nothing on crisis day because **nothing failed on a server**. The failures happened in Gopal's browser. **Real-user monitoring** (RUM) means the app itself reports what users experience.
+
+**The everyday analogy:** server monitoring is the kitchen's thermometer; RUM is asking the diners whether the soup arrived cold. The kitchen can be at the perfect temperature while every bowl crosses a draughty corridor.
 
 The **Application Insights JavaScript SDK** (the npm package `@microsoft/applicationinsights-web`; there's also an Angular plugin, so check the docs for the current package names) collects, from real browsers:
 - **page views** and route changes;
@@ -312,6 +410,17 @@ sequenceDiagram
   Note over B,P: one operation id links browser, BFF and API telemetry
 ```
 
+**A worked example: the refund that "did nothing".** With RUM on, Gopal's click on **Refund** becomes one operation in Application Insights:
+
+| Step | Recorded by | Duration | Outcome |
+|---|---|---|---|
+| Page view `/refunds/QC-20417` | Browser SDK | n/a | Release 43, region EU |
+| `POST /api/refunds` | Browser SDK, dependency | 2.4 s | 504 |
+| BFF request | OpenTelemetry in the BFF | 2.3 s | Timed out calling payments |
+| Payments API call | OpenTelemetry | 2.0 s | Slow database query |
+
+Before RUM, that was a support ticket saying "Refund button broken". Now it's a slow query with a trace ID, found in minutes.
+
 Three things to get right:
 - **CORS.** For cross-origin APIs, the API must allow the correlation headers (`traceparent`, `tracestate`, and the SDK's legacy `Request-Id` and `Request-Context` if you keep them) in its CORS policy.
 - **Third parties.** Never send correlation headers to domains you don't own. PayGate's API will reject the unexpected header in its CORS preflight. Exclude those domains explicitly.
@@ -321,9 +430,11 @@ Three things to get right:
 
 Telemetry volume costs money, so use **sampling** and avoid logging every mouse move. Load the SDK **after** first render so it never competes with LCP, and never initialise it on the server.
 
+> **Boundary check:** RUM only hears from browsers that loaded and ran the SDK. Ad blockers drop some telemetry, a crash before first render is never reported, and sampled data shows rates, not exact counts. Treat RUM as a strong signal and support tickets as a second, slower one.
+
 ### Feature flags with Azure App Configuration
 
-Feature flags separate **deploy** (code is on the servers) from **release** (users see it). Catalog's half-finished filter panel from [Chapter 15](#ng-micro-frontends) could have shipped dark behind a flag instead of blocking the train.
+Feature flags separate **deploy** (code is on the servers) from **release** (users see it). It's a light switch on the wall instead of rewiring the house every time you want the lights on. Catalog's half-finished filter panel from [Chapter 15](#ng-micro-frontends) could have shipped dark behind a flag instead of blocking the train.
 
 **Azure App Configuration** stores feature flags centrally, with filters for percentage rollouts, targeting specific users or groups, and time windows. The question for a frontend is **where to evaluate** them:
 
@@ -331,11 +442,15 @@ Feature flags separate **deploy** (code is on the servers) from **release** (use
 - **In a Node server with the JavaScript provider.** App Configuration has a JavaScript configuration provider and a feature-management library that run in Node. Check their current package names and APIs in the docs.
 - **Directly from the browser.** Possible, but the browser would need credentials and would see all your targeting rules. Avoid it for public apps.
 
-Release strategy (canaries, ring deployments, kill switches) is covered in depth in [Zero-downtime deployments](#services-deployments).
+**A worked example: the new refund flow, rolled out by flag.** Release 44 ships `newRefundFlow` switched off for everyone. On Monday the BFF turns it on for Gopal's fulfilment centre only (a targeting filter on a group). On Wednesday it goes to 25% of Admin users, and the refund error rate is compared between the two groups. On Friday it's 100%. No deploy happened after Monday, and switching it off again would take one click, not a rollback.
+
+> **Boundary check:** a per-user flag baked into server-rendered HTML makes that HTML personal. If Front Door caches it, one shopper's flags are served to the next. Either keep flag-dependent HTML uncached, or evaluate per-user flags in the browser after hydration from a small uncached endpoint.
+
+Release strategy (canaries, ring deployments, kill switches) is covered in depth in [Zero-downtime deployments](#services-deployments), with flags in [Strategy 5: Feature flags](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code).
 
 ### Security headers at the edge
 
-Security headers tell the browser how strictly to treat your app:
+Security headers tell the browser how strictly to treat your app. Think of them as house rules pinned inside the front door, which every guest (browser) agrees to follow:
 
 | Header | What it does |
 |---|---|
@@ -351,7 +466,11 @@ Where to set them:
 - **Storefront SSR:** in the Node server, which can also generate a per-request CSP **nonce** for Angular (Angular supports nonces through the `ngCspNonce` attribute or the `CSP_NONCE` token; see [Chapter 9](#ng-http) and the Angular security guide).
 - **Anything behind Front Door:** a rule set with "modify response header" actions, useful as a consistent safety net across origins.
 
+**A worked example: the storefront's first CSP week.** In report-only mode, the first week's reports showed three violations that enforcement would have turned into outages: the Application Insights ingestion endpoint missing from `connect-src`, PayGate's card frame missing from `frame-src`, and an inline `style` attribute written by CarouselKit. All three were fixed or allowed explicitly, a second quiet week followed, and only then did the header switch to enforcing.
+
 Roll out CSP in **report-only** mode first, watch the reports, then enforce. Be careful with HSTS: once browsers have seen a long `max-age`, you can't take it back quickly.
+
+> **Boundary check:** a CSP nonce must be new for every response. If Front Door caches SSR HTML, every shopper receives the same nonce, and an attacker who reads it once can reuse it. Nonce-based CSP and edge-cached HTML don't mix; use hashes for cached pages. And headers protect browsers that obey them; they don't replace input validation on the API.
 
 ### QuickCart's final deployment shape
 
@@ -457,6 +576,14 @@ sequenceDiagram
 **Compared with other ecosystems:** Next.js, Nuxt and SvelteKit ship host-specific adapters, and some hosts bundle "skew protection" that pins a client to its deployment's assets. Angular's SSR output is a plain Node server (Express by default), so it runs on any Node host, and you assemble the same protections yourself from the three layers above. React and Vue SPAs hit exactly the same chunk-load errors; the fixes are identical.
 
 > **How to choose:** Pure SPA → **Static Web Apps**. SSR → **App Service** if you want the simplest platform with slots, **Container Apps** if you want revisions, traffic splitting and aggressive scale-out. Static files that must outlive releases → **Blob** behind Front Door. Put **Front Door Standard or Premium** in front of anything public. Always: build once, config at runtime, secrets only on servers, old assets kept, chunk errors handled, RUM on.
+
+> **Mini-challenge:** Marketing wants a Black Friday microsite: twelve pages, prerendered, updated twice a week, no sign-in, and it must survive a link in a national newspaper. Where do you host it, and what's the one header rule you check first?
+
+<details><summary>Answer</summary>
+
+Static Web Apps (or Blob behind Front Door): it's just files, so there's no reason to run Node. Put Front Door in front for the newspaper spike. Check first that `index.html` and every prerendered page are `no-cache`, while hashed files are `immutable`, or the twice-weekly update won't reach readers.
+
+</details>
 
 ## The production code
 
@@ -635,6 +762,8 @@ export const reqHandler = createNodeRequestHandler(app);
 ```
 
 > **Watch out!** Recent Angular SSR versions validate the incoming `Host` header against a list of allowed hosts, to stop request-forgery tricks. Add your Front Door hostname and your origin hostnames to that list. Check the SSR guide for your exact version to see where the setting lives.
+
+> **Boundary check:** `/healthz` here is a *liveness* check: "this process can answer". It deliberately doesn't call the API, because a BFF outage would then mark every storefront replica unhealthy and Front Door would have nowhere to send anyone. A separate readiness or synthetic check watches dependencies.
 
 ### 3. Multi-stage Dockerfile for Container Apps
 
@@ -1238,12 +1367,14 @@ On the API side, the CORS policy must allow `traceparent` and `tracestate` (and 
 ```text
 customEvents
 | where name == "chunk_load_error"
-| extend buildVersion = tostring(customDimensions.buildVersion)
-| summarize errors = count() by buildVersion, bin(timestamp, 15m)
+| extend buildVersion =
+    tostring(customDimensions.buildVersion)
+| summarize errors = sum(itemCount)
+    by buildVersion, bin(timestamp, 15m)
 | order by timestamp desc
 ```
 
-A spike right after a deploy means layer 1 (keeping old assets) isn't working. Alert on it.
+A spike right after a deploy means layer 1 (keeping old assets) isn't working. Alert on it. The query sums `itemCount` rather than counting rows: with 25% sampling in production, each stored event stands for about four real ones, and `count()` would report a quarter of the truth.
 
 ### 8. Workflow: QuickCart Admin to Static Web Apps
 
@@ -1490,10 +1621,17 @@ jobs:
       - name: Move all traffic to the new revision
         run: |
           NEW="${APP_NAME}--r${GITHUB_SHA::7}"
+          # Name every other revision that has traffic and set it to 0 explicitly,
+          # rather than relying on how the CLI treats revisions you leave out.
+          OLD=$(az containerapp ingress traffic show -n "$APP_NAME" -g "$RESOURCE_GROUP" \
+            --query "[?weight > \`0\` && revisionName != '${NEW}'].revisionName" -o tsv)
+          WEIGHTS="${NEW}=100"
+          for r in $OLD; do WEIGHTS="$WEIGHTS ${r}=0"; done
           az containerapp ingress traffic set -n "$APP_NAME" -g "$RESOURCE_GROUP" \
-            --revision-weight "${NEW}=100"
+            --revision-weight $WEIGHTS
+          echo "Rollback target: $OLD"
           # Keep the old revision running for an hour so rollback is instant:
-          # az containerapp ingress traffic set ... --revision-weight "<old>=100"
+          # az containerapp ingress traffic set ... --revision-weight "<old>=100" "${NEW}=0"
 ```
 
 Between `canary` and `promote`, the approver watches Application Insights: failure rate, chunk-load errors, LCP and INP for the new `buildVersion` versus the old one. The label URL format and CLI flags can change; check the Container Apps docs and `az containerapp --help` for your CLI version.
@@ -1734,6 +1872,56 @@ The Application Insights JS SDK in W3C mode sends `traceparent` on API calls; th
 
 **Q: Which cache headers do Angular build outputs need?**
 Hashed JS, CSS and media: one year, `immutable`. `index.html`, SSR HTML, `config.json`, `ngsw.json`, the service worker script and federation manifests: `no-cache`. APIs: not cached at the edge. More in [Tier 1](#ng-interview-tier1).
+
+## Check your understanding
+
+1. Which two files in `dist/` must never be cached for a year, and why is `main-4FJ2KQ7A.js` safe to cache forever?
+
+<details><summary>Answer</summary>
+
+`index.html` and `config.json` (also `ngsw.json` and federation manifests): same name, new content every release. `main-4FJ2KQ7A.js` is named after its content, so that name always means the same bytes.
+
+</details>
+
+2. Where would you run the server-rendered storefront: Static Web Apps, App Service or Container Apps?
+
+<details><summary>Answer</summary>
+
+App Service (Linux, Node) or Container Apps. Static Web Apps doesn't support Angular SSR. QuickCart picked Container Apps for revisions, traffic splits and Black Friday scale-out.
+
+</details>
+
+3. A missing chunk returns `index.html` with status 200. What does the user see, and what's the fix?
+
+<details><summary>Answer</summary>
+
+A MIME-type error ("expected a JavaScript module") and a dead button. Exclude static file types from the SPA fallback so it's an honest 404, keep old hashed files, and catch the error with a reload prompt.
+
+</details>
+
+4. Why is "one build per environment" dangerous even when every build succeeds?
+
+<details><summary>Answer</summary>
+
+The artefact tested in staging isn't the one in production, and a human picks which artefact goes where. Build once and inject config at deploy or run time.
+
+</details>
+
+5. Your chunk-error query uses `count()` and shows 50 errors after a deploy, with 25% sampling. Roughly how many happened?
+
+<details><summary>Answer</summary>
+
+About 200. Each stored event stands for about four. Sum `itemCount` instead of counting rows.
+
+</details>
+
+6. During a 90/10 canary, a shopper's page from the new revision fails to load one chunk. Why, and what fixes it?
+
+<details><summary>Answer</summary>
+
+Traffic is split per request, so the chunk request landed on the old revision, which doesn't have the new file. Serve hashed files from shared storage that both revisions' pages can reach, uploaded before traffic shifts.
+
+</details>
 
 ## Key takeaways
 

@@ -42,15 +42,16 @@ During the morning wave there are about **4,200 open orders**, and the live feed
 Yash Saxena, the junior developer who built half the tiles, records a performance trace while hovering over the chart. Every `mousemove` event shows the same flame:
 
 ```text
-mousemove (chart library listener)          0.2 ms
-└─ Zone.js: "a task finished, something might have changed"
-   └─ ApplicationRef.tick()                ~38 ms
-      ├─ check 300 components (all check-always)
-      ├─ ~1,100 template getter calls
-      └─ each getter filters 4,200 orders
+mousemove (chart library listener)       0.2 ms
+`- Zone.js: "a task finished, something
+   |         might have changed"
+   `- ApplicationRef.tick()              about 38 ms
+      |- check 300 components (all check-always)
+      |- about 1,100 template getter calls
+      `- each getter filters 4,200 orders
 ```
 
-Mouse moves arrive far faster than one per 38 ms, so the main thread is busy about 90% of the time while Gopal hovers. Yash adds one line to a getter, just to see:
+Mouse moves arrive far faster than one per 38 ms, so the passes run almost back to back: about 24 of them fit into each second (24 × 38 ms is about 910 ms), and the main thread is busy about 90% of the time while Gopal hovers. Yash adds one line to a getter, just to see:
 
 ```ts
 get lateCount(): number {
@@ -59,7 +60,7 @@ get lateCount(): number {
 }
 ```
 
-One minute of hovering later, the console says `lateCount: 25920`: 48 tiles × about 9 change-detection passes a second × 60 seconds. That's *one* getter on *one* kind of tile. Here's the tile, as it was. Nothing in it is outrageous, which is the scary part:
+One minute of hovering later, the console says `lateCount: 69120`: 48 tiles × about 24 change-detection passes a second × 60 seconds. That's *one* getter on *one* kind of tile. Here's the tile, as it was. Nothing in it is outrageous, which is the scary part:
 
 ```ts
 // zone-tile.component.ts — as it was (legacy decorators, check-always change detection)
@@ -117,9 +118,19 @@ Naina Oberoi, the CTO, asks her two usual questions. "What does it cost to fix? 
 
 "Exactly. We need Angular to know *what depends on what*, so a change to zone A3 refreshes the A3 tile and nothing else. That's what signals are."
 
+> **Mini-challenge:** Yash's first idea is to cache `lateCount` in a field that `ngOnInit` fills once. Does that fix Gopal's morning?
+
+<details><summary>Answer</summary>
+
+No, it trades a slow screen for a wrong one. `ngOnInit` runs once, but the feed mutates `orders` in place several times a second, so the cached count is stale within a second. And Zone.js still runs a full pass over all 300 components on every mouse move. The fix needs Angular to know **when** the count's inputs change, which is exactly what a `computed` knows.
+
+</details>
+
 ## How it works in plain English
 
 ### What a signal is: a spreadsheet cell
+
+**In plain English:** a signal is a variable that remembers who has looked at it. When it changes, Angular tells exactly those readers and nobody else.
 
 Open a spreadsheet. Put a price in `A1`, a quantity in `B1`, and in `C1` type `=A1*B1`. Change `A1` and `C1` updates by itself. The spreadsheet *knows* `C1` depends on `A1`, because it watched the formula read `A1`.
 
@@ -150,7 +161,22 @@ const latePercent = computed(() => Math.round((lateOrders() / openOrders()) * 10
 
 You can't write to `latePercent`: a computed is a `Signal<number>`, with no `set`. It recalculates when `lateOrders` or `openOrders` changes, and only then.
 
+Where the analogy breaks: a spreadsheet recalculates `C1` the moment you type into `A1`. A `computed` waits until somebody reads it, as the next sections show.
+
+**In the warehouse:** at 07:20, order QC-20417 passes its promised dispatch time and zone A3's late count goes from 12 to 13. Two things read that value, the A3 tile and the KPI header, so Angular refreshes those two. The other 299 widgets aren't even looked at.
+
+> **Boundary check:** a signal always has a **current value**, read synchronously. "A scanner beeped" or "a key was pressed" has no meaningful current value, and its timing matters. Those are streams, and they belong in RxJS ([Chapter 6](#ng-rxjs)).
+
+**Edge cases and exceptions:**
+
+- **Forgetting the brackets.** `@if (isLate)` instead of `@if (isLate())` tests the signal *function*, which is always truthy. Angular's extended template diagnostics catch some of these; check which ones your version enables.
+- **Signals don't need DI.** `signal()` works in any class or test. Only `effect()` and its relatives need an injection context.
+
 ### The reactive graph: producers and consumers
+
+**In plain English:** Angular keeps a map of who reads what, drawn from real reads at run time, so you never write a dependency list by hand.
+
+**The everyday analogy:** a library's reservation cards. Borrow a book and you leave your name card in its slot; when a new edition arrives, the librarian rings only the names in that slot. Where the analogy breaks: Angular throws away a consumer's cards and writes fresh ones **every time it runs**.
 
 Under the hood, Angular builds a graph.
 
@@ -192,7 +218,18 @@ flowchart LR
   F --> SAVE
 ```
 
+> **Boundary check:** tracking only sees reads that happen **synchronously** while the consumer runs. A read after an `await`, inside a `setTimeout` or in a `subscribe` callback draws no edge, so that dependency silently doesn't exist.
+
+**Edge cases and exceptions:**
+
+- **Helper functions count.** If a computed calls `formatZone(o)` and the helper reads `this.locale()`, the locale becomes a dependency. Usually right; occasionally a surprise that `untracked` fixes.
+- **Constructors aren't consumers.** A signal read in a constructor is a one-off read. To stay live, read it in a `computed`, a template or an effect.
+
 ### Push the dirty flag, pull the value
+
+**In plain English:** a change only sticks an "out of date" note on everything downstream. The real recalculating happens later, and only for what somebody actually reads.
+
+**The everyday analogy:** a hospital ward. When the lab has a new result, it doesn't rewrite every chart in the building; it puts a flag on one patient's chart, and the doctor reads the result on the morning round. Where the analogy breaks: a `computed` whose reader has left the screen is never pulled at all, flag or no flag.
 
 Here's why signals are fast. When a signal changes, Angular does **not** recalculate everything downstream. It splits the work into two phases.
 
@@ -241,14 +278,37 @@ People call this **push-dirty, pull-value**. It gives you three properties for f
 > console.log(doubled());         // 8, no "computing": memoised
 > ```
 
+**A worked example.** At 07:15:02 three feed messages arrive in one task:
+
+| Step | Formulas run |
+|---|---|
+| `orders` is written as one batch; four computeds are flagged | 0 |
+| Angular refreshes; the header pulls `totals`, the tiles pull `zoneSummaries` | `filteredOrders`, `totals` and `zoneSummaries` once each |
+| `totals` comes out equal to last time, so the header's DOM is left alone | 0 more |
+
+The getter version did about 1,100 getter calls, each re-filtering 4,200 orders, on every one of 24 passes a second.
+
+> **Boundary check:** push-pull makes a **write** cheap, not a **formula**. When `orders` changes, `filteredOrders` still re-filters all 4,200 orders. At 400,000 rows you'd need an index (a map per zone, say) kept up to date by your commands.
+
+**Edge cases and exceptions:**
+
+- **New objects defeat the cut-off.** `zoneSummaries` builds 48 fresh objects per run, so every tile sees a "new" input and re-checks its bindings even when its numbers didn't move. Cheap here; if a profile ever shows it, reuse the old object for unchanged zones.
+
 ### Glitch-freedom: the diamond problem
+
+**In plain English:** a glitch is a moment when you can see new and old values mixed together. Signals are built so you never can.
+
+**The everyday analogy:** a cricket scoreboard with two operators, one for runs and one for wickets. Photograph it between their two updates and you get a score that never happened. Signals finish both numbers before anyone may look.
 
 Picture the checkout total:
 
 ```text
- price ──┐
-         ├──► subtotal ──┬──────────────► total = subtotal + tax
- qty ────┘               └──► tax ───────┘
+ price --+
+         +--> subtotal --+---------> total
+ qty ----+               |            ^
+                         +--> tax ----+
+
+ total = subtotal + tax
 ```
 
 `total` depends on `subtotal` twice: directly, and through `tax`. That's a **diamond**.
@@ -259,7 +319,13 @@ With signals, changing `qty` only *marks* things dirty. When something reads `to
 
 > **Aha!** You'll meet the opposite behaviour in [Chapter 6](#ng-rxjs): `combineLatest` over two streams derived from the same source *does* emit the in-between combination. That's one reason derived *state* belongs in `computed`, not in RxJS.
 
+> **Boundary check:** glitch-freedom covers **one** write rippling through the graph, not a transaction across several. After `price.set()` and before `qty.set()`, a synchronous read sees new price with old quantity. Values that must change together belong in **one** signal, written in one `update`.
+
 ### `signal()`, `set`, `update` and `asReadonly`
+
+**In plain English:** the store owns the pen; everyone else gets a window.
+
+**The everyday analogy:** your bank account. You can see the balance in the app whenever you like, but only the bank changes it, through named operations that check the rules first. `asReadonly()` is the app; the store's methods are the counter.
 
 The everyday pattern in a service or store is **private writable, public read-only**:
 
@@ -280,7 +346,18 @@ export class CartBadge {
 - `set(value)` replaces the value.
 - `update(fn)` computes the next value from the current one. Use it whenever the new value depends on the old one, so you never read-then-write a stale value.
 
+> **Boundary check:** `asReadonly()` removes `set` and `update`; it doesn't freeze the **value**. A reader can still change the insides of a mutable object, which is why the next sections insist on read-only types.
+
+**Edge cases and exceptions:**
+
+- **Writing inside a `computed` throws** (`NG0600`). Formulas read; commands write.
+- **`update` must be pure.** Don't call services or start timers inside it.
+
 ### Equality: when is a change a change?
+
+**In plain English:** before a signal tells anyone it changed, it asks "is the new value really different?". The equality function is that question.
+
+**The everyday analogy:** a stock-take. If shelf B7 holds the same 40 boxes, the checker ticks "same as last count". Swap them for 40 identical new boxes and a strict checker (the default `Object.is`) writes "changed", while a sensible one (your custom `equal`) looks inside and ticks "same".
 
 Every signal has an **equality function** that decides whether a new value counts as a change. The default is `Object.is`: the same primitive value, or the **same object reference**.
 
@@ -300,7 +377,24 @@ filters.set({ ...DEFAULT_FILTERS });   // a new object, but "equal": no recomput
 
 > **Watch out!** A custom `equal` must be **cheap** (it runs on every write) and **honest**. If it says "equal" when something visible changed, that change never reaches the screen.
 
+**Edge cases and exceptions:**
+
+- **`Object.is` has two odd corners.** `Object.is(NaN, NaN)` is `true`, but `Object.is(0, -0)` is `false`, so a sum that flips between `0` and `-0` notifies for a change nobody can see.
+- **Dates compare by reference.** Two `new Date(t)` are different objects. Store epoch milliseconds, as `Order` does.
+
+> **Mini-challenge:** can you build two filter objects that `sameFilters` (in the production code below) calls "equal" but that show different results?
+
+<details><summary>Answer</summary>
+
+Yes: `statuses: ['new', 'new']` and `statuses: ['new', 'picking']`. Same length, and every entry of the first is in the second. `toggleStatus` never creates duplicates, but `isDashboardFilters` would accept them from a hand-edited `localStorage`. An honest version compares sets, and its unit test includes the duplicate case.
+
+</details>
+
 ### Why mutating in place doesn't notify
+
+**In plain English:** a signal only notices when you hand it a **different** object. Change the inside of the one it holds, and it can't know.
+
+**The everyday analogy:** a framed photo in a gallery. The attendant only checks "is it the same frame?". Paint a moustache on the photo and nothing is reported; swap the frame and it's noticed at once.
 
 This is the number-one signals bug, and Yash met it on day two:
 
@@ -327,7 +421,13 @@ Make the compiler your bodyguard by typing state as read-only: `signal<readonly 
 
 > **Legacy vs modern:** Vue's `ref()` and Svelte 5's `$state` wrap objects in **deep proxies**, so `list.push(x)` *does* notify there. Angular signals are deliberately **shallow** and reference-based. That makes them cheaper and more predictable, at the price of writing immutable updates.
 
+> **Boundary check:** spreading copies **one level**. `{ ...order, status: 'packed' }` is a new order, but `order.address` is the same object. Copy every object on the path to the change, or keep state flat, one reason [Chapter 10](#ng-state/h-normalisation-one-copy-of-each-thing) normalises it.
+
 ### `computed()`: derived, lazy, memoised and dynamic
+
+**In plain English:** a `computed` is a formula with a memory. It works its answer out when first asked, keeps it, and redoes it only when something it used has changed.
+
+**The everyday analogy:** a recipe card that says "serves 4". Asked for six, the cook rescales it once and pencils the numbers in; the next five people get the pencilled answer. Only a new guest count sends the cook back to the calculator.
 
 A `computed` is a read-only signal whose value is a formula over other signals. You've seen that it's lazy and memoised. Two more properties matter.
 
@@ -346,6 +446,13 @@ While `showDetails` is `false`, `label` depends only on `showDetails` and `order
 
 If a computed throws, Angular caches the error and rethrows it to each reader until a dependency changes and the formula gets another chance.
 
+> **Boundary check:** a `computed` can only depend on **signals**. `computed(() => Date.now())` runs once and returns that time forever, which is why the store keeps time in a `#now` signal that a timer ticks. The same goes for plain fields, `window.innerWidth` and `localStorage`.
+
+**Edge cases and exceptions:**
+
+- **A computed that reads itself**, directly or through another, is a cycle, and Angular throws rather than looping. One of those formulas is really state.
+- **Cached errors stick** until a dependency changes. Fix the data, not the reader.
+
 > **Mini-challenge:** `label` above has been read once with `showDetails()` being `false`. Then `zone.set('B7')` runs, and the template reads `label()` again. Does the formula run?
 
 <details><summary>Answer</summary>
@@ -355,6 +462,10 @@ No. During the last run, the formula took the `false` branch and never read `zon
 </details>
 
 ### `effect()`: the escape hatch to the non-signal world
+
+**In plain English:** an effect is code that re-runs whenever the signals it read change. It exists to push values out to things that don't understand signals.
+
+**The everyday analogy:** a smart doorbell that texts you when someone presses it. The press is the signal; the text is the effect. You wouldn't use the doorbell to work out what's for dinner, and you shouldn't use an effect to work out a value.
 
 Computeds produce values. But sometimes a change must cause a **side effect** in a world that doesn't speak signals: saving to `localStorage`, writing a log line, drawing on a canvas, poking a third-party widget. That's an **effect**.
 
@@ -394,6 +505,13 @@ const ref = effect(() => this.#audit.record(this.mode()), {
 // later, when the audit session ends:
 ref.destroy();
 ```
+
+> **Boundary check:** effects run **later**, on Angular's schedule. Anything that must happen in the same tick as a write, such as validating it, belongs in the command method that does the write.
+
+**Edge cases and exceptions:**
+
+- **Outside an injection context** an effect throws (`NG0203`). In a click handler, pass `{ injector }` or create it earlier.
+- **An effect that reads no signals runs once, then never again.** Usually the read you meant to track sits after an `await`.
 
 ### Why effects are "the last API you reach for"
 
@@ -451,7 +569,19 @@ A simple test: **if the effect's only job is to call `.set()` on another signal,
 
 > **Legacy vs modern:** Earlier versions needed `allowSignalWrites: true` to write signals inside an effect. Recent versions allow it, but *allowed* doesn't mean *advisable*.
 
+> **Mini-challenge:** which should be an `effect`? (a) Keep `visibleCount` equal to `filteredOrders().length`. (b) Set `document.title` to "(3 late) Dashboard". (c) Reset the selected row when filters change. (d) Send an analytics event when Late only is switched on.
+
+<details><summary>Answer</summary>
+
+Only **(b)** and **(d)**: both leave the signal world. **(a)** is a `computed`; **(c)** is a `linkedSignal`, exactly like `selectedId` in the production code. If (d) also read `filteredOrders()` for its payload, that read belongs in `untracked`.
+
+</details>
+
 ### `afterRenderEffect`: effects that touch the DOM
+
+**In plain English:** some work needs the finished page, such as measuring a box or drawing on a canvas. `afterRenderEffect` waits until Angular has updated the screen.
+
+**The everyday analogy:** a decorator waits for the plaster to dry before painting. Measure an element before Angular has rendered it and you get the old size, just as paint on wet plaster spoils the wall.
 
 A plain `effect` might run before Angular has updated the DOM. If your side effect *measures* or *draws on* the rendered DOM, use `afterRenderEffect`: it runs **after** rendering, **in the browser only** (never during SSR), and re-runs when the signals it reads change.
 
@@ -464,7 +594,17 @@ afterRenderEffect(() => {
 
 It also has a phased form, `afterRenderEffect({ earlyRead, write, mixedReadWrite, read })`, where each phase receives the previous phase's result. That lets you batch DOM reads and writes so the browser doesn't recalculate layout over and over (**layout thrashing**). Treat the phased form as "shape only" and check the API reference for your version. For one-off DOM work after the first render, `afterNextRender` is still the tool ([Chapter 3](#ng-directives-pipes)).
 
+> **Boundary check:** `afterRenderEffect` never runs on the server, so server-rendered HTML contains an **empty** canvas. Anything a screen reader or a slow connection must see needs another path, such as the sparkline's `aria-label`.
+
+**Edge cases and exceptions:**
+
+- **Resizing a canvas clears it.** That's why the sparkline's effect reads `width()` and `height()`: a resize re-runs it and redraws.
+
 ### `linkedSignal()`: derived, but writable
+
+**In plain English:** a sensible default the user may change, which snaps back to a new default when the thing it depends on changes.
+
+**The everyday analogy:** a waiter suggests today's special. You may order something else, and your choice stands, until the kitchen switches to the dinner menu and the waiter suggests the dinner special instead.
 
 Some state is *derived by default but overridable by the user*. The textbook case is checkout: the **shipping options** depend on the **delivery country**, and the **selected option** defaults to the first one, can be changed by the shopper, and **must reset** when the country changes (no "parcel locker" in a country without lockers).
 
@@ -494,13 +634,22 @@ readonly shipping = linkedSignal<NonEmpty<ShippingOption>, ShippingOption>({
 ```
 
 ```text
-country:   DE ─────────────────────── FR ─────────────── NL ──────────
-options:   standard, express, locker   standard, express   standard, locker
-user:          picks express
-shipping:  standard → express          express (kept)      standard (reset)
+DE  options:  standard, express, locker
+    user:     picks express
+    shipping: standard -> express
+FR  options:  standard, express
+    shipping: express (kept)
+NL  options:  standard, locker
+    shipping: standard (reset)
 ```
 
 `previous` is `undefined` on the first run, hence `previous?.value`. You can also pass `equal`.
+
+> **Boundary check:** a `linkedSignal` resets when its **source** changes, judged by the source's equality. It keeps no history, so it isn't a saved preference.
+
+**Edge cases and exceptions:**
+
+- **A source that rebuilds equal content resets the shorthand.** If `options` produced a new array with the same options, the shorthand resets the shopper's choice; the `{ source, computation }` form keeps it by looking it up by `id`.
 
 > **Mini-challenge:** Country `DE`, the shopper picks Express. They switch to `NL` (no Express), then straight back to `DE`. Which option is selected now?
 
@@ -511,6 +660,10 @@ shipping:  standard → express          express (kept)      standard (reset)
 </details>
 
 ### `untracked()`: read without subscribing
+
+**In plain English:** look at a signal's value without signing up for its updates.
+
+**The everyday analogy:** glancing at the station clock versus setting an alarm. Both tell you the time; only the alarm wakes you later.
 
 Sometimes you want to read a signal inside a computed or effect **without** making it a dependency. Wrap the read in `untracked`:
 
@@ -528,7 +681,13 @@ Without `untracked`, the effect would also depend on `filteredOrders` and log a 
 
 It has a sneakier use too: guarding against **accidental dependencies** in code you call. If `this.#log.info()` reads a signal internally (say, the current user), that read silently becomes a dependency of your effect, unless the call sits inside `untracked`.
 
+> **Boundary check:** `untracked` used to hide a **real** dependency gives a screen that's quietly stale. Every `untracked` needs a reason a reviewer can check. Writes inside it are still writes; it only affects reads.
+
 ### Signals in templates: how Angular knows which view to refresh
+
+**In plain English:** every template is a reader too, so Angular knows which bits of the screen depend on which signals, and refreshes only those.
+
+**The everyday analogy:** the old way was a manager walking every warehouse aisle after every phone call. The new way is a call bell per aisle: the manager walks straight to the one that rang.
 
 Each component's template is itself a consumer. When a template reads `totals()`, the graph records "this view depends on `totals`". When `totals` changes, Angular marks **that view** for refresh. Its ancestors are only marked for *traversal*, so change detection can walk down to it without re-checking them (as long as they're OnPush).
 
@@ -547,7 +706,16 @@ In the crisis, *every* event re-checked *every* widget. With signals and OnPush 
 
 > **Aha!** Calling a signal in a template (`{{ totals().late }}`) looks just like the getter calls we've been banning. The difference: a getter is re-*computed* on every check, while a signal read is a cached lookup that also tells Angular *when* to check.
 
+> **Boundary check:** targeted refresh only works for state Angular can see. In an OnPush component, a **plain field** changed by a `setTimeout` won't reach the screen until something else marks the view. Make it a signal.
+
+**Edge cases and exceptions:**
+
+- **A method that reads signals is tracked but re-runs** on every check of its view. Prefer a `computed` for anything costly.
+- **One forgotten Eager component** is still checked on every pass ([Chapter 11](#ng-change-detection/h-eager-and-onpush-two-house-rules)).
+
 ### Signal inputs and queries are signals too
+
+**In plain English:** whatever a component receives from its parent, or finds in its own template, now arrives as a signal you can build formulas on.
 
 Since the signal-based component APIs arrived, everything a component receives is a signal:
 
@@ -565,6 +733,11 @@ export class ZoneTile {
 ```
 
 [Chapter 2](#ng-templates) covers inputs, outputs and `model()` in depth. One gotcha: reading a **required** input before Angular sets it (in the constructor, say) throws an error.
+
+**Edge cases and exceptions:**
+
+- **Inputs are read-only.** For a local override that resets when the parent sends a new value, use a `linkedSignal` over the input.
+- **Boolean attributes** (`<app-zone-tile selected>`) arrive as an empty string unless the input uses a transform such as `booleanAttribute`.
 
 ### Debugging signals
 
@@ -595,6 +768,8 @@ export class ZoneTile {
 | Shared state in a service | `BehaviorSubject` plus the `async` pipe | `signal()` plus `asReadonly()` | Synchronous reads, no subscriptions to leak |
 | DOM work after the view updates | `ngAfterViewChecked` | `afterRenderEffect()` | Runs only when its signals change |
 | Knowing what to re-render | Zone.js plus a check-always tree walk | Signals in templates plus OnPush | Work proportional to what changed |
+
+> **Boundary check:** you don't have to convert in one go. Signals and observables coexist, bridged by [Chapter 6's interop functions](#ng-rxjs/h-interop-part-1-tosignal). The CLI has offered automated migrations for signal inputs and queries; check which your version ships.
 
 ### Angular signals next to other frameworks
 
@@ -635,6 +810,14 @@ flowchart TB
   q4 -->|"events where timing matters"| rx["RxJS"]
   q4 -->|"server data that arrives later"| res["resource or httpResource"]
 ```
+
+> **Mini-challenge:** classify each for Gopal's dashboard: (a) the carrier list, fetched once a shift; (b) whether Late only is ticked; (c) how many rows are visible; (d) barcode scans, ignoring repeats within half a second; (e) the tab title.
+
+<details><summary>Answer</summary>
+
+(a) `resource` or `httpResource`. (b) `signal`. (c) `computed`. (d) RxJS, because timing matters. (e) `effect`, because it writes `document.title`.
+
+</details>
 
 ## The production code
 
@@ -1177,16 +1360,24 @@ export class OrderDashboard {
 }
 ```
 
+> **Mini-challenge:** tidying up, Yash moves `readonly #storage = inject(BROWSER_STORAGE);` below `#filters` "so the state is at the top". It compiles and the tests pass. What breaks?
+
+<details><summary>Answer</summary>
+
+Gopal's saved filters stop coming back. Fields initialise top to bottom, so `#filters` calls `#restoreFilters()` while `#storage` is still `undefined`; the optional chain quietly returns `undefined`, and the store falls back to `DEFAULT_FILTERS` every morning. Nothing throws, which is why the code carries the comment "first: #filters reads it on init". A test that pre-fills storage would catch it.
+
+</details>
+
 ### Before and after
 
 Same data and widgets, measured on the same warehouse PC during the next morning wave. As a stopgap, the team also wrapped the chart library's setup in `NgZone.runOutsideAngular`, so its `mousemove` listener stopped waking Zone.js; [Chapter 11](#ng-change-detection) makes that trick unnecessary.
 
 | | Before: getters, mutation, check-always | After: signals, immutable updates, OnPush |
 |---|---|---|
-| Work per mouse move | Full tick: 300 components, ~1,100 getters, ~38 ms | Nothing (no signal changed) |
+| Work per mouse move | Full tick: 300 components, \~1,100 getters, \~38 ms | Nothing (no signal changed) |
 | Work per feed message | Full tick plus every getter | One map copy, one filter pass, refresh only affected views |
-| `lateCount` calls per minute of hovering | 25,920 | 0 (it's a `computed`, recalculated only on change) |
-| Main thread busy while hovering | ~90% | ~5% |
+| `lateCount` calls per minute of hovering | 69,120 | 0 (it's a `computed`, recalculated only on change) |
+| Main thread busy while hovering | \~90% | \~5% |
 | INP p75 on `/admin/dashboard` | 610 ms | 90 ms |
 
 Gopal's verdict, two days later: "I forgot the dashboard existed. That's a compliment."
@@ -1227,6 +1418,48 @@ When state is derived by default, the user can override it, and it must reset wh
 
 **Q: A 300-widget dashboard is slow under Zone.js. Walk me through your fix.**
 Measure first: a performance trace and real-user INP. Then move getters into `computed`, hold state in signals with immutable updates, use OnPush so signal reads drive targeted refresh, stop noisy third-party listeners from triggering change detection, and plan the zoneless move. Verify with the profiler and INP again. Practise it in [Live coding, debugging and frontend system design](#ng-interview-practical); the architecture angle is in [Tier 3](#ng-interview-tier3).
+
+## Check your understanding
+
+1. A computed reads `a()`. You call `a.set()` five times in one task and never read the computed. How many times does its formula run?
+
+<details><summary>Answer</summary>
+
+Zero. Writes only set flags; the formula runs once, when somebody reads it.
+
+</details>
+
+2. What happens with `orders.update((m) => { m.set(o.id, o); return m; })` on a `signal<Map<string, Order>>`?
+
+<details><summary>Answer</summary>
+
+Nothing visible: the same `Map` comes back, `Object.is` says "no change", and every computed keeps its cache. Copy the map, and type it `ReadonlyMap`.
+
+</details>
+
+3. Why does `computed(() => Date.now() > deadline)` never turn true?
+
+<details><summary>Answer</summary>
+
+It reads no signals, so it never recomputes. Keep time in a signal, like the store's `#now`.
+
+</details>
+
+4. "The payment method defaults to the saved card, can be changed, and resets when the basket's currency changes." `computed`, `signal` plus an effect, or `linkedSignal`?
+
+<details><summary>Answer</summary>
+
+`linkedSignal`, sourced from the currency. A `computed` can't be written; an effect-reset is briefly stale and invites loops.
+
+</details>
+
+5. An effect logs filter changes with `filteredOrders().length`. What goes wrong?
+
+<details><summary>Answer</summary>
+
+It also depends on `filteredOrders`, so it logs on every feed message, about 125,000 lines a day. Read the count inside `untracked`.
+
+</details>
 
 ## Key takeaways
 

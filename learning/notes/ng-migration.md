@@ -13,6 +13,8 @@ A legacy Angular app doesn't die in one day. It rots quietly until the morning n
 
 ### 02:47, a Tuesday in year 4
 
+Dock door 6, NorthStar's biggest warehouse. A night-shift supervisor holds a fresh shipping label under the carrier's handheld scanner. Red light. She tries the next parcel. Red again. "Every label from the last hour," she says into her radio. "The hub's bouncing the lot."
+
 The night shift at NorthStar's biggest warehouse notices it first. Every shipping label for one carrier is printing with last month's carrier code. The carrier's sorting hub rejects them. By 03:00, **214 parcels** are stacked on the wrong side of the dock door.
 
 QuickCart bought NorthStar Logistics in year 3. NorthStar's warehouse portal came with it: the app 400 warehouse staff use every day to pick, pack, label and load. It's an **Angular 8** app. Jayant Verma, NorthStar's last platform engineer, is the only person at QuickCart who has ever deployed it.
@@ -21,7 +23,7 @@ QuickCart bought NorthStar Logistics in year 3. NorthStar's warehouse portal cam
 
 **03:05.** He pushes it. The pipeline goes red:
 
-```text
+```console
 npm ERR! node-sass@4.12.0 postinstall: `node scripts/build.js`
 gyp ERR! build error
 gyp ERR! stack Error: `make` failed with exit code: 2
@@ -100,15 +102,33 @@ You give Hema a number that afternoon: **two developers for about five months**,
 
 ### Why apps rot: the staircase
 
+**In plain English:** an old Angular app rarely breaks because its own code changed. It breaks because everything around it moved on: Node, npm, browsers, build agents and libraries. Every month you don't upgrade, the distance to "current" grows, and so does the price of the first step.
+
 Think of Angular versions as a staircase. Each step (each major version) is a small, well-lit rise. The Angular team builds a **handrail** for each step: automatic code migrations that `ng update` runs for you, plus an update guide that lists anything it can't fix.
 
 If you climb one step at a time, you hold the handrail the whole way. If you try to jump fourteen steps, there is no handrail, because each migration was written to run **from the version just before it**. The v9 migrations assume v8 code. The v15 migrations assume v14 code. Skip the middle and nobody rewrites your code into the shape the next migration expects.
+
+Where the analogy breaks: real stairs stay put. Angular's staircase keeps growing at the top (one new major a year from v22), and the bottom steps crumble as Node versions and build images move on. Standing still isn't neutral. It's sliding slowly downwards, as Jayant's build agent found out at 03:05.
 
 > **Aha!** `ng update` isn't "change the version numbers". It's "change the version numbers **and run the code changes the Angular team wrote for exactly this hop**". Skipping a hop skips its code changes.
 
 That's also why `ng update` itself refuses to jump more than one major version of `@angular/core` at a time. It tells you to migrate each major version individually. Listen to it.
 
+**A worked example: three handrails the portal needed.** Three hops from the table below each rewrite code in bulk. Here's what each would do to the portal, and what happens if you jump straight from 8 to 22 instead:
+
+| Hop | What its migration writes for you | Portal code touched | If you skip the hop |
+|---|---|---|---|
+| 13 → 14 | Renames `FormGroup` to `UntypedFormGroup` and friends | Every reactive form | Forms become strictly typed overnight, with type errors wherever code reads `form.value.anything` |
+| 18 → 19 | Adds `standalone: false` to every NgModule declaration | 187 components plus 23 pipes and directives: 210 edits | The compiler now assumes "standalone", so all 210 fail with "cannot be declared in an NgModule" |
+| 21 → 22 | Adds `ChangeDetectionStrategy.Eager` to components with no strategy | 187 components | It compiles. Then screens quietly stop updating, because every component just became OnPush |
+
+The first two fail loudly at build time. The third fails silently, in front of a picker at 3 a.m.
+
+> **Boundary check:** `ng update` migrates code it can parse in your workspace: TypeScript and templates. It doesn't touch compiled libraries, templates built from strings at runtime, or anything outside the workspace such as CI scripts, Dockerfiles and server rewrite rules. The handrail holds your code, not your pipeline.
+
 ### Step zero: assess before you touch anything
+
+**The everyday analogy:** a surveyor before you buy an old house. They don't fix anything. They tap the walls, lift a floorboard and hand you a list: damp here, dodgy wiring there, roof fine. Where the analogy breaks: a house survey happens once, but an upgrade assessment is re-run at every hop, because each step reveals the next layer.
 
 You can't plan a climb without knowing how high the stairs are and which ones are broken. A good assessment answers five questions:
 
@@ -118,11 +138,33 @@ You can't plan a climb without knowing how high the stairs are and which ones ar
 4. **The safety net.** Which tests exist, pass, and cover the journeys that matter? Skipped and flaky tests count as missing.
 5. **Baseline metrics.** Build time, bundle size, test run time, production error rate.
 
+**A worked example: Jayant's morning of `grep`.** Most of the portal's assessment came from a handful of commands, run across the whole repository rather than just `src/`:
+
+| Question | Command | What it found |
+|---|---|---|
+| Versions | `npx ng version` | Angular 8.2, CLI 8.3, TypeScript 3.5, RxJS 6.4, Node 10 |
+| APIs removed in v22 | `grep -rn "ComponentFactoryResolver" src/` | 14 uses |
+| Old promise bridges | `grep -rn "toPromise()" src/` | 23 uses |
+| Hidden holes in the tests | `grep -rn "xit(" src/` | 38 skipped specs |
+| Dead libraries | `npm ls @angular/flex-layout node-sass` | Both installed, both direct dependencies |
+| Node pinned outside the app | `grep -rn "node:10" .` | The old build agent's Dockerfile, and a deploy script |
+
+> **Boundary check:** an assessment finds the walls you can search for. It can't find behaviour nobody wrote down: the supervisor who relies on a double-click quirk, or a label layout only one carrier checks. That's what the Playwright smoke suite and a canary at one warehouse are for.
+
+**Edge cases and exceptions:**
+
+- **Coverage that lies.** 61% statement coverage with 38 skipped specs usually means the skipped ones covered the scariest code. Read the `xit` list before you trust the number.
+- **Rot outside `src/`.** A Dockerfile pinned to Node 10, or a script that scrapes the page, breaks on the first hop if nobody listed it. Search the whole repository.
+
 > **Aha!** The most valuable safety net for a migration is **end-to-end tests written in a tool that doesn't care which Angular version is underneath**. A Playwright test that clicks through "pick, pack, label" on the Angular 8 portal will run, unchanged, against the Angular 22 portal. It's the one test suite that survives every hop.
 
 So before the first `ng update`, Aditi Menon (QA) and Jayant write **25 Playwright smoke tests** for the journeys the warehouse lives on: log in, open a pick list, scan, confirm, print a label, load a truck. They run against the current Angular 8 portal and they pass. Now every hop has to keep them green.
 
 ### What `ng update` does underneath
+
+**In plain English:** `ng update` is a package upgrade with code edits attached. It moves the version numbers, then runs small programs, written for exactly this hop, that edit your files so they still compile and behave the same.
+
+**The everyday analogy:** a car's annual service with the manufacturer's recall list. The mechanic doesn't just top up the oil; they look up every recall notice for your exact model and year and fix each one. Where the analogy breaks: recalls only cover parts the manufacturer made. Your third-party libraries get no recall notices, which is the next section's problem.
 
 When you run `ng update @angular/core@9 @angular/cli@9`, the CLI:
 
@@ -152,7 +194,26 @@ Three habits make each hop boring, which is exactly what you want:
 
 > **Watch out!** `ng update` wants a clean Git working tree, and you should give it one. Pass `--create-commits` so each migration lands as its own commit. When something breaks three days later, `git log` tells you exactly which migration touched that file.
 
+**A worked example: why `--create-commits` earns its keep.** On the v19 hop, the branch ended with two migration commits: the package and lockfile bump, then the migration adding `standalone: false` to 210 declarations. When a reviewer later asks why `ns-scan-badge` changed, `git log -p` points at the migration commit, not at a person.
+
+> **Boundary check:** `ng update` checks peer dependencies, but a clean install isn't a working app. It can't know that a library calls an API the new version removed until a user opens that screen. Only your tests and a canary can tell you that.
+
+**Edge cases and exceptions:**
+
+- **Peer-dependency conflicts.** npm 7 and later fail the install with `ERESOLVE` when a library's peer range excludes the new Angular. `--force` or `--legacy-peer-deps` makes the error disappear, not the incompatibility. Treat it as a third-party blocker.
+- **Several projects in one workspace.** The migrations run over every project in `angular.json`. A library you also publish to other teams drags them along unless its peer range stays honest.
+
+> **Mini-challenge:** on the v9 hop, the install fails with `ERESOLVE`: the barcode wrapper's peer range says `@angular/core ^8.0.0`. Jayant reaches for `--force`. What should he check first, and what should he do instead?
+
+<details><summary>Answer</summary>
+
+Whether it actually works on v9. It's View Engine-only, so it runs through `ngcc` until v16: the peer range is merely stale. That's rung 6 below: an `overrides` entry for that one package, with a reason, a removal date and Playwright scan tests. A blanket `--force` would hide every other conflict too.
+
+</details>
+
 ### Third-party blockers
+
+**The everyday analogy:** moving house with a piano. Most boxes go in the van without a thought. The piano needs a plan: does it come with you, get sold, get swapped for a keyboard, or stay behind? Your code is the boxes. The abandoned library is the piano.
 
 Your code is rarely the problem. The problem is the library that hasn't been updated since its author changed jobs. When a dependency blocks a hop, walk down this ladder and stop at the first rung that works:
 
@@ -164,6 +225,23 @@ Your code is rarely the problem. The problem is the library that hasn't been upd
 6. **Force it temporarily** with npm `overrides` only if the peer range is just stale and tests prove it works. Write down why, with a removal date.
 
 The portal's barcode wrapper was the scary one. It was compiled for **View Engine**, Angular's old rendering engine. From v9 to v15, Angular ran such libraries through a compatibility compiler called `ngcc`. In **v16, `ngcc` was removed**, so that library becomes a hard wall at v16. You know the wall is there on day one, so it goes on the plan: wrap it at v9, replace it before v16.
+
+**A worked example: the ladder applied to the portal's three risky dependencies.**
+
+| Dependency | Rung | Why | Done by |
+|---|---|---|---|
+| `node-sass` | 2 · Replace with `sass` (Dart Sass) | Deprecated, and it's what broke at 03:05 | Phase 0, before any hop |
+| `@angular/flex-layout` | 2 · Replace with CSS flexbox and grid | End of life; no release for later majors | Before v16 |
+| The barcode wrapper | 3 · Wrap, then swap | View Engine-only; works through `ngcc` until v15 | Wrapped at v9, replaced before v16 |
+
+Rung 3 is the frontend cousin of [branch by abstraction](#dp-strangler-acl/h-pattern-branch-by-abstraction): once only `BarcodeScanner` knows the library exists, swapping it is a one-file change with the tests already pointing at the interface.
+
+> **Boundary check:** `overrides` silences npm, not the runtime. A library that installs cleanly can still call a removed API and fail only when someone opens that screen. Rung 6 is safe only with a test that exercises that screen, and only until the next hop.
+
+**Edge cases and exceptions:**
+
+- **The library is fine; its dependency isn't.** A maintained library can pin an old transitive package. `npm ls <package>` shows the path, and an override on the transitive package is often smaller than replacing the parent.
+- **Removing a layout library breaks silently.** Delete flex-layout and plain `fxLayout="row"` attributes still compile, because they're now just unknown HTML attributes. Nothing errors; the layout collapses. Search templates as well as TypeScript, and compare screenshots before and after.
 
 ### The landmarks between v8 and v22
 
@@ -188,6 +266,9 @@ You don't need to memorise every release. You need to know which hops carry heav
 
 > **Legacy vs modern:** the portal is written in the Angular of the "modules and decorators" era: `NgModule`, `@Input()`, `*ngIf`, constructor injection, Zone.js. Modern Angular is standalone, signal-based, zoneless and OnPush by default. The climb gets you to the modern **version**. The schematics and a little hand work get you to the modern **style**. Those are two different jobs; plan them separately.
 
+> **Boundary check:** this table is a map of where to look, not the full list. Every hop also moves the minimum Node and TypeScript versions and removes smaller APIs. The update guide for that exact hop is the source of truth.
+
+
 Here's the portal's own climb as a timeline, grouped by the programme phases described below, with the hops that force extra work marked:
 
 ```mermaid
@@ -209,6 +290,8 @@ timeline
 
 Here's the rule that saves the most time: **climb the versions first with the smallest changes that keep each hop green, then modernise the code on the latest version**, where every schematic is at its smartest.
 
+**The everyday analogy:** moving house. You move the boxes first, then unpack and redecorate in the new place. Painting the old flat the week you leave is wasted paint. Where the analogy breaks: some furniture won't fit through the new door, and that's exactly the exception list below.
+
 There are exceptions. Anything that **blocks a later hop** has to be fixed before that hop:
 
 - The View Engine-only library before v16.
@@ -217,6 +300,8 @@ There are exceptions. Anything that **blocks a later hop** has to be fixed befor
 - Protractor before you delete it, which means Playwright first.
 
 ### RxJS 6 to 7
+
+**In plain English:** RxJS is the library Angular uses for streams of events. Version 7 is mostly the same library with sharper edges: a few loose old signatures are deprecated, and `toPromise()` gives way to two functions that say exactly which value you want.
 
 RxJS 7 shipped while Angular was around v12, and new Angular projects use it from v13. For most code, the upgrade is a version bump plus a handful of deprecations:
 
@@ -230,7 +315,30 @@ RxJS 7 shipped while Angular was around v12, and new Angular projects use it fro
 
 Check the peer dependency range for RxJS in your target Angular version's `package.json` rather than assuming one.
 
+**A worked example: triaging the portal's 23 `toPromise()` calls** (the split is illustrative):
+
+| What the call awaited | Calls | Replacement | Why |
+|---|---|---|---|
+| One HTTP response | 17 | `firstValueFrom(...)` | `HttpClient` emits once and completes, so either works; "first" says what you mean |
+| A filtered search that may complete with nothing | 4 | `lastValueFrom(..., { defaultValue: null })` | The old code relied on `undefined`; without a default it would now reject |
+| A long-lived stream, such as scanner events, piped through `take(1)` | 2 | `firstValueFrom(...)`, dropping the `take(1)` | "One value, then stop" is exactly what `firstValueFrom` does |
+
+**Edge cases and exceptions:**
+
+- **`lastValueFrom` on a stream that never completes** never settles: no error, no timeout, just a promise waiting forever. Use `firstValueFrom`, or bound the stream with `take` or `timeout`.
+- **Two copies of RxJS.** A library that lists RxJS 6 as a dependency rather than a peer ships its own copy. Observables cross between copies badly and the bundle grows. `npm ls rxjs` should show one version.
+
+> **Mini-challenge:** on the pack screen, Jayant changes `await this.scanner.scans$.pipe(take(1)).toPromise()` to `await lastValueFrom(this.scanner.scans$)`, dropping `take(1)` because "lastValueFrom already takes one value". The unit tests pass. What happens on a real handheld?
+
+<details><summary>Answer</summary>
+
+The pack screen waits forever. `lastValueFrom` waits for the stream to **complete**, and the scanner stream never does. The tests passed because the mock was `of(scan)`, which completes at once. Use `firstValueFrom(this.scanner.scans$)`, and mock the scanner with a `Subject` that never completes, like the real one.
+
+</details>
+
 ### Swap the dead tools, not just the framework
+
+**The everyday analogy:** replace the scaffolding before you renovate, not after. Playwright stands outside the building, so you can rebuild every floor behind it. Protractor was bolted to the old walls: it synchronised with Angular through hooks inside the page that depend on Zone.js.
 
 A migration isn't only about `@angular/core`. Three tools in the portal are dead or dying, and each has a clear successor.
 
@@ -242,7 +350,19 @@ A migration isn't only about `@angular/core`. Three tools in the portal are dead
 
 [Chapter 14](#ng-testing) covers the target testing stack in depth.
 
+> **Boundary check:** Playwright replaces Protractor's job, not its specs. There's no reliable converter, and rewriting by user journey with role-based locators is the point. Port the journeys that matter and delete the rest.
+
+**Edge cases and exceptions:**
+
+- **`browser.sleep` everywhere** in old Protractor specs was compensating for timing Angular's hooks couldn't see. Don't port the sleeps: Playwright's locators wait for the element, not for a clock.
+- **Custom TSLint rules** have no converter in current angular-eslint. Port the few that encode real team rules; drop the style ones a formatter already handles.
+- **Karma specs using `fakeAsync`** keep working while Zone.js is loaded and fail once it's gone. Move each spec file to Vitest when its area goes zoneless, not before.
+
 ### The schematics that rewrite your code
+
+**In plain English:** a schematic is a careful robot editor. It reads your code the way the compiler does, not as text, so it can turn `@Input()` into `input()` and also fix every place that reads it.
+
+**The everyday analogy:** find-and-replace versus a copy editor. Find-and-replace changes "colour" everywhere, including inside a quotation it shouldn't touch. A copy editor reads each sentence and leaves the quotation alone. Where the analogy breaks: a copy editor asks when unsure; a schematic skips silently unless you ask it to leave a note.
 
 Once you're on a recent version, the Angular team gives you a set of **migration schematics**: programs that rewrite your code from the old style to the new one, safely and in bulk. Run each one on its own branch, review the diff, run the tests and merge. The list grows with each release, so run `ng generate @angular/core:` and read what your version offers.
 
@@ -265,13 +385,43 @@ Once you're on a recent version, the Angular team gives you a set of **migration
 
 > **Aha!** The schematics are conservative on purpose. The signal input migration, for example, skips inputs your code **writes to**, because a signal input is read-only. Options such as `--insert-todos` leave a comment explaining every skip. The skipped list is your to-do list, and it's usually short.
 
+**A worked example: the signal input migration on the portal** (illustrative counts). Of 412 `@Input()` properties, it converted 389 and skipped 23 with `TODO` notes: 17 that parents wrote to through a `@ViewChild` reference, 4 with setters that ran side effects, and 2 the component reassigned itself.
+
+> **Boundary check:** a schematic guarantees the converted code still compiles and means the same thing. It doesn't make the code idiomatic. After the `inject()` migration a constructor may be empty but still there; after the control flow migration, `track` may still call your old `trackBy` function.
+
+**Edge cases and exceptions:**
+
+- **Order matters.** Run `standalone` before `route-lazy-loading`: lazy `loadComponent` routes need standalone components.
+- **Giant diffs hide mistakes.** Where a schematic accepts a path option (check its `--help`), run it folder by folder, so a reviewer reads 30 files rather than 400.
+
 ### The v22 OnPush default and the Eager safety net
+
+**In plain English:** Angular used to re-check every component on every event, just in case. From v22 it only re-checks a component when it has a reason. Existing components get a label that says "keep checking me the old way", so nothing changes on upgrade day.
+
+**The everyday analogy:** hotel housekeeping. `Eager` cleans every room every day. OnPush cleans only rooms with a "please clean" sign on the door: far less work, as long as the sign goes up. Where the analogy breaks: in Angular, inputs, events and signals hang the sign automatically. Only code that changes data behind Angular's back, like a `setInterval` writing a plain field, forgets.
 
 Until v22, a component with no `changeDetection` setting was checked on every change detection pass ("check always"). In v22, **OnPush is the default**: a component is only refreshed when one of its inputs changes reference, an event fires inside it, a signal it reads in its template changes, or someone calls `markForCheck` (the `async` pipe does this for you).
 
 That would break old code silently, so the v22 `ng update` **adds `changeDetection: ChangeDetectionStrategy.Eager`** to every existing component that didn't set a strategy. `Eager` is simply the new name for the old check-always behaviour. Your app behaves exactly as before.
 
 Then you pay the "Eager debt" down, one component at a time: move its state into signals (or make sure it uses `async`, immutable inputs and `markForCheck`), delete the `Eager` line, and test. [Chapter 11](#ng-change-detection) shows the mechanics.
+
+**A worked example: the dock board, which refreshes plain fields from a `setInterval` every 15 seconds.**
+
+| Setup | What the board shows after a refresh |
+|---|---|
+| `Eager`, with Zone.js (straight after `ng update`) | Zone.js sees the timer, Angular checks the board: correct |
+| `Eager` line deleted, state still plain fields, Zone.js loaded | Angular runs, but the board isn't marked for refresh: stale until someone clicks inside it |
+| OnPush with signals (the burn-down version) | The signal changes and marks the board: correct, with or without Zone.js |
+
+The middle row is the classic burn-down bug. [Chapter 11](#ng-change-detection/h-exactly-what-flags-an-onpush-view) lists exactly what marks an OnPush view.
+
+> **Boundary check:** `Eager` keeps the old behaviour of **your** components and nothing more. It doesn't make the app faster, and it doesn't protect compiled libraries. It's a safety net for upgrade day, not a place to live.
+
+**Edge cases and exceptions:**
+
+- **An `Eager` child under an OnPush parent.** When the parent is skipped, the child is skipped too, so a "safe" `Eager` child can still go stale. Burn down from the leaves upwards.
+- **Mutated inputs.** OnPush compares inputs by reference. A parent that pushes into an array and expects the child to redraw breaks the moment the child's `Eager` line goes. Pass new arrays, or signals.
 
 Each of the portal's components goes through the same states, while anything written new on v22 starts at OnPush:
 
@@ -289,9 +439,19 @@ stateDiagram-v2
   Ready --> [*]
 ```
 
+> **Mini-challenge:** someone deletes the `Eager` line on the dock board without the signals refactor, and the same week staging switches to zoneless. What do supervisors see?
+
+<details><summary>Answer</summary>
+
+A board frozen at its first render. Without Zone.js the `setInterval` schedules nothing, and nothing marks the component. A click inside the board refreshes it once, which makes the bug look random. A Playwright test such as "a new truck appears within 20 seconds" catches it in staging.
+
+</details>
+
 > **Watch out!** `ng update` migrates **your** source code. It does not migrate compiled third-party library code. A library component that quietly relied on the old default can stop updating after v22. That's the CarouselKit story from Chapter 11, and it's why each library gets its own line in the assessment.
 
 ### The zoneless readiness checklist
+
+**The everyday analogy:** taking down the building's central smoke alarm because every room now has its own sprinkler. Before you unscrew it, walk every room and check. Where the analogy breaks: a missing sprinkler means a fire; a missing signal means a screen that silently doesn't update, which is much harder to notice.
 
 Zone.js is the library that patches the browser's async APIs so Angular knows "something might have changed". Zoneless Angular drops it and relies on explicit signals: template listeners, signal changes, `markForCheck`, `ComponentRef.setInput`, attaching a dirty view and the `async` pipe. It's the default for new apps since v21. An app climbing from v8 is Zone-based, and stays that way until you choose otherwise.
 
@@ -307,6 +467,17 @@ A component is ready for zoneless when it would also work correctly as OnPush. S
 - [ ] **`zone.js` is removed** from `polyfills` in `angular.json` (for both build and test), and the app uses `provideZonelessChangeDetection()`.
 
 > **Try this yourself:** the Angular CLI's MCP server (`npx @angular/cli mcp`) gives AI coding assistants a tool called `onpush_zoneless_migration`. Point yours at one `Eager` component and compare its plan with this checklist.
+
+**A worked example: the checklist run on the label-printing area.**
+
+| Checklist line | What the area had | Fix |
+|---|---|---|
+| Nothing waits on `NgZone.onStable` | The print service did (see the war stories) | `afterNextRender` in the print component |
+| State lives in signals | A "label sent" toast hidden by `setTimeout` after 3 seconds | A signal the timeout writes |
+| No `fakeAsync` | 12 specs (illustrative) | Vitest fake timers and `await fixture.whenStable()` |
+| `zone.js` out of polyfills | Still in build and test | Removed last, once the rows above were done |
+
+> **Boundary check:** the checklist finds what you can search for. It can't prove a third-party library doesn't rely on Zone.js to trigger its own updates; only using that library's screens with Zone.js removed can. Prepare area by area, then switch the whole app in staging first, because zoneless is an app-wide setting. [Chapter 11](#ng-change-detection/h-zoneless-who-rings-the-bell-now) explains who triggers refreshes once Zone.js is gone.
 
 ### Replacing removed and legacy APIs
 
@@ -331,6 +502,8 @@ There are three ways to get from an old app to a modern one.
 
 **Strangler fig.** Named by Martin Fowler after the fig that grows around a host tree until the host is gone. You put a router in front of the old app. New features are built in the **new** app. Old features move across one route at a time. The old app shrinks until you switch it off. The [Services track](#services-breaking-monolith) shows the same pattern for backends.
 
+**The everyday analogy:** a restaurant that needs a new kitchen. Close for a year and rebuild (big-bang). Refit one station at a time between services (incremental). Or open a new dining room next door and move tables across each week while the old room keeps serving (strangler).
+
 For a frontend, the "router in front" can be three different things:
 
 - **Route-level handoff.** The edge (Front Door) and the new app's router send each URL to the old or new app. Moving between them is a full page load. Simple, and works across any versions, even AngularJS.
@@ -338,6 +511,30 @@ For a frontend, the "router in front" can be three different things:
 - **Native Federation.** Load another app's routes at runtime into the shell, as in [Chapter 15](#ng-micro-frontends). Powerful, but both sides must share compatible Angular versions, so it's a destination for after the climb, not a bridge from v8.
 
 NorthStar's portal gets **both** incremental and strangler. It climbs in place, because it's healthy enough. Meanwhile, **new features stop going into it**: dock scheduling is built directly in QuickCart Admin on v22, and Admin's router plus Front Door stitch the two together. When the portal reaches v22, its features move into Admin's monorepo one route at a time, each behind a flag you can switch back.
+
+**A worked example: the answer to Hema's question**, using the numbers from the post-mortem:
+
+| | Rewrite | Climb plus strangler |
+|---|---|---|
+| People and time | 4 developers for 9 months: 36 developer-months | 2 developers for about 5 months: 10 developer-months, plus Jayant pairing |
+| Dock scheduling, due next quarter | Waits for the rewrite, or gets built twice | Built once, in Admin on v22, on time |
+| First value in production | Month 9 | Phase 0: CI builds the portal, so Jayant's laptop leaves the critical path in week one |
+| If something goes wrong | Undo one giant switch-over | Roll back one hop, or switch off one flag |
+
+> **Boundary check:** a strangler isn't free. Two apps run side by side, and every seam (sign-in, styles, the Back button, bookmarks) is somewhere users notice. It pays when the apps must merge anyway, as here. If the old app has no clean seams, say one route that does everything, there's nothing to move route by route.
+
+**Edge cases and exceptions:**
+
+- **Bookmarks.** Warehouse staff bookmark legacy URLs. When a route moves, keep a redirect from the old path for months, or the bookmarks break on the first morning.
+- **Handoff loops.** If the portal also redirects "moved" routes to Admin, switching a flag off for a rollback makes the browser bounce between the two apps. Decide routing in one place, the flag in Admin, and keep the portal unaware of what has moved.
+
+> **Mini-challenge:** pick lists have moved to Admin and their flag is on. At 07:10, mid-shift, a bug appears in the new pick-list screen at one warehouse. What's the fastest safe rollback, and what must already be true for it to work?
+
+<details><summary>Answer</summary>
+
+Switch `warehouse.pick-lists.new` off in App Configuration. On the next navigation `canMatch` fails, the catch-all renders `LegacyHandoff`, and pickers land on the portal's pick lists. That only works if the legacy route is still deployed and healthy (keep legacy code for weeks after the flag goes on), and if flags are read at navigation time rather than cached for the session.
+
+</details>
 
 ```mermaid
 flowchart LR
@@ -365,6 +562,8 @@ Either way, start with the same Playwright safety net. It doesn't care which fra
 
 A fourteen-hop climb with no feature freeze is a **programme**: several teams, months of work, real risk. Run it like one.
 
+**The everyday analogy:** refurbishing a hotel while guests keep checking in. One floor at a time, the lifts always working, notices on every door, and no drilling at night. Where the analogy breaks: a hotel can close a floor, but a warehouse can't stop for an afternoon, so every hop is rehearsed at one site on a quiet shift first.
+
 **Sequencing.** You split the work into five phases. Each has a clear exit.
 
 | Phase | Work | Exit criteria |
@@ -387,6 +586,20 @@ A fourteen-hop climb with no feature freeze is a **programme**: several teams, m
 **Risk.** Every hop goes out as a canary to one warehouse on a quiet shift, with the previous build one click away ([Services: deployments](#services-deployments)). Nothing deploys in the two weeks before Black Friday.
 
 **Communication.** One page a week to Naina, Hema and Radhika: version, hops left, metrics, risks, and what the warehouses will notice (ideally nothing). Gopal hears before every canary at his site.
+
+**A worked example: one hop, start to finish** (the days are illustrative):
+
+| Day | What happens |
+|---|---|
+| Monday | The update captain branches, runs `ng update` with `--create-commits`, works through the guide's manual steps |
+| Tuesday | Build, lint, unit tests and the 25 Playwright smoke tests are green; merge to `main` |
+| Wednesday night | Canary at one warehouse on its quietest shift; Chetan's team watches the error rate |
+| Thursday | All warehouses |
+| Friday | Dashboard and the one-page update; next captain picks up the next hop |
+
+At about one hop a week, fourteen hops take about fourteen weeks. Add roughly six weeks for phase 0 and the modernise-and-merge work, and you get the five months you promised Hema.
+
+> **Boundary check:** a steady rhythm isn't equal risk. The 8 → 9 (Ivy), 15 → 16 (the `ngcc` wall) and 21 → 22 (OnPush default, removed APIs) hops deserve a longer canary and a calmer week. And plan backwards from freeze windows: a risky hop that would land two weeks before Black Friday waits.
 
 > **Mini-challenge:** Jayant suggests running the control flow schematic at v17 "while we're there", because the hop is small. Using "get current, then get modern", should you?
 
@@ -678,6 +891,8 @@ export class TruckLoading {
 
 > **Watch out!** `ref.instance.message = '...'` doesn't work with signal inputs, and wouldn't trigger change detection in a zoneless app anyway. Always use `ref.setInput()`.
 
+**Edge case:** if the page hosting the dialog is destroyed while it's open (a supervisor navigates away), `closed` never emits and the promise never settles. Add `ref.onDestroy(() => resolve(false))` so every path answers. Resolving a second time after `resolve(ok)` is harmless.
+
 ### Gestures: HammerJS to pointer events
 
 ```ts
@@ -822,7 +1037,10 @@ export class DockBoardComponent { /* plain fields updated from a setInterval */ 
 @Component({ selector: 'ns-dock-board', templateUrl: './dock-board.component.html' })
 export class DockBoardComponent {
   private readonly api = inject(DockApi);
-  protected readonly docks = toSignal(timer(0, 15_000).pipe(switchMap(() => this.api.docks())), { initialValue: [] });
+  protected readonly docks = toSignal(
+    timer(0, 15_000).pipe(switchMap(() => this.api.docks().pipe(catchError(() => EMPTY)))), // one failed poll keeps the last board
+    { initialValue: [] },
+  );
 }
 ```
 
@@ -981,6 +1199,56 @@ It adds `ChangeDetectionStrategy.Eager` to existing components without a strateg
 
 **Q: Big-bang rewrite or strangler fig?**
 Strangler, almost always: new features in the new app, old routes moved behind flags. The [practical bank](#ng-interview-practical) has a full micro-frontend design round.
+
+## Check your understanding
+
+1. Why won't `ng update` take `@angular/core` from 8 to 22 in one go?
+
+<details><summary>Answer</summary>
+
+Each major's migrations expect code shaped by the major before it, so skipping a hop skips its code changes.
+
+</details>
+
+2. After the v22 hop, someone deletes `ChangeDetectionStrategy.Eager` from a component whose plain fields are updated by `setInterval`. Zone.js is still loaded. What happens?
+
+<details><summary>Answer</summary>
+
+It's now OnPush. Zone.js still runs change detection, but nothing marks this component, so it shows stale values until an input changes or someone clicks inside it. Move the state into a signal first.
+
+</details>
+
+3. A library's peer range excludes your target Angular version, but it passes all your tests on that version. Which rung of the ladder fits, and what must come with it?
+
+<details><summary>Answer</summary>
+
+Rung 6: an `overrides` entry for that one package, with a written reason, a removal date and tests that exercise its screens.
+
+</details>
+
+4. What does `await lastValueFrom(stream$)` do if `stream$` never completes?
+
+<details><summary>Answer</summary>
+
+It waits forever, with no error. Use `firstValueFrom` for "the next value", or bound the stream with `take` or `timeout`.
+
+</details>
+
+5. A small, stable AngularJS app with 30 screens must move to modern Angular. Climb, strangle or rewrite?
+
+<details><summary>Answer</summary>
+
+`ng update` can't help with AngularJS, so climbing is out. A rewrite is reasonable for a small app, but ship it route by route behind a strangler, with one Playwright suite running against both.
+
+</details>
+
+6. Why write the Playwright smoke tests before the first hop rather than after the last?
+
+<details><summary>Answer</summary>
+
+They're the only tests that don't care which Angular version is underneath. Written against v8, they prove every hop kept the warehouse's journeys working. Written at the end, they only describe whatever the climb left behind.
+
+</details>
 
 ## Key takeaways
 

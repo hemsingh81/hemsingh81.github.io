@@ -13,6 +13,8 @@ An app that only works with a mouse, only speaks English and has three different
 
 ### Monday, six weeks before the EU launch
 
+Monday, 09:38. Riya has the video call up on the big screen, the coffee is still too hot to drink, and Naina is telling the room that this call is "a formality before Europe". Nobody in the room has ever watched a blind person try to buy something from QuickCart. In forty minutes, everyone will have.
+
 It's year 3. QuickCart's storefront launches in Germany and France in six weeks, and in Japan two months later. The European Accessibility Act has applied to e-commerce in the EU since 28 June 2025, so Naina Oberoi books an external accessibility audit before a single euro changes hands.
 
 **09:40.** The video call starts. The audit firm's lead tester has used a screen reader every working day for twenty years. She shares her screen, and the room hears NVDA, a free Windows screen reader, at a speed nobody else can follow. She lands on the product page for QuickCart's best-selling noise-cancelling headphones and presses Tab.
@@ -104,15 +106,25 @@ mindmap
 
 ### Why accessibility matters: people, business and law
 
+**In plain English:** accessibility means anyone can use your shop whatever their body, senses or situation. "Works for me" covers one kind of shopper.
+
+**The everyday analogy:** kerb cuts at crossings. Wheelchair users fought for them; now prams, suitcases and delivery trolleys use them all day. Where the analogy breaks: a missing kerb cut is visible to everyone. A missing accessible name is invisible to every sighted person on your team, which is why nobody at QuickCart noticed for three years.
+
 **People.** The World Health Organization estimates that roughly one in six people worldwide live with a significant disability. Add the situational cases: a broken wrist, a phone in bright sunlight, a parent holding a baby. Accessible design serves all of them.
 
 **Business.** Every shopper who can't finish checkout is lost revenue. Accessible sites also tend to be easier to test, better for SEO (search engines read the same semantics screen readers do) and easier for everyone.
 
 **Law.** In the EU, the **European Accessibility Act** (Directive (EU) 2019/882) has applied since 28 June 2025. It covers e-commerce services, among others, with an exemption for micro-enterprises providing services, and each member state enforces it and sets penalties. The harmonised standard it leans on, EN 301 549, currently points at WCAG 2.1 AA. Most teams target **WCAG 2.2 AA**, which keeps nearly all of 2.1 and adds criteria such as minimum target size and focus not obscured. In the **US**, courts and the Department of Justice have treated retail websites as covered by the ADA in many cases; lawsuits are common and settlements usually point at WCAG 2.1 or 2.2 AA. This isn't legal advice: talk to a lawyer about your markets.
 
+**A worked example: what a closed shop costs.** Take an illustrative 10,000 checkout attempts in launch week in Germany. If just 2% of those shoppers rely on a keyboard or a screen reader, that's 200 people who meet Yash's country picker and leave. At an illustrative average basket of €120, that's €24,000 of orders gone in one week, from one `<div>`. No error is logged and no alert fires: to the server, those shoppers simply never pressed **Pay**.
+
+> **Boundary check:** WCAG conformance is a floor, not a guarantee of a good experience: a page can pass every criterion and still be exhausting. The EAA targets consumer services, so QuickCart Admin is outside it, but employment law generally expects reasonable adjustments for staff (check with a lawyer). And PayGate's card `iframe` is still your checkout: a shopper can't tell whose code failed them.
+
 > **Aha!** WCAG's four principles spell **POUR**: content must be **Perceivable**, **Operable**, **Understandable** and **Robust**. Every audit finding above breaks at least one.
 
 ### The accessibility tree: what assistive technology actually sees
+
+**The everyday analogy:** a waiter reading the menu aloud to a diner who can't see it. The waiter reads what's *written*: dish names, prices, "contains nuts", never the photos. Where the analogy breaks: a waiter can improvise. The browser can't; if the tree says "button" with no name, that's all the shopper hears.
 
 Your browser builds two trees from your HTML. One is the DOM. The other is the **accessibility tree**, where every interesting node has a **role** (button, link, combobox), a **name** ("Add to cart"), a **state** (expanded, checked, disabled) and sometimes a **value**. Screen readers, voice control and switch devices read this tree, not your pixels.
 
@@ -142,7 +154,28 @@ flowchart LR
 
 The `<div>` *looks* like a button. To the accessibility tree it's text that happens to respond to mouse clicks. That's the whole audit in one row.
 
+**A worked example: how the header search button got its name.** The browser computes each name from several sources in a fixed order of precedence. Here's what it found on the search icon, before and after the fix:
+
+| Source, in precedence order | Before | After |
+|---|---|---|
+| `aria-labelledby` | none | none |
+| `aria-label` | none | "Search" |
+| Content inside the element | an `<svg>` with no title | hidden by `aria-hidden="true"` |
+| `title` attribute | none | none |
+| **Computed name** | **empty, so NVDA says "Button"** | **"Search, button"** |
+
+> **Boundary check:** the DevTools Accessibility pane shows one browser's tree. NVDA with Firefox, VoiceOver with Safari and TalkBack with Chrome each read it slightly differently, so the pane tells you what you *sent*, not what every shopper *hears*.
+
+**Edge cases and exceptions:**
+
+- **`display: none` and `visibility: hidden`** remove an element from the tree; `opacity: 0` and off-screen positioning don't. That's why the `.qc-visually-hidden` class clips rather than hides.
+- **`aria-hidden="true"` on an ancestor** hides everything inside, including focusable buttons, which then receive focus but announce nothing. That's the "blank page" war story below.
+
 ### Semantic HTML first, and the first rule of ARIA
+
+**In plain English:** the browser already ships buttons, links, checkboxes and selects that work with keyboards, screen readers and voice control. Use them, and only reach for ARIA when HTML genuinely has nothing that fits.
+
+**The everyday analogy:** a real door versus one painted on a wall. They can look identical, but the painted one needs you to fit hinges and a handle yourself. ARIA is the sign saying "this is a door"; it doesn't fit the hinges.
 
 **ARIA** (Accessible Rich Internet Applications) is a set of attributes like `role`, `aria-expanded` and `aria-label` that edit the accessibility tree by hand. It's a promise: write `role="button"` and you must add focus, Enter, Space and a name yourself. ARIA changes what the tree *says*; it never adds behaviour.
 
@@ -162,6 +195,20 @@ The header fix cleared three blockers in ten minutes:
 
 > **Try this yourself:** In Chrome or Edge DevTools, select any button and open the **Accessibility** pane to see its computed role and name. Then do the same for a `<div>` with a click handler.
 
+> **Boundary check:** native elements have their own quirks. A `<button>` inside a `<form>` defaults to `type="submit"` and submits on click, and a `disabled` button leaves the Tab order, so a tooltip explaining *why* it's disabled can't be reached by keyboard. When the explanation matters, use `aria-disabled="true"` and block the action in code instead.
+
+**Edge cases and exceptions:**
+
+- **Label in Name (WCAG 2.5.3).** Voice-control users say what they *see*: "click Add to cart". If the visible text is "Add to cart" but `aria-label="Purchase item"`, the command fails. An `aria-label` must contain the visible label, ideally at the start.
+
+> **Mini-challenge:** Yash's first "fix" for the dropdown is `<div role="button" tabindex="0" (click)="toggle()">Germany</div>`. NVDA now says "Germany, button". Is it fixed?
+
+<details><summary>Answer</summary>
+
+No. It's focusable and named, but `(click)` on a `<div>` doesn't fire on Enter or Space; only a real `<button>` turns those keys into clicks. And it's the wrong role: a country picker is a combobox or a select. Every bit of ARIA he adds is another promise to keep by hand.
+
+</details>
+
 ### Keyboard support: Tab order, roving tabindex and active descendant
 
 Keyboard users move *between* widgets with Tab and Shift+Tab, and *within* a composite widget (a toolbar, tab list, listbox or grid) with the arrow keys. A toolbar with twelve buttons shouldn't cost twelve Tab presses. There are two standard techniques.
@@ -170,19 +217,39 @@ Keyboard users move *between* widgets with Tab and Shift+Tab, and *within* a com
 
 ```text
 Toolbar:     [ Bold ]  [ Italic ]  [ Underline ]
-tabindex:        0         -1           -1        <- one Tab stop for the whole group
+tabindex:        0         -1           -1
+             one Tab stop for the whole group
 
 Press ArrowRight:
-tabindex:       -1          0           -1        <- Italic holds the sticker and the focus
+tabindex:       -1          0           -1
+             Italic holds the sticker and the focus
 ```
 
 **Active descendant.** Focus never leaves one element, usually a text input. Its `aria-activedescendant` attribute holds the `id` of the "virtually focused" option, which the screen reader announces. That's right for a combobox, where the user keeps typing while arrowing through suggestions.
 
 > **Aha!** The best roving tabindex is the one you don't write. Native radio buttons sharing a `name` already give you one Tab stop and arrow-key navigation. QuickCart's shoe-size picker became styled `<input type="radio">` elements and lost 80 lines of custom keyboard code.
 
+**A worked example: Gopal's order-status filters.** Admin's order screen has a toolbar of six status chips (New, Picking, Packed, Shipped, Delayed, Returned) and then the orders table. Before roving tabindex, every chip was a Tab stop:
+
+| Gopal wants to reach | Tab presses before | Tab presses after |
+|---|---|---|
+| The **Delayed** chip | 5 | 1, then 4 ArrowRight |
+| The first row of the table | 7 | 2 |
+
+Over a ten-hour shift, that's hundreds of saved key presses.
+
+> **Boundary check:** focus order follows **DOM order**, not visual order. CSS `order`, `flex-direction: row-reverse` or grid placement can make the two disagree, which fails WCAG 2.4.3 Focus Order. And never use a positive `tabindex` (1, 2, 3): it jumps the element ahead of everything else on the page and no one can maintain it.
+
+**Edge cases and exceptions:**
+
+- **The sticker holder is deleted.** If the chip holding `tabindex="0"` disappears, the whole group leaves the Tab order. Move the `0` to a neighbour first.
+- **Active descendant and recycled rows.** `aria-activedescendant` must point to an `id` that exists in the DOM. With a virtual-scroll list, the active option may have been recycled out; keep it rendered or scroll it in first.
+
 ### Focus management: route changes, dialogs and traps
 
 **Focus** is the "you are here" marker for keyboard and screen-reader users. Single-page apps break it in two classic ways.
+
+**The everyday analogy:** a museum guide who says "this is the Egyptian room" as the group walks in. An app that swaps the view without moving focus is a guide who changes rooms silently and leaves the group facing a corridor wall.
 
 **Route changes.** A traditional page load makes the screen reader start from the top. In Angular, the router swaps components and nothing tells assistive technology. The link you clicked may be destroyed, so focus falls back to `<body>`. The fix: give every route a `title` (Angular writes it to `document.title`), and after each navigation, once the view has rendered, move focus to the main heading with `tabindex="-1"`. Skip the first navigation; the browser handles the initial load.
 
@@ -206,7 +273,28 @@ sequenceDiagram
 
 > **Watch out!** Only *modal* things trap focus. A cookie banner or chat widget that traps focus fails WCAG 2.1.2 No Keyboard Trap. And when the focused element disappears (a shopper removes a cart line), move focus somewhere sensible, such as the next line or the cart heading.
 
+**A worked example: removing cart lines.** Ishita's cart has three lines and she's using a keyboard. Here's where focus goes each time she presses **Remove**:
+
+| She removes | Focus moves to | What the screen reader says |
+|---|---|---|
+| Line 2 of 3 | Line 3's product name, now line 2 | "Kettle, link" plus "Removed headphones" from the live region |
+| Line 2 of 2, the last one | Line 1's product name | "Toaster, link" plus "Removed kettle" |
+| Line 1 of 1 | The cart heading | "Your cart is empty, heading level 1" |
+
+Without the rule, focus falls to `<body>` and her next Tab starts at the top of the page.
+
+> **Boundary check:** move focus only when the user's context changed: a new page, a dialog, a deleted element. Moving it because data refreshed or a toast appeared yanks a screen-reader user away from what they were reading.
+
+**Edge cases and exceptions:**
+
+- **Query-string navigations.** Category filters that write `?brand=sony` to the URL fire `NavigationEnd` too. Moving focus to the `<h1>` on every filter click is maddening; skip it when only the query string or fragment changed.
+- **The opener is gone.** If the button that opened a dialog was destroyed while the dialog was open (the list re-rendered), focus can't be restored to it. Restore to a stable ancestor, such as the section heading.
+
 ### Live regions: making silent updates audible
+
+**In plain English:** when something changes on screen without the user moving there, sighted people notice it out of the corner of their eye. A live region is how you give screen-reader users the same corner of the eye.
+
+**The everyday analogy:** a station's public address. "The next train on platform 2 is the 10:15" waits for a gap: **polite**. "Stand clear, this train does not stop here" cuts across everything: **assertive**. Where the analogy breaks: a station repeats itself; a live region says each message once.
 
 The silent cart is a **status message** problem (WCAG 4.1.3): something changed without moving focus. A **live region** is an element the screen reader watches; when its text changes, it reads it out. `aria-live="polite"` (or `role="status"`) waits for a pause, which suits "Added to cart". `aria-live="assertive"` (or `role="alert"`) interrupts, which suits "Payment failed".
 
@@ -229,9 +317,27 @@ sequenceDiagram
   SR->>S: Headphones added to cart. Items in cart: 1
 ```
 
+**A worked example: the €897 headphones, replayed.** With the fix, the lead tester presses **Add to cart** twice in quick succession, on purpose:
+
+| Time | What happens | What she hears |
+|---|---|---|
+| 0.4 s | Server confirms; badge says 1 | "Headphones added to cart. Items in cart: 1" |
+| 1.0 s | Server confirms; badge says 2 | "Headphones added to cart. Items in cart: 2" |
+
+She now *knows* she has two pairs. The announcement didn't stop the double add; it made it audible.
+
+> **Boundary check:** announcements are fleeting. A screen-reader user can't scroll back to re-hear "Payment failed". Anything the shopper must act on also needs persistent text on the page, ideally next to the control, with focus moved there if it blocks progress.
+
+**Edge cases and exceptions:**
+
+- **Identical messages.** Setting the same text twice may not be announced the second time, because nothing changed. `LiveAnnouncer` clears the region first, which is one reason to use it rather than hand-rolling.
+- **Floods.** Twenty polite messages a second get queued or dropped. Announce the result ("Showing 48 TVs"), not every step.
+
 > **Aha!** "Items in cart: 1" phrases the count as a label, which avoids plural rules entirely. That matters, because `$localize` in TypeScript doesn't support ICU plurals.
 
 ### Seeing and moving: contrast, focus, motion, zoom and reflow
+
+**The everyday analogy:** road signs, designed for an older driver at night in fog. Nobody complains they're too clear on a sunny afternoon.
 
 | Check | WCAG 2.2 AA target | QuickCart fix |
 |---|---|---|
@@ -246,9 +352,24 @@ sequenceDiagram
 
 Two media queries belong in every stylesheet. `prefers-reduced-motion: reduce` turns off parallax, auto-play and big transitions for people with vestibular disorders. `forced-colors: active` detects Windows contrast themes, where your colours are replaced and anything drawn only with background colour or `box-shadow` can vanish. Use real borders and outlines.
 
+**A worked example: why the grey "was" price failed.** Contrast is the ratio `(L1 + 0.05) / (L2 + 0.05)`, where L1 and L2 are the relative luminances of the lighter and darker colours, from 0 (black) to 1 (white):
+
+| Colours | Darker luminance | Ratio | 4.5:1 for normal text? |
+|---|---|---|---|
+| `#9ca3af` on white | about 0.364 | 1.05 / 0.414 = **about 2.5:1** | Fails |
+| `#4b5563` on white | about 0.089 | 1.05 / 0.139 = **about 7.6:1** | Passes |
+| `#1d4ed8` on white | about 0.107 | 1.05 / 0.157 = **about 6.7:1** | Passes |
+
+> **Boundary check:** the formula knows only two colours. Text over a photo has a different ratio at every pixel, thin fonts read worse than their ratio suggests, and placeholder text counts as text. WCAG exempts disabled controls and logos, but "exempt" doesn't mean "readable".
+
+**Edge cases and exceptions:**
+
+- **A focus ring the same colour as the button.** A blue outline flush against a blue button is invisible. Use `outline-offset` so the ring sits on the page background, or a two-tone ring.
+- **`prefers-reduced-motion` isn't "no motion".** A short fade confirming "added to cart" is fine; parallax isn't.
+
 ### Three layers of help: Angular Aria, the CDK and Angular Material
 
-Think of furniture. The **CDK** is a box of quality hinges and drawer runners. **Angular Aria** is pre-assembled, unpainted cabinets: the doors open correctly, you choose the paint. **Angular Material** is a finished kitchen in Material Design style.
+Think of furniture. The **CDK** is a box of quality hinges and drawer runners. **Angular Aria** is pre-assembled, unpainted cabinets: the doors open correctly, you choose the paint. **Angular Material** is a finished kitchen in Material Design style. Where the analogy breaks: kitchen cabinets don't change after installation, but these libraries ship new versions. Your design system inherits their updates, good and bad, every time you upgrade.
 
 | Layer | What it gives you | Styling | Use it for |
 |---|---|---|---|
@@ -257,6 +378,8 @@ Think of furniture. The **CDK** is a box of quality hinges and drawer runners. *
 | **Angular Material** | Finished, accessible components | Material Design, themed with design tokens | Internal tools such as QuickCart Admin |
 
 > **Legacy vs modern:** Before Angular Aria, teams either took Material's look or rebuilt behaviour by hand on CDK key managers, often getting the keyboard model subtly wrong. Headless libraries elsewhere (React Aria, Radix, Headless UI) proved the model: separate *behaviour* from *paint*. Angular Aria brings it to Angular, built and tested by the Angular team.
+
+> **Boundary check:** none of these layers makes your *content* accessible. A perfectly built combobox labelled "Select" with options "Option 1, Option 2" still fails the shopper. Libraries give you correct behaviour; names, labels, error messages and order are still yours.
 
 ### Anatomy of an accessible combobox
 
@@ -287,20 +410,66 @@ sequenceDiagram
   I->>I: value France, aria-expanded false
 ```
 
+**A worked example: "Fr" to France, keystroke by keystroke.** The list has 42 countries in alphabetical order. Here's the component's state after each key:
+
+| Key | Input text | Options shown | `aria-expanded` | Active option |
+|---|---|---|---|---|
+| F | F | 3: Finland, France, South Africa | true | Finland, the first match |
+| r | Fr | 2: France, South Africa | true | France |
+| Enter | France | none, the list closes | false | none; the value is now `FR` |
+
+Two surprises: "South Africa" survives "Fr" because the filter uses `includes` and "Africa" contains "fr" (a product choice APG allows), and because typing already activates the first match, Down Arrow after "Fr" moves to South Africa.
+
+> **Boundary check:** an editable combobox is the right pattern for 40 or more options with typing. For under about ten options, a native `<select>` or radio buttons are simpler and better on phones, where the operating system's own picker is far easier to use than any custom popup.
+
+**Edge cases and exceptions:**
+
+- **Accents.** A shopper typing "Osterreich" won't find "Österreich" with plain `includes`. Normalise both sides first: `s.normalize('NFD').replace(/\p{Diacritic}/gu, '')`.
+- **Stable option IDs.** If option IDs come from their position, filtering gives `option-0` to a different country each time, and screen readers that watch `aria-activedescendant` may not notice the change. That's why section 1 builds each ID from the option's value.
+
+> **Mini-challenge:** A teammate deletes the `(mousedown)="$event.preventDefault()"` on each option as "pointless". What breaks, and for whom?
+
+<details><summary>Answer</summary>
+
+Mouse users. Pressing on an option moves focus off the input, so `(blur)` runs `close()` and hides the list before the `click` arrives. Keyboard users are fine, which is why a keyboard-only test misses it.
+
+</details>
+
 The production code builds it twice: by hand with signals, so you see every moving part, and with Angular Aria, which is what you'd ship.
 
 ### Testing accessibility: robots plus humans
 
 Automated checks find only part of the problem. A tool can tell that an image has no `alt` text; it can't tell that the `alt` says "image123.jpg". QuickCart uses four layers:
 
+**The everyday analogy:** a smoke alarm and a fire inspector. The alarm (axe, lint) is always on and catches the obvious; the inspector (a human with a screen reader) finds the blocked exit behind the boxes.
+
 1. **Lint.** angular-eslint's template accessibility rules (for example `alt-text`, `click-events-have-key-events`, `interactive-supports-focus`, `label-has-associated-control`; check its docs for the current list) catch the `<div (click)>` before review.
 2. **Component tests** query by **role and name**, the way a screen reader finds things: `getByRole('combobox', { name: 'Delivery country' })`. If a test can't find it by role, neither can a blind shopper. [Chapter 14](#ng-testing) goes deep.
 3. **Page scans.** `@axe-core/playwright` runs Deque's axe-core rules on real pages, tagged for WCAG A and AA.
 4. **Humans.** Before every major release: keyboard-only, 200% and 400% zoom, Windows contrast themes, and screen readers (**NVDA** with Firefox or Chrome, **VoiceOver** with Safari on macOS and iOS, **TalkBack** on Android). Twice a year QuickCart pays disabled shoppers for usability sessions; nothing else finds the "technically valid but exhausting" problems.
 
+**A worked example: which layer would have caught the audit's findings?**
+
+| Finding | Lint | Role-based tests | axe scan | Human pass |
+|---|---|---|---|---|
+| Country `<div>` unusable by keyboard | Yes: `interactive-supports-focus` | Yes: no `combobox` role to find | Partly | Yes |
+| Cart updates not announced | No | Only if a test spies on `LiveAnnouncer` | No | Yes |
+| `outline: none` everywhere | No | No | No | Yes, in seconds |
+| Grey "was" prices | No | No | Yes | Yes |
+| Carousel auto-plays | No | No | No | Yes |
+| Sticky banner hides focus | No | No | No | Yes |
+
+Four of the six needed a human. Vendors' own studies put automated coverage somewhere between a third and about half of real issues.
+
+> **Boundary check:** a green axe run means "no rule fired", not "accessible", and it only scans the states your test opened: the dialog, the error, the empty cart and every locale need their own scan. Automate what a rule can catch, so people spend their time on what only people can judge.
+
+> 🔗 **Deep dive:** where these scans sit in the pipeline, and how they gate a release, is in [Ch 14 · Testing strategy — Visual regression and accessibility checks](#ng-testing/h-visual-regression-and-accessibility-checks).
+
 ### Design systems: tokens, theming and one Button
 
 A **design system** is a shared language for UI: named design decisions, the components that use them, and the docs and rules that keep everyone consistent. The seventeen blues happened because nobody had decided, in one place, what "the brand blue" was.
+
+**The everyday analogy:** a paint shop's colour cards. "Harbour Blue 700" means the same tin in every branch, so two decorators painting two halves of one hall still match. Seventeen blues is what happens when every decorator mixes by eye.
 
 **Design tokens** are those named decisions, in three tiers. **Primitive** tokens are raw values (`--qc-blue-700: #1d4ed8`). **Semantic** tokens say what a value is *for* (`--qc-color-action: var(--qc-blue-700)`). Optional **component** tokens are per-component hooks (`--qc-button-bg`). Components use only semantic or component tokens, so a theme (dark mode, Admin's compact density) just remaps the semantic tier.
 
@@ -332,6 +501,26 @@ flowchart TB
 
 > **Aha!** Put tokens in **CSS custom properties**, not just SCSS variables. SCSS variables vanish at compile time. Custom properties live in the browser, cascade, can be scoped to a subtree (`[data-density='compact']`), switch at runtime for dark mode and show up in DevTools.
 
+**A worked example: one token, two themes.** Here's how the primary Button's background resolves:
+
+| Layer | Light theme | Dark theme |
+|---|---|---|
+| Button reads | `--_bg`, which falls back to `--qc-color-action` | the same |
+| Semantic token | `--qc-color-action: var(--qc-blue-700)` | `--qc-color-action: var(--qc-blue-400)` |
+| Painted colour | `#1d4ed8`, about 6.7:1 with white text | `#60a5fa`, about 7:1 with slate-900 text |
+
+The Button's CSS never changed. Only one tier of tokens was remapped.
+
+> **Boundary check:** tokens make consistency cheap; they don't make it correct. Every foreground and background *pair* still needs a contrast check in every theme, and renaming a token is a breaking change for every team that uses it, so version the library and keep deprecated aliases for a release.
+
+> **Mini-challenge:** A Checkout developer, in a hurry, writes `color: var(--qc-blue-700)` for a "Change address" link. Light mode looks perfect. What happens in dark mode?
+
+<details><summary>Answer</summary>
+
+The link stays `#1d4ed8` on the slate-900 surface, which is about 2.7:1, well below 4.5:1. Primitive tokens don't change with the theme; only semantic ones do. The fix is `var(--qc-color-action)`, and a stylelint rule that bans primitive tokens outside the token file catches it before review.
+
+</details>
+
 A **shared component library** puts one implementation of each widget in one place: a `ui` library that Storefront, Checkout and Admin all import ([Chapter 15](#ng-micro-frontends) turns it into a proper monorepo library). Shreya's rules for it:
 
 - **Enhance native elements; don't wrap them.** The Button's selector is `button[qcButton], a[qcButton]`, so `<button qcButton>` keeps focus, Enter and Space, `disabled` and form submission. A `<qc-button>` wrapper would hide the real button inside, break `type="submit"` and confuse every test.
@@ -346,6 +535,8 @@ Docs live in a component gallery; Storybook supports Angular and is the common c
 **Internationalisation** (i18n: 18 letters between the i and the n) makes the app *able* to speak many languages and formats. **Localisation** (l10n) does it for one locale, such as German in Germany (`de-DE`).
 
 Angular's built-in tool, `@angular/localize`, works at **build time**:
+
+**The everyday analogy:** printing a guidebook in separate language editions rather than hiring an interpreter to stand next to every reader. Each edition is fast to read and can't be missing a page, but changing one sentence means reprinting every edition. Where the analogy breaks: QuickCart's "reprint" is a CI run of a few minutes, not a print run.
 
 1. **Mark** text with `i18n` attributes in templates and `$localize` tagged strings in TypeScript.
 2. **Extract** with `ng extract-i18n` into a standard format such as XLIFF, an XML format translation tools understand.
@@ -378,6 +569,8 @@ Translations are inlined, so there's **no runtime lookup** and no flash of untra
 
 **Routing locales at the edge.** The storefront sits behind **Azure Front Door** ([Chapter 16](#ng-azure-deploy) covers the infrastructure; [`#services-gateways`](#services-gateways) covers Front Door itself). Paths starting `/de/`, `/fr/`, `/ja/` or `/en/` go straight to the origin and cache per path. Only the bare root `/` is redirected: first by a `qc_locale` cookie (an explicit choice wins), then by the `Accept-Language` header, falling back to `/en/`. Front Door rule sets support cookie and request-header conditions with a URL redirect action; check Microsoft Learn for the exact configuration. Deep links are never redirected: a German shopper opening a shared `/fr/` link gets French plus a visible language switcher.
 
+> **Boundary check:** `@angular/localize` translates what's in your **code and templates**. Product names, descriptions and delivery messages come from the API, so they need translated data from the catalogue, chosen by the locale the shopper is on. Hema's 3,100 strings were the easy half.
+
 > **Watch out!** Never choose language from IP geolocation alone. A French speaker in Germany, a tourist in Japan and a VPN user all get the wrong language with no obvious way out.
 
 ### ICU messages: plurals and selects
@@ -399,6 +592,20 @@ flowchart TB
   q2 -->|"no"| o1["Use other<br/>Japanese needs only other"]
 ```
 
+**A worked example: one badge, four languages.** Here's which category CLDR picks for each count (the exact `=0` case wins first, in every language):
+
+| Count | English | French | Polish | Japanese |
+|---|---|---|---|---|
+| 0 | `=0` | `=0` | `=0` | `=0` |
+| 1 | `=1` | `=1` | `=1` | `=1` |
+| 2 | other | other | few | other |
+| 5 | other | other | many | other |
+| 22 | other | other | few | other |
+
+Polish 22 is "few" again because the rule looks at the last digit (2 to 4, except 12 to 14). No ternary in TypeScript would ever have got that right.
+
+> **Boundary check:** ICU picks the right *form for a number*. It doesn't handle grammatical gender or case across a whole sentence, so a translator may still need a `select` on a product type, or a rephrase.
+
 ```html
 @let count = itemCount();
 <span i18n="@@cart.badge.items">{count, plural, =0 {Your cart is empty} =1 {1 item in your cart} other {{{count}} items in your cart}}</span>
@@ -409,6 +616,8 @@ flowchart TB
 ### Locale data, money, dates and time zones
 
 The `currency`, `number`, `percent` and `date` pipes format by the active `LOCALE_ID` using CLDR data. With `@angular/localize`, the CLI sets `LOCALE_ID` and includes each locale's data automatically; a runtime approach calls `registerLocaleData()` itself. Three rules keep money and time honest:
+
+**The everyday analogy:** the price label and the till. The locale is the handwriting on the label; the currency is what's actually in the till. A German shop assistant and a Japanese one write €1,299 differently, and both take euros.
 
 1. **Locale is not currency.** A Japanese speaker in Germany pays in euros. The API returns each price with its currency code; the locale only decides how it's *written*. The `currency` pipe uses each currency's standard decimals, so JPY shows none.
 2. **Never format by hand.** `'€' + price.toFixed(2)` is wrong in French and German.
@@ -422,13 +631,23 @@ The `currency`, `number`, `percent` and `date` pipes format by the active `LOCAL
 
 Exact symbols and spacing come from CLDR and can change between versions; test with real data.
 
+**Edge cases and exceptions:**
+
+- **Ambiguous symbols.** "$" means US, Canadian or Australian dollars. Where shoppers could see more than one, use the `currency` pipe with `'code'` display (USD 1,299.00), or a locale that disambiguates.
+- **Times that don't exist.** On the spring daylight-saving night, 02:30 in Berlin never happens. Store instants in UTC plus an IANA zone ID, and let `Intl` do the arithmetic.
+- **Server and browser disagree.** Node's ICU data and the browser's can format one date with different spaces or abbreviations, so text changes during hydration ([Ch 12 · Why hydration mismatches happen](#ng-ssr/h-why-hydration-mismatches-happen)). Pin Node and test SSR output per locale.
+
 ### Runtime i18n: when Transloco is the better fit
 
 Runtime libraries such as **Transloco** (a community project) take the opposite approach: one build, translation files (usually JSON) fetched at runtime, and keys in templates like `{{ 'cart.title' | transloco }}`. They shine when users must switch language **without a reload** (Admin's support agents flip between German and English mid-call), when translations change more often than you deploy, or when you need dozens of locales. They cost a lookup per string, files to load before first paint, and missing keys that surface at runtime rather than failing the build. QuickCart uses `@angular/localize` for the SEO-critical Storefront and is evaluating Transloco for Admin.
 
+> **Boundary check:** "runtime" isn't free flexibility. Every string is a key lookup, the translation file must arrive before the first meaningful paint, and a typo in a key shows the raw key ("cart.titel") to a shopper instead of failing a build. Add a CI check that every key exists in every locale file.
+
 ### Text expansion, scripts and right-to-left readiness
 
 **Text grows.** As a rule of thumb, German and French UI text often runs a fifth to a third longer than English, and short labels can double ("Cart" becomes "Warenkorb"). Use `min-inline-size` instead of fixed widths, let text wrap, and use `hyphens: auto`, which only works when the `lang` attribute is right.
+
+**A worked example: pseudo-localisation.** Before any German arrived, Riya added a fake locale that brackets every message, swaps in accented look-alikes and pads it by a third: "Add to cart" becomes "[Àđđ ţö çåŕţ ·····]". An afternoon with it found 31 clipped buttons and 9 unmarked strings, which stayed plain English.
 
 **Scripts differ.** Japanese needs its own font stack (switch it with `:lang(ja)`) and looks wrong in synthetic italics. It's typed through an **input method editor** (IME), and while the IME is composing, Enter means "confirm these characters", not "submit". Any handler that acts on Enter must check `event.isComposing` first.
 
@@ -442,6 +661,11 @@ Runtime libraries such as **Transloco** (a community project) take the opposite 
 | `width`, `height` | `inline-size`, `block-size` |
 
 Setting `dir="rtl"` on `<html>` then mirrors the layout. The CDK's `Directionality` service (`@angular/cdk/bidi`) tells components the current direction, CDK overlays respect it, and "next" arrows can flip with the `:dir(rtl)` selector.
+
+**Edge cases and exceptions:**
+
+- **Not every icon flips.** Back and next arrows mirror in right-to-left; a play button, a clock, a phone number and the QuickCart logo don't.
+- **Mixed-direction text.** A product name in Latin script inside a right-to-left sentence can scramble its punctuation. Wrap user-supplied text in `<bdi>` so the browser isolates its direction.
 
 > **Mini-challenge:** A product card says `Only {{ stock }} left!` with an `i18n` attribute. The Japanese and Polish translators both complain. What's wrong, and what should it be?
 
@@ -532,6 +756,14 @@ React's equivalents (react-intl, i18next) and Vue I18n are runtime libraries; An
 
 > **How to choose:** Native element first. If HTML has none, **Angular Aria** for your own design system or **Material** for internal tools, with **CDK** primitives for overlays, announcements and focus. Hand-roll only to learn. For language: **`@angular/localize`** for public apps with a few locales; a **runtime library** when users must switch without a reload.
 
+> **Mini-challenge:** QuickCart's seller portal will launch in English and German only. Marketing wants to reword its onboarding copy several times a week without a deploy, and sellers never switch language mid-session. Which i18n approach, and why?
+
+<details><summary>Answer</summary>
+
+A runtime library. The deciding factor is that the **text changes more often than the code**: with `@angular/localize`, every wording tweak is a release. Behind sign-in, SEO and first paint matter less. Add the CI key check so a missing German key can't reach a seller.
+
+</details>
+
 ## The production code
 
 All code targets Angular 22 with the CLI's v20+ file names (`combobox.ts`, `combobox.html`). Older projects use the `.component.ts` suffix; the code works the same.
@@ -594,20 +826,21 @@ export class Combobox {
   });
 
   protected readonly activeId = computed(() => {
-    const i = this.activeIndex();
-    return this.open() && i >= 0 && i < this.filtered().length ? this.optionId(i) : null;
+    const option = this.filtered()[this.activeIndex()];
+    return this.open() && option ? this.optionId(option.value) : null;
   });
 
   constructor() {
     // DOM work after render: keep the active option visible in a scrolling list.
     afterRenderEffect(() => {
       const id = this.activeId();
-      if (id) this.host.nativeElement.querySelector(`#${id}`)?.scrollIntoView({ block: 'nearest' });
+      if (id) this.host.nativeElement.querySelector(`#${CSS.escape(id)}`)?.scrollIntoView({ block: 'nearest' });
     });
   }
 
-  protected optionId(index: number): string {
-    return `${this.inputId}-option-${index}`;
+  // Built from the value, not the position, so filtering never gives one ID to two countries.
+  protected optionId(value: string): string {
+    return `${this.inputId}-option-${value}`;
   }
 
   protected onInput(text: string): void {
@@ -702,7 +935,7 @@ No `changeDetection` line is needed: OnPush is the default in v22, and every pie
     <li
       role="option"
       class="qc-combobox__option"
-      [id]="optionId(i)"
+      [id]="optionId(option.value)"
       [attr.aria-selected]="option.value === value()"
       [class.qc-combobox__option--active]="i === activeIndex()"
       (mousedown)="$event.preventDefault()"
@@ -716,7 +949,7 @@ No `changeDetection` line is needed: OnPush is the default in v22, and every pie
 </ul>
 ```
 
-The `(mousedown)` handler stops the input losing focus when a mouse user clicks an option, so `(blur)` doesn't close the list before the click lands.
+The `(mousedown)` handler stops the input losing focus when a mouse user clicks an option, so `(blur)` doesn't close the list before the click lands. Option IDs come from each option's value, so "France" keeps the same ID however the list is filtered, and the screen reader sees `aria-activedescendant` change whenever the active country does.
 
 **src/app/ui/combobox/combobox.scss**
 
@@ -1006,6 +1239,8 @@ Usage stays plain HTML, which is the point:
 
 Double-submit protection doesn't belong in a button's CSS; it belongs in the action, as [Chapter 6](#ng-rxjs) showed with `exhaustMap` on the Refund button.
 
+> **Boundary check:** the `:host([disabled])` style only means something on `<button>`. An `<a qcButton disabled>` *looks* disabled but stays focusable and clickable, because links have no disabled state. Don't disable links; if you must, set `aria-disabled="true"`, remove the `href` and block the click.
+
 ### 6. Design tokens
 
 **src/styles/tokens.scss**
@@ -1204,6 +1439,11 @@ export class ZonedDatePipe implements PipeTransform {
 
 `"i18nMissingTranslation": "error"` makes a missing German string fail the build instead of quietly shipping English. The `development` configuration builds one locale, because `ng serve` serves one at a time. Check the angular.dev i18n guide for the full option list in your version.
 
+**Edge cases and exceptions:**
+
+- **Absolute asset paths.** `<img src="/assets/logo.svg">` ignores the `/de/` base href and works only by accident. Use relative paths so each locale finds its own copy.
+- **Per-locale everything.** Each locale folder needs its own server bundle for SSR, its own service-worker scope and its own entry in the Front Door cache rules. Adding Japanese is a build flag; running it is an operations change.
+
 ```bash
 ng add @angular/localize            # adds the $localize global and its types
 ng extract-i18n                     # writes src/locale/messages.xlf
@@ -1272,6 +1512,56 @@ Build-time inlines translations: no runtime cost and missing translations fail t
 
 **Q: Design a Button API for three teams.**
 An attribute selector on native `<button>` and `<a>`; `variant` and `size` signal inputs mapped to host classes; `type` defaulting to `"button"`; semantic design tokens; no outer margins; a dev-mode accessible-name check; docs, a harness and visual regression per variant. Practise it in the [practical bank](#ng-interview-practical).
+
+## Check your understanding
+
+1. A `<span>` with a `(click)` handler shows a trash icon. Name two things a screen-reader user can't do with it.
+
+<details><summary>Answer</summary>
+
+Reach it with Tab, and activate it with Enter or Space. They also hear no role or name. Use a named `<button type="button">` with the icon `aria-hidden`.
+
+</details>
+
+2. You show "Added to cart" by inserting a brand-new `<div aria-live="polite">` with the text already inside. Why might nobody hear it?
+
+<details><summary>Answer</summary>
+
+Screen readers watch existing regions for *changes*; one that arrives with its text often isn't announced. `LiveAnnouncer` keeps one region attached and changes its text.
+
+</details>
+
+3. Which would you choose for "Sort by" with five options: a custom combobox, Angular Aria's listbox, or a native `<select>`?
+
+<details><summary>Answer</summary>
+
+The native `<select>`: no typing or filtering needed, and keyboard, screen-reader and phone-picker support come free.
+
+</details>
+
+4. What happens to the build if the German translation file is missing `@@product.lowStock`?
+
+<details><summary>Answer</summary>
+
+With `"i18nMissingTranslation": "error"`, the build fails. Without it, the German build quietly ships the English text for that message.
+
+</details>
+
+5. A Japanese speaker living in Munich opens `/ja/`. What currency does she pay in, and how is the price written?
+
+<details><summary>Answer</summary>
+
+Euros: the price carries its currency code. The `ja` locale only decides how it's written.
+
+</details>
+
+6. An `aria-label="Purchase"` sits on a button whose visible text is "Add to cart". Which users does this hurt most?
+
+<details><summary>Answer</summary>
+
+Voice-control users: "click Add to cart" doesn't match the name "Purchase". The name must contain the visible label (WCAG 2.5.3).
+
+</details>
 
 ## Key takeaways
 

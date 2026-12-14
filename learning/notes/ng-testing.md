@@ -13,7 +13,9 @@ A test suite isn't valuable because it's big or green. It's valuable when it fai
 
 ### Tuesday, two weeks before the Christmas sale
 
-It's year 3. The EU launch went well, and the Checkout team is tidying up before the sale. One small pull request moves the coupon box in the order summary onto the new design-system components from [Chapter 13](#ng-a11y-i18n) and renames a few things to match the frontend model. Yash Saxena wrote it; it was reviewed and approved the same morning.
+It's year 3, a grey Tuesday afternoon, and the Checkout corner smells of reheated biryani and release-week nerves. Yash Saxena watches the CI circle beside his pull request turn green. "Ship it?" he asks. Riya Malhotra, passing with a mug, glances at the tick: "Two thousand four hundred tests say yes." Nobody knows that by evening, about 1,900 shoppers will be told their perfectly good coupons are fake.
+
+The EU launch went well, and the Checkout team is tidying up before the sale. One small pull request moves the coupon box in the order summary onto the new design-system components from [Chapter 13](#ng-a11y-i18n) and renames a few things to match the frontend model. Yash Saxena wrote it; it was reviewed and approved the same morning.
 
 **15:52.** CI goes green. **2,400 unit tests pass in 4 minutes 10 seconds.** The E2E suite doesn't run on pull requests, because it takes 70 minutes, but last night's run says "passed (37 skipped)".
 
@@ -108,7 +110,9 @@ The E2E suite has **412 tests**. It runs on one worker, in series, for **70 minu
 
 ### What a test is for: confidence per minute
 
-Think of tests as different safety checks on a new building. An **inspector's checklist** (types and lint) is instant and catches whole classes of mistakes. **Checking each beam** (unit tests) is quick and precise. **Testing that the doors, wiring and plumbing work together in each flat** (integration tests) catches most real problems. A **full fire drill** (end-to-end tests) proves the building works for the people in it, but it's slow and you can't run one every hour.
+**In plain English:** a test is a small machine that watches your code and shouts when it breaks. You can't afford every possible test, so you spend effort on the ones that buy the most trust.
+
+**The everyday analogy:** think of tests as different safety checks on a new building. An **inspector's checklist** (types and lint) is instant and catches whole classes of mistakes. **Checking each beam** (unit tests) is quick and precise. **Testing that the doors, wiring and plumbing work together in each flat** (integration tests) catches most real problems. A **full fire drill** (end-to-end tests) proves the building works for the people in it, but it's slow and you can't run one every hour. Where the analogy breaks: a building stands still after inspection, while your code changes forty times a day, so re-running cost matters as much as writing cost.
 
 Every test has two numbers: how much **confidence** it gives (would it catch a real bug a user would hit?) and how much it **costs** (time to write, time to run, time to maintain, and how often it fails for no reason). The goal is the most confidence per minute.
 
@@ -116,7 +120,23 @@ One principle from the Testing Library project drives most good decisions: the m
 
 > **Aha!** A test that asserts *how* the code works (which method was called with which arguments) breaks when you refactor and passes when you're wrong. A test that asserts *what* the user sees, or *what goes over the network*, does the opposite. That's the whole lesson of the coupon incident.
 
+**A worked example: three ways to guard the coupon field.** Here are three tests Aditi could write for the same feature. The run times are illustrative, but the pattern is real:
+
+| Test | Run time | Would it catch the 3.14 bug? | Breaks on a harmless rename? |
+|---|---|---|---|
+| Mock `CouponApi`, assert `apply` was called | About 5 ms | No | Yes |
+| Render the real field, fake only HTTP, answer with a 400 | About 150 ms | Yes, the wrong error message | No |
+| Playwright journey against staging | About 20 s | Yes, both bugs | Rarely, with role locators |
+
+The middle row is the bargain: nearly all the confidence of the browser test at a hundredth of its cost. Most of this chapter is about writing more tests like it.
+
+> **Boundary check:** "confidence per minute" ranks tests; it isn't a formula. Some slow tests are worth every second: one run of the payment journey costs far less than an hour of broken payments.
+
+**Edge case:** a test that has never failed may be guarding nothing. Break the code on purpose once (or use mutation testing, below) and check it goes red.
+
 ### The pyramid and the trophy
+
+**The everyday analogy:** a restaurant opening a new menu. The pyramid says: taste every ingredient alone, many times. The trophy says: proofread the menu (static), taste the tricky sauces alone (unit), mostly cook whole dishes and taste the plate (integration), and hold one full service before opening night (E2E). Where the analogy breaks: in a kitchen, cooking a whole dish is expensive. In Angular, rendering a whole component tree costs milliseconds, which is exactly why the shape changed.
 
 The classic **test pyramid** says: lots of unit tests at the bottom, fewer integration tests, very few UI tests at the top, because higher tests used to be slow and brittle. The **testing trophy** (popularised by Kent C. Dodds) reshapes it for modern frontends: a wide base of **static analysis**, a modest layer of unit tests, the **biggest layer of integration tests**, and a small cap of E2E tests.
 
@@ -146,6 +166,19 @@ The trophy works for Angular because integration tests became cheap: Vitest runs
 
 > **Watch out!** "Integration" doesn't mean "slow" or "needs a database". In a frontend, it means "several real pieces of *our* code working together, faked only at the boundary we don't own".
 
+**QuickCart's suite, before and after.** The E2E numbers come from the rebuild below; the other "after" numbers are illustrative:
+
+| Layer | Before the incident | After the rebuild |
+|---|---|---|
+| Static | Hand-written API types | Generated API types, strict templates, lint bans on `test.skip` and sleeps |
+| Unit | 410 honest tests, plus 612 `should create` | The 410 kept; the 612 deleted |
+| Integration | Few, if any; 1,130 mocks of our own code instead | About 600, rendering real components and faking only HTTP |
+| E2E | 412 tests, 70 minutes, 37 skipped | 96 tests, 11 minutes on every pull request |
+
+The suite got smaller and more trustworthy at once.
+
+> **Boundary check:** the trophy is a heuristic for UI code. A library of pure logic (the pricing engine, a date maths package) is legitimately a pyramid, because nearly everything in it is a unit.
+
 ### How the coupon bug slipped through
 
 ```mermaid
@@ -161,7 +194,19 @@ flowchart LR
 
 Three layers could each have caught it on their own. The production code below adds all three.
 
+> **Boundary check:** generated types catch **shape** drift, not **meaning** drift. If the API starts returning `discountPercent: 0.15` instead of `15`, everything still compiles. Only a test that runs against the real API, such as the staging smoke test, sees "0.15% off".
+
+> **Mini-challenge:** a year later, Vivek's team renames the response field `discountPercent` to `percentOff` and publishes the new OpenAPI document. Nobody has regenerated the Storefront's types yet. Which safety net catches it first, and what would the shopper have seen if none did?
+
+<details><summary>Answer</summary>
+
+`oasdiff` in Vivek's own pipeline catches it first: renaming a response property is a breaking change, so the API build fails before deploy. If someone overrode it, the Storefront would still compile against its old contract, and the staging smoke test would fail on "Coupon applied: % off." (undefined renders as nothing). The safe way to rename is expand and contract: add `percentOff`, ship both, move every consumer, then remove the old field (the same dance as [Databases · Expand and contract: the four phases](#db-schema-migrations/h-expand-and-contract-the-four-phases)).
+
+</details>
+
 ### Vitest and the Angular CLI
+
+**The everyday analogy:** jsdom is a flight simulator. You can practise every procedure quickly and safely, crash as often as you like, and reset in a second. But you never feel real turbulence. Where the analogy breaks: a simulator models physics approximately, while jsdom doesn't model layout at all. Sizes aren't roughly right; they're zero.
 
 **Vitest** is a fast test runner from the Vite ecosystem. It's the **default unit-test runner for new Angular CLI projects**. `ng test` uses the `@angular/build:unit-test` builder, which compiles your specs and components with the same esbuild pipeline as the app, then hands them to Vitest, which runs them in parallel workers. By default the tests run in **jsdom**, a pure-JavaScript imitation of a browser DOM running in Node.
 
@@ -192,7 +237,18 @@ jsdom is fast but not a real browser: there's no layout (sizes are all zero), an
 | `jasmine.clock().tick(300)` or `fakeAsync` with `tick(300)` | `vi.useFakeTimers()` then `await vi.advanceTimersByTimeAsync(300)` |
 | `done` callbacks | `async` and `await` |
 
+**A worked example: the test that belongs elsewhere.** Shreya's new order summary collapses into an accordion when it's narrower than 600 px. Yash's Vitest test renders it in a 500 px container and expects the accordion. In jsdom every width is 0, so the component always thinks it's narrow and the test passes whatever the CSS says. He moves that one test to browser mode, where real Chromium lays out the page, and keeps the other order-summary tests in jsdom.
+
+> **Boundary check:** Vitest with jsdom proves logic, DOM structure and behaviour, never pixels, CSS or scrolling. Browser mode is slower, so keep it for tests that genuinely need layout.
+
+**Edge cases and exceptions:**
+
+- **Missing browser APIs** (`IntersectionObserver`, `ResizeObserver`, `matchMedia`) throw in jsdom. Stub them in `test-setup.ts`, or wrap them in a service you can fake.
+- **Fake timers leak.** A test that calls `vi.useFakeTimers()` and fails before cleaning up freezes the clock for the next one. Call `vi.useRealTimers()` in `afterEach`.
+
 ### Zoneless TestBed and whenStable
+
+**The everyday analogy:** Zone.js was a manager watching every door and phone. Zoneless is staff ringing a bell whenever an order changes. `whenStable()` is you asking the head waiter, "tell me when every table is served",. Where the analogy breaks: the head waiter only knows about orders Angular was told about. A dish cooked on a camping stove out the back (a raw `setTimeout`) is invisible to him.
 
 In Zone.js days, tests used `fakeAsync` to control time and `fixture.detectChanges()` to push updates to the DOM. New Angular apps are zoneless, and **TestBed is zoneless by default**. Change detection is scheduled by the same triggers as in the app: a signal read in a template changes, a template or host listener fires, `ComponentRef.setInput` is called, or something calls `markForCheck`.
 
@@ -216,17 +272,53 @@ sequenceDiagram
 
 > **Legacy vs modern:** `fakeAsync` and `waitForAsync` need Zone.js, so they don't work in a zoneless test environment. Use `await fixture.whenStable()` for Angular's own work, and `vi.useFakeTimers()` with `vi.advanceTimersByTimeAsync()` for debounce timers and countdowns.
 
+> **Boundary check:** `whenStable()` waits for Angular's own work: scheduled change detection and registered pending tasks. It doesn't advance clocks, and it can't see work Angular was never told about.
+
+**Edge cases and exceptions:**
+
+- **Debounces and delays** (`debounceTime`, `setTimeout`) aren't pending tasks, so `whenStable()` resolves before they fire. Use fake timers and advance them first.
+- **A third-party callback that sets a plain field** never notifies Angular, so the test fails. That's the test doing its job: make the field a signal rather than adding `detectChanges()`.
+
+> **Mini-challenge:** the product search box uses `debounceTime(300)`. Yash's test types "kett", awaits `fixture.whenStable()`, then calls `backend.expectOne('/api/search?q=kett')`. It fails with "found none". The code is fine. What's wrong with the test?
+
+<details><summary>Answer</summary>
+
+`whenStable()` resolved at once: a 300 ms timer isn't Angular work, so nothing had been sent. Call `vi.useFakeTimers()` before typing, then `await vi.advanceTimersByTimeAsync(300)`, then `expectOne`, and restore real timers in `afterEach`.
+
+</details>
+
 ### Testing pure functions and pipes
 
-Pure functions are the easiest code in the world to test: same input, same output, no setup. Price maths, coupon normalisation, sort comparators and validators belong here. Vitest's `it.each` turns a table of cases into a test per row. A pipe is a class with a `transform` method; if it uses `inject()`, create it inside `TestBed.runInInjectionContext()`.
+**In plain English and by analogy:** pure functions are the easiest code in the world to test: same input, same output, no setup, like checking a calculator with sums you already know. Price maths, coupon normalisation, sort comparators and validators belong here. Vitest's `it.each` turns a table of cases into a test per row. A pipe is a class with a `transform` method; if it uses `inject()`, create it inside `TestBed.runInInjectionContext()`.
+
+**Edge cases and exceptions:**
+
+- **Half-cent rounding.** In binary floating point, 2.01 × 50 ÷ 100 × 100 is 100.49999999999999, so a naive "round to cents" turns 2.01 at 50% off into 1.00. `discountedPrice()` below converts to whole cents first, and a half-cent test row guards it. Agree the rounding rule with finance.
+- **Time zones and locales.** CI machines usually run in UTC. Pass an explicit zone and a fixed instant, as the `ZonedDatePipe` test does, or the test passes on your laptop and fails in CI.
+
+> **Boundary check:** a pure test proves the maths, not that the component calls it with the right currency. That wiring needs an integration test.
 
 ### Services with signals, computed and effects
+
+**The everyday analogy:** a `computed` is a spreadsheet formula cell: change an input and the answer is there when you look. An effect is a macro that emails the sheet after you've finished typing. Where the analogy breaks: many macros fire on every edit, while Angular batches effects, which is why a test must flush them.
 
 A `computed` is synchronous and lazy: set the source signal, read the computed, assert. No ceremony.
 
 **Effects** are different. They're scheduled and run later, as part of Angular's change-detection cycle. In a test, flush them explicitly with `TestBed.tick()` (older versions called this `TestBed.flushEffects()`; check the API name for your version), then assert on the **side effect itself**: what was written to storage, what was logged. That's the right shape anyway, because effects exist to sync signals to non-signal APIs.
 
+**Edge case:** effects batch. Several changes before one flush produce one run with the final value, so assert on the end state, not a call count per change.
+
+> **Mini-challenge:** with `MemoryStorage` spied on, a test calls `add('a')`, `add('b')`, `add('a')`, then `TestBed.tick()` once. How many times was `setItem` called, and with what?
+
+<details><summary>Answer</summary>
+
+Once, with `["a","b"]`. The effect's first run is scheduled when the service is created, and all three changes land before the flush, so the effect runs a single time and sees only the latest value.
+
+</details>
+
 ### Components with Angular Testing Library
+
+**The everyday analogy:** a mystery shopper. They don't read the shop's wiring diagram; they walk in, look for the sign that says "Tills", and try to pay. If they can't find the till, neither can a real customer.
 
 **Angular Testing Library** (`@testing-library/angular`, a community project) renders a component with TestBed under the hood and gives you **queries that find elements the way users do**:
 
@@ -237,9 +329,23 @@ A `computed` is synchronous and lazy: set the source signal, read the computed, 
 
 `getBy...` throws if nothing matches, `queryBy...` returns `null` (for asserting absence), and `findBy...` waits for something to appear, which is what you want after an async response. Pair it with `@testing-library/user-event`, which simulates real typing and clicking (focus, keydown, input, keyup, click) instead of firing one synthetic event. Use a recent version that supports zoneless apps, and check its docs for the exact `render` options in your version.
 
+> **Boundary check:** role queries in jsdom check the accessibility tree that the DOM implies, not what a real screen reader announces. Keep the manual and browser checks from [Chapter 13](#ng-a11y-i18n).
+
+**Edge cases and exceptions:**
+
+- **Two matches.** If the coupon field and the gift-card field both have an "Apply" button, `getByRole` throws. Scope the query with `within(region)`.
+- **Text split across elements**, such as `15<span>%</span> off`, defeats plain string matching. Assert on the whole `role="status"` region instead.
+
 ### Component harnesses
 
 A **component harness** is a page object for one component, from `@angular/cdk/testing`. Instead of a test reaching into a component's DOM (`querySelector('.qc-coupon__input')`), it asks the harness: `await coupon.apply('WINTER15')`, `await coupon.statusText()`. When the component's markup changes, you fix one harness, not forty tests. Angular Material ships harnesses for its components (`MatButtonHarness`, `MatSelectHarness` and more); QuickCart's design-system rule from Chapter 13 says every shared component ships with its own. In TestBed you load them with `TestbedHarnessEnvironment`, which also waits for Angular to be stable after every interaction.
+
+**The everyday analogy:** a TV remote. You press "volume up"; you don't open the back and solder the speaker. When the manufacturer redesigns the inside, the remote still works.
+
+**Edge cases and exceptions:**
+
+- **First match wins.** `locatorFor('button')` returns the first button. If the coupon field later gains a "Remove coupon" button, the harness may click the wrong one without failing. Use a precise selector, or a nested harness filtered by text.
+- **Harnesses hide the DOM**, so they don't check roles or labels. Pair them with role queries or axe checks.
 
 ### HTTP: provideHttpClientTesting and HttpTestingController
 
@@ -263,17 +369,55 @@ sequenceDiagram
 
 `expectOne` fails if there isn't exactly one matching request, which catches double submits. `verify()` in `afterEach` fails if anything was requested and never answered. Interceptors registered with `withInterceptors([...])` run for real, so the same setup tests them too.
 
+**The everyday analogy:** a switchboard operator who takes every outgoing call, notes the number and what you said, and lets the test decide the reply. Where the analogy breaks: a real network can reorder, duplicate or drop replies, and the testing backend only does what you tell it, so races need tests that answer requests in a deliberate order.
+
+> **Boundary check:** it only sees requests made through Angular's `HttpClient`. A direct `fetch()`, a third-party SDK or a web worker goes straight past it; use MSW or Playwright's `page.route()` for those.
+
+**Edge cases and exceptions:**
+
+- **Cancelled requests** (a `switchMap` dropping the previous search) are marked `cancelled`, and `verify()` ignores them by default.
+- **HTTP errors and network errors differ.** `flush(body, { status })` is an HTTP error; `.error(new ProgressEvent('error'))` is a network failure with status 0. Test both.
+
+> **Mini-challenge:** a test calls `api.apply('WINTER15')` without subscribing, then `backend.expectOne('/api/coupons/apply')`. It fails with "found none". Why?
+
+<details><summary>Answer</summary>
+
+`HttpClient` observables are cold: nothing is sent until someone subscribes. That's why the specs wrap the call in `firstValueFrom`, which subscribes immediately.
+
+</details>
+
 ### Resources and httpResource
 
 `resource()` and `httpResource()` load data in response to signals. Two steps make them testable. `TestBed.tick()` lets the resource notice its parameters and start a request. After you answer that request, `await TestBed.inject(ApplicationRef).whenStable()` waits until the value has propagated, because resources register their in-flight work as pending tasks. Remember that reading `value()` in the error state throws, so assert on `status()`, `hasValue()` and `error()`.
 
+**Edge cases:** if the ID changes before you flush, the first request is cancelled and a new one appears; answer the new one. After `reload()`, expect a fresh request.
+
 ### Stores, interceptors and guards
+
+**The everyday analogy:** a store is the shop's till, an interceptor is the post room that stamps every outgoing letter, and a guard is the doorman. Each can be tested alone, but the doorman must also stand at the right door.
 
 **SignalStore** ([Chapter 10](#ng-state)) is injectable, so provide it in TestBed, replace its API dependency with a **fake** (below), call methods and read its signals. NgRx also has testing helpers in `@ngrx/signals/testing`, such as one for writing protected state directly; check the NgRx docs for your version.
 
 **Functional interceptors and guards** are plain functions that call `inject()`, so they need an injection context. `TestBed.runInInjectionContext(() => adminGuard(route, segments))` provides one. For confidence in the wiring, also run the guard through the real router with `RouterTestingHarness` from `@angular/router/testing`, which navigates and renders the routed component.
 
+> **Boundary check:** a passing guard test proves the screen is hidden, not that the data is safe. The API must still refuse a non-admin ([Ch 7 · Guards are UX; the API is security](#ng-routing/h-guards-are-ux-the-api-is-security)).
+
+**Edge cases and exceptions:**
+
+- **A route that forgot the guard** passes every function test; only a router test on the real routes notices.
+- **Order matters.** `withInterceptors([a, b])` runs `a` first on the way out and last on the way back. Test the combination you ship, not each one alone.
+
+> **Mini-challenge:** during a refactor, someone moves the refunds page into a new `admin.routes.ts` and forgets `canMatch: [adminGuard]`. All three guard tests above stay green, and a curious shopper can now open the refunds screen. Why didn't the router-level test catch it, and how would you change it?
+
+<details><summary>Answer</summary>
+
+It builds its own hand-written route table, so it tests the guard in a copy of the wiring, not the wiring you ship. Pass the app's real routes to `provideRouter()`, and the test navigates the configuration production uses.
+
+</details>
+
 ### Fakes, mocks, stubs and network-level mocking
+
+**The everyday analogy:** a film set. A stub is a painted door on a backdrop: it looks right but opens nothing. A mock is the continuity supervisor writing down every line an actor says. A fake is a real, working door on a smaller set.
 
 These words get mixed up, so here's the vocabulary (following Martin Fowler's *Mocks Aren't Stubs*):
 
@@ -288,6 +432,16 @@ QuickCart's rule: **use the real code for everything we own, and fake only at th
 
 **MSW** (Mock Service Worker) is a framework-agnostic library that intercepts requests at the network level, in the browser through a service worker and in Node through request interception. Its handlers can be shared between local development, a component gallery such as Storybook, and browser-mode tests. QuickCart writes its handlers to **validate requests the way the real API does**: send `couponCode` instead of `code`, and the fake answers 400, just like Vivek's API. A fake that mirrors the contract is a fake that can catch contract bugs.
 
+> **Boundary check:** a fake is only as honest as its last check against reality. Type it from the contract, and run the same scenarios against fake and real API where you can.
+
+> **Mini-challenge:** marketing wants proof that applying a coupon fires a `coupon_applied` analytics event. Stub, mock, fake or network-level fake?
+
+<details><summary>Answer</summary>
+
+A mock of the analytics service. Here the interaction *is* the behaviour, with nothing user-visible to assert on, so "was it called once with these arguments" is the right question.
+
+</details>
+
 ### Playwright for end-to-end tests
 
 **Playwright** drives real Chromium, Firefox and WebKit browsers. The 70-minute suite wasn't slow because of Playwright; it was slow because of how it was written. Aditi's rebuild used Playwright's strengths:
@@ -301,6 +455,17 @@ QuickCart's rule: **use the real code for everything we own, and fake only at th
 - **Parallelism and sharding.** `fullyParallel: true` runs tests in parallel workers; `--shard=1/4` splits the suite across four CI machines, and `merge-reports` combines the results.
 
 After four weeks: **96 E2E tests** (the rest moved down to integration tests), **11 minutes on every pull request** across four shards, and a flake rate under 1%.
+
+**The everyday analogy:** a dress rehearsal on the real stage, in costume, under the real lights. It proves the quick change works, but you can't hold one after every script edit.
+
+**The arithmetic:** 412 tests in series for 70 minutes is about 10 seconds a test. After the rebuild, four shards share 96 tests, 24 each, and finish in 11 minutes including start-up.
+
+> **Boundary check:** a red run against shared staging can mean "staging is down", not "the code is broken". Triage it as an environment failure first, and never make E2E the only test of an edge case.
+
+**Edge cases and exceptions:**
+
+- **Seeded data with limits.** If `E2E-15-OFF` had a usage cap, four parallel shards would exhaust it by lunchtime and coupon tests would fail at random. Seed it uncapped, or create one per test.
+- **Third-party frames** such as the PayGate card form are outside your control. Route them in most tests; keep one journey for the real integration.
 
 ### Retries and the flaky-test quarantine policy
 
@@ -325,11 +490,25 @@ flowchart TB
   D -->|"not fixed"| DEL["Deleted after coverage<br/>moves elsewhere"]
 ```
 
+**The everyday analogy:** taping over the car's warning light because it sometimes flickers. The flicker might be a loose wire, or it might be the engine.
+
+**The arithmetic:** with 412 tests, a 9% suite failure rate needs each test to flake only about once in 4,400 runs. Now take a real bug that fails one checkout in fifty. With three retries and nobody reading the flaky column, all four attempts fail about once in six million runs: the suite never goes red. Under the new policy it files an issue, with a trace, about one run in fifty.
+
+> **Boundary check:** quarantine is a holding pen, not a fix. If its 10 slots are always full, the suite's design is the problem, not bad luck.
+
+**Edge case:** the flake may be in the app. A test that fails only when the cart API answers before hydration may be reporting a real race. Read the trace before blaming the test.
+
+> 🔗 **Deep dive:** the same quarantine idea, run by an agent in CI, is in [Agentic Engineering · Ch 6 · Flaky tests and quarantine](#agentic-testing-review/h-flaky-tests-and-quarantine).
+
 ### Visual regression and accessibility checks
 
 `await expect(page).toHaveScreenshot()` compares a page or element against a stored baseline image and fails if too many pixels differ. Three rules keep visual tests stable: **mask** anything that changes by itself (countdowns, live stock), let Playwright **disable animations** (it does by default for screenshots), and **render in the same environment every time**, such as Playwright's official Docker image, because fonts render differently on each operating system. QuickCart screenshots a component gallery page for each design-system component in both themes, so a token change is a reviewed diff, not a surprise.
 
 Accessibility checks run axe-core inside the same Playwright tests through `@axe-core/playwright`, as [Chapter 13](#ng-a11y-i18n) introduced. Here they become a CI gate on key pages.
+
+**A worked example:** `maxDiffPixelRatio: 0.01` lets 1% of pixels differ. On an 800 × 600 gallery that's 4,800 pixels, while a five-letter button label at 16 px covers roughly 600. A typo such as "Aply" can pass, so check text with text assertions.
+
+> **Boundary check:** axe rules find only some accessibility problems. They can't judge whether a label makes sense or whether focus order is logical, so the keyboard and screen-reader checks from Chapter 13 still apply.
 
 ### Contract tests with the .NET API
 
@@ -359,6 +538,14 @@ flowchart LR
 
 **Consumer-driven contract testing** with **Pact** goes further: the frontend's tests record the exact requests and responses they rely on into a contract file, and the API's pipeline replays them against the real service (PactNet on .NET) before it may deploy. It's powerful when many consumers depend on one API, at the cost of a broker and more moving parts. Check the Pact docs for current tooling. QuickCart started with OpenAPI types plus `oasdiff` and plans Pact for the APIs that partner apps use.
 
+**The everyday analogy:** a plug and socket standard. The kettle maker and the electrician never meet; both build to the published shape, and an inspector checks each new socket against it.
+
+**The rename, a second time:** rename `code` in the Storefront and the build fails with TS2353; rename it in the API and `oasdiff` stops Vivek's deploy. Either way the bug dies on a developer's screen, not in a shopper's checkout.
+
+> **Boundary check:** contracts check shape, not behaviour. Pact adds recorded interactions at the price of a broker; it pays off when many consumers share one API.
+
+**Edge case:** "non-breaking" for the API can still break you. A new enum value is usually allowed, but an exhaustive `switch` in the Storefront has no case for it. Give such switches a default branch that degrades gracefully.
+
 ### The CI pipeline and sensible coverage goals
 
 ```mermaid
@@ -386,6 +573,12 @@ The order matters: cheapest and most likely to fail first. A type error fails in
 - **Changed-lines coverage** on pull requests: new and changed code should be exercised by tests.
 - **Risk-based depth**: checkout, payments, pricing and auth get the most integration tests, whatever the percentage says.
 - **Occasional mutation testing** on critical modules: a tool (StrykerJS is a common choice; check its Vitest support) makes small changes to your code and checks that some test fails. Surviving mutants show assertions that don't really assert.
+
+**The everyday analogy:** airport security. Passports are checked first because it's quick and stops most problems; only those who pass go on to the slower scanners.
+
+**How hollow tests reach 84%:** a `should create` test renders the component, so every line in its constructor and template counts as covered, though nothing is asserted. Mutation testing exposes it: change `error.status === 422` to `error.status !== 422` in `toCouponResult` and rerun. Before the incident, no test failed, so the mutant survived. Today the 422 and 400 tests both go red.
+
+> **Boundary check:** coverage tells you what wasn't tested, never what was tested well. Mutation testing is slow, so aim it at checkout and pricing only.
 
 > **Mini-challenge:** A teammate's component test passes, but the component shows stale data in the app. The test does `component.items = [...]` and then asserts on the DOM after `fixture.detectChanges()`. Why can the test pass while the app is broken, and how would you rewrite it?
 
@@ -462,6 +655,14 @@ quadrantChart
 ```
 
 > **How to choose:** Ask "what would a real user or caller do, and where is the boundary we don't own?" Test through the public surface (the DOM for components, the methods and signals for stores), fake only at that boundary, and push each test down to the cheapest level that can still catch the bug. Keep E2E for the journeys that would cost money or trust if they broke.
+
+> **Mini-challenge:** the NorthStar warehouse portal arrives with Karma, Jasmine and Protractor tests. Do you migrate the tests first, or upgrade the app first?
+
+<details><summary>Answer</summary>
+
+Neither all at once. Protractor is long unmaintained, so write a handful of Playwright journeys for the warehouses' critical flows first: they test from outside, so they survive the upgrade. Then upgrade the app, converting specs to Vitest as you touch them. [Chapter 17](#ng-migration) walks through it.
+
+</details>
 
 ## The production code
 
@@ -936,7 +1137,8 @@ export function discountedPrice(amount: number, discountPercent: number, currenc
     throw new RangeError('discountPercent must be between 0 and 100');
   }
   const factor = 10 ** currencyDigits;
-  return Math.round(((amount * (100 - discountPercent)) / 100) * factor) / factor;
+  const minorUnits = Math.round(amount * factor); // whole cents first: 2.01 becomes 201, not 200.99999999999997
+  return Math.round((minorUnits * (100 - discountPercent)) / 100) / factor;
 }
 ```
 
@@ -953,6 +1155,7 @@ describe('discountedPrice', () => {
     { amount: 129900, percent: 15, digits: 0, expected: 110415 }, // JPY: no decimals
     { amount: 50, percent: 0, digits: 2, expected: 50 },
     { amount: 50, percent: 100, digits: 2, expected: 0 },
+    { amount: 2.01, percent: 50, digits: 2, expected: 1.01 }, // half a cent rounds up, not down to 1.00
   ])('$amount minus $percent% is $expected', ({ amount, percent, digits, expected }) => {
     expect(discountedPrice(amount, percent, digits)).toBe(expected);
   });
@@ -1878,6 +2081,48 @@ Call it inside `TestBed.runInInjectionContext()` with a route and segments, and 
 
 **Q: Your E2E suite takes 70 minutes and fails 9% of the time. What do you do?**
 Measure flakiness per test; delete sleeps in favour of web-first assertions; use role locators; isolate each test with its own context and API-seeded data; push edge cases down to integration tests; run `fullyParallel` and shard; use one retry with traces on first retry; quarantine flaky tests with an owner and a deadline; and run a small smoke suite on every PR. Walk through it live in the [practical bank](#ng-interview-practical).
+
+## Check your understanding
+
+1. Why couldn't the mocked `coupon-api.spec.ts` catch the `couponCode` rename?
+
+<details><summary>Answer</summary>
+
+It was updated in the same commit, from the same belief, so it asserted the bug. A test that restates the implementation can't catch a wrong implementation.
+
+</details>
+
+2. Your component calls a third-party SDK that uses `fetch()` directly. Which network fake do you reach for?
+
+<details><summary>Answer</summary>
+
+Not `HttpTestingController`, which only sees `HttpClient`. Use MSW, or wrap the SDK in a service you can fake one level up.
+
+</details>
+
+3. Which `CouponResult` should a 400 from the coupon API produce, and why?
+
+<details><summary>Answer</summary>
+
+`unavailable`. A 400 means our request was wrong, so the shopper must never be told her coupon is invalid. Only a 422 is "rejected".
+
+</details>
+
+4. The E2E suite fails 3% of runs with one retry enabled. Raise retries to three, or quarantine?
+
+<details><summary>Answer</summary>
+
+Neither blindly. Find which tests are flaky from the report, file issues with traces, fix or quarantine those tests within a day, and keep one retry so flakes stay visible.
+
+</details>
+
+5. Coverage is 84%. Is the coupon module well tested?
+
+<details><summary>Answer</summary>
+
+You can't tell. Coverage shows which lines ran, not what was checked. Look for tests of the 200, 422, 400 and network paths, or run mutation testing.
+
+</details>
 
 ## Key takeaways
 

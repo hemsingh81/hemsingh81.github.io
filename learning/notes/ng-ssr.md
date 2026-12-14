@@ -37,12 +37,17 @@ Every page's body is the same: an empty `<qc-root></qc-root>` plus script tags. 
 You borrow a phone like Asha's, Chetan's reference shopper on a budget Android phone with patchy data, and record one product page load:
 
 ```text
-0.0 s ─ 0.9 s   HTML arrives: an empty shell (the origin is far away, so TTFB is 0.9 s)
-0.9 s ─ 2.6 s   main.js downloads: 480 kB compressed over a shaky 4G connection
-2.6 s ─ 3.4 s   JavaScript parses, compiles and bootstraps on a slow CPU  (screen: a spinner)
-3.4 s ─ 4.3 s   the app asks the API for the product: another long round trip
-4.3 s ─ 5.8 s   the product photo downloads: a 2.4 MB, 4,000-pixel JPEG from the seller
-5.8 s           LCP. The photo is finally on screen.
+0.0-0.9 s  HTML arrives: an empty shell
+           (the origin is far away, so TTFB is 0.9 s)
+0.9-2.6 s  main.js downloads: 480 kB compressed
+           over a shaky 4G connection
+2.6-3.4 s  JavaScript parses, compiles and bootstraps
+           on a slow CPU (screen: a spinner)
+3.4-4.3 s  the app asks the API for the product:
+           another long round trip
+4.3-5.8 s  the product photo downloads: a 2.4 MB,
+           4,000-pixel JPEG from the seller
+5.8 s      LCP. The photo is finally on screen.
 ```
 
 Then the page **moves**. The photo had no reserved space, so it pushes the price and the buttons down 380 pixels as it appears. A cookie banner slides in at the top and pushes everything down again. The reviews widget loads and pushes things a third time. **CLS** (Cumulative Layout Shift, which scores how much the page jumps around) is **0.27**. "Good" is 0.1 or less. In a support ticket, Asha says she tapped **Add to wishlist** three times by accident, because **Add to cart** kept moving out from under her thumb.
@@ -84,6 +89,8 @@ Riya Malhotra draws three boxes on the whiteboard:
 
 ### Four ways to serve a page: the restaurant
 
+**In plain English:** a page's HTML can be built in the shopper's browser, on your server for each visit, or once at build time. Each choice moves work, cost and freshness to a different place.
+
 Think of the four rendering strategies as four ways a restaurant can feed you:
 
 - **Client-side rendering (CSR) is a meal kit.** The restaurant hands you a box of ingredients (JavaScript) and a recipe, and you cook at home. Delivery is instant, because the box is small and the same for everyone, but you eat late, especially on a weak stove like Asha's phone. A food critic peering in the window sees an unopened box.
@@ -93,7 +100,13 @@ Think of the four rendering strategies as four ways a restaurant can feed you:
 
 **Hydration** is what happens after the plate arrives. The food looks perfect, but you can't eat until the waiter brings cutlery: the JavaScript that attaches event listeners and state. **Non-destructive hydration** uses the plate that's already on the table. The old, destructive approach took the plate away and re-plated everything in front of you, which made the page flicker. **Incremental hydration** brings cutlery only for the dishes you actually reach for. **Event replay** is the waiter remembering that you asked for salt while he was still fetching the forks.
 
+Where the analogy breaks: a restaurant can't serve the same plated dish to a thousand guests at once, but a CDN can hand the same prerendered or cached HTML to thousands of shoppers for almost nothing. That's why "cooked to order" plus a short edge cache is so cheap for product pages.
+
+> **Boundary check:** rendering strategy changes **when the first pixels appear**, not how much JavaScript the page needs to become interactive. An SSR page with a 2 MB bundle still makes Asha wait to tap anything; that's what incremental hydration and budgets are for.
+
 ### CSR, SSR, prerender and hybrid compared
+
+**In plain English:** the same four strategies, side by side, judged on speed, freshness, bots and running cost.
 
 | | CSR | SSR | Prerender (SSG) | Hybrid |
 |---|---|---|---|---|
@@ -126,7 +139,19 @@ flowchart LR
   end
 ```
 
+> **Mini-challenge:** QuickCart Admin is behind a login, used on warehouse PCs, and never shared as a link. Which column of the table fits it, and what would SSR cost it?
+
+<details><summary>Answer</summary>
+
+CSR. Nothing in Admin needs a crawler or a link preview, the PCs are fast and on good networks, and every page is personal, so SSR would add Node servers, a TTFB cost and browser-only API pitfalls for no benefit. That's why Admin stays on Static Web Apps.
+
+</details>
+
 ### What happens on an SSR request
+
+**In plain English:** the server runs your Angular app once for this visitor, waits for its data, turns the result into HTML, and sends it with the data tucked inside so the browser doesn't ask again.
+
+**The everyday analogy:** a kitchen ticket. The order comes in, the chef cooks only that table's dish, waits until every part of the plate is ready, and sends it out with the ticket stapled to it, so the waiter doesn't go back to ask what was ordered.
 
 Here's the life of one product page request with Angular SSR, step by step:
 
@@ -153,7 +178,18 @@ Notice three details:
 2. The server **waits until the app is stable**: every pending HTTP request and every registered pending task is done. Only then does it serialise the HTML.
 3. The API response is **embedded in the HTML** as transfer state, so the browser doesn't fetch it a second time.
 
+**A worked example**, with illustrative timings from the after-launch numbers below. On a Front Door cache **hit**, Asha's request never reaches the Node server, and TTFB is about 0.2 s. On a **miss**, Front Door forwards to the origin, the server calls the product API and renders, and TTFB is about 0.5 s. Either way the HTML already contains the image tag, so the photo starts downloading long before the JavaScript has booted.
+
+> **Boundary check:** the server render is on the shopper's critical path. Every slow API call it waits for is added to TTFB, for every uncached visitor. Keep server renders to a few parallel calls, and leave anything slow or personal to the browser.
+
+**Edge cases and exceptions:**
+
+- **A hanging API hangs the page.** The server waits for stability, so one call with no timeout can hold a response until something upstream gives up. Give server-side API calls their own short timeouts.
+- **Root services are per request; module variables are not.** A `let cache = new Map()` at the top of a file is shared by every shopper the process serves.
+
 ### Adding SSR to an app
+
+**In plain English:** one CLI command adds a server, a server entry point and a list of routes with how each should be rendered.
 
 For a new project, use the `--ssr` flag. For an existing one, add the package:
 
@@ -174,7 +210,16 @@ The CLI adds a handful of files. The names below are what recent versions genera
 
 `ng build` then produces two outputs: a `browser` folder (static files, including prerendered HTML) and a `server` folder (the Node app). `ng serve` runs SSR in development too, so you see hydration errors on your laptop, not in production.
 
+**Edge cases and exceptions:**
+
+- **Libraries that touch `window` on import** crash the server just like Yash's `localStorage` read. Load them lazily inside `afterNextRender`, or behind `@defer`.
+- **`ng serve` isn't production.** It renders on the server, but build and run the real `server` output at least once in CI, with production settings, before trusting it.
+
 ### The server entry: Angular inside Express
+
+**In plain English:** a small web server that hands out files it already has and asks Angular to build everything else.
+
+**The everyday analogy:** a restaurant's front desk. Takeaway orders already bagged on the shelf (static files) are handed over straight away; anyone wanting a table (a page) is passed to the kitchen; and someone asking for the toilets (a health probe) gets a quick answer without bothering the chef.
 
 `server.ts` is ordinary Node code. Express serves static files first. Anything else goes to `AngularNodeAppEngine`, which:
 - matches the URL against your server routes;
@@ -183,13 +228,19 @@ The CLI adds a handful of files. The names below are what recent versions genera
 
 You can add your own Express routes alongside, such as `/sitemap.xml` or health checks. The production code shows the full file.
 
+> **Boundary check:** order matters. Express runs handlers top to bottom, so static files and custom routes such as `/sitemap.xml` must be registered **before** the Angular catch-all, or Angular renders a page for them.
+
 ### Render modes per route
+
+**In plain English:** each route gets its own answer to "when is this page's HTML built?": at build time, on each visit, or in the browser.
+
+**A worked example.** Marketing creates a "Back to school" category at 15:00. The nightly build ran at 02:00, so there's no prerendered file for it. Because the route has `fallback: PrerenderFallback.Server`, the first visitor gets a server-rendered page instead of a 404, and tonight's build prerenders it like the rest.
 
 `app.routes.server.ts` lists your routes again, this time with a **render mode** for each:
 
 | Render mode | What happens | QuickCart uses it for |
 |---|---|---|
-| `RenderMode.Prerender` | HTML generated at build time; `getPrerenderParams` lists the parameter values to build | The home page and the ~140 category landing pages |
+| `RenderMode.Prerender` | HTML generated at build time; `getPrerenderParams` lists the parameter values to build | The home page and the \~140 category landing pages |
 | `RenderMode.Server` | HTML rendered on each request | Product pages: SEO-critical, with live price and stock |
 | `RenderMode.Client` | The server sends the app shell; the browser renders, as in CSR | Cart, checkout and account: personal, and nothing to index |
 
@@ -210,7 +261,16 @@ flowchart TB
 
 > **Watch out!** Never let a shared cache store HTML that contains personal data. A server-rendered page that says "Hi Manoj, 3 items in your cart" and gets cached at the CDN will greet the next visitor as Manoj. Keep personal content in `RenderMode.Client` routes, or in client-only islands (see below), and send `Cache-Control: private` for anything rendered with the shopper's cookies.
 
+> **Boundary check:** prerendering scales with **pages × build time**. About 140 categories take moments; 11,400 product pages, each calling the API at build time, would make every deploy wait for the catalogue. That's one reason products are `RenderMode.Server`.
+
+**Edge cases and exceptions:**
+
+- **A prerendered page is one file per path.** It can't vary by query string or cookie, so `?sort=price-asc` on a category page must be applied in the browser after hydration.
+- **The build machine needs the API.** `getPrerenderParams` runs at build time, so a catalogue outage during the nightly build fails the build, not the site. Decide whether that's what you want.
+
 ### Hydration: waking up server HTML without throwing it away
+
+**In plain English:** hydration is Angular adopting the page the server already drew, rather than drawing it again, and then wiring up the buttons.
 
 When the JavaScript arrives, Angular needs the HTML the server sent to become a live app. **Non-destructive hydration**, available since v16, does this by **reusing** the existing DOM nodes:
 1. The server adds small annotations to the HTML: an `ngh` attribute on component hosts, plus a compact description of each view's structure.
@@ -219,7 +279,15 @@ When the JavaScript arrives, Angular needs the HTML the server sent to become a 
 
 You switch it on with `provideClientHydration()` in your app config. New SSR projects include it.
 
+> **Boundary check:** hydration reuses the DOM, not the work. Every hydrated component's JavaScript still has to download and run, so a fully hydrated page costs the same main-thread time as before; it just doesn't flicker.
+
+**Edge case:** **forgetting `provideClientHydration()`** gives you SSR without hydration: the browser throws away the server DOM and renders again, with all the flicker of the old approach.
+
 ### Why hydration mismatches happen
+
+**In plain English:** the server and the browser must draw exactly the same shape of page. If they disagree, Angular can't match its nodes to the ones on screen.
+
+**The everyday analogy:** flat-pack instructions that say "panel C goes on the left". If someone has already moved panel C to the right, the instructions stop making sense at that step, and you have to take the piece apart and rebuild it.
 
 Hydration has one rule: **the DOM in the browser must have exactly the structure the server rendered**. If Angular expects an element and finds something else, it throws a hydration error. **NG0500** is the one you'll see most often; the rest of the NG05xx family is in the error reference on angular.dev.
 
@@ -235,6 +303,8 @@ Yash's branch hit every classic cause:
 
 > **Aha!** The same-day banner wasn't really a hydration bug. It was a business bug that hydration happened to catch. The dispatch cut-off is 14:00 **in the warehouse's time zone**, not on the shopper's phone. Computing it with `Intl.DateTimeFormat` in the warehouse's zone gives the same answer on the server and in the browser, and it's also *correct*. Hydration errors are often your app telling you that two machines disagree about the truth.
 
+> **Boundary check:** only **structure** has to match. Different text or attribute values are simply patched by the first change-detection pass, which is why the fix for most mismatches is "keep one structure, vary the text".
+
 > **Mini-challenge:** This template hydrates with an NG0500 error now and then. Why, and what's the smallest fix?
 > ```html
 > @if (isLowStock()) { <span class="warn">Almost gone</span> } @else { <span>In stock</span> }
@@ -249,6 +319,10 @@ The server rendered one branch using its own stock value. In the browser, an upd
 
 ### ngSkipHydration: the last resort
 
+**In plain English:** a way to say "don't try to adopt this part of the page; throw it away and draw it fresh in the browser".
+
+**The everyday analogy:** a builder who can't match an old extension's wiring to the plans, so rips it out and rewires it. It works, but the room is unusable while it happens.
+
 When a component truly can't be made hydration-safe (usually a third-party component that manipulates its own DOM), add the `ngSkipHydration` attribute to its host element: `<qc-vendor-reviews ngSkipHydration />`. Angular then **destroys that component's server HTML and re-renders it in the browser**: destructive hydration, for that subtree only.
 
 The costs:
@@ -258,7 +332,11 @@ The costs:
 
 It also only works on component host elements. Treat every `ngSkipHydration` as a ticket with an owner, not a fix.
 
+> **Boundary check:** skipping applies to the whole subtree under that host. Put it on a large container and you've quietly gone back to destructive rendering for most of the page.
+
 ### Incremental hydration and hydrate triggers
+
+**In plain English:** show everything straight away, but only wake up each part of the page when a shopper actually reaches for it.
 
 Normal hydration wakes up the **whole page** as soon as the JavaScript arrives. That means downloading and running the code for every component on the page, including the reviews at the bottom that most shoppers never scroll to. On Asha's phone that's hundreds of milliseconds of main-thread work, and taps made during it feel slow (INP).
 
@@ -294,7 +372,26 @@ flowchart TB
   R3 -.->|"never"| L3["Stays static HTML"]
 ```
 
+**A worked example** (chunk sizes are illustrative). On a product page the main bundle hydrates the gallery and the buy box. The reviews chunk, say 40 kB, and the recommendations chunk, say 30 kB, are not even requested on load. Most of Asha's visits never scroll to the reviews, so most visits never pay for them. The ones that do pay at the moment of the tap.
+
+> **Boundary check:** incremental hydration only applies to content that was **server-rendered inside a `@defer` block** with a hydrate trigger. It doesn't shrink code outside `@defer`, and it doesn't help client-rendered routes such as the cart.
+
+**Edge cases and exceptions:**
+
+- **Nested blocks hydrate from the outside in.** When a trigger fires inside a nested block, its parent blocks hydrate first. Deep nesting turns one tap into several chunk downloads.
+- **`hydrate never` means never interactive.** A spec table is fine; a "show more" button inside one will never work.
+
+> **Mini-challenge:** Yash suggests putting the buy box behind `@defer (hydrate on interaction)` to cut the main bundle further. Good idea?
+
+<details><summary>Answer</summary>
+
+No. Add to cart is the tap that matters most, and it would now pay a chunk download plus hydration inside its INP on every visit. Event replay keeps the tap from being lost, but not from being slow. Keep what shoppers touch first in the main, eagerly hydrated part of the page.
+
+</details>
+
 ### Event replay: clicks before the JavaScript arrives
+
+**In plain English:** taps made before the page is ready are written down and played back once it is, so none are lost.
 
 There's a dangerous moment on any SSR page: the HTML is visible, but the JavaScript isn't ready. Asha taps **Add to cart**. Without help, that tap lands on dead HTML and does nothing, so she taps again, harder.
 
@@ -323,7 +420,17 @@ sequenceDiagram
 
 > **Watch out!** Event replay makes taps *work*, but it doesn't make them *fast*. If a tap triggers a download plus hydration, that interaction's INP includes all of it. Keep the buy box (gallery, price, Add to cart) in the main, eagerly hydrated part of the page. Defer only what can afford a small delay.
 
+> **Boundary check:** replay delivers the **recorded** events in order; it doesn't make the app ready sooner, and it isn't a substitute for idempotent actions. Check the hydration guide for which event types your version records.
+
+**Edge cases and exceptions:**
+
+- **Impatient double taps.** Asha taps twice before hydration; both taps are replayed, and two items go in the cart. The cart's `add` must treat that as intended or guard it, just as it would two fast taps after hydration ([Chapter 10](#ng-state)).
+
 ### The HTTP transfer cache: don't fetch twice
+
+**In plain English:** the server packs the API answers it used into the page, so the browser can unpack them instead of asking the API again.
+
+**The everyday analogy:** a delivery with the receipt in the bag. You don't phone the shop to ask what you bought; you read the receipt.
 
 Without help, an SSR page fetches its data twice: once on the server to render the HTML, and again in the browser when the app boots. The **HTTP transfer cache** stops that:
 1. On the server, `HttpClient` responses are captured and embedded in the HTML as JSON.
@@ -341,13 +448,25 @@ Two traps:
 - **Prerendered pages embed build-time responses.** QuickCart excludes `/api/prices` from the transfer cache, so prices on prerendered category pages are always fetched fresh.
 - **Different URLs on server and browser.** If the server calls the API on an internal address while the browser uses the public one, the cache keys don't match and you fetch twice. Angular provides an origin-mapping option for exactly this case; check the SSR guide for its current name and shape.
 
+> **Boundary check:** the cache only serves requests made **during startup**, with matching keys. A request made after the app is stable, or with a different URL, goes to the network, which is usually exactly what you want for live data.
+
 ### PendingTasks: telling the server "not finished yet"
+
+**In plain English:** a way to tell the server "don't send the page yet, I'm still working on something".
+
+**The everyday analogy:** a waiter who won't carry a table's plates out until every dish is ready, so nobody sits watching the others eat. `PendingTasks` is the chef shouting "one more minute on the fish".
 
 The server sends the HTML when the app is **stable**: no pending HTTP requests, no pending router navigation, and no registered pending tasks. `HttpClient`, `httpResource` and the router register their work automatically.
 
 Anything else asynchronous that the page needs must register itself, or the server will send the HTML before the data arrives, with empty sections and no error. Examples are a vendor SDK with its own networking, or a `setTimeout`-based wait. You register the work with `inject(PendingTasks).add()` and call the returned function when it's done. For Observables, `pendingUntilEvent()` from `@angular/core/rxjs-interop` does the same. [Chapter 11](#ng-change-detection) shows the full pattern.
 
+> **Boundary check:** never register work that doesn't end, such as a live feed or a polling loop. The server waits for stability, so a task that never completes holds the response until something upstream times out. Start those in the browser only.
+
 ### What crawlers and link previews need
+
+**In plain English:** bots read your HTML, not your app. Everything you want them to see must be in the HTML the server sends.
+
+**The everyday analogy:** a shop window. Passers-by judge the shop by what's on display; a mannequin still in its box in the stockroom sells nothing. Link-preview cards are the window display for every shared link.
 
 Once the HTML is server-rendered, give each page what bots read:
 
@@ -365,7 +484,22 @@ Once the HTML is server-rendered, give each page what bots read:
 
 > **Watch out!** Angular strips `<script>` tags from component templates, so JSON-LD has to be added to the document head from code. **Escape `<` in the JSON.** A seller who writes `</script>` in a product name could otherwise break out of the tag. That's an XSS hole in your SEO code ([Chapter 9](#ng-http)).
 
+**A worked example.** After the fix, the marketing lead pastes the headphones link again. The preview bot fetches the HTML, finds `og:title`, `og:description` and an absolute `og:image`, and draws a card with the photo, the product name and the summary. The canonical URL means the copy with `?utm_source=launch` counts as the same page in search.
+
+> **Boundary check:** good HTML makes your pages **readable**; it doesn't guarantee ranking or rich results. Search engines decide those, and link-preview services cache cards, sometimes for days, so a fixed card may not appear until their cache expires.
+
+**Edge cases and exceptions:**
+
+- **Out of stock is not "not found".** A product that exists but has no stock returns 200 with `OutOfStock` in the JSON-LD. Only a product that doesn't exist returns 404.
+- **Absolute URLs only.** A relative `og:image` works in the browser and silently fails in most preview bots.
+
 ### Core Web Vitals on one page
+
+**In plain English:** three numbers measured on real visits: how fast the main content appears, how fast the page responds to taps, and how much it jumps around.
+
+**The everyday analogy:** a restaurant review. How long before your food arrived (LCP), how quickly the waiter came when you waved (INP), and whether the table wobbled every time you leaned on it (CLS).
+
+**A worked example of the 75th percentile.** Take 1,000 product-page visits from budget Android phones in a day. Sort their LCPs from fastest to slowest; the 750th value is the p75. If it's 2.2 s, at least three visits in four were 2.2 s or faster, and the page passes. The slowest 250 still matter, but they no longer decide the score.
 
 Google's **Core Web Vitals** are three field metrics. Each is judged at the **75th percentile** of real page visits, separately for mobile and desktop. "Good" means at least 75% of visits meet the threshold.
 
@@ -377,7 +511,13 @@ Google's **Core Web Vitals** are three field metrics. Each is judged at the **75
 
 INP replaced First Input Delay (FID) as a Core Web Vital in March 2024. CLS sums layout shifts within "session windows" (bursts of shifts) and reports the worst window, so a long-lived page isn't punished for every small shift over an hour.
 
+> **Boundary check:** Core Web Vitals are measured on **full page loads**. Route changes inside a single-page app don't produce a new LCP, so a fast category-to-product navigation is invisible to them. Chrome has been experimenting with measuring these "soft navigations"; check its status before relying on it.
+
 ### LCP: four parts, and what moves each
+
+**In plain English:** a slow main image is slow for one of four reasons, and each has a different fix. Measure which one before changing anything.
+
+**The everyday analogy:** a pizza delivery. The phone call (TTFB), the wait before the courier leaves (load delay), the ride (load duration) and the walk up the stairs (render delay). A faster scooter doesn't help if the pizza sat on the counter for twenty minutes, and Asha's photo sat "on the counter" for 3.4 s.
 
 web.dev splits LCP into four parts. Fix the biggest one first:
 
@@ -397,7 +537,16 @@ Here's what each part was on Asha's phone before the fix, and what moved it:
 | **Load duration** | 1.5 s: a 2.4 MB JPEG | An image CDN loader serves AVIF or WebP at the right width; `sizes` produces a responsive `srcset` |
 | **Render delay** | Hidden behind JS | Inline critical CSS and fonts; avoid render-blocking scripts |
 
+**Edge cases and exceptions:**
+
+- **The LCP element can change.** If the hero is a carousel, a video poster or a big heading, that's the element to optimise. Check which element the attribution build reports.
+- **LCP stops at the first input.** Once the shopper taps or scrolls, later, larger elements don't count. Measuring on a page nobody touches can look worse than real visits.
+
 ### CLS: reserve the space
+
+**In plain English:** never let something arrive and shove what's already on screen out of the way.
+
+**The everyday analogy:** a bus where the seats slide forward every time someone boards. You aim for a seat and sit on a stranger. Asha aimed for Add to cart and hit Add to wishlist.
 
 Layout shift happens when something appears or grows and pushes other content around. The fixes are all forms of "reserve the space first":
 - **Images always have dimensions**: `width` and `height`, or `fill` inside a box with a CSS `aspect-ratio`. `NgOptimizedImage` refuses to render without them.
@@ -406,7 +555,18 @@ Layout shift happens when something appears or grows and pushes other content ar
 - **Font swaps don't reflow.** Use `font-display: swap` with a fallback font tuned with `size-adjust`, so the swap barely moves anything.
 - **Non-destructive hydration doesn't redraw.** That's another reason `ngSkipHydration` should stay rare.
 
+> **Boundary check:** CLS ignores shifts that happen within half a second of the shopper's own input, such as a panel opening because she tapped it. It punishes **unexpected** movement, not movement she asked for.
+
+**Edge cases and exceptions:**
+
+- **Animations with `transform` don't count as layout shifts**; animating `top` or `height` does. Animate with transforms.
+- **Content inserted above the viewport** (a late banner at the top) shifts everything the shopper is looking at. Insert below, or overlay.
+
 ### INP: the SSR trap
+
+**In plain English:** a page that looks ready but isn't is worse than one that looks loading.
+
+**The everyday analogy:** a shop with the door open and the lights on, but the staff are still stacking shelves. You walk in, ask a question, and wait.
 
 SSR makes a page *look* ready sooner. If the whole page then hydrates in one long task, the first taps feel *worse*, because the page looks tappable but the main thread is busy. That's the trap. The defences:
 - **Incremental hydration**: hydrate the buy box first, and the rest on viewport or interaction.
@@ -414,7 +574,11 @@ SSR makes a page *look* ready sooner. If the whole page then hydrates in one lon
 - **Make change detection cheap**: OnPush, signals and zoneless, from [Chapter 11](#ng-change-detection).
 - **Break up long tasks** in your own handlers.
 
+> **Boundary check:** INP counts the **slowest** interactions of a visit, roughly. One heavy filter tap on a category page can decide the score even if every other tap is instant, so measure by interaction, not by page.
+
 ### NgOptimizedImage
+
+**In plain English:** an image tag with good habits built in: it reserves space, picks the right size per device, and fetches the important image first.
 
 `NgOptimizedImage` is a directive from `@angular/common`. You use `ngSrc` instead of `src`, and it enforces good image habits:
 
@@ -431,7 +595,16 @@ SSR makes a page *look* ready sooner. If the whole page then hydrates in one lon
 
 In development it also warns about images much larger than their rendered size, and about a missing `preconnect` to the image origin for priority images.
 
+> **Boundary check:** `NgOptimizedImage` can only resize what your loader can resize. Without an image CDN behind the loader, `srcset` points at one large file in several disguises.
+
+**Edge cases and exceptions:**
+
+- **`priority` on everything is `priority` on nothing.** Mark only the LCP image; several "high priority" images compete for the same early bandwidth.
+- **`fill` needs a positioned, sized parent.** Without one, the image collapses to nothing or fills the wrong box; the gallery's `.hero-frame` is the pattern.
+
 ### Fonts and critical CSS
+
+**In plain English:** put the few styles and font details needed for the first screen straight into the HTML, so the browser doesn't have to fetch them before it can paint.
 
 Two build optimisations target render delay. Both are on by default in production builds in recent versions:
 - **Critical CSS inlining.** The build finds the CSS needed for above-the-fold content, inlines it in the HTML and loads the rest without blocking rendering.
@@ -439,7 +612,13 @@ Two build optimisations target render delay. Both are on by default in productio
 
 In `angular.json`, they sit under the `optimization` option as `styles.inlineCritical` and `fonts.inline`. Check the workspace configuration guide for the exact names in your version.
 
+> **Boundary check:** critical CSS is found by analysing the rendered page, so styles that only apply after JavaScript runs (an open menu, a toggled theme) aren't inlined. That's fine, as long as nothing above the fold depends on them.
+
 ### Budgets and bundle analysis
+
+**In plain English:** size limits that fail the build when the app grows, plus a report that shows what made it grow.
+
+**The everyday analogy:** an airline's baggage allowance. Nobody argues at the check-in desk about whether 23 kg is "too heavy"; the scale decides. Budgets are the scale for your bundles.
 
 **Budgets** in `angular.json` turn "the bundle got bigger" from an opinion into a failed build. Budget types include:
 - `initial`: everything needed to start the app;
@@ -462,7 +641,15 @@ The CLI builder uses esbuild, so the stats file is an esbuild metafile; check th
 - a chart library in the main bundle that belongs behind `@defer`;
 - a "shared" barrel file (an `index.ts` that re-exports a folder) that drags half the app into every route.
 
+> **Boundary check:** budgets measure **size**, not cost. A small script that runs a heavy loop on startup passes every budget and still hurts INP. Pair budgets with field INP.
+
+**Edge cases and exceptions:**
+
+- **Raising a budget is a decision**, not a fix. QuickCart's rule: the pull request that raises one attaches the bundle analysis that justifies it.
+
 ### `@defer` below the fold
+
+**In plain English:** content far down the page can arrive later, and personal content should only ever arrive in the browser.
 
 Not everything needs server rendering *and* hydration. For content below the fold:
 - Use `@defer (on viewport)` when the content should load only if the shopper scrolls to it. On the server, a plain `@defer` renders its `@placeholder`, not its content.
@@ -471,7 +658,13 @@ Not everything needs server rendering *and* hydration. For content below the fol
 
 [Chapter 7](#ng-routing) covers `@defer`'s triggers, `prefetch` and sub-blocks in depth.
 
+> **Boundary check:** every `@defer` adds a request and a moment of waiting. Deferring something the shopper almost always sees just moves the delay later and adds a placeholder to maintain.
+
 ### Lab data vs field data
+
+**In plain English:** a test on your own machine tells you what changed; measurements from real shoppers tell you whether it matters.
+
+**The everyday analogy:** a car's official fuel economy versus your daily commute. The test track is repeatable and great for comparing models; your hill, your traffic and your heavy right foot are the truth.
 
 | | Lab data | Field data |
 |---|---|---|
@@ -500,6 +693,14 @@ flowchart LR
 
 > **Try this yourself:** Run Lighthouse on your product page on your laptop, then look up the same URL in PageSpeed Insights. If the lab score is green and the field data is red, your users have slower phones and networks than you do. Believe the field data.
 
+> **Mini-challenge:** Lighthouse in CI says LCP got 300 ms better after a change. CrUX hasn't moved after a week. Is the change worthless?
+
+<details><summary>Answer</summary>
+
+Not necessarily. CrUX is a 28-day rolling window, so a week in, most of its data still predates the change. Your own RUM, sliced from the deploy date, answers sooner. If RUM also shows nothing after enough traffic, the lab gain was probably on a path real visitors don't take.
+
+</details>
+
 ### Asha's before and after
 
 Six weeks later, Asha's phone shows a different store. The numbers are illustrative but typical, and taken from p75 field data for budget Android phones on mobile networks:
@@ -513,6 +714,8 @@ Six weeks later, Asha's phone shows a different store. The numbers are illustrat
 | Initial JS, compressed | 480 kB | 210 kB | Budgets, `@defer`, the admin code split out ([Chapter 7](#ng-routing)) |
 | Link previews with title and image | 0% | 100% | SSR plus `Meta`, Open Graph and JSON-LD |
 
+> **Boundary check:** these are p75 numbers for one device class. Desktop visitors were already fine, and the median was better than p75 all along. Quote the slice you measured, not "the site is now 2.2 seconds".
+
 ## Modern vs legacy, and the trade-offs
 
 ### Render modes
@@ -524,6 +727,14 @@ Six weeks later, Asha's phone shows a different store. The numbers are illustrat
 | **When NOT to use** | Public, SEO-critical or link-shared pages | Personal pages; very high traffic without caching | Prices and stock that change by the minute; huge catalogs that take hours to build | Tiny sites, where the extra configuration isn't worth it |
 | **Pros** | Static hosting, no server code | Fresh, crawlable, fast first paint | Instant, cacheable anywhere | Best per route |
 | **Cons** | Slow first paint on weak devices; invisible to many bots | Server cost, TTFB, browser-only API pitfalls | Stale between builds; build time grows with page count | More concepts, two runtimes to test |
+
+> **Mini-challenge:** the EU launch adds a store-finder page: public, one page per city (about 300), and opening hours that change a few times a year. Which mode?
+
+<details><summary>Answer</summary>
+
+Prerender. It's public, crawlable and slow-changing, and 300 pages build quickly. Add `PrerenderFallback.Server` so a newly added city works before the next build.
+
+</details>
 
 ### Hydration over the years
 
@@ -548,6 +759,8 @@ timeline
 
 > **Legacy vs modern:** Angular Universal used the `@nguniversal/express-engine` package and a separate server module. Since v17, SSR lives in `@angular/ssr`, and since v19 or so, server routes with render modes replaced most hand-written Express logic. If you find `@nguniversal` in a project, plan the migration ([Chapter 17](#ng-migration)).
 
+> **Boundary check:** upgrading the Angular version doesn't change your hydration model by itself. An app that still has `@nguniversal` code, or `ngSkipHydration` everywhere, keeps paying the old costs until those are removed.
+
 ### Other frameworks
 
 | Framework | SSR story | Partial hydration |
@@ -560,6 +773,8 @@ timeline
 | **Qwik** | Resumability: no hydration step, it serialises listener state | The extreme end: code loads per interaction |
 
 Angular's incremental hydration sits in the "islands" family, but with one big advantage for an existing Angular app: it's the same components and the same `@defer` syntax, not a new framework.
+
+> **Boundary check:** these frameworks differ in where they draw the line, not in physics. Every approach still pays for the JavaScript it ships; the question is only when.
 
 ### Images, SEO and measurement
 
@@ -580,6 +795,8 @@ Angular's incremental hydration sits in the "islands" family, but with one big a
 ## The production code
 
 This is QuickCart's storefront SSR setup, written for Angular 22. The SSR APIs (`server.ts`, `app.config.server.ts` and `app.routes.server.ts`) are **shape only**: they changed several times between v17 and v20, so check the SSR guide for your exact version. File names follow the v20+ CLI style, such as `product-page.ts`; older projects use `product-page.component.ts`.
+
+**In plain English:** the server entry hands requests to Angular, the server routes choose a render mode per page, the product page sets its SEO and status code from data, and a small reporter sends real-user metrics home.
 
 ### The server entry
 
@@ -1051,7 +1268,11 @@ export class RecentlyViewed {
       const current = this.current();
       const stored = readStored().filter((item) => item.slug !== current.slug);
       this.items.set(stored.slice(0, 8));
-      localStorage.setItem(STORAGE_KEY, JSON.stringify([current, ...stored].slice(0, 20)));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([current, ...stored].slice(0, 20)));
+      } catch {
+        // quota full, or storage blocked: the rail still works for this page view
+      }
     });
   }
 }
@@ -1265,6 +1486,14 @@ export class WebVitalsReporter {
 
 > **Try this yourself:** Swap `'web-vitals'` for `'web-vitals/attribution'` in a canary build. The attribution build tells you *which* element was the LCP and *which* interaction was slow. Check the library's README for the attribution fields in your version, and send only element selectors, never page text.
 
+> **Mini-challenge:** tidying `server.ts`, Yash moves the `express.static` line below the Angular handler "so pages are served first". What happens on the next deploy?
+
+<details><summary>Answer</summary>
+
+Every request for `main-*.js` or a stylesheet now reaches Angular first. The `**` server route matches it, so Angular renders the not-found page and sends HTML where the browser expected JavaScript. The page loads as server HTML that never hydrates. Static files and custom routes must stay above the catch-all.
+
+</details>
+
 ### Production guardrails
 
 - [ ] **Every route has a deliberate render mode** in `app.routes.server.ts`, reviewed like any other code. Personal routes are `RenderMode.Client`.
@@ -1285,7 +1514,7 @@ export class WebVitalsReporter {
 
 > **Production war story: the CDN that ate the comments.** This is a well-known public pattern. A team turns on their CDN's "auto-minify HTML" feature to save a few kilobytes. Overnight, hydration fails on every page, with errors that don't reproduce locally. The minifier stripped HTML comments, and Angular uses comment nodes as markers for views and containers in server-rendered HTML. The Angular hydration guide warns about exactly this. QuickCart's guardrail came from reading that page: anything that rewrites HTML between `server.ts` and the browser must leave comments alone.
 
-> **Production war story: "Hi Manoj" for everyone.** In the second week of the SSR rollout, the header's mini-cart was briefly server-rendered on product pages, using the shopper's session cookie. Front Door cached product pages for 60 seconds. For about four minutes, Harish and a few hundred other shoppers saw "Hi Manoj · 3 items" in the header of a cached headphones page. No order data leaked, because the cart API itself checked the session, but Pallavi Shah and the security team still wrote a full incident report. The fix had three parts: the mini-cart moved into a plain `@defer (on immediate)` island (only a placeholder on the server); the server stopped forwarding cookies on cacheable routes; and a test now fails if any `RenderMode.Server` page's HTML contains text that varies by user.
+> **Production war story: "Hi Manoj" for everyone.** In the second week of the SSR rollout, the header's mini-cart was briefly server-rendered on product pages, using the shopper's session cookie. Front Door cached product pages for 60 seconds. For about four minutes, until the change was rolled back, every cache fill greeted later visitors as whoever had caused the miss. Harish was one of a few hundred shoppers who saw "Hi Manoj · 3 items" in the header of a cached headphones page. No order data leaked, because the cart API itself checked the session, but Pallavi Shah and the security team still wrote a full incident report. The fix had three parts: the mini-cart moved into a plain `@defer (on immediate)` island (only a placeholder on the server); the server stopped forwarding cookies on cacheable routes; and a test now fails if any `RenderMode.Server` page's HTML contains text that varies by user.
 
 Here's how one cookie became everyone's header:
 
@@ -1338,6 +1567,56 @@ All three are judged at the 75th percentile of real visits.
 
 **Q: The Lighthouse score is 95, but Search Console says your pages fail Core Web Vitals. Explain.**
 Lighthouse is one synthetic lab run on one device profile. Core Web Vitals come from field data: CrUX, the p75 of real Chrome users over 28 days. Real users have slower devices and networks, and INP needs real interactions. Add RUM with `web-vitals` and its attribution build to find the routes, devices and elements responsible. Try it as a debugging exercise in [the practical round](#ng-interview-practical).
+
+## Check your understanding
+
+1. Why does Riya refuse to server-render the cart?
+
+<details><summary>Answer</summary>
+
+It's personal and has nothing to index. Server-rendering it adds cost and the risk of personal data in cached HTML, which is exactly how "Hi Manoj" happened.
+
+</details>
+
+2. A banner shows "Order before 14:00" on the server and "next-day dispatch" in the browser, using an `@if`. What breaks, and what's the fix?
+
+<details><summary>Answer</summary>
+
+Hydration hits a structural mismatch (NG0500). Compute the cut-off in the warehouse's time zone so both sides agree, and keep one element whose text varies.
+
+</details>
+
+3. Which hydrate trigger for a recommendations rail far down the page?
+
+<details><summary>Answer</summary>
+
+`hydrate on viewport`: it's server-rendered for crawlers and wakes up only if the shopper scrolls to it.
+
+</details>
+
+4. A product exists but is out of stock. 200 or 404?
+
+<details><summary>Answer</summary>
+
+200, with `OutOfStock` in the JSON-LD. A 404 is only for products that don't exist.
+
+</details>
+
+5. Lighthouse says 98; CrUX says LCP fails. Which do you believe, and what do you do next?
+
+<details><summary>Answer</summary>
+
+CrUX: it's real visits. Use your own RUM with the attribution build to find which route, device and element is slow.
+
+</details>
+
+6. A vendor SDK fetches stock with its own networking, and server HTML arrives with an empty stock badge. Why?
+
+<details><summary>Answer</summary>
+
+The server only waits for work it knows about. Register the SDK's work with `PendingTasks` (or move the badge to the browser).
+
+</details>
 
 ## Key takeaways
 
