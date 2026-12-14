@@ -15,6 +15,8 @@ This chapter opens the box between `setState` and the pixels: JSX becomes plain 
 
 **Launch week. Thursday, 23:46.**
 
+Ira has a laptop on each knee. One shows the server's CPU graph; the other shows the Drop page exactly as viewers see it. "Just for fun," she said when she invited you. Nobody has told the comments panel.
+
 PulseStream's first live Drop. Anushka Rathore paints a pair of sneakers on camera while about **2,000 viewers** comment. Ira Deshpande (co-founder and CTO) built the whole web app herself: one Vite + React single-page app, one `App.tsx`, **1,800 lines**. You and Tejas Iyengar, frontend hire #1, are watching as guests; you both start on Monday.
 
 The live comments panel is the one part of `App.tsx` that isn't really React. Every second, an effect polls the API, appends new comments to the list with `innerHTML +=` and adds their number to a counter.
@@ -49,17 +51,21 @@ By midnight, no two screens in the room agree. The header says **212 comments**,
 
 ### 1. Imperative vs declarative: the DOM as an output
 
+**In plain English:** you can either tell the screen *how* to change, step by step, or describe *what* it should look like for the data you have and let React work out the steps. React is built for the second.
+
 **Imperative** code lists the steps that change the screen: create this node, append it, remove that one, bump the counter. **Declarative** code describes what the screen should be for the current data, and lets something else work out the steps.
 
-Think of a taxi in Pune. Imperative is turn-by-turn directions: "left at the temple, right after the chai stall". If a road is closed, or you start somewhere else, the directions are wrong. Declarative is the address: "Koregaon Park, please". The driver routes from wherever the car is *right now*.
+**The everyday analogy:** think of a taxi in Pune. Imperative is turn-by-turn directions: "left at the temple, right after the chai stall". If a road is closed, or you start somewhere else, the directions are wrong. Declarative is the address: "Koregaon Park, please". The driver routes from wherever the car is *right now*. Where the analogy breaks: a driver can be clever about detours, while React's "routing" is a mechanical comparison by type and key (sections 7 and 8), so you still owe it good identities.
 
 Ira's panel gave directions, and each step assumed a starting point: "append these" assumed no earlier poll had already appended them (wrong when polls overlapped), the counter assumed every poll brought only new comments, and nothing ever removed a deleted one, because the code could only add. Every ordering of events is a chance to drift.
 
 The declarative version has **one** function that turns data into UI. Events only change the data:
 
 ```text
-Imperative:   event → mutate the DOM directly (and hope it matches)
-Declarative:  event → update state → UI = f(state) → React patches the DOM
+Imperative:   event -> mutate the DOM directly
+              (and hope it matches)
+Declarative:  event -> update state -> UI = f(state)
+              -> React patches the DOM
 ```
 
 ```mermaid
@@ -73,25 +79,51 @@ flowchart LR
 
 That's `UI = f(state)`: the same state always describes the same UI, so overlapping polls and remounts can't make the screen drift.
 
+**A real-life worked example: the counter at 23:58.** Poll A returns 5 new comments; slow poll B overlaps and returns the same 5; then Ira deletes one spam comment.
+
+| | Ira's counter (imperative) | `comments.length` (declarative) |
+|---|---|---|
+| After poll A | 0 + 5 = 5 | 5 |
+| After overlapping poll B | 5 + 5 = 10, and 5 duplicate rows | 5: the reducer ignores known ids |
+| After the deletion | still 10, spam row still there | 4 |
+
+> **Boundary check:** declarative rendering covers the DOM that React renders. Focus, scroll position, text selection, video playback and canvas drawing are still imperative, and you drive them through refs ([Chapter 4](#react-refs)). Declarative also says nothing about the *data* being right: render a duplicated array and React will faithfully show duplicates.
+
+**Edge cases and exceptions:**
+
+- **Someone else edits your DOM.** Browser translation and extensions can rewrite nodes React still holds, which leads to "removeChild" crashes (war story 1). Wrap bare text in elements and add an error boundary.
+
+> **Mini-challenge:** Ira suggests a quick fix: after each poll, set the counter to `document.querySelectorAll('#comments li').length`. Does the count stop drifting?
+
+<details><summary>Answer</summary>
+
+It stops disagreeing with the *list*, but the list itself is wrong: overlapping polls still append duplicates and deleted spam still never leaves. The count would faithfully report a wrong DOM. The fix is to derive both list and count from one source of truth, the comments data.
+
+</details>
+
 > **Aha!** In React, the DOM is a **cache** of your state. You never edit a cache by hand; you change the source of truth and let the cache be recomputed. Ira's counter was a hand-edited cache, and like every hand-edited cache (see [Caching](#sd-caching)), it went stale.
 
 ### 2. Thinking in React: from a mock-up to components and state
 
 react.dev's "Thinking in React" page gives five steps. Here they are, applied to the comments panel.
 
+**In plain English:** before writing code, split the screen into boxes, find the smallest set of facts that can change, and put each fact in the lowest box that every reader shares.
+
+**The everyday analogy:** a restaurant kitchen. Each station (component) keeps its own prepared ingredients (state) within reach, and the shared stock pot sits where every station that needs it can reach it. Where the analogy breaks: a cook can walk to another station; in React data only flows down, and changes go back up through callbacks.
+
 **Step 1: break the UI into a component hierarchy.** Draw a box around every part of the mock-up with one job.
 
 ```text
 DropPage
-├── DropHeader
-├── VideoPlayer
-└── LiveComments            (the panel)
-    ├── CommentsHeader      (title + count)
-    ├── CommentList
-    │   └── CommentRow × N
-    │       ├── LikeButton
-    │       └── ReplyComposer
-    └── NewCommentComposer
++-- DropHeader
++-- VideoPlayer
++-- LiveComments            (the panel)
+    +-- CommentsHeader      (title + count)
+    +-- CommentList
+    |   +-- CommentRow x N
+    |       +-- LikeButton
+    |       +-- ReplyComposer
+    +-- NewCommentComposer
 ```
 
 **Step 2: build a static version** from hard-coded props, with no state.
@@ -135,9 +167,20 @@ flowchart TB
 
 > **Watch out!** The most common state bug is **too much** state. Every extra copy of the truth (a stored count, a prop copied into state) is a place where two values can disagree ([Chapter 3](#react-state)).
 
+> **Boundary check:** the five steps give you a good first design, not a final one. As PulseStream grows, state that many distant components read moves up, and then into Context or a store ([Chapter 7](#react-context-state)).
+
+**Edge cases and exceptions:**
+
+- **"Can you compute it?" includes expensive computations.** A filtered list of 3,000 comments is still derived, not state; if it's slow, memoise it ([Chapter 11](#react-performance)).
+- **A prop used only as a starting value** (`initialDraft`) may seed state legitimately. Name it `initial…` so nobody expects later changes to flow through.
+
 ### 3. JSX is just JavaScript: what it compiles to
 
 JSX looks like HTML, but browsers can't run it. Your toolchain's compiler (TypeScript, SWC, Babel, esbuild or Oxc) turns every tag into a **function call**. Since React 17, compilers use the **automatic JSX runtime**: they import helpers from `react/jsx-runtime` for you, which is why modern files don't need `import React from 'react'`.
+
+**In plain English:** JSX is shorthand. A compiler turns each tag into an ordinary function call that returns a small object describing the UI.
+
+**The everyday analogy:** a waiter's pad that says "2 × dosa, no chutney". The kitchen expands the shorthand into full instructions. Where the analogy breaks: JSX shorthand is never ambiguous, but small details change its meaning, such as a capital letter turning a tag into a component.
 
 You write:
 
@@ -192,6 +235,13 @@ An element isn't a DOM node or a component instance. It's a description, like an
 
 > **Watch out!** Don't call a component like a function: `{CommentRow({ comment })}`. Its hooks would belong to the *parent*, it would have no identity, keys would stop meaning anything, and DevTools couldn't see it. Render it as `<CommentRow comment={comment} />`.
 
+> **Boundary check:** JSX is only syntax. It doesn't make anything reactive or fast, and you can write React without it. What it guarantees is that text in `{}` is escaped, which closes the `innerHTML` hole from launch week.
+
+**Edge cases and exceptions:**
+
+- **`{comments.length && <CommentList />}` renders a "0"** when the list is empty, because `0` is a renderable value. Write `comments.length > 0 && ...`.
+- **Spreading a props object that contains `key`** (`<CommentRow {...props} />`) makes React warn: a key must be passed directly. Pull it out first.
+
 > **Legacy vs modern:** Before React 17, `<li />` compiled to `React.createElement('li')`, so every file needed `import React from 'react'`. `createElement` still exists, but tooling now uses the automatic runtime: `"jsx": "react-jsx"` in `tsconfig.json`.
 
 > **Try this yourself:** in the TypeScript Playground, set JSX to `react-jsx` and paste a component with a `.map()` inside. Watch where the `key` goes. Add a second hard-coded child and watch `jsx` become `jsxs`.
@@ -199,6 +249,10 @@ An element isn't a DOM node or a component instance. It's a description, like an
 ### 4. The virtual DOM, and why "the VDOM is fast" is a myth
 
 Every render, your components return a fresh tree of elements, often called the **virtual DOM** (VDOM): a lightweight copy of the UI in plain objects. The strategy: re-create a description of the subtree that might have changed, compare it with last time, and apply only the differences to the real DOM.
+
+**In plain English:** the virtual DOM is React's quick sketch of the screen. React compares the new sketch with its memory of the old one and changes only what's different in the real page.
+
+**The everyday analogy:** "track changes" in a document. Comparing two versions takes effort, and a careful editor who knows exactly which word changed is quicker. But comparing is far safer than guessing which pages to reprint. Where the analogy breaks: React doesn't diff two whole documents; it compares new elements against its fiber memory.
 
 The myth: **"React is fast because the virtual DOM is fast."** The comparison is *extra work* on top of the DOM update you'd write by hand. A perfect, hand-written `textContent = '1,205'` always beats "rebuild, compare, then set `textContent`". Rich Harris, Svelte's creator, made this point in his 2018 post "Virtual DOM is pure overhead".
 
@@ -211,9 +265,17 @@ The myth: **"React is fast because the virtual DOM is fast."** The comparison is
 
 So why bother? The VDOM buys the **declarative model**: correctness by default, with performance that's good enough until you measure otherwise.
 
+> **Boundary check:** React stays "fast enough" until the *JavaScript* work of re-rendering dominates: thousands of rows per update, many updates a second. That was Friday's problem. Fewer DOM writes can't help when the cost is in calling 3,000 functions.
+
+**Edge cases and exceptions:**
+
+- **Reordering a big list** (sorting comments by likes on every like) turns into many DOM moves even with good keys. Sort less often, or virtualise.
+
 > **Aha!** React doesn't really compare "two virtual DOMs". It compares the **new elements** against the **fiber tree**, its memory of the last render (section 6).
 
 ### 5. Trigger, render, commit: the three steps of every update
+
+**In plain English:** every update goes the same way: something asks for a change, React works out the new screen on paper, then applies it to the page in one go.
 
 react.dev describes every update in three steps.
 
@@ -241,9 +303,17 @@ sequenceDiagram
   R->>R: run passive effects - useEffect
 ```
 
-Picture a kitchen. **Trigger** is the order slip. **Render** is the chef preparing plates, any of which can be remade unseen. **Commit** is the whole tray going out at once; diners never see half a meal.
+**The everyday analogy:** picture a kitchen. **Trigger** is the order slip. **Render** is the chef preparing plates, any of which can be remade unseen. **Commit** is the whole tray going out at once; diners never see half a meal. Where the analogy breaks: a kitchen rarely cooks a plate it then bins, but React may render work that never commits, which is why render must be pure.
+
+**A real-life worked example: Kunal taps the heart.** Trigger: `setLiked(true)` in his `CommentRow`. Render: React calls that one `CommentRow` (and its open `ReplyComposer`); the other 2,999 rows aren't touched, because the state lives in this row. Commit: one `aria-pressed` attribute and one text node, "Like" becomes "Liked". Then the browser paints. Two DOM writes for one tap.
 
 > **Aha!** "Re-rendered" doesn't mean "touched the DOM". If a component returns the same output, React commits **nothing** for it. Re-renders cost JavaScript time, which only hurts at scale, like 3,000 rows at once.
+
+> **Boundary check:** renders and commits aren't one-to-one. Several state updates in one event are **batched** into a single render (automatically, even after `await`, since React 18), and a render may be thrown away without committing. Count commits, not renders, when you reason about what the user saw.
+
+**Edge cases and exceptions:**
+
+- **Setting state to the same value** (by `Object.is`) usually skips the render. react.dev notes React may still call the component once before bailing out, so don't treat "no re-render" as a guarantee.
 
 > **Mini-challenge:** Ira asks: "When the like count on one comment changes, does React rebuild all 3,000 `<li>` DOM nodes?"
 
@@ -256,6 +326,8 @@ No. If the state lives in the list's parent, React **re-runs** all 3,000 `Commen
 ### 6. Fiber: React's unit of work
 
 Before React 16 (2017), React walked the tree with plain recursion (the **stack reconciler**). Once it started, it couldn't stop until the bottom, so a 3,000-row update was one unbreakable long task. **Fiber**, React 16's rewrite of the core, turned rendering into **small units of work** that React does one at a time and can pause between.
+
+**In plain English:** Fiber is how React breaks one big render into many small steps, so it can stop between steps to deal with something more urgent.
 
 #### What is a fiber?
 
@@ -311,6 +383,10 @@ function performUnitOfWork(fiber) {
 - **`completeWork`** on the way up: prepare DOM nodes off-screen and gather the flags for the commit.
 - **`shouldYield()`** between units: "has my time slice (around 5 ms today, an internal detail) run out?"
 
+**A real-life worked example: slicing Friday's 312 ms.** Spread over 3,000 rows, that's about 0.1 ms per row. With a slice of around 5 ms, a transition render covers roughly 48 rows per slice, about 63 slices in all (illustrative; real slices vary). Between any two slices, Kunal's key press can get in. As a Default update, the same 312 ms runs as one block and the key press waits.
+
+> **Boundary check:** React yields only *between* fibers. A single component that takes 120 ms in its own body is one unit of work and can't be split, transition or not. Fiber makes rendering interruptible, never faster.
+
 Because the loop's position is just a variable (`workInProgress`), React can **stop** after any fiber, let the browser handle a key press or paint, and come back later.
 
 #### Double buffering: the current tree and the work-in-progress tree
@@ -351,9 +427,26 @@ Render can pause; commit can't. A half-applied commit would show the new count w
 
 The price: **render work can be thrown away and redone**. Side effects in a component body (a network call, a mutation, an analytics event) may run twice, or for a render that never reaches the screen. That's why render must be pure, and why Strict Mode exists (section 9).
 
-> **Watch out!** Fiber's internals (field names, lane names, the ~5 ms slice) are implementation details that have changed before. Learn the model (units of work, two trees, interruptible render, synchronous commit, priorities), not the field names, and check react.dev for current behaviour.
+**Edge cases and exceptions:**
+
+- **Restarted work repeats your render code.** An interrupted transition may call the same components again from scratch, so a counter incremented in render counts twice (the Strict Mode example in section 9).
+- **A hook inside a condition** shifts the hook list on the fiber and puts state in the wrong slot. The Rules of Hooks lint rule catches it.
+
+> **Mini-challenge:** Tejas wraps the feed update in `startTransition`. But a new `CommentMood` component computes a sentiment score over all 3,000 comments in its body, taking 120 ms. Does typing stay smooth?
+
+<details><summary>Answer</summary>
+
+No. `CommentMood` is one fiber, and React can't pause inside it, so a key press can still wait up to 120 ms behind it. Memoise the computation, move it to a web worker or compute it on the server; then the transition can yield around it.
+
+</details>
+
+> **Watch out!** Fiber's internals (field names, lane names, the \~5 ms slice) are implementation details that have changed before. Learn the model (units of work, two trees, interruptible render, synchronous commit, priorities), not the field names, and check react.dev for current behaviour.
 
 ### 7. Reconciliation: matching the old tree to the new one
+
+**In plain English:** after each render, React lines up the new description against what's on screen and decides, item by item, whether to keep, update, create or destroy.
+
+**The everyday analogy:** a teacher taking the register by desk and name. Same desk, same pupil: carry on. If the chemistry bench becomes an art table (a new type), everything on it is cleared. Where the analogy breaks: React never looks for the same pupil at another desk, so moving a component under a different parent remounts it.
 
 **Reconciliation** is how React matches new elements to existing fibers to decide what to keep, update, create or destroy. A general minimum tree diff costs about n³ operations (27 billion for 3,000 rows), so React uses two cheap **heuristics** that make it roughly linear:
 
@@ -379,28 +472,44 @@ As react.dev puts it: **same component at the same position keeps its state.** C
 - **A component defined inside another component** is a *new function* every render, so it remounts every render: state resets, inputs lose focus. Define components at module level.
 - `{isPinned ? <PinnedCommentRow /> : <CommentRow />}` remounts when `isPinned` flips; `<CommentRow pinned={isPinned} />` keeps state.
 
+**A real-life worked example: the pinned comment.** Kunal is halfway through a reply when Ira pins the comment. With the ternary above, the row's type changes from `CommentRow` to `PinnedCommentRow`, so React destroys the old row: the reply box closes and the draft is gone. With `<CommentRow pinned={isPinned} />`, the type is unchanged, the fiber survives, and only a prop changes.
+
+> **Boundary check:** the heuristics trade perfection for speed. Moving a subtree to a new parent is "destroy and recreate", which a perfect diff would avoid. In exchange, reconciliation is roughly linear, which is what makes re-rendering 3,000 rows thinkable at all.
+
+**Edge cases and exceptions:**
+
+- **`{showBanner && <Banner />}` keeps positions stable.** A `false` child still occupies its slot, so siblings after it don't shift and keep their state.
+- **Keys are compared only among siblings.** The same key under two different parents means two different components.
+
 ### 8. Keys: identity, not position
+
+**In plain English:** a key is a name tag that tells React which item is which. Without a stable one, React matches by position, and state follows the position, not the item.
+
+**The everyday analogy:** a theatre cloakroom. Coats are matched by ticket number, not by which hook they hang on. Give everyone a ticket that says "hook 3" and the moment the hooks are re-arranged, people go home in someone else's coat.
 
 Now Wednesday's bug makes sense. Here are five comments with `key={index}`. Kunal liked comment B and is replying to C:
 
 ```text
 BEFORE Ira deletes A:
 
-  key   comment shown      component state inside the fiber
-  0     A  (spam)          liked=false  draft=""
-  1     B  "love the blue" liked=TRUE   draft=""
-  2     C  "run small?"    liked=false  draft="Mine fit true to s"
-  3     D  "first!!"       liked=false  draft=""
-  4     E  "price?"        liked=false  draft=""
+key comment shown     state inside the fiber
+0   A (spam)          liked=false draft=""
+1   B "love the blue" liked=TRUE  draft=""
+2   C "run small?"    liked=false draft="Mine fit true to s"
+3   D "first!!"       liked=false draft=""
+4   E "price?"        liked=false draft=""
 
 AFTER A is deleted, the new array is [B, C, D, E]:
 
-  key   comment shown      component state (kept by KEY, not by comment)
-  0     B                  liked=false  draft=""
-  1     C                  liked=TRUE   draft=""                     <- heart slid down
-  2     D  "first!!"       liked=false  draft="Mine fit true to s"   <- draft slid down
-  3     E                  liked=false  draft=""
-  (key 4 is gone, so the fiber that was showing E is unmounted)
+key comment shown     state (kept by KEY, not by comment)
+0   B                 liked=false draft=""
+1   C                 liked=TRUE  draft=""
+                      <- heart slid down
+2   D "first!!"       liked=false draft="Mine fit true to s"
+                      <- draft slid down
+3   E                 liked=false draft=""
+(key 4 is gone: the fiber that was showing E
+ is unmounted)
 ```
 
 React did exactly what it was told. Key 1 still exists, so its fiber (with `liked=true`) is kept and given new props: comment C. Key 2 keeps its draft and is given comment D. **The state stayed at its position; the comments moved under it.** When Kunal tapped Send, the row called `onReply(comment.id, draft)` with D's id.
@@ -410,6 +519,13 @@ With `key={comment.id}`, React matches by identity: key "A" disappears, that one
 **Good keys** are **stable** (same item, same key, every render), **unique among siblings** and **from the data** (a database id, a slug, a SKU).
 
 **Bad keys** are `index` on a list that can be inserted into, deleted from, filtered or reordered, and `Math.random()` or `crypto.randomUUID()` called **during render**, which remounts every row every render. If items have no id, create one **when the item is created**, not when it's rendered. An index key is acceptable only for a static list with no row state, like a footer menu.
+
+> **Boundary check:** keys need to be unique among siblings, not across the app, and they only matter where React compares lists of children. A key doesn't make a list faster by itself; it makes it *correct*, and lets React move DOM nodes instead of rewriting them.
+
+**Edge cases and exceptions:**
+
+- **Duplicate keys** make React warn, and rows can be duplicated or dropped. If comments and system notices share one list, prefix the key: `` `comment-${id}` `` and `` `notice-${id}` ``.
+- **Grouped rows need the key on the outer element.** For a `Fragment` that wraps a comment and its replies, write `<Fragment key={comment.id}>`; the `<>` shorthand can't take a key.
 
 #### Using a key on purpose to reset state
 
@@ -435,6 +551,10 @@ Every new comment shifts every index by one. So *every* incoming comment moves e
 
 Because render can be paused and redone, components must be **pure**. `<StrictMode>` finds code that isn't. **In development only**, it calls your component functions (and state initialisers and reducers) twice, runs every effect's **setup → cleanup → setup** once on mount, and warns about deprecated APIs. **It never does any of this in production.**
 
+**In plain English:** in development, Strict Mode deliberately does some things twice. A pure component gives the same result both times; an impure one shows its bug straight away.
+
+**The everyday analogy:** a driving examiner asking for the same manoeuvre twice. A safe driver ends up in the same spot both times; a lucky one doesn't.
+
 An impure row that Strict Mode exposes immediately:
 
 ```tsx
@@ -448,9 +568,19 @@ export function CommentRow({ comment }: { comment: Comment }) {
 
 In development the numbers jump by two. Strict Mode isn't broken; it's proving this render isn't safe to repeat, which concurrent React may do in production too. The same double-run makes an analytics event "fire twice" in development, a panic you'll meet in [Chapter 5](#react-effects).
 
+> **Boundary check:** Strict Mode finds impurity that changes results when repeated. It can't find a render that reads a mutable value which happens to be the same both times, and it adds nothing in production.
+
+**Edge cases and exceptions:**
+
+- **React 19 reuses `useMemo` and `useCallback` results** from the first call during the second Strict Mode render, so a memoised impure computation may only run once. Purity is still your job.
+
 > **Legacy vs modern:** Class components' `componentWillMount`, `componentWillReceiveProps` and `componentWillUpdate` ran during render and invited side effects, which broke once rendering became interruptible. React renamed them `UNSAFE_*` in 16.3; effects replaced them.
 
 ### 10. Concurrent rendering and the 300 ms freeze
+
+**In plain English:** concurrent rendering lets React treat some updates as "can wait", work on them in small slices, and drop everything for a key press.
+
+**The everyday analogy:** a chef plating 3,000 canapés for a wedding stops the moment a guest asks for a glass of water, then carries on. Where the analogy breaks: React may have to *redo* the canapés it was halfway through, because the order may have changed while it was away.
 
 Back to Friday, 19:45. New comments arrive and the feed handler calls `dispatch(event)`, a **default-priority** update. React renders all **3,000** `CommentRow`s **without yielding**: 312 ms in one long task. Kunal's key press can't even be delivered until it ends, and with comments arriving every second the main thread is almost never free. web.dev counts INP of **200 ms or less** as "good"; this was up to twice that.
 
@@ -480,11 +610,29 @@ sequenceDiagram
   R->>P: commit the updated list in one go
 ```
 
-> **Aha!** Concurrency doesn't make work smaller; it makes it **interruptible**. The render still costs 312 ms of CPU, it just stops blocking Kunal. To shrink it, render only the ~30 visible rows (virtualisation) and skip unchanged rows (`memo` or the React Compiler): [Chapter 11](#react-performance), at the Mega Drop.
+> **Aha!** Concurrency doesn't make work smaller; it makes it **interruptible**. The render still costs 312 ms of CPU, it just stops blocking Kunal. To shrink it, render only the \~30 visible rows (virtualisation) and skip unchanged rows (`memo` or the React Compiler): [Chapter 11](#react-performance), at the Mega Drop.
+
+> **Boundary check:** if urgent updates never stop (a fast typist during a comment flood), the transition keeps restarting and the list shows older data for longer. React has starvation protection, so it does finish, but "interruptible" means the list can lag. That's the trade you chose.
+
+**Edge cases and exceptions:**
+
+- **State updates after an `await` inside `startTransition` aren't marked as transitions.** react.dev says to wrap them in another `startTransition` call.
+
+> **Mini-challenge:** Mihir later wraps `setDraft` for the reply box in `startTransition`, "to make typing cheaper". What happens?
+
+<details><summary>Answer</summary>
+
+Typing gets worse, not better. The input's value is now an interruptible update, so the letter on screen can lag behind the key presses. react.dev says not to use a transition for a controlled input. Keep the draft urgent and colocated; defer the expensive *consumer* with `useDeferredValue` instead.
+
+</details>
 
 ### 11. React vs Angular, Vue, Svelte and Solid
 
 Every modern framework is declarative. They differ in **how they find out what changed** and **how much work they redo**.
+
+**In plain English:** every framework turns data into a screen; they differ in how they find out what changed and how much they redo.
+
+**The everyday analogy:** two newsrooms. One reprints the whole section and proofreads it against yesterday's (React). The other has a sticky note on every line saying who to tell when a fact changes (signals). The first is simpler to run; the second wastes less paper but needs the notes kept accurate.
 
 | Framework | What re-runs when data changes | Uses a VDOM? | How it tracks change |
 |---|---|---|---|
@@ -1034,6 +1182,48 @@ The recursive reconciler couldn't stop mid-render. Fiber splits rendering into u
 
 **Q: Live coding: a list loses input focus on every key press. Where do you look?**
 Render-time keys, a component defined inside another, or a parent changing the element type or key. All three remount. See [practical](#react-interview-practical).
+
+## Check your understanding
+
+1. The header showed 212 comments while more were visible. Why can't `comments.length` drift the same way?
+
+<details><summary>Answer</summary>
+
+It isn't stored; it's derived from the one list on every render. Ira's counter was a second copy of the truth, edited by hand.
+
+</details>
+
+2. Ira deletes comment A from a list keyed by index. Whose heart and draft move?
+
+<details><summary>Answer</summary>
+
+Every row below A: state stays with keys 1, 2, 3 while the comments shift up under them. With `key={comment.id}`, only A's fiber is unmounted.
+
+</details>
+
+3. Does wrapping the feed update in `startTransition` make the 312 ms render shorter?
+
+<details><summary>Answer</summary>
+
+No. The same CPU work happens, sliced and interruptible, so key presses get in between slices. To shrink it, virtualise and skip unchanged rows.
+
+</details>
+
+4. A child component is declared inside its parent's body. What do users notice?
+
+<details><summary>Answer</summary>
+
+Inputs inside it lose focus and state on every parent render, because each render creates a new function, which React treats as a new type and remounts.
+
+</details>
+
+5. Which would you choose to start fresh when Kunal switches from the sneaker Drop to the jacket Drop: an effect that clears state when `dropId` changes, or `key={dropId}`?
+
+<details><summary>Answer</summary>
+
+`key={dropId}`. A new key is a new identity, so every piece of state, the subscription and the drafts start fresh, and nothing can be forgotten.
+
+</details>
 
 ## Key takeaways
 

@@ -13,6 +13,8 @@ A single-page app sends an empty HTML page and a big bundle, and the phone build
 
 **Year 3, three weeks after the Mega Drop. Monday, 09:30.**
 
+Twenty people are on the call, cameras half on, coffee in hand. The agenda says "Mega Drop retro, 10 minutes". It won't be.
+
 Ishaan Kapoor (CEO) opens the weekly meeting with his phone held up to the camera.
 
 > **Ishaan:** "Anushka posted her PulseStream profile link to 30 million people on another app. This is what they saw."
@@ -47,7 +49,9 @@ Nikhil Bose (SRE lead) shares the field data: on creator profile pages, **LCP at
 
 ### 1. Five ways to render a page
 
-Think of a restaurant.
+**In plain English:** every web page needs HTML. The only questions are who builds it (the visitor's phone, your build server or your server at request time) and how long the result may be reused.
+
+**The everyday analogy:** think of a restaurant.
 
 - **Client-side rendering (CSR)** is a **meal kit**. The restaurant hands you a box of ingredients and a recipe card. You cook at home. The plate is empty until you finish, and how long it takes depends on *your* kitchen. Savita's kitchen is small.
 - **Static site generation (SSG)** is **sandwiches made at dawn**, stacked in the display fridge. Instant to serve, the same for everyone, but maybe a few hours old.
@@ -56,6 +60,8 @@ Think of a restaurant.
 - **Partial prerendering (PPR)** is a plate that arrives **instantly** with the pre-made parts (bread, salad from the fridge) and **marked gaps** where the hot dishes will go. The kitchen sends those over as soon as they're ready.
 
 And **hydration** is the waiter coming round with the cutlery. The food looks ready the moment it lands, but you can't actually eat (click, type) until the cutlery arrives.
+
+Where the analogy breaks: a restaurant serves one table at a time. A CDN serves the same dawn sandwich to a million people at once, which is why cached strategies are so cheap, and why one mistake in a cached page reaches a million people too.
 
 | Strategy | HTML made | First paint | Fresh? | Server cost | SEO and previews | PulseStream example |
 |---|---|---|---|---|---|---|
@@ -81,7 +87,20 @@ flowchart TB
 
 > **Aha!** These aren't app-wide choices any more. In the Next.js App Router you choose **per component**: the creator header is cached for hours, the clip grid for minutes, and the viewer's Follow state is rendered fresh per request, all on one page.
 
+**A real-life worked example: Anushka's link, served two ways.** Suppose 300,000 people tap her profile in the first hour (illustrative: 1% of 30 million). With plain SSR, that's 300,000 renders and 300,000 profile reads from the Core API. With the header cached for an hour, it's roughly one render per cache per hour; the only per-request work is the small Follow hole for signed-in viewers. Same page, same HTML, several orders of magnitude less server work for the public part.
+
+> **Boundary check:** the strategy names describe where HTML comes from, not how fresh the data is. A cached shell can be an hour old; an SSR page can be slow for everyone. And HTML that a CDN may cache must never contain anything personal.
+
+**Edge cases and exceptions:**
+
+- **You can't prerender 2 million profiles** in a build window. Prerender the top 500 (`generateStaticParams`) and render the rest on first request.
+- **Stale-while-revalidate serves one stale page by design.** That's fine for visitors and wrong for the creator who just edited her bio; section 8's `updateTag` handles her.
+
 ### 2. Hydration, and why it breaks
+
+**In plain English:** the server sends a picture of the page. Hydration is React bringing the picture to life by attaching itself to every element, and it only works if what React draws matches the picture exactly.
+
+**The everyday analogy:** a play whose set is built before the audience arrives. The actors must walk on and hit their chalk marks; if the set has a door where the script says window, that scene gets rebuilt on stage. Where the analogy breaks: React doesn't stop the whole play. It rebuilds only the mismatched part, but that's a client render you thought you'd saved.
 
 When the server sends HTML, the browser paints it immediately. But that HTML is "dead": no click handlers, no state. **Hydration** is React, running in the browser, walking the existing HTML, building its component tree to match it, and attaching event handlers. In code, it's `hydrateRoot(container, <App />)` instead of `createRoot`; frameworks call it for you.
 
@@ -102,7 +121,20 @@ The production code includes a hydration-safe Drop countdown.
 
 > **Watch out!** Hydration is the **uncanny valley** of SSR: the page *looks* ready, but taps don't work until the JavaScript for that part has loaded and hydrated. Shipping less client JavaScript (section 4) shrinks the valley. Selective hydration (section 3) prioritises the part the user is touching.
 
+**A real-life worked example: a countdown that can't agree with itself.** The server renders Anushka's next Drop at 19:45:40 IST as "starts in 14m 20s". Savita's phone finishes downloading JavaScript and hydrates at 19:45:49 and computes "14m 11s". The text differs, React reports a mismatch and re-renders that subtree on the client. The fix in the production code renders the absolute time on both sides and switches to the live countdown only after hydration.
+
+> **Boundary check:** `suppressHydrationWarning` works one level deep only (that element's own text and attributes), and it hides the warning without fixing the difference. A mismatch high in the tree throws away the server's work for everything below it.
+
+**Edge cases and exceptions:**
+
+- **Browser translation tools** rewrite text nodes after load and can confuse React on later updates. Test with them on, and keep live-updating text in its own elements.
+- **Edge features that rewrite HTML** (minifiers, injected scripts) break hydration in ways that never show up locally. Turn them off for hydrated pages, and test through the real edge path.
+
 ### 3. Streaming SSR with Suspense
+
+**In plain English:** send the page in pieces as each piece is ready, instead of waiting for the slowest one.
+
+**The everyday analogy:** a waiter who brings the starters as soon as they're plated rather than holding the whole order for the slow risotto. Where the analogy breaks: once the first bytes leave, you can't change the HTTP status or headers. A 404 discovered later can't become a real 404 response.
 
 Classic SSR had a problem: the server must fetch **everything** before sending the first byte. One slow query (the clip grid, 900 ms) delays the whole page.
 
@@ -135,7 +167,18 @@ Under the hood, these are React DOM's streaming server APIs (`renderToPipeableSt
 
 > **Watch out!** Crawlers and link-preview bots read the **finished** HTML, and most don't run JavaScript. Content that only appears after client-side fetching is invisible to them. Content inside Suspense boundaries that stream from the server is fine, because it's in the response. Metadata (`<title>`, Open Graph tags) must be in the `<head>`; recent Next.js versions can stream metadata to browsers while blocking for known bots. Check `htmlLimitedBots` in the Next.js docs for your version, and test with the real preview tools.
 
+**A real-life worked example: three sections, three speeds.** Say the cached header takes 40 ms, recent Drops 300 ms and the clip grid 900 ms (illustrative, apart from the 900 ms above). Classic SSR sends nothing for about 900 ms. Streaming sends the shell and header after about 40 ms, the Drops chunk at about 300 ms and the clips at about 900 ms. The response finishes at the same moment either way; what moves is the moment Savita first sees Anushka's name.
+
+> **Boundary check:** streaming doesn't make slow data faster: the response still ends with the slowest query. And anything between the server and the browser that buffers the whole response, such as some compression or proxy settings, quietly undoes it. Test through the real edge path, not just on localhost.
+
+**Edge cases and exceptions:**
+
+- **Status codes after the first byte.** With `loading.tsx` in place, the shell streams before the page runs, so a `notFound()` in the page can't change the status from 200; Next.js signals it in the streamed content instead, for example with a `noindex` tag. Check the docs for your version, and test 404s with a crawler tool.
+- **Popcorn pages.** Twenty tiny boundaries make the page jump twenty times. Put boundaries around meaningful sections; React 19.2's batched reveals help but don't replace design.
+
 ### 4. React Server Components: what runs where
+
+**In plain English:** components that only *show* things can run on the server and send the result, not their code. Only the parts that respond to taps need to travel to the phone.
 
 Here's the big idea. In the App Router, **components are Server Components by default.**
 
@@ -149,7 +192,9 @@ Here's the big idea. In the App Router, **components are Server Components by de
 | Browser APIs (`window`, `localStorage`) | No | Yes, after hydration |
 | Its code ships to the browser | **No** | Yes |
 
-In the restaurant: some dishes are fully cooked in the kitchen and arrive finished. No recipe card travels with them. Those are **Server Components**. Some dishes come with a small tabletop burner because you cook them at your table (sizzling, interactive). Those are **Client Components**, and the burner (their JavaScript) has to be carried out.
+**The everyday analogy:** in the restaurant, some dishes are fully cooked in the kitchen and arrive finished. No recipe card travels with them. Those are **Server Components**. Some dishes come with a small tabletop burner because you cook them at your table (sizzling, interactive). Those are **Client Components**, and the burner (their JavaScript) has to be carried out. Where the analogy breaks: the burner is lit in the kitchen first, for the first HTML, so "client" code must also survive running on the server.
+
+**A real-life worked example: where Parth's 190 KB comes from.** Suppose `CreatorHeader` uses a date library (about 70 KB, illustrative) to print "Joined March 2023". As a Server Component, the library runs on the server and Savita downloads only the words. `FollowButton` is the one leaf that ships: its own few KB plus React's client runtime and the router, which every page pays once. Each Server Component you keep is weight that never reaches her phone.
 
 #### The RSC payload
 
@@ -160,22 +205,30 @@ When Server Components render, the output isn't HTML. It's the **RSC payload**: 
 - placeholders for Suspense boundaries that will stream in later.
 
 ```text
-CONCEPTUAL SHAPE ONLY. The real wire format is internal, compact and changes between versions.
+CONCEPTUAL SHAPE ONLY. The real wire format is
+internal, compact and changes between versions.
 
 <main>
   <header>
     <h1>"Anushka Rathore"</h1>
-    <p>"Sneakers, streetwear and the occasional chaos."</p>
-    ⟨client reference: FollowButton, chunk follow-button.js
-       props: { creatorId: "c1f3…", following: false, followers: 29800000 }⟩
+    <p>"Sneakers, streetwear and the occasional
+        chaos."</p>
+    [client reference: FollowButton,
+       chunk follow-button.js
+       props: { creatorId: "c1f3...",
+                following: false,
+                followers: 29800000 }]
   </header>
-  ⟨suspense boundary: fallback ClipGridSkeleton, content streams later⟩
+  [suspense boundary: fallback ClipGridSkeleton,
+     content streams later]
 </main>
 ```
 
 On the **first visit**, Next.js turns this payload into HTML on the server (that's SSR) and also embeds it so React can hydrate. On **later navigations**, the router fetches just the payload, and React merges the new tree into the page **without losing client state** (a half-typed comment survives).
 
 > **Aha!** **RSC and SSR are different things that work together.** SSR answers "how do we get HTML for the first load?" RSC answers "which components' code never needs to reach the browser?" Client Components are still server-rendered for the first HTML.
+
+> **Boundary check:** the payload is public. Anyone can read it in DevTools, so everything in it, including props to Client Components, must be safe to show ([Chapter 15](#react-security)).
 
 #### `"use client"` marks a door, not a room
 
@@ -244,7 +297,26 @@ Put that line at the top of any module that touches secrets, sessions or interna
 
 React 19.3 also lets Server Components render a `<Context>` provider (check react.dev for exactly how values reach Client Components below it).
 
+> **Boundary check:** Server Components can't hold state or answer a tap, and a navigation to a dynamic one costs a server round trip. Moving work to the server shrinks the bundle but adds server work on every request, unless that work is cached.
+
+**Edge cases and exceptions:**
+
+- **Libraries that use hooks but lack `"use client"`** fail when imported into a Server Component. Re-export them from a small file of your own that starts with `"use client"`.
+- **Big props travel twice on first load**: once as HTML and once inside the embedded payload. Pass the 12 fields the UI needs, not a 2 MB array.
+
+> **Mini-challenge:** A junior developer wants a "Copy profile link" button in the header, so they add `"use client"` to `CreatorHeader.tsx`. What happens to the bundle, and to `ViewerFollowSlot`, which the page passes in as `children`? What's the better fix?
+
+<details><summary>Answer</summary>
+
+`CreatorHeader` and everything it imports (the JSON-LD building, any formatting helpers) join the client bundle, and its props must now be serialisable. `ViewerFollowSlot` stays a Server Component: it's rendered by the page and passed in as finished output, which is the children pattern above. The better fix is a tiny `CopyLinkButton` leaf with its own `"use client"`, leaving the header on the server.
+
+</details>
+
 ### 5. Server Functions and Server Actions
+
+**In plain English:** write a function that runs on the server, then call it from a button as if it were local. React turns the call into an HTTP request for you.
+
+**The everyday analogy:** a table buzzer. You press it, and a waiter carries your order to the kitchen; you never walk in. Where the analogy breaks: anyone can press any buzzer with any message, and nobody checks the table unless your code does.
 
 The Follow button needs to change data on the server. Before, that meant an API route, a `fetch` call, loading state, error state and cache invalidation, all written by hand. Now:
 
@@ -259,6 +331,15 @@ export async function setFollow(input: unknown) {
 - `"use server"` at the top of a file marks **every export** as a **Server Function**. It can also go at the top of an `async` function body, for an inline function defined in a Server Component.
 - The bundler replaces the function on the client with a **reference**. Calling it sends a POST request with the serialised arguments. The server runs it and returns the serialised result. In Next.js, the same response can carry an updated RSC payload for the page, so the UI and the data update in **one round trip**.
 - **Naming:** React calls them **Server Functions**. When one is passed to a form's `action` prop or called inside a transition, it's used as a **Server Action**. Next.js docs say "Server Actions". Same thing.
+
+**A real-life worked example: Kunal taps Follow.** One `POST` carries the action's reference and `{ creatorId, follow: true }`. On the server, `setFollow` validates, reads the session, calls the Core API and calls `refresh()`. The single response brings back `{ ok: true }` **and** a fresh render of the follow slot. On his mobile data that's about 300 ms, with no API route, no client fetch code and no cache-busting.
+
+> **Boundary check:** Server Actions are `POST`s: never cached, and Next.js dispatches them from one client one at a time (check the docs). They're for changing data. Reading data belongs in Server Components or route handlers.
+
+**Edge cases and exceptions:**
+
+- **Deploys change action IDs.** A tab opened before a deploy can call an action the new server doesn't recognise. Catch that error and offer "Reload to get the latest version".
+- **Request size limits.** Next.js caps action bodies (1 MB by default at the time of writing; `serverActions.bodySizeLimit`). Upload videos straight to storage, not through an action.
 
 #### Progressive enhancement
 
@@ -279,6 +360,10 @@ Next.js adds defence in depth (check its data security guide for your version): 
 > **Production war story:** **React2Shell, December 2025 (real event).** On 3 December 2025, **CVE-2025-55182** was published with a CVSS score of **10.0**: unauthenticated remote code execution through **Server Function endpoints**. It affected React's RSC packages (`react-server-dom-webpack`, `-parcel` and `-turbopack`) in 19.0, 19.1.0–19.1.1 and 19.2.0, and reached frameworks that bundle them, including Next.js 15 and 16. The first patched versions (19.0.1, 19.1.2, 19.2.1) closed the RCE but were still exposed to new issues in the same code. Follow-up advisories on 11 December 2025 covered denial of service (CVE-2025-55184, CVE-2025-67779) and source-code exposure (CVE-2025-55183), and another denial-of-service issue (CVE-2026-23864) followed on 26 January 2026. The patched baselines are **19.0.4, 19.1.5 and 19.2.4** and later. The lessons PulseStream took: **your framework bundles React's server packages**, so you must track them; **patch and redeploy fast**; a WAF rule is only a stopgap; keep an **SBOM** and dependency alerts. [Chapter 15](#react-security) tells PulseStream's side of the emergency patch.
 
 ### 6. The React 19 Action hooks
+
+**In plain English:** three small hooks that remember the last result, know when a form is busy, and show the likely answer early.
+
+**The everyday analogy:** a busy café counter. Your receipt is the last result (`useActionState`), the "making your order" light is `useFormStatus`, and "it's on its way" before it leaves the kitchen is `useOptimistic`. Where the analogy breaks: the café can be wrong, so every optimistic answer needs a "sorry, we're out" plan.
 
 React 19 ships a small toolkit for Actions. Here's what each one does.
 
@@ -339,6 +424,23 @@ sequenceDiagram
   F->>F: transition settles, real state replaces optimistic
 ```
 
+**A real-life worked example: a Follow that fails.** Kunal taps Follow during a busy Drop. At 0 ms the button says "Following". At about 300 ms the action returns `{ ok: false }` because the API answered 429. The transition settles, `optimistic` falls back to the real state, the button says "Follow" again, and "Slow down a little and try again." appears. Nobody wrote rollback code.
+
+> **Boundary check:** optimistic UI is for actions that are reversible and almost always succeed. And `useActionState` queues submissions and runs them in order, so a double tap queues rather than races, but the state lives in the component and vanishes if it unmounts.
+
+**Edge cases and exceptions:**
+
+- **Stale errors.** A message from the last failure must be cleared on retry, which is why `toggle` calls `setError(null)` first.
+- **The follower count may not visibly move.** `Intl` compact formatting in `en-IN` shows Anushka's 29.8 million followers as "3 Cr", so a plus one is invisible; the button label carries the feedback.
+
+> **Mini-challenge:** Why does `FollowButton` ignore a tap while `isPending` is true? What would a quick double tap do without the check?
+
+<details><summary>Answer</summary>
+
+The second tap would compute `next` from the optimistic value, now `true`, and send `follow: false`. Kunal meant one Follow, but double taps are common on phones, so he'd end up unfollowed, with the button flickering twice. The guard keeps one request in flight and matches what he meant.
+
+</details>
+
 #### `use()`: read a promise (or a context)
 
 `use(promise)` reads the value of a promise during render. If it isn't resolved yet, the component **suspends** and the nearest `<Suspense>` shows its fallback. If it rejects, the nearest **error boundary** catches it. Unlike hooks, `use` **can be called conditionally**. (It also reads context: `use(ThemeContext)`.)
@@ -357,6 +459,10 @@ const drops = use(dropsPromise);
 > **Watch out!** Don't create a promise **during render in a Client Component** and pass it to `use()`. Each render creates a new promise, which suspends again, forever. Promises for `use()` should come from a Server Component, a framework, or a cache (like TanStack Query, [Chapter 8](#react-server-state)).
 
 ### 7. Suspense, error boundaries, `loading.tsx` and `error.tsx`
+
+**In plain English:** wrap each slow or risky piece of the page, so waiting or failing in one place doesn't blank the whole screen.
+
+**The everyday analogy:** watertight compartments in a ship. A leak floods one compartment, not the hull. Where the analogy breaks: compartments only exist where you built walls, and a leak in the layout floods everything below it.
 
 **Suspense** says "while this part isn't ready, show this fallback". It covers lazy code ([Chapter 11](#react-performance)), data read with `use()` or framework data, and streaming.
 
@@ -383,7 +489,20 @@ Conceptually, Next.js nests them like this for each route segment:
 
 So an error in the page is caught *inside* the layout: the navigation bar survives, and only the page area shows the error.
 
+**A real-life worked example: the clips API returns 500.** The creator page has a Suspense boundary per section but an error boundary only at the route (`error.tsx`). So when `getClips` throws, the whole page, header and Drops included, becomes "We couldn't load this creator". Wrap `ClipGrid` in its own error boundary and only the clips area shows "Clips are taking a break"; the name, bio and Follow button stay. Put error boundaries where a failure is survivable.
+
+> **Boundary check:** error boundaries catch errors during rendering. They don't catch errors in event handlers, in `setTimeout` callbacks, or inside a Server Action (return a result for those, as `setFollow` does).
+
+**Edge cases and exceptions:**
+
+- **`error.tsx` doesn't catch its own segment's layout.** An error in `layout.tsx` goes to the parent segment's boundary, and in the root layout to `global-error.tsx`.
+- **`reset()` re-renders on the client only.** If the failure came from server data, refresh the route as well (check the Next.js error-handling docs for the current pattern).
+
 ### 8. Next.js 16 App Router essentials
+
+**In plain English:** folders are routes, special file names are behaviours, and caching is something you switch on per function.
+
+**The everyday analogy:** a building with standard room names. Put a file called `loading.tsx` in a folder and the building knows it's the waiting room. Where the analogy breaks: the names change between major versions (`middleware.ts` became `proxy.ts`), so last year's floor plan may be wrong.
 
 Next.js **16.4.x** is the current stable line (use the latest patch). The pieces PulseStream uses:
 
@@ -399,7 +518,7 @@ Next.js **16.4.x** is the current stable line (use the latest patch). The pieces
 
 #### Cache Components: `"use cache"`, `cacheLife` and tags
 
-With **`cacheComponents: true`** (on by default for new `create-next-app` projects since 16.4; Next.js 17 will make it the default everywhere), the rule is simple: **nothing is cached unless you say so.**
+With **`cacheComponents: true`** (on by default for new `create-next-app` projects since 16.4; Next.js has said version 17 will make it the default everywhere, so check the release notes), the rule is simple: **nothing is cached unless you say so.**
 
 - **`"use cache"`** at the top of a file, a component or an async function caches its output. The cache key includes its arguments (which must be serialisable) and the values it closes over.
 - **`cacheLife("hours")`** inside the cached scope sets how long it stays fresh. There are built-in profiles such as `"seconds"`, `"minutes"`, `"hours"`, `"days"`, `"weeks"` and `"max"`, and you can define your own. (Check the docs for each profile's exact stale, revalidate and expire times.)
@@ -430,7 +549,28 @@ flowchart LR
 
 > **Aha!** The cache decision is now **per component and per function**, written next to the code that fetches the data. Gauri can cache the shell at Front Door for anonymous visitors ([networking and CDN](#sd-networking)), and the personal holes still come fresh.
 
+**A real-life worked example: Anushka edits her bio, two ways.** With `revalidateTag("creator:anushka", "max")`, the tag goes stale but her next page load still serves the cached header while it refreshes, so she sees her old bio, presses Save again, and messages support. With `updateTag`, the same request reads fresh data and she sees the new bio at once. Visitors, meanwhile, get the cheap stale-while-revalidate behaviour from the clip webhook. Use the tool that matches who is looking. (Why invalidation is the hard part is in [System Design · Caching](#sd-caching/h-5-invalidation-the-hard-part).)
+
+> **Boundary check:** when you self-host, the default `"use cache"` store lives in each server's memory (check the self-hosting docs). With four instances behind Front Door, each has its own copy, and a tag expired on one isn't expired on the others unless you configure a shared cache handler.
+
+**Edge cases and exceptions:**
+
+- **Arguments are the cache key.** Pass an object containing a timestamp or a request id and every call is a miss. Pass ids and plain values.
+- **`params` is a Promise.** Forget the `await` and a URL ends up containing `[object Promise]`; typed props catch this at build time.
+
+> **Mini-challenge:** Gauri scales PulseStream Web to four instances with the default cache. Anushka's bio edit lands on instance 2, which calls `updateTag`. Who still sees the old bio, and for how long?
+
+<details><summary>Answer</summary>
+
+Anyone served by instances 1, 3 or 4, until their own `cacheLife("hours")` entries expire, plus anyone getting HTML that Front Door cached. Anushka herself sees the new bio only while her requests hit instance 2. The fix is a shared cache handler, so tags expire everywhere, plus a purge or short edge lifetime for profile HTML.
+
+</details>
+
 ### 9. React 19 document metadata and resource preloading
+
+**In plain English:** any component can now say "put this in the page's head" or "start downloading this early", and React sorts out the order.
+
+**The everyday analogy:** wedding guests passing notes to the MC, who reads them in the right order instead of everyone shouting at once. Where the analogy breaks: in Next.js the Metadata API is already the MC, and two MCs talk over each other.
 
 Outside Next.js (for example in PulseBoard, a Vite SPA), React 19 handles the `<head>` for you:
 
@@ -456,7 +596,20 @@ export function CampaignPage({ campaign }: { campaign: { name: string; heroUrl: 
 
 In Next.js, prefer the **Metadata API** for `<head>` tags: it understands layouts, merging and streaming.
 
+**A real-life worked example: a PulseBoard campaign page.** The `preconnect` lets the browser open the connection to the media host while React is still rendering, and the `preload` fetches the hero at high priority. On a laptop on office Wi-Fi that might save 100 ms (illustrative); on Savita's patchy data, a connection set-up can cost far more. The `title` also updates the tab and history entry as Anushka's team switches campaigns.
+
+> **Boundary check:** a `title` rendered by a client-side SPA helps tabs, history and screen readers, not crawlers that don't run JavaScript. For SEO you still need server-rendered HTML.
+
+**Edge cases and exceptions:**
+
+- **Preloads you never use** waste the visitor's data, and browsers warn about them in the console. Preload only what the first screen needs.
+- **A preload with the wrong `as` value** can download the file twice. Match `as` to how the resource is really used.
+
 ### 10. When NOT to use Server Components, and how others do it
+
+**In plain English:** Server Components shine on public, read-mostly pages. A private, live, all-interactive dashboard gains little from them and pays for a server it didn't need.
+
+**The everyday analogy:** you don't build a restaurant kitchen to run a vending machine. Where the analogy breaks: PulseBoard still has servers behind it (Sid's API); it just doesn't need React rendering on one.
 
 **PulseBoard stays a Vite SPA.** Here's the reasoning you gave Aarav:
 
@@ -491,6 +644,10 @@ quadrantChart
 | **Astro islands** | Static HTML by default; individual "islands" (React, Vue or Svelte components) hydrate with directives such as `client:visible` | Islands only | Content sites, docs, marketing pages |
 | **TanStack Start** | Full-stack React on TanStack Router with server functions (check its current stability notes) | Route components | Teams already deep in TanStack Router |
 | **Vite SPA** | Everything renders in the browser | Everything | Dashboards behind a login, like PulseBoard |
+
+**A real-life worked example: the morning React2Shell landed.** PulseStream Web and the onboarding microsite needed emergency patches, redeploys and a WAF stopgap. PulseBoard, static files on Static Web Apps with no Server Components, needed nothing ([Chapter 15](#react-security)). A server tier you don't run is a server tier you don't patch at 09:05.
+
+> **Boundary check:** "SPA" isn't a vow never to render on a server. PulseBoard's public sign-up page could be a static HTML page. The decision is per route, not per company.
 
 > **Legacy vs modern:** In the Next.js **Pages Router**, data loading lived in `getServerSideProps`, `getStaticProps` and `getInitialProps`, and **every** page component shipped to the browser. In the **App Router**, the component *is* the data loader (`async` Server Components), and only Client Components ship. API routes for your own mutations become Server Actions; `react-helmet` becomes React 19 metadata or the Metadata API; `ReactDOM.hydrate` (removed in React 19) becomes `hydrateRoot`; and in Next.js 16, `middleware.ts` becomes `proxy.ts`.
 
@@ -543,6 +700,14 @@ flowchart TB
   DY --> I
 ```
 
+> **Mini-challenge:** Ishaan wants a public **live Drop page**: shareable, with a preview image, a product card, a chat that updates every second, and a "people watching" count. Where does each part go?
+
+<details><summary>Answer</summary>
+
+Metadata and the product card: Server Components, cached briefly and tagged by Drop, so previews and crawlers get real HTML. The chat and watcher count: Client Component leaves fed by a WebSocket, because second-by-second data is stale before a server render finishes. The viewer's Add to bag state: an uncached hole inside Suspense. A server shell with client islands, like the top-right quadrant of the map above.
+
+</details>
+
 ## The production code
 
 PulseStream Web on **Next.js 16.4.x** (use the latest patch) with **React 19.3**, TypeScript `strict`. All Next.js-specific code below is **shape only — check the Next.js 16 docs for your version**; file conventions and cache APIs have moved quickly across releases.
@@ -553,16 +718,20 @@ As in every chapter, we type props on the parameter instead of using `React.FC`:
 app/
   layout.tsx
   creators/[handle]/
-    page.tsx            Server Component, metadata, streamed sections
-    CreatorHeader.tsx   Server Component
-    ViewerFollowSlot.tsx  Server Component, dynamic, per viewer
-    ClipGrid.tsx        cached Server Component
+    page.tsx              Server Component, metadata,
+                          streamed sections
+    CreatorHeader.tsx     Server Component
+    ViewerFollowSlot.tsx  Server Component, dynamic,
+                          per viewer
+    ClipGrid.tsx          cached Server Component
     loading.tsx  error.tsx  not-found.tsx
   actions/
-    follow.ts  cart.ts  profile.ts     Server Actions
-  api/revalidate/route.ts              signed webhook from the Core API
+    follow.ts  cart.ts  profile.ts   Server Actions
+  api/revalidate/route.ts   signed webhook from
+                            the Core API
 components/
-  FollowButton.tsx  AddToCartForm.tsx  RecentDrops.tsx  DropCountdown.tsx  skeletons.tsx
+  FollowButton.tsx  AddToCartForm.tsx
+  RecentDrops.tsx  DropCountdown.tsx  skeletons.tsx
 lib/
   auth.ts  core-api.ts  types.ts
   data/creators.ts
@@ -673,7 +842,7 @@ export type Session = { token: string; viewer: Viewer };
  * The cookie is httpOnly and set by the BFF login flow (Chapter 15).
  */
 export const getSession = cache(async (): Promise<Session | null> => {
-  const token = (await cookies()).get("ps_session")?.value;
+  const token = (await cookies()).get("__Host-ps_session")?.value;
   if (!token) return null;
 
   const response = await coreApi("/me", { sessionToken: token });
@@ -953,11 +1122,15 @@ export async function ViewerFollowSlot({ creatorId, handle }: ViewerFollowSlotPr
     );
   }
 
-  const response = await coreApi(`/creators/${creatorId}/follow-info`, { sessionToken: session.token });
-  if (!response.ok) return null; // the profile still works without the button
-  const info = FollowInfo.parse(await response.json());
-
-  return <FollowButton creatorId={creatorId} following={info.following} followers={info.followers} />;
+  try {
+    const response = await coreApi(`/creators/${creatorId}/follow-info`, { sessionToken: session.token });
+    if (!response.ok) return null; // the profile still works without the button
+    const info = FollowInfo.parse(await response.json());
+    return <FollowButton creatorId={creatorId} following={info.following} followers={info.followers} />;
+  } catch {
+    // A timeout throws instead of returning a response. Degrade the same way.
+    return null;
+  }
 }
 ```
 
@@ -1495,8 +1668,13 @@ async function CartBadge() {
   const session = await getSession();
   if (!session) return <Link href="/login">Log in</Link>;
 
-  const response = await coreApi("/me/cart/count", { sessionToken: session.token, timeoutMs: 1_000 });
-  const count = response.ok ? ((await response.json()) as { count: number }).count : 0;
+  let count = 0;
+  try {
+    const response = await coreApi("/me/cart/count", { sessionToken: session.token, timeoutMs: 1_000 });
+    if (response.ok) count = ((await response.json()) as { count: number }).count;
+  } catch {
+    // A slow count must never break the root layout: show the badge without a number.
+  }
   return (
     <Link href="/bag" className="cart-badge">
       Bag{count > 0 ? ` (${count})` : ""}
@@ -1521,6 +1699,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 }
 ```
 
+> **Mini-challenge:** `CartBadge` sets a 1-second timeout and then catches any error. Why not let a timeout throw, as most data functions in this chapter do?
+
+<details><summary>Answer</summary>
+
+`CartBadge` lives in the **root layout**. The root segment's `error.tsx` doesn't catch errors in its own layout, so a throw would fall through to `global-error.tsx` and replace every page on the site with an error screen because a badge was slow. `AbortSignal.timeout` makes `fetch` reject rather than return a response, so checking `response.ok` alone isn't enough. `ViewerFollowSlot` catches for the same reason: its comment promises the profile works without the button.
+
+</details>
+
 ### 11. `proxy.ts`: redirects, an optimistic gate and correlation ids
 
 **`proxy.ts`** (Next.js 16; shape only)
@@ -1528,7 +1714,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 ```ts
 import { NextResponse, type NextRequest } from "next/server";
 
-const SESSION_COOKIE = "ps_session";
+const SESSION_COOKIE = "__Host-ps_session"; // the __Host- prefix: Secure, Path=/, no Domain (Ch 15)
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -1690,6 +1876,56 @@ It shows the optimistic value only while the Action is pending. When the Action 
 
 **Q: Would you build an internal analytics dashboard with Server Components?**
 Usually not. Behind a login, no SEO, live data and heavy interactivity mean a SPA is simpler and cheaper to run; PulseBoard is the example. Practise defending the trade-off in [the live-coding and system design page](#react-interview-practical) and [Tier 1](#react-interview-tier1) for the basics.
+
+## Check your understanding
+
+1. What's the difference between SSR and Server Components, in one sentence each?
+
+<details><summary>Answer</summary>
+
+SSR turns components into HTML for the first load, Client Components included. Server Components are components whose code never ships to the browser; their output travels as the RSC payload.
+
+</details>
+
+2. A countdown renders "14m 20s" on the server and "14m 11s" in the browser. What happens, and what's the fix?
+
+<details><summary>Answer</summary>
+
+A hydration mismatch: React re-renders that part on the client. Render the same absolute time on both sides, and switch to the live countdown after hydration (`useSyncExternalStore` with a server snapshot of `null`).
+
+</details>
+
+3. You add `"use client"` to `app/layout.tsx`. What happens?
+
+<details><summary>Answer</summary>
+
+The layout and everything it imports become client code, the bundle grows and those components can no longer fetch data on the server. Move the interactive bit into a small client leaf.
+
+</details>
+
+4. A Server Action takes `creatorId` and a new bio. What must it do before saving?
+
+<details><summary>Answer</summary>
+
+Validate both with a schema, authenticate from the server-side session, and authorise that this user may edit that creator. Better still, take no id at all for "my profile" and derive it from the session, as `updateBio` does.
+
+</details>
+
+5. `updateTag` or `revalidateTag(tag, "max")` after a creator edits her bio?
+
+<details><summary>Answer</summary>
+
+`updateTag`, inside the Server Action, so her own request reads fresh data. `revalidateTag` suits webhooks and background changes, where visitors can see the old version once while it refreshes.
+
+</details>
+
+6. Should PulseBoard move to Server Components?
+
+<details><summary>Answer</summary>
+
+No. It's behind a login, live and almost entirely interactive, so a static SPA on Static Web Apps is simpler, cheaper and has no React server to patch.
+
+</details>
 
 ## Key takeaways
 

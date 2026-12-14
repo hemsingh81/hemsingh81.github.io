@@ -40,6 +40,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
 **20:11.** Tejas Iyengar opens the React DevTools Profiler with "Highlight updates when components render" on. The whole screen flashes. Every second.
 
+Green and yellow boxes strobe over the header, the footer, all 300 post cards. Kunal's comment box flashes along with them, like a disco nobody asked for.
+
 | One viewer-count tick | Value |
 |---|---|
 | Components rendered | 1,412 |
@@ -58,8 +60,10 @@ Mihir's `memo` didn't help, and that wasn't his fault: **context changes go arou
 PulseBoard, the creator analytics dashboard, had the opposite problem. Aarav Ghosh, its product manager, asked for a currency toggle (INR, USD, EUR) on every chart. The currency lived in `DashboardPage`; the `ValueLabel` that prints "₹4.2L" sits ten layers down:
 
 ```text
-DashboardPage → DashboardLayout → MainColumn → SectionGrid → MetricSection
-  → MetricCard → CardBody → ChartFrame → ChartTooltip → ValueLabel
+DashboardPage -> DashboardLayout -> MainColumn
+  -> SectionGrid -> MetricSection -> MetricCard
+  -> CardBody -> ChartFrame -> ChartTooltip
+  -> ValueLabel
 ```
 
 The pull request touched 11 files, eight of them only to pass `currency` along. A reviewer missed one hop, and for a day the revenue tooltip showed rupee amounts labelled as dollars.
@@ -80,7 +84,10 @@ The pull request touched 11 files, eight of them only to pass `currency` along. 
 
 ### 1. The five kinds of state, and where each one lives
 
-Think of a house. Local state is in your pocket; shared client state is the kitchen noticeboard; server state is groceries (the shop owns them, your fridge holds a copy that goes stale); URL state is the address; form state is the half-filled form on your desk.
+**In plain English:** "state" isn't one thing. Some belongs to one component, some to the whole app, some really belongs to the server or the address bar. Each kind has a natural home, and most bugs are the right data in the wrong home.
+
+**The everyday analogy:** think of a house. Local state is in your pocket; shared client state is the kitchen noticeboard; server state is groceries (the shop owns them, your fridge holds a copy that goes stale); URL state is the address; form state is the half-filled form on your desk.
+Where the analogy breaks: in a house you can see where everything is. In an app, a value can sit in the wrong home for months, because it still works until traffic arrives.
 
 | Kind | PulseStream example | Who owns the truth? | Natural home | Chapter |
 |---|---|---|---|---|
@@ -94,11 +101,20 @@ Think of a house. Local state is in your pocket; shared client state is the kitc
 
 The `AppContext` audit found four kinds in one box. `user` is server data, but "who is signed in" is shared client state. `theme` changes about once a month. `cart` changes a few times per visit. `live` arrives from the server by **push**, every second.
 
+**A real-life worked example: four values, four update rates.** On Anushka's spring Drop the box held `theme` (about once a month), `user` (once per sign-in), `cart` (a few times per visit) and `live` (about once a second **per stream**). With 50 streams on screen, `live` produced roughly 50 updates a second, so it set the pace for everything else in the box.
+
+> **Boundary check:** some values are two kinds at once. The cart is shared client state while being edited and server state once saved; a selected tab is local until someone wants to share the link, then it's URL state. Classify by **who owns the truth right now**, and expect the answer to change as features grow.
+
+**Edge cases and exceptions:**
+
+- **Optimistic state.** A "liked" heart shown before the server confirms is a short-lived client copy of server state. Let the server-state library own it ([Chapter 8](#react-server-state)), not a client store.
+- **Secrets aren't state to persist.** Tokens and personal data stay out of every client store that persists to storage ([Chapter 15](#react-security)).
+
 > **Aha!** In most apps, most of what people call "global state" is really **server cache**. Move it to TanStack Query ([Chapter 8](#react-server-state)) and the truly global client state often shrinks to a handful of values.
 
 ### 2. Prop drilling, and composition as the first fix
 
-**Prop drilling** means passing a prop through components that don't use it, so a deeper one can. Two or three levels is fine: it's explicit and "Go to definition" follows it. At ten levels it taxes every change.
+**In plain English:** **prop drilling** means passing a prop through components that don't use it, so a deeper one can. Two or three levels is fine: it's explicit and "Go to definition" follows it. At ten levels it taxes every change.
 
 The first fix isn't Context. It's **composition: pass components, not data**. The page that owns `currency` renders the leaf itself and hands it down as `children` or a slot prop:
 
@@ -119,7 +135,9 @@ export function DashboardPage() {
 }
 ```
 
-`DashboardLayout`, `MetricSection` and `MetricCard` become **frames** that render `children`, as with the slots in [Chapter 2](#react-components). Instead of passing a parcel along a line of ten people, you walk it to the person at the end; the other nine are shelves.
+`DashboardLayout`, `MetricSection` and `MetricCard` become **frames** that render `children`, as with the slots in [Chapter 2](#react-components).
+
+**The everyday analogy:** instead of passing a parcel along a line of ten people, you walk it to the person at the end; the other nine are shelves. Where the analogy breaks: the shelves still get "redecorated": when `DashboardPage` re-renders, it rebuilds the `children` elements it passes, so the frames re-render too unless they're memoised. Composition removes the **wiring**, not every render.
 
 The two shapes side by side:
 
@@ -140,7 +158,13 @@ flowchart TB
 
 Composition stops working when the leaf is rendered by **code you don't control** (ChartKit renders its own tooltip, where `ValueLabel` lives), or when **dozens of leaves** need the value. Then you reach for Context.
 
+**A real-life worked example: Aarav's PR, redone.** Drilled: `currency` crossed 10 layers, so 11 files changed and one missed hop shipped rupee amounts labelled as dollars. Composed: `DashboardPage` renders `RevenueChart` itself, so 2 files change and no middle layer ever mentions `currency`. For the tooltip inside ChartKit, composition can't reach, and that's where Context (or a store) earns its place.
+
+> **Boundary check:** composition only works when the owner can **render** the consumer. It can't reach inside a library, and it gets awkward when 40 leaves scattered across a page need the value. Two or three levels of plain props remain the most traceable option there is.
+
 ### 3. Context mechanics: what really happens
+
+**In plain English:** Context lets a parent make a value available to everything below it, without passing it through each layer. When the value changes, React re-renders every component below that read it. It's a broadcast, not a conversation.
 
 Context has three parts. `createContext(defaultValue)` makes the context. A **provider**, `<ThemeContext value={theme}>` in React 19, puts a value into a subtree. **Consumers** read it with `use(ThemeContext)` or `useContext(ThemeContext)`.
 
@@ -166,11 +190,22 @@ flowchart TB
 
 `Feed` reads nothing, so it's **skipped**. That's the `children` pattern at work: `AppProvider` receives `children` from its parent, so when only the provider's own state changes, the `children` element is the same object as before and React bails out on it. Only consumers wake up.
 
+**A real-life worked example: adding up 1,412.** Per tick, the diagram's consumers and their subtrees re-rendered: `Header` 1 plus 9 children, `LivePlayer` 1, `ChatPanel` 1 plus 200 rows, 300 `PostCard`s plus 900 children. That's 10 + 1 + 201 + 1,200 = **1,412**. Only 4 components actually show a viewer count. Everything else was a false alarm.
+
 > **Watch out!** If the component that owns the state renders the whole app inline inside the provider, instead of taking `children`, you lose that bail-out and **everything** re-renders. Keep each provider in its own component.
 
-**Object identity.** `value={{ user, theme }}` builds a **new object on every render**, so `Object.is` says "changed" even when nothing inside changed. Every consumer re-renders whenever the provider re-renders, for any reason. It's a noticeboard that rings the bell for every new sheet of paper, even when the words are the same.
+**Object identity.** `value={{ user, theme }}` builds a **new object on every render**, so `Object.is` says "changed" even when nothing inside changed. Every consumer re-renders whenever the provider re-renders, for any reason.
+
+**The everyday analogy:** it's a noticeboard that rings the bell for every new sheet of paper, even when the words are the same. Where the analogy breaks: React doesn't read the sheet at all. It compares only whether it's the **same sheet**, so even an identical copy rings the bell.
 
 **The default value** is what consumers get when there is **no provider above them**. It is not a fallback for a provider whose `value` is `undefined`. Use a real default when one makes sense (a light theme in tests). For values that **must** be provided, like the session, use `null` plus a hook that throws a helpful error.
+
+> **Boundary check:** Context guarantees that every reader eventually sees the newest value; it doesn't guarantee **cheap** updates, and it can't skip a reader whose slice didn't change. It's scoped to the React tree, so code outside React (a socket handler, a test helper) can't read it.
+
+**Edge cases and exceptions:**
+
+- **Two copies of the module, two contexts.** If a bundling mistake loads `session-context.tsx` twice (or two versions of a library), the provider and consumers hold different context objects and `useSession` throws despite a provider being right there. Check for duplicate packages before debugging React.
+- **Portals still receive context.** A modal portalled to `document.body` reads the same providers as where it's rendered in the React tree.
 
 > **Mini-challenge:** `App` owns the theme state and renders `<ThemeContext value={{ theme, setTheme }}>` around the router. `ThemeToggle` is wrapped in `memo` and reads `ThemeContext`. Navigating re-renders `App`. Does `ThemeToggle` re-render?
 
@@ -181,6 +216,10 @@ Yes. Re-rendering `App` creates a new `{ theme, setTheme }` object, which isn't 
 </details>
 
 ### 4. Splitting contexts by what changes together
+
+**In plain English:** don't put values that change at different speeds in the same box. Give each group its own context, so a change to one wakes only the components that read it.
+
+**The everyday analogy:** WhatsApp groups. Put the family announcements and the ball-by-ball cricket scores in one group and Grandma's phone buzzes 600 times a match. Split them and she hears only about birthdays. Where the analogy breaks: a component reading three contexts is in three groups, and buzzes when **any** of them posts.
 
 The rule: **group values by how often they change and who reads them.**
 
@@ -207,7 +246,18 @@ flowchart LR
   CD --> BB["Add to cart buttons"]
 ```
 
+**A real-life worked example: 300 Add to cart buttons.** Kunal adds a hoodie. With one cart context, all 300 feed buttons re-render because they read the context holding `cart`. With `CartDispatchContext` split out, they read only `dispatch`, which never changes identity: **0** button renders, and only the cart badge and drawer update.
+
+> **Boundary check:** splitting cuts false alarms between groups, never within one. Every consumer of `CartStateContext` still re-renders when any line changes. Split along real frequency lines only; a dozen tiny providers is "provider hell" and harder to read than the problem it solves.
+
+**Edge cases and exceptions:**
+
+- **Reading both halves gains nothing.** A component that calls `useCart()` and `useCartDispatch()` re-renders on every cart change anyway. Split pays off only for write-only readers.
+- **Provider order matters for dependencies.** If the cart needs the session, `CartProvider` must sit **inside** `SessionProvider`, as in `providers.tsx`.
+
 ### 5. Memoising the value, and what the React Compiler changes
+
+**In plain English:** memoising the value means reusing last render's object when nothing inside it changed, so React's identity check sees "same" and leaves consumers alone.
 
 ```tsx
 const value = useMemo(() => ({ theme, toggle }), [theme, toggle])
@@ -215,11 +265,21 @@ const value = useMemo(() => ({ theme, toggle }), [theme, toggle])
 
 Now the object keeps its identity until `theme` changes. With **React Compiler 1.0** on ([Chapter 11](#react-performance)), this memoisation happens automatically at build time. Learn the manual version anyway: not every codebase runs the compiler, and no compiler can fix a value that **genuinely** changes every second. Memoisation stops **false alarms**, not **real** ones.
 
+**The everyday analogy:** a teacher who reprints the timetable every morning and hands out fresh copies. Memoising is keeping yesterday's copy when nothing changed. Where the analogy breaks: when the timetable genuinely changes every period, no amount of copy-keeping helps.
+
+**A real-life worked example:** that's Step 1 of the measurements below. Memoising `AppContext`'s value left 1,412 renders per tick, because `live` really changed every second. Memoising helps only when the provider re-renders without the value changing; during the Drop, every re-render was a real change.
+
+> **Boundary check:** `useMemo` is only as stable as its dependencies. If `toggle` is a fresh arrow each render, the memo recomputes every time; wrap it in `useCallback` or derive it inside the memo. And the React Compiler skips any component that breaks the Rules of React, silently leaving it unmemoised; confirm in the Profiler.
+
 ### 6. React 19: `<Context value>` as the provider, and `use(Context)`
+
+**In plain English:** React 19 trims the ceremony: the context object is itself the provider, and `use` reads a context with fewer restrictions than `useContext`.
 
 **The context is the provider.** Write `<ThemeContext value={theme}>` instead of `<ThemeContext.Provider value={theme}>`. The old form still works, but the React 19 announcement says `Context.Provider` will be deprecated in a future version. React 19.3 also lets a `<Context>` provider be rendered from a Server Component; check react.dev for the exact rules, and see [Chapter 12](#react-server-components).
 
 **`use(Context)` can be called conditionally.** It does the job of `useContext`, but it may be called inside `if` blocks, loops and after an early return. It must still be called in a component or a hook.
+
+**A real-life worked example:** in the `Avatar` below, a plain avatar in the chat list skips the theme entirely, and only ringed avatars on live streams read it. With `useContext`, the call would have to sit above the early return, subscribing every avatar in a 200-row chat to theme changes for nothing.
 
 ```tsx
 export function Avatar({ user, showRing }: AvatarProps) {
@@ -231,9 +291,13 @@ export function Avatar({ user, showRing }: AvatarProps) {
 
 **Custom hooks with helpful errors.** Wrap every required context in a hook that fails loudly and names the fix, like `useSession` in the production code, instead of a baffling "cannot read properties of null".
 
+> **Boundary check:** "conditional" means conditional **during render**. `use(ThemeContext)` inside an `onClick` handler or a `setTimeout` callback isn't allowed; read the value during render and let the handler close over it.
+
 > **Legacy vs modern:** Before hooks you read context with a `<Context.Consumer>` render prop, or `static contextType` in a class (one context per class). Before that came the **legacy context API** (`contextTypes`, `getChildContext`), which was removed in React 19. Migrate it before upgrading ([Chapter 17](#react-architecture)).
 
 ### 7. Why Context has no selectors
+
+**In plain English:** Context can't wake a component for part of a value; it's all or nothing. Store libraries work around this by handing out a stable store through Context and letting each component subscribe to just the slice it cares about.
 
 A consumer can't say "wake me only when `value.theme` changes". Subscription is **all or nothing** per context. Context selectors have been discussed by the React team for years, but no selector API has shipped.
 
@@ -254,17 +318,41 @@ sequenceDiagram
 
 > **Aha!** Use **Context for dependency injection** (which store, which theme, which API client) and a **store for subscriptions** (which number changed). That's exactly how `react-redux` works: its `Provider` passes a store that never changes identity, and `useSelector` subscribes.
 
+**A real-life worked example: one batch of ticks.** A 100 ms batch carries ticks for 12 of the 50 streams. The store notifies once; about 50 `ViewerCount` selectors run (microseconds each); 12 return a new number and re-render one `span` each; 38 return the same number and do nothing. Work tracks what changed, not how many components exist.
+
+> **Boundary check:** selectors run on **every** store change, even when nothing re-renders, so an expensive selector (sorting 5,000 messages) costs you on every tick. Keep selectors cheap, or memoise derived data with `createSelector`.
+
+**Edge cases and exceptions:**
+
+- **Tearing is handled for you.** During a concurrent render, a store could change halfway through, showing two numbers on one screen. `useSyncExternalStore` detects that and re-renders synchronously, so the screen stays consistent ([Chapter 5](#react-effects/h-11-subscribing-to-external-stores-usesyncexternalstore)).
+- **Selecting a function.** Selecting `s.applyTicks` is fine: functions created once in the store keep their identity.
+
 ### 8. `useReducer` plus Context for one feature
+
+**In plain English:** a reducer plus Context gives one feature its own small state machine that every part of the feature can read and drive, and that disappears when the feature closes.
+
+**The everyday analogy:** a meeting-room whiteboard. Everyone in the meeting can read and write on it; when the meeting ends, it's wiped. Where the analogy breaks: wiping is a feature here. Pressing Cancel in the editor simply unmounts the provider, and the draft is gone, with no reset code.
 
 Context isn't "global"; it's **scoped** to the subtree under its provider. That makes `useReducer` plus Context ideal for state that belongs to one **feature**. PulseBoard's widget-layout editor is an example: creators drag, rename and hide widgets, then press Save, and the state matters only while the editor is open. Put the provider at the editor's root, give state and `dispatch` separate contexts, and type the actions as a discriminated union. The cart in the production code is built exactly this way, following react.dev's "Scaling Up with Reducer and Context".
 
+> **Boundary check:** the state dies with the provider. If a creator expects the half-arranged layout to survive a page change or a refresh, the state belongs in a store with persistence, or in the URL, not in a feature provider.
+
 ### 9. External stores: the idea
 
-An **external store** is a plain object **outside** React that holds state and lets anything subscribe; React reads it through `useSyncExternalStore`. Add selectors and you get **per-component** granularity: Context is a building-wide fire alarm, a store is a mailbox per flat. Socket handlers and tests can use it without a component, and DevTools and persistence plug in as middleware.
+**In plain English:** an **external store** is a plain object **outside** React that holds state and lets anything subscribe; React reads it through `useSyncExternalStore`. Add selectors and you get **per-component** granularity.
+
+**The everyday analogy:** Context is a building-wide fire alarm; a store is a mailbox per flat. Where the analogy breaks: mailboxes don't empty themselves when a tenant moves out, and neither does a store. Socket handlers and tests can use it without a component, and DevTools and persistence plug in as middleware.
+
+> **Boundary check:** a module-level store lives as long as the JavaScript module, not as long as any component. That's why it survives navigation, and also why it can outlive the person using it.
+
+**Edge cases and exceptions:**
+
+- **Sign-out on a shared device.** If Kunal signs out on a family tablet, a module-level store still holds his muted streams and cart draft for the next person. Reset every user-scoped store on sign-out.
+- **Tests leak into each other.** A store written by one test is still full in the next. Reset it in `beforeEach`, or create stores from a factory as `makeStore` does.
 
 ### 10. Zustand v5
 
-Zustand is a tiny store with a hook-first API. Version 5 dropped default exports, needs React 18 or later, and uses React's native `useSyncExternalStore`.
+**In plain English:** Zustand is a tiny store with a hook-first API. Version 5 dropped default exports, needs React 18 or later, and uses React's native `useSyncExternalStore`.
 
 ```ts
 import { create } from 'zustand'
@@ -288,6 +376,23 @@ The double call, `create<CounterState>()(...)`, is the curried form that lets Ty
 - `persist` saves to `localStorage` or any storage. Use `partialize` to pick fields, and `version` plus `migrate` to upgrade old saved shapes.
 - `subscribeWithSelector` lets non-React code subscribe to one slice.
 - `immer` allows "mutating" updates (needs the `immer` package).
+
+**A real-life worked example: why a batch is one `set()`.** If `applyTicks` called `set()` once per tick, a 12-tick batch would notify every subscriber 12 times and run about 600 selectors. One `set()` per batch notifies once and runs about 50. Same data, a twelfth of the work.
+
+> **Boundary check:** Zustand gives you a fast, tiny store, not conventions. Nothing stops ten teams adding slices with clashing names to one "god store". It's also not a cache for server data: no deduplication, no staleness, no retries.
+
+**Edge cases and exceptions:**
+
+- **Persist and server rendering.** With `persist`, the server renders defaults while the client rehydrates saved values, which can cause a hydration mismatch. The Zustand docs describe deferring hydration until after mount; check the current guide.
+- **Calling actions outside React.** `useLiveStore.getState().applyTicks(...)` works anywhere, which is why the socket uses it. Never call the hook itself outside a component.
+
+> **Mini-challenge:** `LiveBadge` uses `const { viewers } = useLiveStore((s) => s.counters[streamId] ?? { viewers: 0, likes: 0, updatedAt: 0 })`. Stream B hasn't ticked yet. What happens?
+
+<details><summary>Answer</summary>
+
+Each call returns a **new** fallback object for the missing stream, so the selected value is never `Object.is`-equal to the last one. In Zustand v5 that can loop until React throws "Maximum update depth exceeded". Select a primitive (`s.counters[streamId]?.viewers ?? 0`), hoist the fallback to a module-level constant, or wrap the selector in `useShallow`.
+
+</details>
 
 **Slices.** A big store can be split into slice functions typed with `StateCreator` and spread together in `create`. Once middleware wraps the combined store, slice types need the middleware "mutators" listed; check the Zustand TypeScript guide for the exact generics.
 
@@ -339,7 +444,9 @@ export function useDropRoom<T>(selector: (s: DropRoomState) => T): T {
 
 ### 11. Redux Toolkit 2.x
 
-Redux keeps shared client state in **one store**. Every change is a plain **action** object, like `{ type: 'filters/currencyChanged', payload: 'USD' }`. Pure **reducers** compute the next state. **Redux Toolkit** (RTK) is the official way to write Redux today:
+**In plain English:** Redux keeps shared client state in **one store**. Every change is a plain **action** object, like `{ type: 'filters/currencyChanged', payload: 'USD' }`. Pure **reducers** compute the next state. **Redux Toolkit** (RTK) is the official way to write Redux today:
+
+**The everyday analogy:** a bank ledger. You never overwrite the balance; you add an entry ("deposited 500"), and the balance is computed from the entries. DevTools time travel is replaying the ledger. Where the analogy breaks: a bank keeps its ledger forever, but DevTools keeps actions only in memory, in development. A production audit trail needs its own logging.
 
 - **`configureStore`** sets up the store, adds thunks, connects Redux DevTools, and in development adds checks for accidental mutation and non-serialisable values.
 - **`createSlice`** generates action creators from reducer functions. You write "mutating" code and Immer makes it immutable ([Chapter 3](#react-state)). In 2.x a slice can also declare `selectors`.
@@ -365,6 +472,22 @@ flowchart LR
 
 PulseBoard had all four. Three teams build its widgets, Aarav wanted "undo my last filter change", and support wanted a sanitised action log on bug reports. So PulseBoard's client state went to RTK, and PulseStream Web's live counters went to Zustand: **one library per app, each chosen on purpose.**
 
+**A real-life worked example: Aarav's undo.** Using the slice in the production code:
+
+| Action | `applied.currency` | Undo stack |
+|---|---|---|
+| Start | INR | empty |
+| `currencyChanged('USD')` | USD | INR snapshot |
+| `currencyChanged('EUR')` | EUR | INR, USD |
+| `undone()` | USD | INR |
+
+> **Boundary check:** undo covers only what the slice records. Draft edits never push a snapshot, and the stack is capped at 20 (`MAX_UNDO`), so the 21st change silently drops the oldest. Redux also adds files and concepts; for a few booleans it's ceremony.
+
+**Edge cases and exceptions:**
+
+- **Listeners see later state.** After `api.delay(500)`, `getState()` returns the state **then**, not when the action fired. That's what the analytics listener wants; a listener that needs the original values must read them from the action.
+- **Non-serialisable values.** A `Date` in state trips the development check and breaks DevTools replay. Store ISO strings, as `DateRange` does.
+
 > **Legacy vs modern:** Classic Redux meant action-type constants, giant `switch` reducers, hand-spread updates and the `connect(mapStateToProps)` higher-order component (HOC), which hides where props come from. RTK replaces all of it; the original `createStore` is now marked deprecated.
 
 ### 12. Jotai and signals, briefly
@@ -373,11 +496,15 @@ PulseBoard had all four. Three teams build its widgets, Aarav wanted "undo my la
 
 **Signals** (Solid, Preact Signals, Angular) are fine-grained reactive values: only the exact expressions reading one update, often without re-running a component. React deliberately re-runs components and diffs; signal adapters for React work around that model, so check their notes on concurrent rendering and the React Compiler.
 
+> **Boundary check:** atoms make each piece cheap, but a feature built from 40 atoms in 15 files has no single place that shows its state. Choose atoms for many independent values, not for one domain object.
+
 ### 13. How Angular does it
 
 In the [Angular track](#ng-story), shared state usually lives in a **service** registered with dependency injection, often holding **signals**: `count = signal(0)` and `double = computed(() => this.count() * 2)`. A template reading `count()` updates only where it's read. Vue, Svelte 5 and Solid are similarly fine-grained by default.
 
 React's Context is the **DI half** of that picture without the reactive half. Context answers "**which** instance?"; a store with selectors answers "**what changed**, and who cares?" Together they give you services-with-signals ergonomics in React.
+
+> 🔗 **Deep dive:** for how Angular decides which view to refresh when a signal changes, see [Angular · Signals in templates](#ng-signals/h-signals-in-templates-how-angular-knows-which-view-to-refresh).
 
 ## Trade-offs and anti-patterns
 
@@ -449,6 +576,14 @@ flowchart TB
 ```
 
 > **The rule:** Server → Query. Shareable → URL. Being typed → form. Local → `useState`. Rare and app-wide → Context. Frequent and shared → a store with selectors. Choose RTK over Zustand only when you can name the structure you're buying: conventions, history or listeners.
+
+> **Mini-challenge:** classify four new PulseBoard needs: (a) the creator's chosen chart colour palette, saved across devices; (b) whether the "Export" menu is open; (c) the date range, which must survive a shared link; (d) a live "orders in the last minute" counter pushed every second to many widgets.
+
+<details><summary>Answer</summary>
+
+(a) Server state: it's saved per account across devices, so TanStack Query plus a mutation. (b) Local `useState` in the menu. (c) URL search params ([Chapter 9](#react-routing)). (d) A store with per-widget selectors, fed by the socket. None of them belongs in a new Context.
+
+</details>
 
 ## The production code
 
@@ -1112,6 +1247,48 @@ Measure with the Profiler's "why did this render". Then split contexts by freque
 
 **Q: Zustand or Redux Toolkit for a new dashboard?**
 First remove server state (TanStack Query) and URL state. If what's left is small and changes often, Zustand. Choose RTK when you can name the structure you need: shared conventions across teams, an action history or undo, listeners, or an existing Redux codebase. Practise it in the [live coding and system design bank](#react-interview-practical).
+
+## Check your understanding
+
+1. Why didn't Mihir's `memo` on the footer stop it re-rendering every second?
+
+<details><summary>Answer</summary>
+
+`memo` skips renders caused by a parent passing equal props. The footer read `AppContext`, and a context change re-renders every reader directly, around `memo`.
+
+</details>
+
+2. You memoise a context value with `useMemo`, but the data inside changes every second. What improves?
+
+<details><summary>Answer</summary>
+
+Nothing for those ticks. Memoising removes false alarms from unrelated provider re-renders; a value that genuinely changes still wakes every consumer. Fast data needs a store with selectors.
+
+</details>
+
+3. What does a context's default value do when a provider passes `value={undefined}`?
+
+<details><summary>Answer</summary>
+
+Nothing: consumers get `undefined`. The default applies only when there is no provider above the consumer at all.
+
+</details>
+
+4. A Next.js page uses a module-level Zustand store for the viewer's selected size. What can go wrong, and what's the fix?
+
+<details><summary>Answer</summary>
+
+On the server the module is shared by every request, so one viewer's data can appear in another's HTML. Create a store per request (per mounted tree) in `useState` and pass it down with Context.
+
+</details>
+
+5. Zustand or Redux Toolkit for a two-person team's small settings panel?
+
+<details><summary>Answer</summary>
+
+Probably neither at first: local state or one small context. If it must be shared and changes often, Zustand. Redux Toolkit earns its extra structure when you need team conventions, an action history, undo or listeners.
+
+</details>
 
 ## Key takeaways
 

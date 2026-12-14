@@ -15,6 +15,8 @@ A component is a function from props to UI. The hard part isn't writing one; it'
 
 Avni Chaturvedi joined two weeks ago as product designer; she'll go on to lead the design system. Her first fortnight went on a UI inventory, and now she pins it to the wall: **14 card components** (`Card`, `CardV2`, `ProductTile`, `DropCard`, `MiniCard`, `CreatorCard` and eight more), using **9 border radii, 6 shadows and 4 slightly different purples**.
 
+She has printed every card at actual size and taped them along the meeting-room wall. From the door they look like one design. From a metre away they look like fourteen cousins who have never met.
+
 Then she opens `ProductCard.tsx`, the busiest of them:
 
 ```tsx
@@ -80,7 +82,7 @@ The Drop page also uses `.timer`. In a single-page app, a lazy route's CSS is in
 
 ### 1. Components are functions of props
 
-A **component** is a JavaScript function that returns JSX. **Props** (short for properties) are the single object React passes as its first argument. That's it:
+**In plain English:** a **component** is a JavaScript function that returns JSX. **Props** (short for properties) are the single object React passes as its first argument. That's it:
 
 ```tsx
 export function PriceTag({ amount, currency }: { amount: number; currency: string }) {
@@ -96,11 +98,23 @@ Three rules shape everything else:
 2. **Data flows one way: down.** Parents pass data to children. Children talk back by calling functions they were given, such as `onBuy(dropId)`.
 3. **`children` is just a prop.** Whatever you put between the tags arrives as `props.children`. That one fact powers most of composition.
 
-Think of a component as a **vending machine**. Props are the buttons you press. The same buttons always give the same snack. The machine never rewires its own buttons. And a good machine has a few clearly labelled buttons, not 23 unlabelled switches on the back panel.
+**The everyday analogy:** think of a component as a **vending machine**. Props are the buttons you press. The same buttons always give the same snack. The machine never rewires its own buttons. And a good machine has a few clearly labelled buttons, not 23 unlabelled switches on the back panel.
+Where the analogy breaks: a vending machine can't call you back, but a component can. A prop can be a function, such as `onBuy`, and calling it is how a child "talks up" without breaking one-way flow.
+
+**A real-life worked example: Kunal taps Buy.** `DropPage` renders `<DropBuyButton onBuy={startCheckout} />`. Kunal taps, and the button calls `onBuy("drop_hp_01")`; it changes nothing itself. `startCheckout` sets state in `DropPage`, the only owner of that state. React re-renders `DropPage`, which passes new props down. Data went down, one call went up, and nobody edited their own props.
+
+> **Boundary check:** "a function of props" describes the **render** only. A component also reads state and context, so the same props can legitimately draw different UI. And reading `Date.now()` or `Math.random()` while rendering breaks "same inputs, same output".
+
+**Edge cases and exceptions:**
+
+- **Mutating props.** In development React freezes the props object, so `props.price = 0` throws. In production it fails silently, which is worse. Copy into a local variable.
+- **`key` isn't a prop.** `props.key` is `undefined` inside the component; React keeps it for itself. If the component needs the ID, pass it again as `id`.
 
 ### 2. Typing props strictly with TypeScript
 
-TypeScript turns your props into a **contract** that the editor checks on every use.
+**In plain English:** TypeScript turns your props into a **contract** that the editor checks on every use, so a wrong or missing input is caught while you type, not by a viewer at 21:00.
+
+**The everyday analogy:** a railway reservation form. Starred fields are required, some boxes accept only certain values ("lower, middle, upper berth"), and the clerk refuses a wrong combination before printing a ticket. Where the analogy breaks: TypeScript checks only code it can see at build time. Data arriving from an API at runtime is never checked.
 
 #### `type` or `interface`?
 
@@ -190,6 +204,8 @@ function Example(props: ProductCardProps) {
 
 Now `<ProductCard variant="drop" product={p} />` is a **compile error**: a Drop card without a `drop` and `onBuy` can't exist. That's how you delete the sold-out Quick buy bug *before* it's written.
 
+**A real-life worked example: the compiler as a reviewer.** On Thursday Tejas types `<ProductCard variant="drop" product={headphones} onBuy={startCheckout} />` and the editor underlines it at once: `drop` is missing. Mihir, copying from search, writes a `variant="standard"` card with `onBuy` and gets the opposite complaint. The bug that cost 41 failed checkouts on Tuesday now costs two red squiggles.
+
 How TypeScript checks a call site against the union:
 
 ```mermaid
@@ -212,7 +228,18 @@ You'll see `const Card: React.FC<CardProps> = (props) => ...` in older code. Pul
 
 It isn't *wrong*, just noise. Write `export function Card(props: CardProps)`.
 
+> **Boundary check:** types are erased at build time. If the feed API starts sending `variant: "flash"`, the `switch` falls through and renders nothing. Validate data where it enters the app ([Chapter 8](#react-server-state)) and let props types guard everything inside.
+
+**Edge cases and exceptions:**
+
+- **`Omit` on a union isn't distributive.** `Omit<ProductCardProps, 'layout'>` collapses the union into one object with only the shared keys, and narrowing on `variant` stops working. Use a distributive helper (`T extends unknown ? Omit<T, K> : never`) or omit from the base type.
+- **`ReactNode` lets `0` through.** `{count && <Badge />}` renders a literal "0" when the count is zero. Write `{count > 0 && <Badge />}`.
+
 ### 3. Why 23 booleans break
+
+**In plain English:** every yes/no prop doubles the number of versions a component can draw, and most of those versions were never designed or tested.
+
+**The everyday analogy:** a hotel room with 23 unlabelled light switches. Nobody knows what all 23 do together. Avni's six designs are six labelled scenes on one panel: "Reading", "Night", "Wake up". Where the analogy breaks: a wrong light is harmless; a wrong card can sell a jacket that doesn't exist.
 
 The **boolean trap** has three costs.
 
@@ -232,6 +259,15 @@ The fix uses four moves:
 | Layout flags (`isHorizontal`, `isCompact`) | **One small enum** | `layout: 'grid' or 'list'` |
 
 After the refactor, the props are `variant`, `product`, `layout`, `badge` and the variant's own callback and data. The impossible combinations no longer compile.
+
+**A real-life worked example: counting the cards.** Before: 2 to the 23rd = 8,388,608 possible cards. After: 3 variants × 2 layouts × badge or none = **12 at most**, and fewer in practice because the upsell card always uses the list layout. QA can review twelve shapes, one Storybook story each.
+
+> **Boundary check:** not every boolean is a trap. `disabled`, `required` and `open` are independent switches that mirror HTML, and they're fine. The trap is booleans that **interact**. And a union removes only the impossible states you modelled; it can't stop a valid-but-wrong `variant="standard"` on a Drop product.
+
+**Edge cases and exceptions:**
+
+- **A boolean that wants a third state.** `isOpen` often becomes "opening", "open", "closing" once animations arrive. If a flag might grow, start with a string union.
+- **Derived facts can be stale.** `stockLeft === 0` is only as fresh as the data. A cached feed can say "37 left" after the last pair sold, so the server must still reject the order.
 
 ```mermaid
 flowchart TB
@@ -253,7 +289,9 @@ flowchart TB
 
 ### 4. Composition with `children` and slots
 
-**Composition** means building a component by plugging other components into it, instead of configuring it with flags. You've used it in HTML for years: a `select` contains `option` elements; it doesn't take a `showOption3` attribute.
+**In plain English:** **composition** means building a component by plugging other components into it, instead of configuring it with flags. You've used it in HTML for years: a `select` contains `option` elements; it doesn't take a `showOption3` attribute.
+
+**The everyday analogy:** a Mumbai dabbawala's tiffin carrier. It has fixed tiers, and the carrier delivers it on time without knowing whether it holds dal or rotis; the family fills each tier. Where the analogy breaks: a tier has a fixed size, but a slot accepts anything React can render, so a caller can put a video in the `eyebrow` slot. Slots trade control for flexibility.
 
 **`children`** is the default slot:
 
@@ -281,13 +319,29 @@ flowchart TB
 
 No badge? Don't pass `eyebrow`. No more `showBadge`. The card's API says *where* things go; the caller says *what* goes there.
 
+**A real-life worked example: one Card, three surfaces.**
+
+| Surface | `media` | `eyebrow` | `footer` |
+|---|---|---|---|
+| Home feed, Mega Drop | Image with Hot badge | `Drop.Timer` | Price and Buy |
+| Search result | Image | (empty) | Price and Add to cart |
+| Checkout upsell | Small image | (empty) | Price and Add |
+
+`Card` gained no prop for any row. When Ishaan later wants a "Live now" pill on search cards, it's one element passed to `eyebrow` at one call site.
+
 > **Aha!** A slot moves a decision from inside the component (an `if` on a flag) to the call site (pass an element or don't). Each slot removes at least one boolean and its `if`, and the caller's code reads like the UI it produces.
 
 > **Watch out!** Don't reach into `children` with `React.Children.map` and `cloneElement` to inject props. react.dev lists both as legacy APIs: the code is fragile (it breaks when someone wraps a child in a fragment or another component) and hard to type. Use named slots, or compound components with Context (next section).
 
+> **Boundary check:** TypeScript can't restrict a slot to one component. Every JSX expression has the same type, so `eyebrow?: ReactElement` accepts a `<Spinner />` as happily as a `<HotBadge />`. If consistency matters, accept **data** (`badge?: 'hot' | 'new'`) and render the element yourself.
+
+**Edge cases and exceptions:**
+
+- **Context follows where an element renders, not where it was written.** `<Drop.Timer />` is created in `ProductCard` but rendered inside `Card`, under `Drop.Root`, so it finds the Drop context. Move the Root inside `Card` and the same element breaks.
+
 ### 5. Compound components with Context
 
-Some components are a **family** of parts that share state, like a `select` and its `option`s. A Drop card is one: the timer, stock bar and Buy button all need the Drop, its status (scheduled, live, sold out, ended) and the time left. Passing those to each part is repetitive; one `DropCard` with flags is the 23-boolean trap again. **Compound components** split the difference:
+**In plain English:** some components are a **family** of parts that share state, like a `select` and its `option`s. A Drop card is one: the timer, stock bar and Buy button all need the Drop, its status (scheduled, live, sold out, ended) and the time left. Passing those to each part is repetitive; one `DropCard` with flags is the 23-boolean trap again. **Compound components** split the difference:
 
 ```tsx
 <Drop.Root drop={headphonesDrop}>
@@ -298,6 +352,8 @@ Some components are a **family** of parts that share state, like a `select` and 
 ```
 
 `Drop.Root` computes the shared state once and puts it in a **Context**; each part reads what it needs; the caller decides which parts appear, in what order and layout.
+
+**The everyday analogy:** a wedding. The planner (the Root) holds the one schedule; the caterer, DJ and photographer (the parts) all read it; the family decides which vendors to hire and where they stand. Where the analogy breaks: a vendor who wanders into the wrong hall can improvise, but a part outside its Root has no schedule at all, which is why `useDrop()` throws.
 
 1. `createContext` creates a channel whose default, `null`, means "not inside a Root".
 2. `Drop.Root` renders `<DropContext value={...}>` around its children. Since React 19 the context itself is the provider (`DropContext.Provider` still works).
@@ -318,11 +374,19 @@ Trade-offs worth knowing:
 - **Re-renders.** Every part that reads the context re-renders when its value changes. Here that's once a second for the timer, which is fine. For hot data in big trees, it isn't ([Chapter 7](#react-context-state)).
 - **Server Components.** Context only works in Client Components. And if the parts are properties of one exported object (`Drop.Timer`), a Server Component can't "dot into" that client module's export; React reports an error. Export each part by name too (`DropTimer`) so server code can import it directly ([Chapter 12](#react-server-components)).
 
+**A real-life worked example: the last pair sells.** On Drop night (time illustrative) stock reaches zero. `Drop.Root` re-renders and computes `status: 'sold-out'` once. In the **same** commit, `Drop.Timer` returns `null`, `Drop.Stock` shows "0 of 500 left" and `Drop.BuyButton` reads "Sold out" and disables itself. No frame exists where the timer says "live" and the button says "sold out", because all three read one value.
+
+> **Boundary check:** agreement is guaranteed only under the **same** Root. Two Roots for one Drop (feed and modal) compute status separately and can disagree for up to a tick. If widgets across the page must agree, lift the value higher or into a store ([Chapter 7](#react-context-state)).
+
+**Edge cases and exceptions:**
+
+- **Nested Roots: the nearest wins.** A Drop card inside a Drop page that forgets its own `Drop.Root` doesn't throw; its parts silently read the **page's** Drop. Wrap every card in its own Root.
+
 > **Legacy vs modern:** Older compound components used `React.Children.map` plus `cloneElement` to pass state to direct children, so a `div` wrapper around a part broke it. Context reaches any depth, so wrappers and layouts are fine.
 
 ### 6. Render props vs custom hooks
 
-Both share **logic** between components. A **render prop** is a prop (often `children`) that's a *function returning JSX*. The component calls it with some data:
+**In plain English:** both share **logic** between components. A **render prop** is a prop (often `children`) that's a *function returning JSX*. The component calls it with some data:
 
 ```tsx
 // Render prop: the component owns the logic and asks you what to draw
@@ -339,6 +403,8 @@ const { label, urgent } = useCountdown(drop.endsAt);
 return <span className={urgent ? 'text-danger-500' : ''}>{label}</span>;
 ```
 
+**The everyday analogy:** a hook is a recipe card you take home and cook yourself. A render prop is a restaurant kitchen that cooks the meal but sends the waiter to ask, "How would you like your eggs?" Where the analogy breaks: the kitchen may ask 30 times in one meal, once per row, so your answer must be cheap.
+
 Hooks won for most logic sharing: no extra nesting, easy to combine several, and easy to test ([Chapter 6](#react-custom-hooks)). Render props still earn their place when the component must **own something in the tree** and only delegates part of the rendering:
 
 - **A list that controls which items exist.** A virtualised list renders only visible rows, so it must call you per row: `renderItem={(item) => <Row item={item} />}` ([Chapter 11](#react-performance)).
@@ -347,9 +413,18 @@ Hooks won for most logic sharing: no extra nesting, easy to combine several, and
 
 > **Legacy vs modern:** Before hooks, logic was shared with **higher-order components** (HOCs) like `withCountdown(DropCard)` and with render props. HOCs hid where props came from, collided on prop names and nested deeply in DevTools. Today: hooks for logic, render props only when the component must own the loop or the element, HOCs almost never.
 
+**A real-life worked example: 5,000 chat messages.** During a Mega Drop the chat holds 5,000 messages, but about 30 fit on Kunal's screen (illustrative). A virtualised list calls your `renderItem` about 30 times per scroll position, not 5,000. A hook could compute the visible indexes, but only the list can own the scroll container and the spacers it measures.
+
+> **Boundary check:** a render prop is a new inline function on every parent render, so a `memo`-wrapped list can't skip work unless you stabilise it (or the React Compiler does). Three render props also nest three levels deep: the pyramid hooks were invented to flatten.
+
+**Edge cases and exceptions:**
+
+- **No hooks inside the render function.** `renderItem` runs inside the list's render, in a loop, so `useState` there breaks the rules of hooks ([Chapter 6](#react-custom-hooks)). Return `<Row item={item} />` and put the hook in `Row`.
+- **Keys belong to what you return.** The list can't guess identity, so your returned element needs a stable `key`, or rows swap state as Kunal scrolls.
+
 ### 7. Polymorphic `as` components
 
-A **polymorphic** component can render as different elements. A design-system `Button` sometimes needs to be a `button` (an action) and sometimes an `a` (navigation), with the same look:
+**In plain English:** a **polymorphic** component can render as different elements. A design-system `Button` sometimes needs to be a `button` (an action) and sometimes an `a` (navigation), with the same look:
 
 ```tsx
 <Button onClick={follow}>Follow</Button>
@@ -357,6 +432,8 @@ A **polymorphic** component can render as different elements. A design-system `B
 ```
 
 The typing trick: make the component **generic** over the element type `E`, and take the props of whatever `E` is:
+
+**The everyday analogy:** an actor in one costume who plays a doctor in Act 1 and a postman in Act 2. The costume (the classes) stays; the lines (the allowed props) change with the role. Where the analogy breaks: an audience forgives a postman who talks like a doctor, but keyboards and screen readers don't forgive an `a` that behaves like a `button`.
 
 ```tsx
 import type { ComponentProps, ElementType } from 'react';
@@ -377,7 +454,19 @@ With `as="a"`, TypeScript infers `E` as `'a'`, so `href` is allowed. Without `as
 
 An alternative is the **`asChild` pattern** from Radix UI: `<Button asChild><Link to="/drops" /></Button>` merges the button's props and classes into the single child element. It avoids heavy generics, at the cost of a small "Slot" helper. Both are fine; choose one per design system.
 
+**A real-life worked example: what reaches the DOM.** `<Button onClick={follow}>` renders a `button` with `type="button"`, so it never submits a form by accident. `<Button as="a" href="/drops/headphones">` renders an `a` with no `type`, and `href` is allowed only because `E` is `'a'`. `<Button as={Link} to="/drops">` takes its props from `Link`'s own type.
+
+> **Boundary check:** polymorphism unifies **looks**, not **behaviour**. Links and buttons differ in keys (Enter only, versus Enter and Space), in what screen readers announce and in what "disabled" means. Deep generics also slow the type checker and produce unreadable errors, so keep the allowed elements few.
+
+**Edge cases and exceptions:**
+
+- **An anchor can't be disabled.** `<Button as="a" disabled>` still navigates, and Tailwind's `disabled:` variant never matches because `a` has no `:disabled` state. Remove the `href`, add `aria-disabled="true"` and style that.
+
 ### 8. Controlled vs uncontrolled component APIs
+
+**In plain English:** either the parent owns the value and the component just shows it (controlled), or the component keeps its own value and the parent only sets where it starts (uncontrolled).
+
+**The everyday analogy:** a hotel thermostat. In a budget hotel you turn the dial and the room keeps your setting (uncontrolled). In a smart building the dial shows what the building says, and turning it sends a request the system may refuse (controlled). Where the analogy breaks: a smart building tells you it refused; a controlled component whose parent ignores `onValueChange` just looks frozen.
 
 You know this from native inputs:
 
@@ -417,7 +506,20 @@ export function QuantityStepper({ value, defaultValue = 1, onValueChange, min = 
 
 > **Watch out!** Never switch a component between controlled and uncontrolled during its life (for example, `value={maybeUndefined}`). React warns about this for native inputs, and your own components will behave strangely too. Decide at the call site and keep it.
 
+**A real-life worked example: the cart caps quantity at stock.** Three jackets are left. Kunal taps + at 2: the stepper asks for 3, the parent accepts, the screen shows 3. He taps + again: the stepper asks for 4, the parent clamps to stock and passes `value={3}` back with an "Only 3 left" hint. The uncontrolled stepper would have shown 4. **If the parent must be able to say no, make it controlled.**
+
+> **Boundary check:** an uncontrolled component reads `defaultValue` once, at mount, so the parent can't reset it by changing that prop; change its `key` instead ([Chapter 3](#react-state/h-11-resetting-state-with-key)). A controlled component makes the parent answer every change, so a slow parent makes typing feel slow.
+
+**Edge cases and exceptions:**
+
+- **`value` with no handler.** `value={qty}` and no `onValueChange` gives a stepper that never moves. The union type above makes it a compile error.
+- **`undefined` first, a number later.** `value={cart?.qty}` starts uncontrolled while the cart loads, then flips. Pass a definite value, or render after the data arrives.
+
 ### 9. Container and presentational, in a hooks world
+
+**In plain English:** some components only draw; others fetch data and decide. Keeping the drawing ones free of app logic makes them reusable, and hooks made the old fetching wrapper mostly unnecessary.
+
+**The everyday analogy:** front of house and kitchen. Waiters present what the kitchen sends and never go to the market; the kitchen sources, cooks and decides. Where the analogy breaks: in React one component can be both, and for small features that's often right.
 
 In 2015, Dan Abramov popularised splitting components into **containers** (fetch data, hold state) and **presentational** components (receive props, render UI). In 2019 he added a note to that article saying he no longer suggests splitting components this way, because hooks let you share logic without the extra layer.
 
@@ -428,7 +530,15 @@ What survives is the useful core:
 - **Feature components compose both.** `DropCardForFeed` calls the hooks and renders design-system parts.
 - **Server Components bring the split back, naturally.** In [Chapter 12](#react-server-components), a server component fetches (the old "container" role) and passes plain data to client components that handle interaction.
 
+**A real-life worked example:** `DropCardForFeed` calls `useDrop(dropId)` for data, then renders `ProductCard` and `Drop` parts. `ProductCard` never sees a query key, so Storybook shows all twelve shapes without network mocks.
+
+> **Boundary check:** "presentational" doesn't mean "stateless". A `Card` that remembers whether its overflow menu is open is still presentational. The rule is about **app** state and fetching, not about `useState`; hoist UI-only state out and the component grows 20 props again.
+
 ### 10. Styling: why the timer turned red
+
+**In plain English:** a normal CSS class is visible to the whole page, and when two rules tie, the one loaded last wins. In a single-page app, load order depends on where each user has been.
+
+**The everyday analogy:** a hostel notice board where, if two notices share a title, the newer one pinned on top wins. The Drop team pinned "TIMER: grey"; weeks later checkout pinned "TIMER: red" for its own timer. Where the analogy breaks: on a real board you can see both notices. In the browser the losing rule is invisible unless you open DevTools.
 
 CSS was designed for documents, not components. Two of its defaults bite: **global names** (`.timer` applies to every element with that class, everywhere) and an **order-dependent cascade** (with equal specificity, the rule that appears **later** wins).
 
@@ -449,6 +559,15 @@ sequenceDiagram
 ```
 
 There are four families of fixes.
+
+**A real-life worked example: why QA never saw it.** Both `.timer` rules have equal specificity, so source order decides. QA, fresh tab, Drop page only: `drop.css` alone, grey. Kunal, Drop page then checkout then back: `checkout.css` loads after `drop.css`, red and bold. A viewer who opened checkout first: `drop.css` loads last, grey again. Same code, three results, decided by browsing history.
+
+> **Boundary check:** CSS Modules scope **class names, ids and keyframes**, not every selector. A `button { }` or `:root { }` rule in a `.module.css` file is still global. Scoping also doesn't settle two conflicting classes on the **same** element; `tailwind-merge` and cascade layers do.
+
+**Edge cases and exceptions:**
+
+- **Unlayered CSS beats layered CSS.** Tailwind v4 puts utilities in `@layer utilities`, so any unlayered stylesheet, such as a third-party widget's, beats every utility regardless of specificity. Import it into a layer: `@import "vendor.css" layer(vendor);`.
+- **Lazy routes flash unstyled.** A route's CSS can arrive after its HTML. React 19's `link` with `precedence` waits for the stylesheet before revealing the Suspense boundary.
 
 #### Option A: global CSS with discipline
 
@@ -572,6 +691,14 @@ flowchart TB
   q4 -->|"yes"| hook["A custom hook"]
   q4 -->|"no"| plain["Plain props are enough"]
 ```
+
+> **Mini-challenge:** Avni wants a `Dialog` with a title, a body, optional footer buttons, and one "is it open?" state that the close button, the backdrop and Escape all change. A menu three components away must be able to open it too. Which patterns do you combine?
+
+<details><summary>Answer</summary>
+
+Slots (`title`, `footer`, `children`) for content; compound components (`Dialog.Root`, `Dialog.Close`, `Dialog.Content`) because several parts share the open state; and a controlled API (`open` plus `onOpenChange`) so the distant menu can own `open`, while simple call sites stay uncontrolled. The one thing you don't add is `showFooter`.
+
+</details>
 
 ## The production code
 
@@ -975,6 +1102,14 @@ export const Drop = {
 
 A sold-out Drop can't show an active Buy button any more: the button reads `status` from the same place as everything else, and `disabled` follows from it.
 
+> **Mini-challenge:** Mihir notices `DropStock` re-renders every second and wraps it in `memo`. Does it stop? What would?
+
+<details><summary>Answer</summary>
+
+No. `DropStock` reads `DropContext`, and `DropRoot` builds a new value every second (`msLeft` changes), so every consumer re-renders, `memo` or not. Splitting the context would stop it: a rarely changing one for `drop` and `status`, and a ticking one only `DropTimer` reads. For a small bar it isn't worth it; for a heavy chart it is ([Chapter 7](#react-context-state)).
+
+</details>
+
 The four statuses `getStatus` can return, with the Buy button's label in each:
 
 ```mermaid
@@ -1172,6 +1307,48 @@ Avoid runtime CSS-in-JS. Use static CSS: Tailwind with tokens in `@theme`, CSS M
 
 **Q: Live coding: type a polymorphic `Button` that accepts `href` only when it renders an `a`.**
 Make it generic over `E extends ElementType`, take `as?: E`, intersect with `Omit<ComponentProps<E>, keyof OwnProps>`, and default `E` to `'button'`. Restrict `E` to interactive elements. See [practical](#react-interview-practical).
+
+## Check your understanding
+
+1. Every call site today passes a sensible combination of the 23 booleans. Why is a variant union still better?
+
+<details><summary>Answer</summary>
+
+The types still allow 8,388,608 combinations, and nothing stops tomorrow's call site passing a meaningless one, as the sold-out Quick buy did. A union makes those fail to compile.
+
+</details>
+
+2. You render `<Drop.Timer />` outside any `Drop.Root`. What happens? What if the context had a default value instead of `null`?
+
+<details><summary>Answer</summary>
+
+`useDrop` throws a message naming the fix. A default would render something plausible but wrong, found much later.
+
+</details>
+
+3. A virtualised list of 5,000 comments: custom hook or render prop?
+
+<details><summary>Answer</summary>
+
+A render prop, because the list must own the scroll container and decide which rows exist. A hook can't own the elements the list measures.
+
+</details>
+
+4. `` className={`bg-${tone}-500`} `` works on a teammate's machine. What happens in production?
+
+<details><summary>Answer</summary>
+
+Tailwind scans source text and never sees `bg-warning-500` in full, so the class can be missing. Map each tone to a complete class name.
+
+</details>
+
+5. Why did the red timer appear only for some viewers?
+
+<details><summary>Answer</summary>
+
+Lazy route CSS is injected on first visit and never removed. Viewers who had visited checkout had its equally specific `.timer` rule loaded later, so it won. Fresh tabs never loaded it.
+
+</details>
 
 ## Key takeaways
 

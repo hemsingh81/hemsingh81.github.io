@@ -13,6 +13,8 @@ React draws the UI from state, but some things can't be drawn: focusing an input
 
 **Month 5. A Tuesday. About 50,000 users.**
 
+It's 9:10 a.m. in the Pune office. Ishaan drops a rival app on your desk like evidence: every clip starts the instant it lands on screen and stops when it leaves.
+
 Ishaan Kapoor (CEO) wants the feed to feel like TV: "Videos play when you scroll to them and pause when you scroll away. Like every other app on Kunal's phone. We launch Anushka's Drop preview reels on Friday."
 
 PulseStream plays video through **ClipKit**, a third-party player with an imperative API: `createPlayer(container)`, `play()`, `pause()`, `seek()`, `destroy()`. React can't render a ClipKit player as JSX. Somebody has to *command* it.
@@ -50,7 +52,9 @@ In the 10% rollout, the error tracker logs **1,840** `TypeError: Cannot read pro
 
 ### 1. A ref is a box React doesn't watch
 
-In [Chapter 3](#react-state), each render was a **photograph**: state frozen for that moment. A ref is different. It's a **pocket notebook** you carry from photograph to photograph. You can write in it any time, and the next photo sees what you wrote. But writing in it **never takes a new photo**: React doesn't re-render when a ref changes.
+**In plain English:** a ref keeps something between renders without React caring what's in it. Change it as often as you like; the screen never notices.
+
+**The everyday analogy:** in [Chapter 3](#react-state), each render was a **photograph**: state frozen for that moment. A ref is different. It's a **pocket notebook** you carry from photograph to photograph. You can write in it any time, and the next photo sees what you wrote. But writing in it **never takes a new photo**: React doesn't re-render when a ref changes. Where the analogy breaks: the notebook belongs to one component instance; remount it, or change its `key`, and you get a blank one.
 
 ```tsx
 const toastTimer = useRef<number | null>(null); // { current: null }, the same object every render
@@ -89,7 +93,20 @@ sequenceDiagram
 
 > **Aha!** If the value appears on screen, it's **state**. If it only helps your code do its job (an ID, a node, an instance), it's a **ref**.
 
+**A real-life worked example: the like count that lagged.** Mihir keeps a reel's likes in `likesRef` "to save renders". Kunal taps three times: the ref goes to 3, the screen still says **0**. Eight seconds later a chat message causes a render and the count jumps to **3**. In state, every tap shows at once.
+
+> **Boundary check:** a ref is local, mutable and invisible. It isn't shared between instances, doesn't survive a remount or reload, and never triggers a render.
+
+**Edge cases and exceptions:**
+
+- **`useRef(expensive())` runs `expensive()` on every render** and discards the result. Use lazy initialisation (section 2) for anything costly.
+- **A `key` change resets the box.** Keying a player by `videoId` gives each video a fresh ref: usually what you want, occasionally why a timer ID "vanished".
+
 ### 2. Refs for values: timers, previous values, latest callbacks, instances
+
+**In plain English:** any value your code must remember, but the viewer never sees, can live in a ref.
+
+**The everyday analogy:** the restaurant's whiteboard shows diners the specials (state); the chef's notepad holds the oven timer (refs). Scribbling on the notepad never reprints the menu.
 
 Four everyday uses:
 
@@ -120,6 +137,13 @@ function handleTimeUpdate(seconds: number) {
 
 If you need the previous value **to render something** (an up or down arrow), use the state pattern from [Chapter 3](#react-state), not a ref.
 
+**A real-life worked example: the watch-time ticks.** `timeupdate` fires about four times a second. At 4.9 s nothing is sent; at 5.1 s a report goes and `lastReported` becomes 5.1. A minute's viewing sends about 12 calls, not 240, with zero re-renders.
+
+**Edge cases and exceptions:**
+
+- **Seeking backwards.** Kunal scrubs from 60 s back to 10 s; `10 - 60` is negative, so nothing reports until 65 s. Reset the ref when `seconds < lastReported.current`.
+- **Child layout effects run before the parent's**, so a child calling the "latest callback" ref in its own layout effect still sees the previous callback.
+
 **Latest callback.** A subscription set up once must call the **newest** `onTick` prop, not the one from the first render. The classic pattern updates a ref after every render:
 
 ```tsx
@@ -132,6 +156,8 @@ useLayoutEffect(() => {
 For effects, React 19.2 made this official: **`useEffectEvent`** creates a function that always sees the latest props without being a dependency. [Chapter 5](#react-effects) covers it; this chapter's production code uses it.
 
 **Instances.** A library object, an `AbortController`, a `WebSocket`: things you create once and talk to.
+
+> **Boundary check:** a value ref is only as fresh as your last write. Anything derived from props or state belongs in render, not in a ref you must remember to update.
 
 **The golden rule: don't read or write `ref.current` during render.** Rendering must be pure. React may render a component several times before committing, or throw a render away (concurrent rendering, Strict Mode). A ref written during a discarded render leaks into the real one, and a ref read during render produces UI that won't update when the ref changes:
 
@@ -156,6 +182,10 @@ if (tracker.current === null) {
 
 ### 3. DOM refs: when does the node exist?
 
+**In plain English:** a DOM ref holds the real browser element React created, so you can do what JSX can't, like focusing it. It only exists once React has built it.
+
+**The everyday analogy:** a hotel key card: none before check-in, dead after check-out. Where the analogy breaks: React can quietly move you to a new room; change the element's type or `key` and the ref points at a new node.
+
 Pass a ref object to a JSX element's `ref` attribute, and React puts the DOM node into `ref.current`:
 
 ```tsx
@@ -176,7 +206,16 @@ flowchart LR
 
 On the first render, the node doesn't exist yet: your function is still deciding what to create. React sets `ref.current` during **commit**, then runs layout effects, the browser paints, and then effects run. That's Mihir's chat bug: `setIsChatOpen(true)` only **queued** a render, so on the next line the input hadn't been created. The fixes come in section 10.
 
+**A real-life worked example: Thursday's 1,840 errors, step by step.** The click handler calls `setIsChatOpen(true)` (queued), then `getElementById("chat-input")` in the same tick: `null`, and `.focus()` throws. Only after the handler returns does React render and commit the textarea. Chapter 1's [trigger, render, commit](#react-how-it-works/h-5-trigger-render-commit-the-three-steps-of-every-update) fixes that order.
+
 In TypeScript, `useRef<HTMLTextAreaElement>(null)` gives a `RefObject` whose `current` is `HTMLTextAreaElement | null`. Always handle `null`: the node is missing before mount, after unmount, and while conditionally hidden.
+
+> **Boundary check:** a DOM ref says which node React committed last, not that it's visible or focusable. Inside a `display: none` parent it exists, measures zero and refuses focus.
+
+**Edge cases and exceptions:**
+
+- **Inside a Suspense boundary**, the ref stays `null` while the fallback shows.
+- **Two elements sharing one object ref:** the last one committed wins, silently. Use a callback ref with a `Map` (section 5).
 
 > **Mini-challenge:** Mihir's second attempt puts `useEffect(() => { inputRef.current?.focus(); }, [])` in the page component, which renders `{isChatOpen && <ChatPanel />}` and passes `inputRef` down. Chat opens; focus doesn't move. Why?
 
@@ -187,6 +226,10 @@ An effect with `[]` runs once, when the **page** mounts. At that moment chat was
 </details>
 
 ### 4. `ref` as a prop: goodbye `forwardRef`
+
+**In plain English:** parents often need the real element inside your component, say to focus an input. React 19 lets them pass a ref like any other prop.
+
+**The everyday analogy:** the old block of flats needed a porter to carry each parcel upstairs (`forwardRef`); React 19 put a letterbox on every door.
 
 Before React 19, a function component **couldn't receive** a `ref` prop. React stripped it off, so design systems wrapped everything in `forwardRef`:
 
@@ -219,7 +262,20 @@ What changed for Avni's 31 components:
 
 > **Legacy vs modern:** String refs (`ref="input"` with `this.refs.input`) and `ReactDOM.findDOMNode` are gone in React 19. If an old PulseBoard admin screen still uses them, it's on the migration list in [Chapter 17](#react-architecture).
 
+**A real-life worked example: Avni's pull request, round two.** The codemod rewrites all 31 components: about 400 lines of wrapper vanish, `Select<T>` loses its casts, and callers change nothing.
+
+> **Boundary check:** a library that still supports React 18 consumers must keep `forwardRef`, because React 18 strips `ref` from props.
+
+**Edge cases and exceptions:**
+
+- **A wrapper that spreads `{...props}` now forwards `ref` too**, possibly onto the wrong element (an outer `div`). Destructure `ref` and place it deliberately.
+- **TypeScript:** `ComponentProps<"textarea">` includes `ref`; `ComponentPropsWithoutRef` doesn't.
+
 ### 5. Callback refs and ref cleanup functions
+
+**In plain English:** you give React a function; it's called when the element appears, and whatever it returns is called when the element goes.
+
+**The everyday analogy:** a cloakroom: coat in, ticket out (attach); ticket back, coat out (cleanup).
 
 Instead of an object, `ref` can take a **function**. React calls it with the DOM node when the node is attached. Since **React 19**, the function can **return a cleanup**, which React calls when the node is detached:
 
@@ -244,7 +300,20 @@ Details worth knowing:
 - **Inline callbacks are new functions every render.** When the function changes, React runs the old cleanup and calls the new callback. That's correct but wasteful if the callback creates observers. Stabilise it with `useCallback`, or let React Compiler memoise it.
 - **Callback refs combine refs.** A component that needs its own ref *and* the caller's needs a merged ref; the production code includes a small `mergeRefs`.
 
+**A real-life worked example: scroll to the comment being answered.** 200 comments are mounted, so the `Map` holds 200 nodes. Kunal taps Reply on comment 4812 and `get(4812)?.scrollIntoView()` centres it. A moderator deletes comment 4790; its cleanup runs and the `Map` drops to 199. No leak, however long the Drop runs.
+
+> **Boundary check:** the `Map` holds only **mounted** nodes. Once [Chapter 11](#react-performance) virtualises the list, off-screen comments return `undefined`; scroll by index through the virtualiser.
+
+**Edge cases and exceptions:**
+
+- **Strict Mode runs ref callbacks twice on mount in development** (attach, cleanup, attach). A cleanup that doesn't undo the attach shows up as a doubled entry.
+- **Index keys** reattach nodes on every reorder. Key by `comment.id`.
+
 ### 6. `useImperativeHandle`: expose commands, not internals
+
+**In plain English:** when a parent must tell a child to *do* something, the child hands over a short list of commands instead of its insides.
+
+**The everyday analogy:** a hotel TV comes with a remote, not a screwdriver and the back panel.
 
 Feed code needs to play and pause videos. The lazy option is to hand it the raw ClipKit player or the container `div`. Then every caller can call any of ClipKit's 40 methods, and swapping vendors means touching every caller.
 
@@ -268,7 +337,19 @@ The parent gets a small, typed remote control. The methods read `playerRef` **wh
 
 Use it for **commands**: play, pause, seek, focus, scroll to item. Don't use it for anything you can express as a **prop**. `isOpen={true}` beats `modalRef.current.open()`, because props flow through React's rendering and imperative calls don't.
 
+**A real-life worked example: the vendor spike (illustrative).** In year 2, PulseStream trials a second video vendor. Thirty-seven call sites use `VideoPlayerHandle`, so the spike edits **one** file and zero callers.
+
+> **Boundary check:** a handle is `null` before commit and after unmount, so every call is `ref.current?.play()`. A handle with `[]` dependencies that reads a prop directly reads the first render's value forever.
+
+**Edge cases and exceptions:**
+
+- **Commands before the instance is ready**, like `seek(30)` before `load` finishes: queue them in the child, or return a promise.
+
 ### 7. Fragment refs: a group of children, no wrapper `div`
+
+**In plain English:** a Fragment ref acts on a group of siblings (observe them, focus the first) without a wrapper element that would upset your layout.
+
+**The everyday analogy:** a teacher counts the class on the playground without making them line up first. Where the analogy breaks: only the children in the playground count; a Fragment ref acts on its top-level DOM children, not everything nested inside.
 
 To track impressions (did a viewer actually see the "Upcoming Drops" row?), you need an IntersectionObserver on the row's cards. The old way was a wrapper `div` just to hold a ref, which breaks CSS grid and flex layouts that expect the cards as direct children.
 
@@ -300,7 +381,19 @@ export function SeenTracker({ children, onSeen }: { children: ReactNode; onSeen:
 
 The FragmentInstance also offers event listeners, focus helpers and rectangle queries over its children. Note that the `<>` shorthand can't take a ref (or a key); write `<Fragment>`.
 
+**A real-life worked example: the "Upcoming Drops" grid.** Eight cards, four columns. With a wrapper `div`, the grid sees one child and stacks everything in column one. `SeenTracker` keeps eight grid children and observes all eight.
+
+> **Boundary check:** `onSeen` fires every time a card enters view, so impressions need a "seen already" guard. Fragment refs are new in 19.3; check react.dev for the exact methods.
+
+**Edge cases and exceptions:**
+
+- **The inline ref callback is new every render**, so the observer is torn down and rebuilt each time `SeenTracker` renders. Stabilise it with `useCallback` or React Compiler if the row re-renders often.
+
 ### 8. Measuring without flicker: `useLayoutEffect` and ResizeObserver
+
+**In plain English:** `useLayoutEffect` runs in the gap between "React changed the page" and "the screen shows it", so you can measure and adjust unseen.
+
+**The everyday analogy:** the theatre crew moves the scenery while the curtain is down; `useEffect` moves it with the audience watching. Where the analogy breaks: the curtain is down for one frame, about 16 ms at 60 Hz, so heavy work delays the show.
 
 Mihir's comment sheet measured itself in `useEffect`. Effects usually run **after the browser paints**, so the viewer saw one frame with the wrong layout:
 
@@ -326,9 +419,29 @@ A layout effect measures **once per commit**. Sizes also change *between* render
 
 > **Watch out!** If a ResizeObserver callback changes the size of the element it observes, the browser can report "ResizeObserver loop completed with undelivered notifications". Observe one element and resize a **different** one.
 
+**A real-life worked example: Avni's recording (illustrative pixels).** Viewport 800 px, sheet 320 px.
+
+| Frame | `useEffect` | `useLayoutEffect` |
+|---|---|---|
+| 1 | Video 800 px; sheet hides the price | Video 480 px |
+| 2 | Video 480 px | Video 480 px |
+
+> **Boundary check:** it fixes the first frame only, and costs paint time: a 40 ms measure-and-re-render makes that frame 40 ms late. Measure, set state, get out.
+
+**Edge cases and exceptions:**
+
+- **A `display: none` parent** (a closed drawer) measures 0; ResizeObserver re-measures when it opens.
+- **Late web fonts** change text height after you measure; ResizeObserver catches that too.
+
+> 🔗 **Deep dive:** where it sits among the effect hooks: [Ch 5 · useLayoutEffect and useInsertionEffect, briefly](#react-effects/h-10-uselayouteffect-and-useinsertioneffect-briefly).
+
 > **Aha!** Ask CSS first. Flexbox, grid, `dvh` units and container queries solve most layout problems with zero JavaScript. PulseStream measures the sheet only because the viewer can drag it to any height.
 
 ### 9. IntersectionObserver: autoplay on scroll, done right
+
+**In plain English:** the browser tells you when an element enters or leaves view, instead of you checking positions on every scroll.
+
+**The everyday analogy:** a lifeguard told "shout when anyone crosses the rope" instead of measuring every swimmer every second. Where the analogy breaks: callbacks arrive asynchronously, a moment after the crossing.
 
 Mihir's scroll handler asked "where is every video?" sixty times per scroll event, and each `getBoundingClientRect()` can force the browser to recalculate layout. **IntersectionObserver** turns the question around: the browser tells you when an element **crosses a visibility threshold**, without forcing layout.
 
@@ -349,7 +462,23 @@ Rules for video autoplay on the web:
 - **Pick a threshold** such as 60%, so in a full-height feed only one video qualifies at a time.
 - **For long feeds, share one observer** across all items rather than one per video. [Chapter 6](#react-custom-hooks) builds `useIntersectionObserver`.
 
+**A real-life worked example (illustrative rates).** A fast flick fires about 60 scroll events a second; measuring 60 videos each time is about 3,600 rectangle reads a second. The Friday version gets a few callbacks a second, one per video crossing 0% or 60%, and no layout reads.
+
+> **Boundary check:** "visible" means "inside the root's box", not "seen". A video 70% covered by the comment sheet still counts as visible, and a hidden tab isn't noticed: pause on `visibilitychange` too.
+
+**Edge cases and exceptions:**
+
+- **A video taller than the viewport may never reach 60%.** The ratio is against the element's own height: a clip 1.8 screens tall tops out near 55%. Lower the threshold for tall items.
+- **Two short clips can both pass 60%.** Track the current video in one place and pause the previous one.
+- **The callback fires once straight after `observe()`** with the starting state; that isn't a scroll.
+
+> 🔗 **Deep dive:** the shared observer is built in [Ch 6 · useIntersectionObserver: infinite scroll and autoplay](#react-custom-hooks/h-7-useintersectionobserver-infinite-scroll-and-autoplay).
+
 ### 10. Focus management and accessibility
+
+**In plain English:** focus is where the keyboard points. Moving it at the right moment helps; at the wrong one, it loses people.
+
+**The everyday analogy:** a cinema usher lights the way to your seat, and back to the door you came in by.
 
 Moving focus is the most common reason to touch the DOM, and the most common source of accessibility bugs. The element must **exist** before you can focus it, so there are three correct places:
 
@@ -375,7 +504,20 @@ The accessibility rules ([Chapter 13](#react-a11y-design-system) goes deeper):
 - **Use `focus({ preventScroll: true })`** when the page shouldn't jump.
 - **Keep focus visible.** Style `:focus-visible`; never remove outlines without a replacement.
 
+**A real-life worked example: Kunal opens chat.** He taps **Chat**, `ChatPanel` mounts and focuses the textarea, and he types "size 9?" without another tap. Closing returns focus to **Chat**, so a keyboard user's next Tab continues from there.
+
+> **Boundary check:** `focus()` fails silently on hidden, disabled or `inert` elements. On iOS Safari the keyboard typically opens only if focus happens inside the tap's own handler, one real reason to pick `flushSync` over an effect. Test on a device.
+
+**Edge cases and exceptions:**
+
+- **The trigger is gone** when you return focus (the comment was deleted): focus falls to `body`. Fall back to a stable landmark such as the list heading.
+- **`flushSync` during render or in a layout effect** can't flush; React warns. Keep it in event handlers.
+
 ### 11. Portals: render somewhere else, behave as if you didn't
+
+**In plain English:** a portal places a component's elements elsewhere in the page, usually at the end of `body`, while React still treats them as part of the same family.
+
+**The everyday analogy:** a patient moved to a ward on another floor stays on the same consultant's list. Where the analogy breaks: the floor plan (DOM) and the list (React tree) disagree, and Tab order and `contains()` read only the floor plan.
 
 A size-guide modal opened from a product card has a CSS problem. The card has `overflow: hidden` and a `transform`, which clip the modal and trap its `z-index`. The modal needs to be in the DOM **outside** the card.
 
@@ -401,9 +543,28 @@ Because the modal is still a **React** child of `ProductCard`:
 - **Events bubble through the React tree, not the DOM tree.** A click inside the modal bubbles to `ProductCard`'s `onClick`, which navigates to the product page. Fix it by stopping propagation at the modal's root, or better, by rendering the modal outside the clickable card.
 - **"Click outside" checks need care.** `cardElement.contains(event.target)` is false for portal content, though React treats it as inside.
 
+> **Boundary check:** a portal moves DOM, not ownership: error boundaries, Suspense and context above the card still apply. It needs its target node, so render portals on the client.
+
+**Edge cases and exceptions:**
+
+- **Tab order follows the DOM**, so portal content comes after the footer unless you move focus in (the production `Modal` does) and mark the rest `inert`.
+- **Every React event bubbles through the React tree**, not just clicks. Stopping `click` doesn't stop `keydown`.
+
+> **Mini-challenge:** A product card opens the product page when it gets an Enter `keydown`. The production `Modal` is open inside it with a "Notify me" email field. Kunal types his email and presses Enter. What happens?
+
+<details><summary>Answer</summary>
+
+The keydown bubbles through the **React** tree to the card, which navigates away mid-form. The `Modal` stops `click` at its root, not `keydown`. Stop that too, or render the modal outside the interactive card.
+
+</details>
+
 > **Aha!** The browser now has native tools for some of this. A `<dialog>` opened with `showModal()` sits in the **top layer** (above everything, no `z-index` wars), makes the rest of the page inert and closes on Escape. The `popover` attribute does similar work for menus and tooltips. Check browser support for your audience; a portal still gives you full control.
 
 ### 12. Integrating imperative libraries: the recipe
+
+**In plain English:** libraries built to be commanded work in React if you give them their own space and clean up after them.
+
+**The everyday analogy:** React is the landlord; ClipKit rents one flat. The landlord never enters the flat, and the tenant hands back the keys and leaves it empty.
 
 ClipKit, ChartKit, maps, rich-text editors: all want a DOM node and expect you to call methods on them. They work fine in React if you follow one recipe:
 
@@ -434,9 +595,22 @@ sequenceDiagram
 
 If your cleanup is missing, you'll see two players in development. That's not Strict Mode being annoying; it's a preview of the leak you'd get in production every time a viewer navigates away and back.
 
+**A real-life worked example: counting players.** With the recipe, a viewer who opens 30 watch pages in an hour has **one** live player at a time. Without cleanup, all 30 stay alive with their audio buffers. [Ch 5 · Strict Mode's double run is a feature](#react-effects/h-9-strict-mode-s-double-run-is-a-feature) explains the dev double run.
+
+> **Boundary check:** the recipe assumes creation is synchronous. With `await import("clipkit")` or an `init()` promise, cleanup can run before the instance exists, and the late instance is never destroyed.
+
+**Edge cases and exceptions:**
+
+- **Async creation:** set `cancelled = true` in cleanup, and destroy the instance as soon as it resolves if `cancelled`.
+- **A container hidden at creation** gives the library zero size; call `resize()` when it shows, as the ChartKit wrapper does.
+
 For server rendering, remember effects never run on the server, and a library that touches `window` when **imported** must be loaded on the client only, with a dynamic `import()` ([Chapter 12](#react-server-components)).
 
 ### 13. The anti-patterns: reaching around React
+
+**In plain English:** every row is one mistake in a different costume: changing something React owns without telling React.
+
+**The everyday analogy:** a diner who walks into the kitchen to adjust their own order, just before the chef plates the original on top.
 
 | Anti-pattern | Why it hurts | Instead |
 |---|---|---|
@@ -447,7 +621,15 @@ For server rendering, remember effects never run on the server, and a library th
 | Layout reads in render or scroll handlers | Forced layout on every frame | Layout effects, ResizeObserver, IntersectionObserver |
 | `useImperativeHandle` for everything | Logic hides from React's data flow and from tests | Props for state, handles only for commands |
 
+**A real-life worked example:** Mihir's Wednesday diff hit three rows at once: `querySelectorAll(".clip")`, `createPlayer` in the component body, and `getBoundingClientRect()` in a scroll handler.
+
+> **Boundary check:** writing `style.height` on an element React never styles, as `ChatInput` does, is safe. The rule covers what React itself renders.
+
 ### 14. How Angular and Vue do it
+
+**In plain English:** every framework offers a sanctioned handle to the real element, available after it's built.
+
+**The everyday analogy:** three hotel chains, three key cards, one rule: card at check-in, back at check-out.
 
 | Need | React | Angular | Vue |
 |---|---|---|---|
@@ -458,6 +640,10 @@ For server rendering, remember effects never run on the server, and a library th
 | Raw DOM writes | Discouraged; refs at the edges | Discouraged; `Renderer2` | Discouraged |
 
 The ideas are the same everywhere: the framework owns the DOM, you get a sanctioned handle after it's created, and you clean up what you start. Angular's render-hook APIs have changed across recent versions, so check the docs for yours. If you've done [the Angular track](#ng-story), `viewChild()` is the closest cousin of a React DOM ref.
+
+**A real-life worked example: focusing chat.** React: an effect in `ChatPanel`. Angular: `afterNextRender` with `viewChild()`. Vue: `onMounted` with `useTemplateRef()`.
+
+> **Boundary check:** the parallel holds for timing, not reactivity. Angular's signal queries update templates when the element appears; a React ref read in JSX never does.
 
 ## Trade-offs and anti-patterns
 
@@ -534,6 +720,14 @@ flowchart LR
   q1 -->|"content escaping the parent's CSS"| p
   q1 -->|"an imperative library"| lib
 ```
+
+> **Mini-challenge:** Anushka wants chat that sticks to the newest message unless the viewer has scrolled up. Which tools do you need, and where does "at the bottom?" live?
+
+<details><summary>Answer</summary>
+
+A DOM ref on the list, read in `onScroll`; "pinned" is a **value ref**, since it changes constantly and isn't shown. A `useLayoutEffect` on the message count scrolls to the bottom before paint if pinned. A "New messages" button, once added, is **state**.
+
+</details>
 
 ## The production code
 
@@ -791,6 +985,14 @@ export function ChatInput({ value, onValueChange, onSend, disabled = false, maxR
 ```
 
 The panel is mounted only while chat is open, so focusing on mount is focusing **because the viewer asked**. The parent that unmounts it returns focus to the "Chat" button.
+
+> **Mini-challenge:** Mihir deletes the `useMemo` in `ChatInput`: `const mergedRef = mergeRefs(innerRef, ref);`. Chat still works. What happens on every keystroke, and when does it hurt?
+
+<details><summary>Answer</summary>
+
+Each render makes a new callback ref, so React runs the old cleanup (refs set to `null`) and the new callback (set back) per keystroke. Harmless for object refs; costly once a caller passes a callback ref that creates an observer. Keep the `useMemo`, or let React Compiler memoise it.
+
+</details>
 
 **`src/features/chat/ChatPanel.tsx`**
 
@@ -1084,6 +1286,56 @@ The set call only queues a render. React creates the input and assigns the ref d
 
 **Q: Live coding: wrap a third-party map library in a component.**
 Empty container with a ref; create in an effect, store the instance in a ref, destroy in cleanup; one effect per synced prop; events through `useEffectEvent`; a small `useImperativeHandle` API; and show that Strict Mode's double mount leaves exactly one instance. Practise it in [the practical round](#react-interview-practical).
+
+## Check your understanding
+
+1. Kunal taps a heart whose count lives in a ref. What does the screen show?
+
+<details><summary>Answer</summary>
+
+The old count, until something else causes a render; then it jumps. On-screen values belong in state.
+
+</details>
+
+2. Why is `inputRef.current` `null` right after `setIsChatOpen(true)`?
+
+<details><summary>Answer</summary>
+
+The setter only queues a render; React sets the ref during commit, after the handler returns.
+
+</details>
+
+3. A reel 1.8 screens tall never autoplays at `threshold: 0.6`. Why?
+
+<details><summary>Answer</summary>
+
+The ratio is against the element's own height, so it peaks near 0.55. Lower the threshold for tall items.
+
+</details>
+
+4. Measuring a tooltip with no flicker: `useEffect` or `useLayoutEffect`, and the cost?
+
+<details><summary>Answer</summary>
+
+`useLayoutEffect`, which runs before paint. It blocks painting and doesn't run on the server.
+
+</details>
+
+5. Size guide in an `overflow: hidden` card: portal or `<dialog>` with `showModal()`?
+
+<details><summary>Answer</summary>
+
+Both escape the clipping. `<dialog>` gives the top layer, an inert background and Escape for free; a portal gives full control. Both need focus return, and portal events still bubble through the React tree.
+
+</details>
+
+6. Development shows two ClipKit players. What's wrong, and what's the wrong fix?
+
+<details><summary>Answer</summary>
+
+No cleanup calls `destroy()`. Removing Strict Mode hides it and leaks one player per navigation in production.
+
+</details>
 
 ## Key takeaways
 

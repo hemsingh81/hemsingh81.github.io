@@ -19,6 +19,8 @@ PulseStream Web is bigger now. Ishaan Kapoor, the CEO, has booked a campaign wit
 
 **10:15.** Kunal scrolls the For You feed on his phone in Pune and sees the same three videos twice. Then three times. He reports it with a screen recording.
 
+In the recording you can hear the train announcement behind him, and see his thumb hesitate: a sneaker clip, a cooking clip, a dance clip, then the sneaker clip again, as if the feed has hiccups.
+
 **11:40.** The error tracker lights up: `SyntaxError: "undefined" is not valid JSON` in the search page, **2,300 sessions** with a white screen. Some old code once called `localStorage.setItem("recentSearches", JSON.stringify(undefined))`, which stores the literal string `"undefined"`. The new "recent searches" panel reads it with a bare `JSON.parse`.
 
 **14:05.** Sid (Siddharth Nair), who owns the APIs, pings the frontend channel:
@@ -65,7 +67,10 @@ It is "debounced". Someone wrote `const search = debounce(runSearch, 300)` direc
 
 ### 1. A custom hook shares logic, not state
 
-A custom hook is a **recipe**, not a **meal**. If two friends follow the same cake recipe, they get two cakes. Eating one doesn't make the other disappear.
+**In plain English:** a custom hook packages "how to do something" so many components can reuse it. Each component that uses it still keeps its own values.
+
+**The everyday analogy:** a custom hook is a **recipe**, not a **meal**. If two friends follow the same cake recipe, they get two cakes. Eating one doesn't make the other disappear.
+Where the analogy breaks: anything written **outside** the recipe, at module level in the hook's file, is one shared pantry. All callers use it.
 
 When `GlobalSearchBar` and `HashtagPicker` both call `useDebounce`, they both run the same code, but each gets its own `useState` cell and its own timer:
 
@@ -90,7 +95,18 @@ There's no magic. React doesn't even know your custom hook exists. It only sees 
 
 So what if two components really need the **same** value, like the muted setting? Then the state must live in one place that both read: React Context or a store ([Chapter 7](#react-context-state)), or an external source such as `localStorage` that each hook *subscribes* to. Our `useLocalStorage` works that way: each call has its own subscription, but they all subscribe to the same storage.
 
+**A real-life worked example:** Kunal types "jordan" in the global search bar while the hashtag picker, open in a side panel, still holds "#sneak". Two `useDebounce` calls, two timers: the search settles 300 ms after "n", and the picker's value never moves because its input didn't change. Neither can cancel or overwrite the other.
+
+> **Boundary check:** "each call gets its own state" covers only what the hook stores with React's hooks. Module-level variables in the hook's file are shared by every caller, every tab component and every test. That's deliberate for `memoryFallback` in `useLocalStorage`, and a bug anywhere you didn't mean it.
+
+**Edge cases and exceptions:**
+
+- **One component, two calls.** `useDebounce(text, 300)` and `useDebounce(text, 1000)` in one component give two independent states. That's fine, and it's why React matches hooks by order, not by name.
+- **Shared module state in tests.** A module-level cache in a hook survives between tests. Expose a reset for tests, or keep state in React.
+
 ### 2. The rules of hooks, and why they exist
+
+**In plain English:** React remembers each hook's data by the order the hooks were called, so that order must be identical on every render. The two rules exist only to protect that order.
 
 The two rules, from react.dev:
 
@@ -106,13 +122,18 @@ Here's the search panel's fiber after its first render:
 ```text
 SearchPanel fiber: hooks list, in call order
 
-cell  called by                         stores
-1     useState                          text = "jordan"
-2     useDebounce > useState            debounced = "jord"
-3     useDebounce > useEffect           the timer effect and its deps ["jordan", 300]
-4     useLocalStorage > useState        the captured fallback []
-5     useLocalStorage > useCallback     the subscribe function
-6     useLocalStorage > useSyncExternalStore   the stored string
+cell  called by                stores
+1     useState                 text = "jordan"
+2     useDebounce              debounced = "jord"
+        > useState
+3     useDebounce              the timer effect and its
+        > useEffect            deps ["jordan", 300]
+4     useLocalStorage          the captured fallback []
+        > useState
+5     useLocalStorage          the subscribe function
+        > useCallback
+6     useLocalStorage          the stored string
+        > useSyncExternalStore
 ...
 ```
 
@@ -149,15 +170,44 @@ flowchart LR
   a3 -.->|"left over, so React throws or warns"| b3
 ```
 
-Think of a **coat check with numbered tickets but no names**. You get coat number 2 because you were second in line. If someone ahead of you skips the queue one evening, everyone behind them walks home with the wrong coat.
+**The everyday analogy:** think of a **coat check with numbered tickets but no names**. You get coat number 2 because you were second in line. If someone ahead of you skips the queue one evening, everyone behind them walks home with the wrong coat.
+Where the analogy breaks: a coat check might notice a mismatched coat. React notices only when the **count** of hooks changes; if two swapped hooks happen to store the same kind of value, you get silently wrong data, not an error.
 
 **Why didn't React just use names or keys?** The React team explained the choice when hooks launched (Dan Abramov's "Why Do React Hooks Rely on Call Order?"): keys collide. If two custom hooks each use a state called `"value"`, or one component calls `useDebounce` twice, names need namespacing, and every hook calling another hook makes it worse. Call order makes composition free: any hook can call any other hook any number of times, with no naming scheme at all.
 
 The `react-hooks/rules-of-hooks` lint rule catches violations. Keep it at error level.
 
+> **Boundary check:** the rules are about **call order**, not values. A hook may receive different arguments every render, and that's fine. What's never fine is calling a hook only sometimes. The linter catches the common shapes, but not every dynamic one.
+
+**Edge cases and exceptions:**
+
+- **The early return.** `if (!drop) return <Skeleton />;` placed **above** a hook call is the most common real violation. Move every hook above the first return.
+- **Choosing a hook at runtime.** `const useSource = isLive ? useLiveCount : useStaticCount; useSource(id);` keeps the count of calls but swaps their meaning when `isLive` flips, and lint may not see it. Call both, or split into two components.
+- **Hooks inside `try`.** Not allowed: if the hook throws, the calls after it are skipped. Let errors go to an Error Boundary.
+
+> **Mini-challenge:** spot the bug.
+>
+> ```tsx
+> function DropBadge({ drop }: { drop?: Drop }) {
+>   if (!drop) return null;
+>   const isNarrow = useMediaQuery("(max-width: 480px)");
+>   return <Badge compact={isNarrow}>{drop.title}</Badge>;
+> }
+> ```
+
+<details><summary>Answer</summary>
+
+The hook runs only when `drop` exists. When a Drop loads after a first render without one, React sees one more hook than last time and throws ("Rendered more hooks than during the previous render"). Call `useMediaQuery` before the early return.
+
+</details>
+
 > **Legacy vs modern:** Vue's composables and Solid's primitives don't have this rule, because their component setup function runs **once**. React re-runs the whole component function on every render, and that's exactly why it needs stable call order.
 
 ### 3. Designing a hook's API
+
+**In plain English:** a shared hook is used by people who didn't write it, so its name, inputs and outputs must be obvious and hard to misuse, like any public API.
+
+**The everyday analogy:** a hired car. You expect the pedals where they always are and the indicator on the left stalk; nobody reads a manual. Where the analogy breaks: a car's controls never change shape under you, but a hook that returns a new object every render quietly changes under its callers.
 
 A hook is a small public API. Design it like one.
 
@@ -186,21 +236,48 @@ A hook is a small public API. Design it like one.
 
 **Never touch `window` during render.** A hook that reads `window.localStorage` in its function body crashes during server rendering ([Chapter 12](#react-server-components)) and can cause hydration mismatches. Read browser APIs in effects or through `useSyncExternalStore` with a server snapshot.
 
+**A real-life worked example: bug 10, before and after.** `VideoAutoplay` called `useIntersectionObserver({ threshold: [0, 0.5, 1] })`. The inline array was new every render, so the effect tore down and rebuilt the observer each time the parent re-rendered: on a busy live page, several times a second (illustrative). With `threshold: 0.6`, a primitive, or a module-level constant array, the observer is built once per element.
+
+> **Boundary check:** "stable outputs" is a promise you must keep with `useCallback`/`useMemo` (or the compiler), and document. Once a hook is shared, changing what it returns, or its identity guarantees, is a breaking change for every caller.
+
+**Edge cases and exceptions:**
+
+- **Generics widen literals.** `useLocalStorage("ps:theme:v1", "light")` infers `string`, so `setTheme("purple")` compiles. Pass the type: `useLocalStorage<Theme>(...)`.
+- **Tuples need `as const`.** Without it, `return [value, setValue]` is inferred as an array of a union, and callers lose their types. The production hook ends with `as const`.
+
 > **Watch out!** Don't write "lifecycle" hooks like `useMount(fn)`, `useEffectOnce(fn)` or `useUpdateEffect(fn)`. react.dev explicitly advises against them. They hide the dependency array from the linter, and they push you back into "run this on mount" thinking. Write hooks named after their purpose (`useChatRoom`, `useOnlineStatus`), not after when they run.
 
 ### 4. Debouncing a value vs debouncing a callback
 
+**In plain English:** debouncing means "wait until things go quiet, then act once". You can debounce a **value** (show me the settled text) or a **function** (run this once typing stops).
+
+**The everyday analogy:** a lift door that waits a few seconds after the last person steps in, and restarts its wait every time someone else arrives. Where the analogy breaks: a lift eventually leaves. A debounce under non-stop input (a live counter ticking every 200 ms into a 300 ms debounce) never fires at all; that's when you want a throttle.
+
 Two different tools, often confused:
 
 ```text
-keystrokes        j     o     r     d     a     n            (80 ms apart)
-text              j     jo    jor   jord  jorda jordan
-useDebounce(300)  j ......................................... jordan
-                                         (300 ms after the last keystroke)
+time     key     text      useDebounce(text, 300)
+0 ms     j       j         j
+80 ms    o       jo        j
+160 ms   r       jor       j
+240 ms   d       jord      j
+320 ms   a       jorda     j
+400 ms   n       jordan    j
+700 ms   -       jordan    jordan  (300 ms after
+                                    the last key)
 ```
 
 - **`useDebounce(value, delay)`** gives you a **value** that lags behind. The input stays instant; something downstream (a query key, a filter) only sees the settled value. Use it when the thing that should wait **reads a value**.
 - **`useDebouncedCallback(fn, delay)`** gives you a **function** that only really runs after calls stop for `delay`. Use it when the thing that should wait is **an action you trigger from a handler**: autosaving a draft, sending a "typing…" signal, logging a search.
+
+**A real-life worked example: requests to Sid's API for "jordan".** Six keystrokes, 80 ms apart:
+
+| Version | Requests sent | When |
+|---|---|---|
+| No debounce | 6 | One per keystroke |
+| Bug 1 (`setTimeout`, no `clearTimeout`) | 6 | Each 300 ms late |
+| Bug 2 (`debounce()` during render) | 6 | Each 300 ms late |
+| `useDebounce(text, 300)` | 1 | At 700 ms, for "jordan" |
 
 Bug number 2 in the crisis table is the classic way to get the callback version wrong:
 
@@ -215,7 +292,18 @@ Each keystroke updates state, causing a render, creating a fresh `search` with a
 
 > **Watch out!** You might think `useEffectEvent` ([Chapter 5](#react-effects)) is perfect for "always call the latest callback". It isn't allowed here: Effect Events may only be called from inside effects, and a debounced function is called from event handlers. For handler-driven code, the latest-callback ref pattern is still the right tool. Update the ref in a layout effect, never during render.
 
+> **Boundary check:** debouncing delays the **first** result too: a viewer who types one word and stops still waits 300 ms. It also doesn't cancel a request already in flight; TanStack Query's `signal` does that ([Chapter 8](#react-server-state)).
+
+**Edge cases and exceptions:**
+
+- **Unmount with a call pending.** By default `useDebouncedCallback` drops it. For autosave, pass `flushOnUnmount: true`, or the last 800 ms of a creator's bio is lost when they navigate away.
+- **The delay changes mid-wait.** A new `delayMs` creates a new debounced function, and the cleanup cancels (or flushes) the old one's pending call. Keep delays constant unless you mean it.
+
 ### 5. `useLocalStorage`, done properly
+
+**In plain English:** `localStorage` is a small key-value box in the browser that survives reloads. Reading it safely means surviving bad data, full storage, the server (which has none) and other tabs changing it under you.
+
+**The everyday analogy:** a whiteboard in the hallway of a block of flats. Every flatmate can read and write it. When someone writes, the doorbell rings in every **other** flat (the `storage` event), but not in the writer's own flat, so our hook rings its own bell (the same-tab event). Where the analogy breaks: a whiteboard can't throw an error when it's full. Storage can, and does.
 
 The copies in the crisis table each did some version of this:
 
@@ -256,9 +344,23 @@ sequenceDiagram
   Note over A,S: the storage event never fires in the tab that wrote
 ```
 
+**A real-life worked example: the 2,300 white screens, replayed.** Storage holds the string `"undefined"` under `recentSearches`. Old code: `JSON.parse("undefined")` throws during render and the search page goes blank. New hook: `parseStored` catches it and returns `[]`, so the panel simply shows no recent searches. And because the new key is `ps:recent-searches:v1`, the poisoned old key is never read at all.
+
+> **Boundary check:** `localStorage` is **synchronous**, so a large read or write blocks the main thread, and the quota is small and varies by browser (check MDN). It suits small preferences, not caches of feed data; that's what the 4 MB war story below learned.
+
+**Edge cases and exceptions:**
+
+- **Two tabs write at once.** The last write wins, and each tab then hears the other's `storage` event. Fine for "muted"; wrong for anything that must merge, such as a cart, which belongs on the server.
+- **JSON can't round-trip everything.** `Date` becomes a string, `Map` becomes `{}`, `undefined` disappears inside objects. Store plain JSON shapes and validate on read.
+- **Blocked storage.** Some privacy settings make every access throw. `readRaw` and `writeRaw` catch it, and the memory fallback keeps the tab working.
+
 > **Watch out!** `localStorage` is readable by **any script on your origin**, including a compromised npm package. Store preferences (muted, theme, recent searches), never tokens or personal data. [Chapter 15](#react-security) tells the story of the dependency that went looking for them.
 
 ### 6. `useFetch`, and why to retire it
+
+**In plain English:** a home-made data-fetching hook handles one request well, but a real app needs caching, sharing, retries and refreshing across many screens. Libraries already do that properly.
+
+**The everyday analogy:** making your own ghee. It teaches you exactly how butter behaves, and it's satisfying, but no restaurant serving 500 covers a night makes it fresh for every dish. Where the analogy breaks: home-made ghee doesn't get worse at scale; a hand-written fetch layer does, one missing feature at a time.
 
 Almost every React codebase grows a `useFetch(url)` hook. Writing one correctly teaches a lot: it needs an `AbortController` for races, a derived `pending` state, error handling, a `refetch`, and protection against an inline `parse` function triggering a refetch on every render. The production code below has a careful version.
 
@@ -278,7 +380,15 @@ Then look at what it still **doesn't** do:
 
 So the rule at PulseStream became: **`useFetch` is a teaching tool. Production data fetching uses TanStack Query** ([Chapter 8](#react-server-state) covers it in depth), or Server Components once PulseStream Web moves to Next.js ([Chapter 12](#react-server-components)). A lint rule blocks new imports of `useFetch`.
 
+**A real-life worked example:** the creator page header, follow button, stats strip, avatar, share sheet and "more from this creator" row each need the creator. With `useFetch`: 6 components, 6 identical requests, 6 loading spinners. With `useQuery(creatorQuery(handle))`: 1 request, 6 subscribers, and pressing Back shows cached data instantly.
+
+> **Boundary check:** TanStack Query is for **server** state. Don't use it to hold client-only values such as "is the menu open"; that's `useState` or a store ([Chapter 7](#react-context-state)).
+
 ### 7. `useIntersectionObserver`: infinite scroll and autoplay
+
+**In plain English:** instead of checking positions on every scroll, you ask the browser to tell you when an element comes into view.
+
+**The everyday analogy:** a lifeguard watching a rope across the pool, instead of you shouting "Am I past it yet?" every second. `rootMargin: "800px 0px"` moves the rope 800 px further out, so the next page starts loading before Kunal reaches the end. Where the analogy breaks: the lifeguard sees through people. An element hidden behind a modal still counts as "visible".
 
 `IntersectionObserver` is a browser API that tells you when an element enters or leaves the viewport (or a scrolling container), without you listening to scroll events. PulseStream uses it for three things:
 
@@ -315,7 +425,21 @@ sequenceDiagram
   S->>Q: fetchNextPage again, so no stall
 ```
 
+**A real-life worked example: bug 9, counted.** The old `ForYouFeed` created an observer on every render and never disconnected. After 20 minutes Kunal's phone had 140 live observers on the same sentinel; one scroll past it fired 140 callbacks, and three of them got in before `isFetchingNextPage` turned true: the next page, fetched three times, is the repeated videos he recorded. With cleanup there is exactly one observer per sentinel.
+
+> **Boundary check:** callbacks are **asynchronous** (they arrive after layout, not during the scroll), and visibility is geometric only. Use the observer for "roughly when", never for exact pixel positions or "is a human looking at this".
+
+**Edge cases and exceptions:**
+
+- **`display: none` never intersects.** A sentinel inside a collapsed tab won't fire until the tab opens.
+- **Scrolling containers.** If the feed scrolls inside a `div`, pass that element as `root`; otherwise `rootMargin` is measured against the viewport and the 800 px head start never happens.
+- **Background tabs.** Browsers may delay callbacks in hidden tabs, so an impression logged "on view" can arrive late. Timestamp impressions when they fire.
+
 ### 8. `useMediaQuery`
+
+**In plain English:** a media query asks the browser a yes/no question about the screen or the user's settings ("is it wider than 1,024 px?", "do they want less motion?"), and the answer can change while the page is open.
+
+**The everyday analogy:** a weather vane on the roof that everyone in the building can glance at, and that turns when the wind changes. Where the analogy breaks: on the server there is no roof. You must guess the wind, and the guess shows for a moment.
 
 `window.matchMedia("(prefers-reduced-motion: reduce)")` is another external store: it has a current value (`.matches`) and a `change` event. So it's another job for `useSyncExternalStore`, with a server snapshot you choose.
 
@@ -324,7 +448,20 @@ Two rules of use:
 - **Use CSS for layout.** A media query in CSS costs nothing and can't flash. Use `useMediaQuery` for **behaviour**: whether to autoplay, whether to show a bottom sheet or a side panel component, whether to load a heavy desktop-only chart.
 - **Pick the server default carefully.** On the server there's no screen. If you default to `false` for `(min-width: 1024px)`, desktop users see the mobile behaviour for a moment after hydration. Choose the default that's least harmful when wrong.
 
+**A real-life worked example:** Kunal turns on "Reduce motion" in his phone's settings while the feed is open. `matchMedia` fires `change`, `useMediaQuery` returns `true`, and every `AutoplayVideo` re-renders with `enabled: false`, disconnecting its observer. No reload, no new autoplay.
+
+> **Boundary check:** the hook reports the **current** answer; it can't make layout decisions flash-free during server rendering. Layout belongs in CSS, where no guess is needed.
+
+**Edge cases and exceptions:**
+
+- **jsdom has no `matchMedia`.** Tests must mock it (see the "Try this yourself" in section 14).
+- **Very old Safari.** Versions before 14 only support the deprecated `addListener`. Check your browser support list before dropping it.
+
 ### 9. `useEventListener`
+
+**In plain English:** `useEventListener` attaches a listener when the component appears, always calls your newest handler, and removes exactly that listener when the component goes.
+
+**The everyday analogy:** a security guard issued a numbered badge. To dismiss them you must hand back **that** badge; a different badge with the same name dismisses nobody. `removeEventListener` works the same way: same function, same capture flag. Where the analogy breaks: a guard who's never dismissed eventually goes home. A forgotten listener runs until the tab closes.
 
 Adding a window or document listener in an effect is easy to get almost right: forget the cleanup, pass a different function to `removeEventListener`, or re-add the listener on every render because the handler is new each time. `useEventListener` packages the correct version:
 
@@ -334,7 +471,18 @@ Adding a window or document listener in an effect is easy to get almost right: f
 
 Before React 19.2, libraries did the same with a ref holding the latest handler, updated in a layout effect. You'll see that version in older code and in `useDebouncedCallback`.
 
+> **Boundary check:** a ref target is read when the effect runs, so an element that mounts later is missed unless you keep it in state. And a `passive: true` listener can't call `preventDefault()`; the browser ignores it.
+
+**Edge cases and exceptions:**
+
+- **Mismatched capture flag.** Adding with `{ capture: true }` and removing without it leaves the listener attached. The hook passes the same `capture` to both.
+- **`once` plus cleanup.** A `once` listener removes itself after firing; removing it again in cleanup is harmless.
+
 ### 10. `usePrevious` and its caveats
+
+**In plain English:** `usePrevious` answers "what was this value before it last changed?", which is how you draw a ▲ or ▼ next to a number.
+
+**The everyday analogy:** a cricket scoreboard's "last over" line. It should show the score at the end of the previous over, not whatever was on the board a second ago. Where the analogy breaks: React has no "overs". If you don't define "previous" as "previous **different** value", any unrelated re-render becomes a new over.
 
 "What was this value last time?" sounds simple. The popular version is:
 
@@ -352,9 +500,27 @@ It mostly works, but it **reads a ref during render**, which the Rules of React 
 
 The rules-friendly version keeps the last two **different** values in state and updates them during render when the value changes. That's React's documented "adjust state while rendering" pattern: React immediately re-runs the component with the new state before rendering children. The production code below uses it.
 
+**A real-life worked example:** the viewer count moves from 180,412 to 180,519, then the parent re-renders for an unrelated reason (the theme toggles):
+
+| Render | `count` | Ref version returns | State version returns | Arrow |
+|---|---|---|---|---|
+| Tick | 180,519 | 180,412 | 180,412 | ▲ both |
+| Theme toggle | 180,519 | 180,519 | 180,412 | Ref: none. State: still ▲ |
+
 And before reaching for `usePrevious` at all, ask whether you really need the previous value. Often you're "reacting to a change", which is better done in the event handler that caused the change, or by deriving what you need during render.
 
+> **Boundary check:** the state version costs one immediate extra render each time the value changes. Fine for a counter; think twice for a component that renders a 5,000-row list.
+
+**Edge cases and exceptions:**
+
+- **Objects new every render.** `usePrevious(filters)` where `filters` is rebuilt each render "changes" every time. Pass a primitive or an ID.
+- **`NaN` is equal to itself here.** `Object.is(NaN, NaN)` is `true`, so a value stuck at `NaN` doesn't loop.
+
 ### 11. Hooks that wrap Context
+
+**In plain English:** a small hook in front of a context gives callers a clear error when the provider is missing, and a single place to change things later.
+
+**The everyday analogy:** a receptionist who says "Accounts is in the other building" instead of letting you wander the corridors. Where the analogy breaks: the receptionist can't make Accounts any faster. The hook fixes errors, not context re-render costs ([Chapter 7](#react-context-state)).
 
 `useContext(CartContext)` returns the default value when there's no provider above, often `null`, and then something three files away crashes with `Cannot read properties of null`. A wrapping hook turns that into a helpful, immediate error:
 
@@ -372,7 +538,7 @@ Callers never import the context object. They get a non-null type, a clear error
 
 ### 12. Composing hooks
 
-Hooks are functions, so they compose like functions. A feature hook can combine small generic ones:
+**In plain English:** hooks are functions, so they compose like functions. A feature hook can combine small generic ones:
 
 ```mermaid
 flowchart TB
@@ -387,6 +553,10 @@ flowchart TB
 
 The component asks one question ("search this creator's videos") and gets one answer. The generic hooks stay generic. Similarly, `AutoplayVideo` composes `useIntersectionObserver` with `useMediaQuery("(prefers-reduced-motion: reduce)")`, so viewers who asked for less motion never get autoplay.
 
+**A real-life worked example: Kunal searches Anushka's videos for "sneak".** `useDebounce` holds the query until 300 ms after the "k". `useQuery` sees the key `["creator-search", creatorId, "sneak"]`, finds nothing cached and fetches once; meanwhile `keepPreviousData` keeps "snea…" results on screen. When he picks a result, `remember("sneak")` writes the recent list through `useLocalStorage`, and the recent-searches panel in another tab updates too.
+
+> **Boundary check:** composition hides cost as well as complexity. A feature hook that calls six hooks, each subscribing to something, adds six subscriptions to every component that uses it. Read what a feature hook calls before using it in a 300-item list.
+
 Two layers work well:
 
 | Layer | Lives in | Knows about | Examples |
@@ -396,17 +566,19 @@ Two layers work well:
 
 ### 13. Hooks and the React Compiler
 
-The **React Compiler** (1.0, stable since October 2025) memoises components **and hooks** at build time. PulseStream turns it on in [Chapter 11](#react-performance). What changes for hooks?
+**In plain English:** the **React Compiler** (1.0, stable since October 2025) memoises components **and hooks** at build time. PulseStream turns it on in [Chapter 11](#react-performance). What changes for hooks?
 
 - **Hand-memoisation becomes mostly unnecessary in app code.** The `useCallback` and `useMemo` calls in the hooks below exist so returned functions stay stable. With the compiler on, it produces that stability for you. react.dev's guidance: rely on the compiler for new code, use `useMemo` and `useCallback` as escape hatches when you need precise control (an effect dependency that must stay stable), and don't rip out existing memoisation without testing.
 - **Shared hooks packages are different.** If a hooks package is consumed by apps that might not run the compiler, either keep the manual memoisation or ship the package already compiled. react.dev's React Compiler docs have a section for library authors.
 - **The rules matter more, not less.** The compiler assumes the Rules of React: hooks called unconditionally, no mutation of props or state, no reading refs during render. When a function breaks them, the compiler skips it, and the compiler-powered rules in `eslint-plugin-react-hooks` report why. The `"use no memo"` directive opts a function out while you fix it (shape only; check react.dev).
 
+**The everyday analogy:** an automatic gearbox. It shifts better than most drivers, so you stop thinking about gears, but it assumes you don't drive with the handbrake on. Where the analogy breaks: when the gearbox can't trust you, it doesn't warn on the dashboard; it quietly falls back to first gear (skips the function). The lint rules are your dashboard light.
+
 > **Aha!** Clean hooks are exactly the code the compiler optimises best. The `usePrevious` that reads a ref during render is the kind of code the compiler can't trust. The state-based version is the kind it can.
 
 ### 14. Testing hooks with `renderHook`
 
-You test a hook the way it's used: inside a component. `renderHook` from `@testing-library/react` renders a tiny test component that calls your hook and exposes the latest return value as `result.current`:
+**In plain English:** you test a hook the way it's used: inside a component. `renderHook` from `@testing-library/react` renders a tiny test component that calls your hook and exposes the latest return value as `result.current`:
 
 ```ts
 const { result, rerender, unmount } = renderHook(
@@ -432,9 +604,18 @@ expect(result.current.itemCount).toBe(1);
 
 Test **behaviour**, not implementation: "the value updates 300 ms after the last change", not "`setTimeout` was called with 300". [Chapter 14](#react-testing) builds the full testing strategy.
 
+> **Boundary check:** `renderHook` proves the hook's behaviour, not the UI built on it. It can't tell you the debounced search shows a spinner or that the stepper is keyboard-accessible; test those through the component.
+
+**Edge cases and exceptions:**
+
+- **Fake timers without `act`.** Advancing timers outside `act` updates state that React hasn't processed yet, so assertions read old values and React warns. Wrap every timer advance in `act`.
+- **Destructuring `result.current` once.** `const [value] = result.current` captures one moment; after an update, read `result.current` again.
+
 > **Try this yourself:** Write a `renderHook` test for `useMediaQuery` by mocking `window.matchMedia` (jsdom doesn't implement it). Make your mock store the `change` listener, flip `matches`, call the listener inside `act`, and assert the hook's new value.
 
 ### 15. When NOT to make a hook
+
+**In plain English:** a hook is worth its name only when it hides stateful logic someone would otherwise copy. Everything else is a plain function or inline code.
 
 Custom hooks are so pleasant that teams overdo them. Don't make a hook when:
 
@@ -528,6 +709,14 @@ flowchart TB
   q4 -->|"yes"| hook
   q4 -->|"no"| inline
 ```
+
+> **Mini-challenge:** use the flow for three requests. (a) Avni wants "is the user's OS in dark mode?" in four components. (b) Aarav wants the creator's follower count in the header and the stats strip. (c) Mihir wants `isDropLive(drop, now)`.
+
+<details><summary>Answer</summary>
+
+(a) A custom hook: `useMediaQuery("(prefers-color-scheme: dark)")`, which calls hooks and is used in several places. (b) TanStack Query (perhaps wrapped as `useCreator(handle)`), because the server owns the number; both components share one cached request. (c) A plain function: it calls no hooks.
+
+</details>
 
 ## The production code
 
@@ -992,6 +1181,14 @@ export function FeedSentinel({ hasNextPage, isFetchingNextPage, fetchNextPage }:
 ```
 
 The feed itself uses TanStack Query's `useInfiniteQuery` ([Chapter 8](#react-server-state)), which also refuses to start a second fetch for the same page while one is in flight.
+
+> **Mini-challenge:** a teammate "simplifies" `FeedSentinel` by removing `key={data.pages.length}` from where it's rendered. The first page of a new creator's feed has only three short videos, so the sentinel is visible as soon as the page loads. What does Kunal see?
+
+<details><summary>Answer</summary>
+
+The second page loads, then nothing more. The observer reported "visible" once, `fetchNextPage` ran, and the sentinel stayed visible, so no **new** intersection event ever fired. The feed stalls with the sentinel on screen. The key remounts the sentinel after each page, and `observe()` reports its current state straight away.
+
+</details>
 
 **Usage: src/features/feed/AutoplayVideo.tsx** (composition with `useMediaQuery`)
 
@@ -1546,6 +1743,48 @@ A tuple when it mirrors `useState` and callers will rename the parts; an object 
 
 **Q: The React Compiler is on. Do you still write `useCallback` in custom hooks?**
 In app code, mostly no: the compiler memoises hooks too, and you keep `useMemo`/`useCallback` for cases where you need precise control. In a shared package used by apps that might not run the compiler, keep manual memoisation or ship compiled output. The rules of hooks still apply, and the compiler skips code that breaks them. More in [Tier 3](#react-interview-tier3).
+
+## Check your understanding
+
+1. The main player and the mini-player both call `useState(readMuted())`. Why don't they stay in sync, and what fixes it?
+
+<details><summary>Answer</summary>
+
+Each call has its own state, read once at mount. Make storage the shared source: `useLocalStorage` subscribes both to the same key through `useSyncExternalStore` and a same-tab event.
+
+</details>
+
+2. What happens if a hook is called only when the viewer is signed in?
+
+<details><summary>Answer</summary>
+
+Signing out skips it, every later hook shifts onto the wrong cell, and React throws or warns about a change in hook order.
+
+</details>
+
+3. Value or callback: debouncing a search query that feeds a query key, and autosaving a bio?
+
+<details><summary>Answer</summary>
+
+`useDebounce` for the query key (something reads a value); `useDebouncedCallback` with `flushOnUnmount` for the autosave (an action fired from a handler).
+
+</details>
+
+4. Why does `useLocalStorage` use the raw string as its snapshot instead of the parsed value?
+
+<details><summary>Answer</summary>
+
+A string is a primitive, so an unchanged value is always equal to the last snapshot. Parsing in `getSnapshot` would create a new object every call and make React re-render forever.
+
+</details>
+
+5. Why does `useIntersectionObserver` keep the element in state via a callback ref?
+
+<details><summary>Answer</summary>
+
+So the effect re-runs when the element mounts later or is swapped. Reading `ref.current` in a `[]` effect sees `null` once and never looks again, which was bug 11.
+
+</details>
 
 ## Key takeaways
 

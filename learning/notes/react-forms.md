@@ -13,6 +13,8 @@ A form is a small database the user edits by hand. Two decisions make or break i
 
 **Year 2, late autumn.** Anushka Rathore is preparing the **Festive Capsule**, her biggest Drop yet: 4 sizes in 3 colours (12 variants), three pricing tiers, a waitlist and a schedule. PulseBoard's Drop-creation form has grown to **40 fields**.
 
+On Monday, Aarav Ghosh sticks a note above the PulseBoard desks: *"Festive Capsule. Thursday, 19:30 IST. Do not be late."* By Friday, every word of it will be tested, the clock most of all.
+
 **Tuesday, 14:02.** Anushka's operations lead is typing the description on a tablet, and each letter appears a beat late. Tejas Iyengar (senior React developer) profiles it: every keystroke re-renders the whole `DropForm` (40 inputs, 12 variant rows, the live preview and a `validateEverything()` call). That's 46 ms per keystroke on his laptop, 190 ms with the CPU throttled 4×. The Performance panel's interaction readout says **540 ms**, which counts as "poor" for INP (Interaction to Next Paint; anything over 500 ms is).
 
 **15:10.** Anushka wants the title "उत्सव Capsule". The form says *"Title contains invalid characters"*: someone once wrote `/^[A-Za-z0-9 ]+$/`. The server would have accepted it. They settle for "Festive Capsule".
@@ -51,7 +53,11 @@ The server knew exactly what was wrong, field by field. The UI threw it away. By
 
 ### 1. Controlled vs uncontrolled: who owns the value?
 
-A **controlled** input gets its value from React state: every keystroke goes through `onChange`, `setState` and a re-render before the character shows, like a translator approving every word before it's written down. An **uncontrolled** input keeps its value in the DOM, as browsers always have, and React reads it when needed.
+**In plain English:** every input's current text has to live somewhere. Either React keeps it in state (controlled), or the browser keeps it in the input itself (uncontrolled) and React asks for it when needed.
+
+**The everyday analogy:** a controlled input is dictating a letter through a translator who approves every word before it's written down. An uncontrolled input is writing the letter yourself and handing it over when it's finished. Where the analogy breaks: one translator is fast; the cost bites when 40 letters share one desk.
+
+A **controlled** input gets its value from React state: every keystroke goes through `onChange`, `setState` and a re-render before the character shows. An **uncontrolled** input keeps its value in the DOM, as browsers always have, and React reads it when needed.
 
 ```tsx
 // Controlled: React owns the value. Every keystroke is setState and a re-render.
@@ -66,7 +72,18 @@ Controlled inputs suit UI that reacts to **every keystroke**: counters, masks, l
 
 > **Watch out!** Switching an input from uncontrolled to controlled (a `value` that starts `undefined` and later becomes a string) triggers React's "changing an uncontrolled input to be controlled" warning. Pick one mode per input and give controlled inputs a defined starting value, such as `""`.
 
+> **Boundary check:** "uncontrolled" doesn't mean "unknown". React Hook Form and `FormData` read the value whenever you ask. What you give up is reacting to every keystroke for free: a character counter or an input mask still needs a controlled input, or a small subscribed component.
+
+**Edge cases and exceptions:**
+
+- **`defaultValue` applies only on the first render.** Changing it later doesn't touch the input. To load a saved draft, call RHF's `reset(draft)` or remount with a new `key`.
+- **File inputs are always uncontrolled.** Their value is read-only for security, so read `files` in the change handler.
+
 ### 2. What "controlled everything" costs
+
+**In plain English:** when the whole form's state lives at the top, every keystroke makes React redraw the whole form, even the 39 fields you didn't touch.
+
+**The everyday analogy:** a restaurant that reprints the entire menu every time one dish's price changes. Each reprint is quick; reprinting 40 pages for every edit isn't.
 
 ```mermaid
 flowchart TB
@@ -84,11 +101,19 @@ flowchart TB
 
 Do the maths: about 5 keystrokes a second at 190 ms each keeps the tablet's main thread almost permanently busy, so characters land late. The **React Compiler** ([Chapter 11](#react-performance)) would skip children whose props didn't change, which helps, but the root and the whole-form validation still re-run. Moving keystrokes out of React's render path removes the work instead of memoising it.
 
+> **Boundary check:** this cost grows with form size and device speed. A five-field login form controlled at the root is perfectly fine; measure before you migrate anything.
+
 ### 3. The platform already has a form engine
+
+**In plain English:** browsers already know how to collect, check and submit a form. Good React form tools lean on that instead of rebuilding it.
 
 Browsers have shipped forms for 30 years: `name` attributes, `<label>`, `required`, `type="email"`, submit-on-Enter, autofill, password managers, and `FormData`, which collects every named field in one call. Modern React form tools build *on* this instead of replacing it. **React 19 Actions** use `FormData` directly. **React Hook Form** keeps inputs uncontrolled and reads them through refs.
 
 ### 4. React 19 form Actions
+
+**In plain English:** a form Action is "the function to call when this form is submitted". React calls it with the form's data and tracks whether it's still running, so you don't write `isLoading` by hand.
+
+**The everyday analogy:** a post-office counter. You hand over the envelope (`FormData`), the clerk shows a "processing" sign (`isPending`), and you get a receipt back (the returned state). Where the analogy breaks: when the clerk is done, React clears the counter, wiping the form's fields, whatever the receipt says.
 
 React 19 lets you pass a **function** to a form's `action`. Submitting calls it with the form's `FormData` inside a **transition** (an update React keeps the UI responsive around), and React tracks the pending state.
 
@@ -130,13 +155,27 @@ sequenceDiagram
 
 Errors **thrown** in an action go to the nearest error boundary. Validation failures are expected, so **return** them as state; only throw for genuine crashes.
 
+> **Boundary check:** Actions give you pending state, ordering and reset, not per-field validation, field arrays or dirty tracking. For a three-field invite form that's plenty. For PulseBoard's 40 fields, you'd be rebuilding React Hook Form by hand.
+
+**Edge cases and exceptions:**
+
+- **The first argument is the previous state.** With `useActionState`, an action written as `(formData) => ...` receives the state, so `formData.get` fails. Use `(previous, formData)`.
+
 ### 5. Progressive enhancement with Server Functions
+
+**In plain English:** the same form works before JavaScript arrives, because the browser can post it to the server on its own.
+
+**The everyday analogy:** a shop door with a handle *and* an automatic sensor. If the sensor isn't working yet (JavaScript still loading), you can still push the door.
 
 With Server Functions (Next.js, [Chapter 12](#react-server-components)), the action can be a `"use server"` function, and the `<form>` works **before JavaScript loads**: the browser posts it and the server runs the action. Once hydrated, it upgrades to a client-side submission. `useActionState` takes an optional permalink argument for this (check react.dev). PulseBoard is a Vite SPA, so its actions run in the browser; PulseStream Web's Follow and checkout forms get the full treatment in Chapter 12.
 
 > **Watch out!** A Server Function is a **public HTTP endpoint**. Validate its input with the same schema and check authorisation inside it, every time ([Chapter 15](#react-security)).
 
 ### 6. React Hook Form: refs plus subscriptions
+
+**In plain English:** React Hook Form lets the browser hold the typing and tells React to redraw only the bits of the screen that asked about a particular field.
+
+**The everyday analogy:** a newspaper with subscriptions. The sports fan gets the sports page, not the whole paper reprinted every time a score changes. Where the analogy breaks: a subscription in RHF is created by *reading* a value during render, so a careless read at the top subscribes the whole form.
 
 **React Hook Form v7** (v8 is in beta) is built on two ideas:
 
@@ -165,13 +204,45 @@ function DropPreview({ control }: { control: DropFormApi["control"] }) {
 
 Rule of thumb: `getValues()` in event handlers (no subscription), `useWatch` in a leaf component, and `watch()` at the root only when the root truly depends on the value.
 
+**A real-life worked example: one keystroke in the description.** Tejas profiles it after the rewrite:
+
+| | Controlled at the root | RHF, `mode: "onTouched"` |
+|---|---|---|
+| Components re-rendered | `DropForm`, 40 inputs, 12 variant rows, preview | None: the preview watches title and variants, not the description |
+| Whole-form validation | Every keystroke | Only after the field is touched, then on change |
+| Time on the throttled tablet | 190 ms | A few ms (illustrative) |
+
+**Edge cases and exceptions:**
+
+- **`formState` subscribes only when read during render.** Reading `formState.isDirty` for the first time inside a click handler gives a stale answer. Destructure what you need in the component body.
+
+> **Mini-challenge:** Mihir adds a "characters left" counter for the description and writes `const description = form.watch("description")` in `DropForm`. Typing in the description feels slow again. What did he subscribe, and where should the counter live?
+
+<details><summary>Answer</summary>
+
+`watch("description")` at the root re-renders `DropForm` (and everything it renders) on every description keystroke. Move the counter into a small `DescriptionCounter` that calls `useWatch({ control, name: "description" })`; only it re-renders.
+
+</details>
+
 ### 7. `register` vs `Controller`
+
+**In plain English:** `register` is for inputs that behave like the browser's own; `Controller` is an adapter for anything that doesn't.
+
+**The everyday analogy:** a travel plug adapter. UK plugs go straight into UK sockets (`register`); a European plug needs an adapter in between (`Controller`).
 
 `register` suits anything that behaves like a native input (`<input>`, `<select>`, `<textarea>`). **`Controller`** (or `useController`) is for inputs that don't: date pickers, rich text editors, UI-library selects, and PulseBoard's price input, which shows "1,499.00" but stores the integer `149900` (paise). Its render function gets `field` (`value`, `onChange`, `onBlur`, `name`, `ref`) and `fieldState` (`error`, `invalid`), and only that field re-renders when its value changes.
 
 Pass `field.ref` to the real focusable element so the field can be focused. In React 19, `ref` is a normal prop ([Chapter 4](#react-refs)), so no `forwardRef`. UI libraries such as React Aria or Radix-based components ([Chapter 13](#react-a11y-design-system)) plug in the same way.
 
+**Edge cases and exceptions:**
+
+- **`field.value` may be `undefined`** if there's no default value, which flips the inner input from uncontrolled to controlled. Give every `Controller` field a default (the code uses `Number.NaN` for a blank price).
+
 ### 8. Field arrays: `useFieldArray`
+
+**In plain English:** a field array is a repeating group of fields, like one row per variant, that the user can add, remove and reorder.
+
+**The everyday analogy:** a seating plan with name cards. If cards are tied to seat numbers instead of guests, removing one guest makes everyone shuffle up, but the dinners stay where they were.
 
 Variants are a **list of objects** the user can add to, remove from and reorder. `useFieldArray({ control, name: "variants" })` returns `fields` plus `append`, `remove`, `insert`, `move`, `swap`, `update` and `replace`. Two rules:
 
@@ -180,7 +251,17 @@ Variants are a **list of objects** the user can add to, remove from and reorder.
 
 Register nested fields with template-literal paths, ``register(`variants.${index}.sku`)``, and TypeScript checks them against your form type.
 
+**A real-life worked example: removing variant 3 of 12.** With `key={index}`, React keeps DOM input 3 and drops input 12. Input 3 still holds the deleted row's text, "FC-BLK-M", while RHF's values say row 3 is now "FC-BLK-L". The screen and the data disagree until something re-renders the field. With `key={field.id}`, React removes the right DOM row, and every input stays with its data.
+
+**Edge cases and exceptions:**
+
+- **`append` a complete object.** Missing fields start `undefined`, which causes uncontrolled-to-controlled warnings and odd validation. The code spreads `EMPTY_VARIANT`.
+
 ### 9. Dependent fields and async validation
+
+**In plain English:** some fields depend on others (show the waitlist size only for waitlist Drops), and some checks need the server (is this link free?). Both should cost as little as possible while the user types.
+
+**The everyday analogy:** a booking form that asks about a high chair only once you say "with a child", and a host who checks a table is free while you browse but only confirms it when you book.
 
 **Dependent fields.** The waitlist-size field exists only when "Who can buy" is "Waitlist": a small `AccessFields` component reads `access.kind` with `useWatch`, so only it re-renders. Cross-field rules (end after start) live in the schema; to re-check field B when A changes, call `trigger("B")` in A's handler (`register` also has a `deps` option).
 
@@ -215,9 +296,19 @@ function SlugAvailability({ form }: { form: DropFormApi }) {
 
 Keep network checks **out of the Zod schema**. A resolver re-runs the whole schema on every revalidation, so an async refinement in it would hit your API on every keystroke after the first submit.
 
+> **Boundary check:** the availability check is advice, not a reservation. Between "available" and Create, someone else can take the link; the database's unique index decides, and its error comes back through section 11.
+
+**Edge cases and exceptions:**
+
+- **`setError` doesn't stick.** RHF clears a manual error the next time the field passes the resolver's validation, so "taken" vanishes on the next keystroke until the debounced check sets it again. That's acceptable here because the server is the authority.
+
 ### 10. Zod 4: one schema, two types, every side
 
 **Zod 4** (currently 4.6) describes data's *shape and rules* once, and gives you runtime validation, TypeScript types and error messages from that one description.
+
+**In plain English:** a schema is one written description of what valid data looks like. From it you get the checks, the TypeScript types and the error messages, so they can't drift apart.
+
+**The everyday analogy:** a building code. The architect, the builder and the inspector all work from the same book, so nobody argues about stair heights at handover. Where the analogy breaks: a building code is one book; PulseStream's C# API can't read a TypeScript schema, so it shares the test fixtures instead.
 
 **Input vs output types.** Schemas can transform (`.trim()`, `.toLowerCase()`), so there are two types: `z.input<typeof dropSchema>` is what the form holds, and `z.output` (same as `z.infer`) is what parsing returns. React Hook Form takes both, `useForm<DropInput, unknown, Drop>`, and `handleSubmit` receives the **parsed, trimmed** output. Use a recent `@hookform/resolvers` (v5 or later) for Zod 4; check its docs.
 
@@ -258,7 +349,27 @@ flowchart LR
 
 > **Aha!** Client validation is **user experience**: fast, friendly, before the round trip. Server validation is **truth**: it protects your data from every client, including curl. You need both, and they must agree, which is why one schema plus shared fixtures beats two hand-written rule books.
 
+**A real-life worked example: "उत्सव Capsule".** The old client check was `/^[A-Za-z0-9 ]+$/`, so Devanagari failed. The shared schema has no character regex on titles, just `.trim().min(3).max(80)`, and the same rule sits in the fixture file: `{ "title": "उत्सव Capsule", "valid": true }`.
+
+> **Boundary check:** one schema guarantees the *rules* agree, not the *environment*. Rules that need the clock, the database or permissions can't be shared, and the C# side agrees with Zod only as far as the fixtures cover.
+
+**Edge cases and exceptions:**
+
+- **`.max(80)` counts UTF-16 code units**, not what readers see as characters. An emoji counts as 2, and the conjunct "त्स" counts as 3. C#'s `string.Length` counts the same way, so client and server agree, but a title can feel "full" early.
+
+> **Mini-challenge:** Mihir adds a "Show stock publicly?" select with options `"true"` and `"false"`, validated with `z.coerce.boolean()`. Anushka chooses "false". What do buyers see?
+
+<details><summary>Answer</summary>
+
+The stock count. `Boolean("false")` is `true`, because any non-empty string is truthy. Use `z.stringbool()` (which understands "true" and "false"), or `z.enum(["true", "false"])` with a transform, as the coercion table says.
+
+</details>
+
 ### 11. Mapping server errors back to fields
+
+**In plain English:** the server is the final judge, and it says exactly which field is wrong. Your job is to put each of its messages next to the right field instead of a vague toast.
+
+**The everyday analogy:** a marked exam paper. A teacher who writes "see question 8" beside the margin is useful; one who writes "some answers are wrong" on the cover is not. The 16:20 toast was the cover note.
 
 An ASP.NET Core API with `[ApiController]` rejects bad input with **`ValidationProblemDetails`**, the RFC 9457 Problem Details format: `title`, `status`, `traceId` and `errors` mapping keys to messages (Minimal APIs: `Results.ValidationProblem`). Keys may look like `Variants[7].PriceMinor` or `$.variants[7].priceMinor`, depending on configuration; React Hook Form wants `variants.7.priceMinor`.
 
@@ -274,7 +385,24 @@ flowchart LR
 
 `setError(name, { type: "server", message })` shows a message exactly as if the schema had found it. Errors under `root.*` belong to no field and last until the next submit; include the `traceId` so support can find the request ([Chapter 8](#react-server-state)).
 
+**A real-life worked example: Tuesday's 400, replayed.** The same response from the crisis now lands like this:
+
+| Server key | Field path | Where Anushka's team sees it |
+|---|---|---|
+| `Variants[7].PriceMinor` | `variants.7.priceMinor` | Under **Variant 8**'s price: "The minimum price is ₹49.00." |
+| `Variants[11].Sku` | `variants.11.sku` | Under **Variant 12**'s SKU |
+
+The error summary says "There are 2 problems with this Drop" and takes focus; each item links to its field. Index 7 is "Variant 8" because the UI counts from 1.
+
+**Edge cases and exceptions:**
+
+- **Errors for a step you're not on.** In the wizard (section 14), an error on `title` while the user is on the schedule step must switch steps before focusing, or the summary link points at nothing.
+
 ### 12. Accessible forms
+
+**In plain English:** an accessible form tells everyone, including people using a keyboard or a screen reader, what each field is, what went wrong and where.
+
+**The everyday analogy:** airport signage. Gate numbers, arrows and announcements work for people who can't see the screen or can't hear the tannoy, because the information comes in more than one way.
 
 Avni's checklist, which is also roughly what WCAG 2.2 asks for in 1.3.1, 3.3.1, 3.3.2, 3.3.3 and 4.1.3:
 
@@ -287,7 +415,15 @@ Avni's checklist, which is also roughly what WCAG 2.2 asks for in 1.3.1, 3.3.1, 
 - **Use `noValidate`** when you show your own messages, but keep `type="email"`, `inputMode` and `autoComplete` for mobile keyboards and autofill.
 - **WCAG 2.2's Redundant Entry rule (3.3.7)** means a multi-step form mustn't make people type the same information twice.
 
+**A real-life worked example: the 16:20 failure, heard.** Before: a screen-reader user presses Create, hears nothing useful, and the toast is gone in four seconds. After: focus moves to the summary, which announces "There are 2 problems with this Drop", then a link list; activating the first moves focus to Variant 8's price, which announces its label, that it's invalid and the message (wording varies by screen reader).
+
+> **Boundary check:** the checklist covers the most common WCAG form criteria; it doesn't prove the form is usable. Run one keyboard-only pass and one screen-reader pass on every big form ([Chapter 13](#react-a11y-design-system)).
+
 ### 13. File uploads with progress
+
+**In plain English:** big files skip your API. The API hands out a one-time, short-lived permission to write one file, and the browser sends the file straight to storage.
+
+**The everyday analogy:** a hotel giving a courier a key card that opens one room for ten minutes, instead of carrying every parcel through reception. Where the analogy breaks: anyone holding that card in those minutes can use it, which is why it's short-lived and limited to one blob.
 
 The Drop's cover image is uploaded straight to Azure Blob Storage, not through Sid's API. The API hands out a short-lived, write-only **SAS URL** for one blob, the browser `PUT`s the file there, and the form stores the resulting public URL. Here's the round trip, with the API only handing out the slot:
 
@@ -376,7 +512,17 @@ export function CoverImageField({ form }: { form: DropFormApi }) {
 
 The storage account needs a CORS rule for PulseBoard's origin, and the server re-checks type and size after upload: `accept` is a hint, not a guard. For very large files, the Azure Storage SDK's block uploads add retries.
 
+> **Boundary check:** a write-only SAS limits what a leaked URL can do; it doesn't check the file. Type, size and content are verified after upload, and the form only trusts the `publicUrl` it got from the API.
+
+**Edge cases and exceptions:**
+
+- **Picking a second file mid-upload** starts a second request, and the slower one wins. Keep the current `XMLHttpRequest` and call `abort()` on it before starting another.
+
 ### 14. Multi-step wizards
+
+**In plain English:** a wizard splits one long form into steps, but it's still one form with one set of values.
+
+**The everyday analogy:** airline check-in: passport, then seat, then bags. It's one booking; each screen checks its own part before letting you on.
 
 Forty fields fit better in three steps. Keep **one `useForm`** for the whole wizard (unmounted steps keep their values, since `shouldUnregister` defaults to `false`) and validate only the current step before moving on:
 
@@ -393,7 +539,15 @@ if (ok) goTo(nextStep);
 
 Put the step in the URL (`?step=variants`, [Chapter 9](#react-routing)) so Back and refresh work, save drafts to the server, and remember that whole-object refinements won't fire until the last step.
 
+**Edge cases and exceptions:**
+
+- **`trigger("variants")` validates the whole array**, so one bad row blocks the step. Say which row in the step's message.
+
 ### 15. Dirty tracking and unsaved changes
+
+**In plain English:** dirty tracking compares what's on screen with what was loaded, so you can warn before unsaved work is lost.
+
+**The everyday analogy:** the dot a text editor puts on the close button when the file has unsaved changes.
 
 `formState.isDirty` is `true` when any value differs from `defaultValues` (so **every** field needs one); `dirtyFields` says which. Use it to warn before work is lost:
 
@@ -412,6 +566,10 @@ export function useUnsavedChangesPrompt(when: boolean) {
 ```
 
 Browsers show their own generic "leave site?" text. After saving, call `reset(savedValues)` *before* navigating, so the blocker lets you go.
+
+**Edge cases and exceptions:**
+
+- **`beforeunload` is unreliable on mobile**, where tabs are often discarded without it (MDN says so). Save drafts to the server as well as warning.
 
 ## Trade-offs and anti-patterns
 
@@ -1118,6 +1276,48 @@ One schema shared by every TypeScript side, a shared fixture file for non-TypeSc
 
 **Q: Build an accessible multi-step form with variants and server validation.**
 One `useForm`, step-by-step `trigger`, `useFieldArray` keyed by `field.id`, the step in the URL, an error summary that takes focus, and ProblemDetails mapping. Practise it in [Live coding and frontend system design](#react-interview-practical).
+
+## Check your understanding
+
+1. An Action returns `{ status: "invalid" }`. What happens to the email the user typed, and how do you keep it?
+
+<details><summary>Answer</summary>
+
+React resets the uncontrolled fields after the action finishes, so it's cleared. Return the submitted values in the state and render them as `defaultValue`.
+
+</details>
+
+2. A blank stock field is validated with `z.coerce.number().min(0)`. What gets saved?
+
+<details><summary>Answer</summary>
+
+`0`, because `Number("")` is `0`. Use `valueAsNumber` (blank becomes `NaN`) with `z.number()` and a minimum of 1.
+
+</details>
+
+3. The server returns `Variants[3].Sku` in `errors`. Where should it appear?
+
+<details><summary>Answer</summary>
+
+Under Variant 4's SKU field, after mapping the key to `variants.3.sku` and calling `setError`, with the error summary listing it and taking focus.
+
+</details>
+
+4. A creator in Pune schedules a Drop for 19:30. Which would you send: `"…T19:30"` or `"…T14:00:00.000Z"`?
+
+<details><summary>Answer</summary>
+
+The instant, `"…T14:00:00.000Z"`, which is 19:30 IST. A wall-clock string makes the server guess, which is how Thursday's countdown read 5 h 30 m.
+
+</details>
+
+5. A three-field "notify me" form on a Next.js page must work before JavaScript loads. React Hook Form or `useActionState`?
+
+<details><summary>Answer</summary>
+
+`useActionState` with a Server Function: the browser can post it before hydration, and three fields need no library.
+
+</details>
 
 ## Key takeaways
 

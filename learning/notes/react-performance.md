@@ -19,6 +19,8 @@ Anushka Rathore has nearly 30 million followers. For three weeks Ishaan Kapoor (
 
 **20:00:00.** "THE DROP IS LIVE." Chat explodes.
 
+In the studio, Anushka holds pair #0001 up to the camera. On a million phones, the chat panel turns into a waterfall of fire emojis, and every one of them is a React render.
+
 **20:00:20.** Kunal, in Pune, types "size 9 left??" into chat. Each keystroke takes most of a second to appear. He types blind, hits Enter, and sends "sie 9 lft".
 
 **20:01:05.** Savita, in her small town, on a budget Android phone with patchy data, taps the **Size 7** filter chip on the product grid. Nothing happens for 2.3 seconds. She taps again, thinking it missed. Then she taps **Under ₹5,000**. Chrome shows "Page unresponsive". By the time it recovers, size 7 is sold out.
@@ -55,7 +57,11 @@ Anushka Rathore has nearly 30 million followers. For three weeks Ishaan Kapoor (
 
 ### 1. Measure first: three instruments
 
-Optimising without measuring is like a doctor prescribing before taking your temperature. Tejas's rule: **profile, fix one thing, profile again.**
+**In plain English:** before you speed anything up, find out what is actually slow, for whom, and why. Guessing is how Mihir made things worse.
+
+**The everyday analogy:** optimising without measuring is like a doctor prescribing before taking your temperature. Field data is the thermometer reading from thousands of patients at home; the Profiler is the scan in the clinic that shows which organ is the problem. Where the analogy breaks: the clinic (your laptop) is far healthier than the patients (budget phones), so lab numbers always look better than life.
+
+Tejas's rule: **profile, fix one thing, profile again.**
 
 ```mermaid
 flowchart LR
@@ -80,13 +86,14 @@ Install the React Developer Tools browser extension. Open the **Profiler** tab, 
 Here is roughly what Tejas's profile showed for a single keystroke (illustrative numbers):
 
 ```text
-Commit 14 of 212 · 642 ms · cause: LiveChat state (draft) changed
+Commit 14 of 212 - 642 ms
+cause: LiveChat state (draft) changed
 
-LiveChat      ████████████████████████████████████████████  642 ms
-├─ MessageRow ▏ 0.12 ms   ┐
-├─ MessageRow ▏ 0.12 ms   │  × 5,000   "The parent component rendered"
-├─ ...                    ┘
-└─ textarea                0.02 ms
+LiveChat      ##############################  642 ms
+|- MessageRow | 0.12 ms  \
+|- MessageRow | 0.12 ms   |  x 5,000
+|- ...                   /   "The parent component rendered"
+`- textarea     0.02 ms
 ```
 
 > **Watch out!** The Profiler runs on a **development** build (or a special profiling build), which is slower than production. Strict Mode also double-invokes renders in development. Compare numbers *relative to each other*, before and after a fix, not as absolute truths. Field data tells you the real numbers.
@@ -128,9 +135,29 @@ During the Mega Drop, all three were bad: input waited behind message-batch rend
 
 You collect field data with Google's `web-vitals` library and send it to your own endpoint (the production code does this; [Chapter 16](#react-azure-deploy) forwards it to Application Insights). Public sites also appear in the Chrome UX Report (CrUX).
 
+**A real-life worked example: Kunal's keystroke, split three ways (illustrative).** The 690 ms p75 breaks down roughly like this on a mid-range phone:
+
+| Part | Time | Cause |
+|---|---|---|
+| Input delay | 180 ms | Waiting behind a 600 ms message-batch render already running |
+| Processing | 450 ms | `LiveChat` re-rendering 5,000 rows for one character |
+| Presentation | 60 ms | Layout and paint over 5,000 DOM nodes |
+
+Each fix in this chapter attacks one row: batching shortens the first, moving state down kills the second, virtualisation shrinks the third.
+
+> **Boundary check:** INP reports roughly the **worst** interaction of a visit (with some outliers ignored on very busy pages), so one slow tap can define a whole session. And field data says *that* users suffer, never *why*: you still need the lab profile to find the cause.
+
+**Edge cases and exceptions:**
+
+- **Throttled laptops aren't phones.** 4× CPU throttling doesn't mimic a budget phone's memory, thermal slowdown or GPU. Keep one real budget Android in the drawer and test the big flows on it.
+- **Averages hide the pain.** A p50 INP of 90 ms can sit next to a p75 of 690 ms. Slice field data by device class and page, or Savita disappears into the mean.
+- **The Profiler can't see non-React work**, such as a third-party script's long task. When the flamegraph looks innocent but the page is slow, switch to the Performance panel.
+
 > **Try this yourself:** Open any React app you work on, enable *Highlight updates*, and type into a search box. If the whole page flashes, you've found your first fix.
 
 ### 2. Why a component re-renders: exactly three reasons
+
+**In plain English:** React re-runs a component only when something tells it to, and there are just three things that can.
 
 This is the most misunderstood fact in React. A component re-renders for one of **three** reasons:
 
@@ -152,7 +179,16 @@ flowchart TB
 
 > **Aha!** **Render is not the same as DOM update.** Rendering means calling your function and comparing the result. The commit only touches DOM nodes that actually changed. Rendering one component is usually microseconds. It hurts when you render **thousands** of components, do **expensive work** inside render, or run on a **slow phone**. The Mega Drop did all three.
 
-An analogy: a restaurant manager shouts "table 4 wants water!" and *every* waiter in the building walks to every one of their tables to re-check the orders. Most find nothing changed, but they all walked. `memo` is a waiter who glances at the order slip first: "same as last time, I'll stay put."
+**The everyday analogy:** a restaurant manager shouts "table 4 wants water!" and *every* waiter in the building walks to every one of their tables to re-check the orders. Most find nothing changed, but they all walked. `memo` is a waiter who glances at the order slip first: "same as last time, I'll stay put." Where the analogy breaks: the waiters only walk inside the manager's own section. A re-render goes **down** the tree from where state changed, never up or sideways.
+
+**A real-life worked example: the viewer-count tick.** The Drop page header shows "1.1M watching", stored in `DropPage` state and updated every 2 seconds. Each tick re-renders `DropPage` (reason 1), then `VideoStage`, `ProductGrid` and `LiveChat` with all their children (reason 2), though none of them shows the count. Move the counter into a small `ViewerBadge` that subscribes itself, and each tick re-renders one component.
+
+> **Boundary check:** "re-render" means "your function runs again", not "the DOM changed". A component that re-renders 50 times a second but returns identical output costs CPU, not DOM writes. Count renders **and** time them before you call either a problem.
+
+**Edge cases and exceptions:**
+
+- **Setting state to the same value** usually bails out, but React may still call the component once before it can tell. Don't rely on "no render" for identical values; rely on "no commit".
+- **External stores** (`useSyncExternalStore`, Zustand, Redux) count as reason 1, but only if the selected snapshot changes. A selector that returns a new object every time re-renders on every store change.
 
 > **Mini-challenge:** `DropPage` has `const [likes, setLikes] = useState(0)` and renders `<ProductGrid />` with **no props**. When `likes` changes, does `ProductGrid` re-render?
 
@@ -163,6 +199,10 @@ Yes. It has no props, but its parent rendered, and that is reason 2. React has n
 </details>
 
 ### 3. What `memo`, `useMemo` and `useCallback` really do
+
+**In plain English:** these three tools let React reuse what it made last time, if nothing relevant has changed.
+
+**The everyday analogy:** a labelled box of leftovers in the fridge. If the label lists exactly today's ingredients, you reheat instead of cooking. But you check the label every time, and the fridge fills up. Where the analogy breaks: React's label check is "the very same object", not "the same ingredients", which is why identical-looking props still miss.
 
 All three are **caches**. They trade a little memory and a comparison for skipping work.
 
@@ -208,6 +248,8 @@ flowchart TB
 
 `memo` is a chain, and **one unstable prop breaks the whole chain**. The common chain-breakers:
 
+**A real-life worked example: why Mihir's hotfix cost 20 ms.** For each of 5,000 rows, `memo` compared two props. `message` matched; `onReport` was a new arrow every time, so every comparison failed and every row rendered anyway. At a few microseconds per comparison on a mid-range phone (illustrative), that's the extra 20 ms on top of the work it was meant to skip.
+
 | Chain-breaker | Example | Fix |
 |---|---|---|
 | Inline function | `onReport={() => report(id)}` | Pass a stable function and let the child supply the id; or `useCallback`; or the compiler |
@@ -231,11 +273,21 @@ flowchart TB
 
 > **Watch out!** Every `useMemo` and `useCallback` costs something: it allocates a dependency array, compares it on every render and keeps old values alive. Sprinkled everywhere, they make code harder to read, introduce stale-dependency bugs and can make things *slower*. Mihir's 710 ms was the proof.
 
+> **Boundary check:** these are performance hints, not guarantees. react.dev says React may throw a cached value away (for example during development edits), so code must stay correct if the calculation runs again. Never use `useMemo` to make something happen exactly once.
+
+**Edge cases and exceptions:**
+
+- **A custom `arePropsEqual`** for `memo` that ignores a function prop keeps a stale callback: the row reports the wrong message after a re-key. If you write one, compare every prop the component uses.
+- **Strict Mode calls the `useMemo` calculation twice in development** to catch impure code. A calculation that logs, mutates or fetches shows up twice; that's the bug, not the tool.
+- **`memo` on a component that reads a fast-changing context** does nothing for those updates. Split the context or move the read down ([Ch 7 · Memoising the value, and what the React Compiler changes](#react-context-state/h-5-memoising-the-value-and-what-the-react-compiler-changes)).
+
 ### 4. The React Compiler 1.0: memoisation you don't write
 
 **React Compiler 1.0** has been stable since **7 October 2025**. It's a build-time plugin that reads your components and hooks, works out which values depend on which props and state, and inserts memoisation **automatically**.
 
-Think of it as a very diligent colleague who reads every component and adds exactly the right `useMemo`, `useCallback` and `memo`-like caching, with perfect dependency lists, and never gets bored.
+**In plain English:** the compiler reads your components when you build the app and adds the caching for you, so you stop hand-writing `useMemo` and `useCallback`.
+
+**The everyday analogy:** think of it as a very diligent colleague who reads every component and adds exactly the right `useMemo`, `useCallback` and `memo`-like caching, with perfect dependency lists, and never gets bored. Where the analogy breaks: this colleague never asks questions. Code it doesn't fully understand, it silently leaves alone.
 
 What you write:
 
@@ -317,7 +369,20 @@ When a component breaks a rule, the compiler **skips that component** (it bails 
 - **A context that changes 20 times a second** still re-renders every component that reads it.
 - **Code that breaks the Rules of React.** It's skipped, so it stays slow.
 
+**A real-life worked example: the old `LiveChat`, compiled (roughly; the compiler playground shows the real output).** Turn the compiler on and change nothing else. A keystroke still re-renders `LiveChat`, but the list of 5,000 row elements depends only on `messages`, so the compiler hands back the cached list and every row is skipped. A new batch of messages is different: `messages` really changed, the whole `map` re-runs, each row gets a fresh inline arrow, and all 5,000 rows render again. The compiler caches by inputs; it can't skip work whose inputs changed. That's why the stable `reportMessage` and virtualisation still shipped.
+
+> **Boundary check:** the compiler works at build time on your code only. It doesn't change libraries in `node_modules`, it can't make a hook that returns a new object every render stable, and when it bails out it does so silently unless the lint preset is on.
+
+**Edge cases and exceptions:**
+
+- **Mutating during render** (`items.sort()` on a prop) breaks the immutability rule. The lint flags it; the fix is `items.toSorted()`.
+- **Code that "worked by accident"** can change behaviour once compiled, for example an effect that relied on a function being new every render to re-run. That's the case for a temporary `"use no memo"` and a ticket.
+
 ### 5. Zero-cost fixes: move state down, lift content up
+
+**In plain English:** put fast-changing state next to the few components that use it, so the rest of the page never hears about it.
+
+**The everyday analogy:** a noisy office printer in the middle of the open-plan floor distracts 50 people. Move it into a cupboard next to the one team that prints, and the floor goes quiet. Same printer, same jobs, no new equipment.
 
 Before you memoise anything, **restructure**. These two fixes cost nothing at runtime and work with or without the compiler.
 
@@ -378,7 +443,20 @@ export function DropPage({ dropId }: { dropId: string }) {
 
 > **Aha!** When `CompactOnScroll` re-renders, its `children` prop is the *same object* `DropPage` created earlier, because `DropPage` didn't re-render. React sees identical elements and skips them. This is the same trick the compiler does automatically, and it's why the "children as props" composition from [Chapter 2](#react-components) is also a performance tool.
 
+**A real-life worked example:** the header flips to compact when Savita scrolls past 120 px, perhaps a dozen times in a browsing session. Before: each flip re-rendered the video stage, 480 product cards and the chat. After: each flip re-renders one `div`. Nothing was memoised; the work simply stopped being asked for.
+
+> **Boundary check:** you can only move state down if nothing higher needs it. If the chat list must show "Kunal is typing…" from the draft, the draft is shared and must stay high; then reach for memoised children or the compiler instead.
+
+**Edge cases and exceptions:**
+
+- **Render props break the children trick.** `<CompactOnScroll>{(compact) => <Heavy compact={compact} />}</CompactOnScroll>` calls the function on every render, so `Heavy` re-renders each time.
+- **When `DropPage` itself re-renders** (a new `dropId`), it creates new child elements, so everything renders once, correctly. The trick saves the frequent updates, not the rare ones.
+
+See also [Ch 3 · Where state lives: colocate, lift, one source of truth](#react-state/h-9-where-state-lives-colocate-lift-one-source-of-truth).
+
 ### 6. Concurrent rendering: urgent work and work that can wait
+
+**In plain English:** React can do big, non-urgent rendering in small pieces, pausing to answer taps and keystrokes, and throwing away work that's no longer wanted.
 
 Even after the fixes above, Savita's filter tap had to render 480 product cards. That's real work. The question becomes: **can the phone stay responsive while it does it?**
 
@@ -388,6 +466,8 @@ Picture a chef with an order rail.
 
 - **Old React (synchronous rendering).** Once the chef starts plating a 480-plate banquet, he can't stop. A customer asking for a glass of water waits until every plate is done. That's the 1.9-second freeze.
 - **Concurrent React.** The chef plates the banquet in small batches. Between batches he glances at the counter. A water request (a keystroke, a tap) jumps the queue. And if the banquet order *changes* halfway ("make it size 7 *and* under ₹5,000"), he bins the half-plated batch and starts on the new order, instead of finishing plates nobody wants.
+
+Where the analogy breaks: the chef can only glance up **between** plates. If one plate takes ten minutes, nobody gets water; that's the giant-function limit in the Watch out below.
 
 #### How Fiber makes this possible
 
@@ -416,6 +496,17 @@ sequenceDiagram
 ```
 
 > **Aha!** Transitions don't make rendering **faster**. They make it **interruptible**. The same 480 cards get rendered, but the phone keeps answering taps in between, and stale renders are thrown away instead of finished.
+
+**A real-life worked example: Savita's two taps, with timings (illustrative, budget phone).**
+
+| Time | Before | With a transition |
+|---|---|---|
+| 0 ms | Taps Size 7; waits behind a chat render | Chip highlights in about 3 ms |
+| 400 ms | The 1.9 s grid render starts; her next tap queues | Taps Under ₹5,000; chip highlights; half-done grid thrown away |
+| 2,300 ms | First grid appears: her "nothing for 2.3 seconds" | Final grid with both filters; the phone answered every tap |
+| about 4,200 ms | Second grid, after "Page unresponsive" | Done long ago |
+
+> **Boundary check:** only React state updates can be transitions. An update from an external store read with `useSyncExternalStore` always renders synchronously, so a Zustand-driven grid won't become interruptible by wrapping the store call in `startTransition`. Keep the heavy input in React state, or defer the value with `useDeferredValue`.
 
 #### `useTransition`: "this update can wait"
 
@@ -467,23 +558,41 @@ Key facts:
 
 > **Watch out!** Transitions can only yield **between** components. If one function inside render takes 800 ms (parsing a giant JSON, sorting 300,000 rows), React can't interrupt it. Split the work, cache it, or move it to a Web Worker (section 10).
 
+**Edge cases and exceptions:**
+
+- **`isPending` can flicker** on fast devices, a dim-and-undim in 30 ms. Delay the visual (a CSS transition delay of about 150 ms) so only slow transitions show it.
+- **A Suspense boundary inside a transition** keeps the old content up instead of showing its fallback. Great for tabs; confusing if the user expects a skeleton. Pick deliberately.
+- **Several quick transitions** are batched: `isPending` stays true until the last one finishes, and only the latest state renders.
+
+> **Mini-challenge:** Search in `DropShop` uses `useDeferredValue`. Mihir proposes a 300 ms debounce instead: "fewer renders, simpler code". On Savita's phone and on Tejas's laptop, what does each approach feel like?
+
+<details><summary>Answer</summary>
+
+The debounce adds a fixed 300 ms everywhere: the laptop feels sluggish for no reason, and on the phone, once the 300 ms ends, the grid render still blocks typing because it isn't interruptible. `useDeferredValue` updates almost instantly on the laptop and lags only as much as needed on the phone, while keystrokes stay urgent. Debounce belongs on the **network** call, if search hits the API.
+
+</details>
+
+> 🔗 **Deep dive:** the Fiber and lanes background is in [Ch 1 · Concurrent rendering and the 300 ms freeze](#react-how-it-works/h-10-concurrent-rendering-and-the-300-ms-freeze).
+
 ### 7. Virtualisation: render only what's on screen
 
 Kunal's phone shows about 12 chat messages at a time. The app rendered 5,000. **Virtualisation** (also called **windowing**) renders only the rows in or near the viewport, plus a tall spacer so the scrollbar still feels like 5,000 rows.
 
-It's like a train window: the track exists for kilometres, but you only ever see a few metres of it.
+**In plain English:** a long list only needs to exist on screen where someone can see it; the rest can be empty space with the right height.
+
+**The everyday analogy:** it's like a train window: the track exists for kilometres, but you only ever see a few metres of it. Where the analogy breaks: on a train, the track you passed is still there if you look back. In a virtual list, rows that scroll away are destroyed, along with any state inside them.
 
 ```text
-  State: 5,000 messages                DOM: about 30 nodes
-  ┌──────────────────────────┐
-  │ msg 1 … msg 4,970        │  not rendered, just spacer height
-  ├──────────────────────────┤
-  │ msg 4,971 … msg 4,978    │  overscan, rendered just above
-  ├══════════════════════════┤ ← top of viewport
-  │ msg 4,979 … msg 4,992    │  visible, rendered
-  ├══════════════════════════┤ ← bottom of viewport
-  │ msg 4,993 … msg 5,000    │  overscan, rendered just below
-  └──────────────────────────┘
+State: 5,000 messages        DOM: about 30 nodes
++-----------------------+
+| msg 1 to 4,970        |  not rendered, spacer only
++-----------------------+
+| msg 4,971 to 4,978    |  overscan, just above
++=======================+  <- top of viewport
+| msg 4,979 to 4,992    |  visible, rendered
++=======================+  <- bottom of viewport
+| msg 4,993 to 5,000    |  overscan, just below
++-----------------------+
 ```
 
 **TanStack Virtual v3** is a **headless** virtualiser: it does the maths, you render the markup. You give it:
@@ -519,11 +628,23 @@ stateDiagram-v2
 
 > **Watch out!** Virtualisation has costs. Browser find (Ctrl+F) can't find rows that aren't rendered. Screen readers see only the rendered rows. Scroll position restoration needs care. For long but not huge lists, try the CSS property `content-visibility: auto` (with `contain-intrinsic-size`) first: the browser skips layout and paint for off-screen sections, though React still renders every component. Check browser support for your audience.
 
+**A real-life worked example: the node count.** Kunal's phone shows about 14 messages. With `overscan: 8`, the virtualiser mounts about 30 rows. Before: 5,000 rows of roughly 5 DOM nodes each, about 25,000 nodes. After: about 150. A new batch of messages re-renders 30 components, not 5,000, whatever the list's length.
+
+> **Boundary check:** virtualisation makes cost depend on the viewport, not the list. It does nothing for the **data**: 5,000 messages still live in memory and still get filtered or sorted in full. Cap the list too, as the feed does.
+
+**Edge cases and exceptions:**
+
+- **Local state in a row is lost** when it scrolls out. A half-open "report" menu vanishes; keep such state above the list, keyed by message id.
+- **Late images change row heights** after measurement, so the list jumps. Give images fixed dimensions, or let `measureElement` re-measure on load.
+- **Browser scroll anchoring** can fight a reverse list's own scroll logic. If rows jump when messages arrive, check the CSS `overflow-anchor` property on the scroll container.
+
 ### 8. Code splitting: `lazy`, Suspense and preloading
 
 The Drop page shipped the checkout flow, the ChartKit charts for creator stats and an emoji picker in its first JavaScript download, though most viewers never open any of them. On patchy data, every extra kilobyte delays the first useful paint.
 
-A restaurant doesn't wheel the dessert trolley to your table when you sit down. It brings it when you ask.
+**In plain English:** don't make every visitor download code for features they may never open; fetch it when, or just before, they need it.
+
+**The everyday analogy:** a restaurant doesn't wheel the dessert trolley to your table when you sit down. It brings it when you ask, and a good waiter starts towards the kitchen the moment you glance at the dessert menu (preloading).
 
 ```tsx
 const CheckoutPage = lazy(() => import("./features/checkout/CheckoutPage"));
@@ -544,7 +665,20 @@ Split by **route** first ([Chapter 9](#react-routing) covers route-level splitti
 
 > **Legacy vs modern:** `React.lazy` has existed since React 16.6. What's new is how much less you need it in Next.js: Server Components ([Chapter 12](#react-server-components)) ship **zero** client JavaScript for server-only parts, the biggest code-splitting win there is.
 
+**A real-life worked example (illustrative sizes).** Moving checkout, ChartKit and the emoji picker out of the Drop page's first download takes it from about 290 kB to about 170 kB compressed, the budget figure later in this chapter. On Savita's patchy data that's the better part of a second less before the video poster appears. Kunal's "Buy now" still feels instant, because the checkout chunk starts downloading on `pointerdown`, about 100 ms before the click fires.
+
+> **Boundary check:** splitting trades one big download for several small ones. Each chunk is a request, and a lazy component inside another lazy component is a waterfall. Split at routes and heavy widgets, not everywhere.
+
+**Edge cases and exceptions:**
+
+- **`React.lazy` remembers a failed load.** Once its import rejects, that lazy component keeps throwing the same error; the production `lazyWithPreload` lets `preload()` retry, but a full recovery usually means a reload ([Ch 9's](#react-routing) boundary offers one).
+- **A lazy component that suspends during navigation** replaces the current page with the nearest fallback, unless the navigation runs in a transition. Many routers do that for you; check yours.
+
 ### 9. `<Activity>`: hide without forgetting
+
+**In plain English:** `<Activity>` hides part of the UI while keeping its state, and pauses its effects until it's shown again.
+
+**The everyday analogy:** a theatre doesn't demolish the Act 1 set during Act 2; it rolls it into the wings with the lights off. It's all still there for the encore, but nobody is acting on it. Where the analogy breaks: the set in the wings still takes up space; hidden trees still use memory.
 
 The Drop page has tabs: **Chat**, **Products** and **About**. Before React 19.2 you had two bad options:
 
@@ -586,7 +720,18 @@ sequenceDiagram
 
 > **Watch out!** Hidden means `display: none`, not "stopped". Some DOM side effects keep going: a `<video>` element keeps playing audio unless an effect cleanup pauses it (react.dev covers this). And hidden trees still use memory: keep a handful of hidden screens, not fifty.
 
+> **Boundary check:** while chat is hidden, its socket is unsubscribed, so messages sent during that time never reach this tab. When Kunal returns, he sees the old list and then new messages, with a gap in between. For chat that's acceptable; for an order book it isn't. Backfill on re-subscribe ("messages since id X") if gaps matter.
+
+**Edge cases and exceptions:**
+
+- **Pre-rendered tabs don't run effects** until shown, so anything started in an effect (analytics "viewed", a data fetch in an effect) waits. Fetch through Suspense-aware data loading if you want the data warm.
+- **Focus inside a tab that gets hidden** is lost to `display: none`. Move focus to the tab button you just activated.
+
 ### 10. Images, fonts, Web Workers, bundles and budgets
+
+**In plain English:** most page weight is images, fonts and JavaScript, and most of the speed comes from sending less, in the right order, and keeping heavy maths off the thread that answers taps.
+
+**The everyday analogy:** packing for a flight. The passport (LCP image) goes in your pocket, not the bottom of the hold; the guidebook you'll read on day four (below-the-fold images) can travel in the hold; and you don't carry a suitcase of bricks (unused libraries) because it's "only a few kilos".
 
 #### Images
 
@@ -606,6 +751,15 @@ sequenceDiagram
 A **Web Worker** runs JavaScript on a **separate thread**. It can't touch the DOM, but it can crunch numbers without blocking taps. During the Mega Drop, Anushka's PulseBoard aggregated 300,000 order events into per-minute sales buckets for the ChartKit chart on every refresh, a 900 ms long task. In a worker, the main thread does nothing but post a message and receive the result.
 
 Use workers for **CPU-heavy, pure** work: aggregating, parsing, searching, compressing, image processing. The cost is copying data between threads (the structured clone algorithm). For very large data, **transfer** `ArrayBuffer`s instead of copying them.
+
+**A real-life worked example (illustrative).** PulseBoard's 900 ms bucketing task moved to a worker. The main thread now spends a few milliseconds posting the job and receiving about 60 buckets. But copying 300,000 order objects into the worker is itself work on the main thread; sending the same data as two typed arrays (timestamps and amounts) and transferring them took that cost close to zero.
+
+> **Boundary check:** a worker moves work, it doesn't remove it. On a low-end phone with few cores, a busy worker still competes for the CPU, and anything the worker produces still has to be rendered on the main thread.
+
+**Edge cases and exceptions:**
+
+- **Lazy-loading the LCP image by accident**, often in a carousel component that sets `loading="lazy"` on every slide. Make the first slide eager.
+- **A budget that's flaky in CI** gets switched off. Measure compressed size from a deterministic build, and give each limit a small headroom.
 
 #### Bundle analysis
 
@@ -686,6 +840,14 @@ flowchart TB
   Q4 -->|"yes"| A4["Cache it or move it<br/>to a Web Worker"]
   Q4 -->|"no"| A5["Check bundle size, images,<br/>fonts and network"]
 ```
+
+> **Mini-challenge:** PulseBoard's orders page shows 2,000 rows with a search box. The profile shows 300 ms per keystroke: about 40 ms in `filterOrders` and the rest rendering rows. Walk the flowchart. What do you do, in order?
+
+<details><summary>Answer</summary>
+
+First check the search state lives near the box and the table reads a deferred copy (`useDeferredValue`), with the table compiled or memoised so typing stays urgent. Then virtualise the 2,000 rows, since rendering is most of the cost. At 40 ms, `filterOrders` doesn't need a worker yet; memoise it. Re-profile after each step.
+
+</details>
 
 ## The production code
 
@@ -1366,7 +1528,8 @@ import { lazy, type ComponentType } from "react";
 
 /**
  * Like React.lazy, but works with named exports and can start the download early.
- * A failed download is forgotten, so the next attempt retries (useful after deploys, Chapter 16).
+ * A failed preload is forgotten, so the next preload (or the first render) retries.
+ * Once React itself has seen the import fail, React.lazy keeps that error: recover with a reload (Chapter 16).
  */
 export function lazyWithPreload<P extends object>(load: () => Promise<ComponentType<P>>) {
   let pending: Promise<ComponentType<P>> | undefined;
@@ -1716,6 +1879,56 @@ The compiler removes unnecessary re-renders but can't remove necessary work: tho
 
 **Q: Design a live chat that stays smooth at 60 messages a second on a budget phone.**
 Batch socket messages and flush every 100 ms; cap the list; virtualise with dynamic measurement; keep the composer's state local; pause appending while the viewer is scrolled up; memoise rows with stable callbacks; keep `aria-live` off for the firehose. Practise it in [the live-coding and system design page](#react-interview-practical).
+
+## Check your understanding
+
+1. Name the three reasons a component re-renders. Why isn't "its props changed" one of them?
+
+<details><summary>Answer</summary>
+
+Its own state, its parent rendering, or a context it reads. Props only change because the parent rendered, and the child renders even with identical props unless skipped.
+
+</details>
+
+2. Mihir wraps 5,000 rows in `memo` but passes `onReport={() => report(m.id)}`. What happens?
+
+<details><summary>Answer</summary>
+
+Every comparison fails on the new arrow, so every row still renders, plus the cost of 5,000 comparisons.
+
+</details>
+
+3. Can you put a controlled input's own `setQuery` inside `startTransition`?
+
+<details><summary>Answer</summary>
+
+No: characters would lag and arrive out of order. Keep the input urgent and defer the value the heavy child reads.
+
+</details>
+
+4. The compiler is on and every row is cached. Why might the chat still be slow with 5,000 messages?
+
+<details><summary>Answer</summary>
+
+5,000 rows still exist in the DOM, costing layout and memory. The compiler removes unnecessary renders, not necessary DOM. Virtualise.
+
+</details>
+
+5. What happens to the chat socket when its tab is hidden with `<Activity>`, and what's the catch?
+
+<details><summary>Answer</summary>
+
+The effect cleanup unsubscribes it; state is kept. Messages sent while hidden are missed unless you backfill on return.
+
+</details>
+
+6. A 900 ms aggregation blocks taps. Transition or Web Worker?
+
+<details><summary>Answer</summary>
+
+A worker. Transitions can only yield between components, not inside one long function.
+
+</details>
 
 ## Key takeaways
 

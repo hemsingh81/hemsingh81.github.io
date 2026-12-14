@@ -13,6 +13,8 @@ A router is a small state machine, and its state is the **URL**. Get that right 
 
 **Year 2. PulseBoard has been live for three weeks.** [Chapter 8](#react-server-state) tamed its data fetching, and Anushka Rathore's dashboard is fast now. The support queue keeps growing anyway.
 
+On Aarav's monitor there's a sticky note that says "filters gone", with 31 tally marks under it. It's Monday morning.
+
 **Monday, 10:14.** Anushka's analytics manager sends Aarav Ghosh, PulseBoard's product manager, a screen recording:
 
 > "Drops only, sorted by revenue, searching 'festive'. I open one video. I press Back. Everything resets: all formats, sorted by views, search gone. Fourth time this morning."
@@ -49,7 +51,9 @@ By Friday the creator-support channel holds **212 screenshots** of PulseBoard ta
 
 ### 1. What a router really is: a state machine over the URL
 
-Think of the URL as a **save file for the screen**: load it and you're back where you were, with the same page, tab, filters and selected row. A router does three jobs. It **reads** the URL into "which screens, with which parameters". It **writes** a new URL when a link is clicked, without a full page load. And it **listens** for URL changes from outside (Back, Forward) so it can render again.
+**In plain English:** a router turns the address bar into screens, and screens back into the address bar, without reloading the page.
+
+**The everyday analogy:** think of the URL as a **save file for the screen**: load it and you're back where you were, with the same page, tab, filters and selected row. Where the analogy breaks: a game's save file holds everything; a URL should hold only what's worth sharing (section 8). A router does three jobs. It **reads** the URL into "which screens, with which parameters". It **writes** a new URL when a link is clicked, without a full page load. And it **listens** for URL changes from outside (Back, Forward) so it can render again.
 
 ```mermaid
 flowchart LR
@@ -92,34 +96,65 @@ export function ToyLink({ to, children }: { to: string; children: ReactNode }) {
 
 Real routers do the same: a **real `<a href>`** (so new tabs and screen readers work), modified clicks left alone, and their own "I pushed" signal.
 
+**A real-life worked example:** Anushka clicks **Videos**. The router cancels the full page load, pushes `/videos`, matches three routes, runs their loaders and renders. She presses Back: `popstate` fires, the router matches `/` and renders again. Neither step asks the server for `index.html`.
+
+> **Boundary check:** a router only controls navigations that start inside the app. A typed URL, a refresh or a link from a chat app always reaches the server first, which is section 2's problem.
+
 > **Try this yourself:** In DevTools on any site, run `history.pushState({}, "", "/nowhere")`. The address bar changes and nothing else happens. Press Back: a `popstate` event fires, but if nobody listens, nothing re-renders. A router is the code that listens.
 
 ### 2. The History API, and the server's half of the deal
 
-`history.pushState` adds a history entry (Back returns to the previous one); `history.replaceState` overwrites the current one (Back skips it). Neither fires `popstate`; only moving through history does. The newer **Navigation API** (one `navigate` event for every navigation) is arriving across browsers; check MDN, though routers hide the difference.
+**In plain English:** the browser lets code change the address bar without loading a page; the server must still answer any app URL with the app.
+
+**The everyday analogy:** bookmarks in a book. `pushState` adds a bookmark; `replaceState` moves the current one. The server's fallback is the librarian's rule: whatever page you ask for, you're handed the whole book.
+
+`history.pushState` adds a history entry (Back returns to the previous one); `history.replaceState` overwrites the current one (Back skips it). Neither fires `popstate`; only moving through history does. The newer **Navigation API** (one `navigate` event for every navigation) now works in all the major engines (Chromium since 102, Firefox since 147, Safari since 26.2; check MDN for older versions you still support), though routers hide the difference.
 
 Now the server's half. When Anushka *refreshes* `/videos/v_42`, the browser asks the **server** for that path. There's no such file, so a plain static host returns 404. You need a fallback rule: "for app paths, serve `index.html`". On Azure Static Web Apps that's `navigationFallback` ([Chapter 16](#react-azure-deploy)).
 
 > **Watch out!** Exclude real assets and `/api/*` from the fallback. Otherwise a missing JavaScript chunk comes back as `index.html` with status 200, and the browser fails to parse HTML as JavaScript with a baffling error.
 
+**A real-life worked example:** Anushka refreshes `/videos/v_42`. Without a fallback, the static host answers 404. With `navigationFallback`, it returns `index.html` with a 200, the app boots, and the router matches `/videos/:videoId`.
+
+> **Boundary check:** the fallback answers 200 for every unknown app path, so "not found" must come from the app (section 12), and search engines see a soft 404.
+
 ### 3. Nested routes, layouts and `<Outlet />`
+
+**In plain English:** each part of the URL picks one layer of the screen, and parent layers stay put while their children change.
 
 Most screens are boxes inside boxes:
 
 ```text
 URL:  /videos/v_42?range=90d&format=drop
 
-RootLayout              progress bar, route announcer, scroll restoration
-└─ CreatorLayout        side nav; requires a signed-in creator
-   └─ VideosPage        filters + table              matches /videos
-      └─ VideoPanel     one video's side panel       matches /videos/:videoId
+RootLayout
+  progress bar, route announcer, scroll restoration
+`-- CreatorLayout
+      side nav; requires a signed-in creator
+    `-- VideosPage          matches /videos
+          filters + table
+        `-- VideoPanel      matches /videos/:videoId
+              one video's side panel
 ```
 
 Each URL segment matches one level, and each parent renders `<Outlet />` where its matched child goes: a picture frame with a hole the router drops the child into. **Layout routes** wrap children (`CreatorLayout` has no path, so it's *pathless*). **Index routes** render at the parent's exact path. **Dynamic segments** like `:videoId` capture part of the URL.
 
 > **Aha!** Nesting alone fixes half of Monday's bug. When `VideoPanel` is a *child* of `VideosPage`, opening a video doesn't unmount the list. The list, its scroll position and its state stay put while the panel slides in beside them.
 
+**A real-life worked example:** at `/videos/v_42`, four levels render. Clicking v_43 changes only `:videoId`, so `VideoPanel` re-renders with a new param while `VideosPage`, its table and its scroll stay exactly as they were.
+
+> **Boundary check:** a parent keeps its state only while it stays matched. Go to `/payouts` and `VideosPage` unmounts, taking its `useState` with it: that's why filters belong in the URL.
+
+**Edge cases and exceptions:**
+
+- **Same route, new param, same component.** v_42 to v_43 doesn't remount `VideoPanel`, so local state (an expanded "Comments" section) carries over to the wrong video. Add `key={videoId}`, or keep that state in the URL.
+- **A layout route with no `<Outlet />`** silently renders none of its children. If a nested page "never appears", check the parent first.
+
 ### 4. React Router v8: three modes, one library
+
+**In plain English:** one library, three levels of help: just matching URLs, matching plus data loading, or a whole app framework.
+
+**The everyday analogy:** hiring a wedding venue as the bare hall, the hall with catering, or the full package with a planner who also runs the day.
 
 PulseBoard already uses React Router, now at **v8**, with every import from `"react-router"`. It runs in **three modes**, and choosing one is the biggest decision you'll make with it:
 
@@ -133,7 +168,15 @@ PulseBoard already uses React Router, now at **v8**, with every import from `"re
 
 > **Legacy vs modern:** React Router v5 had `<Switch>`, `<Redirect>`, `useHistory` and the `withRouter` higher-order component that injected `history` and `match` props. v6 brought `<Routes>` and `useNavigate`, v6.4 the data APIs, and by v7 the packages had merged into `react-router`. `this.props.history.push` means pre-hooks code.
 
+**A real-life worked example:** PulseBoard is a Vite SPA with 40 routes on Static Web Apps. Data mode gives it loaders and error boundaries with no change to build or hosting, and the team moved one route a week.
+
+> **Boundary check:** the data APIs only exist under a data router. `useLoaderData`, `useNavigation` and `useBlocker` throw if the app is still wrapped in `<BrowserRouter>`, so switching to `createBrowserRouter` comes first.
+
 ### 5. Loaders and actions: fetch before render, in parallel
+
+**In plain English:** a loader starts a page's data fetches the moment the URL is known, all at once, instead of each component asking after it appears.
+
+**The everyday analogy:** a good waiter takes the whole table's order and the kitchen cooks every dish together. The waterfall is ordering each course only after finishing the last.
 
 Here's the waterfall Tejas recorded. Each component only discovers what it needs *after* it renders:
 
@@ -203,6 +246,15 @@ export async function pinAction({ request, params }: ActionFunctionArgs) {
 
 > **Watch out!** Router revalidation and TanStack Query are two caches with two ideas of "fresh". **Invalidate the Query keys in the action** (or use `useMutation` for that write instead). Otherwise the loader re-runs, finds cached data and returns the old numbers.
 
+> **Boundary check:** loaders know only the URL and the session. Data that depends on component state (a chart's zoom) still loads in the component. And loaders hold the old page on screen until they finish, so pending UI becomes your job (section 6).
+
+**Edge cases and exceptions:**
+
+- **An interrupted navigation** (Anushka clicks two links quickly) aborts the first loaders' `request.signal`. Pass it to `fetch`, or the abandoned request still costs Sid's API.
+- **`ensureQueryData` returns cached data even when it's stale**, without refetching. Check the TanStack Query docs for its `revalidateIfStale` option if loaders must refresh old entries.
+
+> 🔗 **Deep dive:** invalidation itself is in [Ch 8 · Mutations, invalidation and setQueryData](#react-server-state/h-10-mutations-invalidation-and-setquerydata).
+
 > **Mini-challenge:** The creator layout's loader already checks the session. Why does `videosLoader` check it *again*?
 
 <details><summary>Answer</summary>
@@ -212,6 +264,10 @@ Because loaders run **in parallel**, not parent-first. By the time the layout's 
 </details>
 
 ### 6. Pending UI, error boundaries and lazy routes
+
+**In plain English:** while the next page loads, show a sign of life; when something fails, fail in a small box, not the whole screen.
+
+**The everyday analogy:** an airport lounge with a departures board. You stay in your seat (the old page) while the board says "boarding" (the progress bar). A cancelled flight closes one gate, not the airport.
 
 **Pending UI.** With loaders, the old page stays up until the new data is ready: no blank flash, but the user needs a sign of life. `useNavigation()` reports `"idle"`, `"loading"` or `"submitting"`, plus `navigation.location` (the destination). PulseBoard shows a thin progress bar (delayed 200 ms in CSS so fast navigations never flicker it) and dims the table with `aria-busy` while filters change. `<NavLink>` adds pending and active states and sets `aria-current="page"`.
 
@@ -224,7 +280,20 @@ throw redirect("/login?next=%2Fpayouts");        // redirects are thrown too
 
 **Lazy routes.** A route's `lazy` function downloads its code on first match. The trap is putting the **loader** in the lazy chunk: the router must download the chunk before it can start fetching, and the waterfall is back. PulseBoard keeps loaders eager (they're tiny) and components lazy. Recent versions also accept an object form of `lazy` that loads each property separately; check the docs.
 
+**A real-life worked example (illustrative timings).** On slow 4G, Anushka switches the period to 90 days. From 0 to 200 ms nothing changes; at 200 ms the bar appears and the table dims with `aria-busy`; at 900 ms the new rows paint. On office Wi-Fi the answer arrives in 150 ms and the bar never shows.
+
+> **Boundary check:** a route `ErrorBoundary` catches errors from that route's loader, action and render. It doesn't catch errors in click handlers or in async code inside effects; handle those where they happen.
+
+**Edge cases and exceptions:**
+
+- **An error thrown by the boundary itself** bubbles to the next boundary up. Keep boundaries dull and dependency-free.
+- **A chunk error after a deploy** looks like any crash unless you detect it; the production boundary offers Reload instead.
+
 ### 7. TanStack Router: types all the way down
+
+**In plain English:** TanStack Router is a router built so the TypeScript compiler knows every route, param and search param.
+
+**The everyday analogy:** a ticket barrier that rejects the wrong ticket before you board, rather than a conductor finding you in the wrong carriage halfway to Mumbai.
 
 **TanStack Router v1** does most of what data mode does (nested routes, loaders, pending and error components, lazy routes) and makes one big bet: **everything about a route is type-checked**, including paths, params, search params, loader data and context.
 
@@ -243,7 +312,15 @@ What matters for PulseBoard:
 
 Tejas spiked the videos screen in TanStack Router in two days. The team stayed on React Router (switching meant touching 40 routes) but borrowed its best idea: **validate search params with a schema**.
 
+**A real-life worked example:** during the spike Tejas renamed the sort option `watch` to `watchTime`. The compiler flagged three `Link`s still using the old value. In React Router, those links would have shipped and quietly fallen back to sorting by views.
+
+> **Boundary check:** types protect the links **you** write, not URLs people paste. `validateSearch` still has to parse at runtime, and the generated route tree must be regenerated (the plugin does it) or types lag behind the files.
+
 ### 8. The URL as state
+
+**In plain English:** anything that defines what someone is looking at, and should survive Back or sharing, goes in the address bar.
+
+**The everyday analogy:** a recipe card: it holds the instructions to recreate the dish, not the dish. Server data is the dish; it stays in the cache.
 
 The rule: **if two people opening the same link should see the same thing, it belongs in the URL.** So the *applied* dashboard filters from [Chapter 7](#react-context-state)'s Redux store move into the URL too; the draft and undo history stay in the store.
 
@@ -290,7 +367,20 @@ flowchart LR
 
 Libraries such as **nuqs** offer type-safe search-param state with adapters for several routers (check its docs). TanStack Router builds it in.
 
+**A real-life worked example:** Aarav's view becomes `/videos?format=drop&q=festive&range=90d&sort=revenue`. He sends it; Anushka sees exactly his table. Ticking "live" then "drop", or "drop" then "live", both produce `format=drop,live`: one canonical URL, one Query cache entry.
+
+> **Boundary check:** URLs have practical length limits in proxies, CDNs and servers (often a few kilobytes; check yours), and everything in them is a string you must parse. Big selections and anything private stay out.
+
+**Edge cases and exceptions:**
+
+- **Repeated keys.** `?format=drop&format=live` from a hand-built link: `readFilters` uses `params.get`, so only `drop` survives. That's acceptable if canonical links never repeat keys; use `getAll` if outside tools generate them.
+- **Spaces and `+`.** `URLSearchParams` encodes a space as `+`; build URLs with it, never by string concatenation, or "festive sale" breaks.
+
 ### 9. Protected routes done right
+
+**In plain English:** decide whether someone may see a page before drawing any of it, and let the server make the final call.
+
+**The everyday analogy:** a club checks ID at the door (the loader), not after you've reached the bar (the effect). The bartender still checks before serving (the API).
 
 The Mumbai flash, step by step: Mihir's `RequireAuth` rendered `children` at once; `PayoutsPage` called `useQuery`, and the previous creator's payouts were **still in the in-memory cache** (sign-out cleared the cookie, not the cache), so they painted; *then* the effect ran and redirected. The cure is to **decide before rendering**:
 
@@ -313,9 +403,22 @@ The rules PulseBoard adopted:
 - **Validate `?next=`.** A login page that redirects anywhere is an **open redirect**: a link to your real domain that lands on an attacker's look-alike after sign-in. Allow same-origin paths only, and check again on the server ([Chapter 15](#react-security)).
 - **403 or 404?** If merely knowing a resource exists is sensitive (another creator's unreleased Drop), answer 404.
 
+> **Boundary check:** a loader check runs per navigation. A session that expires while a page sits open isn't noticed until the next navigation or API call, so handle a 401 from any query globally: clear and go to sign-in.
+
+**Edge cases and exceptions:**
+
+- **The back-forward cache.** After sign-out, Back can restore the previous page from the browser's memory, numbers and all. Listen for `pageshow` with `event.persisted` and re-check the session; check current browser behaviour for `no-store` pages.
+- **Other tabs.** Signing out in one tab leaves another tab's cache full. Broadcast sign-out (a `BroadcastChannel` or `storage` event) and reload them too.
+
+> 🔗 **Deep dive:** the Angular track makes the same point in [Guards are UX; the API is security](#ng-routing/h-guards-are-ux-the-api-is-security).
+
 > **Legacy vs modern:** Class-era guards were higher-order components (`withAuth(Component)`) checking in `componentDidMount`: the same "render, then check" flaw. Angular's router has long run guards (`canActivate`) and resolvers before activation, Vue Router has `beforeEach`, and SvelteKit has `load` functions. "Decide and load in the route, before render" is where every framework ended up.
 
 ### 10. Code splitting and preloading on intent
+
+**In plain English:** ship each page's code only when someone goes there, and start fetching it the moment they look likely to.
+
+**The everyday analogy:** a kitchen doesn't prep every dish at opening. When a diner lingers over the dessert menu, the pastry chef warms the oven.
 
 Route-level splitting is the cheapest big win in a dashboard: most users never open half the routes. The cost is that the first visit to a route downloads its chunk. **Preloading on intent** hides it: someone who hovers over or focuses a link usually clicks, and the 100–300 ms in between is often enough to fetch the chunk *and* its data.
 
@@ -351,11 +454,34 @@ sequenceDiagram
 
 Preload on intent, not "just in case": on a budget phone, eager preloading steals bandwidth from what's on screen.
 
+**A real-life worked example (illustrative).** The payouts chunk is about 300 KB and most PulseBoard sessions never open it, so splitting saves every one of those users the download. For the rest, a 200 ms hover before the click is usually enough to have chunk and data ready.
+
+> **Boundary check:** touch screens have no hover; `pointerenter` fires a moment before the tap, so the head start is tiny. Preload key routes on focus, or once the first page is idle.
+
+**Edge cases and exceptions:**
+
+- **A long list of links** preloads on every hover as the pointer sweeps across. Preload only navigation links, or wait a short delay before starting.
+- **Old tabs after a deploy** preload chunks that no longer exist. The `.catch` in `preloadVideos` keeps that quiet; the real navigation reports it.
+
+> 🔗 **Deep dive:** the Query side is [Ch 8 · Prefetching: on hover and on route](#react-server-state/h-13-prefetching-on-hover-and-on-route).
+
 ### 11. Scroll restoration
+
+**In plain English:** Back should return you to the same spot on the page, not the top.
+
+**The everyday analogy:** a ribbon bookmark for every page you've visited, not just one for the book.
 
 In an SPA the browser can't know when your content has rendered, so the router restores scroll. Data mode's `<ScrollRestoration />` saves it per history entry and restores it **after loaders finish**, when the content is there. Pass `preventScrollReset` when filters change or a side panel opens, so the page doesn't jump to the top. TanStack Router has a `scrollRestoration` router option.
 
+**A real-life worked example:** Anushka scrolls to row 140, opens a video on a separate page, and presses Back. The loaders finish, the table renders, and only then does the router scroll to row 140.
+
+> **Boundary check:** by default this restores the window's scroll. A table inside its own scrolling `div`, or a virtualised list that hasn't measured its rows yet, needs its own handling; check your router's docs.
+
 ### 12. 404s, redirects and old URLs
+
+**In plain English:** three different "not here" cases need three different answers.
+
+**The everyday analogy:** the post office: a street that doesn't exist (catch-all), a real street with no such house (loader 404), and a family that moved and left a forwarding address (redirect).
 
 A catch-all route (`path: "*"`) handles unknown paths. Unknown *things* (`/videos/v_nope`) match a real route, so the loader throws a 404 and that route's boundary says "video not found" *inside* the layout. Renamed routes get redirect routes that keep the search string. An SPA can't send a real 404 *status* (the server already returned `index.html` with a 200). Fine behind a sign-in, not for SEO-critical pages: another reason PulseStream Web moves to server rendering in [Chapter 12](#react-server-components).
 
@@ -373,7 +499,15 @@ flowchart TB
   nf --> b["That route's ErrorBoundary<br/>video not found, layout stays up"]
 ```
 
+**A real-life worked example:** a beta bookmark, `/analytics/videos?range=90d`, hits the redirect route and lands on `/videos?range=90d` with the filter intact. `/videos/v_nope` renders "We couldn't find that" inside the panel, with the table still beside it.
+
+> **Boundary check:** redirect routes keep the search string but loaders never see the `#hash`, which isn't sent with the request. Don't hide meaning in fragments you'll need after a redirect.
+
 ### 13. Accessibility: when the page changes without a page load
+
+**In plain English:** when the page changes without reloading, tell everyone, including people who can't see the change.
+
+**The everyday analogy:** a train pulls into a station. Sighted passengers read the platform sign; everyone else relies on the announcement.
 
 After a full page load, a screen reader announces the new title. After a client-side navigation it says **nothing**, and focus stays on a link that may no longer exist. Avni Chaturvedi (product designer and accessibility champion) set three rules:
 
@@ -382,6 +516,10 @@ After a full page load, a screen reader announces the new title. After a client-
 3. **Announce** the new title in a polite live region.
 
 Next.js's App Router has a built-in route announcer; elsewhere you add one (about 25 lines, below). User testing the Gatsby team published in 2019 supports moving focus to a heading or skip link near the top. Test with real assistive technology ([Chapter 13](#react-a11y-design-system)).
+
+**A real-life worked example:** a screen-reader user opens **Payouts**. The title becomes "Payouts · PulseBoard", focus lands on the "Payouts" heading, and the live region says the title. They change the period filter: the URL changes, but the path doesn't, so focus stays on the filter.
+
+> **Boundary check:** focusing the heading *and* announcing the title can make some screen readers say it twice. Test with NVDA and VoiceOver and keep whichever pair sounds right. More in [Ch 13 · Keyboard support and focus management](#react-a11y-design-system/h-4-keyboard-support-and-focus-management).
 
 ## Trade-offs and anti-patterns
 
@@ -421,6 +559,14 @@ Next.js's App Router has a built-in route announcer; elsewhere you add one (abou
 ### How to choose
 
 > **The rule:** If two people opening the same link should see the same thing, put it in the URL and validate it. If a route needs data, load it in the route, before render, in parallel. If a route needs permission, decide in the loader, enforce it in the API and clear everything on sign-out. Then pick the router whose type safety fits your team.
+
+> **Mini-challenge:** Aarav asks for two features: "compare two videos side by side", which creators share with their managers, and "select up to 200 rows for a bulk price change". Where does each selection live?
+
+<details><summary>Answer</summary>
+
+Comparison goes in the URL, `?compare=v_42,v_77`: two short IDs that a manager should see from the link. The bulk selection stays in component or store state: it's huge, unshareable and throwaway, and 200 IDs would make a fragile URL.
+
+</details>
 
 ## The production code
 
@@ -635,13 +781,21 @@ export function SearchBox() {
   return (
     <div role="search">
       <label htmlFor={inputId}>Search videos</label>
-      <input id={inputId} type="search" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} />
+      <input id={inputId} type="search" autoComplete="off" maxLength={80} value={text} onChange={(e) => setText(e.target.value)} />
     </div>
   );
 }
 ```
 
 **`src/routes/videos/queries.ts`**: queries plus the eager loaders.
+
+> **Mini-challenge:** `SearchBox`'s input has `maxLength={80}`, matching the schema's `.max(80)`. Remove it, and a creator pastes an 85-character video title. What do the table and the search box show 300 ms later?
+
+<details><summary>Answer</summary>
+
+The URL gets the 85-character `q`, but `readFilters` fails `.max(80)` and `.catch("")` turns it into an empty search, so the table shows every video. Worse, if a search such as "festive" was already applied, the box sees the URL's `q` change to `""`, a value it didn't write, and "follows" it: the creator's text vanishes. Keeping input limits and schema limits equal stops valid typing from ever hitting the fallback.
+
+</details>
 
 ```ts
 // Shape only — check the React Router v8 docs.
@@ -1075,6 +1229,56 @@ Push when the user "went somewhere"; replace for refinements and redirects. Back
 
 **Q: Design routing for a 30-route dashboard with shareable, type-safe filters.**
 Nested layouts, eager loaders and lazy components, validated search params, intent preloading, per-section boundaries, API-backed guards and focus management. Practise it in [Live coding and frontend system design](#react-interview-practical).
+
+## Check your understanding
+
+1. Filters live in `useState` in `VideosPage`. Why does Back reset them?
+
+<details><summary>Answer</summary>
+
+Opening a video on a separate route unmounts the page; Back mounts a fresh one with defaults. Put them in the URL.
+
+</details>
+
+2. Why did Mumbai show the previous creator's payouts for 700 ms?
+
+<details><summary>Answer</summary>
+
+The guard checked in an effect, after rendering, and sign-out had cleared the cookie but not the Query cache.
+
+</details>
+
+3. Typing "red" into search: push or replace for each keystroke?
+
+<details><summary>Answer</summary>
+
+Push the first change, replace the refinements, debounced, so Back steps through decisions, not letters.
+
+</details>
+
+4. You move a route's loader into its lazy chunk. What happens to the deep-link timeline?
+
+<details><summary>Answer</summary>
+
+The waterfall returns: the chunk must download before the fetch can start. Keep loaders eager.
+
+</details>
+
+5. Opening v_43 straight after v_42 keeps v_42's expanded comments. Why?
+
+<details><summary>Answer</summary>
+
+Same route, same component, new param: React reuses the instance. Key it by `videoId` or put that state in the URL.
+
+</details>
+
+6. New dashboard, heavy on shareable filters, SPA behind sign-in: which router would you start with?
+
+<details><summary>Answer</summary>
+
+TanStack Router is a strong contender for typed search params; React Router data mode is equally reasonable if the team knows it. Next.js only if you need server rendering.
+
+</details>
 
 ## Key takeaways
 

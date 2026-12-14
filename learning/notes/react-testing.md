@@ -20,7 +20,7 @@ Vitest      1,912 passed   0 failed   coverage 84%
 Playwright    141 passed   9 flaky    3 skipped
 ```
 
-**21:00.** Anushka Rathore's Winter Capsule Drop opens. Kunal, on his phone in Pune, picks a hoodie, fills in his address and taps **"Pay ₹2,598"**. Nothing happens. He taps it six more times.
+**21:00.** Anushka Rathore's Winter Capsule Drop opens. Kunal, on his phone in Pune, picks a hoodie, fills in his address and taps **"Pay ₹2,598"**. Nothing happens. He taps it six more times. No spinner, no error, no vibration: the sticky sheet just sits there with the price glowing, as if it hadn't heard him.
 
 **21:04.** Support tickets: *"Pay button does nothing."* All from phones.
 
@@ -73,9 +73,17 @@ Tests coupled to implementation details fail in both directions:
 
 Testing Library's guiding principle, paraphrased: the more your tests resemble how the software is used, the more confidence they give.
 
+**The everyday analogy:** a smoke alarm that shrieks whenever you make toast but stays silent during a real fire. You'd rip it off the ceiling, and you'd be right to. PulseStream's suite was that alarm: red for renamed `div`s, green while checkout burned.
+
+> **Boundary check:** "test behaviour, not implementation" applies at the boundary of what you're testing. For a pure pricing function, the return value **is** the behaviour; for a reusable hook, its API is the behaviour its developer users see. It never means "only test through the UI".
+
 ### 2. The testing trophy
 
 Kent C. Dodds' **testing trophy** shapes a suite by return on investment, not by a fixed pyramid:
+
+**In plain English:** different tests buy different confidence at different prices. The trophy says: catch typos for free with the compiler, test logic cheaply, spend most of your effort on tests that wire real pieces together, and keep a small set of slow full-journey tests.
+
+**The everyday analogy:** checking a car. You inspect the bolts (static), bench-test the engine (unit), start the assembled car in the garage (integration) and take it for one drive round the block (end-to-end). Only drive-testing would take all week; only checking bolts would miss that nobody connected the fuel line.
 
 ```mermaid
 flowchart TB
@@ -89,13 +97,24 @@ flowchart TB
 | Layer | Catches | Speed | PulseStream after the rebuild |
 |---|---|---|---|
 | Static | Typos, wrong props, Rules of Hooks, missing labels | Instant | Everything, on every save |
-| Unit | Logic bugs in pricing, validation, reducers | Milliseconds | ~400 tests |
-| Integration | Wiring between components, state, network and accessibility | Tens of ms | ~650 tests |
-| End-to-end | Routing, real browsers, real server, layouts, deploy config | Seconds | ~40 critical journeys |
+| Unit | Logic bugs in pricing, validation, reducers | Milliseconds | \~400 tests |
+| Integration | Wiring between components, state, network and accessibility | Tens of ms | \~650 tests |
+| End-to-end | Routing, real browsers, real server, layouts, deploy config | Seconds | \~40 critical journeys |
 
 Integration tests give the most confidence per minute: they render the real tree (real children, real Query client, real form library) and replace only the **network**. Guillermo Rauch's line sums it up: "Write tests. Not too many. Mostly integration."
 
+> **Boundary check:** the trophy is a heuristic for **apps**. A design-system package of pure components leans towards component tests, and a pricing library towards unit tests. The Angular track draws the same shape from the other side in [Angular · Ch 14 · The pyramid and the trophy](#ng-testing/h-the-pyramid-and-the-trophy).
+
+**Edge cases and exceptions:**
+
+- **Integration tests can grow into mini end-to-end tests** that render the whole app for one assertion. Keep each one to a feature's tree; slow integration tests get skipped like slow E2E tests.
+- **Coverage counts lines, not layers.** 84% coverage came almost entirely from snapshots, which executed every line of checkout without asserting a single behaviour.
+
 ### 3. How Vitest runs React tests
+
+**In plain English:** Vitest runs your test files, using the same build settings as your app, and gives React a fake browser to render into.
+
+**The everyday analogy:** a dress rehearsal on a stage with no lighting rig. The actors, lines and cues are real, but nobody can tell you whether the spotlight hits the right spot. jsdom is that stage: real DOM and events, no layout.
 
 **Vitest** is a test runner built on Vite: it reuses your Vite transforms, aliases and plugins, has a Jest-compatible API (`describe`, `it`, `expect`, `vi`) and runs test files in parallel workers. Vitest 5 is current; check its migration guide when upgrading.
 
@@ -110,9 +129,18 @@ React components need a DOM, so each test file runs in an **environment**:
 
 jsdom has **no layout engine**: `getBoundingClientRect` returns zeros, and there's no `matchMedia`, `IntersectionObserver`, `ResizeObserver` or `scrollIntoView`. The setup file stubs what your components touch, and the stub for `matchMedia` must be good enough to test **phone layouts**. That's exactly the gap the checkout bug fell into. Anything that truly depends on layout belongs in Browser Mode or Playwright.
 
+> **Boundary check:** jsdom passing means "the DOM logic works", not "the page works". No CSS layout, no real scrolling, no media queries beyond your stub, and no fonts.
+
+**Edge cases and exceptions:**
+
+- **CSS classes don't hide things in jsdom.** Vitest doesn't process CSS files by default (check its `css` option), so `toBeVisible()` can't see a class that hides an element. Assert on `hidden`, `aria-hidden` or what's rendered instead.
+- **A stub that always answers `false`** for `matchMedia` silently pins every test to one layout. That's how a phone-only bug lived in a desktop-only suite.
+
 ### 4. React Testing Library: query like a user
 
 React Testing Library (RTL) renders a component into the DOM and gives you queries that find elements **the way people do**. Use them in this order:
+
+**The everyday analogy:** finding a guest at a wedding by the name on their badge, not by "third chair from the pillar". Move the chairs and the badge still works; move the chairs and the seat number points at a stranger.
 
 1. `getByRole` with a `name`: `getByRole("button", { name: /pay/i })`. It reads the accessibility tree ([Chapter 13](#react-a11y-design-system)), so if it can't find the button, a screen reader can't either.
 2. `getByLabelText` for form fields.
@@ -130,7 +158,18 @@ Use `queryBy` only to assert absence. When a query fails, `screen.debug()` print
 
 > **Try this yourself:** In an existing test, replace one `getByTestId` with `getByRole` and a `name`. If it fails, you've found an accessibility bug, not a test bug.
 
+> **Boundary check:** role queries prove an element is in the accessibility tree with that name. They don't prove it's on screen, in view or not covered by something else; that's layout, which needs a real browser.
+
+**Edge cases and exceptions:**
+
+- **Hidden elements are excluded.** `getByRole` ignores elements hidden from assistive tech, such as a closed sheet. Pass `{ hidden: true }` only when you mean to test hidden content.
+- **Two matches throw.** A Drop page with two "Buy" buttons fails `getByRole("button", { name: "Buy" })`. Scope with `within(card)` rather than switching to `getAllBy…()[0]`, which picks whichever comes first.
+
 ### 5. user-event vs `fireEvent`
+
+**In plain English:** `fireEvent` pokes one event at an element. user-event acts out what a person does, step by step, including everything the browser does in between.
+
+**The everyday analogy:** testing a car's brakes by tapping the brake light wire with a screwdriver, versus putting a driver in the seat. The light comes on either way; only the driver finds that the pedal is jammed.
 
 `fireEvent.click(button)` dispatches **one** DOM event. A real click is a sequence: pointer down, mouse down, focus, pointer up, mouse up, click, and then the browser's **default action**, such as submitting the button's form.
 
@@ -146,7 +185,16 @@ await user.tab();
 
 Every user-event call is `async`; always `await` it. The checkout test that used `fireEvent.submit(form)` skipped the button entirely. `user.click(payButton)` on a portalled button with no form owner submits nothing, and the test goes red. That's the point.
 
+> **Boundary check:** user-event still runs on jsdom. It honours `disabled` and `pointer-events: none`, but it can't know that a cookie banner visually covers the button. Only a real browser (Playwright's actionability checks) can.
+
+**Edge cases and exceptions:**
+
+- **Fake timers hang user-event** unless you pass `advanceTimers` to `userEvent.setup()`, because it waits between keystrokes.
+- **`{` and `[` are special** in `user.type` and `user.keyboard`. Typing a coupon like `DROP{25}` needs `{{` to type a literal brace.
+
 ### 6. Async UI: `findBy`, `waitFor` and the `act` warning
+
+**The everyday analogy:** photographing a race finish. You don't snap at exactly 10.0 seconds and hope; you wait for the runner to cross the line. `findBy` waits for the line; a fixed sleep snaps at 10.0 seconds.
 
 React applies state updates in batches and commits them later. **`act`** is the test helper that says: "run this, then flush every update and effect before I assert." RTL already wraps `render`, user-event and its async utilities in `act`, so you rarely call it yourself. In React 19, import `act` from `react`; the `react-dom/test-utils` export is deprecated.
 
@@ -172,6 +220,13 @@ sequenceDiagram
   R->>R: commit new UI
   R-->>T: heading found, assertion runs
 ```
+
+> **Boundary check:** `findBy` gives up after 1 second by default. A slow CI runner can need more, but raising the global timeout hides real slowness; raise it per assertion, with a comment saying why.
+
+**Edge cases and exceptions:**
+
+- **A `waitFor` that passes immediately** (`expect(result).toBeDefined()`) never waits for anything. Assert on the final value you expect.
+- **Testing the loading state** needs a response that never arrives: `delay("infinite")` in an MSW override freezes the spinner long enough to assert on it.
 
 ### 7. MSW: mock the network, not your code
 
@@ -204,7 +259,20 @@ The working rules:
 
 The risk is **drift**: the real API changes and the handlers don't. Section 12 deals with that.
 
+**A real-life worked example.** Kriti's cart-outage test overrides one handler with a 503. The real `useCartQuery` calls the real `apiFetch`, which builds the real URL; MSW answers 503; `apiFetch` turns it into an `ApiError` with `kind: "http"`; TanStack Query (retries off) moves to `isError`. Five layers ran for real, and only the server was fake.
+
+> **Boundary check:** MSW proves your app handles the responses **you wrote**. It proves nothing about what the real API returns, and it only sees requests made in the test's own process.
+
+**Edge cases and exceptions:**
+
+- **Relative URLs in Node.** `fetch("/api/cart")` has no origin in Node, so it throws before MSW sees it. That's why `apiFetch` builds absolute URLs and handlers match `*/api/cart`.
+- **The newest handler wins.** `server.use()` prepends, so an override beats the default; `{ once: true }` lets a handler answer once, for "fails, then succeeds on retry" tests.
+
 ### 8. Testing with providers: queries, stores, routers, forms and hooks
+
+**In plain English:** most components need something around them (a data cache, a store, a router) to work. Tests give each one a fresh, real version of those surroundings instead of faking the component's insides.
+
+**The everyday analogy:** testing a lamp needs a socket. Wire in a fresh socket for each lamp; don't share one that a previous lamp left switched on.
 
 **TanStack Query.** Create a **fresh `QueryClient` per test**. A shared client leaks cached data from one test into the next. Turn **retries off**: by default a failed query retries three times with increasing delays, so an error test would take seconds or time out.
 
@@ -218,7 +286,16 @@ The risk is **drift**: the real API changes and the handlers don't. Section 12 d
 
 **Custom hooks.** `renderHook` from `@testing-library/react` renders a hook inside a tiny component. Use it for reusable, library-like hooks ([Chapter 6](#react-custom-hooks)); test one-off hooks through the component that uses them.
 
+> **Boundary check:** a test wrapper should mirror the app's real providers. If production wraps everything in an `IntlProvider` with Hindi messages and the test wrapper doesn't, translations and number formats go untested.
+
+**Edge cases and exceptions:**
+
+- **Persisted stores rehydrate.** Zustand's `persist` reads `localStorage` on creation, so yesterday's test can seed today's. The live-store test clears storage before resetting state.
+- **A memory router doesn't touch `window.location`.** Assert on what renders, not on the browser's URL bar.
+
 ### 9. Server Components and Server Actions
+
+**In plain English:** server-side React code can't easily run inside a component test, so you move logic into plain functions, test Server Actions as ordinary async functions, and let Playwright prove the whole flow.
 
 Async Server Components are hard to unit-test: at the time of writing, the Next.js docs say Vitest doesn't support them and recommend end-to-end tests instead (check the Next.js testing guide for your version). PulseStream's strategy:
 
@@ -227,7 +304,20 @@ Async Server Components are hard to unit-test: at the time of writing, the Next.
 3. **Test the Client Components** that receive an action as a prop with a fake action.
 4. **Cover the whole flow with Playwright** against a production build (`next build && next start`) or a preview deployment.
 
+**The everyday analogy:** a restaurant kitchen you can't bring into the dining room. You taste each sauce on its own (unit), test the waiter with a pretend kitchen (fake action), and once a night you eat a real meal (end-to-end).
+
+> **Boundary check:** calling an action directly skips everything Next.js does around it: the action ID, serialisation, the CSRF origin check and the request context. Those are covered only by Playwright against a real build.
+
+**Edge cases and exceptions:**
+
+- **`redirect()` and `notFound()` work by throwing** a special error. A test expects the promise to reject; don't swallow it in a `try/catch` inside the action.
+- **`cookies()` and `headers()` outside a request** throw in a plain Node test. Mock the session module that wraps them, as `actions.test.ts` does.
+
 ### 10. Playwright: end-to-end tests that don't flake
+
+**In plain English:** Playwright opens real browsers, loads the real app and clicks through it like a person, checking what appears.
+
+**The everyday analogy:** a mystery shopper. They walk in the front door, buy something and report back. Slow and expensive, so you send one for the journeys that pay the bills, not to test every shelf.
 
 Playwright drives the Chromium, Firefox and WebKit engines. Each test gets a fresh **browser context**, an isolated profile like an incognito window, so cookies and storage never leak between tests.
 
@@ -242,9 +332,21 @@ What makes it reliable:
 - **Trace viewer.** With `trace: "on-first-retry"`, a failed retry records a trace: every action, DOM snapshot, network call and console line. Open it with `npx playwright show-trace`.
 - **Sharding and retries.** `--shard=2/4` splits the suite across machines, and blob reports merge into one HTML report. Retries in CI absorb rare infrastructure blips, and a test that passes only on retry is reported as **flaky**, not green.
 
+> **Boundary check:** an E2E pass proves one path works, in one environment, today. It doesn't cover permutations (that's the integration layer's job), and auto-waiting waits for an element, not for the **right data** in it.
+
+**Edge cases and exceptions:**
+
+- **Strict locators.** If `getByRole("button", { name: /^Pay/ })` matches two buttons (the sheet and a hidden desktop copy), Playwright fails with a strict-mode violation instead of guessing. Good: fix the page or scope the locator.
+- **Cookie banners and overlays** make clicks wait until timeout, because the button isn't receiving events. Seed consent in the storage state rather than clicking the banner in every test.
+- **Cached sign-ins expire.** The fixture reuses `.auth` files across local runs; when sessions expire, sign-in failures look like flakes. Delete the files or give them a short life.
+
 ### 11. A flaky-test policy
 
 A **flaky test** passes and fails on the same code. Its usual causes:
+
+**The everyday analogy:** a fire alarm that goes off at random. After the third false alarm, people stop leaving the building. Flaky tests train a team to ignore red, which is exactly how a real checkout failure got `test.skip`.
+
+**A real-life worked example.** Before the rebuild, 9 Playwright tests were flaky. Suppose each fails 5% of runs on good code (illustrative). Without retries, a whole run is green only 0.95^9, about **63%** of the time: more than one run in three goes red for nothing. With retries that silently report "pass", real failures hide in the same noise.
 
 | Cause | Example | Fix |
 |---|---|---|
@@ -281,7 +383,17 @@ stateDiagram-v2
 
 Rule 4 alone would have saved the Winter Capsule Drop.
 
+> **Boundary check:** quarantine is a waiting room, not a bin. A quarantined test still runs nightly, still has an owner, and leaves after 14 days one way or the other. And a retry that "fixes" a test can hide a real race, like the countdown bug in the war stories.
+
+**Edge cases and exceptions:**
+
+- **A flaky test that's actually right.** Some flakes are real bugs that only show under load or timing. Read the trace before blaming the test.
+
 ### 12. Accessibility, visual and contract tests
+
+**In plain English:** three cheap checks for things behaviour tests miss: can everyone use it (accessibility), does it still look right (visual), and do the front end and the API still agree on the data's shape (contract).
+
+**The everyday analogy:** a contract test is a plug standard. Sid's team makes the socket and PulseStream Web makes the plug; both are tested against the same written shape, so they fit before anyone tries them in the wall.
 
 **Accessibility.** Component tests use role queries and axe-core (Chapter 13). Playwright runs `@axe-core/playwright` on the top pages in each locale, plus keyboard journeys: the size picker with arrow keys, and focus returning when a dialog closes.
 
@@ -305,7 +417,16 @@ flowchart LR
   smoke["Small smoke set<br/>in Playwright"] -.->|"runs against staging"| api
 ```
 
+> **Boundary check:** each check catches one kind of bug. Automated accessibility rules find only part of what WCAG covers, so keyboard and screen-reader passes still need a human ([Chapter 13 · Testing accessibility](#react-a11y-design-system/h-13-testing-accessibility)). Types catch a renamed field, not a changed meaning.
+
+**Edge cases and exceptions:**
+
+- **Same shape, different meaning.** If the API kept `amountMinor` but switched it from paise to rupees, every type would still match and every price would be 100 times too small. Pin a few real example payloads from the API's own tests, not only types.
+- **Visual baselines per platform.** A baseline captured on a Mac differs from Linux CI in font rendering; generate and compare only inside the same container image.
+
 ### 13. Why snapshot tests mostly hurt
+
+**The everyday analogy:** checking a contract by holding the photocopy against the original to the light. You'll spot any change, but not whether a clause makes sense, and after the hundredth harmless change you stop looking.
 
 A snapshot test serialises output and fails on **any** change. That sounds safe; in practice:
 
@@ -316,6 +437,10 @@ A snapshot test serialises output and fails on **any** change. That sounds safe;
 Keep snapshots small, inline and about **data**: a serialised error, a generated URL, a formatted price table. Use `toMatchInlineSnapshot()` so the expected value sits in the test where reviewers read it. PulseStream deleted 1,100 snapshot tests and rewrote the useful 40 as assertions.
 
 **Mutation testing** checks the tests themselves. A tool such as StrykerJS makes small changes to your code (flips `<` to `<=`, deletes a line) and reruns the tests. If they still pass, that "mutant survived", and your assertions are too weak. It's slow, so PulseStream runs it nightly on pricing and checkout logic only; check the StrykerJS docs for its Vitest support.
+
+**A real-life worked example** (illustrative): free delivery starts at ₹999. StrykerJS changes `subtotal >= FREE_DELIVERY_FROM` to `>`. The tests check ₹500 and ₹1,500 baskets, so both still pass and the mutant survives. The report points at the gap: nobody tested exactly ₹999, the boundary where customers notice.
+
+> **Boundary check:** a snapshot is fine when the output **is** the contract and is small enough to read: a generated URL, a serialised error. It's wrong whenever the thing you care about is behaviour.
 
 ### 14. The post-mortem: which test would have caught it?
 
@@ -342,6 +467,8 @@ flowchart LR
 | Monitoring | An alert 2.5 hours after the release | Quiet-evening phone traffic hid in the all-device average | Per-device checkout alerts and a synthetic checkout every few minutes ([Chapter 16](#react-azure-deploy)) |
 
 The fix itself was one attribute: `form={formId}` on the button, which ties it to the form wherever the portal puts it.
+
+> **Boundary check:** the `form` attribute links by ID inside one document. It works for a portal into `document.body`; it wouldn't for a portal into an iframe, and a duplicated ID would tie the button to the wrong form. `useId` keeps the ID unique.
 
 > **Mini-challenge:** This test passes. Name three ways it can lie.
 
@@ -380,6 +507,14 @@ A better test renders it with MSW, clicks the button by role and name (`"Like"`)
 | `vi.mock` of a third-party SDK or server-only module | Fine, sparingly | When there's no network seam (`server-only`, the session) |
 | Mocking your own hooks or child components | Avoid | You stop testing the wiring, which is where bugs live |
 | A real backend in component tests | Avoid | Slow, shared state, flaky; save it for E2E |
+
+> **Mini-challenge:** for a test of PulseBoard's "Schedule Drop" form, which of these would you mock: the `fetch` to `/api/drops`, the `useCreateDrop` hook, the Zod schema, the date-picker child component, `Date.now()`?
+
+<details><summary>Answer</summary>
+
+Mock the **network** (MSW for `/api/drops`) and **time** (fake timers or an injected clock for `Date.now()`, or "tomorrow" breaks after 18:30 UTC). Keep the hook, the schema and the date picker real: the hook's wiring and the picker's keyboard behaviour are exactly what the test exists to check.
+
+</details>
 
 ### Tools, old and new
 
@@ -665,11 +800,15 @@ describe("checkout edge cases", () => {
 
     finish({ status: "success", orderId: "ord_123" });
     expect(await screen.findByRole("heading", { name: "Order confirmed" })).toBeVisible();
+    // useActionState queues a second submit instead of dropping it, so check again once the first has finished.
+    expect(placeOrder).toHaveBeenCalledTimes(1);
   });
 });
 ```
 
 > **Watch out!** The declined-payment test caught a *second* bug on its first run: React 19 resets uncontrolled forms after an action, so Kunal's address vanished after every decline. Echoing the values back in the action's state fixed it.
+
+> **Watch out!** In the double-tap test, the first `toHaveBeenCalledTimes(1)` alone can lie. `useActionState` runs queued submissions one after another, so a second tap that got through would call `placeOrder` only **after** the first resolves. The assertion at the end is the one that proves a single order.
 
 **apps/web/src/features/cart/use-cart-query.test.tsx** (a hook test with TanStack Query and MSW)
 
@@ -1187,7 +1326,7 @@ flowchart LR
 
 > **Production war story: green on retry.** Before Kriti's policy, PulseStream's E2E suite ran with three retries and reported a pass on any attempt. A real race in the Drop countdown (the Buy button enabled one render too early) failed about 1 run in 5, so every run eventually went green. After the policy, the test was reported as flaky on its first day, and the race was fixed in an afternoon.
 
-> **Production war story: the time zone that broke Tuesdays.** A PulseBoard test asserted "Drop starts tomorrow". It passed in Pune and failed every night after 18:30 in CI, because the CI machines run in UTC and the date had already changed in IST. The fix: pin the time zone (Playwright's `timezoneId`, and `TZ` for Vitest), and pass fake "now" values to date logic instead of reading the clock.
+> **Production war story: the time zone that broke Tuesdays.** A PulseBoard test asserted "Drop starts tomorrow". It passed in Pune and failed every night after 18:30 UTC (midnight in Pune) in CI, because the CI machines run in UTC and the date had already changed in IST. The fix: pin the time zone (Playwright's `timezoneId`, and `TZ` for Vitest), and pass fake "now" values to date logic instead of reading the clock.
 
 ## Interview corner
 
@@ -1205,6 +1344,56 @@ Keep logic in plain functions, call the action directly in a Node test with the 
 
 **Q: The E2E suite is flaky and the team skips failing tests. What's your policy?**
 Report passes-on-retry as flaky, quarantine with an owner and a deadline, never quarantine critical journeys, and remove the causes: fixed timeouts, shared data and unpinned environments. Practise it in [Live coding and debugging](#react-interview-practical).
+
+## Check your understanding
+
+1. Which query should find the Pay button, and what does it tell you when it fails?
+
+<details><summary>Answer</summary>
+
+`getByRole("button", { name: /^pay/i })`. If it fails, assistive technology can't find the button either: an accessibility bug, not a test bug.
+
+</details>
+
+2. What happens if two tests share one `QueryClient`?
+
+<details><summary>Answer</summary>
+
+The second test can read the first test's cached cart and pass without making a request, or fail depending on test order. Create a client per test, with retries off.
+
+</details>
+
+3. Why did `fireEvent.submit(form)` pass while the phone's Pay button was dead?
+
+<details><summary>Answer</summary>
+
+It submitted the form directly and never touched the button, so it couldn't notice that the portalled button had no form owner. `user.click` on the button by role would have gone red.
+
+</details>
+
+4. A Playwright test passes on its second retry. Green or red?
+
+<details><summary>Answer</summary>
+
+Neither: it's **flaky**, reported on the pull request, and quarantined with an owner unless it's `@critical`, in which case it blocks the release.
+
+</details>
+
+5. Sid's team renames `totalMinor` to `amountMinor`. Which layer should go red first?
+
+<details><summary>Answer</summary>
+
+`tsc` in the web build, because the MSW fixtures are typed with `satisfies` against types generated from the API's OpenAPI document.
+
+</details>
+
+6. You must test a phone-only bottom sheet. jsdom integration test, Vitest Browser Mode or Playwright?
+
+<details><summary>Answer</summary>
+
+An integration test at a phone width (with the `matchMedia` stub) for the behaviour, as the post-mortem test does, plus the Playwright phone projects for real layout and touch. Browser Mode suits layout-dependent components once its status fits your version.
+
+</details>
 
 ## Key takeaways
 
