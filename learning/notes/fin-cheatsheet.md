@@ -968,7 +968,7 @@ Taught in [Chapter 9](#fin-risk-settlement). US rules unless stated.
 | **Pattern day trader rule** | Replaced by intraday margin standards in FINRA Rule 4210 | The $25,000 minimum is gone: effective 4 June 2026, with compliance by 20 October 2027 |
 | **Tick sizes and access fees** | Half-penny ticks for some stocks and lower access-fee caps (Rules 612 and 610(c)) | Not yet in force: compliance due the first business day of November 2027 |
 | **Order Protection Rule (611)** | Prevents trade-throughs of better protected quotes | Still in force; the SEC proposed rescinding it on 11 June 2026 |
-| **23/5 trading** | Overnight US equity sessions | The SIPs are scheduled to run extended hours from 6 December 2026; each exchange needs its own approval, so check the current status |
+| **23/5 trading** | Overnight US equity sessions | Live since Sunday 6 December 2026 (SIPs 9:00 p.m. ET Sunday to 8:00 p.m. ET Friday, one-hour nightly gap); each exchange needs its own approval, so check which venues trade overnight |
 | **India** | Stock price bands and index-based market-wide circuit breakers | Set by SEBI and the exchanges; check the current rules |
 
 ## Rules of thumb

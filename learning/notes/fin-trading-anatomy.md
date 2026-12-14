@@ -21,7 +21,7 @@ Key facts to anchor on:
 - **ExecType (150) says what just happened; OrdStatus (39) says where the order now stands.** A fill is **ExecType F (Trade)**, since FIX 4.4. **OrdStatus 5 (Replaced) is deprecated since FIX 4.3**: after a replace you get ExecType 5 with the order's real status (New or PartiallyFilled).
 - **PossDupFlag (43) = Y means "you may already have this".** The receiver must check **ClOrdID** for orders and **ExecID** for executions before acting. Sequence numbers protect the pipe; IDs protect the business.
 - **FIX Latest** is the only evolving FIX application version, and **FIX 4.4 is still widely used** on broker links. **QuickFIX/n is at v1.14.1** (NuGet `QuickFIXn.Core`).
-- **US equities are moving to 23/5.** The SIPs plan to run from 9:00 p.m. ET Sunday to 8:00 p.m. ET Friday from **6 December 2026**, with a one-hour maintenance gap each night. As of 2 December 2026 it's scheduled, not live, and each exchange needs its own SEC approval to trade overnight.
+- **US equities moved to 23/5 on 6 December 2026.** The SIPs now run from 9:00 p.m. ET Sunday to 8:00 p.m. ET Friday, with a one-hour maintenance gap each night. Overnight trading started that Sunday on the exchanges with SEC approval; each exchange needs its own, and not all joined at launch, so check each venue's notices.
 
 > 🔗 **Deep dive:** this chapter is the front half of a trade. The back half, from pre-trade risk to T+1 settlement, is in [Chapter 9](#fin-risk-settlement). What happens inside a venue when two orders meet is in [Chapter 8](#fin-matching-engine). How a fill becomes ledger entries is in [Chapter 2](#fin-ledger). The cast and the crisis map are in [the ApexWealth & Trade story](#fin-story).
 
@@ -34,6 +34,10 @@ In year 3 ApexWealth & Trade launches trading: US stocks on the app, with fracti
 **Hrishikesh Apte**, head of trading technology, has prepared for eleven months. Load tests passed at five times expected volume. Every broker's certification script ("send this order, expect this reply") passed. On Monday **Vishwanath Kamat** buys the first share himself.
 
 Tuesday is the day it all goes wrong, in four different ways, before lunch.
+
+At 09:40 on Tuesday, Hrishikesh is standing behind the trading desk with a coffee he hasn't touched, watching four dashboards that are all green. Order volume is twice Monday's. The retail app's price tiles flicker like a departures board. "Boring is good," he tells you. "Boring is what we built for."
+
+Two minutes later, one of those tiles stops flickering, and nobody notices, because a price that isn't moving looks exactly like a price that's fine.
 
 ### 09:42: four seconds of a price that wasn't there
 
@@ -106,6 +110,16 @@ The handler looked at **OrdStatus** and booked the whole quantity when it became
 
 At 21:00 Hrishikesh opens the review. **Damodar Pai**, the Chief Risk Officer, asks: "How many customers hold positions we can't see, and what would this have cost on a volatile day?" **Sudha Kelkar**, head of compliance, asks whether the 112 NPKIND customers were treated fairly and what needs reporting. **Padmini Chitnis** has the cost: **$27,300** to unwind the duplicate institutional buying, and **$41,880** to make the 112 NPKIND customers whole on the gap between displayed and filled prices. (All amounts are illustrative.)
 
+Padmini's make-whole figure follows the page's own arithmetic. The 112 orders bought **55,840 shares** between them (illustrative; a handful of large orders made up much of it), and each share cost $41.95 − $41.20 = **$0.75** more than the price on screen: 55,840 × $0.75 = **$41,880**. The duplicate buying is a different calculation: unwinding 92,400 unwanted shares cost about $0.30 each in adverse price moves and fees, roughly **$27,300**.
+
+> **Mini-challenge:** the client's engine resent 46 NewOrderSingle messages, all flagged PossDupFlag = Y. Only 31 executed a second time. Which single check, in which system, would have stopped all 46?
+
+<details><summary>Answer</summary>
+
+A lookup in the **OMS** on the client's SenderCompID plus **ClOrdID** plus trade date, before creating anything. All 46 ClOrdIDs were already known. A durable sequence store in the gateway would have prevented the resend in the first place, but the ClOrdID check is the one that protects the money whatever the session layer does. The other 15 simply hadn't reached the market before the kill switch.
+
+</details>
+
 Hrishikesh says what needs saying first: "The contractor who built the gateway did what our load test rewarded. The developer who wrote the handler built what the certification script tested, and the script only had full fills. The system let all of this through. We're here to fix the system."
 
 **You** are asked to lead the fix. Your first slide has four lines:
@@ -118,6 +132,8 @@ Hrishikesh says what needs saying first: "The contractor who built the gateway d
 ## How the business actually works
 
 ### Two kinds of customer, two kinds of flow
+
+**The everyday analogy:** a city has taxis and freight trains. Taxis carry one passenger a short way, right now, and a two-minute wait is a failure. A freight train carries a thousand tonnes across the country, and what matters is arriving intact and cheaply, not leaving this second. Build one road for both and either the taxis crawl or the freight derails.
 
 Start with who sends orders, because it decides almost everything else. A **retail** order comes from a person on the app: small, often a market order, sometimes fractional, and expecting an answer in under a second. An **institutional** order comes from a professional investor such as a fund or pension scheme: large, usually a limit order or an algorithm, and it may take hours. A good average price matters far more than speed.
 
@@ -140,9 +156,26 @@ Worked example, the same day for each:
 
 > **Aha!** Retail flow is many small fast orders that each need one answer. Institutional flow is a few big slow orders that each need *hundreds* of answers, one per child order and one per fill. A platform built for one shape breaks on the other.
 
+> **Boundary check:** "retail is small" is a tendency, not a rule. A wealthy retail customer can send a $400,000 market order, and a small institution can send 200 shares. Route by the order's **size and type**, not by the channel it came from, or a large retail market order will sweep the book like a fund that forgot its algorithm.
+
+**Edge cases and exceptions:**
+
+- **Notional orders.** "Buy $500 of NPKIND" has no quantity until a price is known. The OMS must fix the quantity at execution and record the price it used, or the customer's confirmation can't be reproduced.
+- **Fractional sells.** A customer selling 0.124151 shares can only be filled internally. If no buyer exists, ApexWealth's inventory takes the other side, which makes ApexWealth a principal in that trade, with the disclosures that brings; check the current rules.
+
+> **Mini-challenge:** the customer in New Jersey buys **$500 of NPKIND**, but by the time the order executes the ask is $41.30, not $41.24. How many shares do they get?
+
+<details><summary>Answer</summary>
+
+$500 ÷ $41.30 = **12.106537** shares (rounded down to six decimal places, so the cost never exceeds $500). That's 12 whole shares to market and 0.106537 crossed internally. The dollar amount was fixed; the quantity moved with the price.
+
+</details>
+
 ### OMS, EMS, SOR, brokers and venues
 
 Here is the restaurant analogy in full. The **front desk** (OMS) writes down what each diner ordered, checks they can pay, and tells them when it's ready. The **kitchen** (EMS) decides how to cook it: one big pot or several pans, now or in batches. The **runner** (SOR) knows which supplier has the freshest ingredients today at the best price. The **suppliers** are venues, and some only sell to trade accounts, which is what brokers are.
+
+Where the analogy breaks: in a restaurant, a dish the kitchen burns is simply cooked again. In trading, a child order that's rejected or half done has already changed the world: some shares really traded. The kitchen can't wipe the slate; it can only report exactly what happened.
 
 | System | Owns | Answers the question | State it keeps | Who looks at it |
 |---|---|---|---|---|
@@ -188,7 +221,24 @@ flowchart LR
 
 **Retail orders still go through the EMS**, even though most are a single child. Treating every order the same way (one parent, one or more children) means there is exactly one code path that books fills, and it's the one institutional orders exercise heavily every day.
 
+> **Boundary check:** separating OMS and EMS stops one system overwriting another's state. It doesn't stop a human re-sending an order the OMS still shows as working. That needs the OMS to show the parent's true progress (CumQty, LeavesQty, children working) and to warn on a near-identical order for the same account and instrument.
+
+**Edge cases and exceptions:**
+
+- **The algo finishes early.** A VWAP that has bought 60,000 shares by 14:00 must stop; the EMS reports done-for-day, and the OMS marks the parent Filled from CumQty, not from the EMS's word.
+- **A child the OMS has never heard of.** If the EMS retries a timed-out child with a new ClOrdID, both children may fill. Every child must be registered against its parent before it's sent, and the EMS must cap the sum of open child quantities at the parent's LeavesQty.
+
+> **Mini-challenge:** at 11:52, after the fix, a broker rejects one of the fund's 2,000-share child orders. What does Smita's screen show for the parent?
+
+<details><summary>Answer</summary>
+
+Exactly what it showed before: **PartiallyFilled**, with the same CumQty and LeavesQty, because a child's rejection moves neither. The EMS retries the 2,000 shares through another route or escalates to the trader. Nothing on the screen suggests "rejected", so nobody has a reason to re-send.
+
+</details>
+
 #### What the smart order router weighs
+
+**In plain English:** the SOR is a sat-nav for orders. It knows every road (venue), the toll on each (fee), today's traffic (displayed size and fill rates), and the law (never drive past a better protected price).
 
 When a child order of 300 NPKIND is ready to go, the SOR looks at every venue it can reach and asks: where is the best price, how much is available there, what does it cost to trade there, and how likely is the order to fill? In the US it must also respect the **Order Protection Rule** (Regulation NMS Rule 611), which stops trading through a better protected quote displayed elsewhere. That rule is still in force: the SEC only **proposed** rescinding it on 11 June 2026, and no final adoption has been found, so check the current rules.
 
@@ -204,6 +254,16 @@ Best execution is the duty behind all this. FINRA Rule 5310 requires "reasonable
 | Internal cross | A matching customer sell exists at or inside the best bid and offer | Preferred for fractions and odd lots, only at a price at least as good as the market |
 
 > **Watch out!** An SOR that optimises fees above price fails best execution. Fees are real money to the firm, but the duty is to the customer. Keep the scoring order in code reviewable by compliance, and log every decision with the quotes it saw.
+
+> **Boundary check:** best execution is judged across orders over time, not per order with hindsight. A routing decision that was reasonable with the quotes available is defensible even if the price moved a millisecond later; one taken on a **stale** quote is not, which is why the SOR reads status as well as price.
+
+> **Mini-challenge:** venue A shows 200 at $41.24, venue B shows 1,000 at $41.25 with a lower fee. Compliance asks why 200 went to A. What's the answer, and what does the log need?
+
+<details><summary>Answer</summary>
+
+A had the better displayed price, and price outranks fees in the scoring order; routing past it to B would also trade through a protected quote. The log needs the quotes from both venues with their timestamps and statuses, the score per venue and the split chosen (200 to A, 100 to B).
+
+</details>
 
 ### The order lifecycle across systems
 
@@ -241,6 +301,12 @@ sequenceDiagram
 
 *Every arrow back up the chain carries the same execution ID, E-88. Every hop deduplicates on it.*
 
+**Edge cases and exceptions:**
+
+- **A fill before the acknowledgement.** Messages can overtake each other across hops. The state machine allows PendingNew → PartiallyFilled, so an early ExecType F is booked, not rejected.
+- **The 202 that never arrived.** If the app times out before seeing "Accepted", it retries with the same idempotency key, k-7f3a, and gets P-1001's current state back instead of a second order.
+- **A limit buy filled below the limit.** That's normal and good for the customer; the hold is released for the difference. A fill **above** a buy limit is a broker error: book it, flag it and raise it with the broker.
+
 The money at each step, for that one order:
 
 | Step | Amount | Where it lives |
@@ -257,9 +323,23 @@ The ledger entries on trade date, simplified (the full chart of accounts is in [
 | Customer securities position, NPKIND (at cost) | $825.20 | |
 | Customer cash, pending settlement | | $825.20 |
 
+> **Boundary check:** the hold is sized from the limit price, so it always covers a limit buy. A **market** buy has no limit, so the hold comes from a collar (the latest fresh price plus a margin) and can still be too small in a fast market; [Chapter 9](#fin-risk-settlement/h-part-a-pre-trade-risk) designs the collars and what happens when a fill exceeds them.
+
 ### Where the internal crossing engine fits
 
 Fractional shares can't go to an exchange, so ApexWealth runs an **internal crossing engine**, where one customer's fractional or odd-lot order can meet another's, with any remainder filled from ApexWealth's own inventory. It never sets its own price: it matches **at or inside the national best bid and offer**, which is why a stale NBBO is so dangerous there. Whether such an engine falls under Regulation ATS is a legal question; check the current rules for your own. [Chapter 8](#fin-matching-engine) opens it up.
+
+**The everyday analogy:** a neighbourhood swap shelf. If you need half a bag of flour and a neighbour has half a bag spare, you swap at the supermarket's shelf price and both skip the trip. The shelf never invents a price; it borrows the supermarket's. If the supermarket's price tag is out of date, every swap is unfair to someone.
+
+> **Boundary check:** crossing at or inside the NBBO is only fair if the NBBO is current. On a stale or delayed price, the crossing engine stops and routes out (the status table below). It also never crosses Indian orders: every one of those goes to the exchange.
+
+> **Mini-challenge:** at 09:31:30 one customer buys 0.4 NPKIND and another sells 0.4. The NBBO is $41.20 bid, $41.24 ask, and both quotes are fresh. At what price would a midpoint cross fill, and who gains?
+
+<details><summary>Answer</summary>
+
+At the mid, **$41.22**. The buyer pays $0.02 a share less than the ask and the seller gets $0.02 more than the bid: on 0.4 shares that's under a cent each, but it's never worse than the market. Whether ApexWealth crosses at the mid or another price inside the spread is a policy it must disclose; [Chapter 8](#fin-matching-engine) covers it.
+
+</details>
 
 ### Market data: the prices everyone reads
 
@@ -293,6 +373,16 @@ Spread and mid, worked: spread = $41.24 − $41.20 = **$0.04**. Mid = ($41.20 + 
 
 > **Aha!** L1 tells you the price of the *next* share. L2 tells you the price of the *next thousand*. A retail customer buying 10 shares can live on L1. The fund buying 60,000 cannot.
 
+> **Boundary check:** the displayed book isn't the whole market. Venues allow hidden and reserve orders, and other venues hold their own books, so the size you see is a lower bound at some prices and a mirage at others (displayed size can vanish as you route to it). Depth is an estimate of cost, never a quote.
+
+> **Mini-challenge:** a customer sends a market order to buy **600** NPKIND into the book above, and nothing else changes. What do they pay on average?
+
+<details><summary>Answer</summary>
+
+They walk the book: 300 from a1 at $41.24 ($12,372.00), 200 from a2 at $41.25 ($8,250.00), then 100 from a3 at $41.25 ($4,125.00). Total **$24,747.00**, average **$41.245**, half a cent above the best ask. L1 alone would have promised $41.24 for all 600.
+
+</details>
+
 #### Ticks and candles
 
 A **tick** is one change: a new quote, or a trade. On a busy news day, a liquid US stock can produce thousands of ticks a second across all venues. A **candle** (or bar) squeezes a period of trades into five numbers: **O**pen, **H**igh, **L**ow, **C**lose and **V**olume, hence **OHLCV**.
@@ -316,6 +406,21 @@ Three rules that stop candles lying:
 1. **Bucket by exchange time, with half-open boundaries.** A trade at 09:31:59.990 that reaches you at 09:32:00.020 belongs to the 09:31 candle; one at exactly 09:32:00.000 starts the next.
 2. **Not every trade moves the high and low.** Sale-condition codes in the SIP specifications say which prints update high, low or last; check the current versions rather than hard-coding a list.
 3. **Candles get corrected.** Trades can be cancelled after the fact, so closed bars must be recomputable.
+
+**The everyday analogy:** a cricket scorecard summarises an innings as runs, wickets, overs and the top score, without listing every ball. Useful, but if the umpire later reverses a decision, the scorecard must be redone from the ball-by-ball record. Candles are the scorecard; ticks are the ball-by-ball.
+
+**Edge cases and exceptions:**
+
+- **Out-of-order arrival.** Trades from different venues reach you in a different order from exchange time. Sort by exchange timestamp within the lateness allowance; never by arrival.
+- **Empty minutes.** A quiet stock may have no trades in a minute. Decide whether to emit no candle or a flat one at the last close, document it, and tell every consumer.
+
+> **Mini-challenge:** at 09:45 the 09:31:28.551 trade (500 at $41.25) is cancelled. What is the corrected 09:31 candle and VWAP?
+
+<details><summary>Answer</summary>
+
+O **$41.22**, H **$41.27**, L **$41.19**, C **$41.23**, V **1,000**. VWAP: ($61,855.00 − $20,625.00) ÷ 1,000 = **$41.23**. Only the volume and VWAP changed, which is easy to miss if you only eyeball the prices.
+
+</details>
 
 #### Conflation: when you can't keep up, keep the latest
 
@@ -346,6 +451,8 @@ What you may conflate, and what you never may:
 
 > **Watch out!** Conflation hides staleness if you're not careful. A conflated stream that sends "the latest value" every 250 ms will happily send the same value forever when the feed dies. Every conflated message must carry the **age** of the value it contains, not just a fresh send time.
 
+> **Boundary check:** conflation drops intermediate values by design. Anything that must see every change (a stop that should trigger on a brief touch, a volume counter, a surveillance check) must read the lossless stream. If a decision would differ depending on which ticks were skipped, it isn't allowed on the conflated path.
+
 #### SIP versus direct feeds
 
 In the US, each exchange publishes its own data. The **securities information processors (SIPs)**, run under the CTA and UTP plans, consolidate quotes and trades from every exchange into one stream and compute the **national best bid and offer (NBBO)**. Exchanges also sell their own **direct feeds**, which usually arrive sooner (one fewer hop) and can include full depth.
@@ -358,6 +465,10 @@ In the US, each exchange publishes its own data. The **securities information pr
 | You build | Nothing; the NBBO is computed for you | Your own consolidated book from many feeds |
 | Typical user | Retail brokers, most displays, reference prices | Market makers, high-frequency firms, venues |
 | ApexWealth uses it for | App display, crossing-engine reference, collars | Not used: the latency gain is meaningless from the cloud |
+
+**The everyday analogy:** the SIP is the morning newspaper's market page: everything in one place, a little later than the news itself. Direct feeds are phoning each source yourself: faster, more detail, and now you have to assemble the story and reconcile contradictions.
+
+> **Boundary check:** "direct is faster" only matters if your own path is short. From a cloud region the network hop dwarfs the SIP's consolidation delay, so ApexWealth pays for complexity and gains nothing. The SIP's NBBO is also the regulatory reference many rules are written against.
 
 India works differently: NSE is the dominant venue for most liquid stocks and ApexWealth receives its data through a licensed vendor. There is no SIP equivalent to consolidate, but the same layering (L1, depth, trades) and the same staleness problems apply.
 
@@ -383,6 +494,10 @@ quadrantChart
 #### Staleness detection: making age a first-class field
 
 On launch Tuesday the feed went silent and the cache kept serving its last value. The fix is not one timeout. It's three questions asked continuously, at three levels.
+
+**In plain English:** a price is only useful if you know how old it is. The guard asks "is the pipe alive, is this symbol just quiet, and is the data arriving late?" and attaches the answer to every price.
+
+**The everyday analogy:** a train driver's vigilance device. If the driver doesn't press the pedal every few seconds, the train assumes something is wrong and brakes, however normal everything looks through the window. The feed's heartbeat is that pedal press: no press, no trust, even if the last price looked perfectly reasonable.
 
 **1. Is the feed alive?** Every feed sends a heartbeat at least once a second and numbers its messages. No message of *any* kind for 500 ms, or a sequence gap not recovered within 200 ms, makes every symbol on that feed **stale**.
 
@@ -417,13 +532,29 @@ What each status allows:
 
 The thresholds are ApexWealth's regular-hours choices, not industry standards; tune them per session and feed, and write down why.
 
+> **Boundary check:** the guard tells you the data is old; it can't tell you what the price is now. Blocking market orders protects customers from a stale picture, but a fresh price can still move between check and execution, which is what collars and limit prices are for. Staleness is a gate, not a guarantee.
+
+**Edge cases and exceptions:**
+
+- **Clock skew.** The lag check compares the exchange's clock with yours. If your server clock drifts 300 ms, everything looks delayed (or, worse, early). Keep hosts on a disciplined time source and alarm on negative lag.
+- **A live heartbeat over a dead channel.** Some vendors heartbeat per connection while a single symbol channel inside it stalls. Where the vendor offers per-channel sequence numbers, track gaps per channel, not just per connection.
+- **Halts are silence too.** A halted symbol stops updating legitimately. The session calendar must hear about halts from the venue's status messages, or the guard will call a halt "stale" and the app will say the wrong thing.
+
+> **Mini-challenge:** replay 09:42 with the new guard. The last feed message arrives at 09:42:07.000 and the feed resumes at 09:42:11.100. From when is a market order on NPKIND rejected, and what does the app show?
+
+<details><summary>Answer</summary>
+
+From **09:42:07.500**, when 500 ms pass with no message of any kind. Market orders get "Price is Stale" and a suggestion to use a limit order; the tile greys out with "as of 09:42:07". Taps in the first half-second still pass, which is why the collar in [Chapter 9](#fin-risk-settlement) is the second line of defence.
+
+</details>
+
 #### 23/5 trading: the day no longer has an end
 
-US equity trading is moving to **23 hours a day, five days a week**. Per the SEC-approved CTA and UTP plan amendments, from **Sunday 6 December 2026** the SIPs plan to run from **9:00 p.m. ET Sunday to 8:00 p.m. ET Friday**, with a **one-hour maintenance gap from 8:00 to 9:00 p.m.** each night. As of 2 December 2026 that's scheduled, not yet live. Nasdaq plans 23/5 from the same date (reported in the press, not from an SEC document), each exchange still needs its own SEC approval to trade overnight, and the LULD plan adds **20% overnight price bands**, applied as static bands from 9:00 p.m. to 4:00 a.m. ET.
+US equity trading now runs **23 hours a day, five days a week**. Per the SEC-approved CTA and UTP plan amendments, from **Sunday 6 December 2026** the SIPs run from **9:00 p.m. ET Sunday to 8:00 p.m. ET Friday**, with a **one-hour maintenance gap from 8:00 to 9:00 p.m.** each night. This chapter was first written on 2 December, when that was still a plan; press reports from launch week say overnight trading began that Sunday evening, with Nasdaq among the first exchanges (reported in the press, not from an SEC document). Each exchange still needs its own SEC approval to trade overnight, and not every venue joined at launch, so check each venue's notices. The LULD plan adds **20% overnight price bands**, applied as static bands from 9:00 p.m. to 4:00 a.m. ET.
 
 ```mermaid
 gantt
-  title One weekday in US equities under the planned 23/5 schedule, ET
+  title One weekday in US equities under the 23/5 schedule, ET
   dateFormat HH:mm
   axisFormat %H:%M
   section SIP data
@@ -449,17 +580,22 @@ What 23/5 changes for the platform:
 - **"DAY" needs a definition.** Does a DAY order placed at 22:00 Sunday expire at 16:00 or 20:00 Monday? Take it from each venue's rules, never assume.
 - **FIX sessions stop resetting nightly.** Many counterparties move to weekly sessions; agree it with each one.
 
+> **Boundary check:** "23/5" isn't "every stock, every venue, every hour". Venues joined on different dates, overnight liquidity is thin, and holidays still close the market. The platform's calendar must be per venue and per symbol, loaded from the venues' own notices.
+
 ### FIX: the language of orders
 
 #### What FIX looks like
 
-FIX (Financial Information eXchange) has been the common language between buy-side firms, brokers and venues since the 1990s. It's maintained by the **FIX Trading Community**. In its classic form, **tag=value**, a message is a list of numbered fields separated by an invisible SOH character (written as `|` here):
+FIX (Financial Information eXchange) has been the common language between buy-side firms, brokers and venues since the 1990s. It's maintained by the **FIX Trading Community**. In its classic form, **tag=value**, a message is a list of numbered fields separated by an invisible SOH character (written as `|` here, and wrapped over four lines to fit the page; on the wire it's one line):
 
 ```text
-8=FIX.4.4|9=176|35=D|34=215|49=APEXWT|56=BRKUS|52=(UTC send time)|
-11=APX-C-1001-1|1=APX-RETAIL-01|55=NPKIND|54=1|38=1000|40=2|44=41.30|59=0|
+8=FIX.4.4|9=176|35=D|34=215|49=APEXWT|56=BRKUS|
+52=(UTC send time)|11=APX-C-1001-1|1=APX-RETAIL-01|
+55=NPKIND|54=1|38=1000|40=2|44=41.30|59=0|
 60=(UTC transact time)|10=128|
 ```
+
+**The everyday analogy:** a customs declaration with numbered boxes. Box 11 is always "your reference", box 55 always "the goods", box 38 always "how many". The form is ugly, but every border post in the world knows where to look.
 
 Read it as: FIX.4.4, message type **D** (NewOrderSingle), number 215 from APEXWT to BRKUS; client order ID APX-C-1001-1; buy (54=1) 1,000 NPKIND, limit (40=2) at $41.30, DAY (59=0). Tags 9 (body length) and 10 (checksum) hold illustrative values.
 
@@ -497,6 +633,21 @@ And the rules for answering a ResendRequest:
 - **Application messages** (orders, execution reports) are resent with their **original** sequence number, **PossDupFlag = Y** and **OrigSendingTime** set to the first send time.
 - **Session messages** (heartbeats, test requests, logons) are never resent. They're replaced by a SequenceReset with GapFillFlag = Y.
 - **Stale business messages may be gap-filled** instead of resent. An order from three hours ago probably shouldn't be re-sent; whether to resend or gap-fill old orders is agreed with each counterparty in their **rules of engagement**.
+
+> **Boundary check:** the session layer guarantees that each side sees every message, in order, at least once. It does **not** guarantee exactly once, and it knows nothing about orders. Anything that moves money must still be idempotent on a business ID.
+
+**Edge cases and exceptions:**
+
+- **Two instances, one session.** If a failover starts a second gateway while the first is still alive, both send with overlapping sequence numbers and the counterparty disconnects. Fence the store with a lease and an epoch, as in [Leader election with a Blob lease, plus an epoch for fencing](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing).
+- **A ResendRequest you can't honour.** If your store lost the messages, you can only gap-fill. Agree in advance what happens to business messages that are gap-filled, so both sides reconcile orders rather than assume.
+
+> **Mini-challenge:** after the fix, the gateway expects inbound **4,813**, and the client logs on with **4,800** and no PossDupFlag. What should the gateway do?
+
+<details><summary>Answer</summary>
+
+A lower sequence number **without** PossDup is the serious case: the two sides disagree about history. The gateway logs out with a reason and operations call the client. Accepting it would mean processing messages it may already have processed; asking for a resend makes no sense, because nothing is missing.
+
+</details>
 
 Beyond the session protocol there's **PossResend (97)**, an application-level flag. It means "I'm sending this business message again with a **new** sequence number, because I'm not sure you got it the first time", typically after a sender restart. Session rules can't catch it, because the sequence number is new. Only the business ID can.
 
@@ -544,6 +695,14 @@ sequenceDiagram
 
 Note the three different "no"s. A refused **new order** is an **ExecutionReport with ExecType 8**. A refused **cancel or replace** is an **OrderCancelReject (9)**, and the order carries on unchanged. A **Reject (3)** or **BusinessMessageReject (j)** never became a business event at all. Launch-day TradeCore treated all three as "order rejected".
 
+> **Mini-challenge:** a customer cancels the 1,000-share order, and the broker replies **35=9 OrderCancelReject** because the order filled a millisecond earlier. What should the app tell them?
+
+<details><summary>Answer</summary>
+
+"Too late to cancel: your order filled", with the fill details from the ExecType F that arrived. The order is **Filled**, not "rejected". Showing "rejected" would make the customer believe they have no shares, and some would buy again.
+
+</details>
+
 #### The key tags
 
 The first table is verified against the FIX Latest Orchestra repository; check the second against it before you hard-code anything.
@@ -583,6 +742,8 @@ This pair caused 1,025 of launch day's 1,140 breaks. **ExecType is the headline*
 - A fill while a cancel is pending has **ExecType F** and **OrdStatus 6** (PendingCancel). Launch-day code saw "being cancelled" and threw away a real trade.
 - A replace after a partial fill has **ExecType 5** and **OrdStatus 1**. OrdStatus 5 (Replaced) is deprecated since FIX 4.3.
 - A final cancel after partial fills has **ExecType 4**, **OrdStatus 4** and a **CumQty** above zero. Those shares were booked when each ExecType F arrived.
+
+**The everyday analogy:** a hospital ward. ExecType is the nurse's note on what just happened ("gave 5 mg at 10:02"). OrdStatus is the board above the bed ("stable, observation"). You'd never reconstruct the medication given from the board; you add up the notes.
 
 When several statuses apply at once, FIX defines a precedence order (PendingCancel outranks PartiallyFilled, for example); use the specification's table rather than inventing one.
 
@@ -649,11 +810,28 @@ Three checks ApexWealth now runs on every execution report:
 
 Notice also the **ClOrdID chain**: APX-9-1, then APX-9-2 (the replace), then APX-9-3 (the cancel), each pointing back through OrigClOrdID. The broker's OrderID, B-555, stays the same throughout. ApexWealth stores the whole chain, because any execution report may quote any of those ClOrdIDs.
 
+> **Boundary check:** the three checks catch a missing or doubled fill on one order. They can't catch an order ApexWealth doesn't know exists at all (a child the EMS sent but never registered). Only drop-copy reconciliation, comparing every execution the broker reports with every one you booked, catches that.
+
+**Edge cases and exceptions:**
+
+- **Trade corrections.** An **ExecType G** changes a fill's price or quantity, and **H** cancels it, quoting the original ExecID in ExecRefID. Book them as adjustments to that fill, never as new trades.
+- **Busted trades hours later.** A venue can cancel trades after the close for clearly erroneous prices. Positions, the customer's statement and the ledger must all be able to reverse a booked fill.
+
+> **Mini-challenge:** after X9, the broker sends **ExecType H** (TradeCancel) for **X6**. What are the order's new CumQty, value and AvgPx?
+
+<details><summary>Answer</summary>
+
+Remove 200 at $41.25: CumQty **400**, value $24,748.00 − $8,250.00 = **$16,498.00**, AvgPx $16,498.00 ÷ 400 = **$41.245**. The position falls by 200 shares, the ledger posts a reversal, and the order stays Cancelled.
+
+</details>
+
 #### SBE and FIXP: FIX in binary
 
 Tag=value text is easy to read and slow to parse. For latency-sensitive links the FIX Trading Community publishes **Simple Binary Encoding (SBE)** and **FIXP**, a lightweight session layer for any encoding. **SBE 1.0** is the Technical Standard and **SBE 2.0** is still a release candidate, not wire-compatible with 1.0; **FIXP 1.0** is the Technical Standard and 1.1 a draft. Many exchanges also run native binary protocols, so check each venue's current specification.
 
 ApexWealth's broker links stay on tag=value FIX 4.4: parse time is a rounding error next to a cloud network hop. Binary layouts earn their keep inside one low-latency system, which is why [Chapter 8](#fin-matching-engine)'s crossing engine uses them.
+
+> **Boundary check:** a faster encoding saves microseconds of parsing. It doesn't change the session rules: sequence numbers, resends and idempotency on ClOrdID and ExecID apply just the same over FIXP. Switching encoding never fixes a duplicate-order bug.
 
 ## Boundaries, compliance and anti-patterns
 
@@ -685,6 +863,14 @@ ApexWealth's broker links stay on tag=value FIX 4.4: parse time is a rounding er
 | Ticks and market data history | Event Hubs partitioned by symbol, with Capture | High volume, replay, many consumer groups | Service Bus, which is built for commands, not firehoses |
 | Latest prices for the app tier | Azure Managed Redis, with age and status in every value | Shared read-mostly cache | A cache value with no timestamp |
 | Order and execution store | Azure SQL Database with unique constraints and ledger tables, or PostgreSQL | Strong consistency, audit | A document store without unique constraints on ExecID |
+
+> **Mini-challenge:** a teammate proposes Event Hubs for execution reports "because it's faster", partitioned by symbol. What goes wrong for the fund's 60,000-share order?
+
+<details><summary>Answer</summary>
+
+Ordering holds per partition, so per symbol, which happens to cover one order's fills. But Event Hubs has no per-message duplicate detection, the consumer must checkpoint carefully, and a hot symbol like NPKIND on a news day puts every order's fills in one partition. Service Bus sessions keyed by order ID give per-order FIFO, locking and duplicate detection, which is what fills need. Keep Event Hubs for ticks.
+
+</details>
 
 > 🔗 **Deep dive:** per-order ordering with Service Bus sessions is in [Per-order ordering with Service Bus sessions](#messaging-delivery/h-4-per-order-ordering-with-service-bus-sessions), and the idempotent consumer in [The idempotent consumer with an EF Core inbox](#messaging-delivery/h-2-the-idempotent-consumer-with-an-ef-core-inbox). Running exactly one gateway per session needs leader election with fencing: [Leader election with a Blob lease, plus an epoch for fencing](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing).
 
@@ -779,6 +965,14 @@ erDiagram
 Notes on the model:
 
 - `instrument_id` is the security master's ID from [Chapter 4](#fin-security-master), never the ticker.
+
+> **Mini-challenge:** a reviewer suggests making `exec_id` alone the primary key of `EXECUTION`: "ExecIDs are unique". What can go wrong?
+
+<details><summary>Answer</summary>
+
+An ExecID is unique only within the broker that issued it. Two brokers can both send "E-88", and with a key on `exec_id` alone the second broker's genuine fill would be dropped as a duplicate: a missing position, silently. The key must be broker plus ExecID.
+
+</details>
 - `EXECUTION` is an **append-only ledger table** in Azure SQL Database; the database digest proves no row was changed.
 - `ORDER_EVENT` is the history Sudha reads when a customer asks "what happened to my order?". Making it the source of truth is event sourcing; the trade-offs are in [Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing).
 
@@ -820,6 +1014,8 @@ Two design choices make this machine safe:
 
 - **The fill-driven part of the state is derived, not stored.** New, PartiallyFilled and Filled come from CumQty versus OrderQty. Only the pending and terminal states are set by events. A bug can't leave an order "Filled" with 300 of 1,000 shares done.
 - **Transitions are a table, checked on every event.** An event that isn't allowed in the current state (a second ExecType 0, a Replaced with no pending replace) goes to a review queue instead of silently changing anything.
+
+> **Boundary check:** the machine models ApexWealth's view of the order, built from messages that can arrive late, twice or out of order. It isn't the venue's truth. When the two disagree, the venue wins, and the drop copy is how you find out.
 
 ## C# and Azure implementation
 
@@ -964,6 +1160,12 @@ public sealed class OverfillException(long orderId, decimal orderQty, decimal cu
 public sealed class IllegalTransitionException(long orderId, OrderState state, string evt)
     : Exception($"Order {orderId}: {evt} is not allowed in state {state}.");
 ```
+
+
+**Edge cases and exceptions:**
+
+- **Corrections are not modelled yet.** The aggregate above handles fills but not ExecType G or H. Add `TradeCorrected` and `TradeCancelled` events that adjust CumQty and CumValue for the referenced ExecID, and let them move an order back from Filled to PartiallyFilled.
+- **Throwing inside `Apply`.** An overfill or illegal transition throws instead of returning. The caller must catch it, park the event in the review queue and stop trading the order, not retry it forever.
 
 Replaying the partially filled order from the FIX walkthrough proves the launch-day bug is gone:
 
@@ -1129,6 +1331,7 @@ DataDictionary=/fix/spec/FIX44.xml
 BeginString=FIX.4.4
 SenderCompID=APEXWT
 TargetCompID=BRKUS
+TimeZone=Eastern Standard Time    # the times below are ET; without this they're read as UTC
 StartDay=sunday                   # weekly session for 23/5, agreed with the broker
 StartTime=20:30:00
 EndDay=friday
@@ -1203,6 +1406,12 @@ public sealed class StalenessGuard(TimeProvider clock, ISessionCalendar calendar
 
 The order-entry rule, and a test that replays 09:42 with a fake clock:
 
+**Edge cases and exceptions:**
+
+- **Unknown symbols.** A symbol with no quote yet returns `Unknown`, which `CheckPrice` treats like stale for market orders. That's deliberate: a first-ever quote shouldn't be trusted before the feed has proven it's alive.
+- **Memory.** `_latest` keeps one quote per symbol forever. For a few thousand symbols that's trivial; for an options universe of millions, expire symbols nobody has asked for.
+- **Policy per session.** `policies[session.Kind]` throws if a session kind has no policy. That's the right failure: a missing overnight threshold should stop the deploy in tests, not silently use regular-hours values.
+
 ```csharp
 public static OrderDecision CheckPrice(PriceView v, OrderType type) =>
     type == OrderType.Market && v.Status is not (PriceStatus.Fresh or PriceStatus.Quiet)
@@ -1264,6 +1473,8 @@ public sealed record TickRecord(string Symbol, string FeedId, long Seq, char Kin
                                 decimal Price, long Size, DateTimeOffset ExchangeTime, DateTimeOffset ReceivedAt);
 ```
 
+> **Boundary check:** Event Hubs keeps each partition in order, but a buffered producer can retry a failed batch, so a tick may be stored twice. The `MessageId` of feed plus sequence number lets the candle builder drop duplicates; without it, a retried batch would count NPKIND's volume twice.
+
 The candle builder is an `EventProcessorClient` with Blob checkpoints. It buckets by `ExchangeTime`, closes a minute only after a two-second lateness allowance, and writes candles to a PostgreSQL table partitioned by day (see [the Databases track's PostgreSQL scale chapter](#db-postgres-scale)). The consumer mechanics are in [The Event Hubs-native way: EventProcessorClient with Blob checkpoints](#messaging-kafka/h-4-the-event-hubs-native-way-eventprocessorclient-with-blob-checkpoints).
 
 ### 6. The Azure shape
@@ -1287,6 +1498,8 @@ flowchart LR
 
 *The FIX gateways are the only stateful, singleton components, so they run on VMs with persistent disks and a lease, not on autoscaled pods. Broker connectivity (private links, VPN or a carrier's network) is agreed per broker.*
 
+> **Boundary check:** this shape is about correctness, not speed. Nothing here is colocated with an exchange, and it doesn't need to be: ApexWealth's edge is getting fills booked exactly once and prices shown honestly. A firm competing on microseconds would build a very different, mostly non-cloud, platform.
+
 Identity throughout is managed identity with local auth off on Service Bus, Event Hubs, SQL and Storage, as set up in [Chapter 4 of the Security and Identity track](#sec-managed-identity). Microsoft does not publish a reference architecture for trading platforms; this shape is ApexWealth's own.
 
 ### Production checklist
@@ -1308,7 +1521,7 @@ Identity throughout is managed identity with local auth off on Service Bus, Even
 
 > **War story:** *Forty-five minutes.* On 1 August 2012, in the first 45 minutes after the open, Knight Capital's order router sent more than 4 million orders into the market while trying to fill 212 customer orders. It traded more than 397 million shares and lost more than $460 million. In October 2013 the SEC brought its first Market Access Rule case over it, with a $12 million penalty. **Lesson:** a router that doesn't reconcile what it sent with what it was asked to do will keep going. Parent-child quantity checks and a kill switch someone can actually reach are not optional. (Source: SEC press release 2013-222.)
 
-> **War story:** *The Monday morning reset.* A firm and its broker both reset sequence numbers to 1 every Sunday night, until the broker moved to weekly sessions and forgot to tell anyone. On Monday the firm logged on with 1, the broker expected 18,002, and the broker's engine sent a ResendRequest the firm couldn't honour because it had already wiped its store. The session sat in a logon loop through the open. **Lesson:** session schedules and reset policy are part of the contract with each counterparty. With 23/5 arriving, re-check every one of them.
+> **War story:** *The Monday morning reset.* A firm and its broker both reset sequence numbers to 1 every Sunday night, until the broker moved to weekly sessions and forgot to tell anyone. On Monday the firm logged on with 1, the broker expected 18,002, and the broker's engine sent a ResendRequest the firm couldn't honour because it had already wiped its store. The session sat in a logon loop through the open. **Lesson:** session schedules and reset policy are part of the contract with each counterparty. With 23/5 now live, re-check every one of them.
 
 ## Interview corner
 
@@ -1328,6 +1541,56 @@ ExecType says what happened in this report; OrdStatus says the order's state aft
 
 Make age and status part of every price. Track feed heartbeats and sequence gaps, distinguish a quiet symbol from a dead feed, measure exchange-to-receive lag, and make the session calendar part of the check. Then decide per consumer what each status allows: no market orders unless fresh, no internal crossing, no stop triggers, and a visible "delayed" label in the app. [Tier 3 of the interview bank](#fin-interview-tier3) pushes this into the earnings-gap scenario.
 
+## Check your understanding
+
+**1. Which field books a position: ExecType or OrdStatus?**
+
+<details><summary>Answer</summary>
+
+**ExecType F**, using LastQty and LastPx, deduplicated by broker plus ExecID. OrdStatus describes the order afterwards and drives the screen.
+
+</details>
+
+**2. The FIX gateway restarts and its sequence store survives. Does a resend happen?**
+
+<details><summary>Answer</summary>
+
+No. The gateway expects exactly the number the client sends, so there's no gap and nothing to resend. A resend happens only when the store was lost, or a message really went missing.
+
+</details>
+
+**3. What happens if the app's price stream is conflated and the feed dies?**
+
+<details><summary>Answer</summary>
+
+Without an age field, the conflated stream keeps sending the last value every 250 ms and it looks live. With age and status in every message, the tile greys out and market orders are blocked once the guard declares the feed stale.
+
+</details>
+
+**4. A fill arrives while the order is PendingCancel. Book it or discard it?**
+
+<details><summary>Answer</summary>
+
+Book it. A cancel is only a request; the fill is a fact. The order stays PendingCancel until ExecType 4 or a cancel reject arrives.
+
+</details>
+
+**5. Ticks for 2,000 symbols: Service Bus or Event Hubs?**
+
+<details><summary>Answer</summary>
+
+Event Hubs, partitioned by symbol, with Capture for replay. Service Bus sessions are for per-order commands and executions, where ordering per order and duplicate detection matter more than throughput.
+
+</details>
+
+**6. Which would you choose for the institutional FIX gateway: autoscaled stateless pods, or active-passive VMs with persistent disks?**
+
+<details><summary>Answer</summary>
+
+Active-passive with persistent disks and a fenced lease. A FIX session has durable state (sequence numbers and the message store), and two live instances on one session corrupt it.
+
+</details>
+
 ## Key takeaways
 
 1. **OMS owns the request, EMS owns the execution.** Share IDs and fills, never state.
@@ -1335,7 +1598,7 @@ Make age and status part of every price. Track feed heartbeats and sequence gaps
 3. **Sequence numbers protect the pipe; ClOrdID and ExecID protect the money.** Keep FIX stores durable and run one instance per session.
 4. **Every price carries its age.** Distinguish fresh, quiet, delayed, stale, halted and closed, and decide per consumer what each allows.
 5. **Conflate for eyes, never for counting.**
-6. **23/5 removes the quiet night.** Re-plan staleness thresholds, batch windows, DAY orders and FIX session schedules before it arrives.
+6. **23/5 removes the quiet night.** It went live on 6 December 2026: re-plan staleness thresholds, batch windows, DAY orders and FIX session schedules for it.
 
 ## Sources
 
@@ -1348,6 +1611,7 @@ Make age and status part of every price. Track feed heartbeats and sequence gaps
 - ESMA: [MiFID II and MiFIR review](https://www.esma.europa.eu/trading/mifid-ii-and-mifir-review)
 - CTA and UTP plans: [extended SIP operating hours, Federal Register 14 August 2026](https://www.govinfo.gov/content/pkg/FR-2026-08-14/html/2026-16572.htm) and [UTP SIP extended trading hours FAQ](https://www.utpplan.com/DOC/Nasdaq%20UTP%20SIP%20Extended%20Trading%20Hours%20FAQ%20Finalized%20Version%201.pdf)
 - LULD plan: [overnight amendment](https://cdn.luldplan.com/plan-amendments/LULD_Overnight_Amendment_Final.pdf)
+- 23/5 launch: [AP report on the overnight launch, 7 December 2026](https://abc7news.com/post/us-stock-markets-launch-overnight-trading-late-sunday/20126657/)
 - Microsoft Learn: [Azure Event Hubs overview](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-about), [Service Bus message sessions](https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-sessions) and [duplicate detection](https://learn.microsoft.com/en-us/azure/service-bus-messaging/duplicate-detection)
 - Microsoft Learn: [Azure SQL ledger overview](https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-overview) and [immutable Blob Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/immutable-storage-overview)
 - Microsoft Learn: [the event-driven architecture style](https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/)

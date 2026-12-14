@@ -37,6 +37,8 @@ Key facts to anchor on (as of December 2026):
 
 ### Year 1, week 2, Monday 08:10: "you charged me twice"
 
+It's 08:10, and the operations lead hasn't taken his coat off. The support dashboard on the wall, green all weekend, now shows one red bar that keeps growing. A support agent swivels round with her headset still on. "They're all the same ticket," she says. "Every one of them." The newest is in capitals: *"YOU TOOK MY RENT MONEY TWICE."*
+
 ApexWealth & Trade launched its wallet on a Thursday. US customers top up by card or by ACH bank pull; Indian customers top up by UPI. By Monday morning, the support queue has 1,240 tickets with the same subject line: *"Charged twice for one top-up."*
 
 **Venkatesh Gowda**, the operations and reconciliation lead, pulls three customers' card statements. Each shows two $100.00 charges a few seconds apart. Each wallet shows one $100.00 top-up.
@@ -107,11 +109,21 @@ You join in week 3 as the principal FinTech architect. Vishwanath asks you to ru
 
 Padmini adds the finance view: "Until we can tie our ledger to the settlement file and the bank statement every morning, we don't know what we owe customers. That's not a payments problem. That's a solvency question."
 
+> **Mini-challenge:** someone in the review suggests a quick fix: raise the capture timeout from 10 seconds to 30, since the slow calls took 11 or 12. Would that have stopped the double charges?
+
+<details><summary>Answer</summary>
+
+It would have stopped *that Friday's* duplicates, and nothing else. A gateway can be slower than any number you pick, a connection can drop **after** the gateway has committed, and the capture job can crash between sending and reading the reply. Each of those leaves the same question, "did it happen?", and a retry without a key answers it by charging again. A longer timeout also ties up a worker for longer on every slow call. The real fix is two things together: an idempotency key, so the retry is harmless, and an "unknown" state, so nobody assumes failure.
+
+</details>
+
 The rest of this chapter is what you teach the team in weeks 3 and 4, and what they build.
 
 ## How the business actually works
 
 ### Four verbs: authorise, capture, clear, settle
+
+**In plain English:** "the payment went through" hides four separate steps. First the customer's bank agrees to set money aside. Then you claim it. Then everyone's claims are totted up. Only then does money actually move between banks. Each step can fail, and each happens at a different time.
 
 Think about checking into a hotel. At the front desk, they swipe your card and **put a hold** of $300 on it "for incidentals". Your available credit drops by $300, but nobody has been paid. That's **authorisation**.
 
@@ -120,6 +132,8 @@ When you check out, the bill is $240. The hotel tells the bank "take $240 of tha
 That evening, the hotel's bank sends all of the day's captures to the card network. The network works out, across millions of merchants and thousands of banks, how much each bank owes each other bank. That's **clearing**: agreeing the numbers.
 
 The next day, the banks actually move the money, in net amounts, through the network's settlement banks. The hotel's bank pays the hotel, minus fees. That's **settlement**: moving the money.
+
+Where the analogy breaks: the hotel sees the bill shrink from $300 to $240, so it captures less than it authorised. A wallet top-up is almost always captured in full. And a hotel can't capture a hold that has quietly expired after you've checked out; nor can ApexWealth, which is why the capture job runs within minutes, not days.
 
 | Stage | Plain English | Money moves? | Who does it | Typical timing |
 |---|---|---|---|---|
@@ -137,7 +151,41 @@ Three things trip engineers up:
 
 ApexWealth **authorises and captures separately** for top-ups, so fraud checks can run in between, and captures within minutes if they pass.
 
+**A worked example: one $100.00 top-up, as three parties see it.** A customer in Ohio tops up at 10:02 on a Monday. The times are illustrative; the amounts use this chapter's fee table.
+
+| When | Step | Customer's bank shows | ApexWealth's wallet shows | ApexWealth's bank account |
+|---|---|---|---|---|
+| Mon 10:02:00 | Authorised | $100.00 pending | Top-up started | Nothing |
+| Mon 10:02:01 | Fraud checks pass, captured | $100.00 pending | $100.00 pending | Nothing |
+| Mon 23:00 | Acquirer cut-off; capture goes into the day's batch | $100.00 pending | $100.00 pending | Nothing |
+| Tue overnight | Cleared by the network | $100.00 posted | $100.00 pending | Nothing |
+| Wed morning | Settled and funded | $100.00 posted | $100.00 pending, matched by recon | +$97.30, inside one net credit |
+| After the risk window | Released | $100.00 posted | $100.00 available | $97.30 |
+
+Notice the two columns that never agree until Wednesday. The customer's bank thinks the money left on Monday; ApexWealth's bank sees it two days later, $2.70 lighter. Every one of the week-2 tickets lived in that gap.
+
+> **Boundary check:** the four verbs describe **card** payments, and mostly "dual-message" ones, where authorisation and clearing are separate messages. Some debit networks use single messages that authorise and clear in one go. Push rails such as FedNow and UPI have no separate capture at all: the payer's bank sends the money and it's final. Don't force a bank transfer through an auth/capture state machine it doesn't have.
+
+**Edge cases and exceptions:**
+
+- **The hold expires before you capture.** The capture may be declined, or accepted at a worse interchange rate. Capture within minutes for top-ups, and treat `AuthExpired` as a real end state, not an error.
+- **Partial capture.** If you capture less than you authorised, release the remainder explicitly unless your processor documents that it does it for you; otherwise the customer sees a lingering hold.
+- **Over-capture.** Capturing more than the authorisation is allowed only in narrow merchant categories, such as tips. A wallet never does it, and the state machine later in this chapter rejects it.
+- **The 23:00 cut-off.** A capture at 23:04 lands in tomorrow's batch. That's a timing break in reconciliation, not a lost payment.
+
+> **Mini-challenge:** a $100.00 top-up is authorised at 10:02, and at 10:02:01 the fraud check says "no". Nobody captures. What does the customer see for the next few days, and what should the system have done?
+
+<details><summary>Answer</summary>
+
+Without a void, the $100.00 hold sits on the customer's card until the issuer lets it lapse, which can take days. To the customer it looks exactly like being charged for nothing, and some will dispute it. The system should send a **void** (authorisation reversal) as soon as it decides not to capture, so the issuer releases the hold, usually within minutes or hours.
+
+</details>
+
 ### Voids, refunds and reversals
+
+**In plain English:** how you undo a card payment depends on how far it has travelled. Catch it before it's claimed, and you simply tear it up. Once it has been claimed and cleared, you can only send a new payment back the other way.
+
+**The everyday analogy:** in a restaurant, if you spot a mistake on the bill before you pay, the waiter tears it up and prints a new one. Once you've paid and left, the restaurant can't un-pay you; it hands you cash from the till, a new transaction. If you go over the restaurant's head and complain to your bank, that's a chargeback.
 
 Undoing a card payment depends on how far it has got:
 
@@ -150,7 +198,26 @@ Undoing a card payment depends on how far it has got:
 
 A **refund** is not a deletion. It is a new transaction flowing in the opposite direction, with its own clearing and settlement. That's exactly the "reversal, not edit" idea that [Chapter 2](#fin-ledger) builds the whole ledger on.
 
+> **Boundary check:** a void releases the hold from your side, but **when** the customer sees the money again is the issuer's decision. Some issuers release in minutes, some wait for the hold to lapse. Tell customers "your bank will release the hold", never "you'll see it in five minutes". And a refund never returns the original fee in most contracts, so refunding a duplicate still costs you.
+
+**Edge cases and exceptions:**
+
+- **Refund to a closed or replaced card.** The issuer usually routes it to the new card, but sometimes it bounces back. Keep a fallback (a wallet credit or a bank transfer, per your policy) and a break type for it.
+- **Refund after a chargeback has opened.** The customer can end up with the money twice. Once a dispute is open, stop refunds on that payment and handle it through the dispute.
+
+> **Mini-challenge:** on day 40 a customer disputes a $100.00 top-up with their bank. On day 41, not knowing, a support agent clicks "Refund". What happens to the money, and how does this chapter's state machine stop it?
+
+<details><summary>Answer</summary>
+
+The chargeback has already taken $100.00 back from ApexWealth. The refund sends another $100.00, so the customer is paid twice and ApexWealth also pays the dispute fee. In the [state machine](#fin-payments/h-the-card-payment-state-machine), `Disputed` has no `RefundConfirmed` transition, so the refund is rejected as illegal. The support tool should check the payment's state before it offers the button at all.
+
+</details>
+
 ### The four-party card model
+
+**In plain English:** when a customer pays by card, their bank and your bank never talk directly. A card network sits between them and routes the messages, and a gateway sits between you and your bank. Knowing who's who tells you who can say no, who takes the fee and who you phone when it breaks.
+
+**The everyday analogy:** an international letter. You hand it to your local post office (the acquirer), which passes it to the international sorting centre (the network), which delivers it to the recipient's post office (the issuer). The recipient's post office decides whether to accept it. Where the analogy breaks: the letter (the authorisation message) travels in a second, but the money doesn't travel with it. It follows days later, in bulk, by a different route.
 
 A card payment involves four core parties, plus two intermediaries that every merchant meets:
 
@@ -177,6 +244,21 @@ flowchart LR
 ```
 
 *Messages travel the solid path in about a second. Money travels the dotted paths a day or more later.*
+
+> **Boundary check:** not every card scheme has four parties. In a **three-party** scheme, the network itself issues the cards and signs up the merchants, so the issuer, network and acquirer are one company. The flows are similar, but fees and dispute rules come from one contract. Check which model each card brand you accept uses before you design fee or dispute reporting around it.
+
+**Edge cases and exceptions:**
+
+- **Stand-in processing.** If the issuer is down, the network may approve or decline on its behalf within limits the issuer has set. You get an approval that the issuer learns about later, so it can still be disputed.
+- **Payment facilitators.** Many small merchants don't have their own acquirer contract; their gateway is the merchant of record and they are sub-merchants. Who answers for a chargeback then depends on that contract.
+
+> **Mini-challenge:** the gateway returns "declined". Which party actually made that decision, and who can tell you why?
+
+<details><summary>Answer</summary>
+
+Almost always the **issuer**, or the network standing in for it. The gateway and acquirer only pass on the decline code. Only the cardholder can ask the issuer for the real reason, so the app should show a helpful message ("your bank declined this; try another method or contact them") rather than retrying the same card.
+
+</details>
 
 Here is the authorisation and capture for one $100 top-up, step by step:
 
@@ -233,6 +315,10 @@ sequenceDiagram
 
 ### Where the money goes: a $100 top-up, cent by cent
 
+**In plain English:** card payments aren't free. Three groups take a slice of every one: the customer's bank, the card network and your payment provider. The slices are part percentage, part fixed fee.
+
+**The everyday analogy:** selling a house through an agent. The buyer pays the full price; the agent, the solicitor and the land registry each take their cut; you receive what's left. Where the analogy breaks: you can't negotiate the biggest cut, interchange, at all. It's set by the network for the issuer.
+
 When a customer tops up $100 by credit card, ApexWealth doesn't receive $100. The difference is the **merchant discount**: the total of everyone's fees. All the numbers below are **illustrative**. Real interchange depends on the card type, the network, the country, the merchant category, whether the card was present and many other factors, and it changes; check the current network rate tables and your acquirer contract.
 
 | Line | Who gets it | Illustrative rate | On $100.00 |
@@ -274,7 +360,26 @@ And in India:
 
 If ApexWealth credits the full $100, it absorbs $2.70 as a processing expense; passing it on is a surcharge, governed by network and local rules. [Chapter 2](#fin-ledger) shows the journal entries.
 
+> **Boundary check:** the table assumes **interchange-plus** pricing, where each slice is visible. On a **blended** price ("2.9% + $0.30, all in"), you see only the total, and you can't tell whether a fee change came from the issuer or the provider. Some acquirers also invoice fees monthly instead of netting them from each day's funding, which changes what the bank credit looks like. Know which you have before you build reconciliation.
+
+**Edge cases and exceptions:**
+
+- **Fixed fees punish small amounts.** The $0.10 and $0.30 fixed parts barely matter on $100, but they dominate a $10 top-up (see the mini-challenge).
+- **Premium and corporate cards** carry higher interchange than standard consumer cards. A shift in your card mix moves your fee line without any contract change.
+
+> **Mini-challenge:** using the same illustrative rates, what does a **$10.00** card top-up cost, as a percentage?
+
+<details><summary>Answer</summary>
+
+Interchange: 1.80% of $10.00 is $0.18, plus $0.10, so $0.28. Network: 0.14% is $0.014. Acquirer and gateway: 0.36% is $0.036, plus $0.30, so $0.336. Total $0.63, or **6.3%**, against 2.7% on $100. That's why many wallets set a minimum card top-up, and why fixed fees, not percentages, decide the cost of small payments.
+
+</details>
+
 ### 3-D Secure: proving the cardholder is there
+
+**In plain English:** online, a shop can't see your face or your card. 3-D Secure lets **your own bank** check it's really you, usually invisibly, sometimes by sending you a code or a banking-app prompt.
+
+**The everyday analogy:** a hotel receptionist who doesn't recognise you rings the guest in room 412 to ask whether they're expecting a visitor. Most of the time she recognises your face and waves you through without calling (frictionless). Where the analogy breaks: the "receptionist" here is the card issuer, not ApexWealth, so ApexWealth can't decide who gets challenged. It can only send good data to make a frictionless approval more likely.
 
 For online card payments, the merchant can't see the card or the person. **EMV 3-D Secure (3DS)** lets the **issuer** authenticate the cardholder during checkout, before authorisation. The latest **published** version is **EMV 3DS v2.3.1** (August 2022); **v2.4.0** is in draft (Draft 1 dated June 2026). Check EMVCo's specifications page for the current status before you name a version in a contract.
 
@@ -312,7 +417,29 @@ Why you care:
 - **Liability shift.** For many fraud-related disputes, a successfully authenticated transaction moves fraud liability from the merchant to the issuer. The exact rules depend on the network, the region and the reason code, and they change; check the current network rules.
 - **Regulation.** In the EU and UK, Strong Customer Authentication under PSD2 (still the law; PSD3 and the PSR aren't yet in force) makes 3DS the normal route for online card payments, with defined exemptions. In India, the RBI's **Authentication Mechanisms for Digital Payment Transactions Directions, 2025** (effective 1 April 2026) require two distinct factors for every domestic digital payment, one of them dynamic for card-not-present payments.
 
+**A worked example, illustrative numbers.** Of 1,000 card top-ups on a Monday, 920 are approved frictionlessly and 80 are challenged. Of the 80, 68 pass and 12 customers give up. ApexWealth loses 12 top-ups to friction, but holds evidence on 988 that the real cardholder authenticated them. When fraud-reason disputes arrive on any of those 988, the liability usually shifts to the issuer, per current network rules.
+
+> **Boundary check:** 3DS proves **who** paid, not that the payment was **right**. The liability shift covers fraud-type disputes ("I didn't make this payment"). It doesn't cover "charged twice", "never received" or "cancelled" disputes, which made up much of week 6. A successful challenge also expires: you can't reuse one authentication for a different amount.
+
+**Edge cases and exceptions:**
+
+- **The issuer's ACS is unavailable.** You may get an "attempted" result instead of a full authentication. Liability rules for attempts vary by network; record exactly what came back.
+- **Recurring and merchant-initiated payments** (an automatic monthly top-up) can't challenge a customer who isn't there. Authenticate the first payment and reference it on later ones, as your gateway documents.
+- **Exemptions** (low value, transaction risk analysis) in Europe skip the challenge, but usually hand fraud liability back to whoever asked for the exemption.
+
+> **Mini-challenge:** a customer whose $100.00 top-up passed a 3DS challenge disputes it with reason "duplicate processing", because of the week-2 double capture. Does the 3DS result win the dispute?
+
+<details><summary>Answer</summary>
+
+No. The customer isn't claiming fraud; they're saying they were charged twice, and they were. 3DS proves they authorised **one** payment. The right move is a proactive refund of the duplicate before the dispute, which costs less than losing it.
+
+</details>
+
 ### Network tokenisation: never hold the card number
+
+**In plain English:** instead of keeping the customer's real card number, you keep a stand-in number that only works for your business, and only with a fresh one-time code. Steal it, and it's nearly useless elsewhere.
+
+**The everyday analogy:** a hotel key card. It opens one room, for one stay, and reception can cancel and reissue it in seconds. The card number is the master key that opens every door. Where the analogy breaks: a stolen token can still be used at **your** checkout if an attacker controls a customer's account, so tokenisation protects card numbers, not accounts.
 
 If you store the card number (the **PAN**), your systems are in **PCI DSS** scope. **Network tokenisation** replaces the PAN with a **payment token** from a **Token Service Provider** (TSP), run by the network or issuer. The token is **domain-restricted** (to one merchant or channel), is used with a fresh **cryptogram** per transaction, and **survives card reissue**.
 
@@ -326,6 +453,13 @@ If you store the card number (the **PAN**), your systems are in **PCI DSS** scop
 
 In India, **only issuers and networks may store card data**; merchants had to purge it by **30 September 2022**. ApexWealth's week-4 rule: **no PAN ever touches its servers.** Hosted card fields, network tokens, and only the last four digits stored for display.
 
+> **Boundary check:** tokens shrink PCI DSS scope; they don't remove it. The page that loads the hosted card fields is still in scope, including the payment-page script requirements 6.4.3 and 11.6.1. And not every issuer supports network tokens yet, so you'll run gateway tokens alongside them for some cards.
+
+**Edge cases and exceptions:**
+
+- **Token provisioning fails** for some issuers or card types. Fall back to the gateway's token and record which kind each saved card is.
+- **Switching gateways.** Network tokens can move with you if the new gateway supports them; gateway tokens need a migration the old gateway must agree to. Ask about it before you sign, not when you leave.
+
 > 🔗 **Deep dive:** the architecture of PCI scope reduction (hosted fields, tokenisation, segmentation) is in [PCI scope reduction: don't protect card numbers you never touch](#ea-governance/h-pci-scope-reduction-don-t-protect-card-numbers-you-never-touch) in the Enterprise Architecture track, the threat-modelling approach is in [Chapter 6 of the Security track](#sec-threat-modeling), and the principal-level PCI scoping questions are in the [Security Tier 3 interview bank](#sec-interview-tier3). Card numbers turning up in logs, and the audit that finds them, are [Chapter 3](#fin-compliance)'s crisis.
 
 ### Bank rails: how money moves without a card
@@ -336,10 +470,15 @@ Cards ride on top of the banking system. Underneath, banks move money through **
 2. **Push or pull?** In a **push** (credit transfer), the payer's bank sends money out. In a **pull** (direct debit), the payee asks for money from the payer's account under a mandate. Pulls can bounce; pushes can't, but pushes can be sent to the wrong person or to a fraudster.
 
 An analogy: a net rail is a group of friends who keep a tab all week and settle up on Friday with one transfer each. A gross rail is paying cash for every round as you order it.
+Where the analogy breaks: on a real net rail, the central bank or the rail operator stands behind Friday's settle-up with rules and collateral, so one friend skipping town doesn't leave everyone else short.
 
 #### ACH: batches, windows and returns
 
 The US **Automated Clearing House** network moves payroll, bill payments and account-to-account transfers in **batches**. The rules are set by **Nacha**; the Federal Reserve (FedACH) and a private operator run the clearing. ApexWealth uses ACH **debits** to pull top-ups from a customer's bank account, with the customer's authorisation.
+
+**In plain English:** ACH is the slow, cheap, batch rail. You send a file of "please take $X from this account" requests, they're delivered overnight, and the money arrives a day or so later. But the customer's bank can still send it back days, or weeks, afterwards.
+
+**The everyday analogy:** the office post tray that's collected at five o'clock. Whatever's in it goes out tonight; whatever misses it waits until tomorrow. And a letter can come back "return to sender" long after you've forgotten posting it.
 
 ApexWealth's bank (the **ODFI**) sends a file of debit entries to the ACH operator before a submission window closes; the operator delivers them to each customer's bank (the **RDFI**) and settles the **net** amounts between banks on the settlement date. If the customer's bank can't post a debit, it sends a **return** with a reason code.
 
@@ -385,9 +524,26 @@ gantt
 
 *Settlement isn't the end. For a pull payment, the return window is part of the payment's life.*
 
+> **Boundary check:** "settled" on ACH means the banks have moved money, not that the money is yours to keep. Same Day ACH speeds up settlement; it doesn't shorten the return windows. Never let ACH-funded money leave by an instant rail before you've decided how much return risk you'll carry.
+
+**Edge cases and exceptions:**
+
+- **Notification of change (NOC).** The customer's bank accepts the debit but says "this account number has changed". Update the stored details before the next debit, or the next one may fail.
+- **A return after the customer has gone.** The money was withdrawn and the account is empty. The wallet goes negative, and the loss becomes a collections problem. That's why availability is tiered.
+
+> **Mini-challenge:** a customer with a good history pulls $1,000 by ACH on Monday, and it settles on Tuesday morning. Under the week-4 rule, how much can they send out by instant payment on Tuesday afternoon?
+
+<details><summary>Answer</summary>
+
+**$250**, the amount available at settlement for customers with good history. The remaining $750 becomes available after the short return window, which protects ApexWealth from the R01 loss in the table above. For a new customer, instant outbound payments of ACH-funded money are limited even further.
+
+</details>
+
 #### FedNow and instant credit transfers
 
 The **FedNow Service**, run by the Federal Reserve Banks, went live on **20 July 2023**. It is an **instant, 24x7x365 credit transfer** rail: the payer's bank pushes money, the payee's bank confirms, and the funds are available in seconds. Settlement is **final and irrevocable**, in central bank money, one payment at a time.
+
+**The everyday analogy:** handing someone cash across a counter. It's instant and it's done; if you handed it to the wrong person, you have to ask for it back, and they can say no.
 
 The network limit started at $500,000, rose to $1 million in June 2025, and has been **$10 million since 12 November 2025**. **Institutions may set lower limits**, and most do for consumer accounts. FedNow speaks **ISO 20022** natively.
 
@@ -396,11 +552,18 @@ For ApexWealth, instant rails flip the risk:
 - **Incoming** instant payments are perfect top-ups: final, cheap, available immediately. No chargebacks, no returns.
 - **Outgoing** instant payments (wallet withdrawals) are final too. If a fraudster takes over an account and withdraws $5,000 by FedNow, there is no recall button. The controls must happen *before* sending: confirmation of the payee's name, velocity limits, new-payee cooling-off periods, device checks ([Chapter 3](#fin-compliance)).
 
+> **Boundary check:** "final" means no clawback **by right**. The rail lets the sender's bank ask for a return, but the receiving bank and its customer don't have to agree, and a fraudster's mule account is usually empty by then. Plan as if every outbound instant payment is gone for good.
+
+**Edge cases and exceptions:**
+
+- **The receiving bank is offline.** An instant payment is rejected, not queued for later. Show the customer a clear failure and let them choose another rail.
+- **Your bank's limit is lower than the network's.** The $10 million network limit is irrelevant if your partner bank caps consumer payments far lower. Read your own limits from configuration, not from this page.
+
 #### RTGS: Fedwire and CHAPS
 
 A **real-time gross settlement** (RTGS) system is the central bank's own ledger of bank balances. Each payment moves money from one bank's central bank account to another's, immediately and individually. It's where large, time-critical payments go: house purchases, interbank lending, securities settlement legs.
 
-- **Fedwire Funds** is the US RTGS. It moved to **ISO 20022** in a single cutover on **14 July 2025**, replacing its old proprietary format. Some deferred items (hybrid postal address, investigation messages) are scheduled for the November 2026 release. Its operating hours are business-day hours, not 24/7; check the current schedule.
+- **Fedwire Funds** is the US RTGS. It moved to **ISO 20022** in a single cutover on **14 July 2025**, replacing its old proprietary format. Some deferred items (hybrid postal address, investigation messages) were scheduled for the November 2026 release; check the current Fedwire release notes for what actually went live. Its operating hours are business-day hours, not 24/7; check the current schedule.
 - **CHAPS** is the UK's RTGS-based high-value system, run by the Bank of England, on **ISO 20022 since 19 June 2023**. Rejection of unstructured addresses has been deferred to the November 2027 release.
 
 ApexWealth touches Fedwire only for treasury: moving large balances between its safeguarding account and its operating account, and (in year 3) funding securities settlement.
@@ -446,6 +609,18 @@ People are addressed by a **UPI ID** (like `name@bank`), and every payment is au
 UPI **confirms in seconds** to the customer, while banks settle through NPCI in **several net cycles a day**.
 
 **The unknown-status problem.** With four or five hops, one slow bank can make a request **time out** with no final answer. The money may or may not have left the payer's account. That's what broke ApexWealth in week 2.
+
+**The everyday analogy:** you hand a parcel to a courier, and the tracking page goes blank. The parcel isn't lost and it isn't delivered; it's somewhere you can't see. Sending a second parcel doesn't find the first one. Ringing the courier with the **same** tracking number does.
+
+**A worked example: one ₹5,000.00 collect request, before and after.**
+
+| Time | Week 2 design | Week 4 design |
+|---|---|---|
+| 21:40 | Request `UPI-88412` sent | Request `UPI-88412` sent |
+| 21:41 | Timeout; app says "Payment failed, try again" | Timeout; state `Unknown`; app says "We're confirming your payment" |
+| 21:42 | Customer approves a **new** request, `UPI-88530`; it succeeds | Status checks on `UPI-88412` return "pending" |
+| 21:47 | `UPI-88412` succeeds late: customer has paid ₹10,000.00 for one top-up | Status check returns success; wallet credited ₹5,000.00 once |
+| Next day | Ticket, refund, possibly a complaint to the bank | Nothing to do |
 
 The rules for unknown status:
 
@@ -508,6 +683,21 @@ stateDiagram-v2
 
 *"Unknown" is a first-class state with only two ways out: success or failure, as reported by the switch. Customers never cause a transition out of it.*
 
+> **Boundary check:** a status check tells you what the switch knows now; it isn't the last word on money. A small number of transactions stay pending for hours, and only the settlement report or the bank's reversal closes them. The resolver needs a deadline after which a person, not a loop, takes over.
+
+**Edge cases and exceptions:**
+
+- **Status-check rate limits.** NPCI has capped how often PSPs may call status-check APIs (reported in 2025 as a minimum wait before the first check and a few checks per window). The 30-second and 5-minute schedule here is illustrative; tune it to the current circular and your PSP's limits.
+- **Debited, then failed.** The customer's bank debited the money but the switch reports failure. The bank must auto-reverse within the RBI's turnaround time; tell the customer that, and don't credit the wallet.
+
+> **Mini-challenge:** while `UPI-88412` is `Unknown`, the customer taps "Top up ₹5,000" again. Should the app allow it?
+
+<details><summary>Answer</summary>
+
+It can, but only as a clearly **separate** top-up, after showing that ₹5,000.00 is already being confirmed ("Do you want to add another ₹5,000?"). Silently allowing it recreates week 2; blocking all top-ups for hours punishes the customer for the bank's slowness. The original reference is never re-sent as a new payment either way.
+
+</details>
+
 #### The rails side by side
 
 | Rail | Push or pull | Speed to payee | Settlement | Final? | Hours | Limit (scheme) | Main wallet risk |
@@ -541,9 +731,21 @@ quadrantChart
 
 *For a wallet, the top half needs holds before money can leave. The bottom right needs checks before money leaves, because nothing can bring it back.*
 
+> **Mini-challenge:** pick a rail for each: (a) Padmini moves $250,000 from the safeguarding account to the operating account at 15:00 on a Tuesday; (b) a US customer tops up $40 at 23:30 on a Sunday and wants to spend it now; (c) a customer in Pune tops up ₹2,000.
+
+<details><summary>Answer</summary>
+
+(a) **Fedwire**: a large, time-critical treasury move during business hours, settled gross in central bank money. (b) **FedNow or RTP**, pushed from the customer's bank: final and available at once, and no chargeback. A card would work too, but costs more and can be clawed back. (c) **UPI**, by intent or QR: zero merchant discount for most P2M payments under current policy, and confirmation in seconds.
+
+</details>
+
 ### ISO 20022: the language of bank payments
 
 For decades, banks spoke in short, cryptic, fixed-format messages (SWIFT MT messages, national formats). **ISO 20022** replaces them with structured XML messages that carry much richer data: full names and structured addresses, purpose codes, remittance details and end-to-end references. The migration is now largely done: Fedwire switched in July 2025, CHAPS in June 2023, and **SWIFT's MT/MX coexistence for cross-border payment instructions ended on 22 November 2025**. FedNow and SEPA Instant were ISO 20022 from day one. UPI uses NPCI's own XML API rather than ISO 20022.
+
+**In plain English:** ISO 20022 is a shared vocabulary for bank payment messages, with a labelled box for every piece of information. Because the boxes are labelled, a reference you put in at one end comes out intact at the other.
+
+**The everyday analogy:** the difference between a telegram ("PAY 2500 USD SMITH REF WDR5F") and a hospital admission form with a named box for every detail. The form takes longer to fill in, but nobody has to guess which word was the surname.
 
 Message names follow a pattern: `area.number.variant.version`. The three areas you'll meet:
 
@@ -584,9 +786,20 @@ A heavily trimmed `pacs.008`, to show the shape (shape only; real messages carry
 
 Note the amount: `2500.00` as a **decimal string with the currency's exponent**, never a float. Chapter 2 makes that a hard rule.
 
+**A worked example: tracing one withdrawal.** A customer withdraws $2,500.00. ApexWealth sends the `pacs.008` above with `EndToEndId` `WDR-5f1c2b`. Next morning, the bank's `camt.053` statement lists a debit of 2500.00 USD carrying the same `EndToEndId`. The recon matcher pairs them on that key without looking at amounts or dates. If the payee's bank rejects it, a `pacs.004` return arrives carrying `WDR-5f1c2b` as the **original** end-to-end ID, and the resolver puts the money back in the wallet.
+
+> **Boundary check:** ISO 20022 is a dictionary, not one format. Each rail publishes its own usage guidelines, with different mandatory fields and lengths. A message that's valid for one rail can be rejected by another, and data can still be truncated wherever a payment passes through an older system.
+
+**Edge cases and exceptions:**
+
+- **Field lengths.** `EndToEndId` is a short text field (35 characters in the common versions). A GUID with hyphens fits; a long composite key may not. Check each rail's guidelines.
+- **Returns and recalls** reference the original message's IDs, not their own. Store your outbound IDs so you can find the payment a `pacs.004` or `camt.056` points at.
+
 ### Chargebacks: the customer's bank takes the money back
 
 A **chargeback** is the card network's dispute process. The cardholder tells their issuer "I didn't make this payment" or "I didn't get what I paid for". The issuer can **take the money back from the acquirer**, who takes it from the merchant, before anyone has proved anything. Then the merchant can fight it.
+
+**The everyday analogy:** a shop's returns desk is the refund. A chargeback is the customer going over the shop's head to their bank, which gives them the money back first and asks the shop for its side afterwards. The shop is guilty until it proves otherwise.
 
 The stages (names vary by network): the issuer files a **chargeback** with a **reason code** and the amount is debited from the merchant with a fee; the merchant **represents** with evidence (3DS result, wallet activity); if the issuer still disagrees, **pre-arbitration and arbitration** follow, and the loser pays.
 
@@ -629,6 +842,21 @@ That last row is why **holds matter**. ApexWealth's week-4 rules:
 - **Refund proactively.** When a duplicate charge is found, refund it before the customer disputes it. A refund costs the fee; a chargeback costs the fee, the dispute fee and a hit to your dispute ratio.
 
 The fraud-scoring side of disputes (velocity rules, device fingerprints, friendly-fraud patterns) is in [Chapter 3](#fin-compliance).
+
+> **Boundary check:** winning a dispute recovers the amount, rarely the fee, and every dispute counts towards your dispute ratio whether you win or not. Representment works for fraud claims with strong evidence; it rarely works when the customer really was charged twice. Prevention (refunding duplicates first) beats winning.
+
+**Edge cases and exceptions:**
+
+- **A dispute on a partly refunded payment.** The customer may dispute the full amount after receiving a partial refund. Respond with the refund as evidence; the state machine allows `PartiallyRefunded` to move to `Disputed` for this reason.
+- **The acquirer's deadline is shorter than the network's.** Drive the ops queue from the acquirer's `respond_by` date, not from the network's.
+
+> **Mini-challenge:** of the week-6 losses, which two week-4 rules would have helped most: the 3DS rule, the withdrawal delay, clear descriptors or proactive refunds?
+
+<details><summary>Answer</summary>
+
+**Proactive refunds**, because most week-6 disputes came from real double charges and stuck top-ups, where ApexWealth had no defence. And the **withdrawal delay**, because the expensive cases were top-ups already sent on, where ApexWealth lost the $100 as well as the fee. 3DS helps only with fraud claims; clear descriptors help at the margin.
+
+</details>
 
 ### Reconciliation: proving the money actually moved
 
@@ -695,6 +923,21 @@ Check the arithmetic: $150 + $100 + $190 − $90 − $270 = **$80.00**, exactly 
 
 Unresolved breaks sit in a **suspense account**, with an owner and an age, never written off silently. Padmini sees any break older than 5 business days, or over $10,000, the same day.
 
+> **Boundary check:** reconciliation proves that two sets of records **agree**, not that either is right. If ApexWealth and the processor both record a capture the customer never authorised, recon ties perfectly. It's also retrospective: it tells you on Wednesday about Monday. Pair it with real-time controls; don't replace them.
+
+**Edge cases and exceptions:**
+
+- **Time zones.** The acquirer's day may end at 23:00 Eastern; your ledger's day may end at midnight UTC. Agree the cut-off in one zone, or every evening produces fake timing breaks.
+- **Restated files.** A processor occasionally resends a corrected file. Store both, never overwrite, and reconcile against the latest with the earlier one kept for audit.
+
+> **Mini-challenge:** one day's file nets to $9,730.00 and Leg A matches perfectly, but the bank credit is $9,615.00. Which leg breaks, and what is the most likely cause using this chapter's numbers?
+
+<details><summary>Answer</summary>
+
+**Leg B.** The difference is $115.00, exactly one $100.00 chargeback plus the illustrative $15.00 fee, netted from the day's funding. Match it against the acquirer's funding or dispute report, post the chargeback entries, and Leg B ties.
+
+</details>
+
 > 🔗 **Deep dive:** the general reconciliation pattern (comparing your system's state to an external source of truth and fixing drift) is in [Step 10: reconciliation, the safety net](#services-resilience/h-step-10-reconciliation-the-safety-net) in the Services track. This chapter is the payments-specific version.
 
 ### Idempotency keys: making "pay" safe to retry
@@ -702,6 +945,8 @@ Unresolved breaks sit in a **suspense account**, with an owner and an age, never
 The double charge in week 2 had one root cause: **a retry that the server couldn't tell apart from a new request**. An **idempotency key** fixes that. The client generates a unique key for each *intent* ("top up $100, attempt for order 7f3a") and sends it with every retry of that intent. The server stores the key with the result. If the same key comes back, the server returns the **stored result** instead of doing the work again.
 
 The analogy is a lift button: pressing it five times calls one lift.
+
+Where the analogy breaks: a lift button doesn't care if you meant a different floor. A payment key must notice that the second press asked for something different, which is why rule 2 stores a request hash.
 
 Rules for payment APIs:
 
@@ -734,6 +979,21 @@ sequenceDiagram
 ```
 
 *The gateway saw the same downstream key twice and captured once. That's the week-2 bug, fixed at both layers.*
+
+> **Boundary check:** an idempotency key protects **one intent** from being repeated. It does nothing for two different intents: two taps on two devices create two keys and two payments, and only a funds check under a lock ([Chapter 2](#fin-ledger)) stops that double spend. Keys also expire; a retry after the retention window is a new payment.
+
+**Edge cases and exceptions:**
+
+- **The first attempt failed validation** (a 400). Don't store it as final; the client may fix the request and reuse the key.
+- **Concurrent duplicates.** The second request arrives while the first is still running. Return 409 or "in progress" from the unique constraint; never run both.
+
+> **Mini-challenge:** a client sends `k-7f3a` with $100.00, then `k-7f3a` again with $1,000.00. What should the API return?
+
+<details><summary>Answer</summary>
+
+An error, such as 422, saying the key was reused with a different request. The stored request hash doesn't match, so this is a client bug, not a retry. Replaying the $100.00 result would hide the bug; capturing $1,000.00 would be a new payment under an old key.
+
+</details>
 
 > 🔗 **Deep dive:** the full mechanics (storage, races, retention, the inbox pattern for consumers) are in [How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works) and the interview answer [Design idempotency keys for a payments API that must handle concurrent duplicates](#services-interview-senior/h-q29-design-idempotency-keys-for-a-payments-api-that-must-handle-concurrent-duplicates). Message-level de-duplication is in [Idempotency: making repeats harmless](#messaging-delivery/h-idempotency-making-repeats-harmless).
 
@@ -777,9 +1037,19 @@ This is not legal advice. Payment regulation is jurisdiction-specific and change
 
 The anti-pattern behind most of week 2 was a `status` column holding `OK` or `FAILED`. Every rule above replaces part of it.
 
+> **Mini-challenge:** which hard rule does each break? (a) A wallet is credited as spendable when `authorization.approved` arrives. (b) A webhook moves a payment to `Settled`. (c) A UPI timeout shows "Payment failed".
+
+<details><summary>Answer</summary>
+
+(a) Rule 3, never credit on authorisation. (b) Rule 7, only the settlement file proves settlement (and rule 6, webhooks are hints). (c) Rule 1, a timeout is "unknown", resolved by asking.
+
+</details>
+
 ## Data model and state machine
 
 ### The tables
+
+**In plain English:** keep three things apart: what you were asked to do, what happened, and what outsiders say happened. Only then can you compare them.
 
 The payment domain keeps **what was asked**, **what happened** and **what the outside world says**, in separate tables. Nothing is updated in place except the payment's current state, which is a projection of its events (the same idea [Chapter 2](#fin-ledger) applies to balances).
 
@@ -844,6 +1114,11 @@ erDiagram
 
 *Events, files and breaks are append-only facts. Only `payment.state` and `recon_break.status` change, and both have an event trail.*
 
+**Edge cases and exceptions:**
+
+- **Providers that reuse event IDs** across environments or event types. Make the inbox key (`provider`, `event_id`) and, if needed, the event type, never the ID alone.
+- **A projection that drifts.** If `payment.state` ever disagrees with its events, the events win: rebuild the state from `payment_event` with a controlled job, never by hand.
+
 ### The card payment state machine
 
 ```mermaid
@@ -880,6 +1155,14 @@ stateDiagram-v2
 
 *Two "unknown" states, one for each call that can time out. `Settled` is reached only by reconciliation, never by a webhook.*
 
+> **Mini-challenge:** a `capture.succeeded` webhook arrives while the payment is still `Authorising`, because the authorise call's response is slow. Stale, illegal or early, and what should happen?
+
+<details><summary>Answer</summary>
+
+**Early.** `IsStale` returns false and the transition isn't legal yet, so the processor throws and Service Bus redelivers. Usually the authorisation lands first and the retry succeeds. Set enough delivery attempts (or defer the message) that an early event isn't dead-lettered while the payment is still catching up.
+
+</details>
+
 ### How the lifecycle hits the ledger
 
 Each state change that moves value posts a **balanced journal entry** ([Chapter 2](#fin-ledger) explains debits, credits and why the wallet is a liability). For a $100.00 card top-up with this chapter's illustrative $2.70 fee, absorbed by ApexWealth:
@@ -895,6 +1178,14 @@ Each state change that moves value posts a **balanced journal entry** ([Chapter 
 | | Chargeback fee expense | Bank: safeguarding USD | $15.00 |
 
 After settlement, the receivable is exactly zero: $100.00 in, $97.30 + $2.70 out. A non-zero receivable after settlement **is** a reconciliation break, which is why recon and the ledger share account names.
+
+> **Mini-challenge:** after settlement, the card settlement receivable for one top-up shows a **$0.30 credit** balance. The bank credit was $97.60. What went wrong?
+
+<details><summary>Answer</summary>
+
+The fee was booked at the expected $2.70 instead of the actual $2.40 on the file: $97.60 + $2.70 = $100.30 credited against $100.00 debited. Book the **actual** fee from the settlement line, and ask the acquirer why the interchange category differed.
+
+</details>
 
 ## C# and Azure implementation
 
@@ -926,6 +1217,8 @@ Two Service Bus details matter: **sessions** (session ID = payment ID) give FIFO
 ### 1. The auth/capture state machine
 
 A table of legal transitions, nothing else. Given a state and a trigger, the answer is always the same.
+
+**In plain English:** the code is a lookup table. If a (state, trigger) pair isn't in it, the change is refused, whoever asks.
 
 ```csharp
 using System.Collections.Frozen;
@@ -1095,6 +1388,14 @@ public sealed class CaptureService(IGatewayClient gateway, PaymentRepository rep
 
 `repo.SaveAsync` updates `payment` with `WHERE payment_id = @id AND version = @expected`, inserts the `payment_event` row and, for value-moving transitions, posts the ledger entries and an outbox message, all in one transaction. If the version check fails, someone else moved the payment first; reload and re-evaluate.
 
+> **Mini-challenge:** the process crashes after the gateway captures but before `SaveAsync` runs. What state is the payment in, and what brings it back?
+
+<details><summary>Answer</summary>
+
+It's stuck in `Capturing`, and no resolution was scheduled, because only the timeout branch schedules one. Add a sweeper that picks up payments left in `Capturing` for more than a minute or so and calls `CaptureAsync` again. The same `cap-` key makes the gateway return the original result, and the payment moves to `Captured` once.
+
+</details>
+
 ### 3. The webhook handler: verify, store, acknowledge
 
 The endpoint does as little as possible: check signature and freshness, store the raw event in an inbox keyed by the provider's event ID, return 200. The HMAC scheme below is a common shape; use exactly what your provider documents. The threat model behind it is in [Mitigation T02: verifying the partner webhook](#sec-threat-modeling/h-mitigation-t02-verifying-the-partner-webhook).
@@ -1157,6 +1458,8 @@ public static class WebhookEndpoints
     }
 }
 ```
+
+> **Boundary check:** the signature proves the event came from someone holding the secret, not that its contents are current. That's why the processor still runs every event through the state machine.
 
 A duplicate delivery hits the inbox primary key and is a no-op. A relay sends unforwarded rows to Service Bus with `MessageId = event_id` and `SessionId = payment_id`: the outbox pattern pointed the other way ([the relay](#messaging-outbox/h-3-the-relay-a-single-leader-backgroundservice)).
 
@@ -1248,6 +1551,7 @@ public sealed class UpiStatusResolver(
         }
     }
 
+    // Illustrative schedule: tune it to NPCI's current status-check limits and your PSP's.
     private static TimeSpan Backoff(int attempts) => attempts switch
     {
         < 6 => TimeSpan.FromSeconds(30),
@@ -1369,6 +1673,48 @@ Using illustrative numbers: about $1.90 of interchange to the issuer, $0.14 of n
 **Q4. How do you reconcile card payments?**
 
 Three-way: ledger to settlement file line by line, then the file's net to the bank credit, per currency. Leftovers become typed, aged breaks in a suspense account, and the breaks must explain the entire gross difference, because errors can cancel out.
+
+## Check your understanding
+
+**1. A top-up is authorised and captured. Has any money moved?**
+
+<details><summary>Answer</summary>
+
+No. Money moves at settlement, a day or two later, net of fees.
+
+</details>
+
+**2. What happens if a UPI timeout is treated as a failure and the customer retries?**
+
+<details><summary>Answer</summary>
+
+The original can succeed late, so the customer pays twice. Treat it as unknown and check the original reference.
+
+</details>
+
+**3. A customer who changed device an hour ago asks to withdraw $5,000 by FedNow. Why must the checks run before sending?**
+
+<details><summary>Answer</summary>
+
+FedNow is final: there's no recall by right. New device plus a large withdrawal should trigger a cooling-off or step-up before the payment leaves.
+
+</details>
+
+**4. Leg B ties and Leg A shows a $270 duplicate and a $270 missing capture. Is the day reconciled?**
+
+<details><summary>Answer</summary>
+
+No. Two breaks cancel in the totals; both need resolving.
+
+</details>
+
+**5. Which proves a payment settled: the webhook, the API response or the settlement file?**
+
+<details><summary>Answer</summary>
+
+The settlement file, matched line by line and tied to the bank credit.
+
+</details>
 
 ## Key takeaways
 
