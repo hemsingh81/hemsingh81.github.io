@@ -13,7 +13,7 @@ On Azure, AI is billed mostly in **tokens**, and tokens hide in places you'd nev
 
 ## The hook: the invoice that tripled
 
-Picture the AirPure team's first month in production. The pilot cost almost nothing. Then the invoice arrives, and it's three times the estimate. Nobody changed the model. Nobody added users. What happened?
+The first working day of the month, 08:40. Nandini opens an email from Cost Management with the subject "Forecast: 312% of budget". She forwards it to the team with one line: "Before I take this upstairs, tell me what we bought." It's the AirPure team's first month in production. The pilot cost almost nothing. Then the invoice arrives, and it's three times the estimate. Nobody changed the model. Nobody added users. What happened?
 
 They go hunting, and find:
 
@@ -21,9 +21,20 @@ They go hunting, and find:
 - RAG retrieves **ten** chunks when three would do,
 - the agent has **18 tool definitions**, and they ride along on every call,
 - a reasoning model is thinking hard about **"where is my order?"**,
-- and a retry loop in three layers turns every 429 into nine calls.
+- and retries in three layers (SDK, app and gateway), each trying up to three times, turn one stubborn failure into as many as 27 calls.
 
 > **Aha!** AI costs don't explode because of one big decision. They **leak** through a dozen small ones, each invisible in a demo. Cost engineering is the art of making every token visible, and then asking "does this token earn its place?"
+
+**A real-life worked example.** The estimate assumed one RAG chat turn of 3,150 input tokens ([Example 2](#azure-tokens-cost/h-example-2-one-rag-chat-turn)). Here's what production actually sent (illustrative):
+
+| Leak | Extra input tokens per turn |
+|---|---|
+| Full history (3,000) instead of a 300-token summary | +2,700 |
+| Ten chunks instead of five (5 × 400) | +2,000 |
+| 18 tool definitions at about 100 tokens each | +1,800 |
+| **Total per turn** | **3,150 + 6,500 = 9,650**, about three times the plan |
+
+No single line looks dramatic. Together they are the invoice.
 
 Let's become the team that predicted the bill to within ten percent.
 
@@ -35,11 +46,28 @@ In [Chapter 1](#azure-how-ai-thinks) you met tokens: the word-pieces a model rea
 
 A rough rule for **English** text is about **4 characters per token**, or about **¾ of a word**. But that rule breaks the moment you leave English.
 
+Where the taxi analogy breaks: a taxi has one rate. Tokens have several (Part 2), and the meter also counts passengers you didn't know were in the car: tool definitions, schemas and history.
+
+> **Boundary check:** "4 characters per token" holds for ordinary English prose. Order numbers, JSON, code, URLs and long numbers usually cost more tokens per character, because the tokenizer has seen fewer of them whole.
+
+> **Mini-challenge:** Priya's follow-up email is 300 English words. Roughly how many input tokens is that, and what's the only way to know exactly?
+
+<details><summary>Answer</summary>
+
+About 400 (300 ÷ ¾). Exactly: read `usage.prompt_tokens` from the response, which also includes the message wrappers and everything else you sent.
+
+</details>
+
 ### Different languages, different meters
 
 Tokenizers are built from the text they were trained on, which is heavily English. Text in other scripts (Hindi, Tamil, Arabic, Thai and many more) usually needs **more tokens for the same meaning**. Newer tokenizers are much better at this than older ones, but the gap rarely closes completely.
 
 > **Watch out!** If AirPure launches support in Hindi, the **same ticket** in Hindi can cost noticeably more than in English, on input and output. Never reuse an English cost estimate for another language. **Count your own samples.**
+
+**Edge cases and exceptions:**
+
+- **Mixed-language tickets** ("fan bahut noisy hai, replacement chahiye") are common in real inboxes and tokenise differently from either pure language. Include them in your sample.
+- **The reply costs more too.** A Hindi ticket usually gets a Hindi reply, so the gap applies to output, the expensive side.
 
 ### Tokenizers you'll meet
 
@@ -48,6 +76,8 @@ Tokenizers are built from the text they were trained on, which is heavily Englis
 | `o200k_base` | GPT-5.x models, plus the deprecated GPT-4o and GPT-4.1 families and the retired o-series (check the encoding for GPT-6.x models) | Larger vocabulary; better for many non-English languages |
 | `cl100k_base` | GPT-4, GPT-3.5 Turbo, `text-embedding-3-small` / `-large`, `text-embedding-ada-002` | Still used for counting embedding tokens |
 | Model-specific | Llama, Mistral, Phi and other catalogue models | Each has its own tokenizer; use its Hugging Face tokenizer to count |
+
+> **Boundary check:** counting with the wrong tokenizer gives a confident, wrong number. `cl100k_base` on a GPT-5.x prompt usually lands close for English and drifts further for other scripts. Use the encoding that matches the model, and treat any local count as an estimate.
 
 ### Counting tokens yourself
 
@@ -92,6 +122,8 @@ def estimate_chat_tokens(messages, enc, per_message=3, reply_priming=3):
 
 > **Aha!** The **only** count that matters is `usage.prompt_tokens` in a real response. Your estimate is for planning; the response is the truth. Log it on every call ([Calling the model](#azure-api-calls)).
 
+**A real-life worked example.** The agent's 18 tool definitions average about 100 tokens each (illustrative): 1,800 tokens on every call. Across the four rounds of [Example 3](#azure-tokens-cost/h-example-3-an-agent-with-three-tool-calls), that's 7,200 input tokens spent describing tools, most of which the agent never uses for Priya's ticket. Showing only the three tools that apply cuts that to 1,200.
+
 ## Part 2: Every kind of token on your bill
 
 Not all tokens cost the same. Here's the full menu.
@@ -110,11 +142,21 @@ Not all tokens cost the same. Here's the full menu.
 
 > **Aha!** Output tokens are the **expensive** ones, often several times the price of input. That's why "answer in 3 bullet points" is a cost control, not just a style choice.
 
+**In plain English:** a bill is a few meters running at different rates. Find out which meter each token went through, and you know where the money went.
+
+> **Mini-challenge:** a response reports `prompt_tokens` 2,000, `cached_tokens` 1,536, `completion_tokens` 914 and `reasoning_tokens` 900. Write the cost using the formula from Part 4.
+
+<details><summary>Answer</summary>
+
+(464 × `P_in` + 1,536 × `P_cin` + 914 × `P_out`) / 1,000,000. The 900 reasoning tokens are already inside the 914, so don't add them again. The 1,536 cached tokens are 1,024 plus three 128-token steps, the older caching pattern.
+
+</details>
+
 ### Reasoning tokens: the invisible meter
 
 Reasoning models think before they answer, and you pay for the thinking.
 
-```text
+```plaintext
 Visible answer:   "Your order A-55821 qualifies for a free replacement."   (14 tokens)
 Hidden reasoning: (checks warranty rules, dates, repeat-fault policy...)   (900 tokens)
 Billed output:    914 tokens
@@ -130,13 +172,18 @@ pie title Billed output for one reasoning-model answer, in tokens
 
 > **Watch out!** A reasoning model on a simple job is like hiring a **chess grandmaster to play noughts and crosses**. It'll win, slowly, and charge you grandmaster rates. Use `reasoning_effort="low"` or a non-reasoning model for simple work, and save deep thinking for the tickets that need it.
 
+**Edge cases and exceptions:**
+
+- **Hidden thinking eats your output cap.** With `max_completion_tokens` at 500 and 900 tokens of reasoning, the visible answer can come back empty with `finish_reason` of `length`. You still pay for the 500.
+- **The same question can think more or less.** Reasoning length varies run to run, so budget from the p95 of `reasoning_tokens`, not the average.
+
 ### Image tokens: the tile calculator
 
 Image cost depends on the `detail` setting. The worked numbers below are the published formula for the GPT-4o generation, which is now deprecated; newer GPT-5.x and GPT-6.x models use different numbers, so treat this as an illustration of the method and check the vision documentation for your model:
 
 | `detail` | How it's counted | Example |
 |---|---|---|
-| `low` | A small **fixed** number of tokens (85 for GPT-4o-class models) | Any photo: ~85 tokens |
+| `low` | A small **fixed** number of tokens (85 for GPT-4o-class models) | Any photo: \~85 tokens |
 | `high` | Scale the image to fit 2048 × 2048, then so its shortest side is 768 px; count the **512 × 512 tiles**; each tile costs 170 tokens, plus 85 base | A 1024 × 1024 photo → scaled to 768 × 768 → 4 tiles → 4 × 170 + 85 = **765 tokens** |
 | `auto` | The service decides | Unpredictable |
 
@@ -153,6 +200,8 @@ flowchart LR
 
 > **Try this yourself:** send the same damaged-unit photo with `low` and `high`, and compare `prompt_tokens`. Then ask yourself: does "is the casing cracked?" really need 765 tokens of detail?
 
+> **Boundary check:** the tile formula is per model generation, and `auto` lets the service choose for you. If photos are a big part of your bill, pin `detail` explicitly and re-measure after every model change.
+
 ### Audio and speech
 
 There are two very different meters for sound:
@@ -163,6 +212,8 @@ There are two very different meters for sound:
 | **Azure AI Speech** (speech-to-text, text-to-speech) | Audio **hours** or **characters** synthesised | Transcribing calls, then processing the text with a cheaper text model |
 
 [Chapter 5](#azure-beyond-text) shows both. A common money-saver: transcribe with Speech, summarise with a small text model.
+
+> **Boundary check:** the money-saver loses what text can't carry: tone, interruptions and live back-and-forth. It suits recorded calls turned into tickets, not a live voice agent.
 
 ## Part 3: Every deployment and pricing option
 
@@ -187,6 +238,18 @@ Here's the decision that shapes your bill more than any prompt: **how** you depl
 3. Consider **Provisioned** only once you have **weeks of real traffic data** showing a steady, high baseline, or when you need guaranteed latency.
 4. Mix them: provisioned for the steady baseline, Standard for the peaks (spillover), batch for the backlog.
 
+Where the transport analogy breaks: a leased car can squeeze in one more passenger at rush hour. A provisioned deployment can't: past its capacity, calls get 429s unless something sends the overflow to Standard.
+
+> **Boundary check:** the deployment type decides **where** data may be processed as well as what you pay. Global Standard can process anywhere in the world, so a cheaper option your data rules don't allow isn't an option at all.
+
+> **Mini-challenge:** AirPure's rules say ticket text must be processed in the EU. Live tickets need answers in seconds; a 200,000-ticket backlog can wait until morning. Which deployment types?
+
+<details><summary>Answer</summary>
+
+Data Zone Standard (EU) for live tickets and Data Zone Batch (EU) for the backlog, if both are offered for your model in the EU zone. You give up Global Standard's higher default quota and earliest model access.
+
+</details>
+
 ### Reading the price list without hard-coding it
 
 Prices change, differ by region and deployment type, and new models arrive every few months. So in this playbook we **never** write a price. Instead we use variables you fill from the **Azure OpenAI pricing page** and the **Azure pricing calculator** for your region and deployment type:
@@ -202,11 +265,16 @@ Prices change, differ by region and deployment type, and new models arrive every
 
 > **Watch out!** Prices are usually quoted **per 1 million tokens**. A classic spreadsheet bug is multiplying token counts by a per-million price without dividing by 1,000,000. Your estimate is then a million times too high, and someone panics.
 
+**Edge cases and exceptions:**
+
+- **Not every model has a cached-input price.** Where `P_cin` isn't listed, set it equal to `P_in` in your sheet, not zero.
+- **The same model differs by deployment type and region.** Keep one row of variables per deployment you actually use, with the date you copied them.
+
 ## Part 4: The universal cost formula
 
 Every model call, in every feature, is priced by the same formula:
 
-```text
+```plaintext
 cost per call = ( uncached_input_tokens × P_in
                 + cached_input_tokens   × P_cin
                 + output_tokens         × P_out ) / 1,000,000
@@ -216,7 +284,7 @@ where output_tokens already includes hidden reasoning tokens
 
 And every feature is a **sum of calls**:
 
-```text
+```plaintext
 cost per request = Σ cost per call            (all model calls in the request)
                  + embedding calls             (query embedding for RAG)
                  + retries and failed calls    (they still cost money)
@@ -227,11 +295,20 @@ monthly cost     = cost per request × requests per day × 30
 
 Now let's price the AirPure Support Copilot, feature by feature.
 
+**In plain English:** count the tokens of each kind, multiply each by its price, add up the calls a request makes, then multiply by how many requests you get. Every cost question on this page is that sentence.
+
+> **Boundary check:** an **average** request hides the expensive tail. Long chats, big photos and agent loops sit in the p95, and a few of them can be a large share of the bill. Price the p50 and the p95, and log both.
+
+**Edge cases and exceptions:**
+
+- **Cancelled streams still cost.** If the customer closes the tab, you pay for the tokens generated before you stopped the call, and for all of them if you never pass the cancellation on.
+- **Failures can be billed.** A call that times out on your side may have finished on the server. Retries multiply cost only when the failed attempts consumed tokens; throttled 429s are rejected before the model runs, so they normally cost nothing (check the current billing docs).
+
 > **Note:** the token counts below are **illustrative assumptions** for planning practice. Measure your own from `usage` in real responses.
 
 ### Example 1: the ticket form (extraction)
 
-```text
+```plaintext
 System rules + schema   1,500 tokens   (stable, cacheable prefix)
 Priya's ticket            300 tokens   (variable, last)
 Output (the form)         250 tokens
@@ -247,9 +324,17 @@ GPT-5.6 and later have no 128-token rounding but may charge for the cache write)
 
 > **Aha!** With a warm cache, most of the input is billed at the discounted rate. And look at the output: 250 tokens, multiplied by the **most expensive** price. A tighter schema (shorter enums, no chatty `explanation` field) saves more than any prompt-trimming.
 
+> **Mini-challenge:** a developer trims the system rules and schema from 1,500 to 1,000 tokens to "save money". What happens to the cache, and to the bill?
+
+<details><summary>Answer</summary>
+
+The prefix drops below the 1,024-token minimum, so nothing is cached any more. All 1,300 input tokens are now billed at `P_in`, which can cost more than the old 300 at `P_in` plus 1,500 at `P_cin`. Check `cached_tokens` before and after any "saving".
+
+</details>
+
 ### Example 2: one RAG chat turn
 
-```text
+```plaintext
 System rules                       800 tokens   (cacheable)
 Conversation summary               300 tokens
 Retrieved chunks: 5 × 400 =      2,000 tokens
@@ -268,7 +353,7 @@ cost ≈ (2,350 × P_in + 800 × P_cin + 300 × P_out) / 1,000,000     (chat mod
 
 Agents are where costs surprise people, because **every round re-sends everything**:
 
-```text
+```plaintext
 Round 1: input 1,200 (rules + tools + ticket)           output  60 (call lookup_order)
 Round 2: input 1,200 + 60 + 300 tool result = 1,560      output  60 (call check_warranty)
 Round 3: input 1,560 + 60 + 300 = 1,920                  output  60 (call create_replacement_request)
@@ -282,6 +367,8 @@ cost ≈ (6,960 × input price, partly cached + 480 × P_out) / 1,000,000
 
 > **Aha!** A single call would have used **1,200** input tokens. The agent used **6,960**, almost six times as many, before counting retries. That's not a reason to avoid agents; it's a reason to use the **least autonomy that works** ([Chapter 4](#azure-agents)): if the steps are always the same, a fixed workflow makes **one** model call and runs the lookups in code.
 
+> **Boundary check:** the growth is per round, so it compounds with every extra tool call: each round re-sends everything before it. Caching helps, because the rules and tools at the front are a stable prefix, but the growing tail of tool results is new input every time.
+
 ```mermaid
 flowchart TB
   R1["Round 1<br/>1,200 in, 60 out"] --> R2["Round 2<br/>1,560 in, 60 out"]
@@ -293,7 +380,7 @@ flowchart TB
 
 ### Example 4: the monthly projection at 10,000 tickets a day
 
-```text
+```plaintext
 Tickets per month = 10,000 × 30 = 300,000
 
 Routing (measured in the pilot, illustrative):
@@ -321,9 +408,21 @@ Lay it out as a simple sheet the whole team can read:
 
 Then compare it with the **value**: tickets per month × minutes saved per ticket × the cost of an agent's minute. If the value isn't several times the cost, rethink the design before you optimise the prompt.
 
+**A real-life worked example.** The sheet in tokens, before any price:
+
+| Line | Input tokens / month | Output tokens / month |
+|---|---|---|
+| Triage | 300,000 × 400 = 120 M | 300,000 × 20 = 6 M |
+| Simple tickets | 120,000 × 600 = 72 M | 120,000 × 120 = 14.4 M |
+| Extraction | 180,000 × 1,800 = 324 M (270 M cached) | 180,000 × 250 = 45 M |
+| Reply draft | 180,000 × 1,200 = 216 M | 180,000 × 300 = 54 M |
+| **Total** | **732 M** | **119.4 M** |
+
+Output is only 14% of the tokens, but at several times the input price it can be a third or more of the model bill. That's where tight schemas pay.
+
 ### Example 5: embedding a 5,000-page knowledge base
 
-```text
+```plaintext
 Pages                   5,000
 Tokens per page         ~500 (measure!)            -> 2,500,000 tokens
 Chunk overlap ~15%                                  -> ~2,875,000 tokens to embed
@@ -338,11 +437,13 @@ Vector storage (1,536 dims × 4 bytes each)          -> ~7,200 × 6 KB ≈ 44 MB
 
 > **Aha!** Embedding a whole knowledge base is usually **cheap**, a one-off cost. The costs that keep running are the **search service** (units, replicas, storage) and the **chat tokens** of every question. And the most wasteful embedding bill comes from re-embedding **unchanged** documents every night. Hash each chunk; only re-embed what changed. ([Embeddings in depth](#azure-embeddings).)
 
+> **Boundary check:** "cheap" stops at re-embedding everything. A new embedding model, a new chunking strategy or a new heading-path rule all mean the full 2,875,000 tokens again, plus a parallel index while you test it.
+
 ## Part 5: Provisioned vs pay-as-you-go, the break-even
 
 When does leasing the car beat taking taxis?
 
-```text
+```plaintext
 Monthly provisioned cost  = PTUs × P_ptu_h × 730 hours     (or the reservation price)
 Monthly pay-as-you-go     = monthly tokens × blended price per token
 
@@ -375,6 +476,21 @@ flowchart LR
 > **Real-world scenario:** AirPure's ticket volume is flat from 08:00 to 20:00 and almost zero at night. A provisioned deployment sized for the day would sit idle half the time. Their answer: Global Standard for live tickets, Global Batch for the overnight backlog, and a review of provisioned every quarter as volume grows.
 
 > **Watch out!** Provisioned capacity bills **by the hour, from the moment it's deployed**. A forgotten test PTU deployment is the AI equivalent of leaving the oven on for a month.
+
+**A real-life worked example.** Suppose the provisioned deployment AirPure would need for its daytime peak costs the same as about 2 billion blended tokens a month (illustrative). Example 4 uses about 850 million. Pay-as-you-go wins by a wide margin, and the flat-by-day, quiet-by-night traffic makes it wider still.
+
+**Edge cases and exceptions:**
+
+- **Utilisation over 100% means 429s**, not a bigger bill. Without spillover to Standard, a busy hour on provisioned fails calls instead of serving them.
+- **Reservations commit you.** A yearly reservation lowers the hourly price, but you pay it even after traffic moves to a newer model. Reserve only what you'll still need.
+
+> **Mini-challenge:** volume grows to 40,000 tickets a day, flat from 08:00 to 20:00. Does provisioned make sense now?
+
+<details><summary>Answer</summary>
+
+Re-run the break-even. Roughly 3.4 billion tokens a month crosses the illustrative 2 billion, but PTUs are sized for peak, and the night is still empty. A provisioned baseline for daytime traffic with Standard spillover is worth sizing; full provisioning for 24 hours probably isn't.
+
+</details>
 
 ## Part 6: Every lever that cuts the bill
 
@@ -429,6 +545,16 @@ quadrantChart
 
 > **Aha!** The cheapest token is the one you never send. The second cheapest is the one the cache already paid for. The most expensive is the one a big model writes, and nobody reads.
 
+> **Boundary check:** every lever trades something: quality, latency, freshness or control. Judge each one by **cost per correct answer** on your eval set, not cost per call. A cheaper model that sends twice as many tickets back to Sameer isn't cheaper.
+
+> **Mini-challenge:** of the hook's five leaks, which two levers do you pull first, and which leak needs no lever at all?
+
+<details><summary>Answer</summary>
+
+Summarised memory (history) and RAG top-k (ten chunks): together 4,700 tokens per turn. Fewer tools per call and lower `reasoning_effort` follow. The retry stack needs no lever, just a design fix: one retry layer, with a cap.
+
+</details>
+
 ### Prompt caching layout, visually
 
 ```mermaid
@@ -443,9 +569,18 @@ flowchart TB
 
 > **Watch out!** Things that silently break the cache: putting today's date or a request id in the system prompt, shuffling tool order, adding a per-user greeting at the top, or "minor" prompt edits deployed one server at a time. If `cached_tokens` is always zero on long prompts, one of these is the cause.
 
+**Edge cases and exceptions:**
+
+- **The cache is short-lived.** Entries expire after minutes of no use (check current docs), so a prompt used once an hour rarely hits. Batch similar work together.
+- **The prefix is per deployment.** Two deployments of the same model don't share a cache, so spreading traffic evenly also spreads the warm-up.
+
 ## Part 7: Budgets, monitoring and chargeback
 
 You can't control what you can't see. Here's the monitoring stack, from the bill down to the single call.
+
+**The everyday analogy:** a quarterly electricity bill tells you that you spent too much; a smart meter tells you it was the immersion heater, left on since Tuesday. Cost Management is the bill. Token logs per call are the smart meter.
+
+> **Boundary check:** billing data lags, often by many hours. Budget alerts catch a month going wrong; only per-call token metrics catch an hour going wrong.
 
 | Layer | Tool | What you get | Set this up |
 |---|---|---|---|
@@ -466,6 +601,8 @@ With **API Management** in front of your model deployments ([Chapter 6](#azure-p
 
 Policy names have been generalised over time from Azure OpenAI-specific to LLM-generic versions; check the API Management "AI gateway" documentation for the current names.
 
+> **Boundary check:** the referee only sees traffic that goes through it. A script calling the Foundry endpoint directly bypasses every limit and metric. Allow model access only from the gateway's identity and network.
+
 ### Chargeback per tenant or team
 
 If several teams or customers share one deployment:
@@ -474,6 +611,11 @@ If several teams or customers share one deployment:
 2. Emit token metrics with a **tenant dimension**.
 3. Multiply each tenant's tokens by the price variables at month end.
 4. Show each team its own cost **per useful outcome**, not just per token.
+
+**Edge cases and exceptions:**
+
+- **Shared fixed costs** (AI Search units, the APIM tier) have no tokens. Split them by an agreed key, such as each team's share of queries, and write the key down.
+- **Shared cache savings.** When one team's calls warm the cache, the next team's are cheaper. Charge at the rates each team actually got, from `cached_tokens`.
 
 > **Real-world scenario:** once AirPure showed the marketing team that their "summarise every ticket from last year in real time" job cost more than the whole live support assistant, the job moved to the Batch API the same afternoon. Visibility changes behaviour faster than policies do.
 
@@ -487,6 +629,14 @@ If several teams or customers share one deployment:
 | **Reasoning share** | Reasoning tokens over a set share of output | Reasoning effort too high for the job |
 | **429 rate** | Throttling above a few percent | Quota pressure; retries are adding cost |
 | **Truncations** | `finish_reason = length` above a threshold | Caps too tight, or inputs growing |
+
+> **Mini-challenge:** at 10:00 on Tuesday the cache hit ratio falls from 70% to zero. Nothing else changed except a deploy at 09:55. What do you check first?
+
+<details><summary>Answer</summary>
+
+The prompt's first 1,024 tokens. A new date stamp, request id, greeting or tool order in the stable prefix is the usual cause. Diff the rendered prompt before and after the deploy.
+
+</details>
 
 ## The cost-control architecture at a glance
 
@@ -547,10 +697,52 @@ Run this before launch, and again every quarter.
 ### Check yourself
 
 1. Why can a reasoning model cost more than its visible answer suggests?
+
+<details><summary>Answer</summary>
+
+Hidden reasoning tokens are billed as output, often many times the visible answer, and you never see them.
+
+</details>
+
 2. What breaks prompt caching, and where in the response do you see it?
+
+<details><summary>Answer</summary>
+
+Anything that changes the prefix: a date or id at the top, reordered tools, per-user text first. You see it as `cached_tokens` dropping in `usage`.
+
+</details>
+
 3. Why does an agent with three tool calls use far more input tokens than a single call?
+
+<details><summary>Answer</summary>
+
+Every round re-sends the rules, tools, ticket and all earlier results: 6,960 tokens instead of 1,200 in Example 3.
+
+</details>
+
 4. When does provisioned throughput make sense, and when is it a trap?
+
+<details><summary>Answer</summary>
+
+For a steady, high baseline or when latency must be predictable. It's a trap for spiky or night-quiet traffic, because you pay every hour.
+
+</details>
+
 5. Which is usually more expensive per token: input or output? What does that mean for your schema design?
+
+<details><summary>Answer</summary>
+
+Output. Keep schemas tight: enums, short fields, no unused or chatty fields.
+
+</details>
+
+6. Nandini's budget email says 312%. Which two numbers do you pull first?
+
+<details><summary>Answer</summary>
+
+Tokens per request (p50 and p95) by feature, from your logs, and the request count. Together they say whether requests got fatter or more numerous.
+
+</details>
 
 ## Sources
 

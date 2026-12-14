@@ -15,7 +15,7 @@ summary: The complete catalogue of RAG designs, from naive RAG to query rewritin
 
 The AirPure Support Copilot from Chapter 3 aced its demo. "How often do I change the filter?" Perfect answer, perfect citation. The team celebrated.
 
-Then real customers arrived, and real customers don't ask demo questions:
+Then real customers arrived. Tuesday of launch week, 10:20 a.m.: Sameer has the escalation queue open, and it's filling with transcripts where the copilot said "I couldn't find that" to questions he could answer in his sleep. Nandini leans over his shoulder, scrolls, and says, "It isn't wrong. It's lost." Real customers don't ask demo questions:
 
 - *"It's doing that thing again."* (What thing? It was in the message three turns ago.)
 - *"Is the 300 quieter than the 500, and can I swap my filter between them?"* (Two products, two questions, one sentence.)
@@ -64,6 +64,10 @@ flowchart TB
 
 > **Aha!** Chapter 3's baseline is already **two big steps past naive**: it adds **hybrid** search (keywords catch "A-55821" and "E07") and the **semantic ranker** (an expert second opinion on the top 50). If you skipped those, do them first. They're the best value-for-effort upgrades in all of RAG.
 
+**The everyday analogy:** asking a question in a library by grabbing the five books physically nearest to where you're standing. If you happen to be in the right aisle, it works beautifully. Where the analogy breaks: vector search does "stand" near the right topic most of the time, which is exactly why naive RAG demos so well and fails so quietly on the rest.
+
+> **Boundary check:** naive RAG has no notion of "nothing relevant": it always returns k chunks, so the model always gets something to answer from. Without a relevance threshold, every unanswerable question becomes a confident invention.
+
 Everything below assumes you start from the Chapter 3 baseline: `retrieve(question, user_groups)` returning reranked chunks, and `answer()` producing a grounded, citation-checked result. The snippets reuse the `llm()` and `settings()` helpers from [Chapter 2](#azure-workbench).
 
 ---
@@ -104,6 +108,13 @@ def rewrite(question: str) -> str:
 | **Measure** | Recall@5 on a "messy questions" slice of your eval set, with and without the rewrite |
 
 > **Watch out!** Rewriters love to "helpfully" change exact strings. If "A-55821" becomes "order A55821", keyword search misses it. Tell the rewriter to keep codes verbatim, and search with **both** the original and the rewritten text (keyword on the original, vector on the rewrite works well).
+
+> **Boundary check:** rewriting fixes **wording**, not **content**. If the manual never mentions bathrooms, no rewrite will find the answer; that's the "not found" path's job.
+
+**Edge cases and exceptions:**
+
+- **The rewriter answers instead of rewriting.** "filter how often" comes back as "Every 6 months." Keep "output only the query" in the prompt, cap `max_tokens`, and reject outputs that don't look like a query.
+- **Language lost.** A German message rewritten into English loses the German keyword leg. Keep the original language, or search both ([Part 10](#azure-rag-patterns/h-part-10-rag-in-many-languages)).
 
 ### 2. Multi-query and RAG-Fusion
 
@@ -154,6 +165,15 @@ flowchart LR
 | **Cost / latency** | One small-model call plus N searches (run them in parallel) |
 | **Measure** | Recall@5 and MRR. If recall doesn't move, delete it: it's pure cost |
 
+**Worked example:** RRF with `k = 60`, as in `rrf_merge`. The chunk "check the filter is seated" is rank 1 in the original search and rank 3 for phrasing 2: it scores 1/61 + 1/63, about 0.0323. A chunk that is rank 1 for phrasing 4 only scores 1/61, about 0.0164. Agreement across phrasings beats one lucky top spot, which is the whole point.
+
+> **Boundary check:** multi-query raises recall only when the right chunk exists under different wording. It multiplies search load by five for every question, so it belongs on a slice that needs it, not on every query.
+
+**Edge cases and exceptions:**
+
+- **Phrasings drift off-topic** at `temperature=0.7` ("air quality in bedrooms"). That's why the original question stays in the list; RRF rewards chunks the original also found.
+- **A rare, exact code** appears in only one phrasing and gets outvoted. Keep codes in every phrasing, or run hybrid on the original as one of the lists (the code does).
+
 ### 3. HyDE: search with a fake answer
 
 **The idea:** questions and answers look different. "How do I stop the rattle?" doesn't sit near "Check that the filter is seated correctly" on the map of meaning. So ask the model to **write a hypothetical answer first** (it may be wrong, that's fine), embed *that*, and search with it. Fake answers look like real answers, so they land in the right neighbourhood. This is **HyDE**, Hypothetical Document Embeddings (Gao et al.).
@@ -183,6 +203,13 @@ def hyde_retrieve(question: str, user_groups: list[str]) -> list[dict]:
 | **Cost / latency** | One generation (longer than a rewrite) plus one embedding |
 | **Watch out** | The fake answer is **only for searching**. Never show it, never pass it to the final prompt as a source |
 
+> **Boundary check:** HyDE needs the model to know roughly what an answer looks like. For AirPure-specific error codes it has never seen, the fake answer points confidently in the wrong direction, and recall can fall.
+
+**Edge cases and exceptions:**
+
+- **Invented specifics.** The fake answer mentions "error E09", which doesn't exist. That's why `search_text` stays on the **real** question: invented codes never reach the keyword leg.
+- **Latency on short questions.** A 150-token generation can double time-to-first-search. Measure p95, not just recall.
+
 ### 4. Step-back prompting
 
 **The idea:** some questions are too specific to match anything. Ask the model for the **more general question behind it**, search for both, and give the model both sets of results. (From Zheng et al.'s "Take a Step Back" work.)
@@ -194,6 +221,10 @@ def hyde_retrieve(question: str, user_groups: list[str]) -> list[dict]:
 | **Wins when** | "Can I...?" and "What if...?" questions whose answer follows from a general rule |
 | **Cost / latency** | One small-model call, two searches |
 | **Measure** | Answer correctness on a slice of "applied rule" questions |
+
+**The everyday analogy:** asking a pharmacist "can I take this with grapefruit juice?" They don't look up your exact sentence; they check the general interactions rule for that medicine, then apply it to you. Where the analogy breaks: the pharmacist knows when the general rule has an exception for your case. The model only knows if the exception is in the retrieved text.
+
+> **Boundary check:** the general rule must still be applied to the specific question, and sometimes it doesn't settle it. "Avoid humidity above 85%" doesn't say whether a steamy bathroom exceeds that. The honest answer quotes the rule and says what it doesn't cover.
 
 ### 5. Query decomposition
 
@@ -232,6 +263,15 @@ def decomposed_retrieve(question: str, user_groups: list[str]) -> list[dict]:
 | **Measure** | Keep a "two-source" slice in your eval set (Chapter 3's starter set has ten); check both expected chunks are retrieved |
 
 > **Watch out!** The `maxItems: 4` is not decoration. Without a cap, a model will happily split one question into eleven, and your latency and bill go with it.
+
+**Worked example:** *"Is the 300 quieter than the 500, and can I swap filters between them?"* becomes three sub-questions: noise level of the AirPure 300, noise level of the AirPure 500, filter compatibility between them. Each fetches `k=3`, so up to nine chunks; the shared "comparison table" chunk is found twice and kept once; the list is capped at eight. Both expected chunks for the two-source slice are now present, where a single search found only the 300's spec sheet.
+
+> **Boundary check:** decomposition runs sub-questions independently. When the second depends on the answer to the first ("which model do I own, and what filter does **that** need?"), it needs a sequential loop: agentic RAG ([Part 5](#azure-rag-patterns/h-part-5-rag-that-thinks-agentic-rag)).
+
+**Edge cases and exceptions:**
+
+- **Over-splitting a simple question** wastes searches. The prompt says "return it unchanged", and the eval should include single questions to check it does.
+- **The answer drops a part.** Generation answers sub-question 1 and forgets 3. Ask for one answer section per sub-question and check in code that each is present or marked `NOT_FOUND`.
 
 ### 6. Self-query: let the model extract filters (safely)
 
@@ -273,6 +313,23 @@ flowchart TB
   any -->|"no"| retry["Search again with the<br/>security filter only"]
 ```
 
+**Worked example:** *"What's the warranty on the AirPure 500 according to the policy?"* returns `product = "AirPure 500"`, `doc_type = "policy"`. Code builds `access_filter(...) and product eq 'AirPure 500' and doc_type eq 'policy'`. A customer who writes "the big one" gets `product = null`, because the enum has no such value, and the search simply runs without that narrowing.
+
+**Edge cases and exceptions:**
+
+- **Over-narrowing.** The customer asks about filters in general and the model picks "AirPure 300". Zero or thin results trigger the retry with the security filter only, as in the diagram.
+- **A date range** needs typed fields (a year as an integer, checked against a range in code), never free text pasted into OData. Note the schema above extracts only product and document type; add date fields the same way.
+
+> **Boundary check:** self-query only helps when your chunks carry clean metadata. If half the documents have no `product` field, the filter silently hides them. Audit field coverage before you switch it on.
+
+> **Mini-challenge:** match each message to its first pattern: (a) "filtr chnage 3oo??", (b) "Is the Mini cheaper to run than the 300, and is it quieter?", (c) "Can I use it in a caravan?", (d) "warranty terms for the AirPure Mini".
+
+<details><summary>Answer</summary>
+
+(a) Query rewriting. (b) Decomposition: two products, two facts each. (c) Step-back: the manual has general operating conditions, not a caravan section. (d) Self-query: the product name becomes a filter from the enum, so chunks from the 300 manual can't crowd out the Mini's.
+
+</details>
+
 ---
 
 ## Part 2: Build a smarter shelf (indexing patterns)
@@ -311,6 +368,10 @@ def small_to_big(question: str, user_groups: list[str]) -> list[dict]:
 | **Cost** | More storage; larger prompts (bigger chunks go to the model) |
 | **Watch out** | Citations must point to the **parent** that was shown, and the quote check runs against the parent text |
 
+**Worked example:** ten children come back for "my purifier is rattling". Six share parent 8.3, two share parent 4.1, two are singletons. Deduplicated in rank order and capped at four, the model gets four full sections of about 600 tokens: about 2,400 tokens of context, against about 1,000 for ten bare children (sizes illustrative). You pay more tokens for answers that include the "stop using the unit" warning sitting next to the matched sentence.
+
+> **Boundary check:** small-to-big works only if parents are sensible units. A "section" that runs to 5,000 tokens floods the prompt; split oversized parents at subheadings.
+
 ### 8. Sentence window
 
 **The idea:** the small-to-big idea taken to the extreme. Index **single sentences**; at query time, return each matched sentence **plus N sentences either side**.
@@ -320,6 +381,13 @@ def small_to_big(question: str, user_groups: list[str]) -> list[dict]:
 | **Wins when** | Dense technical text where one sentence holds the key fact (specs, safety notes) |
 | **Cost** | Many more index entries (and embeddings) per document |
 | **On Azure** | Store `doc_id` and `position` on each sentence; fetch neighbours with a filter like `doc_id eq 'man-300' and position ge 41 and position le 47` |
+
+**Worked example:** the matched sentence is position 44 of `man-300`, and the window is three either side, which is exactly the 41 to 47 filter in the table. The match says "Do not operate above 85% humidity"; position 45, pulled in by the window, adds "except in Dry mode". Without the window, the answer would have been wrong.
+
+**Edge cases and exceptions:**
+
+- **Windows that cross a heading** pull in the next section's first sentences. Store a section id too, and clip the window to it.
+- **Two matches close together** produce overlapping windows. Merge them before sending, or the same sentences appear twice.
 
 ### 9. Contextual chunk headers and contextual retrieval
 
@@ -346,6 +414,10 @@ def contextualise(doc_text: str, chunk_text: str) -> str:
 | **Cost** | One small-model call **per chunk at ingestion**, then nothing extra per question |
 | **Measure** | Recall@5 before and after, on the same eval set. Re-index into a **new versioned index** to compare |
 
+**Worked example:** the chunk *"It is covered for 2 years"* is embedded with *"From the AirPure 500 manual, Warranty section: the motor warranty, separate from the 30-day replacement window."* Now the question "how long is the AirPure 500 motor warranty?" finds it, and "AirPure 300 warranty" no longer does, because the context names the wrong product.
+
+> **Boundary check:** the whole document must fit in the context call. For a 300-page manual, send the section rather than the document. And the generated context is model text: spot-check it, because a wrong context sentence mislabels a chunk forever (until you re-index).
+
 ### 10. Summary indexes (hierarchical retrieval)
 
 **The idea:** build **two levels**: a small index of **document summaries**, and the normal chunk index. First find the right *documents* using summaries, then search *chunks* only inside those documents.
@@ -368,6 +440,8 @@ flowchart LR
 | **Wins when** | Thousands of similar documents (per-product manuals, per-country policies) where chunks from the wrong document look deceptively relevant |
 | **Cost** | One summary per document at ingestion; two searches per question |
 | **On Azure** | Two indexes, or one index with a `level` field (`summary` / `chunk`) and a `doc_id` filter on the second search |
+
+> **Boundary check:** the second search can't recover from a wrong first pick. Keep the top three documents rather than one, and fall back to an unfiltered chunk search when the document-level scores are close.
 
 ### 11. Hypothetical-question indexing
 
@@ -392,6 +466,10 @@ results = search.search(
 | **Cost** | Generation per chunk at ingestion; one extra vector field |
 | **Watch out** | Have a person spot-check generated questions; a wrong question teaches the index a wrong association |
 
+**Worked example:** the warranty chunk gets three generated questions, including "Is the fan covered by warranty?". Priya's message, "is a noisy fan covered", is far closer to that question than to the formal clause, so `questions_vector` puts the chunk first while `content_vector` alone ranked it fourth (ranks illustrative).
+
+> **Boundary check:** generated questions cover what the model **expected** people to ask. Real questions from your logs are better seeds: add the most common unanswered ones to the generation prompt as examples.
+
 ### 12. Multi-vector: several fingerprints per chunk
 
 **The idea:** one embedding is one fingerprint. A chunk can carry several: one for the **content**, one for the **title/heading path**, one for its **generated questions**, one for an **image caption** (Part 9). Azure AI Search lets a document have **multiple vector fields**, and one query can search several of them at once, fused with RRF, as the snippet above shows. Per-field weights let you favour one fingerprint over another (check the `weight` option on vector queries in your SDK version).
@@ -402,7 +480,17 @@ results = search.search(
 | **Cost** | More embeddings and storage; slightly slower queries |
 | **Measure** | Try each vector field alone, then combined; keep the combination only if recall improves |
 
+> **Boundary check:** every vector field adds embedding cost at ingestion, storage, and a little query time. A field that never moves recall is pure overhead; remove it.
+
 > **Try this yourself:** Take your Chapter 3 index, create `airpure-kb-v2` with a `questions_vector` field, generate questions for 50 chunks, and run your recall@5 eval on both indexes. This one experiment teaches you the whole "measure, then keep or revert" habit.
+
+> **Mini-challenge:** after adding contextual headers in a new index, recall@5 rises from 78% to 86%, but p95 latency at query time is unchanged and the ingestion bill went up. Keep it?
+
+<details><summary>Answer</summary>
+
+Almost certainly yes. Contextual headers cost at ingestion only, once per chunk, and nothing per question, which is why latency didn't move. An eight-point recall gain for a one-off ingestion cost is one of the best trades on this page. Switch the alias to the new index and keep the old one for rollback.
+
+</details>
 
 ---
 
@@ -423,6 +511,19 @@ Search returns candidates. Post-retrieval patterns decide **which candidates the
 
 > **Aha!** The reranker's score is also your **"not found" detector**. In Chapter 3, chunks below `MIN_RERANKER_SCORE` are dropped, and if none survive, the model isn't even called. Picking that threshold from your eval data is one of the highest-value hours you'll spend on a RAG project.
 
+**The everyday analogy:** hiring. A keyword filter shortlists fifty CVs in seconds; then someone actually reads the best ones against the job description. Where the analogy breaks: the reader can phone a referee; the reranker can only reorder what the shortlist contains.
+
+**Worked example:** choosing `MIN_RERANKER_SCORE` from the eval set (illustrative rates):
+
+| Threshold | Unanswerable questions answered anyway | Answerable questions wrongly refused |
+|---|---|---|
+| 1.5 | 4% | 2% |
+| 2.0 | 1% | 6% |
+
+Which is right depends on the cost of each error. For warranty answers to customers, an invented answer is worse than a handoff to Sameer, so AirPure picks 2.0.
+
+> **Boundary check:** reranking can't rescue a chunk that isn't in the first-stage top 50. If recall@50 is low, fix the question or the shelf first.
+
 ### 14. Context compression
 
 **The idea:** a 600-token chunk may contain one useful sentence. **Compression** trims each retrieved chunk to the parts relevant to the question before generation, either by **extracting** relevant sentences (a small model or a scorer picks them) or by **summarising**.
@@ -432,6 +533,13 @@ Search returns candidates. Post-retrieval patterns decide **which candidates the
 | **Wins when** | Big parent chunks (Pattern 7), long-context costs, slow answers |
 | **Cost** | A small-model call per chunk, or one batched call |
 | **Watch out** | **Prefer extraction over summarising.** Extracted sentences are still verbatim, so the citation quote check from Chapter 3 keeps working. A summary is new text, and quotes from it prove nothing |
+
+**The everyday analogy:** a highlighter, not a rewrite. You hand someone the original page with the two relevant lines marked. Where the analogy breaks: a person reading highlights still sees the faint unmarked text around them; the model sees only what you kept.
+
+**Edge cases and exceptions:**
+
+- **The exception sentence gets dropped.** "Covered for 30 days" is kept; "unless the unit was dropped" is not. Keep whole clauses, and keep any sentence that starts with "unless", "except" or "only if".
+- **Compression that costs more than it saves.** One small-model call per chunk can outweigh the tokens removed. Batch the chunks into one call, and measure the net.
 
 ### 15. Deduplication and diversity (MMR)
 
@@ -452,6 +560,10 @@ def mmr(query_vec, chunks, vecs, top=5, lam=0.7):
 
 Cheaper first step: **dedupe by content hash** at ingestion, and collapse results that share a `doc_id` and section.
 
+**Worked example:** with `lam=0.7`, after the warranty clause from the manual is chosen, two candidates remain. The FAQ copy of that clause has relevance 0.9 but similarity 0.95 to the chosen chunk: 0.7 × 0.9 − 0.3 × 0.95 = 0.345. The returns-policy chunk has relevance 0.8 and similarity 0.3: 0.56 − 0.09 = 0.47. MMR picks the returns chunk, and the context gains a new fact instead of an echo.
+
+> **Boundary check:** diversity can push out a corroborating copy you actually wanted, for example the same rule stated in the current and the archived policy. Tune `lam` on the eval set; a higher value means more relevance and less diversity.
+
 ### 16. Ordering: beat "lost in the middle"
 
 **The idea:** research by Liu et al., **"Lost in the Middle"**, found that models use information at the **start and end** of a long context more reliably than information buried in the **middle**. So when you pass many chunks, put the **strongest** first, the **second-strongest** last, and the weakest in the middle.
@@ -466,6 +578,8 @@ def edge_order(chunks_best_first: list[dict]) -> list[dict]:
 
 > **Watch out!** The better fix is **fewer chunks**. If you need edge ordering, you're probably passing too much. Five excellent chunks beat twenty mediocre ones on quality *and* cost.
 
+> **Boundary check:** edge ordering depends on your ranking being right. If the strongest chunk is actually rank 3, you've buried the best evidence in the middle on purpose. Fix ranking first.
+
 ### 17. Citation binding
 
 **The idea:** generation isn't finished until every claim is **bound** to evidence. Chapter 3 already does the strongest version: numbered sources, a quote per citation, and **a code check that each quote really appears in its source**. Variations worth knowing:
@@ -476,6 +590,19 @@ def edge_order(chunks_best_first: list[dict]) -> list[dict]:
 | **Sentence-level citations** | Every sentence ends with `[Sx]`; code rejects uncited factual sentences | Customer-facing answers |
 | **Groundedness detection** | Azure AI Content Safety's groundedness detection checks the answer against the sources and flags ungrounded claims | A second opinion for free-text answers ([Chapter 6](#azure-production)) |
 | **Post-hoc attribution** | Generate first, then match each sentence to the best source with embeddings | Legacy answers you can't regenerate |
+
+**Edge cases and exceptions:**
+
+- **Typographic differences.** The source has curly quotes and a non-breaking space; the model writes straight quotes. Normalise both sides (quotes, whitespace, case) before the substring match.
+- **A quote that spans two chunks.** It can't match either one. Ask for quotes from a single source each, or check against the parent text (Pattern 7).
+
+> **Mini-challenge:** the context has 20 chunks, including the same warranty paragraph four times, and answers often ignore a key returns-policy chunk sitting at position 11. Which two patterns, in which order?
+
+<details><summary>Answer</summary>
+
+First deduplicate (content hash, then MMR) to remove the echoes, and cut to about five chunks with the reranker threshold. With five chunks, the returns chunk is no longer lost in the middle, and edge ordering is rarely needed at all.
+
+</details>
 
 ---
 
@@ -519,6 +646,25 @@ What else conversational RAG needs:
 |---|---|
 | **Cost / latency** | One small-model call per turn (skip it on the first turn) |
 | **Measure** | Build **multi-turn test cases**: a short scripted conversation plus the expected chunk ids for the final turn |
+
+**The everyday analogy:** a waiter taking over a table mid-meal. Without the handover note ("table 6, the gentleman is allergic to nuts"), "is the dessert safe?" can't be answered. The condense step writes that note before every search. Where the analogy breaks: the waiter's note is about one table; the condense step sees only the last few turns, so anything older must live in the summary.
+
+**Worked example:**
+
+| Turn | Priya writes | Standalone question sent to search |
+|---|---|---|
+| 1 | "My AirPure 300 rattles." | (first turn, no condense) "My AirPure 300 rattles." |
+| 2 | "Does the warranty cover that?" | "Does the AirPure 300 warranty cover a rattling fan?" |
+| 3 | "And what about the Mini I bought my mum?" | "Does the AirPure Mini warranty cover a rattling fan?" |
+
+Turn 3 is a topic switch on product, so the turn 2 sources are dropped and the search runs fresh.
+
+> **Boundary check:** the condense step can only resolve references it can see. If "that" points to something twenty turns back that the summary dropped, the standalone question is wrong and retrieval follows it. When the condensed question is low-confidence, ask the customer.
+
+**Edge cases and exceptions:**
+
+- **Two candidates for "it".** "The 300 rattles and the Mini smells. Is it covered?" Tell the condense step to keep both, or to ask which one.
+- **Injection through history.** Earlier turns are customer text. Fence the conversation as data in the condense prompt, as the snippet does with tags.
 
 ---
 
@@ -610,6 +756,23 @@ grounding = resp.json()     # merged results + references; generate and check ci
 
 > **Watch out!** Agentic doesn't mean unsupervised. The model chooses *queries*, never *permissions*. Every tool still applies the session's security filter in code, and the final answer still goes through the citation check.
 
+**Worked example:** *"My order A-55821 rattles: is it covered, and how do I send it back?"* Round 1: the model calls `search_knowledge("AirPure 300 warranty rattling fan")` and gets sources S1 to S5. Round 2: it calls `search_knowledge("AirPure returns process")` and gets S6 to S10. Round 3: no tool calls, so the loop breaks and `final_grounded_answer` writes the answer citing S2 and S7, which the citation check confirms. Two tool calls and three model calls where classic RAG made one search and one call; that's the latency bill for a compound question.
+
+> **Boundary check:** an agent decides **when** to search, so it can also decide **not** to, and answer from memory. The citation check catches that (no valid sources, no answer). And the round cap bounds cost; it doesn't guarantee the agent searched for the right thing.
+
+**Edge cases and exceptions:**
+
+- **The cap is hit mid-research.** After three rounds the model still wants to search. `final_grounded_answer` must answer from what it has, or say which part it couldn't find, not loop again.
+- **The same query, three times.** Small models sometimes repeat a search with trivial changes. Count near-duplicate queries in code and stop early.
+
+> **Mini-challenge:** for "How often do I change the AirPure 300 filter?", a teammate wants to route every question through the agentic loop "for consistency". What does it cost, and what would you do?
+
+<details><summary>Answer</summary>
+
+Every simple question now pays for at least two model calls and the planning latency, for no quality gain. Do what the AirPure team did in Stage 4: a cheap router sends single-topic questions down the fast Chapter 3 path and only compound or multi-source questions to the agent. Measure both paths separately.
+
+</details>
+
 ---
 
 ## Part 6: RAG that checks itself, corrective RAG and self-RAG
@@ -647,6 +810,10 @@ def corrective_retrieve(question: str, user_groups: list[str]) -> list[dict]:
 
 > **Aha!** On Azure you often get most of CRAG for free: the **semantic ranker's score** *is* a relevance grade. Use it first. Add an LLM grader only if your eval shows the reranker threshold isn't enough.
 
+**Worked example:** following `corrective_retrieve`: eight chunks come back for "it's doing that thing with the light". One is graded RELEVANT, so fewer than two: rewrite once to "AirPure 300 indicator light blinking meaning" and search again. This time three are RELEVANT, and they're returned. Had the second attempt also failed, `good` would be short or empty and the caller would answer "not found" with a handoff.
+
+> **Boundary check:** a grader judges relevance, not truth. A relevant chunk from an outdated policy passes every grade. And eight grading calls per question add up; that's why the reranker score comes first.
+
 ### Self-RAG and self-critique
 
 **The idea** (Asai et al.): the original Self-RAG trained a model to emit special "reflection" signals: *do I need to retrieve? is this passage relevant? is my answer supported?* In practice, teams approximate it with **a critique step**: after generating, check the answer (citation check, groundedness detection, or a judge prompt), and if it fails, **retry once** with feedback, or fall back to "not found".
@@ -657,6 +824,14 @@ def corrective_retrieve(question: str, user_groups: list[str]) -> list[dict]:
 | Typical check on Azure | Semantic ranker score, small-model grader | Chapter 3 citation check, Content Safety groundedness detection |
 | Cost | A grade per chunk (or free with reranker scores) | One extra check per answer; a retry sometimes |
 | Watch out | Endless retry loops: cap at one or two | A judge that grades its own model kindly: calibrate it |
+
+> **Mini-challenge:** an answer fails the citation check because one quote doesn't match its source. Self-critique retries once with feedback, and the retry passes. What should you log, and why?
+
+<details><summary>Answer</summary>
+
+Log the failure, the retry and the reason (which citation failed), as counts per day. A rising retry rate is an early warning that retrieval or the prompt has drifted, even while customers still see good answers. Retries hide problems unless you count them.
+
+</details>
 
 ---
 
@@ -707,6 +882,21 @@ graphrag query --root ./airpure-graph --method global \
 
 > **Real-world scenario:** The AirPure team doesn't put GraphRAG in the customer chat at all. They run it **monthly** over masked ticket summaries, and a product manager reads the "top themes" report. One run surfaced a cluster linking *rattling*, *firmware 2.3* and *units shipped in March*, which no single ticket revealed. Right tool, right place.
 
+> **Boundary check:** GraphRAG's themes are only as good as its entity extraction, and the graph is a snapshot from the last indexing run. It's for patterns across a collection, not for "what does clause 7.1 say?" lookups, where plain RAG is faster, cheaper and more precise.
+
+**Edge cases and exceptions:**
+
+- **The same entity, many names.** "E07", "error E-07" and "the E7 light" become three nodes and split the evidence. Normalise codes and product names before indexing, or provide an entity list.
+- **Personal data in the graph.** Customer names would become entities with relationships. Index masked summaries only, as AirPure does.
+
+> **Mini-challenge:** a product manager asks for "the top complaint themes this month" every Monday, and the monthly GraphRAG run is too slow and too costly to run weekly. What's the lighter option?
+
+<details><summary>Answer</summary>
+
+A weekly clustering job over ticket embeddings, with a small-model summary per cluster, listed in the "lighter alternatives" row above. It answers "top themes" cheaply. Keep GraphRAG monthly for the deeper "how is X connected to Y" questions.
+
+</details>
+
 ---
 
 ## Part 8: RAG over tables and databases, structured-data RAG
@@ -738,6 +928,8 @@ def validate(sql: str) -> str:
     statements = sqlglot.parse(sql, read="tsql")
     if len(statements) != 1 or not isinstance(statements[0], exp.Select):
         raise ValueError("ONLY_SINGLE_SELECT")
+    if statements[0].args.get("into"):                       # T-SQL SELECT ... INTO writes a table
+        raise ValueError("SELECT_INTO_NOT_ALLOWED")
     tables = {t.name.lower() for t in statements[0].find_all(exp.Table)}
     if not tables <= ALLOWED:
         raise ValueError(f"TABLE_NOT_ALLOWED")
@@ -754,9 +946,18 @@ The non-negotiables:
 
 > **Watch out!** Text-to-SQL is best for **internal analysts and staff**, where a wrong number is caught by a human. For customers, prefer **fixed, parameterised tools** (`get_order_status(order_id)`) over generated SQL. That's the "search to find, exact lookup to decide" rule from [Chapter 4](#azure-agents).
 
+**Worked example:** *"How many replacements did we send to Germany in March?"* The model proposes `SELECT SUM(replacements) FROM v_replacements_by_country WHERE country = 'DE' AND month = '2026-03'`. `validate()` confirms one `SELECT`, only an allowed view, and adds a 200-row cap. The read-only identity runs it, and the answer shows the number with the SQL beside it. Notice the model chose March 2026; the question didn't say which March. The explanation should state that assumption so the analyst can correct it.
+
+**Edge cases and exceptions:**
+
+- **`SELECT ... INTO`** looks like a read but creates a table in T-SQL. The validator now rejects it, and the read-only identity is the backstop.
+- **Ambiguous time words** ("last month", "this year") depend on today's date and time zone. Pass the date in the prompt and show the resolved range in the answer.
+
 ### Tables inside documents
 
 Price lists and spec sheets live in PDFs as **tables**. Extract them with **Document Intelligence's layout model** (or the Document Layout skill in Azure AI Search), keep them as Markdown tables, keep the **header row with every chunk of rows**, and consider adding a one-line natural-language summary of each table for vector search.
+
+> **Boundary check:** a table chunk without its header row is a list of numbers with no meaning. If a price table spans three pages, repeat the header in every chunk, or the model will happily read a column of filter-life months as prices.
 
 ### Hybrid: tools on the database plus RAG on documents
 
@@ -780,6 +981,14 @@ sequenceDiagram
   Code-->>A: delivered 28 days ago, within the window
   A-->>C: answer, with the policy cited
 ```
+
+> **Mini-challenge:** a customer asks the chat, "How many AirPure 300s have been returned this year?" Text-to-SQL is available. Should the customer chat use it?
+
+<details><summary>Answer</summary>
+
+No. Text-to-SQL is for internal staff, where a person catches a wrong number. The figure is also commercial information the customer shouldn't get. The customer chat has fixed, scoped tools about **their** orders only; this question gets a polite refusal or a handoff.
+
+</details>
 
 ---
 
@@ -813,6 +1022,10 @@ At answer time, return the **image link** alongside the text citation, so the cu
 
 > **Watch out!** Images cost tokens too, often a lot ([Chapter 5](#azure-beyond-text) explains why). Caption **once at ingestion**, not on every question. And photos from customers can contain faces, addresses and order labels: treat them as private data.
 
+**The everyday analogy:** a museum audio guide describes each painting so you can find "the one with the red boat" without seeing it. Captions do that for diagrams. Where the analogy breaks: the guide was written by a curator who checked it; your captions are model output, so spot-check them like any other generated text.
+
+> **Boundary check:** a caption captures only what the captioning prompt asked for. If the prompt says "name every labelled part" but the question is about colours of indicator lights, the caption may not mention them. Write the caption prompt from real customer questions.
+
 ---
 
 ## Part 10: RAG in many languages
@@ -826,6 +1039,10 @@ AirPure sells in Germany, France and India. A customer writes in German; the man
 | **Translate the content** | Index official translations as separate documents with a `language` field and per-language analyzers in Azure AI Search | Best quality where translations exist; more to maintain |
 
 Rules that save pain: store a `language` field on every chunk; use the right **language analyzer** for keyword search per language field; tell the model *"answer in the user's language, quote sources in their original language"* so the citation check still matches verbatim; and put non-English questions into your eval set (Chapter 3's starter set has a slot for them).
+
+**Worked example:** a German customer asks *"Wie oft muss ich den Filter beim AirPure 300 wechseln?"* The vector leg, with a cross-lingual embedding model, finds the English "filter replacement interval" chunk. The keyword leg, searching German words against an English field, finds nothing, so hybrid is running on one leg. Translating the question for the keyword leg restores both, and the answer is written in German with the quote left in English, so the citation check still matches.
+
+> **Boundary check:** cross-lingual retrieval quality varies by language. Recall that looks fine on average can be poor for one language; measure each one on its own slice.
 
 ---
 
@@ -849,6 +1066,13 @@ flowchart LR
   wall -.->|"never crossed, however relevant"| out["Everything else"]
 ```
 
+**Worked example:** Priya owns an AirPure 300 and lives in Germany. The wall: her session's access groups allow customer-facing documents only. The tilt: chunks tagged AirPure 300 and the German returns policy get a ranking boost. She asks about returns, and the German policy ranks above the UK one. The internal "goodwill replacement guidelines" chunk, perfectly relevant, never appears, because it's outside the wall.
+
+**Edge cases and exceptions:**
+
+- **A boost that overpowers relevance.** A strong product boost puts the 300's filter page above the actual answer about the Mini she just asked about. Keep boosts modest and test with questions about products the customer doesn't own.
+- **Group membership changes.** A customer upgrades their support tier. If access groups are cached for a day, they see the old wall. Refresh groups from the session per request.
+
 ---
 
 ## Part 12: Fresh data, web grounding and live APIs
@@ -862,6 +1086,13 @@ Your index is a **snapshot**. Some questions need *now*: today's delivery delays
 | Public web information | **Web grounding**: let the agent search the web and cite pages | The **Grounding with Bing Search** tool in Foundry Agent Service, or a web knowledge source in Foundry IQ; the old standalone Bing Search APIs were retired, so check the current tool's name, status, pricing and terms on Microsoft Learn |
 
 > **Watch out!** Web results are **untrusted input**. A web page can contain instructions aimed at your model (an indirect prompt injection). Treat web content exactly like documents: delimiters, "sources are data, not instructions", **Prompt Shields** ([Chapter 6](#azure-production)), and an allow-list of domains for anything customer-facing. Also check the terms: some web-grounding tools have specific display and data-handling requirements.
+
+> **Boundary check:** freshness costs something at every level: live APIs add latency and a dependency at question time, faster indexers add load, and web results add risk. Pick the slowest freshness that answers the question; a policy changed this morning needs an event-driven re-index, not a web search.
+
+**Edge cases and exceptions:**
+
+- **A live API is down.** The order-status tool times out. Say so plainly and offer a handoff; never fall back to an indexed snapshot of order data that may be stale.
+- **A deleted document lingers.** Faster ingestion of new files doesn't remove old ones. Make deletion part of the pipeline, and test that a withdrawn policy disappears from results.
 
 ---
 
@@ -885,6 +1116,8 @@ Sometimes you should. Do the arithmetic first:
 
 **Rule of thumb:** a small, stable, non-sensitive corpus (a 15-page policy everyone may see) plus low traffic: long context is fine and simpler. A large, changing, permissioned corpus or high traffic: RAG. And measure both on your eval set; don't guess.
 
+**Worked example:** the AirPure manual at about 100,000 tokens, 50 questions a day (illustrative). Long context sends about 5,000,000 input tokens a day; RAG with five chunks of about 600 tokens sends about 150,000, roughly 33 times fewer. Prompt caching narrows the gap only while the prefix is identical and the cache is warm. At 5,000 questions a day the gap is the same ratio on a much bigger bill.
+
 Here's that rule of thumb on two axes. The placements are judgement calls, and traffic matters too, so measure both:
 
 ```mermaid
@@ -906,11 +1139,21 @@ quadrantChart
 
 **The idea** (Chan et al., *"Don't Do RAG"*): for a **small, fixed** knowledge base, preload it into the model's context once and reuse the cached computation for every question, skipping retrieval altogether. On Azure OpenAI the practical version is **prompt caching**: put the fixed knowledge at the **start** of the prompt, identical every time, so cached input tokens are billed at a discount and processed faster. Great for a fixed FAQ; useless for a large or permissioned corpus.
 
+> **Boundary check:** CAG breaks the moment the knowledge changes or differs by user: each change invalidates the cache, and each permission set needs its own prefix. It's an optimisation for small, shared, stable text, nothing more.
+
 ### RAG plus fine-tuning (RAFT)
 
 **The idea** (Zhang et al., *"RAFT"*): fine-tune a model on examples that contain the question, **a mix of relevant and distractor documents**, and an answer that **quotes the relevant one** and ignores the distractors. The model gets better at *using* retrieved context in your domain: picking the right chunk, ignoring noise, citing properly.
 
 > **Aha!** Notice what RAFT does **not** do: it doesn't put the *facts* into the model. Facts still come from retrieval. Fine-tuning teaches the **skill of reading**, not the **content**. That's the same rule as Chapter 3: RAG for knowledge, fine-tuning for behaviour. On Azure, fine-tuning lives in Microsoft Foundry ([Choosing and customising models](#azure-models)). Try it only after prompt and retrieval improvements have plateaued and you have a few hundred good training examples.
+
+> **Mini-challenge:** AirPure's warranty policy changes every quarter. A teammate proposes fine-tuning the model on the policy "so we don't need retrieval". What happens next quarter?
+
+<details><summary>Answer</summary>
+
+The model keeps answering from the old policy, confidently and without citations, until someone retrains it. Facts that change belong in retrieval, where an update is a re-index. Fine-tuning (RAFT included) teaches the skill of reading retrieved text, not the content.
+
+</details>
 
 ---
 
@@ -966,6 +1209,8 @@ flowchart TB
 
 > **Aha!** Most production systems that work well live on **rungs 1 to 3**. Rungs 4 and 5 aren't "better", they're **for different questions**. A copilot that answers warranty questions in 800 ms doesn't need GraphRAG; a monthly trends report doesn't need sub-second latency.
 
+> **Boundary check:** the ladder is an order of dependencies, not a schedule. Skipping rung 1 to reach rung 4 means an agent searching an index with no hybrid search, no threshold and no citation check: a faster way to be wrong.
+
 ## Decision guide: symptom → pattern
 
 Start with the Chapter 3 baseline. Then read your eval failures and your "not found" logs, find the symptom, and add the matching pattern. One change at a time, measured before and after.
@@ -1011,6 +1256,14 @@ flowchart TB
 
 > **Watch out!** The most common mistake is the **pattern pile-up**: rewrite + HyDE + multi-query + decomposition + CRAG + agentic, all at once, because each sounded good. Latency triples, costs quadruple, and nobody can tell which piece helped. **One pattern, one measurement, one decision.** Keep a change log ([Chapter 6](#azure-production)).
 
+> **Mini-challenge:** the eval shows "wrong product's manual is retrieved" on 12% of questions and "typos fail" on 3%. You have time for one change this sprint. Which, and what do you measure?
+
+<details><summary>Answer</summary>
+
+Self-query filters (or contextual headers) for the wrong-product problem: it's four times as common. Measure the "right product" rate and recall@5 on that slice before and after, and check the overall score didn't drop. Typo rewriting can wait for the next sprint.
+
+</details>
+
 ## Measuring every stage
 
 A RAG system has a **librarian** and a **reader** (Chapter 3). Patterns live in both, so measure both, separately.
@@ -1038,6 +1291,8 @@ Pattern-specific slices to add to your eval set:
 - **Non-English** questions (for multilingual).
 
 > **Aha!** Evaluate the **retrieval half** with plain code and labels whenever you can: it's fast, cheap, deterministic and runs in CI on every pull request. Save the model-as-judge evaluators for the **answer half**, and calibrate them on twenty hand-checked examples before you trust them.
+
+> **Boundary check:** stage metrics only mean something if the labels are right. If the "expected chunk" for a question is itself out of date, a better retriever scores worse. Review the labels whenever the documents change.
 
 ## The AirPure journey: from naive to GraphRAG
 
@@ -1089,21 +1344,118 @@ What they **didn't** add, and why: HyDE (the hypothetical-question index already
 ## Mini-challenges
 
 1. **Name the drawer.** For each customer message in this page's hook, say which of the five pipeline places failed and which pattern you'd try first.
+
+   <details><summary>Answer</summary>
+
+   "That thing again": the question (condense); the two-product comparison, the question (decomposition); "complaining about most", the search can't see it (clustering, then GraphRAG); "how many replacements", the answer lives in a database (fixed tools or text-to-SQL); the photo, the shelf is text-only (caption images at ingestion).
+
+   </details>
+
 2. **Rewrite safely.** Write a rewrite prompt, then test it on ten messy questions containing order numbers and error codes. How many codes survive unchanged? Fix the prompt until all do.
+
+   <details><summary>Answer</summary>
+
+   Expect a few codes to be "normalised" at first (A-55821 becoming A55821). The fix is an explicit "copy codes exactly" rule with an example, plus searching the original text on the keyword leg, so even a slipped code still matches.
+
+   </details>
+
 3. **Two indexes, one decision.** Build `airpure-kb-v2` with hypothetical-question vectors. Run recall@5 on both indexes over the same 50 questions. Keep or revert, and write one line in a change log explaining why.
+
+   <details><summary>Answer</summary>
+
+   The decision rule matters more than the result. Keep only if recall@5 improves beyond run-to-run noise on the same questions and nothing else gets worse; otherwise revert and write down the numbers, so nobody repeats the experiment blind.
+
+   </details>
+
 4. **Condense test.** Write five three-turn conversations whose last message only makes sense with history ("and the other one?"). Check your condense step produces standalone questions that retrieve the right chunks.
+
+   <details><summary>Answer</summary>
+
+   The usual failures are a pronoun resolved to the wrong product and a topic switch that keeps old sources. Score the retrieved chunk ids for the last turn, not the wording of the condensed question.
+
+   </details>
+
 5. **SQL guardrail.** Feed your `validate()` function these: a `DELETE`, two statements separated by `;`, a `SELECT` from a table not on the allow-list, and a valid query. Does each behave correctly?
+
+   <details><summary>Answer</summary>
+
+   The `DELETE` and the two statements raise `ONLY_SINGLE_SELECT`, the unlisted table raises `TABLE_NOT_ALLOWED`, and the valid query comes back with a row cap. Add a `SELECT ... INTO` case too: it should raise `SELECT_INTO_NOT_ALLOWED`.
+
+   </details>
+
 6. **Long context or RAG?** Your company has a 12-page travel policy that every employee may read, about 50 questions a day. Decide between long context, CAG-style prompt caching and RAG. Write down the token arithmetic that justifies your choice.
+
+   <details><summary>Answer</summary>
+
+   12 pages is roughly 6,000 to 8,000 tokens (illustrative). At 50 questions a day that's about 300,000 to 400,000 input tokens a day, which is modest, and identical prefixes make prompt caching effective. The policy is open to everyone and stable, so long context with caching is simpler than RAG. Revisit if the policy grows or gets permissioned sections.
+
+   </details>
 
 ### Check yourself
 
-- What are the five places in the pipeline where a RAG pattern can plug in?
-- Why is the semantic ranker's score also a "not found" detector?
-- In self-query, which part of the filter may the model influence, and which must it never touch?
-- What does GraphRAG's global search answer that vector search can't, and why is it a poor fit for live chat?
-- Why should compression extract sentences rather than summarise them?
-- What replaced Azure OpenAI "On Your Data" after its retirement on 14 October 2026?
-- RAFT fine-tuning teaches the model what, exactly: facts or a skill?
+1. What are the five places in the pipeline where a RAG pattern can plug in?
+
+<details><summary>Answer</summary>
+
+The question, the shelf (index), the search, the clean-up after the search, and the answer, with a control loop (conversational, agentic, corrective) on top.
+
+</details>
+
+2. Why is the semantic ranker's score also a "not found" detector?
+
+<details><summary>Answer</summary>
+
+It measures how well each chunk answers the question. If no chunk clears a threshold chosen from your eval data, there's nothing to answer from, so the model isn't called.
+
+</details>
+
+3. In self-query, which part of the filter may the model influence, and which must it never touch?
+
+<details><summary>Answer</summary>
+
+It may choose narrowing filters from an enum you control (product, document type, date range). It must never touch the security filter, which code builds from the session and ANDs on top.
+
+</details>
+
+4. What does GraphRAG's global search answer that vector search can't, and why is it a poor fit for live chat?
+
+<details><summary>Answer</summary>
+
+Themes and trends spread across the whole collection, which no top-k search can see. It does map-reduce over many community summaries, which takes seconds and costs a lot to index.
+
+</details>
+
+5. Why should compression extract sentences rather than summarise them?
+
+<details><summary>Answer</summary>
+
+Extracted sentences are verbatim, so the citation quote check still works. A summary is new text, and a quote from it proves nothing about the source.
+
+</details>
+
+6. What replaced Azure OpenAI "On Your Data" after its retirement on 14 October 2026?
+
+<details><summary>Answer</summary>
+
+A Foundry IQ knowledge base (optionally behind Foundry Agent Service), or classic, app-managed RAG as in Chapter 3. Neither is a drop-in copy, so re-run your evaluation after migrating.
+
+</details>
+
+7. RAFT fine-tuning teaches the model what, exactly: facts or a skill?
+
+<details><summary>Answer</summary>
+
+A skill: using retrieved context well, picking the right chunk and ignoring distractors. Facts still come from retrieval.
+
+</details>
+
+8. What happens if you remove the reranker threshold "to answer more questions"?
+
+<details><summary>Answer</summary>
+
+Answerable questions refused drop a little, but unanswerable questions start getting answered from weak, irrelevant chunks: confident inventions with citations attached. Choose the threshold from the eval set and the cost of each kind of error.
+
+</details>
 
 ## Sources
 

@@ -13,6 +13,8 @@ Every AI feature you will ever build boils down to one thing: **an HTTP request 
 
 ## The hook: the letter and the reply
 
+Tuesday, 11:20. Sameer flags his third odd draft of the morning. It ends: *"We're sorry about the rattle, Priya, and we'll send a replacement as soon as"*. Nothing after "as". Nandini opens the logs: HTTP 200 on every call. "So it worked?" asks Sameer. It didn't. The reason was in every response, in a field nobody read.
+
 Imagine you're writing a letter to a brilliant but very literal pen pal who lives inside a data centre.
 
 - The **envelope** is the HTTP request: the address (endpoint), your ID badge (authentication) and the stamp (which deployment pays for it).
@@ -25,7 +27,7 @@ Most developers read the answer and throw away the slip. That's where all the bu
 
 In [Chapter 2](#azure-workbench) you made your first keyless call. Now let's take that call apart, field by field, for the **AirPure Support Copilot** and Priya's ticket:
 
-```text
+```plaintext
 Hi, I ordered the AirPure 300 air purifier (order #A-55821) on March 3rd.
 It arrived yesterday but the fan makes a loud rattling noise. This is the
 second time this happens!! I want a replacement, not a refund.
@@ -35,6 +37,8 @@ second time this happens!! I want a replacement, not a refund.
 ## Part 1: Every way to call a model on Azure
 
 There are many doors into the same room. They all end up as the same HTTPS request, so pick the door that fits your app.
+
+**In plain English:** whatever you use, the same thing happens. Your code sends one HTTPS `POST`, with a token and a JSON body naming a deployment, to your Foundry resource. SDKs and frameworks only write that request for you.
 
 Here's how every door ends up as that one request:
 
@@ -60,7 +64,7 @@ flowchart TB
 | **OpenAI JavaScript / TypeScript SDK** | Same `OpenAI` client in Node or the browser backend | Node services, Next.js API routes | Never call from the browser with a key; keep calls server-side |
 | **OpenAI .NET SDK** (`OpenAI` package) | `ChatClient` / `ResponsesClient` with the v1 endpoint and a bearer token policy | ASP.NET Core, Azure Functions in C# | Package names and preview flags change; pin versions |
 | **Foundry Models endpoint** (non-OpenAI models) | Models from the Foundry catalogue (Llama, Mistral, DeepSeek, Phi and others) sold by Azure are exposed through an OpenAI-compatible endpoint on your Foundry resource | Swapping in non-OpenAI models with almost the same code | Not every model supports every feature (tools, JSON schema, images); check the model card |
-| **Azure AI Inference SDK** (`azure-ai-inference`) | Microsoft's model-agnostic beta client from earlier Foundry samples | Nothing new: migrating old code off it | **Deprecated.** Learn gives its retirement as 26 August 2026 (one migration page says 30 May 2026, so check the current docs for the exact date). Move to the OpenAI SDK on the `/openai/v1/` endpoint |
+| **Azure AI Inference SDK** (`azure-ai-inference`) | Microsoft's model-agnostic beta client from earlier Foundry samples | Nothing new: migrating old code off it | **Retired.** Learn gave its retirement date as 26 August 2026 (one migration page said 30 May 2026); both dates have now passed. Move to the OpenAI SDK on the `/openai/v1/` endpoint |
 | **Microsoft Agent Framework / Semantic Kernel** | A higher-level orchestration layer that calls the same API for you | Agents, tools, multi-step workflows ([Chapter 4](#azure-agents)) | You still need to understand this page to debug them |
 | **LangChain / LlamaIndex** | Third-party frameworks with Azure OpenAI connectors | Teams already invested in those ecosystems | Another abstraction layer; versions move fast |
 
@@ -69,6 +73,21 @@ flowchart TB
 > **Watch out!** Azure OpenAI **"On Your Data"** (the old `data_sources` extension that bolted Azure AI Search onto chat calls) was **retired on 14 October 2026**. If you find it in an old sample, don't copy it. Build retrieval yourself ([Chapter 3](#azure-rag-search)) or use Foundry IQ knowledge bases.
 
 > **Watch out!** The older **Assistants API** is **retired**. Its replacements are the **Responses API** and **Foundry Agent Service**, and Microsoft Learn has a migration guide. If an old sample creates "assistants", "threads" and "runs", don't copy it.
+
+> **Boundary check:** "OpenAI-compatible" means the same request shape, not the same features or behaviour. Swapping the deployment name is a **model change**, so it needs the eval suite, not just a passing build.
+
+**Edge cases and exceptions:**
+
+- **A base URL without `/openai/v1/`.** The SDK builds the wrong path, and the 404s look like a missing deployment. Copy the base URL exactly, trailing slash included.
+- **Catalogue models behind the same endpoint.** A Llama or Mistral deployment may reject `json_schema`, tools or images that an OpenAI deployment accepts. Feature-test each deployment.
+
+> **Mini-challenge:** a teammate copies a sample that passes `model="gpt-5.6"`. AirPure's deployment of that model is called `chat-main`. What comes back?
+
+<details><summary>Answer</summary>
+
+A **404** with `DeploymentNotFound`. On Azure, `model` is the **deployment** name; the family name means nothing to the router. curl makes this obvious in one line, which is why it's the first debugging tool.
+
+</details>
 
 ### The raw request, with curl
 
@@ -101,6 +120,8 @@ curl -s "https://fdy-airpure-copilot-dev.openai.azure.com/openai/v1/chat/complet
 | **Entra ID, managed identity** | The same code finds the app's managed identity in Azure | Every production workload | Role assignment can take minutes to apply |
 | **Entra ID, service principal / workload identity** | A federated identity for CI or Kubernetes | Pipelines, AKS | Prefer federation over client secrets |
 | **API key** | `api-key` header (or `api_key=` in the SDK) | Quick demos where Entra isn't possible | Keys leak, never expire on their own, and bypass per-user audit. Store in Key Vault if you must |
+
+**The everyday analogy:** a staff badge versus a shared door code. The badge says who you are, can be switched off for one person, and expires. The door code works for anyone who overheard it, until someone remembers to change it.
 
 The keyless pattern you set up in [Chapter 2](#azure-workbench) is the one to use everywhere:
 
@@ -137,9 +158,16 @@ const client = new OpenAI({
 });
 ```
 
+**Edge cases and exceptions:**
+
+- **`DefaultAzureCredential` picks the wrong identity.** Locally it may find environment variables or another tenant's sign-in before your `az login`. In production, prefer the specific managed identity credential so a misconfiguration fails loudly.
+- **A role assigned a minute ago.** You still get 401 or 403 while it propagates. Wait; don't "fix" it by switching to a key.
+
 ## Part 2: Chat Completions vs the Responses API
 
 Here's the first real decision. Azure gives you two main "letter formats" for text generation.
+
+**In plain English:** Chat Completions makes you send the whole conversation every time. The Responses API can remember earlier turns for you, return typed items (text, tool calls, reasoning) and run built-in tools.
 
 > **Aha!** **Chat Completions** is like a **phone call with no memory**: every call, you read the whole conversation back from the beginning. The **Responses API** is like a **case file at a help desk**: you can hand over the case number (`previous_response_id`) and the desk remembers the rest, including any tools it used along the way.
 
@@ -224,11 +252,38 @@ sequenceDiagram
   API-->>App: A-55821
 ```
 
+**A worked example, with illustrative numbers:** a three-turn chat about Priya's ticket. The system prompt plus the ticket is 450 tokens.
+
+| Turn | New text | Input tokens billed | Output |
+|---|---|---|---|
+| 1 | Instructions and ticket | 450 | 60 |
+| 2 | A 20-token question | 450 + 60 + 20 = 530 | 10 |
+| 3 | A 25-token question | 530 + 10 + 25 = 565 | 40 |
+
+That's **1,545** input tokens on either API (before any prompt-cache discount). `previous_response_id` saves you bandwidth and bookkeeping, not tokens.
+
 > **Watch out!** Server-side state means the service **stores** responses: 30 days by default at the time of writing. If your data rules say "store nothing", set `store=False` and manage history yourself (reasoning items then come back with `encrypted_content` so you can pass them along). Check the current retention period and your privacy agreement. Very long chains can be shrunk with the Responses **compaction** feature (shape only — check the current docs).
+
+> **Boundary check:** a response chain lives only as long as the stored responses. `store=False`, the end of the retention period or a deletion request all break it. Keep your own copy of anything you must be able to rebuild.
+
+**Edge cases and exceptions:**
+
+- **`instructions` don't carry over.** With `previous_response_id`, the earlier call's `instructions` aren't reused (OpenAI's API reference says so; check the current Azure docs). Send them on every call, as the tool loop in Part 7 does.
+- **Branches.** Two follow-ups from the same response id make two branches. Fine for "regenerate"; confusing if your UI assumes one line of history. Store which id each turn continued from.
+
+> **Mini-challenge:** to satisfy a "store nothing" rule, Nandini's team sets `store=False` but keeps chaining with `previous_response_id`. What happens on turn 2?
+
+<details><summary>Answer</summary>
+
+It fails: the service kept nothing to look up, so the call returns an error (check the current docs for the exact code). With `store=False` you resend the history yourself as input items, passing reasoning items back with their `encrypted_content`.
+
+</details>
 
 ## Part 3: The request payload, field by field
 
 Now the letter itself. This is the master table. Bookmark it.
+
+**In plain English:** the request body is a settings sheet. A few fields are essential (`model`, the messages, a length cap); the rest tune randomness, format, tools and streaming, and each model family accepts a different subset.
 
 **Legend:** CC = Chat Completions name, R = Responses name. **Reasoning** = whether reasoning models (the GPT-5.x and GPT-6.x families; the older o-series retired on 2026-11-19) accept it. Support changes per model, so always check the model's page.
 
@@ -264,6 +319,18 @@ Now the letter itself. This is the master table. Bookmark it.
 > **Aha!** `temperature` is the **creativity dial** and `top_p` is the **guest list**. Temperature changes how adventurous the model is when picking the next word; top_p decides which words are even allowed into the room. Turning both at once is like adjusting the bass and the equaliser at the same time: you'll never know which knob fixed the sound.
 
 > **Watch out!** The most common reasoning-model bug: you set `max_completion_tokens=200`, the model spends all 200 on **hidden reasoning**, and you get back an **empty answer** with `finish_reason: "length"`. Reasoning models need a much bigger budget, or a lower `reasoning_effort`.
+
+**A worked example, with illustrative numbers:** the ticket form needs about 80 visible tokens. On a GPT-5.x deployment at `reasoning_effort: "low"`, the model may spend a few hundred hidden tokens first. A cap of 200 risks an empty answer; a cap of 1,500 costs nothing extra if unused, because you pay for tokens produced, not for the cap (though the cap does count towards rate-limit estimates, see Part 9).
+
+> **Boundary check:** `temperature: 0` and a `seed` make output **more** repeatable, not identical. Backend changes (watch `system_fingerprint`) can still shift a token, so tests must tolerate small differences.
+
+> **Mini-challenge:** the team moves the extraction request below, unchanged, to a GPT-5.x deployment. What happens, and what else needs changing?
+
+<details><summary>Answer</summary>
+
+An **HTTP 400**: GPT-5.x rejects `temperature`. Remove it, and raise `max_completion_tokens` from 400, because hidden reasoning now shares that budget. Keep a parameter profile per deployment so shared request code never sends a field a model refuses.
+
+</details>
 
 ### Reasoning-model rules, as of December 2026
 
@@ -394,6 +461,8 @@ Here's a typical response to that request, from Azure:
 
 (The exact `model` string, the filter categories and the numbers will differ for you. That's an illustrative response, not a record.)
 
+**In plain English:** the response is the answer plus a receipt. The receipt says why the model stopped, what was filtered, which model version answered and exactly how many tokens you're paying for.
+
 ### Every field, and what to do with it
 
 | Field | What it tells you | What your code should do |
@@ -428,6 +497,23 @@ Prompt caching is on by default for supported models. It only kicks in when the 
 | **Cost of writes** | Not reported | Cache writes can be charged on Standard deployments |
 
 > **Watch out!** Send the breakpoint fields to an older model and you get an **HTTP 400**. Keep caching options behind a per-deployment setting, not hard-coded in shared request code. Exact field placement is shape only — check the current docs. [Tokens and cost engineering](#azure-tokens-cost) covers how to lay out prompts so the cache actually hits.
+
+**A worked example, with illustrative numbers:** Priya's slip says 412 in, 71 out, 483 total, nothing cached. Now give AirPure a fixed 1,300-token system prompt and send two tickets a minute apart. On a GPT-5.5-or-earlier model, the second call can report `cached_tokens: 1280`: the first 1,024 tokens plus two whole 128-token steps. The last 20 tokens of the prefix don't fill a step, so they're billed normally. On GPT-5.6 and later there's no 128-token rounding.
+
+> **Boundary check:** the slip tells you what happened on **this** call: complete or cut off, filtered or not, what it cost. It says nothing about whether the answer is **true**. A `stop` with every filter `safe` can still carry a wrong order number.
+
+**Edge cases and exceptions:**
+
+- **The `model` string changes overnight.** A deployment set to auto-update moves to a new model version, and the first sign is a new `model` value. Pin the version for anything behind an eval gate, and alert on change.
+- **A refusal ends in `stop`.** Under structured output, a refusal arrives with `finish_reason: "stop"` and `message.refusal` set, which is why `read_slip` checks it first.
+
+> **Mini-challenge:** AirPure's system prompt is 3,000 tokens and never changes, yet `cached_tokens` is always 0. The prompt starts with `Current time: 2026-12-14 11:20:07`. Why?
+
+<details><summary>Answer</summary>
+
+The cache needs the first 1,024 tokens to be **identical**, and the timestamp changes every call, so the very first tokens never match. Move volatile values (time, ticket id, customer name) to the end, after the fixed rules.
+
+</details>
 
 ### Reading the slip: handling every `finish_reason`
 
@@ -518,6 +604,8 @@ reply = "".join(parts)
 
 > **Watch out!** On Azure, some chunks arrive with an **empty `choices` list** (for example, content filter annotations or the final usage chunk). Code that blindly reads `chunk.choices[0]` will crash on the first chunk. Always check.
 
+**A worked example:** the log line in Part 11 shows time to first token 410 ms and total 2,340 ms. Without streaming, Sameer stares at a spinner for 2.3 seconds. With it, words appear in 0.4 seconds. Same tokens, same cost, very different feeling.
+
 ### Assembling streamed tool calls
 
 When the model streams a tool call, the **arguments arrive in fragments**, like a jigsaw puzzle delivered one piece at a time. You stitch them together by `index`:
@@ -584,17 +672,19 @@ And in **ASP.NET Core** (C#):
 
 ```csharp
 // Shape only: check names against the package versions you install.
-app.MapPost("/tickets/{id}/reply-draft", async (string id, HttpResponse res, ChatClient chat) =>
+app.MapPost("/tickets/{id}/reply-draft",
+    async (string id, HttpResponse res, ChatClient chat, ITicketStore tickets, CancellationToken ct) =>
 {
     res.Headers.ContentType = "text/event-stream";
-    var ticket = await tickets.LoadAsync(id);
+    var ticket = await tickets.LoadAsync(id, ct);
     await foreach (var update in chat.CompleteChatStreamingAsync(
-        new SystemChatMessage(ReplyRules), new UserChatMessage(ticket.Text)))
+        [new SystemChatMessage(ReplyRules), new UserChatMessage(ticket.Text)],
+        cancellationToken: ct))                         // tab closed: stop paying for tokens
     {
         foreach (var part in update.ContentUpdate)
         {
-            await res.WriteAsync($"data: {JsonSerializer.Serialize(new { text = part.Text })}\n\n");
-            await res.Body.FlushAsync();
+            await res.WriteAsync($"data: {JsonSerializer.Serialize(new { text = part.Text })}\n\n", ct);
+            await res.Body.FlushAsync(ct);
         }
     }
 });
@@ -609,9 +699,26 @@ app.MapPost("/tickets/{id}/reply-draft", async (string id, HttpResponse res, Cha
 | **Stream structured fields** | Forms that fill in live | Partial JSON isn't valid JSON; show fields only once each is complete |
 | **Responses typed events** | Rich UIs with tool and reasoning progress | More event types to handle |
 
+> **Boundary check:** streaming changes when the user sees words, not how long generation takes or what it costs. And you show text before you can validate it, so never stream anything your code must check first, such as the support form.
+
+**Edge cases and exceptions:**
+
+- **Filtering mid-stream.** Content filtering runs on streams too, so a stream can end with `content_filter` after words were shown. The UI needs a "this reply was withdrawn" state. Check the current docs for how your filter mode annotates chunks.
+- **The tab closes.** If the relay keeps reading upstream, generation and billing carry on for a reader who has gone. Pass the request's cancellation token upstream, as the ASP.NET Core relay does. Background on SSE versus WebSockets: [System Design Q7](#sd-interview-tier1/h-q7-websockets-vs-server-sent-events-vs-long-polling-which-would-you-use-for-live-features).
+
+> **Mini-challenge:** a teammate deletes `CancellationToken ct` from the ASP.NET Core relay "to simplify it". Every day, 200 agents open a draft and close the tab after the first line. What changes on the bill?
+
+<details><summary>Answer</summary>
+
+Each abandoned draft now generates to the end, so you pay full output tokens for 200 replies nobody reads. Nothing breaks visibly, which is why it survives code review. Keep the token, and add a test that cancels mid-stream.
+
+</details>
+
 ## Part 6: Structured outputs, end to end
 
 In [Chapter 1](#azure-how-ai-thinks) you met structured output. Here's the full production loop: define the shape once in **Pydantic**, let the SDK turn it into a strict JSON schema, and get typed objects back.
+
+**The everyday analogy:** a paper form with boxes instead of a blank sheet. The boxes force the shape of the answer; they don't make the answer true.
 
 | Option | How it works | Best for | Watch out |
 |---|---|---|---|
@@ -672,9 +779,28 @@ form = r.output_parsed
 
 > **Aha!** Strict structured output removes **shape** errors, not **truth** errors. The model can still fill `order_number` with a perfectly formatted number that isn't in the ticket. That's why [Chapter 6](#azure-production) checks every value against the source.
 
+**A worked example:** send Priya's ticket with the order number removed. Because the schema allows `["string", "null"]` and the rules say "use null", `order_number` comes back `null`. Make it plain `"string"` and strict mode must produce *some* string, and the easiest string to produce is a plausible fake.
+
+> **Boundary check:** a schema is a contract with every consumer. Adding an enum value such as `warranty_claim` breaks code that switches on the old list, so version the schema like an API.
+
+**Edge cases and exceptions:**
+
+- **Truncation beats strictness.** A `length` stop mid-object gives invalid JSON, even in strict mode. Check `finish_reason` before parsing.
+- **A new schema's first call** can be slower while the service prepares it (check the current docs). Warm it up in a deployment step, not on a customer's ticket.
+
+> **Mini-challenge:** someone adds `"pattern": "^A-\\d{5}$"` to `order_number` in the strict schema. What happens?
+
+<details><summary>Answer</summary>
+
+The request is rejected: `pattern` is an unsupported keyword in strict mode. Remove it and check the format in code after parsing, then check the value against the ticket text.
+
+</details>
+
 ## Part 7: The tool-calling round trip
 
 Tools let the model **ask your code** to do something: look up an order, check a warranty. The model never runs anything itself. It writes a request; you decide whether to honour it.
+
+**The everyday analogy:** a ward round. The consultant writes orders on the chart; the nurse carries them out and writes the results back; next round, the consultant reads the chart and decides again. Nothing happens to the patient that a nurse didn't do.
 
 ```mermaid
 flowchart TB
@@ -753,7 +879,8 @@ for _ in range(3):                                   # the same hard limit on to
                                                      customer_id=session.customer_id))}
                for c in calls]
     resp = client.responses.create(model="chat-main", previous_response_id=resp.id,
-                                   input=results, tools=resp_tools)
+                                   input=results, tools=resp_tools,
+                                   instructions="You help AirPure customers. Use tools for order facts.")  # not carried over
 
 print(resp.output_text)
 ```
@@ -766,6 +893,23 @@ print(resp.output_text)
 | `{"type": "function", "function": {"name": "lookup_order"}}` | Must call this tool | A fixed workflow step |
 
 > **Watch out!** Tool definitions are **input tokens** on every call. Twenty tools with long descriptions can quietly add thousands of tokens per request. Hide tools that don't apply.
+
+**A worked example, with illustrative numbers:** call 1 carries 600 input tokens, about 150 of them the tool definition. The model replies with a 25-token tool call; `lookup_order` returns 60 tokens of JSON. Call 2 therefore carries 600 + 25 + 60 = **685** input tokens. Every round adds its request and its result to the next call.
+
+> **Boundary check:** the round limit stops runaway loops, but it doesn't make the last answer useful. If round 3 still asks for a tool, `choice.message.content` is `None`. Treat that as its own outcome (`TOOL_LIMIT`), not a blank reply. Deeper guards: [Loop guards, the agent's circuit breakers](#rag-tool-calling/h-loop-guards-the-agent-s-circuit-breakers).
+
+**Edge cases and exceptions:**
+
+- **Bad arguments.** Without strict mode, `json.loads` can fail on the arguments. Answer that `tool_call_id` with an error result the model can read, rather than crashing the loop.
+- **One of two parallel calls fails.** Every `tool_call_id` still needs a `tool` message. Send the failure as data.
+
+> **Mini-challenge:** someone changes `tool_choice="auto"` to `"required"` in the Chat Completions loop "so it always checks the order". What happens to Priya's ticket?
+
+<details><summary>Answer</summary>
+
+Every call must now call a tool, so the model can never give its final answer. The loop burns all three rounds and prints `None`. Use `required` (or a named tool) on the first round only, then switch back to `auto`.
+
+</details>
 
 ## Part 8: Multimodal payloads, images in the request
 
@@ -802,6 +946,23 @@ out = client.chat.completions.create(
 
 In the Responses API, the parts are `{"type": "input_text", ...}` and `{"type": "input_image", "image_url": ...}`. [Chapter 5](#azure-beyond-text) covers vision, speech and documents in depth.
 
+**A worked example:** a 3 MB photo of Priya's unit becomes about 4 MB of base64, because encoding adds about a third. Upload it to Blob Storage once and pass a short-lived SAS URL instead, and the request stays small.
+
+> **Boundary check:** `detail: "low"` is cheap because the model sees a small version. It can't read a serial number, and no prompt will make it. For exact characters, use OCR ([Chapter 5](#azure-beyond-text)).
+
+**Edge cases and exceptions:**
+
+- **Hidden metadata.** Phone photos can carry GPS location in EXIF data. Strip it before storing or sending.
+- **A URL the service can't reach.** A SAS link to a storage account locked to your private network may be unreachable for the model service. Send base64, or check the current docs for your network setup.
+
+> **Mini-challenge:** Sameer asks the vision deployment to read the serial number from a sticker photo sent with `detail: "low"`, and gets `AP300-2026-0047119`. The sticker says `...0047719`. What do you change?
+
+<details><summary>Answer</summary>
+
+Stop asking a language model for exact characters. `detail: "high"` would help it see, but nothing makes it exact. Read the sticker with OCR, check the format with a regex, then look the serial up in the product registry ([Chapter 5](#azure-beyond-text) builds it).
+
+</details>
+
 ## Part 9: Async, concurrency, batch and realtime
 
 ### Async and concurrency
@@ -834,6 +995,23 @@ results = await asyncio.gather(*(fill_form(t) for t in tickets), return_exceptio
 
 > **Aha!** A semaphore is a **nightclub bouncer**: only eight people on the dance floor at once. Without one, `asyncio.gather` over 5,000 tickets sends 5,000 requests in the same second, and your quota answers with 5,000 HTTP 429s.
 
+**A worked example: sizing the bouncer.** From this page's own numbers, a form call takes about 2.3 seconds and uses about 483 tokens. One slot therefore handles about 26 calls a minute, roughly 12,400 tokens a minute. With an illustrative quota of 100,000 tokens per minute, 100,000 ÷ 12,400 ≈ **8 slots**. Hence the 8.
+
+> **Boundary check:** a semaphore caps calls **per process**. Run four replicas and you have 32 calls in flight against the same quota. Share the budget across replicas (a gateway limit in API Management, or divide the cap by the replica count).
+
+**Edge cases and exceptions:**
+
+- **The cap counts against quota.** Azure's rate limiter estimates each request's tokens, including your output cap, so a generous `max_completion_tokens` can trigger 429s even when real usage is low. Check the current quota docs.
+- **Batch output order.** Results can come back in any order. Always join on `custom_id`, never on line number.
+
+> **Mini-challenge:** the form job runs fine on one replica. Autoscaling adds three more during a backlog, and 429s jump. Nothing in the code changed. Why?
+
+<details><summary>Answer</summary>
+
+Each replica has its own `Semaphore(8)`, so four replicas send up to 32 calls at once against a quota sized for 8. Cap concurrency where all replicas share it, at the gateway, or size each replica's semaphore from the total budget.
+
+</details>
+
 ### The four ways to run, compared
 
 | Mode | How it works | Best for | Watch out |
@@ -849,7 +1027,7 @@ results = await asyncio.gather(*(fill_form(t) for t in tickets), return_exceptio
 
 The input is a **JSONL** file: one request per line, each with your own `custom_id`.
 
-```text
+```plaintext
 {"custom_id": "ticket-000001", "method": "POST", "url": "/chat/completions", "body": {"model": "chat-batch", "temperature": 0, "messages": [{"role": "system", "content": "Classify the ticket..."}, {"role": "user", "content": "My filter light stays red..."}]}}
 {"custom_id": "ticket-000002", "method": "POST", "url": "/chat/completions", "body": {"model": "chat-batch", "temperature": 0, "messages": [{"role": "system", "content": "Classify the ticket..."}, {"role": "user", "content": "Where is my order A-55821?"}]}}
 ```
@@ -900,6 +1078,8 @@ stateDiagram-v2
 ## Part 10: Errors, retries and timeouts
 
 Every network call fails eventually. The question is whether it fails **politely**.
+
+**In plain English:** errors split into two families. "Your request is wrong" (400, 401, 403, 404) never improves with retries. "Not now" (408, 429, 5xx) usually does, if you wait sensibly.
 
 | Status | Common cause on Azure | Retry? | What to do |
 |---|---|---|---|
@@ -958,7 +1138,19 @@ def call_model(**kwargs):
 
 > **Watch out!** **Retries multiply.** SDK retries × your tenacity retries × an API Management retry policy × a client retry in the browser can turn one click into 64 calls during an outage. Pick **one** layer to own retries.
 
+**A worked example:** SDK `max_retries=3` (4 attempts) × tenacity `stop_after_attempt(4)` × an API Management policy that tries twice × a browser that retries once (2) = 4 × 4 × 2 × 2 = **64** calls from one click. In a quota outage, every one is a 429 that makes the queue longer. The full pattern is in [Design Patterns: Retry with exponential backoff and jitter](#dp-resilience/h-pattern-retry-with-exponential-backoff-and-jitter).
+
 > **Aha!** A 429 is not an error, it's **traffic control**. The fix is rarely "retry harder". It's "spread the load" (more deployments, regions or an API Management load balancer, see [Chapter 6](#azure-production)), "send less" (shorter prompts) or "buy lanes" (provisioned throughput).
+
+> **Boundary check:** retry only what is safe to repeat. A model call is safe (it only produces text); an action after it may not be. And never retry a 400: the same request fails the same way, and costs you a quota slot each time.
+
+> **Mini-challenge:** Azure returns a 429 with `retry-after: 20`. The tenacity decorator above waits a random 1 to 30 seconds. What goes wrong?
+
+<details><summary>Answer</summary>
+
+tenacity doesn't read the header, so it may retry after 3 seconds into another 429, spending attempts while the quota is still empty. Either let the SDK own retries (it honours `retry-after`), or write a wait function that reads the header first. More in [429s, Retry-After and backoff with jitter](#rag-multimodal-latency/h-429s-retry-after-and-backoff-with-jitter).
+
+</details>
 
 ### Timeouts: choose them on purpose
 
@@ -1000,6 +1192,8 @@ sequenceDiagram
 
 ## Part 11: Logging the right fields (and never the content)
 
+**The everyday analogy:** a hospital observation chart. Pulse, temperature and times, enough to spot trouble at a glance; never the patient's diary.
+
 Every call should leave a **one-line, content-free** trail. This is what you log:
 
 | Log this | Example | Why |
@@ -1028,6 +1222,21 @@ log.info(json.dumps({
     "latency_ms": elapsed_ms,
 }))
 ```
+
+> **Boundary check:** content-free logs can tell you **that** a reply was bad, not **why**. For that you need a separate, access-controlled trace store with short retention, which [Chapter 6](#azure-production) sets up.
+
+**Edge cases and exceptions:**
+
+- **Missing detail objects.** Some responses return `prompt_tokens_details` or `completion_tokens_details` as `None`, and the log line itself throws. Guard each nested field.
+- **Exception messages.** Logging `str(e)` can drag request details into the log. Log the status and error code; keep messages in the trace store.
+
+> **Mini-challenge:** Nandini asks for the first 50 characters of each reply in the log line, "just for debugging". What do you say?
+
+<details><summary>Answer</summary>
+
+No: 50 characters of a reply to Priya is content, often with her name in it, and logs have wider access and longer retention than a trace store. Log the response id and trace id; anyone allowed to see content follows the id into the trace store.
+
+</details>
 
 ## The Azure architecture at a glance
 
@@ -1080,10 +1289,52 @@ flowchart TB
 ### Check yourself
 
 1. What goes in the `model` field on Azure: the model name or the deployment name?
+
+<details><summary>Answer</summary>
+
+The **deployment** name, such as `chat-main`. It picks the model and the quota you're billed from.
+
+</details>
+
 2. Why might a reasoning model return an empty answer with `finish_reason: "length"`?
+
+<details><summary>Answer</summary>
+
+It spent the whole output cap on hidden reasoning tokens. Raise the cap or lower `reasoning_effort`.
+
+</details>
+
 3. Where does Azure report the content filter's verdict on your **input**? And on the **output**?
+
+<details><summary>Answer</summary>
+
+Input: `prompt_filter_results` (or a 400 `content_filter` error if the prompt is blocked). Output: `content_filter_results` on each choice, and `finish_reason: "content_filter"` if output was removed.
+
+</details>
+
 4. Which three things must be true for the next call to succeed after the model requests two tool calls?
+
+<details><summary>Answer</summary>
+
+The assistant message with both `tool_calls` is appended first; two `tool` messages follow; and each one's `tool_call_id` matches one of the calls.
+
+</details>
+
 5. Why is "retry in four layers" dangerous?
+
+<details><summary>Answer</summary>
+
+Retries multiply: 4 × 4 × 2 × 2 is 64 calls from one click, all hitting a quota that's already full.
+
+</details>
+
+6. You're building a new multi-turn assistant with tools on a GPT-6 model. Chat Completions or Responses?
+
+<details><summary>Answer</summary>
+
+Responses. Some GPT-6 models reject `tools` on Chat Completions, and Responses carries reasoning between turns.
+
+</details>
 
 ## Sources
 

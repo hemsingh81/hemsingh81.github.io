@@ -13,7 +13,7 @@ An **embedding** turns text (or an image) into a list of numbers that captures i
 
 ## The hook: the 40,000 tickets nobody has read
 
-AirPure's support lead, Nandini, has a problem. There are **40,000 old support tickets** in the system. Somewhere in there are the answers to questions she asks every week:
+It's the first Monday of the month, 8:15 a.m., and an email from the operations director sits at the top of Nandini's inbox: "Top five customer complaints, with numbers, by noon please." AirPure's support lead has a problem. There are **40,000 old support tickets** in the system. Somewhere in there are the answers to questions she asks every week:
 
 - "What are customers *actually* complaining about this month?"
 - "Is this new ticket a duplicate of one we're already handling?"
@@ -43,6 +43,8 @@ What *is* true:
 - **The model was trained for this.** Embedding models learn from huge numbers of "these two texts belong together, these two don't" examples, so the geometry reflects meaning.
 - **Every model draws its own map.** Coordinates from one model mean nothing on another model's map. You'll see this rule again and again on this page.
 
+> **Boundary check:** an embedding captures what a text is **about**, not what it **says** in detail. "Refund approved" and "refund refused" sit close together, because both are about refunds. Use vectors to find candidates, and let exact fields, keywords or a chat model decide the details.
+
 ### Two kinds of model output you should never confuse
 
 | | Chat model (for example a GPT-5.x or GPT-6.x deployment) | Embedding model (for example `text-embedding-3-large`) |
@@ -52,6 +54,20 @@ What *is* true:
 | Used for | Writing, reasoning, extracting | Searching, grouping, comparing |
 | Cost driver | Input **and** output tokens | Input tokens only |
 | Speed | Seconds | Milliseconds to a few hundred ms |
+
+**Edge cases and exceptions:**
+
+- **Same text, tiny differences.** Embedding the same sentence twice can give vectors that differ in the last decimal places. Never use exact vector equality as a duplicate test; compare similarity, or hash the text.
+- **Empty and junk input.** An empty string is rejected by the API, and a chunk that is only a page footer gets a perfectly valid, useless vector. Filter both before you embed.
+- **Same length, different maps.** `text-embedding-ada-002` and `text-embedding-3-small` both return 1,536 numbers by default. Mix them in one index and nothing errors: the results are just quietly wrong.
+
+> **Mini-challenge:** AirPure's 2024 index was built with `ada-002`. A developer upgrades the query side to `text-embedding-3-small` "for better quality" and leaves the index alone. What happens on the first search?
+
+<details><summary>Answer</summary>
+
+No error at all: both produce 1,536-dimension vectors, so the index happily accepts the query. But the query is a position on a **different map**, so the nearest neighbours are close to random. Quality falls off a cliff with nothing in the logs. Only a retrieval eval or angry users will tell you. Re-embed the index and switch both sides together.
+
+</details>
 
 ## 2. Every embedding model option on Azure
 
@@ -71,6 +87,8 @@ What *is* true:
 
 > Start with **`text-embedding-3-small`** for a pilot (cheap and fast). Move to **`text-embedding-3-large`** if your retrieval eval shows it finds clearly more right answers. Reach for **Cohere** when you need strong multilingual or built-in query/document modes. Reach for **Azure AI Vision** when users search images. Consider an **open or fine-tuned** model only when you have a measured reason.
 
+**The everyday analogy:** choosing an embedding model is like choosing an atlas publisher for a whole library. Any good publisher's maps will get you around. What you can't do is tear pages out of two different atlases and expect the grid references to line up. Pick one, and switching later means reprinting every page.
+
 The same rule as a decision tree:
 
 ```mermaid
@@ -86,6 +104,28 @@ flowchart TB
 ```
 
 > **Watch out!** Model names, versions, regions and retirement dates change often. Always check the **Foundry model catalogue** and the **model retirement** page on Microsoft Learn before you commit, and **pin the version** of the deployment you use.
+
+#### Worked example: planning AirPure's re-embed before 2028
+
+Because every Azure OpenAI embedding model on Learn retires on 9 February 2028, AirPure will re-embed at least once. Here's the back-of-envelope plan, with illustrative numbers:
+
+| Input | Value |
+|---|---|
+| Chunks (manuals, policies, old tickets) | 200,000 |
+| Average tokens per contextual chunk | 350 |
+| Total tokens to embed | 70 million |
+| Ingestion deployment quota (illustrative) | 350,000 tokens per minute |
+| Minimum time at full quota | 200 minutes, about 3.3 hours |
+
+Under four hours is easy overnight. The real cost is everything around it: a second index while both exist, a full retrieval eval, and a rollback window. Book that work a quarter ahead, not in the last week.
+
+> **Boundary check:** "good enough for English business text" isn't "good enough for your text". Model rankings shift for short product codes, legal language, and languages your users write in. And the "how to choose" rule assumes a hosted model: if your data may not leave your own network or compute, the open-weight row is the only one left.
+
+**Edge cases and exceptions:**
+
+- **The deployment you want isn't in your region.** Embedding deployments in another region add latency to every query embedding and may break data-residency rules. Check availability before you design.
+- **Asymmetric models in a symmetric pipeline.** Swap in Cohere without setting the document and query modes, and quality drops with no error. The mode must be set in two places: ingestion and query.
+- **Mid-life deprecation.** `embed-v-4-0` retires on 1 June 2027, earlier than the OpenAI models. A cheaper or better model with a shorter life can cost more in re-embedding than it saves.
 
 ## 3. Dimensions: how many numbers do you keep?
 
@@ -119,6 +159,32 @@ print(len(r.data[0].embedding))   # 1024
 > **Try this yourself:** Build two small indexes of the AirPure manual, one with 3,072 dimensions and one with 1,024. Run 30 real questions against both and count how often the right chunk is in the top 5. Write the two numbers down. That's how you decide, not by gut feel.
 
 > **Watch out!** Shortening only works well for models trained for it, like the `text-embedding-3` family. Chopping the end off an `ada-002` vector simply damages it. And **every vector in one index must have the same dimensions**: queries too.
+
+#### Worked example: AirPure's storage choice
+
+For the same 200,000 chunks, raw float32 vectors only, before any index overhead:
+
+| Dimensions | Calculation | Raw size |
+|---|---|---|
+| 3,072 | 200,000 x 3,072 x 4 bytes | about 2.46 GB |
+| 1,024 | 200,000 x 1,024 x 4 bytes | about 0.82 GB |
+
+AirPure's eval showed recall@5 of 0.91 at 3,072 and 0.90 at 1,024 (illustrative). One question in a hundred, for two thirds less storage. AirPure keeps 1,024, which is why "Where the Copilot stands now" says so.
+
+> **Boundary check:** Matryoshka shortening trades a little quality for a lot of space, but the trade isn't linear. Quality usually holds well down to a third of the original size, then drops faster. At 256 dimensions, use it only as a fast first pass, rescored with longer vectors. Azure AI Search also caps a vector field's dimensions (4,096 at the time of writing; check the current docs).
+
+**Edge cases and exceptions:**
+
+- **The `dimensions` parameter versus slicing.** Asking the API for 1,024 dimensions returns a normalised vector. Slicing the first 1,024 numbers yourself doesn't; normalise it afterwards.
+- **A query at the wrong size.** If the index holds 1,024-dimension vectors and a query arrives with 3,072, Azure AI Search rejects it. That's the lucky case: a loud error. The unlucky case is a different model at the same size.
+
+> **Mini-challenge:** you slice stored 1,024-dimension vectors down to 256 for a fast first pass, but forget to normalise them, and the index uses dot product. Which chunks rise unfairly?
+
+<details><summary>Answer</summary>
+
+Those whose first 256 numbers happen to be large. Sliced vectors have different lengths, so dot product rewards length, not meaning. Normalise after slicing, or use cosine.
+
+</details>
 
 ### Normalisation
 
@@ -164,9 +230,26 @@ Take three two-dimensional vectors (real ones have thousands of dimensions, but 
 
 For normalised vectors there's a neat formula: `euclidean² = 2 − 2 × cosine`. In the example, 2 − 1.6 = 0.4, and √0.4 ≈ 0.63. Same ranking, different number.
 
+**The everyday analogy:** two hikers leave the same car park. Cosine asks, "Are they heading the same way?" Euclidean asks, "How far apart are they now?" The dot product mixes direction with how far each has walked. If everyone walks exactly one kilometre (normalised vectors), all three questions give the same ranking.
+
 ### How to choose
 
 > Use **cosine** unless your model's documentation says otherwise. If all vectors are normalised, **dot product** gives the same ranking and can be slightly faster. Set the metric in your vector store to **match** your model, and use the same metric everywhere.
+
+> **Boundary check:** a similarity score ranks; it doesn't measure truth. A cosine of 0.80 means "closer than 0.75" on **this** model's map, and nothing more. Different models spread their scores differently, so a threshold tuned on one model doesn't transfer to another.
+
+**Edge cases and exceptions:**
+
+- **A zero vector.** Cosine divides by the vector's length, so an all-zero vector gives a division by zero. It shouldn't come from a model, but it can come from a bug or a bad default. Reject it at ingestion.
+- **Scores in a narrow band.** With some models, unrelated texts still score well above zero, and related ones only a little higher. Judge by rank and by a threshold tuned on labelled pairs, never by "0.5 sounds about half similar".
+
+> **Mini-challenge:** the duplicate detector uses `DUP_THRESHOLD = 0.92`, tuned on `ada-002`. After the move to `text-embedding-3-large`, it suddenly flags almost nothing. Bug?
+
+<details><summary>Answer</summary>
+
+Not a code bug: a calibration bug. The new model spreads its similarity scores differently, so 0.92 means something else on its map. Re-tune the threshold on the same labelled pairs of duplicates and non-duplicates, and store the threshold alongside the model version so they change together.
+
+</details>
 
 In Azure AI Search, you set this on the vector algorithm (`cosine`, `dotProduct`, `euclidean`, or `hamming` for binary vectors). In PostgreSQL with pgvector, you choose it with the operator and index class. More in [Semantic search and vector stores](#azure-semantic-search).
 
@@ -177,6 +260,8 @@ In Azure AI Search, you set this on the vector algorithm (`cosine`, `dotProduct`
 Embedding one sentence is a one-liner. Embedding **200,000 manual chunks** without hitting rate limits, wasting money or silently dropping half of them is engineering.
 
 ### One client, reused
+
+**The everyday analogy:** sending a company's Christmas cards through the post office. You don't hand over 200,000 envelopes one at a time, and you don't dump them all on the counter at once. You bundle them in sacks of a size the counter accepts, at a pace the sorting office can take, and you tick off each sack as it's accepted.
 
 Use the same keyless client you built in [Chapter 2](#azure-workbench):
 
@@ -317,6 +402,26 @@ foreach (var e in result.Value)
 
 > **Real-world scenario (illustrative):** Imagine a team that embeds 300,000 product reviews over a weekend with a simple loop and no batching. Monday's bill is fine; Monday's **customers** aren't. The ingestion job used the same deployment as the live chatbot and pushed it into constant 429s all weekend. A separate ingestion deployment and a concurrency limit fix it. This is one of the most common first-month surprises.
 
+#### Worked example: how many requests is 200,000 chunks?
+
+With the batching code above and 350-token chunks (illustrative): 256 items x 350 tokens = 89,600 tokens, under the 100,000-token batch cap, so the item limit decides. 200,000 / 256 = 782 requests, the last one partly full. At 350,000 tokens per minute, about four requests a minute fit, so the run takes about 200 minutes however high you set the concurrency. Concurrency helps you **reach** the quota; it can't exceed it.
+
+> **Boundary check:** client retries handle short bursts of 429s, not a job that is permanently over quota. If your job needs more tokens per minute than the deployment has, retries just stretch the run and fill the logs. Lower the concurrency, raise the quota, or accept the longer run.
+
+**Edge cases and exceptions:**
+
+- **One bad input fails the whole batch.** An over-long or empty string in a batch of 256 fails all 256. Validate before you send, and on a 400, split the batch to find the culprit.
+- **A crash after the call, before the save.** You've paid for vectors you didn't store. Write vectors and "done" markers together, so a rerun skips only chunks that are really stored.
+- **Base64 encoding.** `encoding_format="base64"` shrinks the response, but you must decode it into float32. The `openai` Python client already does this for you by default; raw HTTP callers must do it themselves (check the current SDK behaviour).
+
+> **Mini-challenge:** to finish faster, a teammate raises `concurrency` from 4 to 32 on the same deployment. What happens to the run time?
+
+<details><summary>Answer</summary>
+
+Almost nothing, or worse. The quota caps tokens per minute, so extra concurrency only produces more 429s and retries. To go faster, add quota or a second ingestion deployment.
+
+</details>
+
 ## 6. What to embed: the decision that matters most
 
 ### The hook
@@ -332,6 +437,12 @@ Two teams use the same model and the same vector store. One gets great search, t
 | **Summaries** | A summary of a whole document or section | Finding the right **document** first, then searching inside it | Summaries lose details like part numbers |
 | **Multi-vector** | Several vectors per item (title, body, questions, summary) | Rich items like products or long articles | More storage; you must merge results (hybrid queries do this for you) |
 
+**The everyday analogy:** a library index card. "Lasts 2 years" on a blank card is useless; "AirPure 300 manual, Warranty, What is covered" on top tells you what the sentence is about. Contextual chunks are index cards with the shelf mark written on.
+
+**Worked example (illustrative):** for "How long is the AirPure 300 warranty?", the plain chunk "It lasts 2 years from delivery" ranked 9th, below three chunks that mention the AirPure 300 by name. With the heading path prepended, it ranked 1st. Same model, same index settings, one change in **what** was embedded.
+
+> **Boundary check:** context helps only while it's short. A heading path of a dozen words is cheap; prepend a 200-word document summary to every chunk and each vector starts to look like the summary, so neighbouring chunks blur together.
+
 ### Query side: HyDE
 
 **HyDE** (Hypothetical Document Embeddings) flips the idea around. Instead of embedding the user's short question, you ask a small chat model to write a **fake answer**, then embed that. A fake answer *looks like* a real document, so it lands closer to the real documents on the map.
@@ -339,9 +450,11 @@ Two teams use the same model and the same vector store. One gets great search, t
 ```text
 Question:  "fan noise warranty?"
 Fake answer (generated, never shown to the user):
-  "The AirPure 300 warranty covers the fan and motor against defects such as
-   rattling or grinding noises for a set period from delivery."
-→ embed the fake answer, search with it, then answer from the REAL chunks found.
+  "The AirPure 300 warranty covers the fan and motor
+   against defects such as rattling or grinding noises
+   for a set period from delivery."
+-> embed the fake answer and search with it,
+   then answer from the REAL chunks found.
 ```
 
 The same trick in time order:
@@ -361,7 +474,7 @@ sequenceDiagram
   Note over App: answer only from the real chunks
 ```
 
-> **Watch out!** HyDE adds a model call and some latency to every query, and the fake answer can drift if the question is ambiguous. Use it for short, vague queries, and measure. Never show the fake answer to anyone.
+> **Watch out!** HyDE adds a model call and some latency to every query, and the fake answer can drift if the question is ambiguous. Use it for short, vague queries, and measure. Never show the fake answer to anyone. The full pattern is in [RAG patterns: HyDE](#azure-rag-patterns/h-3-hyde-search-with-a-fake-answer).
 
 ### Queries vs documents: asymmetric models
 
@@ -383,11 +496,11 @@ Vectors look tiny. They are not. A million chunks at 3,072 float32 dimensions is
 ### The maths
 
 ```text
-bytes = number_of_vectors × dimensions × bytes_per_number
+bytes = number_of_vectors x dimensions x bytes_per_number
 
-1,000,000 × 3,072 × 4 bytes (float32) ≈ 12.3 GB
-1,000,000 × 1,536 × 4 bytes (float32) ≈  6.1 GB
-1,000,000 × 1,024 × 4 bytes (float32) ≈  4.1 GB
+1,000,000 x 3,072 x 4 bytes (float32) = about 12.3 GB
+1,000,000 x 1,536 x 4 bytes (float32) = about  6.1 GB
+1,000,000 x 1,024 x 4 bytes (float32) = about  4.1 GB
 ```
 
 ### Every way to shrink it
@@ -415,7 +528,7 @@ flowchart LR
   sharp --> top["The true top 5"]
 ```
 
-Azure AI Search supports **scalar and binary quantization** in its vector compression settings, with options for **oversampling and rescoring** using the original vectors, plus narrower field types for smaller storage. For models trained for shortening, it can also **truncate dimensions** as part of compression (check that your REST API version supports it). Setting it up is covered in [Semantic search and vector stores](#azure-semantic-search).
+Azure AI Search supports **scalar and binary quantization** in its vector compression settings, with options for **oversampling and rescoring** using the original vectors, plus narrower field types for smaller storage. For models trained for shortening, it can also **truncate dimensions** as part of compression (check that your REST API version supports it). Setting it up is covered in [Semantic search and vector stores](#azure-semantic-search), and the graph settings in [HNSW knobs](#azure-semantic-search/h-hnsw-knobs-as-named-in-azure-ai-search).
 
 ```python
 # Shape only: Azure AI Search vector compression (check class names against your SDK version).
@@ -441,6 +554,31 @@ vector_search = VectorSearch(
 
 > Under a million vectors and a comfortable budget? Store float32 and skip the complexity. Growing fast? Start with **fewer dimensions + scalar quantization with rescoring**. Huge collections? Try **binary quantization with oversampling** and measure recall before and after. Never compress without running your retrieval eval.
 
+#### Worked example: AirPure's 200,000 chunks at 1,024 dimensions
+
+| Storage | Bytes per vector | Raw size |
+|---|---|---|
+| float32 | 4,096 | about 0.82 GB |
+| int8 (scalar) | 1,024 | about 0.2 GB |
+| Binary | 128 | about 26 MB |
+
+At this size, AirPure doesn't need compression at all. The table matters when the 40,000 old tickets become 4 million.
+
+> **Boundary check:** rescoring needs the full-precision originals, so they're still stored somewhere, just not in the fast in-memory part of the index. The real saving is in memory, not necessarily on disk. And the search graph itself (HNSW links) adds overhead on top of the raw vectors.
+
+**Edge cases and exceptions:**
+
+- **Small dimensions plus binary.** Binary quantization on short vectors (256 dimensions, say) leaves very few bits per item, and recall can collapse. It works best on large-dimension models.
+- **Discarding originals.** Drop them and you can never rescore or re-quantize; you'd need to re-embed. Decide before you build the index.
+
+> **Mini-challenge:** binary quantization cuts AirPure's vector memory by about 30 times, but recall@5 drops from 0.90 to 0.81. What do you try before giving up on it?
+
+<details><summary>Answer</summary>
+
+Oversampling with rescoring: fetch more candidates from the binary vectors and re-rank them with the originals. Measure recall again at a few oversampling values; latency rises a little with each step up.
+
+</details>
+
 ## 8. Caching and de-duplication
 
 Embedding the same text twice is paying twice for the same coordinates.
@@ -456,17 +594,23 @@ import hashlib, json
 def cache_key(text: str, model: str, dims: int) -> str:
     return hashlib.sha256(f"{model}|{dims}|{text}".encode("utf-8")).hexdigest()
 
-def embed_with_cache(texts: list[str], cache: dict, model="embed-large-v1", dims=1024):
+def embed_with_cache(texts: list[str], cache: dict, deployment="embed-large",
+                     model="embed-large-v1", dims=1024):
+    # model = the version label stored on every vector; it must describe the deployment used
     keys = [cache_key(t, model, dims) for t in texts]
-    todo = [(k, t) for k, t in zip(keys, texts) if k not in cache]
+    todo = {k: t for k, t in zip(keys, texts) if k not in cache}   # a dict: repeats embedded once
     if todo:
-        vectors = embed_all([t for _, t in todo], dims=dims)
-        for (k, _), v in zip(todo, vectors):
+        vectors = embed_all(list(todo.values()), deployment=deployment, dims=dims)
+        for k, v in zip(todo, vectors):
             cache[k] = v
     return [cache[k] for k in keys]
 ```
 
 > **Watch out!** The cache key **must** include the model version and dimensions. Otherwise, the day you change models, you'll mix vectors from two maps, and search quality will degrade with no error anywhere.
+
+**Worked example (illustrative):** AirPure re-ingests all 200,000 chunks nightly, and on a typical night about 1% change. With the content-hash cache, the job embeds about 2,000 chunks instead of 200,000, and finishes in minutes rather than hours. The cache entries for the other 198,000 cost a lookup each.
+
+> **Boundary check:** the cache saves ingestion cost, not query cost: customer questions are rarely word-for-word repeats. And it's only as correct as its key. Change chunking or the contextual header format and every chunk's text changes, so nothing hits the cache: expect the next run to embed everything.
 
 ## 9. Changing models: re-embedding without downtime
 
@@ -496,6 +640,10 @@ Rules that make it painless:
 3. **Keep the old index for a while** so rollback is one config change.
 
 > **Mini-challenge:** Write down, for your project, the exact setting that controls "which index and which embedding deployment do queries use?". If it's two separate settings that could drift apart, merge them into one.
+
+**The everyday analogy:** moving house without sleeping on the floor. You furnish the new house first, keep the old keys until you're sure, and only then hand them back.
+
+> **Boundary check:** during dual-write you pay for two indexes and two embedding calls per changed chunk. Keep that window short. If the eval says v2 isn't clearly better, the cheapest move is to stay put and write down why.
 
 ## 10. Evaluating embeddings: trust your data, not the leaderboard
 
@@ -528,6 +676,16 @@ def recall_at_k(questions, chunk_ids, chunk_vectors, embed_query, k=5) -> float:
 > **Real-world scenario (illustrative):** A team is sure it needs the biggest model at full size. Its eval shows `-large` at 1,024 dimensions finds the right chunk almost exactly as often as at 3,072. It keeps 1,024 and cuts vector storage by two thirds. The eval takes an afternoon. Your numbers will differ, which is exactly why you run it.
 
 For full retrieval evaluation, including search modes and rerankers, see [Semantic search and vector stores](#azure-semantic-search) and [Chapter 3](#azure-rag-search).
+
+> **Boundary check:** with 30 questions, one question moves recall@5 by more than 3 points. A difference of 0.90 against 0.87 can be noise. Use at least 100 questions before deciding between close candidates, and run the same set every time.
+
+> **Mini-challenge:** your eval questions were written by the engineer who wrote the chunks. Recall@5 is 0.98. Should you celebrate?
+
+<details><summary>Answer</summary>
+
+Not yet. The author's questions reuse the chunks' own words, so they're easy to match. Real customers write "sounds like a helicopter", not "abnormal fan noise". Rebuild the set from real tickets and search logs, then compare.
+
+</details>
 
 ## 11. Beyond RAG: everything else embeddings can do
 
@@ -589,6 +747,8 @@ def likely_duplicates(new_vec, open_vecs, open_ids, top=3):
 ```
 
 > **Watch out!** "Very similar" isn't "the same". Two different customers with the same rattling fan write near-identical tickets, but they're **different orders**. Combine the embedding check with exact fields (customer id, order number) before merging anything, and let a person confirm.
+
+> **Boundary check:** clustering always returns clusters, even from noise. KMeans makes exactly *k* groups whether or not *k* groups exist. Treat clusters as a starting point for a person to read, not as findings for Nandini's director.
 
 Here's the duplicate check with that warning built in:
 
@@ -683,10 +843,45 @@ Next, put those vectors to work in the best search setup for your data: [Semanti
 
 ### Check yourself
 
-- Why must queries and documents use the same embedding model?
-- When does dot product give the same ranking as cosine similarity?
-- What is oversampling, and why does it rescue quantized search?
-- Name three uses of embeddings that don't involve a chatbot.
+1. Why must queries and documents use the same embedding model?
+
+<details><summary>Answer</summary>
+
+Each model draws its own map. A query from one model and documents from another are positions on different maps, so "nearest" means nothing, and no error tells you.
+
+</details>
+
+2. When does dot product give the same ranking as cosine similarity?
+
+<details><summary>Answer</summary>
+
+When every vector is normalised to length 1. Then the dot product equals the cosine, and it's slightly cheaper to compute.
+
+</details>
+
+3. What is oversampling, and why does it rescue quantized search?
+
+<details><summary>Answer</summary>
+
+Fetching more candidates than you need (say 50 for a top 5) from the compressed vectors, then re-scoring them with the full-precision originals. The blurry search finds the right neighbourhood; the sharp rescoring picks the true winners.
+
+</details>
+
+4. Name three uses of embeddings that don't involve a chatbot.
+
+<details><summary>Answer</summary>
+
+Any three of: clustering complaint themes, duplicate detection, kNN classification, recommendations, anomaly detection, semantic cache keys and routing.
+
+</details>
+
+5. AirPure must re-embed 200,000 chunks before February 2028. Which two settings must change together, and how do you roll back?
+
+<details><summary>Answer</summary>
+
+The query embedding deployment and the index it searches, ideally as one setting. Roll back by pointing that setting at the old index, which you keep for a rollback window.
+
+</details>
 
 ## Sources
 
