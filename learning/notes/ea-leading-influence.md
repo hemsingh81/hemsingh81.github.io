@@ -22,6 +22,8 @@ You'll learn the sources of influence that don't come from a job title and how t
 
 ## The organisational crisis
 
+It's 07:52 on a Monday in month 9, and you're on the platform at the station when your phone buzzes twice. Sushant has forwarded two emails, eleven minutes apart. The first is from Nitin, subject line "Wave 2: we do it properly or not at all". The second is from Gayatri, subject line "Wave 2 cannot slip". Each one mentions the other by name. Neither was copied to the other. Sushant's covering note is one line long. The train arrives and you don't get on it.
+
 The payments consolidation from [Chapter 9](#ea-exec-communication) was approved. Tranche 1 went well. Then the hard part started: the people.
 
 ```mermaid
@@ -93,9 +95,9 @@ You can't mandate your way out of this. You don't have the authority, and if you
 
 ### Authority versus influence
 
-**Authority** is the right to tell someone what to do because of your position. **Influence** is the ability to change what someone does because of who you are, what you know and how you've treated them.
+**In plain English:** **authority** is the right to tell someone what to do because of your position. **Influence** is the ability to change what someone does because of who you are, what you know and how you've treated them.
 
-A useful way to see the difference: authority is a **key**. It opens one door, and only while you hold the job. Influence is a **reputation**. It opens doors you've never seen, and it travels with you. Enterprise architects have almost no keys. Everything they do runs on reputation.
+**The everyday analogy:** authority is a **key**. It opens one door, and only while you hold the job. Influence is a **reputation**. It opens doors you've never seen, and it travels with you. Enterprise architects have almost no keys. Everything they do runs on reputation. Where the analogy breaks: a reputation isn't one thing. You can be trusted on databases and ignored on product priorities, so influence is earned **per topic**, not once.
 
 The daily page on [influencing and negotiation](#daily-influence-negotiation) covers Cialdini's principles and Cohen and Bradford's "currencies" in [influence without authority](#daily-influence-negotiation/h-part-2-influence-without-authority). Here's how influence actually works for an architect at enterprise scale. It comes from five sources:
 
@@ -134,7 +136,26 @@ mindmap
 
 > **Aha!** The most powerful source on that list is the fourth one. People don't follow architects because they're clever. They follow architects whose work makes **their** goals easier to reach. If Gayatri's squads ship faster because of your platform decisions, she'll defend your decisions in rooms you're not in.
 
+**Worked example:** in month 9 you need Ankita to give payouts a dedicated platform slot she hadn't planned. You have no key: she doesn't report to you. What you have is a month-6 review of her landing-zone design done in a day (reciprocity), Chapter 5's paved road that made her platform the default (making her successful), and a written case she can forward to her own team (clarity). She agrees in one conversation, and asks you to present it to her team, because it makes her look good too.
+
+> **Boundary check:** influence is slow to build and quick to lose, and it can't override a decision that belongs to someone with authority. If Sushant or a regulator says no, no amount of reputation changes the answer; it only earns you a fair hearing.
+
+**Edge cases and exceptions:**
+
+- **Expertise outside your domain.** Being right about databases doesn't make you credible on product pricing. Borrow expertise there: bring the person who has it.
+- **A new job resets the balance.** Reputation travels, but only partly. In your first months, lean on clarity and reciprocity, which work with strangers.
+
+> **Mini-challenge:** A new head of data science joins and immediately ignores the AI paved road. You've never met. Which source of influence do you reach for first, and which would backfire?
+
+<details><summary>Answer</summary>
+
+Start with **making them successful**: find out what their first big deliverable is and show how the paved road gets them there faster. Leading with **expertise** ("I know how AI platforms should work") would backfire: it's a withdrawal from an account with nothing in it, and it frames you as a gatekeeper on their first day.
+
+</details>
+
 ### The influence bank account
+
+**In plain English:** trust is built in small moments and spent in big ones. You need to have helped people before you ask them for something hard.
 
 Every interaction is a deposit or a withdrawal. You build a balance in quiet times, so you can spend it when you need to ask for something hard. Ask for a feature freeze from someone you've never helped, and you're asking for credit from a bank where you've never deposited anything.
 
@@ -147,9 +168,32 @@ Every interaction is a deposit or a withdrawal. You build a balance in quiet tim
 | Keeping a confidence | Surprising someone in a meeting |
 | Delivering what you promised, on the date you promised | Missing a promised date without warning |
 
+Where the analogy breaks: a real bank shows your balance. Here, only the other person knows it, and a deposit counts only if they noticed it. Interest also runs backwards: a withdrawal is remembered for longer than a deposit.
+
+**Worked example:** in month 10 you ask Nitin's tech leads to give up their ARB seats. Your balance with Nitin includes backing his team to lead wave 2 and crediting them in the tranche 1 memo. Your few withdrawals with him have all come with the reasons in writing. He agrees, with one condition: his leads join the Tier 2 advice pool. Asked cold, the same request would have sounded like an architect taking power away from his team.
+
+> **Boundary check:** the account is a metaphor, not a ledger to keep score with. If people sense you're trading favours, every deposit becomes suspect. Do deposits because they're useful, and the balance follows.
+
+**Edge cases and exceptions:**
+
+- **Deposits that are really withdrawals.** Reviewing someone's design unasked can feel like an audit. Offer first, and make it easy to decline.
+- **Shared accounts.** Your team's behaviour draws on your account. An architect on your team who overrules a squad in public is spending your balance.
+
+> **Mini-challenge:** You've had one month at a new company and need a VP to delay a launch by two weeks for a security fix. Your balance with them is zero. How do you make the ask without it being a pure withdrawal?
+
+<details><summary>Answer</summary>
+
+Make it about their interest, not yours: what a security incident after launch would cost **their** launch and **their** customers. Bring the fix plan, the smallest delay that works and an option to ship the unaffected parts on time. Credit their team publicly when it lands. You're still asking, but you're also handing them a better outcome, which is itself a deposit.
+
+</details>
+
 > **Try this Monday:** list the five people whose support you'll most need in the next quarter. For each, write down the last **deposit** you made. If you can't think of one for someone, make one this week, before you need to ask them for anything.
 
 ### Stakeholder mapping: who matters, and how they feel
+
+**In plain English:** a stakeholder map is a private sketch of who can affect a decision, how much they care, where they stand and what they're really worried about. It tells you whom to talk to, in what order, about what.
+
+**The everyday analogy:** planning the seating at a wedding. You know who has the power to make a scene, who cares deeply, who's quietly feuding and what each person needs from the day. You'd never put the plan on the wall. Where the analogy breaks: wedding guests are fixed, but stakeholders move during the decision, so the map is a snapshot you redraw.
 
 The daily page on [stakeholder management](#daily-stakeholder-management) introduces the [power–interest grid](#daily-stakeholder-management/h-step-2-map-them-on-the-power-interest-grid). At enterprise scale, you need two more dimensions on top of it:
 
@@ -192,7 +236,26 @@ quadrantChart
 
 > **Aha!** Look at the "fear" column. Nitin and Gayatri aren't really fighting about a freeze. Nitin is afraid of losing his engineers; Gayatri is afraid of looking unreliable. Once you can see the fears, you can design an option that addresses **both**. You'll see that option shortly.
 
+> **Boundary check:** a stakeholder map is a hypothesis about people, written by someone who can't see inside their heads. Check it in conversation; never act on a guessed fear as if it were fact. And it covers one decision: the same person can champion one change and block the next.
+
+**Edge cases and exceptions:**
+
+- **The invisible stakeholder.** Anirudh sits at "unaware", but the partner can make him very aware in one phone call. Map people who can be **activated** by others, not just those already involved.
+- **Groups aren't people.** "Payments tech leads" are eight people with eight views. Where a group could swing the outcome, map its two or three opinion leaders individually.
+
+> **Mini-challenge:** On the wave 2 grid, Jagdish sits in "keep satisfied" as a supporter. What single event would move him to "manage closely" as a blocker, and what would you do now to prevent it?
+
+<details><summary>Answer</summary>
+
+A cutover plan that might expose card data, which is his stated fear. Prevent it by bringing the cutover plan and PCI review to him **early**, before it's fixed, which is exactly what the pre-wiring sequence did with "a review two weeks before go-live".
+
+</details>
+
 ### Pre-wiring: the meeting confirms, it doesn't decide
+
+**In plain English:** pre-wiring means talking to the key people one by one before the meeting, so their concerns shape the proposal and nobody is ambushed.
+
+**The everyday analogy:** a good dinner host asks about allergies when inviting people, not when the soup arrives. Where the analogy breaks: guests rarely mind each other's allergies, but stakeholders may object to each other's concessions, so you must tell each person what the others asked for.
 
 You met pre-wiring in [Chapter 9](#ea-exec-communication) and in the daily page's [pre-wiring scenario](#daily-stakeholder-management/h-scenario-3-pre-wiring-a-big-decision). At enterprise level, three refinements matter:
 
@@ -226,7 +289,24 @@ sequenceDiagram
 
 > **Watch out!** Pre-wiring is not "getting the answer before the meeting so the meeting is theatre". If Gayatri had hated option C, the meeting would have been a real debate between real options, and Sushant would have decided. Pre-wiring makes meetings **shorter and better informed**. It doesn't make them pointless.
 
+> **Boundary check:** pre-wiring takes days and works for decisions with a few powerful stakeholders. It doesn't scale to decisions affecting 260 engineers; those need an open RFC. And it can't rescue a weak proposal: it only surfaces the weakness sooner.
+
+**Edge cases and exceptions:**
+
+- **Someone leaks the draft.** Assume anything you share will be forwarded. Write it so that's fine.
+- **The decider dislikes being pre-wired.** Some executives feel managed by it. Ask Sushant how he wants to be briefed and do it his way.
+
+> **Mini-challenge:** In the pre-wiring sequence, you went to Nitin twice and Gayatri twice before Sushant. Why not go to Sushant first, since he decides?
+
+<details><summary>Answer</summary>
+
+Because Sushant said he didn't want to pick a side. Going to him first would have handed him two raw positions, which is the choice he asked you to avoid. Going to the likeliest objectors first let their concerns shape option C, so Sushant saw a proposal both VPs had already improved.
+
+</details>
+
 ### Navigating politics ethically
+
+**The everyday analogy:** a parish council deciding where the new bus stop goes. Everyone has an interest: the shop wants it outside, the neighbours don't. The decent way is open meetings and honest facts; the indecent way is a quiet word with the chair and a different story for each street. Where the analogy breaks: parish meetings are public by default, but corporate decisions happen in one-to-ones, so you have to make them open by habit.
 
 "Politics" is a dirty word to many engineers. It shouldn't be. Organisational politics is just **how people with different interests make decisions together**. You can't opt out of it; you can only choose whether you take part well or badly.
 
@@ -242,9 +322,28 @@ sequenceDiagram
 
 A simple test: **would you be comfortable if every person involved could read every message you sent about this decision?** If yes, it's influence. If no, it's manipulation, and it will eventually be found out.
 
+**Worked example:** in month 9, after your one-to-one, Gayatri asks you privately: "Can you tell Sushant that Nitin's team is the real problem? Their incidents are why we're in this mess." You don't, and you don't pretend to agree either. You say: "I'll show Sushant the incident data as it is, with the causes. If it points at a team, it will say so, and you'll see the same pack before he does." She gets the same facts as everyone; nobody gets a private version.
+
+**Edge cases and exceptions:**
+
+- **Confidences.** The "everyone reads every message" test doesn't mean sharing everything. Keeping a confidence is ethical; using it as leverage isn't.
+- **Someone else plays dirty.** If a peer tells different stories to different people, don't copy them. Put the shared facts in writing, to everyone, and let the inconsistency show.
+
+> **Boundary check:** ethical influence doesn't guarantee you win. Sometimes the person who did more stakeholder work, or holds more authority, gets the outcome you think is wrong. Your recourse is a recorded dissent and a review trigger, not a back channel.
+
 > **Ivory tower alert:** The opposite failure is the architect who refuses to engage with politics at all: "I just present the technically correct answer and let them decide." That architect gets overruled by whoever **did** do the stakeholder work, usually with a worse decision. Opting out of politics isn't neutrality. It's leaving the field to others.
 
+> **Mini-challenge:** You want to escalate a decision over Mohit's head to Nitin. Which of these is ethical: (a) raise it with Nitin and tell Mohit afterwards; (b) tell Mohit first that you're escalating and what you'll say; (c) ask Nitin to "casually" raise it with Mohit as his own idea?
+
+<details><summary>Answer</summary>
+
+(b). Escalating openly, with Mohit hearing your words first, passes the "everyone reads every message" test. (a) surprises him, a withdrawal he'll remember. (c) hides your part, and when it comes out, it costs you both relationships.
+
+</details>
+
 ### Aligning competing VPs with a shared outcome
+
+**The everyday analogy:** the classic negotiation story of two people fighting over one orange. They split it in half, and then one throws away the peel and the other throws away the fruit. One wanted juice, the other wanted zest for a cake. Asking "why do you want it?" would have given each of them all of what they needed. Where the analogy breaks: real interests overlap more than juice and peel, so a good option usually gives each side most of what they need, not all of it.
 
 When two leaders with authority want opposite things, the architect's job is **not** to pick a winner. You don't have the authority, and if you pick, the loser stops trusting you. Your job is to move the conversation from **positions** to a **shared outcome**, generate options that serve it, and let the accountable person decide.
 
@@ -265,7 +364,7 @@ flowchart TD
 
 The **shared outcome** is the most important sentence in the whole process. It has to be something both VPs would genuinely put their name to. For wave 2, after the pre-wiring conversations, it was:
 
-> **Instant payouts live for the partner's pilot sellers by the end of month 12, running on the consolidated payouts service, with serious payment incidents below 3 a quarter.**
+> **Instant payouts live for the partner's pilot sellers by the end of month 12, running on the consolidated payouts service, with no more than 3 serious payment incidents a quarter.**
 
 Notice that it contains Gayatri's interest (payouts for the partner), Nitin's interest (incidents down, no running on two services) and a date. Neither VP gets their **position**: no six-week freeze, and not month 11. Both get their **interest**.
 
@@ -281,7 +380,26 @@ On Thursday, Sushant met both VPs with you. It took 25 minutes. Option C was cho
 
 > 🔗 **Deep dive:** The technical reason option C was safe (one payouts service behind a facade, traffic shifted gradually from both old services) is the strangler fig pattern. Covered in detail in [Design Patterns · Ch 6 · Pattern: Strangler Fig](#dp-strangler-acl/h-pattern-strangler-fig), and the flag-based pilot in [Services · Ch 9 · Strategy 5: Feature flags](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code).
 
+> **Boundary check:** a shared outcome needs genuine overlap. If one VP's interest is "my team keeps its headcount" and the other's is "cut that team", there may be no option that serves both, and pretending otherwise wastes weeks. Then your job is to make the trade-off clear and get it to the person who decides quickly.
+
+**Edge cases and exceptions:**
+
+- **One VP won't engage.** Write the shared outcome from what you know, send it with "what have I got wrong?", and set a decision date. Silence then becomes a choice they made.
+- **The executive won't decide.** If Sushant had delayed, the default (both old services running) wins by inertia. Name the cost of each week of delay in pounds or incidents.
+
+> **Mini-challenge:** Draft a bad shared outcome for wave 2 and explain why it fails.
+
+<details><summary>Answer</summary>
+
+"Deliver wave 2 safely and quickly." Both VPs would sign it, because it means nothing: it has no date, no measure and no trade-off. A good shared outcome is specific enough that one of the original **positions** fails it: here, month 11 for all sellers and a six-week freeze both miss it.
+
+</details>
+
 ### Disagree and commit, done properly
+
+**In plain English:** argue as hard as you like while the decision is open. Once it's made, back it fully, and use the agreed way to reopen it if the evidence changes.
+
+**The everyday analogy:** a cricket team argues in the dressing room about whether to declare. Once the captain declares, every bowler runs in flat out. Nobody bowls half-pace to prove the captain wrong. Where the analogy breaks: a match ends that evening, but company decisions run for months, which is why a review trigger matters.
 
 "Disagree and commit" is often credited to Intel's culture under Andy Grove and was popularised by Amazon. It means: **argue your case fully while the decision is open; once it's made, support it as if it were your own**. It's one of the most misused phrases in technology leadership. Used well, it lets organisations move fast without pretending everyone agrees. Used badly, it becomes "shut up and do what you're told".
 
@@ -314,9 +432,28 @@ Four conditions make it legitimate. If any is missing, people aren't committing;
 | Delivering C with full effort | Delivering C slowly, hoping it fails |
 | Telling the decision-maker privately if you see it going wrong | Saying "I told you so" when it does |
 
+> **Boundary check:** disagree-and-commit is for judgement calls. It doesn't apply to things that are unsafe, illegal or unethical. If a decision would breach PCI DSS or GDPR, you don't commit; you escalate, in writing.
+
+**Edge cases and exceptions:**
+
+- **The review trigger fires.** Serious incidents go above 3 in the pilot quarter. The person who disagreed must raise it through the agreed review, not with "I told you so".
+- **Commitment by a team that wasn't consulted.** You can't ask people to commit to a decision they never had a chance to disagree with. Consult first, even briefly.
+
+> **Mini-challenge:** Two weeks after the decision, a tech lead on Nitin's team says in a public channel: "We all know option C is a compromise that'll blow up." What do you do?
+
+<details><summary>Answer</summary>
+
+Talk to them privately and quickly. Ask what they've seen: new evidence goes to the review trigger, and you'll take it there yourself. If it's an old argument, explain that it was heard, who decided and why, and what would reopen it. Ask Nitin to reinforce his public commitment to his own team. Don't correct them in the channel: that turns a doubt into a fight.
+
+</details>
+
 ### When governance is called a bottleneck: diagnose, then redesign
 
 Back to Gayatri's email. Here's the question in its sharpest form, the one you'll be asked in interviews too: *"Teams complain that ADRs and the ARB are slowing releases. How would you redesign it on Monday morning?"*
+
+**In plain English:** when people say governance is slow, measure where the time goes, then send most decisions down a fast lane and keep the full review for the few that are hard to undo.
+
+**The everyday analogy:** an A&E department triages. A sprained ankle sees a nurse; chest pain sees a consultant now. A department that sent every patient to the consultant would have a twelve-hour queue and worse outcomes for the chest pains. Where the analogy breaks: patients can't triage themselves, but teams can, so the triage rule must be simple enough to apply in two minutes.
 
 The answer has two parts. First, **diagnose with data**, because a complaint isn't a diagnosis. Second, **redesign around risk and reversibility**, because most decisions don't need a board at all.
 
@@ -411,6 +548,14 @@ journey
 
 > **Ivory tower alert:** The ARB that called itself "lightweight" in month 2 had grown to nine members and a fortnightly cadence by month 10, without anyone deciding it should. Governance accretes. Every incident adds a check; nothing ever removes one. Put a **review date** on every governance rule, and measure decision latency as seriously as you measure deployment frequency.
 
+> **Boundary check:** tiering moves risk; it doesn't remove it. A Tier 1 decision made badly still costs something, which is why "decisions reversed within six months" is tracked. And reversibility is often over-estimated: a "reversible" data store choice stops being reversible once a year of data lives in it.
+
+**Edge cases and exceptions:**
+
+- **Tier shopping.** Teams describe a Tier 3 decision as Tier 1 to skip review. Spot-check a sample of Tier 1 ADRs each month, without blame, and fix the checklist wording when it's ambiguous.
+- **Reversible today, irreversible tomorrow.** A new event schema is cheap to change with one consumer and expensive with twelve. Re-tier decisions when their blast radius grows.
+- **The urgent Tier 3.** A vendor deadline can't wait a week. Allow an out-of-cycle Tier 3 with three members and the pre-read, recorded the same way.
+
 > **Mini-challenge:** A team wants to replace their Redis cache with Azure Managed Redis (or the current managed Redis offering), inside their own service. Another team wants to change the event schema of `PaymentSettled`, which four teams consume. A third wants to move card tokenisation to a new vendor. Which tier is each?
 
 <details><summary>Answer</summary>
@@ -420,6 +565,10 @@ The cache change is **Tier 1**: reversible, one team, and a managed service on t
 </details>
 
 ### Mentoring senior engineers into architects
+
+**In plain English:** mentoring an engineer into an architect means helping them move from solving problems themselves to getting problems solved through other people.
+
+**The everyday analogy:** a brilliant surgeon who can't train juniors operates on one patient at a time for a whole career. One who teaches well operates through every surgeon they've trained. Where the analogy breaks: surgical training has a fixed ladder; the path to architect doesn't, so the mentor has to build the stretch assignments by hand.
 
 Saurabh is the hardest and most important person in this chapter, because he's the future. If NexaCorp's architecture depends on you, it fails the day you leave. Growing architects is the job.
 
@@ -480,7 +629,26 @@ Then give him a concrete method to replace the old one. **Conventional Comments*
 
 The full six-month plan for Saurabh is in the [templates](#h-templates-and-artefacts). Its core idea: give him problems that **can only be solved through other people**, such as an RFC that three teams must adopt, or a community of practice he has to facilitate rather than lead.
 
+> **Boundary check:** mentoring works when the person wants to change. Saurabh does: his goal is good. If someone doesn't see a problem after clear feedback, or the behaviour is harmful rather than unskilful, it's a matter for their manager, not a mentor. Mentoring also isn't a promotion promise; say so at the start.
+
+**Edge cases and exceptions:**
+
+- **The manager isn't on board.** If Nitin expects Saurabh to firefight full time, stretch assignments die. Agree protected time with the manager in writing, as Template 3 does.
+- **The mentee outgrows you.** In his domain, Saurabh already knows more than you. Mentor the skills you're better at (influence, writing, executive translation) and introduce him to others for the rest.
+
+> **Mini-challenge:** Three months into the plan, Saurabh's reviews are kind, but he's started approving everything, including a pull request with the same idempotency bug. What's happened, and what do you say?
+
+<details><summary>Answer</summary>
+
+He's heard "be kinder" as "lower the standard", the risk Template 3 names. Tell him clearly, with SBI, that the bug must still block, and show him that a blocking comment can be kind: say what's wrong, why, and how to fix it, labelled `issue (blocking)`. The standard stays; only the method changed.
+
+</details>
+
 ### Writing culture: scaling your thinking beyond your calendar
+
+**In plain English:** if your thinking only lives in meetings, it reaches the people in the room. Written down, it reaches everyone, including people who join next year.
+
+**The everyday analogy:** a grandmother who cooks from memory feeds whoever is at her table. The same grandmother with a recipe book feeds grandchildren she'll never meet. Where the analogy breaks: recipes don't need updating, but decision records do, and a stale one misleads more than no record at all.
 
 You have 40 working hours a week. NexaCorp has 260 engineers. You can't be in every design conversation, but your **writing** can. A writing culture is the single most scalable tool an architect has.
 
@@ -511,9 +679,30 @@ Three habits make writing culture stick:
 2. **Make writing cheap.** One ADR template, not three. A Tier 1 ADR is half a page. If writing is expensive, people stop doing it, or do it after the fact.
 3. **Read and respond visibly.** Nothing kills a writing culture faster than RFCs nobody comments on. You personally comment on every Tier 2 RFC in the payments area within two days, for the first quarter.
 
+**Worked example:** in month 12, Saurabh's payments idempotency RFC is read by engineers in all seven teams that own payment code. It gathers 31 comments in a week, including two that change the design. You attend none of those conversations. When a new team joins the payments area in month 14, its lead reads the RFC and the resulting ADR in twenty minutes and ships compliant code without a meeting. That's the writing working without you.
+
+> **Boundary check:** writing scales reasoning, not trust. Some conversations, such as bad news, a sensitive reorganisation or anything about a person, must happen face to face first and be written up after.
+
+**Edge cases and exceptions:**
+
+- **People who think best out loud.** Some excellent engineers struggle to write. Let them talk it through with a colleague who drafts, and credit both.
+- **Writing as a weapon.** A 12-page rebuttal to a two-page RFC is a way to win by exhaustion. Cap response length, and move long disagreements to a call.
+
+> **Mini-challenge:** A Tier 2 RFC gets no comments in its three days. The author treats silence as no objection and proceeds. Is that a healthy sign?
+
+<details><summary>Answer</summary>
+
+It's allowed by the rules, but it's a warning sign. Silence often means nobody read it, not that everyone agreed. That's why you committed to comment on every payments Tier 2 RFC in the first quarter, and why the advice process names reviewers. If silence becomes common, check whether the right people are being asked.
+
+</details>
+
 > **Watch out!** A writing culture isn't a documentation culture. If people are writing to satisfy a process ("the ARB requires a document"), they'll write long, defensive documents that nobody reads, like the 40-page architecture document of Chapter 1. Writing should be how decisions get **made**, not how they get **justified**.
 
 ### Communities of practice and guilds
+
+**In plain English:** a community of practice is a voluntary group of people from different teams who share a craft and keep getting better at it together. It's how knowledge crosses team boundaries without a central team owning it.
+
+**The everyday analogy:** a town's bell-ringers come from different churches, practise together on Tuesdays and keep a shared book of methods. No bishop runs it; the craft holds it together. Where the analogy breaks: bell-ringers turn up for fun, but engineers have sprint deadlines, so a community needs protected hours or it fades.
 
 Teams are organised around **products** (stream-aligned teams). But some knowledge cuts across every team: payments correctness, front-end architecture, data engineering, security. **Communities of practice** are how that knowledge travels without a central team owning it.
 
@@ -538,7 +727,28 @@ NexaCorp's two competing payments guilds were a symptom of the original problem:
 
 > **Aha!** Communities of practice spread standards better than mandates do, because standards that come from peers feel like **craft**, while standards that come from architects feel like **compliance**. The best thing the EA team can do for a community is to stay out of its leadership and give it time, a budget for a quarterly meetup, and a seat at Tier 3 decisions in its domain.
 
+**Worked example:** the merged payments community's first quarter, illustratively: six fortnightly sessions, attendance from six of the seven payment teams, one shared idempotency standard adopted by five teams, and one incident whose root cause was already in the guide, which became the next session's topic. The two old guild channels were archived with a pointer to the new one.
+
+> **Boundary check:** a community has no authority, and shouldn't. It can recommend standards and steward a guide, but if a standard must be mandatory, it goes through the normal decision tiers and becomes a guardrail where possible.
+
+**Edge cases and exceptions:**
+
+- **A dominant member.** One strong voice can turn a community into a lecture series. Rotating facilitators, as in Template 5, is the cure.
+- **The community outlives its purpose.** If nothing useful comes out for two quarters, close it, as the charter says. A dead community damages the next one.
+
+> **Mini-challenge:** Why did you make Saurabh co-facilitate with an engineer from Mohit's team, instead of letting Saurabh lead alone as the strongest engineer?
+
+<details><summary>Answer</summary>
+
+Three reasons. It signals that consolidation isn't one team taking over the other. It gives Mohit's team a real voice in the shared standard. And it makes Saurabh practise the listening and floor-sharing his reviews lacked, which is goal 3 in his mentoring plan.
+
+</details>
+
 ### Driving culture change across autonomous teams
+
+**In plain English:** culture is "how we really do things here". You can't order it to change; you change what's easy, what's rewarded and what people see their peers doing, and behaviour follows.
+
+**The everyday analogy:** getting a household to recycle. A lecture doesn't work. Putting the recycling bin next to the rubbish bin, labelling it and thanking whoever empties it does. Where the analogy breaks: a household can see the bins; 22 teams can't see each other, so you have to make good behaviour visible on purpose.
 
 The tiered governance, the advice process, the writing culture and the merged community of practice are all changes to **how people behave**. You can't install them like software. The daily page on [introducing change to a team](#daily-introduce-change-team) uses [ADKAR](#daily-introduce-change-team/h-the-adkar-model), Prosci's model of individual change: Awareness, Desire, Knowledge, Ability, Reinforcement. At enterprise scale, the model is the same, but each step has to work across 22 teams you don't manage:
 
@@ -556,9 +766,28 @@ Three things are different about culture change at enterprise scale:
 - **Change the system, not the people.** The ARB was slow because of how it was designed, not because its members were obstructive. When behaviour is widespread, the cause is structural.
 - **Expect the dip.** Every change makes things slightly worse before it makes them better, while people learn. Warn executives in advance, so the dip isn't read as failure.
 
+> **Boundary check:** culture change is slow: think quarters, not sprints. And it can't be faked. If executives keep rewarding the hero who bypasses the process, every poster and office hour is wasted, because people copy what gets rewarded, not what gets announced.
+
+**Edge cases and exceptions:**
+
+- **The dip gets read as failure.** In month 11, decision latency for Tier 2 briefly rose while teams learned the advice process. Warning Sushant in advance stopped it being read as "the redesign isn't working".
+- **One team refuses.** Don't force it. Make the benefits visible next door and let the team come to it; if a refusal creates real risk, that's a Tier 3 or guardrail matter.
+
+> **Mini-challenge:** Which ADKAR step is failing if engineers say: "I get why, I'd like to, I've read the guide, but on deadline I just skip the ADR"?
+
+<details><summary>Answer</summary>
+
+**Ability**. Awareness, desire and knowledge are there; doing it under pressure isn't. The fix is to make it easier (a half-page Tier 1 template, a pull-request check that pre-fills it) and to offer pairing, not another explanation.
+
+</details>
+
 > **Try this Monday:** pick one behaviour you want to change across teams. Write down who already does it well, and ask one of them to show their team's version at the next community of practice. Don't present it yourself.
 
 ### Measuring your own impact
+
+**In plain English:** you judge an architect by what the organisation does better, not by what the architect produces.
+
+**The everyday analogy:** a cricket coach scores no runs. You judge them by whether the batters improve, and whether they keep improving after the coach leaves. Where the analogy breaks: a batting average is one clean number; an architect's influence is mixed with everyone else's, so you need several indicators.
 
 Here's the uncomfortable question for every enterprise architect: **how do you know you're any good?** You don't ship features. You don't manage a team. If you measure yourself by documents written or meetings attended, you'll optimise for the ivory tower.
 
@@ -580,6 +809,21 @@ Measure **outcomes in the organisation** instead, with a mix of leading and lagg
 > **Aha!** The most important metric on that list is **engineers who led a Tier 2 or 3 decision**. If it goes up while decision quality holds, you're building an organisation that doesn't need you for every decision. That's the job.
 
 > **Watch out!** Don't claim the DORA improvement as yours. Teams improved their own delivery; you changed some of the conditions. Report outcomes as "the payments teams cut lead time from 19 to 11 days", and let Sushant draw his own conclusions about your part in it. Taking the credit for team outcomes is the fastest way to lose the influence that produced them.
+
+> **Boundary check:** every indicator here can be gamed once it becomes a target. Count ADRs and you'll get trivial ADRs; count engineers leading decisions and you'll get rubber-stamp Tier 2s. Watch each number alongside a quality check, such as decisions reversed within six months.
+
+**Edge cases and exceptions:**
+
+- **Things that didn't happen.** The incident that a good decision prevented never shows up. Keep a short log of near misses and avoided costs, with evidence.
+- **Attribution in a busy year.** Lead time fell while three other initiatives ran. Say "contributed to", and let others judge your share.
+
+> **Mini-challenge:** Suppose that a year from now engineers leading Tier 2 or 3 decisions have risen from 17 to 30, while decisions reversed within six months have risen from 2 to 9. Good news or bad?
+
+<details><summary>Answer</summary>
+
+Mixed, and worth investigating. More people deciding is the goal, but a jump in reversals suggests the advice process isn't catching weak decisions, or new leaders aren't getting enough support. Look at which decisions were reversed and why before celebrating either number.
+
+</details>
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -891,7 +1135,7 @@ Aligning Nitin and Gayatri was easier because both could see the **same** plan. 
 
 - **Azure Boards Delivery Plans** show work from many teams on one calendar timeline, with dependencies between them. The wave 2 plan showed the payouts consolidation (Nitin's team) and the instant payouts feature (Gayatri's squad) as linked items. The dependency that made option C work was visible to both VPs.
 - **GitHub Projects** offers table, board and roadmap layouts with custom fields such as iteration and target date. Gayatri's squads used a roadmap view with a "consolidation wave" field.
-- Whichever you use, put the **shared outcome** at the top of the plan ("instant payouts on the consolidated payouts service, pilot by month 12, serious incidents below 3 a quarter"), so every item can be traced back to it.
+- Whichever you use, put the **shared outcome** at the top of the plan ("instant payouts on the consolidated payouts service, pilot by month 12, no more than 3 serious incidents a quarter"), so every item can be traced back to it.
 
 > **Aha!** A shared roadmap is a political tool as much as a planning one. When two VPs can see each other's dependencies, the conversation changes from "your team is blocking mine" to "this item blocks both of us". Make dependencies visible **before** you need to negotiate them.
 
@@ -943,6 +1187,48 @@ A: Through outcomes in the organisation: decision latency by tier, DORA trends i
 **Q: What's the difference between disagree-and-commit and simply following orders?**
 
 A: Four conditions: the dissent was genuinely heard, the decider and their reasons are clear, there's a review trigger that gives a legitimate way back, and commitment is visible, with no "management made us do it". Without those, it's submission, and people comply in public and resist in private. More in the [Tier 2 interview bank](#ea-interview-tier2).
+
+## Check your understanding
+
+1. Which source of influence is the strongest, and why?
+
+<details><summary>Answer</summary>
+
+**Making others successful.** People defend the decisions of an architect whose work makes **their** goals easier to reach, even in rooms you're not in.
+
+</details>
+
+2. What's the difference between a position and an interest? Use wave 2.
+
+<details><summary>Answer</summary>
+
+A position is what someone asks for (Nitin: a six-week freeze). An interest is why (fewer 3am pages, keeping his engineers). Option C met both VPs' interests while giving neither their position.
+
+</details>
+
+3. The ARB took a median of 11 working days and changed 5 of 41 decisions. What do you change first on Monday?
+
+<details><summary>Answer</summary>
+
+Pull the data, agree with the complainant on what's true and clear the current queue the same day. Then tier decisions by risk and reversibility, so only one-way doors reach a smaller, weekly ARB.
+
+</details>
+
+4. What four conditions make disagree-and-commit legitimate?
+
+<details><summary>Answer</summary>
+
+The dissent was genuinely heard, the decider and reasons are clear, there's a review trigger, and commitment is visible. Without them it's submission.
+
+</details>
+
+5. Your mentee is brilliant but discourages people. Which kind of stretch assignment helps most?
+
+<details><summary>Answer</summary>
+
+One that can only succeed through other people, such as an RFC other teams must adopt or co-facilitating a community. Technical problems alone would only strengthen the solver habit.
+
+</details>
 
 ## Key takeaways
 

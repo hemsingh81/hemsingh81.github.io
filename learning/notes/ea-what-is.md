@@ -32,7 +32,9 @@ The email from **Sushant Grover**, the CTO, arrived at 07:52. It was two lines l
 
 NexaCorp sells insurance and payments to small businesses across the UK and EU. A café owner can insure her shop, take card payments and get paid out the next morning, all from one app. Accountants and brokers resell the products through a partner portal. The company has about **900 staff**, about **260 engineers** in **22 teams**, and it's growing fast enough that nobody has had time to tidy up.
 
-At 10:00, Sushant closes the door and slides a printed document across the table. It's 40 pages long, in a ring binder, and titled *NexaCorp Target State Architecture v3.2*.
+At 10:00, Sushant closes the door and slides a printed document across the table. It's 40 pages long, in a ring binder, and titled *NexaCorp Target State Architecture v3.2*. There's a coffee ring on the cover and a sticky note on page 3 that says, in someone's neat handwriting, *"Is this still true?"*. Nobody ever answered it.
+
+On his second screen, Teams is open on a channel called `#arb-requests`. The newest message is a team lead asking, politely, whether there's any news on the database request she submitted seven weeks ago. The reply, from the ARB secretary, says she's fourth in line: "next meeting, hopefully".
 
 "Do you know who read this?" he asks.
 
@@ -45,6 +47,16 @@ You shake your head.
 You spend the rest of week 1 doing archaeology. Here is what you dig up.
 
 **The review queue.** Every new service, database or third-party product needed approval from the Architecture Review Board (ARB). The board met once a fortnight, took four items per meeting and had a backlog of 18 requests. The median wait from submission to decision was **nine weeks**. The longest was 23 weeks, for a request to use a managed Redis cache. By the time it was approved, the team had already shipped without it.
+
+The nine weeks isn't bad luck; it's arithmetic. Four items a fortnight is two a week. A new request joins the back of an 18-item queue, so it waits 18 ÷ 2 = **9 weeks** before the board even sees it. And the queue never shrank, because new requests arrived at roughly the rate the board cleared them. A queue that is full and stable is the worst kind: everyone waits the maximum, forever.
+
+> **Mini-challenge:** Someone suggests the ARB should meet weekly instead of fortnightly, still taking four items. Assume (illustratively) that requests keep arriving at two a week. What happens to the wait, and what happens a month later?
+
+<details><summary>Answer</summary>
+
+Capacity doubles to four a week against two arriving, so the backlog drains by two a week and is gone in about 9 weeks; after that, a new request waits days, not weeks. But a month later, arrivals rise. Teams who had given up on the front door start using it again, like traffic returning to a widened road. That's good news (shadow IT shrinking), but it means more meetings is a stopgap. The lasting fix is fewer things needing a meeting at all, which is what the rest of this chapter builds.
+
+</details>
 
 **The document.** *Target State Architecture v3.2* describes a world of perfect domain boundaries, one event bus and one database technology. It doesn't say how to get there, who pays, or what to do this quarter. It was last updated 14 months ago.
 
@@ -105,7 +117,9 @@ You walk out with a blank page and one uncomfortable question: *what is enterpri
 
 ### EA is city planning, not designing every house
 
-The clearest analogy for EA is a city.
+**In plain English:** enterprise architecture is the job of making many teams' separate choices add up to one estate that is affordable, safe and pointed at what the business is trying to do. You do it mostly by shaping the environment teams build in, not by making their choices for them.
+
+**The everyday analogy:** the clearest analogy for EA is a city.
 
 - **Building architects** design individual houses. They care about this kitchen, these stairs, this family. In software, that's a solution architect or a senior engineer designing one system.
 - **City planners** don't design houses. They decide where the roads go, where the water and power run, which areas are residential or industrial, and what the building codes are. They make sure a thousand independently designed houses still form a city you can live in.
@@ -120,7 +134,44 @@ The good city planner does three things:
 
 The rest of this chapter is about doing those three well and resisting the urge to do anything else.
 
+Where the analogy breaks: a city planner has the law behind them, and a house, once built, stays put for a century. You have almost no legal force, and a team can stand up a new "house" on a credit card in an afternoon. So your roads have to win on convenience, because you can't win on authority.
+
+#### Worked example: the 23-week Redis cache, replayed
+
+Take the managed Redis cache that waited 23 weeks. Here's the same request under the three tools, as NexaCorp plans to run them by month 3. The timings are illustrative targets, not promises.
+
+| Step | Old ARB | New model |
+|---|---|---|
+| Is there a paved road? | Not asked | Not yet. Caching isn't in the template catalogue |
+| Does it hit a review trigger? | Everything needed review | Possibly trigger 1, a new data store technology. The team books office hours |
+| Who looks at it, and when | The full board, in week 23 | The cloud architect and you, on day 3, for 30 minutes |
+| What gets decided | "Approved with conditions" | "Yes, and caching joins the approved list as a paved-road module with Platform" |
+| What's written down | Minutes nobody reads | A one-page ADR, merged on day 5 |
+| What checks it in production | Nobody | Azure Policy: private networking, tags, approved region |
+
+The real win is in the second-to-last row of the new column: the *next* team that wants a cache doesn't need a meeting at all. That's how decision support turns into paved road.
+
+> **Boundary check:** city planning makes good decisions *possible*; it doesn't make every decision good. Roads only exist for the common journeys, so novel or risky work still needs a human with judgement. And the whole model rests on a platform team with real capacity: without Ankita's engineers, a "paved road" is just a wiki page describing a road.
+
+**Edge cases and exceptions:**
+
+- **Buildings that predate the code.** LedgerOne is 15 years old and breaks half the principles. Treat it like a listed building: you don't demolish it, you put a stable interface in front of it and stop adding extensions (principle P8).
+- **A neighbourhood arrives overnight.** An acquisition brings its own stack and its own conventions. Give it a dated transition plan, not an instant demand to comply.
+- **A team that genuinely needs to leave the road.** Some PCI DSS work can't use the standard template. That's allowed. They record why in an ADR and own the extra operating cost; if three teams leave for the same reason, the road needs a new lane.
+
+> **Mini-challenge:** Gayatri says, "If teams can build whatever they like on the paved road, what stops them building two payment services again?" Which of the three tools catches that, and why can't the other two?
+
+<details><summary>Answer</summary>
+
+Only decision support, backed by the capability map, catches it. A paved road makes it *easier* to build a second payment service, not harder. A guardrail checks the properties of resources (region, tags, public access), and both payment services would pass every policy. Duplication is a portfolio question: "does this capability already have an owner?". That's why P1 requires every new service to name its capability, and why P1's implications send a second application for the same capability to review.
+
+</details>
+
 ### Four architect roles, one organisation
+
+**In plain English:** four kinds of people design technology in a company of NexaCorp's size. They differ less in skill than in how much of the estate each one looks after, and how far ahead each one looks.
+
+**The everyday analogy:** think of a hospital. The surgeon operating today is the staff engineer: deep skill, hands on the patient. The head of anaesthetics, who sets the standards every theatre follows, is the domain architect. The consultant who plans one patient's whole journey across departments is the solution architect. The medical director, deciding which wards to open, which scanners to buy and how the departments fit together, is the enterprise architect. Where the analogy breaks: in a hospital those roles are a ladder of rank. In architecture they're altitudes, and the person with the deepest skill is often the one lowest down.
 
 Job titles in architecture are a mess. Two companies can use "solution architect" for completely different jobs. What matters is the **scope** of the decisions someone owns and the **time horizon** they think in.
 
@@ -169,6 +220,27 @@ flowchart TB
 
 The dotted line at the bottom matters most. In the old NexaCorp, information flowed down only. The 40-page document was a broadcast. In the new one, the teams' pain is the EA function's most important input.
 
+#### Worked example: one request, four altitudes
+
+The partner team wants brokers to take a customer's first premium by card inside the broker's own software. Here's who decides what.
+
+| Altitude | The question they own | Their answer, illustratively |
+|---|---|---|
+| Staff-track engineer, Saurabh | How should the embedded checkout call the payment service, and what happens on a timeout? | An idempotency key on every charge, and a retry only on a known-safe status |
+| Solution architect for *Get covered* | How does the whole broker journey fit together, end to end? | Quote, bind, pay and issue the policy, with one sequence diagram and its non-functional requirements |
+| Security architect, under Jagdish | Does this widen PCI DSS scope? | No raw card numbers in the broker flow; use the tokenised card vault |
+| Enterprise architect, you | Should this be a third payment path, or a new channel on the one we're consolidating to? | A channel on the consolidated platform; a third path would undo Chapter 2's work |
+
+Notice that each answer is useless without the others. Saurabh's retry logic is perfect and still wrong if the payment service it calls is about to be retired.
+
+> **Boundary check:** the table describes *scopes of decision*, not an org chart you must build. Below about 100 engineers, one person usually holds two or three altitudes. And none of these roles guarantees influence: an enterprise architect who can't explain a decision in Kamini's language has the title and none of the effect.
+
+**Edge cases and exceptions:**
+
+- **Vendor titles.** At cloud vendors and consultancies, "solution architect" often means a customer-facing, pre-sales role. When you hire, read the CV for the scope of decisions owned, not the title.
+- **One person, two hats.** NexaCorp has no integration architect yet, so you'll cover integration as a domain yourself for a while. Say so out loud, and write down when it stops, or people will assume the EA team "owns" integration forever.
+- **A staff engineer knows more than you.** When Saurabh's view and yours differ on a deep technical point, he's usually right. Your job is to check the decision fits the portfolio, not to win the argument.
+
 > **Watch out!** Don't create all four roles because a framework said so. At 260 engineers, NexaCorp needs one enterprise architect (you), two or three domain architects who already exist under other titles, and a handful of staff engineers. Several of the "solution architect" jobs can be done by tech leads with a bit of coaching. Add headcount when a specific decision is going unmade, not before.
 
 > **Mini-challenge:** Saurabh Kohli asks you, bluntly, "So what's the difference between you and me? I design systems too." Give him a two-sentence answer that doesn't sound like a promotion speech.
@@ -180,6 +252,10 @@ Something like: "You decide how the payout service should work, and you're bette
 </details>
 
 ### Enablement versus control
+
+**In plain English:** you can keep an estate safe by inspecting every change, or by making the safe change the easiest one to make. The first doesn't scale past a handful of teams; the second does.
+
+**The everyday analogy:** a motorway. The lanes, signs and junctions are the paved road. The crash barriers are guardrails: nobody approves your driving, but you can't go over the edge. And if you're moving a wind-turbine blade, you notify the highways authority in advance and get an escort: that's decision support, kept for the rare abnormal load. Where the analogy breaks: drivers can't build their own motorway when the queue is long. Teams can, and in week 1 you found seven of them.
 
 Every EA function sits somewhere between two poles.
 
@@ -254,9 +330,43 @@ The old ARB is in the bottom-left: low autonomy *and* low coherence. That's the 
 
 > **Aha!** Autonomy and coherence aren't opposites. Paved roads create both at once, because the easy path is also the consistent path. That's the whole trick of modern EA.
 
+#### Worked example: sorting a week of requests
+
+In week 6, five requests land. Here's where each one goes, and roughly how long it takes. Timings are illustrative.
+
+| Request | Where it lands | What happens | Time to an answer |
+|---|---|---|---|
+| A new Azure SQL database for the quote service | Paved road | The team uses the secure database module | Same day, no meeting |
+| A storage account with anonymous access for partner uploads | Guardrail | Policy denies it at deploy time; the error message links to the private-upload pattern | Minutes |
+| An e-signature SaaS that will hold customer names and addresses | Trigger 3 | Office hours with the security architect; a data-processing check | 5 working days |
+| A second message broker for the claims team | Trigger 1 (a broker stores messages), and big | RFC with a 10-day comment window | About 3 weeks |
+| A new date-handling library in one service | None | The team just decides; it's internal to their service | Zero |
+
+Four of five never reach a meeting. Under the old ARB, all five would have joined the 18-item queue.
+
+> **Boundary check:** guardrails can only check what's visible on a resource at deploy time: region, tags, network exposure. They can't judge whether a design is sensible or whether it duplicates another team's. Review triggers also depend on honest self-reporting, so they work only while asking is cheaper than hiding.
+
+**Edge cases and exceptions:**
+
+- **The ambiguous trigger.** Is a cache "a new data store technology"? Teams will ask. The trigger's owner rules within a day and rewrites the wording, so the next team doesn't need to ask.
+- **Salami-slicing the cost trigger.** A team splits one £10K-plus service into three smaller ones. Measure cost by `capability` tag, not by service, so the slices add back up.
+- **A guardrail blocks a legitimate case.** Grant a time-limited, recorded exemption (Azure Policy supports exemptions with an expiry date), and treat repeat exemptions as a bug in the policy.
+
+> **Mini-challenge:** A team lead asks, "Why bother with office hours for the e-signature SaaS? Just add a policy." What can't a policy see here?
+
+<details><summary>Answer</summary>
+
+The SaaS doesn't live in NexaCorp's Azure estate at all, so Azure Policy never sees it. It's bought on a card and configured in the vendor's portal. Where the data is stored, who the sub-processors are and whether there's a data-processing agreement are contract and configuration questions outside the cloud control plane. That's exactly why third-party SaaS holding customer data is a review trigger, and why one of week 1's shadow tools could store emails outside the EU without tripping anything.
+
+</details>
+
 ### TOGAF, demystified
 
 Sooner or later someone will ask, "Are we doing TOGAF?". At NexaCorp it's Kamini, who saw it on a consultancy's proposal. Here's what you need to know, without the bureaucracy.
+
+**In plain English:** TOGAF is a big, vendor-neutral book of methods for doing enterprise architecture. Nobody uses all of it. Good architects borrow a few habits and a shared vocabulary from it, and leave the rest on the shelf.
+
+**The everyday analogy:** it's the 600-page operations manual a hotel chain hands every new head chef. The hygiene rules and the mise-en-place habits are gold. Cooking every recipe in it, in order, before serving a single guest, would close the restaurant. Where the analogy breaks: hygiene rules are law, and TOGAF isn't. No regulator requires it, although some procurement tenders ask for TOGAF-certified staff.
 
 **TOGAF** is The Open Group Architecture Framework. The current version is **the TOGAF Standard, 10th Edition**, published by The Open Group in 2022. Unlike earlier versions, it's **modular**: a stable core called the **Fundamental Content**, plus a set of **Series Guides** that cover specific topics such as agile, security or digital transformation. You pick the guides that fit you.
 
@@ -306,9 +416,28 @@ The critical thing the diagram doesn't show is **speed**. TOGAF never said each 
 
 > **Watch out!** The most common TOGAF failure is running the ADM like a waterfall: finishing phase B before anyone is allowed to think about phase D. Modern teams iterate across phases constantly. The ADM's value is as a **checklist of questions**, not a sequence of sign-offs.
 
+**Worked example: the ADM in one week.** In week 2 you use the loop as a checklist to fix the shadow storage account from the war stories below. Each phase gets one line, not one document.
+
+| Phase | The question, answered |
+|---|---|
+| A · Vision | Partner uploads stay private, in the UK or EU, with a named owner |
+| B · Business | Capability: onboard a customer. Owner: the *Get covered* value stream |
+| C · Data and applications | Scanned identity documents, high-sensitivity personal data; one upload service, not two |
+| D · Technology | A storage account in an application landing zone, private access only |
+| E · Options | Move the account, or use the partner's own upload portal. Move wins: less data shared |
+| F · Migration | Copy, switch the partner over, then delete the old copy under the agreed retention rule |
+| G · Governance | The "no public storage" policy, in audit now and deny later |
+| H · Change | Revisit if partner volume grows tenfold, illustratively |
+
+Five working days, eight lines, and no phase skipped by accident.
+
+> **Boundary check:** the ADM tells you which questions to ask, never what to answer. It also can't tell you how deep to go: for a cache, phases B and F are one word each; for the payments consolidation, each phase is weeks of work. Choosing the depth is your judgement, not the framework's.
+
 #### BDAT: the four domains
 
 TOGAF splits architecture into four domains. The acronym **BDAT** is easier to remember than the TOGAF wording.
+
+**The everyday analogy:** a full house survey. How the family lives in it is business; the rooms are applications; the plumbing and wiring that carry things between rooms are data; the foundations and walls are technology. A damp patch on the wall (technology) is often a leaking pipe (data) caused by a bathroom nobody owns (business).
 
 - **Business**: what the organisation does, how it's organised and how it creates value. Capabilities, value streams, organisation, processes.
 - **Data**: what information the organisation holds, who owns it, how it flows and how it's protected.
@@ -338,6 +467,13 @@ mindmap
 
 The domains matter because most expensive mistakes cross them. The two payment services look like an *application* problem. They're actually a *business* problem (nobody owned the "collect money" capability), which caused a *data* problem (two sources of truth for payment status), which caused a *technology* problem (two stacks to secure for PCI DSS). If you only look at one domain, you fix the symptom.
 
+> **Boundary check:** BDAT has no box for security, cost or people, and those cut through all four layers. Don't add a fifth domain for each; ask the security, cost and ownership question in every layer instead. The split is a thinking aid, not a way to divide up teams.
+
+**Edge cases and exceptions:**
+
+- **SaaS spans every layer.** ClaimFlow is an application, runs on the vendor's technology and holds NexaCorp's data. You don't own its technology layer, but you still own the data domain and the exit plan.
+- **AI blurs data and application.** A model trained on customer data is both. Treat it as an application with data lineage, so ownership and GDPR questions follow the training data ([Chapter 8](#ea-data-ai)).
+
 #### Architecture principles: the one TOGAF artefact everyone should steal
 
 A **principle** is a durable rule that guides lots of future decisions. TOGAF gives a format for writing them that's genuinely useful:
@@ -350,6 +486,23 @@ A **principle** is a durable rule that guides lots of future decisions. TOGAF gi
 The **implications** are the part everyone skips and the only part that matters. "Data is an asset" is a fridge magnet. "Every dataset has a named owner in Purview within 90 days, and unowned data stores get no new consumers" is a principle.
 
 Here's the test for a good principle: **could a reasonable team disagree with it?** "Systems should be secure" fails, because nobody argues for insecure systems. "Buy before build for anything that isn't a differentiator" passes, because plenty of engineers would rather build. A principle that can't be disagreed with can't guide a decision.
+
+**The everyday analogy:** house rules in a shared flat. "Be considerate" settles nothing. "Whoever cooks doesn't wash up" settles the argument before it starts, and someone could reasonably have chosen the opposite rule.
+
+**Worked example.** In month 3, Mohit's team proposes building its own notification engine. Without principles, that's a two-hour debate about Kafka. With P2, it's a ten-minute one: the capability map marks "notify customers" as commodity, so a build needs an RFC that explains why NotifyHub can't do the job. The team can still win the argument, but now they argue about the business, not about taste. [Chapter 4](#ea-build-buy) runs it to the end.
+
+**Edge cases and exceptions:**
+
+- **Principles collide.** P2 says buy, P4 says compliant by default, and the cheapest SaaS stores data outside the EU. Publish a tie-break order (for example, safety beats speed, and speed beats cost) so the collision becomes a rule, not a row.
+- **A principle with no enforcement drifts.** If no pipeline, policy or review ever checks it, it decays into a fridge magnet within a year. Each card's implications should name at least one mechanism.
+
+> **Mini-challenge:** Which of these passes the disagreement test? (a) "Systems must be reliable." (b) "Customer-facing services run in two regions; internal tools run in one." (c) "We value simplicity."
+
+<details><summary>Answer</summary>
+
+Only (b). A sensible team could argue that internal tools need two regions too, or that one region is enough for some customer services, so the rule genuinely decides something and has a cost. (a) and (c) are values nobody argues against, so they can't settle a single real decision.
+
+</details>
 
 NexaCorp's eight principles, as filled-in cards, are in the templates section. Here's the shape of the set.
 
@@ -383,6 +536,8 @@ The **Enterprise Continuum** is TOGAF's way of saying that architecture assets r
 
 > **Aha!** You don't need to say "Enterprise Continuum" out loud, ever. You just need the habit it describes: **reuse, then adapt, then invent**, in that order.
 
+> **Boundary check:** a repository is only as good as its freshest entry. Spreading it across Git, an EA tool and a work tracker is fine, but each kind of truth needs exactly one home and one owner. Two copies of the capability map will disagree within a quarter.
+
 #### Keep, adapt or throw away
 
 Here's the verdict for a modern, agile, cloud-first company of NexaCorp's size.
@@ -405,9 +560,21 @@ Here's the verdict for a modern, agile, cloud-first company of NexaCorp's size.
 
 > **Ivory tower alert:** The tell-tale sign of TOGAF gone wrong is when the *framework's* vocabulary appears in conversations with engineers. If a team lead has to learn the phrase "Phase C deliverable" to get a database, you've lost. TOGAF is your thinking tool. Speak to teams in theirs.
 
+> **Boundary check:** this verdict is for an agile, cloud-first company of about 260 engineers that builds most of its own software. Change the context and the verdict moves. A government department procuring from outsourced suppliers may rightly keep formal Architecture Contracts, because the contract *is* the only lever it has over someone else's delivery team.
+
+> **Mini-challenge:** The consultancy's proposal that Kamini saw offers "a 12-week TOGAF baseline of the full current-state estate" before any change. What do you tell her?
+
+<details><summary>Answer</summary>
+
+Something like: "We'd pay for 12 weeks of documentation that's out of date by the time it's finished, and nothing changes for customers meanwhile. Instead, we'll map only what each change touches, starting with payments, just in time. The capability map at L1 and L2 takes weeks, not a quarter, and it's the one baseline worth having." It's the "exhaustive baseline" row of the table, in CFO language.
+
+</details>
+
 ### EA operating models: centralised, federated, embedded
 
 An **operating model** answers: where do architects sit, who do they report to, and who has the final say? There are three common shapes.
+
+**The everyday analogy:** restaurant groups. A central kitchen cooks for every branch (centralised). A franchise lets each branch cook, under a small brand team that sets the menu rules and the suppliers (federated). A collective of independent chefs shares tips over a drink once a month (embedded). Where the analogy breaks: restaurants rarely share one bill and one customer database. Your 22 teams do, which is why "independent chefs" stops working sooner in software.
 
 | Model | How it works | Strengths | Weaknesses | Use it when |
 |---|---|---|---|---|
@@ -440,9 +607,28 @@ Your NexaCorp federated model looks like this:
 
 > **Watch out!** "Federated" can become an excuse for "nobody's in charge". Write down, in the EA charter, exactly which decisions the core team owns. At NexaCorp, it's three: the principles, the review triggers and any decision that changes which team owns a capability.
 
+> **Boundary check:** an operating model is about decision rights, not reporting lines. Moving architects between boxes on the org chart changes nothing if nobody has written down who decides what. And no operating model compensates for a missing platform team: federated EA without paved roads is just a federation of reviewers. [Team Topologies in one page](#ea-capabilities/h-team-topologies-in-one-page) covers the team shapes that make it work.
+
+**Edge cases and exceptions:**
+
+- **Dual loyalty.** The security architect reports to Jagdish but serves the teams. When a team's deadline and Jagdish's priority collide, the charter says who breaks the tie; otherwise the architect does, quietly and inconsistently.
+- **An acquisition arrives with its own architects.** NexaCorp made three acquisitions in four years. Give each a divisional lead inside the federation for a dated period, then fold them into the domains.
+
+> **Mini-challenge:** NexaCorp acquires a 60-engineer lending start-up with one product and its own platform team. Which model fits *that unit* for its first year, and what's the one thing you insist on from day one?
+
+<details><summary>Answer</summary>
+
+Embedded: one product, about 60 engineers and a working platform team is the classic case, and imposing NexaCorp's federation would slow it for no benefit. The one non-negotiable is the guardrails: its subscriptions go under NexaCorp's management groups and policy straight away, because GDPR and the CISO's accountability don't wait for integration. Autonomy inside, guardrails around.
+
+</details>
+
 ### Measuring EA value
 
 Kamini Sarin asks the question in week 3, in a corridor: "What's the return on an EA team?" If you can't answer it, your function will be cut in the next downturn, and it will deserve to be.
+
+**In plain English:** EA is worth paying for only if teams get good answers faster and the company stops wasting money. So measure those results, not how busy the architects look.
+
+**The everyday analogy:** you judge an A&E department by how long patients wait to be seen and how many come back worse, not by how many forms the nurses filled in. A busier form-filling department is usually a worse one.
 
 The trap is measuring **activity**: number of reviews held, documents written, diagrams drawn. Those numbers go up when EA is getting worse. Measure **outcomes** instead. Here are the six NexaCorp will track.
 
@@ -488,6 +674,23 @@ sequenceDiagram
 The architect's job in this picture is to find the existing answer, connect the right expert and keep the clock running. It's not to make the decision for the team.
 
 > **Try this Monday:** Pull the last ten architecture requests from wherever they live (email, Teams, a SharePoint list). For each, write down the date asked and the date decided. You now have a baseline for decision lead time. It'll probably be the most persuasive slide you show all quarter.
+
+**Worked example: the baseline.** You do exactly that. Ten old requests, sorted by weeks from asking to an answer: 3, 5, 7, 8, 9, 9, 11, 14, 19 and 23. The median is the average of the fifth and sixth values: (9 + 9) ÷ 2 = **9 weeks**. The mean is 108 ÷ 10 = 10.8 weeks, dragged up by the 23-week Redis cache. Report the median as the headline and the slowest one or two as the tail, because the tail is what teams tell stories about.
+
+> **Boundary check:** every metric here can be gamed. Decision lead time falls beautifully if you decline everything quickly, or quietly redefine "decided". Pair it with a quality signal, such as how many ADRs are superseded within six months, and with the count of shadow subscriptions, which measures the requests that never reached you.
+
+**Edge cases and exceptions:**
+
+- **Invisible demand.** Requests that went round you never appear in lead time. Survivorship hides the worst of the old ARB, so count new unmanaged subscriptions and SaaS invoices too.
+- **When does the clock start?** At the first Teams message, or the formal form? Pick the earliest timestamp you can find and keep it fixed, or the trend means nothing.
+
+> **Mini-challenge:** By month 4, median decision lead time has dropped from 9 weeks to 4 days, but two new shadow subscriptions have appeared. What's the most likely explanation, and what do you check first?
+
+<details><summary>Answer</summary>
+
+The decisions you *do* see are fast, but some teams still don't come to you, perhaps because a trigger is unclear or a paved road is missing for what they need. Check what's running in the two subscriptions: it tells you which road to build next. Lead time measures the front door; shadow IT measures whether people use it.
+
+</details>
 
 ### What the EA team actually spends its time on
 
@@ -541,6 +744,14 @@ Not every company needs an enterprise architect. Here are the triggers that tell
 | **The absent architect** | Over-correction: "teams decide everything" | Duplication and sprawl return, no portfolio view | Keep the three core decisions central. Keep the capability map live. |
 | **Standards with no road** | A rule is written before the paved road exists | Exceptions requested for nearly every case | Build the road first, then make it the rule. |
 | **Measuring activity** | Success counted in reviews held | Busy architects, slow teams | Outcome metrics only: decision lead time, duplicate spend avoided. |
+
+> **Mini-challenge:** Name the failure mode from the symptoms. Six months in, the core EA team has three architects, office hours are always full, everyone says the architects are "really helpful", and teams are still waiting two weeks for answers about the same four questions.
+
+<details><summary>Answer</summary>
+
+**Standards with no road**, with a touch of **measuring activity**. Popular, busy office hours answering the same questions repeatedly mean the answers never became paved roads or guardrails. Turn the four repeat questions into a template, a module or a policy, and the queue disappears.
+
+</details>
 
 > **Ivory tower alert:** If you ever hear yourself say "they should have asked us first", stop and ask why asking you first wasn't the obvious, fast, pleasant thing to do. The answer is your next improvement.
 
@@ -828,6 +1039,16 @@ The left side is what you *want*. The middle is what makes it *true* without any
 
 Exact built-in definition names change, so look them up in the Azure Policy built-in list rather than copying names from a blog. The order matters more than the names: **audit, communicate, fix, then deny**.
 
+> **Boundary check:** a deny effect blocks create and update requests; it doesn't touch what already exists. Existing resources just show as non-compliant until someone fixes them, and modify effects reach existing resources only through a remediation task. Policy also reaches only subscriptions inside your management-group hierarchy, which is why the shadow subscriptions come in first.
+
+> **Mini-challenge:** Ankita switches "storage accounts must not allow public access" to deny. Is the shadow account from the war story below now safe?
+
+<details><summary>Answer</summary>
+
+No, for two reasons. If its subscription isn't under the management groups yet, the policy never sees it. Even once it is, deny only stops new or changed resources; the existing account stays public, flagged non-compliant, until someone remediates it. Audit first shows you exactly which accounts those are.
+
+</details>
+
 > 🔗 **Deep dive:** How to govern many team subscriptions with management groups and policy without slowing anyone down is covered in [Services · Principal interview · Q54 · thirty teams want their own subscriptions](#services-interview-principal/h-q54-thirty-teams-each-want-their-own-azure-subscriptions-how-do-you-govern-that-without-slowing-them-down), and the policy guardrails for services in [Services · Ch 10 · Step 9: guardrails at scale with governance](#services-security/h-step-9-guardrails-at-scale-with-governance).
 
 **Where the Well-Architected Framework fits.** WAF is a gift to an enablement-minded EA team, because it's a *self-service* quality bar. Instead of reviewing a team's design, you ask them to run the relevant Well-Architected assessment and bring the two worst findings to office hours. They learn more, and you spend 30 minutes instead of three hours.
@@ -874,6 +1095,56 @@ With outcomes, not activity. My headline metric is architecture decision lead ti
 **Q5. Centralised, federated or embedded EA: which would you choose?**
 
 It depends on scale and how many independent decisions need to add up. Embedded below about 100 engineers; federated for roughly 100 to a few thousand engineers with several business lines or regulated domains; centralised only as a time-boxed reset after chaos or a merger. For a 260-engineer insurance and payments company, federated: a small core owning principles, review triggers and capability ownership, with domain architects staying in Security, Data and Platform.
+
+## Check your understanding
+
+1. **What are EA's three tools, in the order you should reach for them?**
+
+<details><summary>Answer</summary>
+
+Guardrails and paved roads first (automate it if you can, pave it if you can't), and decision support only for big, novel or irreversible choices.
+
+</details>
+
+2. **The ARB clears four items a fortnight and has 18 waiting. How long does a new request wait?**
+
+<details><summary>Answer</summary>
+
+About 9 weeks: 18 items at two a week.
+
+</details>
+
+3. **What happens if you write "Data is an asset" as a principle?**
+
+<details><summary>Answer</summary>
+
+Nothing. Nobody can disagree with it, so it can't settle a decision. Rewrite it with implications, as P5 does.
+
+</details>
+
+4. **Which would you choose for a 90-engineer, single-product company: centralised, federated or embedded?**
+
+<details><summary>Answer</summary>
+
+Embedded, with one principal engineer looking at the big picture.
+
+</details>
+
+5. **Why report the median decision lead time rather than the mean?**
+
+<details><summary>Answer</summary>
+
+One 23-week outlier drags the mean up. The median shows the typical wait; report the tail separately.
+
+</details>
+
+6. **A policy set to deny is assigned today. What happens to non-compliant resources created last year?**
+
+<details><summary>Answer</summary>
+
+They keep running, flagged non-compliant, until someone remediates them.
+
+</details>
 
 ## Key takeaways
 

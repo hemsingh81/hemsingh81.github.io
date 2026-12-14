@@ -26,6 +26,8 @@ The same chapter tackles the other thing nobody owns: **technical debt**. You'll
 
 ### Month 6, Tuesday 09:30: the auditor's first question
 
+The audit room is the big one on the fourth floor. Someone has unplugged the good coffee machine to free a socket for the auditors' laptops. Jagdish has printed his control spreadsheet in colour and fanned it across the table like a winning hand. Everyone knows what rides on the next fortnight: no clean report, no insurer contract, and it's the biggest distribution deal NexaCorp has ever been offered.
+
 NexaCorp's first **SOC 2 Type II** audit starts this week. A large insurer that wants to distribute NexaCorp's SMB policies has made the report a condition of the contract. The observation period is the last six months.
 
 **Jagdish Naidu**, the CISO, has prepared for weeks. There's a 140-row control spreadsheet. There's a "cloud security checklist" in the wiki that every team is supposed to complete before go-live. There's a quarterly sign-off where each VP confirms "all controls operated effectively".
@@ -103,14 +105,16 @@ Jagdish wants a **deployment freeze** until the audit finishes, and a security r
 
 ### Checklists vs governance as code: road signs, guardrails and speed cameras
 
-Think about how a road keeps drivers safe.
+**In plain English:** governance means the rules that matter stay true every day, not just on the day someone checked. Governance as code means the platform checks them on every change, so nobody has to remember them and the proof builds up by itself.
+
+**The everyday analogy:** think about how a road keeps drivers safe.
 
 - A **road sign** says "Sharp bend, 30 mph". It relies on the driver reading, remembering and obeying. That's a **checklist**.
 - A **crash barrier** on the bend physically stops a car going over the edge, whether or not the driver read the sign. That's a **preventive guardrail**, like an Azure Policy **deny**.
 - A **speed camera** doesn't stop you, but it records every car, every day, and sends a ticket. That's a **detective control**, like an Azure Policy **audit** feeding a compliance dashboard.
 - A road that's **designed** with gentle bends and wide lanes means most drivers never get near the barrier. That's a **landing zone**: a safe default environment.
 
-Governance as code uses all four, and puts most of the weight on design and barriers, because they work every day without anyone remembering anything.
+Governance as code uses all four, and puts most of the weight on design and barriers, because they work every day without anyone remembering anything. Where the analogy breaks: a barrier is the same for every car, but a policy can be scoped, exempted and changed by a pull request, so a barrier nobody owns can be quietly moved.
 
 ```mermaid
 flowchart LR
@@ -143,7 +147,38 @@ flowchart LR
 
 > **Aha!** Governance as code is **faster** for teams, not slower. A pipeline that fails in 40 seconds with "storage accounts must not allow public blob access, see policy NC-STG-01" is far quicker than a review meeting two weeks later. That's how you sell it to Gayatri.
 
+#### Worked example: the ClaimFlow test account, run twice
+
+Replay month 2 in both worlds. The ClaimFlow team, under deadline, ticks "allow anonymous read" so a partner script can fetch files without a key.
+
+| Step | Checklist world (what happened) | Governance-as-code world |
+|---|---|---|
+| Team deploys the account | Created in seconds, public | Pull-request check fails in about 40 seconds, citing NC-STG-01 |
+| Team tries the portal instead | Nothing stops them | Azure Policy deny returns `RequestDisallowedByPolicy`; nothing is created |
+| Auditor asks for proof in month 6 | A ticked "yes" from go-live | Compliance history with zero non-compliant days |
+
+The team still gets its test, through a short-lived SAS token or a Sandbox subscription with synthetic data.
+
+> **Boundary check:** Azure Policy sees **resource configuration**, not what's **inside** a resource. A private container full of production claim exports is perfectly compliant. Data controls (Purview scans, synthetic test data, approval to copy production data) cover that gap.
+
+**Edge cases and exceptions:**
+
+- **Data-plane actions slip past.** Uploading files or minting a long-lived SAS token isn't evaluated by Azure Policy. Remove the risky option instead, for example by disabling shared-key access.
+- **The dashboard lags.** Deny acts on the request at once, but compliance views update on a cycle (about daily for re-scans; check the docs). See [Azure Infrastructure · Ch 2 — Compliance states and how long they take](#az-governance-policy/h-compliance-states-and-how-long-they-take).
+
+> **Mini-challenge:** NC-STG-01 is assigned at Landing zones. An engineer creates a **private** account, then a week later tries to set one **container** to anonymous read. Does it work? And what could they still do that the policy would never catch?
+
+<details><summary>Answer</summary>
+
+It fails: with public access disallowed at account level, no container can be public, and switching the account setting back on is an update the deny rejects. What policy never catches: copying production exports into the private container, or handing a partner a long-lived SAS token. Both are data-plane actions, so they need data controls.
+
+</details>
+
 ### Guardrails vs gates
+
+**In plain English:** a guardrail is a rule the platform enforces automatically, in seconds. A gate is a moment where work stops until a person says yes. You want lots of the first and very few of the second.
+
+**The everyday analogy:** passport e-gates clear most travellers in seconds; the officer in the booth handles the damaged passport and the odd visa. Send everyone to the officer and the queue reaches the car park. Where the analogy breaks: travellers can't route around passport control, but engineers can route around a slow gate, and they will.
 
 The two words get mixed up, and the difference matters.
 
@@ -162,13 +197,32 @@ NexaCorp's rule, which you put in front of Sushant on Monday:
 
 > **Default to guardrails. Use a gate only when the decision is rare, high-impact, and can't be written as a rule.** Every gate must have an owner, a service level (for example "decided within 3 working days") and a published list of what it covers.
 
+**Worked example:** in month 6, week 3, the claims team sends two requests within an hour. A new storage account for claim photos is common and fully expressible as a rule (private, encrypted, logged, tagged), so the guardrails decide in about 40 seconds. Sending claim documents to a new OCR vendor is rare and needs a judgement about the vendor's security and contract, so it goes to the CISO's gate, which promises 3 working days and decides on day 2. Meanwhile the team builds against the vendor's sandbox with synthetic documents. Both decisions protect customer data; only one needed a human.
+
+> **Boundary check:** a gate with a service level is still a queue. If requests arrive faster than the owner can decide, the queue grows without limit, whatever the promise says; that's how the old board reached nine weeks. When one kind of request keeps arriving, turn it into a rule.
+
+**Edge cases and exceptions:**
+
+- **Common but judgement-heavy**, like new third-party scripts on the checkout page: build a pre-approved list plus a rule, and gate only what's off the list.
+- **The owner is on holiday.** A one-person gate stops when they do. Publish a named deputy next to the service level.
+
+> **Mini-challenge:** Guardrail or gate? (1) every storage account sends logs centrally; (2) a team wants to process customer data in a US region; (3) every subscription needs a budget.
+
+<details><summary>Answer</summary>
+
+(1) Guardrail, fixed automatically with deployIfNotExists. (2) Gate: rare, with GDPR transfer questions only a person can weigh. The allowed-regions policy blocks it until the gate says yes, so guardrail and gate work together. (3) Guardrail: the vending pipeline refuses a request without one.
+
+</details>
+
 > 🔗 **Deep dive:** Where human approval gates genuinely belong in an automated delivery flow, and how a paved road makes the safe path the easy one, is covered in [Agentic SDLC · Ch 9 · The enterprise playbook — Human approval gates](#agentic-enterprise/h-human-approval-gates) and [Agentic SDLC · Ch 9 · The enterprise playbook — The paved road](#agentic-enterprise/h-the-paved-road).
 
 > **Ivory tower alert:** The previous EA team's 9-week architecture review from [Chapter 1](#ea-what-is) was a **gate** pretending to be governance. It checked everything, so it had time to check nothing properly. Teams routed around it, which is exactly how a public storage account full of claim documents was created without anyone noticing.
 
 ### Azure Landing Zones: a pre-built neighbourhood for every workload
 
-A **landing zone** is a pre-configured Azure environment that's ready for a workload to move into: identity, network, logging, security and policy are already set up. Think of a **new housing development**. The roads, water, electricity, fire hydrants and building regulations are in place before anyone builds a house. Each family builds its own house, its own way, inside rules it doesn't have to think about.
+**In plain English:** a **landing zone** is a pre-configured Azure environment that's ready for a workload to move into: identity, network, logging, security and policy are already set up.
+
+**The everyday analogy:** think of a **new housing development**. The roads, water, electricity, fire hydrants and building regulations are in place before anyone builds a house. Each family builds its own house, its own way, inside rules it doesn't have to think about. Where the analogy breaks: a house can't move estates overnight, but a subscription can change management group in seconds, and every rule it lives under changes with it.
 
 The **Azure Landing Zones** conceptual architecture, part of Microsoft's **Cloud Adoption Framework**, organises this with a **management-group hierarchy**. Management groups are folders for subscriptions. Policies and access assigned to a folder are **inherited** by everything inside it.
 
@@ -205,11 +259,34 @@ A few design rules from the Cloud Adoption Framework guidance that NexaCorp foll
 - **Sandbox** subscriptions get loose rules, budgets and no connection to the corporate network or production data. That's where the ClaimFlow test should have happened.
 - **Decommissioned** is where subscriptions go before deletion, with deny-all policies.
 
+- **Security** is a newer option: since July 2025 the reference hierarchy can include a Security management group under Platform for Microsoft Sentinel and other security tooling. Existing estates can adopt it when it helps; NexaCorp's diagram predates it.
+
 > **Aha!** The **PCI** management group is the one place NexaCorp added depth on purpose. Cardholder-data workloads need stricter policies, separate networks and tighter access. Putting them under their own folder means those rules apply automatically to anything placed there, and to nothing else. It also makes scope visible: if a subscription isn't under PCI, it must not touch card data.
 
 > 🔗 **Deep dive:** The security controls a landing zone bakes in (managed identities, private endpoints, Key Vault and least privilege) are covered in [Services · Ch 10 · Security, secrets and governance — Step 9: guardrails at scale with governance](#services-security/h-step-9-guardrails-at-scale-with-governance) and [Services · Ch 10 — Least privilege and blast radius](#services-security/h-least-privilege-and-blast-radius).
 
+**Worked example:** when vending places `sub-claims-intake-prod` under Landing zones and then Online, it inherits allowed regions, the security benchmark and Activity Log export from the NexaCorp root, then tagging, no public blob access and diagnostics from Landing zones (Template 1). On day one the team owns about a dozen working rules it never asked for. The claims team lead, a month later: "I forgot the rules were there until one of them saved me."
+
+> **Boundary check:** a landing zone gives a workload a compliant **home**, not a compliant **workload**. The card-number logger ran inside a perfectly ordinary subscription.
+
+**Edge cases and exceptions:**
+
+- **Moving a subscription is a policy change.** Its rules and inherited access change at once, and the next deployment may be denied. Treat moves as reviewed changes and preview compliance first.
+- **Depth has a limit**: up to six management-group levels below the root (check the docs). Org-chart hierarchies hit it and still go stale at the next reorganisation.
+
+> **Mini-challenge:** Saurabh proposes four management groups under Landing zones (Commerce, Policy, Claims, Data) "so each VP sees their own compliance". Your answer?
+
+<details><summary>Answer</summary>
+
+No to the folders, yes to the view. All four would carry the **same** policies, adding depth without adding a rule. Filter compliance by the `capability` tag or by subscription instead. Add a management group only when workloads need **different policy**, as PCI does.
+
+</details>
+
 ### Subscription vending: a landing zone in an hour, not a ticket in a month
+
+**In plain English:** subscription vending is a self-service button for a ready-to-use Azure environment: a short request in a pull request, and about an hour later the environment exists with every safety rule in place.
+
+**The everyday analogy:** at a good hotel you give your name at the desk and the room is already made up, the smoke alarm tested. You choose the room type; the hotel decides what every room of that type includes. Where the analogy breaks: guests check out, but subscriptions rarely leave on their own.
 
 **Subscription vending** is a self-service process that creates a new application landing zone from a template: a new subscription, placed in the right management group, with networking, budgets, tags, access and diagnostic settings already configured. It's the opposite of a ticket queue.
 
@@ -236,9 +313,24 @@ The request file is about ten lines. The team chooses an **archetype** (Corp, On
 
 > **Try this Monday:** Count how long it takes today, from request to first deployment, for a team to get a new Azure environment. If it's more than a day, teams are reusing old subscriptions or creating resources wherever they already have access. That's where your ungoverned resources come from.
 
+> **Boundary check:** vending is only as good as its templates. If the Online template forgets diagnostics, vending stamps out the mistake at pipeline speed. And it retires nothing unless the same pipeline handles the move to Decommissioned.
+
+**Edge cases and exceptions:**
+
+- **Budgets warn; they don't stop spending.** An Azure budget alerts at thresholds. If you want automation to act, wire the alert to an action group yourself.
+- **Sandboxes that never die.** Give each one an `expiresOn` tag and a job that warns the owner, then moves it to Decommissioned.
+
+> **Mini-challenge:** A team sets `archetype: pci` in its request "because PCI sounds more secure". What should the pipeline do?
+
+<details><summary>Answer</summary>
+
+Stop and route it to a gate: Jagdish's approval and a check that the workload really handles card data. The PCI folder pulls a workload into PCI scope, with more rules, more audit and more training. "More secure" here means "more expensive", for no benefit if it never touches a card.
+
+</details>
+
 ### Azure Policy in plain English
 
-**Azure Policy** is the rule engine of the landing zone. A **policy definition** is a rule written in JSON: "if a resource looks like *this*, then do *that*". You **assign** it to a scope (a management group, a subscription or a resource group), and it applies to everything inside that scope, including resources created later.
+**In plain English:** **Azure Policy** is the rule engine of the landing zone. A **policy definition** is a rule written in JSON: "if a resource looks like *this*, then do *that*". You **assign** it to a scope (a management group, a subscription or a resource group), and it applies to everything inside that scope, including resources created later.
 
 The "do *that*" part is called the **effect**. The effects you'll use most:
 
@@ -252,7 +344,7 @@ The "do *that*" part is called the **effect**. The effects you'll use most:
 | **append** | Adds fields to the request | A form that fills in a default | Add a default network rule (often replaced by modify today) |
 | **disabled** | Turns the policy off for this assignment | Sign covered with a bag | Testing a new rule in one subscription only |
 
-There are a few more, such as **denyAction**, which blocks specific actions such as deleting a resource, and **manual**, for controls that need a human attestation. Check the docs for the current list.
+There are a few more, such as **denyAction**, which blocks specific actions such as deleting a resource, and **manual**, for controls that need a human attestation. **mutate** (for AKS) and **addToNetworkGroup** (for Virtual Network Manager) make eleven in all; see [Azure Infrastructure · Ch 2 — All eleven effects](#az-governance-policy/h-all-eleven-effects). Check the docs for the current list.
 
 ```mermaid
 flowchart TD
@@ -266,6 +358,27 @@ flowchart TD
   A4 --> A5
 ```
 
+#### Worked example: one request, several policies
+
+A claims engineer deploys a storage account with public blob access on and no `capability` tag. Azure applies **modify** before **deny**, and the "if not exists" effects only after the resource exists:
+
+```mermaid
+sequenceDiagram
+  participant E as Claims engineer
+  participant ARM as Resource Manager
+  participant POL as Azure Policy
+  E->>ARM: Create storage account, public blob on, no tag
+  ARM->>POL: Evaluate assignments in scope
+  POL->>POL: modify copies capability tag from the resource group
+  POL-->>ARM: deny NC-STG-01
+  ARM-->>E: RequestDisallowedByPolicy, nothing created
+  E->>ARM: Retry with public blob off
+  POL-->>ARM: Allowed, tag added
+  POL->>ARM: deployIfNotExists adds diagnostic settings a few minutes later
+```
+
+Notice the short window with no diagnostics after creation. If that window matters, use deny so the request must carry the setting. The full order is in [Azure Infrastructure · Ch 2 — The order Azure evaluates effects in](#az-governance-policy/h-the-order-azure-evaluates-effects-in).
+
 Three more ideas complete the picture:
 
 - **Initiatives** (also called policy sets) group related policies so you assign and report them together. NexaCorp has an initiative per archetype ("NexaCorp Online baseline", "NexaCorp PCI baseline") built on top of Microsoft's built-in initiatives, such as the **Microsoft cloud security benchmark**.
@@ -276,7 +389,26 @@ Three more ideas complete the picture:
 
 > **Watch out!** **modify** and **deployIfNotExists** change resources outside the team's IaC. If the team's Bicep or Terraform still says something different, the next deployment can flip it back, or the tool reports drift every run. Where you can, publish the compliant setting in the **paved-road IaC modules** too, so policy and code agree.
 
+> **Boundary check:** Azure Policy judges one resource's properties at a time, through **aliases**. It can't express "public only if a WAF sits in front of it in another subscription". Cross-resource and business rules belong in pipeline checks, Resource Graph queries or a gate.
+
+**Edge cases and exceptions:**
+
+- **No alias, no rule.** New or preview properties may have no alias. Check before promising a guardrail; fall back to a pipeline check.
+- **Remediation needs rights.** A deployIfNotExists assignment whose managed identity lacks the role reports non-compliance forever and fixes nothing. Grant the role in the same pipeline.
+
+> **Mini-challenge:** Pick an effect: (a) every resource carries its resource group's `capability` tag; (b) every Key Vault sends audit logs centrally; (c) nobody may delete the hub firewall outside the pipeline.
+
+<details><summary>Answer</summary>
+
+(a) **modify**, plus a remediation task for old resources. (b) **deployIfNotExists** with a suitably privileged managed identity. (c) **denyAction** on delete, or a deployment stack with deny settings: see [Azure Infrastructure · Ch 2 — Deployment stacks: lifecycle plus deny settings](#az-governance-policy/h-deployment-stacks-lifecycle-plus-deny-settings).
+
+</details>
+
 ### Policy as code: rules in a repository, with a pipeline
+
+**In plain English:** the rules live in Git, change only through reviewed pull requests, and reach Azure through a pipeline that tests them and rolls them out gradually.
+
+**The everyday analogy:** a restaurant chain tries a new recipe in the test kitchen, then one branch, then everywhere. If the first branch sends it back, the other 199 never see it. Where the analogy breaks: the test branch must serve every kind of customer, because a deny policy that only met daytime deployments can still stop a 02:00 batch.
 
 At NexaCorp, policies used to be clicked into the portal by whoever had the access. Nobody knew who changed what. Now every definition, initiative, assignment and exemption lives in a Git repository owned by Ankita's platform team, and reaches Azure only through a pipeline.
 
@@ -304,9 +436,30 @@ The practices that make it work:
 
 The open-source **Enterprise Policy as Code (EPAC)** project and the policy features of the Azure Landing Zones accelerators are common starting points. Check the current docs for their status and features.
 
+**Worked example:** NC-STG-01 passed Ring 0 in a day (known-good allowed, known-bad denied), sat in Sandbox audit for a week, then ran two weeks in Landing zones audit. That ring found the 7 non-compliant accounts: 6 website assets and the already-fixed incident account. Deny went live in week 4 with zero new violations, the 6 website assets under time-boxed exceptions. Each of those 7 would have been a broken deployment if deny had gone first.
+
+> **Boundary check:** rings are slow. A genuine emergency can't wait four weeks, so keep a documented fast path: deny at a narrow scope the same day, approved by the CISO, followed by a normal rollout.
+
+**Edge cases and exceptions:**
+
+- **Portal changes fight the pipeline.** A hand edit during an incident gets silently reverted by the next run. Limit policy write access to the pipeline and back-port break-glass changes within a day.
+- **Blueprints are retiring.** No new Blueprint assignments since 31 October 2026, no edits to assignments from 31 December 2026, and the API is off on 31 January 2027. Move to template specs and deployment stacks: [Azure Infrastructure · Ch 2 — Blueprints: what is retiring and when](#az-governance-policy/h-blueprints-what-is-retiring-and-when).
+
+> **Mini-challenge:** A diagnostics rule shows zero violations after two weeks of audit. Before switching to deny, what one question do you ask?
+
+<details><summary>Answer</summary>
+
+"Has every deployment path run in those two weeks?" A monthly batch or a disaster-recovery runbook may not have run at all, so audit couldn't see it. That's exactly how month-end broke in the war story below. Audit across a full month-end, or use deployIfNotExists instead.
+
+</details>
+
 > 🔗 **Deep dive:** Ideas for AI-specific policy assignments (private endpoints for AI services, disabling local keys, allowed models and regions) are in [Agentic SDLC · Ch 9 · The enterprise playbook — 8. Azure Policy ideas](#agentic-enterprise/h-8-azure-policy-ideas). Human approval gates in pipelines are in [Agentic SDLC · Ch 9 — 10. Approval gates in Azure DevOps](#agentic-enterprise/h-10-approval-gates-in-azure-devops).
 
 ### Compliance frameworks in plain English
+
+**In plain English:** a compliance framework is a set of promises an outsider checks. Each asks a slightly different question, but most answers are the same controls.
+
+**The everyday analogy:** a new house is visited by building control, the fire officer and the insurer's surveyor. Each has a different form, but one good smoke alarm ticks a box on all three. Where the analogy breaks: inspectors often accept each other's certificates; auditors mostly don't, so you still present the evidence in each framework's own words.
 
 Compliance frameworks sound intimidating, but each one answers a simple question. Here are the four NexaCorp cares about most.
 
@@ -379,7 +532,26 @@ erDiagram
   }
 ```
 
+**Worked example:** C-LOG-01 in Template 6 ("administrative actions are logged and retained") answers SOC 2's monitoring criteria, ISO 27001's logging control, PCI DSS's logging requirements and GDPR's security of processing with one Activity Log export. Jagdish's team used to build four evidence packs for that one fact; now they build one and spend the saved days on the controls that are actually weak.
+
+> **Boundary check:** mapping isn't equivalence. PCI DSS asks for at least 12 months of audit log history with the latest 3 months immediately available, which SOC 2's general wording doesn't. Map at requirement level and let the strictest framework set each parameter.
+
+**Edge cases and exceptions:**
+
+- **Fixing it now doesn't erase the past.** A SOC 2 Type II report covers the whole period, so the month-2 bucket will appear as an exception, with how you found and fixed it.
+- **Test data is still personal data.** GDPR doesn't relax because an environment is called "test".
+
+> **Mini-challenge:** Gayatri asks: "If we switch the deny on today, can the auditor mark the storage control effective for the period?"
+
+<details><summary>Answer</summary>
+
+No. Type II judges whether the control **operated** throughout the period, and for four months it wasn't enforced. NexaCorp can show detection, containment within the hour, notification and an automated control from a stated date. A well-handled exception is normal in a Type II report; hiding one is not.
+
+</details>
+
 ### PCI scope reduction: don't protect card numbers you never touch
+
+**The everyday analogy:** a jeweller who never brings the diamonds into the shop needs no vault in the shop; the courier takes them straight to the bank, and the shop keeps a claim ticket worthless to a burglar. Where the analogy breaks: the shop window still matters. NexaCorp's page loads the PSP's fields, so scripts on that page can affect card security, and PCI DSS v4 has payment-page script requirements whose application to embedded fields has been revised; confirm the current position with your QSA.
 
 The cheapest way to secure card data is **never to have it**. PCI DSS applies to systems that store, process or transmit cardholder data, and to systems connected to them. So the architecture question isn't "how do we protect everything?" It's "how do we make sure card numbers touch as little as possible?"
 
@@ -413,9 +585,29 @@ The plan Jagdish and you agreed with the QSA:
 
 The two duplicate payment services from [Chapter 2](#ea-capabilities) made this harder: there were two code paths to check, built by two teams with two sets of habits. The consolidation decision got a new argument, and Kamini finally heard one she liked: "one service in PCI scope instead of two".
 
+> **Boundary check:** tokenisation shrinks scope; it doesn't remove PCI DSS. You still complete an assessment, protect the payment page and collect the PSP's compliance evidence. And a token can still take payments and refunds inside the PSP account, so systems using it need strong access control.
+
+**Edge cases and exceptions:**
+
+- **Other doors.** Customers type card numbers into free-text fields, emails and chat. Add pattern scanning and redaction to support tools too.
+- **Session replay.** Analytics tools can capture what customers type. Exclude payment pages from them.
+- **Copies outlive purges.** Exports and archives don't purge with the workspace. Search everywhere the logs flowed.
+
+> **Mini-challenge:** Saurabh suggests **encrypting** card numbers before logging instead of removing the logger. Is the workspace now out of scope?
+
+<details><summary>Answer</summary>
+
+Not if NexaCorp holds the key: encrypted card data stays in scope for an entity that can decrypt it, and key management joins the scope too. Scoping guidance allows exceptions only in narrow cases with no key access; check the wording with your QSA. Removing card numbers from the path leaves nothing to protect.
+
+</details>
+
 > **Aha!** Scope reduction is the rare case where security, cost and speed all agree. Less scope means fewer controls, smaller audits, fewer engineers needing special training, and a cheaper platform. When you argue for an architecture change, "it shrinks our compliance scope" is one of the strongest business cases you can make.
 
 ### Continuous compliance and evidence
+
+**In plain English:** auditors want proof a rule held every day, kept somewhere nobody could quietly edit. Continuous compliance makes that proof pile up as a side effect of running the platform.
+
+**The everyday analogy:** a stamped service book proves four garage visits; a telematics box proves how the car was driven every day, and insurers price on the second. Where the analogy breaks: cloud evidence only exists if someone set up the export before it was needed.
 
 Auditors want evidence that a control worked **for the whole period**. Governance as code produces that evidence as a by-product:
 
@@ -430,11 +622,30 @@ Auditors want evidence that a control worked **for the whole period**. Governanc
 
 > **Try this Monday:** Pick your three most important controls and ask: "If an auditor asked for proof this worked on every day of the last six months, where would it come from?" If the answer is "a screenshot", that control is a candidate for governance as code.
 
+**Worked example:** auditors commonly test a sample. Say the auditor picks 25 dates and 25 production changes (an illustrative sample). In the checklist era that meant two weeks of team leads chasing screenshots, and no answer at all for "no public storage" on a given date. By month 12 it's 25 rows from the daily compliance export and 25 pull-request links, produced by the platform team in an afternoon.
+
+> **Boundary check:** evidence is only as good as its retention and integrity. The Activity Log keeps 90 days by default, so half a six-month period is gone on audit day unless exported, and evidence any admin can edit convinces nobody. Write exports to immutable storage.
+
+**Edge cases and exceptions:**
+
+- **Exempt isn't compliant.** Auditors will ask to see every exempt resource with its approval.
+- **Changing a rule mid-period** breaks comparability. Version definitions and record the change date.
+
+> **Mini-challenge:** The period is months 1 to 6, and the Activity Log export started only in month 6. What can you prove from the Activity Log, and what fills the gap?
+
+<details><summary>Answer</summary>
+
+Only about the last 90 days, roughly months 4 to 6. Pull-request and pipeline history cover changes made through pipelines; changes made by hand earlier can't be proved either way, and the management response should say so.
+
+</details>
+
 ### Technical debt: the loan you took without reading the terms
 
-**Technical debt** is Ward Cunningham's metaphor: when you take a shortcut, you borrow time from the future. The **principal** is the work needed to fix the shortcut. The **interest** is the extra effort, risk and cost you pay **every month** you don't fix it: slower changes, more incidents, audit findings, harder hiring.
+**In plain English:** technical debt is the extra work you'll pay later because of a shortcut now. Some is a smart trade, like a mortgage; some is a payday loan nobody remembers signing.
 
-Debt isn't always bad. Borrowing to ship the insurer launch on time can be a great decision. The problem is debt that nobody chose, nobody recorded and nobody is paying back.
+**The everyday analogy:** **technical debt** is Ward Cunningham's metaphor: when you take a shortcut, you borrow time from the future. The **principal** is the work needed to fix the shortcut. The **interest** is the extra effort, risk and cost you pay **every month** you don't fix it: slower changes, more incidents, audit findings, harder hiring.
+
+Debt isn't always bad. Borrowing to ship the insurer launch on time can be a great decision. The problem is debt that nobody chose, nobody recorded and nobody is paying back. Where the analogy breaks: a bank states the rate when you sign, but software debt hides its rate, and some has a cliff instead: an out-of-support runtime costs almost nothing until the day patches stop.
 
 Martin Fowler's **technical debt quadrant** sorts debt by two questions: was it **deliberate** or **inadvertent**, and was it **prudent** or **reckless**?
 
@@ -481,6 +692,8 @@ The key columns:
 
 A simple prioritisation emerges: **pay down first the items with the highest interest per unit of principal**. A two-week fix that saves £8K a month and removes an audit finding beats a six-month rewrite that saves £10K.
 
+**Worked example:** take the two items above. Item A costs 2 engineer-weeks and saves £8K a month: about £4K a month for each engineer-week. Item B costs about 26 engineer-weeks and saves £10K a month: about £0.4K. Start both today and by month 12 item A has saved £8K × 11 = £88K, while item B has saved £10K × 6 = £60K, and only after six months of work. Item A also frees 24 engineer-weeks for the next register items. Item B isn't wrong; it goes on the roadmap with its interest stated.
+
 #### Capacity rules: the 20% habit
 
 Debt never wins sprint planning on its own, because the feature always looks more urgent this week. The common fix is a **standing capacity allocation**. NexaCorp agreed:
@@ -493,7 +706,25 @@ Debt never wins sprint planning on its own, because the feature always looks mor
 
 > 🔗 **Deep dive:** How to modernise a legacy system incrementally without a big-bang rewrite is covered in [Design Patterns · Ch 6 · Strangler fig, branch by abstraction and ACL — Pattern: Strangler Fig](#dp-strangler-acl/h-pattern-strangler-fig). A principal-level answer on tech-debt strategy is in [Services · Interview · Principal — Q43](#services-interview-principal/h-q43-what-s-your-strategy-for-tech-debt-and-a-modernisation-roadmap).
 
+> **Boundary check:** not everything awkward is debt. A bug is a bug, and a design you'd simply do differently today isn't debt unless it costs you something every month. If you can't name the interest, it doesn't belong in the register.
+
+**Edge cases and exceptions:**
+
+- **Cliff-edge interest.** End-of-support dates make quiet debt critical on a known day. Add a deadline column and sort by it too.
+- **Compounding principal.** Each feature built on a shortcut makes the fix bigger, as the two payment services showed.
+- **Write off beats pay off** when retiring the system is cheapest; that links to the TIME model in [Chapter 5](#ea-tech-strategy).
+
+> **Mini-challenge:** Place on Fowler's quadrant: (1) load tests skipped for the insurer launch, recorded in an ADR with a booked follow-up; (2) a team built its own retry library, not knowing the platform had one.
+
+<details><summary>Answer</summary>
+
+(1) Prudent and deliberate: a recorded trade with a repayment plan. (2) Inadvertent and closer to prudent: they did their best with what they knew. The fix is discoverability, through the paved road and tech radar, not blame.
+
+</details>
+
 ### Risk management: deciding which risks to keep, on purpose
+
+**The everyday analogy:** a household insures the house (transfer), fits a smoke alarm (reduce), keeps no petrol in the kitchen (avoid) and lives with the chance of a broken window (accept). Where the analogy breaks: households rarely write their choices down; a company must, because whoever accepted the risk may have left when it happens.
 
 Not every risk can or should be removed. **Risk management** is how leaders decide, in writing, which risks to reduce, which to transfer, which to avoid and which to **accept**.
 
@@ -510,7 +741,28 @@ Not every risk can or should be removed. **Risk management** is how leaders deci
 
 > **Aha!** A risk appetite statement is the best defence against an ivory tower. Without one, every security person defaults to "no", and every product person defaults to "yes". With one, the question becomes "is this within the appetite the board set?", and most decisions make themselves.
 
+**Worked example:** R-017 in Template 5 scored likelihood 4 (it had already happened) and impact 5 before controls: inherent 4 × 5 = 20. The deny policy, logging, synthetic data and Purview scans cut likelihood to 1, but impact stays 5 because a breach would hurt just as much: residual 1 × 5 = 5. Controls usually move likelihood; only design changes, like not holding the data at all, move impact.
+
+> **Boundary check:** these scores are rankings, not measurements. Two risks with the same score can deserve very different treatment, so use the score to sort and the appetite to decide.
+
+**Edge cases and exceptions:**
+
+- **Small risks add up.** Forty low-rated exceptions on customer-data controls can amount to one high risk. Review them as a group.
+- **"Owned by IT" means owned by nobody.** Name a person who can fund the treatment.
+
+> **Mini-challenge:** Risk X (a slow internal report: likelihood 5, impact 2) and risk Y (card data in a log again: likelihood 2, impact 5) both score 10. You can fund one. Which?
+
+<details><summary>Answer</summary>
+
+Y. Appetite for card-data exposure is "very low"; availability appetite is "moderate". The appetite statement breaks the tie, which is what it's for.
+
+</details>
+
 ### Exceptions with an expiry date
+
+**In plain English:** an exception is time-limited permission to break a rule, for a good reason, with something else covering the risk. The expiry date stops temporary becoming permanent.
+
+**The everyday analogy:** a library book has a due date; renew once online, and the second time you talk to the librarian. Where the analogy breaks: an overdue book costs a fine, but an expired exemption simply stops applying, and with a deny policy the resource's next update is blocked.
 
 Every guardrail will meet a legitimate case it doesn't fit. Without an exceptions process, teams either wait for weeks or find a way around the rule. With a sloppy one, exceptions pile up and never close. NexaCorp's process has five rules:
 
@@ -537,6 +789,23 @@ stateDiagram-v2
 ```
 
 > **Ivory tower alert:** If getting an exception takes longer than fixing the problem, you've built a gate, not a guardrail. NexaCorp's target is a decision within **2 working days** for low-risk requests. Exceptions are a pressure valve, and a valve that doesn't open is useless.
+
+**Worked example:** EX-2026-041 merged on day 0 with `expiresOn` 90 days out. On day 83 the marketing team lead got the reminder. Had nobody acted, on day 91 the brochures would still be served (deny blocks requests, not existing resources), but the account would show non-compliant and the team's next deployment touching it would fail. In fact the Front Door migration finished in month 8 and the exemption closed early. Good exceptions end that way: fixed, not expired.
+
+> **Boundary check:** an exemption removes a control; it doesn't add one. Compensating controls are promises until something checks them, which is why EX-2026-041 includes a weekly personal-data scan.
+
+**Edge cases and exceptions:**
+
+- **Too-wide scope.** An exemption on a whole subscription covers next month's unreviewed resources. Exempt the narrowest scope that works.
+- **Initiatives need precision.** An exemption on an initiative assignment covers every policy in it unless it names specific definitions.
+
+> **Mini-challenge:** EX-2026-041 expires on a Friday; at 17:00 the marketing team's deployment is denied, with a launch page due Monday. Their options, best first?
+
+<details><summary>Answer</summary>
+
+Finish the Front Door migration if it's close. Otherwise use the one renewal, a pull request approved under the 2-working-day target. Or ship the launch page without touching that account. Never ask an admin to delete the assignment "just for the weekend": that's how the 400-exception war story began.
+
+</details>
 
 ### Putting it together: the 90-day plan Sushant approved
 
@@ -747,7 +1016,7 @@ Owner: you (architecture) with each team · Reviewed: monthly with team leads, q
 |-------|------|----------|----------------------:|-----------------------------------|------|-------|----------|--------|
 | TD-01 | Card update posts card numbers to our API | Reckless, deliberate | 3 | PCI scope across the platform; audit finding | Critical | Mohit Chawla | Pay down now | Weekly |
 | TD-02 | Two payment services with overlapping scope | Reckless, inadvertent | 26 | about £20K cloud + 2 engineers' upkeep; double PCI review | High | Nitin Ahluwalia | Roadmap Q3 (ADR-027) | Monthly |
-| TD-03 | 31 services on out-of-support runtimes | Reckless, inadvertent | 18 total | No security patches; SOC 2 and ISO findings | High | Each team | 20% capacity, 4 per month | Monthly |
+| TD-03 | 31 services on out-of-support runtimes | Reckless, inadvertent | 18 total | No security patches; SOC 2 and ISO findings | High | Each team | 20% capacity, about 8 per month | Monthly |
 | TD-04 | LedgerOne on an ageing OS | Prudent, deliberate | 10 | Extended-support cost; patch risk | Medium | Platform | Carry 2 quarters, then migrate | Quarterly |
 | TD-05 | Policy admin monolith | Prudent, deliberate | 40+ | Slower releases for 3 teams | Medium | Policy admin lead | Strangler fig on roadmap year 2 | Quarterly |
 | TD-06 | Cosmos DB used for ledger-style data | Prudent, inadvertent | 8 | Higher RU cost; awkward reconciliation queries | Medium | Payments | Revisit after TD-02 | Quarterly |
@@ -910,6 +1179,48 @@ Record it in a register with **principal** and **interest**, and put the interes
 **Q5. How do you stop governance becoming an ivory tower?**
 
 Make the paved road the easiest road: subscription vending, compliant IaC modules and policies that give clear, fast feedback in the pipeline. Start every rule in audit. Give every rule an owner, a reason and a time-boxed exception path. Measure governance by risk reduced and by friction (time to a new landing zone, time to an exception decision), not by the number of policies. Executive-level scenarios are in [Interview bank · Tier 3](#ea-interview-tier3).
+
+## Check your understanding
+
+1. A **deny** for public blob access is assigned today. What happens to the six public accounts that already exist?
+
+<details><summary>Answer</summary>
+
+Nothing at once: deny blocks creates and updates. They show non-compliant and their next update is denied. Find them in audit, fix them or give them time-boxed exceptions, then let deny keep them fixed.
+
+</details>
+
+2. Guardrail or gate: the allowed-regions policy, and the CISO approving a new data processor?
+
+<details><summary>Answer</summary>
+
+The policy is a guardrail: automatic and rule-based. The approval is a gate: rare and judgement-heavy, so it needs an owner, a service level and a published scope.
+
+</details>
+
+3. What's the test for adding a management group?
+
+<details><summary>Answer</summary>
+
+Workloads that need **different policy**. Mirroring the org chart adds depth without rules and breaks at every reorganisation.
+
+</details>
+
+4. What happens if a new rule goes straight to deny?
+
+<details><summary>Answer</summary>
+
+Existing non-compliant resources fail on their next routine deployment, often in a path nobody thought of, like month-end. Audit long enough to see every path run first.
+
+</details>
+
+5. Why do hosted fields and tokens make the PCI audit cheaper, not just safer?
+
+<details><summary>Answer</summary>
+
+If no NexaCorp server receives a card number, most of the platform leaves scope: fewer controls to evidence, fewer people to train, a smaller assessment.
+
+</details>
 
 ## Key takeaways
 

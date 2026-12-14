@@ -15,7 +15,7 @@ Every chapter runs the same five-step **leadership mastery loop**. Whenever an e
 
 ## Week 1: the 40-page document
 
-It's 08:40 on the Monday of week 1, and the promotion is eleven days old. Sushant Grover, the CTO, has booked the small meeting room with the broken blind, and he's brought three things.
+It's 10:00 on the Monday of week 1, two hours after the 07:52 email that made you principal architect. Sushant Grover, the CTO, has booked the small meeting room with the broken blind, and he's brought three things.
 
 The first is a ring binder. It's the **NexaCorp Target State Architecture, v3.2**, all 40 pages of it, printed because, he says, "nobody has ever scrolled past page two on a screen." It has a 2-page glossary, 11 pages of principles ("All services SHALL be loosely coupled"), and a fold-out diagram with 140 boxes and no legend.
 

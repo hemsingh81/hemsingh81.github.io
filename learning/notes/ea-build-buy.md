@@ -22,7 +22,7 @@ NexaCorp's outcome in this chapter is to **refuse** both home-grown engines. Cus
 
 ### Month 3, Monday: two proposals before nine o'clock
 
-You have been NexaCorp's principal architect for nine weeks. The ADR repository from [Chapter 3](#ea-adr-rfc) is live, and people are starting to use it. Then, on Monday morning, two proposals arrive in it within twenty minutes of each other.
+You have been NexaCorp's principal architect for nine weeks. The ADR repository from [Chapter 3](#ea-adr-rfc) is live, and people are starting to use it. At 08:41 on Monday you open your laptop on the train and find two new pull requests, opened nineteen minutes apart. Between them they ask for ten engineers for at least two quarters: nearly 4% of NexaCorp's 260 engineers, pointed at problems that other companies already sell solutions to.
 
 The first comes from Nitin Ahluwalia's Commerce group. It is titled **"RFC-014: NexaNotify, a unified notification engine"**. Commerce sends payment receipts, failed-payment warnings, policy documents and renewal reminders. Today these go out through NotifyHub, the notifications SaaS the customer communications team already pays for, *plus* three in-house senders, including Commerce's own `payment-notifications` service. Chapter 2's heatmap marked that duplication "retire in-house, use NotifyHub". Commerce disagrees: NotifyHub "can't do what we need", so the RFC proposes replacing everything with a new service, built by four engineers over two quarters, with:
 
@@ -103,11 +103,21 @@ flowchart LR
 
 > **Aha!** All three routes in that diagram end in the same place: a cost nobody planned for. The method you're about to build doesn't favour building or buying. It favours *seeing the whole bill before you sign up for it*.
 
+> **Mini-challenge:** before reading on, sort the two RFCs and the two demos by one question: which of them is about something a NexaCorp customer would actually notice if it were done brilliantly rather than merely well?
+
+<details><summary>Answer</summary>
+
+Almost none of it. A customer notices if login fails or a renewal notice never arrives, but nobody renews their insurance because the login page was hand-built or the receipt email used an in-house template engine. The one exception hides inside notifications: provable delivery of regulated documents matters to NexaCorp's regulator and, through them, to customers. That hunch is what the rest of the chapter turns into a method.
+
+</details>
+
 ## The framework in plain English
 
 ### Core vs context: you cook the food, you rent the electricity
 
-A good restaurant **cooks its own food**. That is why people come. It does not generate its own electricity, weave its own napkins or write its own card-payment software. Those things must work perfectly, since a power cut closes the restaurant, but no diner has ever chosen a restaurant for its excellent electricity.
+**In plain English:** spend your own engineers' creativity only on the things that make customers pick you. Everything else still has to work, but you should get it from someone for whom it *is* the main event.
+
+**The everyday analogy:** a good restaurant **cooks its own food**. That is why people come. It does not generate its own electricity, weave its own napkins or write its own card-payment software. Those things must work perfectly, since a power cut closes the restaurant, but no diner has ever chosen a restaurant for its excellent electricity. Where the analogy breaks: a restaurant's menu changes slowly. A company's core drifts, and yesterday's secret recipe can become something every competitor buys off the shelf.
 
 Geoffrey Moore gave this idea its business language in *Dealing with Darwin* (2005):
 
@@ -147,7 +157,29 @@ Two things on this map surprised people.
 
 > **Watch out!** Core vs context is not a judgement on people. Engineers working on context are not doing lesser work. The aim is to point the *custom-building* effort, the scarcest thing you have, at core. Context still needs excellent engineers to integrate, operate and secure what you buy.
 
+**Worked example: is fraud screening core?** In the workshop Tanuja asked where "fraud signals" belonged, and the room split. You ran three questions on the whiteboard:
+
+| Test | Answer for fraud signals | Points to |
+|---|---|---|
+| Would a customer choose NexaCorp because of it? | Not directly; they'd notice only if it blocked a good payment | Context |
+| Do we hold data no vendor has? | Yes: payments-plus-insurance behaviour for small firms | Core-ish |
+| If a rival bought the same tool, would we lose an edge? | The card-network signals, no. Our own SMB patterns on top, yes | Split |
+
+The answer was the same shape as notifications: **buy** the card-network signals, **own** the small-business rules that use NexaCorp's unique data. That's why "Fraud signals" sits just above the middle of the sourcing map below.
+
+> **Boundary check:** core vs context tells you where to point *custom-building* effort, not what to neglect. It's a snapshot judgement, made with Product and Sales, and it doesn't settle *how* to source context: that needs evolution, TCO and lock-in, which follow. And "mission-critical" never promotes context to core.
+
+**Edge cases and exceptions:**
+
+- **Every team claims its area is core.** Ask for the customer evidence: a lost deal, a win, a review. If Sales can't name a customer who chose NexaCorp for it, it's context.
+- **Context with a regulatory twist.** The notification audit trail is context to customers but a legal obligation to the regulator. Own the evidence even when you buy the delivery.
+- **Core that no one is good at yet.** If NexaCorp has no engineers who can build risk pricing well, "build" means hire or partner first. Calling it core doesn't create the skills.
+
 ### Wardley intuition: everything drifts from left to right
+
+**In plain English:** every capability starts rare and strange and slowly becomes ordinary and cheap. How you get it should match where it is on that journey: build the new things, buy the established ones, rent the boring ones.
+
+**The everyday analogy:** satellite navigation. Twenty-five years ago it was an expensive box you bought for the car. Then it became a product built into the dashboard, then a free app on every phone. Nobody today would hire engineers to build their own turn-by-turn maps for a delivery van. Where the analogy breaks: sat-nav drifted in public, where everyone could see it. Inside a company you have to *look* for the drift, because teams who built something rarely announce that it's now a commodity.
 
 Simon Wardley's mapping adds the dimension that core vs context lacks: **time**. Every capability evolves through four stages:
 
@@ -206,7 +238,21 @@ Read the four quadrants like this:
 
 > **Watch out!** A Wardley map is a thinking tool, not a measurement. Two smart people will place "payments ledger" in different spots, and the argument between them is the valuable part. If a map is presented as fact with two decimal places, someone has missed the point. The coordinates above are workshop judgements.
 
+**Worked example: notifications, then and now.** Sending a text message from software was custom work in the early 2000s: carrier contracts, gateways, hand-rolled retries. By the 2010s it was a product from several vendors, and today it's a metered utility you call with an API key. NexaCorp's three in-house senders were built as if it were still 2005. Placing them on the map makes the decision feel obvious rather than political: Commerce wasn't wrong to need notifications, only wrong about which stage they had reached.
+
+> **Boundary check:** evolution stages are judgements, not measurements, and they describe the market, not your company's maturity. A capability can be a commodity in the market and still be genesis *for you* if nobody at NexaCorp has used it; that's a learning cost, not a reason to build.
+
+**Edge cases and exceptions:**
+
+- **Regulation pins a capability in place.** Rules can stop a market maturing in one country, such as where SMS sender registration differs. Check the stage per region before assuming a utility exists everywhere.
+- **The product market collapses.** Vendors merge or exit and a "product" briefly becomes scarce again. Keep a second-source option for mission-critical context, as the exit plans later in this chapter do.
+- **Something you built drifts into a product.** That's the trigger to revisit the build, not a failure. Put "check the market" on the tech radar review of every home-grown platform ([Chapter 5](#ea-tech-strategy)).
+
 ### Build, buy, rent, and the fourth verb: compose
+
+**In plain English:** there are four ways to get a capability, not two. You can make it, license a product, pay per use for a utility, or assemble a small piece of your own on top of bought or rented parts.
+
+**The everyday analogy:** dinner. You can cook from scratch (build), buy a ready meal and heat it (buy), order a takeaway that arrives hot (rent), or buy a meal kit with the hard parts prepared and add your own sauce (compose). The meal kit is how most busy households eat well. Where the analogy breaks: a bad dinner is forgotten by Tuesday. A bad compose decision leaves you owning a "thin" layer that keeps getting thicker.
 
 Most build-vs-buy debates offer two options, which is one too few. In practice there are four:
 
@@ -220,6 +266,23 @@ Most build-vs-buy debates offer two options, which is one too few. In practice t
 **Compose** is where most mature enterprises end up for mission-critical context. You own the *thin* part that encodes your rules, such as regulatory evidence, consent and routing. You buy or rent the *thick* part, such as delivery, templates, carrier relationships and deliverability. The skill is keeping the thin part thin. Notice that "buy" and "compose" are not rivals: most good buys are composed, with a small owned layer at the seam.
 
 > 🔗 **Deep dive:** The same build-vs-buy question applied to messaging and workflow engines is worked through in [Services · Interview · Principal · Q42 Build vs buy](#services-interview-principal/h-q42-build-vs-buy-should-swiftbite-build-its-own-messaging-workflow-or-orchestration-platform). Messaging's outbox chapter shows the compose habit at library level, in [Messaging · Ch 3 · Buy, do not build? The library options](#messaging-outbox/h-9-buy-do-not-build-the-library-options).
+
+**Worked example: one capability, four verbs.** Here's how the parts of NexaCorp's customer messaging sort after the decision:
+
+| Part | Verb | Why |
+|---|---|---|
+| Consent and preferences master | Build (thin) | NexaCorp's rules and legal basis; nobody else can own them |
+| Delivery evidence store | Build (thin) | The regulator asks NexaCorp, not the vendor |
+| Templates, campaign tooling, deliverability | Buy (NotifyHub) | A mature product; years of carrier know-how |
+| Email and SMS sending on the exit path | Rent (Azure Communication Services) | A metered utility |
+| The whole capability | Compose | Thin owned layer, thick bought and rented parts |
+
+> **Boundary check:** compose only works while the owned layer stays thin. The day it grows its own template language or retry engine, you've built NexaNotify by the back door. Put a size budget on the thin layer (for example, "one team, under a tenth of its time", illustrative) and review it yearly.
+
+**Edge cases and exceptions:**
+
+- **The seam leaks.** If callers start using vendor-only features through the adapter, the adapter becomes a mirror of the vendor's API. Add features to NexaCorp's contract only when two or more callers need them.
+- **Rent with no exit.** A managed service with a proprietary API is rented *and* locked in. Treat it like a buy for lock-in purposes.
 
 ### TCO: the iceberg under the price tag
 
@@ -244,6 +307,10 @@ Kamini asked "which one is cheaper?". The honest answer is that nobody at NexaCo
 - **Exit.** The cost of leaving one day: data export, user migration, contract notice and a parallel run.
 
 > **Watch out!** Two figures get left out of TCO models more than any others. One is the **maintenance tail of a build**: year 2 onwards usually costs 40–60% of the year 1 build, every year, forever. The other is the **exit cost of a buy**. A model without both is a sales document, not a TCO.
+
+**In plain English:** total cost of ownership is everything a choice will cost you over its realistic life, not just the first invoice or the first sprint. Most of it is hidden at the start.
+
+**The everyday analogy:** buying a car. The forecourt price is the visible part. Insurance, fuel, servicing, tyres, parking and what you lose when you sell it often cost more over five years than the car did. A home-built auth server is a kit car: cheap parts, and every weekend for the rest of its life. Where the analogy breaks: a car's running costs are well known and published. A build's running costs are estimates made by the people who want to build it.
 
 #### The worked model: customer identity, five years
 
@@ -319,6 +386,15 @@ Channel fees are the per-email and per-SMS costs. Options A and C pay them at co
 
 Option B is the cheapest, largely because NexaCorp already uses NotifyHub and its enterprise tier bundles the channel fees. But cheap isn't the decision. Commerce's real objections were about **control** (who owns consent and preferences) and **evidence** (can NexaCorp prove delivery to a regulator years later?), not cost. Gayatri, meanwhile, cares most about time. That set of trade-offs is exactly what the decision matrix is for.
 
+> **Boundary check:** a TCO model compares *cash and effort*; it says nothing about risk, speed or control, which is why the matrix exists. It's also only as honest as its assumptions. Write them at the top, as the identity model does, and re-baseline at month 12 against actuals.
+
+**Edge cases and exceptions:**
+
+- **Salaries rise and so do licences.** A flat £95K for five years flatters the build slightly; a 20% licence growth line may flatter or punish the buy. Put both escalators in the assumptions so nobody argues about hidden ones.
+- **Discounting.** Over five years a pound in year 5 is worth less than one today. The simple model ignores this; if Finance asks for NPV, apply the same discount rate to every option, or the comparison tilts.
+- **Opportunity cost double-counted.** Show it separately, as Template 3 does. Adding the £400K to the build's cash total and also counting the engineers' salaries counts the same people twice in different clothes.
+- **Shared costs.** If identity's run cost sits in a shared platform subscription, allocate it with tags before you compare, or the build looks cheaper than it is.
+
 > 🔗 **Deep dive:** For the method of turning platform choices into honest cost comparisons, see [Services · Ch 8 · Total cost of ownership: the bill you don't see](#services-compute/h-total-cost-of-ownership-the-bill-you-don-t-see) and [Messaging · Ch 7 · The honest cost method](#messaging-choosing/h-the-honest-cost-method). For the engineering inside a notification pipeline (fan-out, retries, quiet hours), see [System Design · Case 3 · The notification pipeline](#sd-case-news-feed/h-deep-dive-8-the-notification-pipeline).
 
 > **Mini-challenge:** Saurabh says the build TCO is unfair: "Once it's built, three engineers is overkill. One could run it." Rerun the identity build model with **one** maintainer from year 2. Does build beat buy?
@@ -337,7 +413,9 @@ The useful lesson for Saurabh: when an argument needs heroic assumptions to win,
 
 ### Open source: free as in puppy
 
-Open source is the third path, and teams often treat it as "buy without the bill". It's not. The usual joke says open source is **free as in speech, free as in beer, or free as in puppy**. A puppy costs nothing to adopt. Then it needs feeding, training and vet bills for fifteen years.
+**In plain English:** open source gives you the code free, but not the care. You still pay to run it, patch it, secure it and understand it, and you depend on a community or company you don't control.
+
+Open source is the third path, and teams often treat it as "buy without the bill". It's not. The usual joke says open source is **free as in speech, free as in beer, or free as in puppy**. A puppy costs nothing to adopt. Then it needs feeding, training and vet bills for fifteen years. Where the analogy breaks: a puppy can't change its licence. An open-source project can, and several famous ones have, which is why question 2 below exists.
 
 When a team at NexaCorp wants to adopt a significant open-source component, such as a self-hosted identity server, a notification framework or a workflow engine, it answers four questions.
 
@@ -401,9 +479,32 @@ stateDiagram-v2
   Retired --> [*]
 ```
 
+**Worked example: Saurabh's fallback plan.** When the matrix went against NexaAuth, Saurabh proposed a self-hosted open-source identity server instead: "no licence fee, no lock-in". The four questions, run in one afternoon with illustrative findings:
+
+| Question | Finding | Verdict |
+|---|---|---|
+| Community health | Foundation-hosted, several maintainers from different employers, regular security releases | Pass |
+| Licence | Permissive | Pass |
+| 3 a.m. support | Nobody at NexaCorp has run it; commercial support available at a cost | Budget needed |
+| Fork risk | Two custom flows would need extensions, not a fork | Pass, if extensions only |
+
+It passed the open-source checks. It still lost to AuthPilot, because the TCO now carried two engineers to run and secure it, plus support, and it scored no better on time to value. Open source changed *who* NexaCorp would depend on, not *whether* it would be building and operating an identity platform.
+
+> **Boundary check:** the four questions judge whether a project is safe to depend on, not whether you should depend on it at all. A healthy, permissive project still carries the full run, patch and on-call cost of a build unless someone else operates it.
+
+**Edge cases and exceptions:**
+
+- **Transitive licences.** A permissive library can pull in a copyleft dependency. Scan the whole dependency tree with an SPDX-aware tool, not just the top-level package.
+- **The maintainer goes quiet.** Move the project to Watched in the lifecycle below, and set a date by which you'll fork, fund a maintainer or exit.
+- **Security fixes only in the paid edition.** Some open-core projects backport fixes only for paying customers. Check before you assume the free version will be patched.
+
 > 🔗 **Deep dive:** For licensing and IP safety when AI tools generate or suggest code, see [Agentic SDLC · Ch 9 · IP and licensing safety](#agentic-enterprise/h-ip-and-licensing-safety).
 
 ### Vendor lock-in is a price, not a sin
+
+**In plain English:** whatever you choose, leaving it later will cost something. Don't pretend you can avoid that. Work out the cost of leaving, decide whether what you get is worth it, and plan the exit before you sign.
+
+**The everyday analogy:** a mobile phone contract. You sign for 24 months, and leaving early costs a fee. What makes switching bearable is **number portability**: a standard that lets you take your number with you. OIDC is identity's number portability. Where the analogy breaks: a phone network can't hold your contacts hostage, but a SaaS vendor can hold your data in a format nobody else reads, which is why the data row in the table below comes first.
 
 Saurabh's strongest argument for NexaAuth is lock-in: "If we buy AuthPilot, they own us. Every renewal, they'll raise the price, and we can't leave."
 
@@ -428,6 +529,16 @@ Lock-in has five ingredients. Check each one:
 > **Aha!** The cheapest lock-in protection for identity costs nothing extra: **insist that every application uses OIDC and OAuth 2.0**, never the vendor's own SDK quirks. The standard *is* the abstraction. If you have to switch identity providers, apps change a metadata URL and a client registration, not their code.
 
 > 🔗 **Deep dive:** For how to talk about a cloud provider's managed services without sounding locked in, see [System Design · Talking about Azure without sounding vendor-locked](#sd-interview-framework/h-talking-about-azure-without-sounding-vendor-locked).
+
+**Worked example: pricing the AuthPilot lock-in.** The exit plan (Template 5) puts the cost of leaving AuthPilot at about £120K and six to nine months, illustratively. Compare that with what staying buys: about £1.2M less than building over five years, and no identity platform for NexaCorp to run. Paying a known £120K option price for £1.2M of value is a good trade. Lock-in becomes a problem only when the exit cost is unknown, or approaches the value of staying.
+
+> **Boundary check:** an exit plan reduces the *cost* of leaving; it doesn't make leaving free or fast. Some things can't move at all: customer password hashes are often not exportable, so the plan assumes re-enrolment. And an untested exit plan is a guess.
+
+**Edge cases and exceptions:**
+
+- **The vendor is acquired.** New owners may change pricing, roadmap or residency. That's why "change of ownership" is an exit trigger in Template 5.
+- **A standard with proprietary extensions.** Vendors add claims and flows on top of OIDC. Each extension you use is a small lock-in; the "no SDK features outside the standards without an ADR" condition keeps the list short.
+- **Lock-in through people, not tech.** If the helpdesk only knows the vendor's console, the switch costs retraining. Count that in the exit estimate.
 
 #### Exit strategies, from cheapest to most expensive
 
@@ -490,7 +601,27 @@ sequenceDiagram
   Y->>G: Scorecard and TCO ready for the decision meeting
 ```
 
+> **Mini-challenge:** a team wants to wrap Azure Service Bus behind a home-grown "NexaQueue" interface "in case we ever switch". Use the three-part abstraction rule from the alert above. Should they?
+
+<details><summary>Answer</summary>
+
+Probably not. Service Bus is widely used at NexaCorp, so that part holds, but the other two fail: the team can't name a realistic reason to switch within five years, and if NexaCorp ever did switch brokers, the real cost would sit in behaviour (sessions, ordering, dead-lettering) that a thin wrapper can't hide anyway. Wrapping it would hide useful features such as sessions and dead-lettering behind a lowest-common-denominator API, and add a home-grown product to maintain.
+
+</details>
+
+> **Boundary check:** a SOC 2 Type II report covers the controls the vendor chose to put in scope, over a period that has already ended. Read the scope, the exceptions and the complementary user-entity controls: the things the report says *NexaCorp* must do for the vendor's controls to work. A clean report with a narrow scope proves less than it seems.
+
+**Edge cases and exceptions:**
+
+- **The contract already exists.** NotifyHub was signed by a team with no review, so this due diligence was retrospective. Treat each gap it finds as an exception with an owner and an expiry date ([Chapter 7 · Exceptions with an expiry date](#ea-governance/h-exceptions-with-an-expiry-date)), not as a reason to tear up a working service overnight.
+- **A sub-processor changes mid-contract.** The 30-day notice in Template 4 only helps if someone reads it. Route the vendor's notices to a shared mailbox that Jagdish's team triages, not to the person who signed.
+- **The vendor adds AI features that touch your data.** Ask in writing whether customer content is used to train or improve models, and get the answer into the DPA. A feature switched on by default can change what you agreed to.
+
 ### The weighted decision matrix, and why weights come first
+
+**In plain English:** list the options, agree what matters and how much *before* you score anything, score each option, and add it up. Then check how much the answer depends on the weights you picked.
+
+**The everyday analogy:** house hunting with a partner. If you agree on Saturday morning that commute counts for 30% and garden for 10%, the house with the beautiful garden and the two-hour commute doesn't win just because you fell for it at the viewing. Agree after the viewing and the weights quietly rearrange themselves around the house you love. Where the analogy breaks: house hunters score houses they've seen. Architects often score options that don't exist yet, so the scores carry more uncertainty than the weights.
 
 Now you have the ingredients: core vs context, evolution, TCO, open-source health and lock-in. A **weighted decision matrix** brings them together into one transparent comparison. It works in five steps.
 
@@ -599,7 +730,19 @@ Gayatri got her speed: the in-house senders are being retired onto NotifyHub wit
 
 </details>
 
+> **Boundary check:** a matrix can only rank the options you put in it, and it hides hard limits inside averages. A vendor with no EU data residency shouldn't score 1 on a weighted line; it should be knocked out before scoring. Use **must-have gates** first, then weights for everything that's a genuine trade-off.
+
+**Edge cases and exceptions:**
+
+- **Double counting.** "5-year TCO" and "operational load" can both count the same engineers. Define each criterion's scope in writing so a cost appears in one line only.
+- **A near tie.** If two options are within about 5% of the maximum score, the matrix has done its job by showing it's close. Decide on strategy or risk, and record why.
+- **Scores from one enthusiast.** Independent scoring by several people, then reconciliation, catches the person who scored their favourite 5 on everything.
+
 ### Trap 1: "we'll just build a small one"
+
+**In plain English:** the first version of almost anything is quick and impressive. The expensive part is everything needed to make it safe, complete and maintainable for years, which never appears in the first estimate.
+
+**The everyday analogy:** the "small kitchen refresh". New cupboard doors, a weekend's work. Then the doors don't fit the old carcasses, the worktop has to go, the plumbing is behind it, and in month three you're rewiring. Where the analogy breaks: you eventually finish a kitchen. A home-grown platform is never finished; the maintenance tail runs for as long as the system lives.
 
 Every home-grown platform at NexaCorp started as "a small one".
 
@@ -649,7 +792,30 @@ How to spot it in an RFC:
 
 > **Try this Monday:** Take any open "let's build it" RFC and add three rows to it: **"Year 2 maintenance cost"**, **"Who is on call for this in year 3?"** and **"The ten things a mature product in this space does that we haven't listed."** If the authors can fill those in convincingly, the build case may be real.
 
+**Worked example: rerunning RFC-014 through the checklist.** You took NexaNotify's RFC and ticked the warning signs:
+
+| Sign | RFC-014 |
+|---|---|
+| No year 2 line | Yes: "two quarters, four engineers", nothing after |
+| Features, no non-functional requirements | Yes: template language and admin UI listed; deliverability, bounce handling and audit retention absent |
+| The word "just" | Twice: "just a template renderer", "just retries" |
+| No year-3 owner | Yes |
+| Compared with price, not capability | Yes: NotifyHub's licence against four salaries |
+
+Five out of five. The Commerce team didn't argue with the table. They asked to add the missing rows, and the honest version became option A in the TCO above at about £1.46M, against the roughly £190K the first draft implied (four engineers for two quarters at £95K a year).
+
+> **Boundary check:** sometimes a small build *is* right: genesis work, a capability no product covers, or an internal tool whose failure costs nobody much. The trap is building small *context* that will grow, not building small things at all.
+
+**Edge cases and exceptions:**
+
+- **The vendor genuinely can't do it.** Check whether "can't" means "not in the demo" or "not on the roadmap". Ask the vendor in writing, and time-box any build to the gap only.
+- **A team needs a win.** Mohit's team wanted to own something after Chapter 2. That's a real need; meet it with real core work (they moved to embedded-insurance checkout), not with a home-grown auth server.
+
 ### Trap 2: "buy, then customise to death"
+
+**In plain English:** buying a product and then reshaping it until it's unrecognisable gives you the costs of building *and* buying. You lose the vendor's upgrades and still pay their licence.
+
+**The everyday analogy:** a leased car that you've lowered, re-sprayed and fitted with a new engine. It's lovely until the lease ends, the dealer won't take it back, and no garage will service it. Where the analogy breaks: the car's modifications are visible. A product's customisations hide in scripts and plug-ins until the upgrade fails.
 
 The mirror-image trap is quieter, which makes it more dangerous. You buy a product to avoid building, and then you **build anyway**, inside the product. The customisations pile up until the product can't be upgraded and you are paying a licence *and* maintaining a fork.
 
@@ -681,6 +847,24 @@ How to avoid it:
 - **Track a customisation index:** the number of customisations multiplied by the effort to retest each one per upgrade. Report it every quarter.
 
 > **Watch out!** The two traps feed each other. A team burned by "customise to death" swears to build next time, and a team burned by "the small one" swears to buy. The method in this chapter breaks that pendulum, because it asks the same questions every time.
+
+**Worked example: ClaimFlow's customisation index.** With illustrative retest efforts:
+
+| Customisation group | Count | Retest effort per upgrade | Index |
+|---|---|---|---|
+| Custom fields | 12 | 1 hour each | 12 |
+| Custom intake form | 1 | 40 hours | 40 |
+| Open requests, if all accepted | 14 | 8 hours each on average | 112 |
+| **Total if every request lands** | | | **164 hours** |
+
+Today the index is 52 hours per upgrade, more than a week of one engineer's time. Accept every open request and it triples, before counting the two direct database writes, which can't be "retested" at all because any schema change from the vendor can silently break them. The index made the decision easy to explain to Nitin: reject the two database-write requests, push the triage logic out to a NexaCorp service, and the remaining requests become configuration.
+
+> **Boundary check:** some customisation is the point of buying a configurable product. The line is between using supported extension points (APIs, webhooks, configuration) and changing the product's internals. The first survives upgrades; the second doesn't.
+
+**Edge cases and exceptions:**
+
+- **The vendor offers to build your customisation into the product.** Good, if it lands in the core product for every customer. A one-off "professional services" extension is still your customisation, maintained at their rates.
+- **Regulation forces a change the product can't make.** Build it outside the product, behind its API, and log a feature request. Don't patch the product's internals to meet a deadline.
 
 > 🔗 **Deep dive:** Getting *out* of a heavily customised legacy product without a big-bang rewrite needs the strangler fig and an anti-corruption layer. See [Design Patterns · Ch 6 · Strangler Fig](#dp-strangler-acl/h-pattern-strangler-fig). [Chapter 5](#ea-tech-strategy) puts ClaimFlow's simplification into the modernisation waves.
 
@@ -726,6 +910,14 @@ At NexaCorp's size (about 260 engineers in 22 teams), notifications and identity
 ### How to choose: the rule
 
 > **Build what makes customers choose you; buy what is a product; rent what is a utility; compose when you own rules no product captures. Agree the weights before the scores, count five years including people and exit, and write the exit plan before you sign.**
+
+> **Mini-challenge:** a squad of five wants an analytics SaaS on a 12-month contract, well under the £100K threshold, holding anonymised usage data only and used by their team alone. Which of NexaCorp's triggers fire, and what process do they need?
+
+<details><summary>Answer</summary>
+
+None of them. It needs no engineering build, the contract is under both thresholds, no personal data leaves NexaCorp, one team uses it, and it isn't on the login or payment path. They need a short ADR in their own repo and Jagdish's standard SaaS security questionnaire, not a matrix or an architecture review. If the data later stops being anonymised, the data trigger fires and the decision gets re-run.
+
+</details>
 
 ## Templates and artefacts
 
@@ -1041,7 +1233,7 @@ flowchart LR
 |---|---|---|
 | **Buy through a consolidated channel** | **Azure Marketplace**, including **private offers** negotiated with a publisher | Where a vendor sells through the Marketplace, buy there. Charges appear on the Azure invoice and in Cost Management, rather than on a separate credit card. |
 | **Commitment-aware purchasing** | **Microsoft Azure Consumption Commitment (MACC)** | Some Marketplace purchases can count towards a MACC commitment if the offer is eligible. Eligibility and terms vary by offer and agreement, so **check the current docs and your own agreement with Finance** before you count on it. |
-| **Buy, not build, for identity** | **Microsoft Entra ID** for workforce identity and managed identities for services; **Microsoft Entra External ID** for customer and partner identity (CIAM) | Staff sign in with Entra ID, and services authenticate with managed identities. Customer login stays on AuthPilot for now. Entra External ID scored second and is the named fallback in the exit plan, to be revisited at AuthPilot's renewal. Microsoft has positioned External ID as the path for new customer-identity projects instead of Azure AD B2C, so **check the current docs** for product status. |
+| **Buy, not build, for identity** | **Microsoft Entra ID** for workforce identity and managed identities for services; **Microsoft Entra External ID** for customer and partner identity (CIAM) | Staff sign in with Entra ID, and services authenticate with managed identities. Customer login stays on AuthPilot for now. Entra External ID scored second and is the named fallback in the exit plan, to be revisited at AuthPilot's renewal. Azure AD B2C has been closed to new customers since 1 May 2025 and gets no new features (Microsoft says it's supported until at least May 2030), so External ID is the path for new customer-identity projects; **check the current docs** for product status. |
 | **Rent commodity channels** | **Azure Communication Services** (email, SMS, voice, chat, and messaging channels such as WhatsApp, depending on region and feature) | The small Azure adapter behind `notify-adapter`: NexaCorp's tested exit path from NotifyHub, drilled yearly. Channel availability and regulatory requirements (for example, sender registration) vary by country, so check the current docs. |
 | **Rent push delivery** | **Azure Notification Hubs** | Push notifications to iOS and Android through Apple and Google push services. Part of the compose option, and of the exit path if NexaCorp ever leaves NotifyHub. |
 | **Event triggers for messages** | **Azure Event Grid** or **Azure Service Bus** | Domain events (payment failed, policy renewed) trigger the notification API. See [Messaging · Ch 7](#messaging-choosing) for broker choice. |
@@ -1089,6 +1281,48 @@ There are four: community health (bus factor, release cadence, security response
 **Q5. Two VPs disagree about a vendor decision. How do you resolve it with a decision matrix?**
 
 Lock the weights before scoring, with both VPs in the room. If they disagree on weights, run both sets and show the result. Often the disagreement turns out to rest on one criterion, as NexaCorp's notification decision rested on the audit trail. Take that criterion to whoever owns that risk (compliance, security or Finance) and let them set it. The matrix turns a fight about conclusions into a conversation about values.
+
+## Check your understanding
+
+1. **Identity is mission-critical for NexaCorp. Does that make it core?**
+
+<details><summary>Answer</summary>
+
+No. Critical means it must work; core means customers choose you for it. Critical context should come from someone whose core it is.
+
+</details>
+
+2. **Which two TCO lines get left out most often?**
+
+<details><summary>Answer</summary>
+
+The maintenance tail of a build (often 40–60% of the year 1 build, every year) and the exit cost of a buy.
+
+</details>
+
+3. **What happens if you agree the weights after seeing the scores?**
+
+<details><summary>Answer</summary>
+
+People unconsciously pick weights that make their favourite win, and the matrix becomes a justification rather than a decision.
+
+</details>
+
+4. **NotifyHub's delivery events can't be sent by webhook after all, and message volume grows tenfold. Which option wins now?**
+
+<details><summary>Answer</summary>
+
+Compose on Azure channels: 390 against NotifyHub's 360 in the sensitivity table. That's why the webhook became a contract must-have.
+
+</details>
+
+5. **When does wrapping a vendor in your own interface pay for itself?**
+
+<details><summary>Answer</summary>
+
+Only when all three hold: the vendor interface is proprietary, many callers use it, and you can name a realistic reason to switch within five years. Never wrap a standard such as OIDC.
+
+</details>
 
 ## Key takeaways
 

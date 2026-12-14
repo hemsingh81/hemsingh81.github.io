@@ -17,7 +17,7 @@ This chapter rebuilds that pitch. You'll learn how executives actually read, whi
 
 ### Month 8, Tuesday, 09:00: the five-minute meeting
 
-You've spent three weeks on the deck. Saurabh Kohli helped you run static analysis across the payments estate. The numbers are damning, and you are proud of them:
+The fourth-floor meeting room smells of reheated coffee, and Kamini's laptop is open at a spreadsheet that isn't yours. You've spent three weeks on the deck. Saurabh Kohli helped you run static analysis across the payments estate. The numbers are damning, and you are proud of them:
 
 - 14 payment microservices plus the two duplicate payment services that Nitin Ahluwalia's and Mohit Chawla's teams built;
 - a dependency graph so tangled it looks like a plate of noodles;
@@ -82,6 +82,8 @@ That's the assignment for the next two weeks: the same refactor, re-pitched so a
 
 ### How executives read: time, risk, money, options
 
+**In plain English:** executives don't study a document; they sort it. In a few seconds they decide whether it needs them, now, and whether they can say yes or no from what's in front of them. Write for that sorting, not for a careful read.
+
 An executive's day is 30-minute slots, back to back, each on a different topic. Anirudh Bhalla, the CEO, might go from a regulator call to a hiring decision to your proposal to a customer escalation before lunch. He doesn't read your document the way an engineer reads a design doc, from top to bottom. He **triages** it.
 
 Think of an A&E triage nurse. They don't read your full medical history. In 30 seconds they need to know: how bad is it, how urgent is it, and who needs to see it? An executive does the same to your memo:
@@ -99,6 +101,8 @@ flowchart TD
   H -->|"Yes"| J["Decision, often<br/>in minutes"]
 ```
 
+Where the analogy breaks: a patient can't walk out of triage, but your memo can be parked for ever. The nurse must see everyone; the executive only has to see you if the first three lines earn it.
+
 Four lenses run through that triage, and they're the four things every executive manages:
 
 | Lens | The question in their head | What they need from you |
@@ -110,9 +114,20 @@ Four lenses run through that triage, and they're the four things every executive
 
 > **Aha!** "Time" isn't only about the length of your document. It's also about **the executive's own time horizon**. A CFO thinks in quarters and financial years. A CEO thinks in funding rounds and growth targets. A board thinks in years. If your benefit lands in year 3 and the CFO is fighting for this year's numbers, you need to show what she gets this financial year too.
 
+> **Boundary check:** the four lenses describe how a busy decider reads, not what they value. A CFO who triages fast may still want the full cost model in the appendix, and some executives (often ex-engineers) will read every line. Lead with the four lenses; never remove the evidence.
+
+**Edge cases and exceptions:**
+
+- **The decider isn't the reader.** Anirudh may forward your memo to a chief of staff who triages for him. Write the first three lines so they survive being pasted into someone else's email.
+- **Urgency you can't show.** If nothing gets worse this quarter, say so honestly and offer a later decision date. Inventing urgency gets you one approval and no trust.
+
 ### Each executive has a different lens
 
+**In plain English:** the same proposal has a different first sentence for each person, because each one is accountable for something different. You're not changing the facts, only which fact comes first.
+
 The same proposal needs a different **first sentence** for each NexaCorp leader. That's not spin. It's knowing which of the four lenses they look through first.
+
+**The everyday analogy:** a good tour guide in Jaipur tells the same fort's story differently to schoolchildren, historians and a coach of retired engineers. The dates and the walls don't change; the way in does. Where the analogy breaks: tourists never compare notes with the guide's other groups. Executives do, which is why the memo stays the same for all of them.
 
 ```mermaid
 mindmap
@@ -150,9 +165,23 @@ mindmap
 
 > **Watch out!** Don't send five different documents. Send **one** memo with one recommendation, and pre-wire each person with the opening that matters to them. Five documents with five framings look like manipulation the moment two executives compare notes.
 
+> **Boundary check:** tailored openings work only if every opening is true and points to the same recommendation. The moment one executive hears a benefit the others didn't, it stops being framing and becomes lobbying.
+
+> **Mini-challenge:** Tanuja Rege, the Head of Data, is pulled into the decision because two of the consolidated services hold the payments data product. Write her first sentence.
+
+<details><summary>Answer</summary>
+
+Something like: "Consolidation leaves `payments.transactions` with one producer instead of two, so the contract has one owner and the finance dashboards stop disagreeing." She manages data ownership and contracts ([Chapter 8](#ea-data-ai)), so lead with fewer producers and one owner, not incidents or lead time.
+
+</details>
+
 ### The Pyramid Principle: answer first, then group, then evidence
 
+**In plain English:** say what you want first, then give the few reasons that support it, then show the evidence for each reason. The reader can stop at any level and still know your answer.
+
 Barbara Minto developed the Pyramid Principle at McKinsey in the 1960s and 70s. The idea is simple: **start with the answer, then give the few reasons that support it, then the evidence for each reason**. Engineers are trained to do the opposite. We build up from the evidence ("we analysed the code, we found coupling, so we concluded…") because that's how we discovered it. Executives need it the other way up, because that's how they decide.
+
+**The everyday analogy:** a news report. The first sentence tells you a train came off the rails outside a market town and nobody was hurt. The next paragraph says why. The detail about signal maintenance comes last, so a reader who stops early still has the story. Where the analogy breaks: a news story only informs. Your pyramid ends in a decision, so its top line must be an ask, not a headline.
 
 ```mermaid
 flowchart TD
@@ -176,9 +205,28 @@ Three rules make the pyramid work. Minto called them vertical and horizontal log
 
 > **Aha!** Three is the magic number of reasons. Two feels thin; five feels like padding and the fifth reason is always the weakest. If you have seven reasons, you have three reasons with sub-points.
 
+> **Boundary check:** the pyramid needs you to know your answer. If you're still exploring, a pyramid fakes certainty; write an RFC or a narrative instead. It also assumes a reader who wants a recommendation. Some committees want the options laid out neutrally first, so ask before you write.
+
+**Edge cases and exceptions:**
+
+- **The answer is unwelcome.** If the top line is "stop the project", open with the decision and its cost of not stopping, then the reasons. Leading with the bad news still works; burying it never does.
+- **Two reasons share one cause.** If "fewer incidents" and "faster releases" both come from "one payments service", show that cause once in the evidence, not as a hidden extra benefit.
+
+> **Mini-challenge:** A draft pyramid has three reasons under the governing thought: "Cuts incidents by 60%", "Reduces coupling between services" and "Wave 1 starts in March". What's wrong with it?
+
+<details><summary>Answer</summary>
+
+The siblings aren't the same kind of thing. "Cuts incidents" is a benefit. "Reduces coupling" is the **mechanism** behind that benefit, so it belongs in the evidence under it, and it's jargon at the top. "Wave 1 starts in March" is a timeline, which belongs in the plan. Replace the last two with benefits of the same kind: faster releases, and lower run cost and PCI scope.
+
+</details>
+
 ### BLUF and SCQA: two ways to open
 
+**In plain English:** BLUF puts the decision you need in the first sentence. SCQA tells a four-step story (where we are, what's gone wrong, the question, the answer) for readers who need context first.
+
 The pyramid tells you how to **structure** the whole argument. BLUF and SCQA tell you how to **open** it. The daily page on [speaking clearly](#daily-speaking-clearly) covers both for everyday conversations ([BLUF](#daily-speaking-clearly/h-rule-1-lead-with-the-answer-bluf) and [SCQA](#daily-speaking-clearly/h-rule-4-scqa-for-explaining-a-problem-or-proposal)). Here's how they scale up to a £500K decision.
+
+**The everyday analogy:** a pilot's call to air traffic control leads with the request ("request descent to flight level one-two-zero"), because the controller already knows the context. A cabin announcement to passengers starts with where you are and what's happening before saying what to do. Same crew, two openings, chosen by what the listener already knows.
 
 **BLUF (Bottom Line Up Front)** is for an audience that already knows the context and needs the decision. Your first line is the ask:
 
@@ -203,9 +251,20 @@ BLUF, because she already knows the context: she rejected the first version. Som
 
 </details>
 
+> **Boundary check:** BLUF assumes the reader already agrees there's a problem. Use it on someone who doesn't, and the ask feels like an ambush. SCQA assumes your "situation" is shared; if it isn't, you've started an argument in sentence one.
+
+**Edge cases and exceptions:**
+
+- **Mixed audiences.** A memo going to Kamini and the board needs both: BLUF in the first line for Kamini, and a short SCQA paragraph underneath for readers new to the problem.
+- **Bad news.** BLUF still works: "Tranche 2 is late by six weeks; we need no new money; here's why." Hiding the bottom line in a situation paragraph reads as evasion.
+
 ### The translation table: technical risk into revenue, risk, speed and cost
 
+**In plain English:** every technical worry has a cost the business already feels: lost revenue, added risk, slower delivery or extra spend. Your job is to name that cost in the business's own units before anyone asks.
+
 This is the heart of the chapter. Every technical problem you care about has a business consequence in at least one of four currencies: **revenue, risk, speed and cost**. Your job is to do the translation **before** the meeting, so the executive doesn't have to do it in their head (they won't).
+
+**The everyday analogy:** a bureau de change at the airport. Nobody can spend rupees in a London café; someone has to convert them at a rate everyone trusts. Coupling scores are rupees. Pounds, days and customers are the local currency. Where the analogy breaks: a bureau has a published rate. You have to show your rate (the method) every time, or the executive assumes you've given yourself a good one.
 
 | What engineers say | Revenue | Risk | Speed | Cost |
 |---|---|---|---|---|
@@ -229,9 +288,41 @@ Some translation rules of thumb:
 - **Name a customer.** "A florist in Leeds whose payout was two days late" sticks better than "settlement latency" (use a composite, anonymised customer).
 - **Say what gets worse.** "Payments volume grows about 30% a year, so incident cost grows with it" turns a static problem into a deadline.
 
+#### Worked example: translating one row
+
+Take "No automated tests on the refund path" and fill in one currency with numbers. The figures are illustrative:
+
+| Step | What you find | Source |
+|---|---|---|
+| 1. Count the effect | Refund releases are batched monthly, out of fear | Deployment history |
+| 2. Measure it | Each batch needs about 2 days of manual testing by two engineers | Azure Boards time records |
+| 3. Convert it | 12 batches × 2 days × 2 engineers = 48 engineer-days a year | Arithmetic |
+| 4. Say it in their currency | "Refund fixes wait up to a month, and we spend about ten engineer-weeks a year testing them by hand" | The sentence Kamini hears |
+
+Notice that step 4 doesn't mention test coverage at all.
+
+> **Boundary check:** translation works only when the link is real and you can show it. If you can't trace a technical problem to an effect anyone has measured, say "we believe" and give a range, or leave it out. One invented link discredits the whole table.
+
+**Edge cases and exceptions:**
+
+- **Problems with no business effect yet.** An outdated library that hasn't caused an incident is still a risk. Translate it as probability and impact ("a known vulnerability on a payment path"), not as a pound figure you can't support.
+- **Benefits in someone else's budget.** Faster releases help Gayatri's roadmap, but Kamini funds them. Say whose number moves, so nobody thinks you're double-counting.
+
+> **Mini-challenge:** Translate "Log Analytics is ingesting everything" for Jagdish, the CISO, in one sentence.
+
+<details><summary>Answer</summary>
+
+Lead with risk, his currency: "Our logs probably contain sensitive data we don't need, which widens what an auditor can find and what an attacker could steal, and it's also a growing slice of the Azure bill." The cost is a bonus for him; the risk is the reason he'll act.
+
+</details>
+
 ### Quantifying: three numbers that win arguments
 
+**In plain English:** three honest numbers usually decide a technical investment: what each failure costs, what waiting costs, and what the benefits are worth after you discount them for doubt.
+
 You don't need a financial model with 40 tabs. You need three numbers, worked out honestly, with their assumptions visible: **cost of delay**, **incident cost** and **risk-adjusted value**.
+
+**The everyday analogy:** a farmer deciding whether to mend a leaking barn roof. What did the last storm ruin? What will it cost if the roof waits until spring? How sure am I the repair will hold? Three numbers, a pencil and the back of an envelope. Where the analogy breaks: the farmer's money and roof are the same person's. In a company, the cost of incidents and the budget for the fix often sit with different executives, so you have to show both sides on the same page.
 
 All the figures below are **illustrative** NexaCorp numbers. Build your own from your own data.
 
@@ -290,7 +381,26 @@ The investment is £500K. On **risk-adjusted cash alone**, recurring benefits ar
 
 > **Ivory tower alert:** Some architects respond to "quantify it" by building a model so elaborate that nobody can check it. If your business case needs a 40-tab spreadsheet to understand, the executive will trust it **less**. Five lines, with each assumption written next to its number, beat any model.
 
+> **Boundary check:** these numbers persuade because they're simple, and that's their limit. Incident cost averages over very different incidents, and one catastrophic outage can dwarf a year of ordinary ones. If your risk is mostly a rare disaster, say so in words and treat it separately, rather than letting the average hide it.
+
+**Edge cases and exceptions:**
+
+- **Too few incidents to average.** With three incidents a year, an average cost is noise. Show each one's cost instead, with a range.
+- **Cost of delay that only starts later.** If instant payouts can't launch before a partner bank is ready, delay costs nothing until then. Start the clock at the earliest real launch date.
+
+> **Mini-challenge:** A colleague adds a line to the benefits table: "Faster releases (lead time 19 to 9 days): £200K a year, 70% confidence." Why would Kamini strike it out?
+
+<details><summary>Answer</summary>
+
+It double-counts. Faster releases are **why** instant payouts ship two months earlier, and that value (£140K, risk-adjusted to £70K) is already in the table. Unless the colleague can name a different cash effect of faster releases, it's the same benefit counted twice, which is exactly what the "never double-count" rule below forbids.
+
+</details>
+
 ### Ranges, confidence and honesty
+
+**In plain English:** say how sure you are, show the spread where you're unsure, and write down what would prove you wrong. It costs you a little drama today and buys you credibility for every proposal after this one.
+
+**The everyday analogy:** a weather forecast. "70% chance of rain" is more useful than "it will rain", and a forecaster who says 70% and is right seven times in ten gets believed. One who always says 100% is ignored by July.
 
 A few rules keep your numbers honest and keep you credible for the next proposal, which matters more than winning this one:
 
@@ -300,11 +410,24 @@ A few rules keep your numbers honest and keep you credible for the next proposal
 - **Never double-count.** If faster releases are **why** instant payouts ship earlier, don't count both "faster releases" and "instant payouts" as separate pound figures.
 - **Write down what would prove you wrong.** "If incidents haven't fallen by at least 30% after wave 1, we stop and come back to you."
 
-That last point is the bridge to the most important idea in executive communication: **the decision ask**.
+Here's the incident range from the first bullet, run through. A 45–70% cut in incidents worth about £594K a year is worth between about £267K and £416K a year gross. You plan on 60%, so £356K, and then apply the 60% confidence from the risk-adjusted table to get £214K. The range tells Kamini how wide the doubt is; the confidence tells her how much of the middle you're claiming.
+
+> **Boundary check:** honesty about uncertainty doesn't mean presenting every possibility. Show the range that matters for the decision. If the whole range still pays back, say so, because that's the strongest sentence in the memo.
+
+**Edge cases and exceptions:**
+
+- **The executive wants one number.** Give the planning number first, then the range in brackets. Don't make them choose.
+- **Your confidence is low.** Say so, and propose a gate that will raise it after a small spend. Low confidence is a reason to phase, not to hide.
+
+The last rule, writing down what would prove you wrong, is the bridge to the most important idea in executive communication: **the decision ask**.
 
 ### The decision ask: three options, always
 
+**In plain English:** give the decider a real choice: doing nothing, a small step and your recommendation, each with its cost, return and risk. Then say exactly what you need decided, by whom and when.
+
 The single biggest change between your rejected pitch and the approved one isn't the numbers. It's the **options**. Your first pitch offered one choice: £500K or nothing. An executive given one option has only two moves, yes or no, and "no" is the safe one.
+
+**The everyday analogy:** a good builder quoting for a damp wall. "I can patch it for now, I can fix the gutter that causes it, or I can do the gutter and the wall properly. Here's what each costs and how long each lasts." You trust that builder more than the one with a single price and a shrug.
 
 Always offer three:
 
@@ -346,9 +469,32 @@ Two details make the ask work:
 
 > **Aha!** The "big bang rewrite" appears on the chart but not in the table. Mention options you rejected in one line ("we considered a full rewrite at about £1.2M and rejected it as too risky"). It answers "did you think about…?" before anyone asks it.
 
+#### Worked example: why gates make £500K cheaper
+
+Suppose, illustratively, that there's a 30% chance wave 1 misses its gate. Without gates, Kamini commits £500K either way. With gates:
+
+| Outcome | Chance (illustrative) | Spend |
+|---|---|---|
+| Wave 1 misses its gate; stop | 30% | £150K |
+| Wave 1 meets its gate; carry on | 70% | £500K |
+| **Expected spend** | | 0.3 × £150K + 0.7 × £500K = **£395K** |
+
+The gated plan's expected cost is £105K lower, and the worst case for a failed bet falls from £500K to £150K. That's why a gated £500K is easier to approve than an ungated £300K.
+
+> **Boundary check:** gates only work if they can actually fail. A gate with no number, or one nobody will enforce, is a progress meeting with a nicer name. And phasing isn't free: each tranche boundary adds a review and some re-planning.
+
+**Edge cases and exceptions:**
+
+- **Work that can't be split.** A licence or a data-centre exit may be all-or-nothing. Then gate the decision instead: a paid proof of concept first, with a go/no-go date.
+- **Option B gets chosen.** Deliver it well and record what it leaves unsolved. It often becomes the evidence for option C next year.
+
 ### The one-page memo and the six-page narrative
 
+**In plain English:** a one-page memo gets a decision on a clear choice. A six-page narrative builds shared understanding of a messy one. Choose by what the reader must do after reading, not by how much you have to say.
+
 There are two document shapes worth mastering. They do different jobs.
+
+**The everyday analogy:** a recipe card and a cookery book chapter. The card gets dinner on the table tonight. The chapter teaches you why bread rises, so you can make choices no recipe covers. You wouldn't hand a chapter to someone standing at the stove.
 
 **The one-page memo** is for a **decision**. It's read in five minutes, usually before or at the start of a meeting. It contains: the ask, the recommendation, the three options, the numbers, the risks and the next step. Nothing else. The complete NexaCorp memo is in the [templates section](#h-templates-and-artefacts).
 
@@ -371,9 +517,20 @@ The narrative needs its own discipline, which is why it gets its own [outline te
 - **Appendices for the evidence.** The six pages carry the argument; the data, diagrams and detailed costs go in appendices that are referred to, not read.
 - **FAQs at the end.** Write down the hardest questions you expect, with your answers. It's the most-read section, and writing it often changes your recommendation.
 
+> **Boundary check:** silent reading needs a culture that tolerates it. If NexaCorp's executives aren't used to it, explain the format before the first meeting, and keep the first narrative to four pages. Neither shape helps if the recommendation itself is unclear.
+
+**Edge cases and exceptions:**
+
+- **The memo won't fit on one page.** That usually means two decisions are hiding in one. Split them, or move the second to "next steps".
+- **Executives who skip pre-reads.** Build reading time into the meeting itself. A memo read in the first five minutes is better than one assumed read.
+
 ### Visuals executives understand
 
+**In plain English:** an executive visual shows one conclusion that a reader can grasp without you in the room. If it needs your voice-over, it isn't finished.
+
 Executives aren't less intelligent than engineers. They're less **familiar** with your notation, and they have less time to learn it. Your dependency graph was a perfectly good diagram for engineers. For a CFO it was abstract art.
+
+**The everyday analogy:** motorway signs. A driver at 70 mph reads "Birmingham 24" and an arrow; nobody puts the road network on a sign. Detailed maps exist for planning, not for the moment of decision.
 
 | Use | Avoid | Why |
 |---|---|---|
@@ -393,9 +550,20 @@ Three rules for any executive visual:
 
 > **Try this Monday:** take your favourite architecture diagram and rewrite only its title as a sentence with a verb and a consequence. "Payments architecture" becomes "Every checkout crosses 14 services, so one slow service fails the payment". Notice how differently it reads.
 
+> **Boundary check:** simplifying a picture mustn't simplify the risk out of it. A before-and-after showing 16 boxes becoming 5 also needs the migration risk somewhere on the page, or the visual tells a cleaner story than the truth.
+
+**Edge cases and exceptions:**
+
+- **A number goes the wrong way.** Keep the same chart and title it honestly ("Incidents rose this quarter during parallel running"). Switching charts when the news is bad is noticed.
+- **Red, amber and green with no rule.** If nobody defined amber, every status is green until it's red. Put the threshold in the legend.
+
 ### Running a high-stakes architecture review
 
+**In plain English:** a big review meeting is where a decision gets confirmed, not where it gets made. The real work is the one-to-one conversations beforehand, so nobody meets a surprise in the room.
+
 Some decisions don't fit in a memo. They need a meeting with several executives, such as a choice that changes two VPs' roadmaps, or a multi-year platform commitment. The meeting itself should be the **least** important part. By the time you walk in, most of the work is done.
+
+**The everyday analogy:** a wedding. The ceremony lasts forty minutes, but the families agreed the date, the guest list and the menu months earlier, one conversation at a time. Nobody discovers the caterer at the altar. Where the analogy breaks: a wedding never says no on the day. A review can, so you go in knowing your walk-away.
 
 ```mermaid
 sequenceDiagram
@@ -440,9 +608,28 @@ Some habits separate senior architects from everyone else in these meetings:
 - **Let others speak to their part.** If Ankita Bhosale owns the landing zone work, she presents it. It shares credit, and executives trust the person who'll do the work.
 - **Know your walk-away.** Before the meeting, decide what you'll accept: tranche 1 only? Option B? A month's delay? Then you can say yes to a compromise calmly instead of improvising.
 
+> **Boundary check:** pre-wiring is for input, not votes. If someone who wasn't pre-wired arrives and finds everything settled, you've made the meeting theatre and lost them. Invite everyone who'll be in the room to a one-to-one, even if some decline.
+
+**Edge cases and exceptions:**
+
+- **A new objection appears in the room.** Don't improvise a number. Say "I'll come back by Thursday with that", write it down, and keep the decision on the part that isn't in dispute.
+- **The decider leaves early.** Ask for the decision at minute 25 as planned, or agree in the first two minutes who decides if they have to go.
+
+> **Mini-challenge:** At minute 18, Nitin says he won't commit his team to wave 2 until he knows which payment service survives. Kamini looks at you. What do you do?
+
+<details><summary>Answer</summary>
+
+Name the disagreement and separate it from today's decision. "That's a fair condition. The survivor is chosen on criteria we agree first, and we can agree those this week. Today's decision is only tranche 1, which merges the two duplicates and doesn't depend on wave 2." Then offer a date for the criteria. You keep the tranche 1 decision alive without overruling Nitin in public.
+
+</details>
+
 ### Board updates: fewer slides, more decisions
 
+**In plain English:** a board wants to know whether technology is a risk, an asset or a drag, and whether management is in control. Give it a few honest numbers, last time's promises, the real risks and a clear ask.
+
 Once a year, or once a quarter in a fast-growing company, you or Sushant will present technology to the board. A board is not a bigger executive team. It's a group of experienced outsiders whose job is to **oversee risk and strategy**, not to manage the business. A board member doesn't want to know how you consolidated payments. They want to know whether the company's technology is a risk, an asset or a drag on growth, and whether management has it under control.
+
+**The everyday analogy:** a school's governors' meeting. Governors don't want the timetable; they want results, safeguarding risks and whether the head is on top of them. A head who reports a bad Ofsted area before being asked keeps the governors' trust.
 
 The structure that works is four core slides, plus appendices:
 
@@ -453,11 +640,22 @@ The structure that works is four core slides, plus appendices:
 
 > **Aha!** Slide 2 is the one boards remember. A management team that reports its own misses honestly, before anyone asks, earns the benefit of the doubt on everything else. A team whose updates are always green loses it the first time something goes red.
 
+> **Boundary check:** four slides suit a routine update. A board being asked to approve a major investment or accept a serious risk needs a paper circulated in advance, usually through the board secretary, with the slides as a summary. Ask Sushant what the board's own rules require.
+
+**Edge cases and exceptions:**
+
+- **A board member asks a deep technical question.** Answer in one sentence and offer a follow-up. A ten-minute answer eats the time for slide 4.
+- **Every metric is green.** Boards are suspicious of that too. Show the one that's closest to amber and what you're doing about it.
+
 There's a full board-slide structure in the [templates](#h-templates-and-artefacts). The agentic track has a worked example of a technology board update, built around adoption ROI, if you want to see the same structure applied elsewhere.
 
 > 🔗 **Deep dive:** Covered in detail in [Agentic SDLC · Ch 10 · The board update](#agentic-change-roi/h-girish-s-board-update).
 
 ### Handling pushback and "no"
+
+**In plain English:** pushback tells you which part of your case isn't believed yet. Find the real question under the words, answer that, and treat a "no" as a decision you can respond to, not a defeat.
+
+**The everyday analogy:** a GP hearing "my back hurts". The words are the symptom; the job is the diagnosis. Treating every complaint about cost with a cheaper option is like handing out painkillers for a slipped disc.
 
 Even a well-made proposal meets pushback. Pushback is information. It tells you which part of your argument the executive doesn't yet believe. The [influencing and negotiation](#daily-influence-negotiation) page covers the general method ([positions versus interests](#daily-influence-negotiation/h-positions-vs-interests-the-key-idea)). With executives, the same pushback lines come up again and again, and each has a real question underneath:
 
@@ -498,7 +696,26 @@ stateDiagram-v2
 
 > **Watch out!** Never go around a "no" by finding a different executive who'll say yes. You'll win the budget and lose the CFO for the rest of your time at NexaCorp. If you think the decision is wrong, escalate **openly**: "Kamini, I'd like to take this to Sushant and Anirudh, and I'll share exactly what I send them."
 
+> **Boundary check:** answering the interest underneath only works if you can change something. If the real constraint is a hiring freeze or a funding round you can't see, no reframing will help. Recognise it, and move to "accept and commit" quickly.
+
+**Edge cases and exceptions:**
+
+- **Pushback by silence.** An executive who says nothing hasn't agreed. Ask directly: "Jagdish, what would worry you about this?"
+- **The same objection, again.** If it returns after you answered it, your answer didn't land. Ask what evidence would settle it, instead of repeating yourself louder.
+
+> **Mini-challenge:** Kamini says, "It's too expensive." Using the table, what's your first move, and what would tell you which meaning she has?
+
+<details><summary>Answer</summary>
+
+Ask the splitting question: "Is it the total, or the timing?" If she says timing, offer the phasing: £150K this year. If she says total, she doesn't believe the return, so go to the method behind the incident cost and the confidence levels. Her answer tells you which half of your case needs work.
+
+</details>
+
 ### Follow-up: the part everyone skips
+
+**In plain English:** after a yes, keep reporting what you promised against what happened, on a schedule, without being asked. That record is what your next proposal will be judged on.
+
+**The everyday analogy:** a builder who sends a photo and a two-line note at the end of every week. You'd hire them again, even after a delay, because you were never surprised.
 
 Most architects treat approval as the finish line. Executives treat it as the start of a promise. The fastest way to get your **next** proposal approved is to report back on this one, unprompted, and honestly:
 
@@ -508,6 +725,15 @@ Most architects treat approval as the finish line. Executives treat it as the st
 - **When something goes wrong:** immediately, with what you're doing about it. Bad news that arrives early and with a plan builds more trust than good news.
 
 > **Try this Monday:** open a "decision log" for executive asks: each row has the decision, the date, the promised numbers and the actuals so far. Send a quarterly extract to Sushant. In a year it becomes your strongest argument for the next investment.
+
+Here's the gate check behind that sample update. Gate 1 needs serious incidents down at least 30%. The baseline is 22 a year, or about 6 a quarter. Wave 1 brings it to 4: (6 − 4) ÷ 6 = 33%, so the gate is met, narrowly. The Azure saving is £9K a month against £15K planned. Both numbers go in the same paragraph.
+
+> **Boundary check:** reporting actuals only builds trust if the measure is the one in the original business case. Switching to a more flattering metric halfway through destroys more credibility than a miss.
+
+**Edge cases and exceptions:**
+
+- **The baseline was wrong.** If you find the original incident count was too high, say so and restate the gate. Discovering it quietly is worse.
+- **The benefit arrives late.** Report the delay with its new date and the reason. A late benefit isn't a missing one, unless you go quiet.
 
 ### How the re-pitch actually went
 
@@ -586,6 +812,14 @@ Not every decision needs a memo, a pre-wiring tour and three options. Executive-
 | **Ask fatigue** | Every executive meeting includes a new budget request | Too many initiatives, no prioritisation | Bundle into a portfolio with the CTO; ask less often, for bigger and clearer things |
 
 > **Watch out!** The most damaging failure is quiet: a business case that was **approved** with numbers that weren't honest. You might get away with it once. When the actuals come in at half the promise, every future proposal from architecture gets discounted, including the good ones.
+
+> **Mini-challenge:** Which of these needs an executive memo? (a) Moving the payments services' logs to a cheaper Log Analytics plan inside the approved budget. (b) Signing a three-year contract with a payments provider for EU markets. (c) A team switching its test framework.
+
+<details><summary>Answer</summary>
+
+Only (b). It's irreversible, costs money outside a budget line and crosses several executives, so it needs a memo, probably after a six-page narrative on the payments strategy. (a) sits inside an approved budget and strategy, so it's a status line. (c) is a team-level, reversible decision, so it's an ADR in the team's repository.
+
+</details>
 
 ### How to choose
 
@@ -831,6 +1065,8 @@ From [Chapter 6](#ea-finops), NexaCorp tags every resource with the business cap
 
 > **Aha!** Unit economics beat totals. "Payments costs £46K a month" invites "is that a lot?" Azure cost **per thousand transactions**, trending down while volume grows, is the number Kamini actually manages. It's the same number Vandana Shetty reports to her each month.
 
+> **Boundary check:** cost data is only as good as the tags behind it. Untagged resources and shared services land in "unallocated", and a capability's cost looks lower than it is. Quote the unallocated share alongside any per-capability number.
+
 ### Reliability evidence from Azure Monitor and Application Insights
 
 The incident cost started with an incident count, and the incident count needs to be indisputable. NexaCorp's payment services send telemetry to Application Insights (workspace-based, stored in Log Analytics). That gives you:
@@ -854,6 +1090,8 @@ AppRequests
 
 Put the output on a chart titled with the conclusion ("Payment failures spike whenever the two payment services drift out of sync"), and annotate the incident dates on it.
 
+> **Boundary check:** telemetry counts failures, not their business cost. The query above gives the failure trend. The pound figure still comes from the incident reviews and finance's refund data, and the memo should say which number came from where.
+
 > 🔗 **Deep dive:** Covered in detail in [Services · Ch 4 · Step 6: Application Insights features you'll actually use](#services-observability/h-step-6-application-insights-features-you-ll-actually-use) and [Step 7: KQL queries for the war room](#services-observability/h-step-7-kql-queries-for-the-war-room).
 
 > 🔗 **Deep dive:** For turning reliability into an agreement product and engineering can both sign, see [Services · Ch 11 · SLIs, SLOs, SLAs and error budgets](#services-scale/h-slis-slos-slas-and-error-budgets).
@@ -867,6 +1105,8 @@ Put the output on a chart titled with the conclusion ("Payment failures spike wh
 - **Deployment history** from Azure Pipelines environments or GitHub deployments gives you deployment frequency, and failed deployments give you an approximation of change fail rate.
 
 Azure DevOps and GitHub don't, as far as their standard dashboards go, present the four DORA metrics as a single ready-made report. Teams usually assemble them from deployment, work-item and incident data, using Power BI, the platforms' APIs or marketplace tools. Check the current docs and marketplace before you build your own.
+
+> **Boundary check:** lead time measures how long work took, not whether it was the right work. Halving lead time on the wrong features doesn't help Gayatri. Pair it with the roadmap milestone it was meant to unblock, as the dashboard's fifth tile does.
 
 > 🔗 **Deep dive:** Covered in detail in [Services · Ch 9 · Measuring delivery: the DORA metrics](#services-deployments/h-measuring-delivery-the-dora-metrics).
 
@@ -915,6 +1155,48 @@ A: When the decision is strategic and ambiguous, with several reasonable options
 **Q: How do you present architecture to a board?**
 
 A: Four slides: the headline in three numbers, progress against what we promised last time (including misses), the top risks in business language with owners, and what we need from the board. Everything else goes in appendices. A board oversees risk and strategy, so I'd never show a board an architecture diagram unless it's asked for. More in the [Tier 3 interview bank](#ea-interview-tier3).
+
+## Check your understanding
+
+1. What are Kamini's three questions, and which of them did the first pitch answer?
+
+<details><summary>Answer</summary>
+
+What do I get, when do I get it, and what happens if I say no? The first pitch answered none of them in pounds or months. It described the problem in coupling metrics.
+
+</details>
+
+2. 22 incidents a year at about £27K each, with a planned 60% cut and 60% confidence. What's the risk-adjusted annual value?
+
+<details><summary>Answer</summary>
+
+22 × £27K ≈ £594K. 60% of that is about £356K gross. At 60% confidence, about £214K a year.
+
+</details>
+
+3. Why offer a "do nothing" option when you obviously don't recommend it?
+
+<details><summary>Answer</summary>
+
+Because it shows the cost of inaction honestly: about £600K a year in incidents and rising. With only one option, the executive's safe move is "no". With do nothing on the table, "no" has a visible price.
+
+</details>
+
+4. You're asked for a decision on a two-year payments strategy with several reasonable paths and no agreed criteria. Memo, narrative or slides?
+
+<details><summary>Answer</summary>
+
+A six-page narrative. The choice is strategic and ambiguous, so the readers need shared understanding and agreed criteria before a decision. A one-page memo would force a choice before the criteria exist.
+
+</details>
+
+5. Wave 1 meets its incident gate but delivers £9K a month of savings, not £15K. What do you send, and when?
+
+<details><summary>Answer</summary>
+
+Both numbers, on the day of the gate review, with the reason (the parallel-running environment stayed up longer) and the date it closes. Reporting the shortfall before finance finds it is what earned tranche 2 in the war story.
+
+</details>
 
 ## Key takeaways
 
