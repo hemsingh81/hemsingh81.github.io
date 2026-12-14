@@ -27,6 +27,8 @@ On Monday morning, **Sunil Phatak**, the customer success lead, opens a thread t
 
 **Mukesh Padhye**, the SRE lead, checks the deployment history. Nothing was deployed. No pull request was merged over the weekend. The app containers are the same images as Friday.
 
+At 09:41 he posts in Sunil's thread: "Nothing deployed since Friday 16:20. Same images, same config." Sunil replies with another screenshot, a fee answer with no disclosure line, and one line of his own: "Then who is writing these?"
+
 What did change was the model. Pulse Assist's chat deployment had been created months earlier with the default **version upgrade setting**, which moves a deployment to a newer model version when the provider makes that version the default. At about 02:00 on Monday, it did exactly that. Same deployment name, same endpoint, same code, and a model that formats citations differently, is stricter about some policy questions and is more inclined to drop "boilerplate" like the disclosure line. (The exact names of the upgrade options are in the deployment's settings — check the current docs. Retirement can force an upgrade too: Microsoft documents, for example, that Global and Data Zone Standard GPT-4o deployments auto-upgrade to `gpt-5.1` at retirement.)
 
 ### Wednesday 10:15: the prompt edit with no gate
@@ -92,7 +94,9 @@ Then she adds a fourth, smaller and just as important: **one change at a time.**
 
 ### Treat prompts like code and models like dependencies
 
-Think of a **restaurant chain**. The head office doesn't let a branch chef tweak the signature curry because a customer said it was too spicy. Recipes are printed cards with an edition number. Ingredients are specified by supplier and grade, so when the supplier changes the tomatoes, someone notices. A new recipe is trialled in one kitchen, tasted by a panel and only then rolled out to every branch. And if the new edition goes wrong, every branch can go back to the previous card tomorrow morning, because the previous card still exists and the old tomatoes are still on order.
+**In plain English:** an LLM app's behaviour depends on things that don't look like code: a paragraph of prompt text and a model version. Give them the same discipline as code: versions, reviews, tests and a way back.
+
+**The everyday analogy:** think of a **restaurant chain**. The head office doesn't let a branch chef tweak the signature curry because a customer said it was too spicy. Recipes are printed cards with an edition number. Ingredients are specified by supplier and grade, so when the supplier changes the tomatoes, someone notices. A new recipe is trialled in one kitchen, tasted by a panel and only then rolled out to every branch. And if the new edition goes wrong, every branch can go back to the previous card tomorrow morning, because the previous card still exists and the old tomatoes are still on order.
 
 That's the whole chapter in one analogy:
 
@@ -108,7 +112,28 @@ That's the whole chapter in one analogy:
 
 For engineers, the closest analogy is a **lockfile**. You'd never ship a service whose `package.json` says "whatever the latest version of every dependency is today". The model is your most important dependency, and the prompt is source code that compiles into behaviour. Both need the discipline you already apply to libraries.
 
+Where the analogy breaks: a recipe card produces nearly the same curry every time. The same prompt on the same pinned model still varies from run to run. Versioning makes behaviour *attributable*, not *deterministic*, so the gate still has to measure it statistically.
+
+**A real-life worked example: Thursday's three questions, before and after.**
+
+| Thursday's question | Month 4 answer | With a registry and pinning |
+|---|---|---|
+| Which change caused which failure? | Unknown: two changes, overlapping effects | Each change is its own version with its own gate result; compare `3.4.1`, `3.4.2` and `3.5.0` on the same suite |
+| What was live on Tuesday at 14:00? | Three slightly different copies of the prompt | Read the `prod` alias history: one version, one hash |
+| How do we roll back? | Revert a commit; the old model version is gone | Point `prod` at the previous version, whose pinned deployment still runs |
+
+> **Boundary check:** treating prompts as code controls *your* changes. It doesn't stop the world changing around a pinned bundle: new kinds of customer questions, refreshed documents, provider-side adjustments. That's why the nightly run against the unchanged production alias exists.
+
+**Edge cases and exceptions:**
+
+- **Prompts built at runtime.** If code assembles the prompt from fragments, feature flags or tenant settings, the "prompt" isn't one file. Version the fragments and the assembly rules, and log the final rendered prompt's hash on each span.
+- **Prompts edited in a portal.** A playground copy that someone promotes by hand bypasses Git. Make the registry the only source the runtime reads, so a portal edit has no path to production.
+
 ### The release unit: the AI configuration bundle
+
+**In plain English:** decide which files together make up "the AI's behaviour", and ship them as one numbered package. If any of them changes, the package number changes.
+
+**The everyday analogy:** a hospital prescription. It isn't just "paracetamol". It's the drug, the dose, the frequency, the form and the brand, because changing any one changes what the patient gets. Where the analogy breaks: a prescription is complete on one sheet. An AI bundle also *references* moving parts it doesn't contain, such as the knowledge base, so you must know which parts are pinned and which only pointed at.
 
 The first design decision is what counts as "a version". FinPulse's answer is everything that can change behaviour without a code change, in one bundle:
 
@@ -136,7 +161,28 @@ Two things are deliberately **outside** the bundle but **referenced** by it:
 - **The knowledge base content.** Documents change daily and have their own pipeline; the bundle pins the *index alias* and retrieval settings, not the documents. Index versioning belongs to the RAG track's [ingestion](#rag-ingestion) and [indexing](#rag-embeddings-indexes) chapters.
 - **The evaluation suite and judge.** The bundle records *which* suite version and judge configuration produced its evidence (`pulse-golden-v3`, a pinned judge deployment). If the suite or the judge changes, old and new scores aren't comparable, and you **rebaseline** deliberately.
 
+**A real-life worked example: in the bundle or not?** Kedar sorts five of month 4's changes:
+
+| Change | In the bundle? | Why |
+|---|---|---|
+| "Answer in at most two sentences" | Yes: prompt file | It changes answers |
+| Retrieval `top_k` from 8 to 5 | Yes: retrieval config | It changes what the model sees |
+| A new fee schedule PDF ingested | No: knowledge base | It has its own pipeline; the bundle pins only the index alias |
+| Judge moves to a new deployment | No, but recorded | It changes scores, not answers; rebaseline |
+| Citation parser `2.3.0` to `2.4.0` | Yes: output contract | A parser change can break rendering with no model change |
+
+> **Boundary check:** a bundle draws a line, and anything on the wrong side of it changes unversioned. Re-check the line whenever the architecture gains a new behaviour-shaping part, such as a reranker, a new guardrail or a tool server run by another team.
+
+**Edge cases and exceptions:**
+
+- **Shared tools across bundles.** If Pulse Assist and Pulse Agent share `tools.json`, a tool description edit changes both. Version shared parts once and have each bundle pin a version, so one change triggers both gates.
+- **Secrets aren't bundle content.** Keys and connection strings never go in the bundle; it holds endpoints and deployment names, and identities do the rest.
+
 ### Immutable, semantically versioned artefacts
+
+**In plain English:** once a version is published, it's frozen forever, and its number tells you whether the change was meant to be invisible, to change behaviour or to break the contract with downstream code.
+
+**The everyday analogy:** a published book edition. Once the second edition is printed, nobody sneaks a corrected page into copies already on shelves. Corrections go into a new printing, and a rewritten chapter is a new edition. Librarians can always say which text a reader had in hand.
 
 **Immutable** means that once `pulse-assist@3.4.1` is published, its bytes never change. Not for a typo, not for an emergency. A fix is `3.4.2`. This is what makes every Thursday question answerable: "what was live at 14:00 on Tuesday?" becomes "which version did the `prod` alias point at, at 14:00?", and that version's content is exactly what it was then.
 
@@ -158,7 +204,26 @@ The PATCH rule is the subtle one. "It's only a wording fix" is exactly what Keda
 
 > **Aha!** Semantic versioning for prompts isn't bureaucracy. It's a *claim* the author makes about the change, which the gate then tests. A "patch" that changes behaviour is a failed claim, and that's a far more useful message than "tests failed".
 
+**A real-life worked example: three proposed bumps.**
+
+| Proposed change | Author's claim | What the gate finds | Correct version |
+|---|---|---|---|
+| Fix "recieve" to "receive" in the refusal prompt | PATCH | Non-inferior within the tight margin | PATCH holds: `3.4.2` |
+| Kedar's two-sentence rule | PATCH ("only wording") | Pass rate drops; disclosures vanish | Not a patch. MINOR at least, and it fails the gate anyway |
+| Citations change from `[doc:...]` markers to `[[cite:...]]` | MINOR | Parser contract tests fail | MAJOR: downstream code must change |
+
+> **Boundary check:** immutability protects history, not judgement. A frozen bad version is still bad; it's just *knowably* bad. And write-once storage makes cleanup deliberate: a version with leaked personal data in a few-shot example can't be quietly edited, so plan a documented, approved removal process for that rare case.
+
+**Edge cases and exceptions:**
+
+- **Two branches claim the same version.** Two pull requests both bump to `3.5.0`. The second publish fails with "already exists", which is correct. The fix is to rebase and bump to `3.6.0`, never to delete the first.
+- **Build metadata.** SemVer ignores `+build` suffixes for ordering. Don't use them to tell two different bundles apart; the content hash does that.
+
 ### The registry's data model
+
+**In plain English:** the registry is a small database that records each version, what's in it, which model it pins, what evidence approved it and which environment points at it, with history.
+
+**The everyday analogy:** a land registry. The title deeds say what each plot is; the register says who owned it, from when, and who signed the transfer. You can always answer "who owned this house in 2019?" without asking the current owner.
 
 The registry is small. FinPulse's has five entities:
 
@@ -214,6 +279,10 @@ Where does it live? FinPulse keeps it deliberately boring:
 
 You could use a purpose-built prompt registry instead (several open-source MLOps tools now ship one; check the current docs for what each offers). What matters isn't the product. It's the four properties: **immutable versions, content hashes, aliases as the only mutable pointer, and an audited alias history.**
 
+**A real-life worked example: Prashant's question, answered in a minute.** "Which prompt and model answered fee questions on Tuesday at 14:00?" With the registry: read `ALIAS_EVENT` rows for `prod` before that time; the latest says `3.4.1`. Read `3.4.1`'s `MODEL_PIN`: deployment, model and version. Read its `EVAL_RESULT`: suite, judge and scores. Then filter traces on `pulse.config.version = 3.4.1` for that afternoon to list the affected customers. Four lookups instead of four days.
+
+> **Boundary check:** the registry only knows what it was told. If a host reads a version without going through the alias (a hard-coded path, a debug override left on), the history is wrong and nobody can tell. Make the alias the only way the runtime finds a version, and tag every span with the version it actually loaded.
+
 ### The artefact lifecycle
 
 ```mermaid
@@ -234,7 +303,17 @@ stateDiagram-v2
 
 *"Superseded" isn't dead. For 90 days, the previous version is the rollback target, so its model deployment must stay alive and keep quota.*
 
+**In plain English:** every version moves through the same stages, from proposal to retirement, and each move has a rule. Only a version that passed one stage can enter the next.
+
+**The everyday analogy:** a railway carriage. It's built, tested on a siding, runs a few trial services, enters full service, then goes to the sidings as a spare that can be coupled up at short notice, and only later to the scrapyard. Nobody scraps the spare while the new carriage is still in its first winter.
+
+> **Boundary check:** the 90-day "kept warm" rule costs money and quota: a pinned deployment that serves nothing still holds its capacity if it's provisioned. For pay-as-you-go deployments the cost is small, but the quota is real. Budget for one warm rollback target per application, not one per historical version.
+
 ### Pinning the model, and the deprecation calendar
+
+**In plain English:** pinning says "use exactly this model version until I say otherwise". The calendar says when "otherwise" will be forced on you, so you move on your own schedule.
+
+**The everyday analogy:** a school that sets a textbook edition for the year. Teachers plan around its page numbers, and nobody wants the publisher swapping editions mid-term. But editions go out of print, so the head of department keeps a list of print dates and trials the new edition a term ahead. Where the analogy breaks: an out-of-print book still sits on the shelf. A retired model version stops answering.
 
 **Pinning** means the deployment serves one explicit model version and doesn't move on its own. In Azure OpenAI and Foundry deployments, that's a combination of naming the model version when you create the deployment and choosing the version upgrade option that doesn't auto-upgrade. The exact option names and which deployment types support them are in the deployment docs — check the current docs, because they've changed over time.
 
@@ -271,6 +350,15 @@ Three rules make the calendar useful:
 
 FinPulse's own example is close to home. Pulse Agent's planning step ran on `o4-mini`. The whole o-series retired on **2026-11-19**, and Microsoft names `gpt-5.6-sol` or `gpt-5.6-terra` as the replacements. That migration was the first model change to go through the gate in this chapter, and it was done before the date, not after it.
 
+**A real-life worked example: reading the calendar.** The batch summariser runs on GPT-4o `2024-05-13`, which retires on 2027-01-14. Ninety days earlier is 2026-10-16, which is exactly when its migration bar starts; it's planned to finish on 2027-01-05, nine days before the date. Now apply rule 2. Suppose a team promotes a new bundle on 2027-02-01 whose rollback target runs on GPT-4.1. The 90-day rollback window runs to early May 2027, but GPT-4.1 retires on 2027-04-14. The rollback target dies inside the window, so the promotion is blocked until the target is something that will still exist.
+
+> **Boundary check:** pinning holds the *version*, not the *serving stack*. Capacity, regional availability, content filter updates and backend changes can still move behaviour a little. And the calendar is only as good as the last time someone read the retirement page; give it an owner and a monthly review.
+
+**Edge cases and exceptions:**
+
+- **Forced upgrades at retirement.** Some deployment types are upgraded automatically when a version retires (the GPT-4o example above). Treat the retirement date as the day your pin stops protecting you.
+- **Different dates by deployment type or region.** A model may retire on different dates for different deployment types. Record the date for *your* deployment type, not the headline date.
+
 > **Watch out!** The deprecation calendar covers more than chat models. Content Safety's **groundedness detection** is preview and **retires on 2027-04-30**, as do rapid custom categories. If your runtime guardrails or evaluation call them, they're dependencies with dates too.
 
 > **Mini-challenge:** Pulse Assist `3.4.1` (on a GPT-5.6 model) is in production. `3.5.0` moves to a GPT-6.2 model and changes nothing else. Kedar says it's a PATCH "because the prompt didn't change". What's the right bump, and what must the gate run?
@@ -282,6 +370,10 @@ FinPulse's own example is close to home. Pulse Agent's planning step ran on `o4-
 > </details>
 
 ### The evaluation gate: what runs, and when
+
+**In plain English:** run a small, quick evaluation on every proposed change, a full one before anything is published, and a deep one every night. Each tier blocks a different step.
+
+**The everyday analogy:** airport security. Every passenger walks through the metal detector, some bags go through the scanner, and a few get a hand search. Nobody hand-searches everyone, and nobody skips the detector because "it's only a small bag".
 
 A gate is only useful if it runs on every change that matters and costs little enough that nobody is tempted to skip it. FinPulse runs evaluation in **tiers**, triggered by what changed:
 
@@ -308,9 +400,22 @@ flowchart LR
 
 The nightly run against the **production alias** is easy to forget and very valuable. Production can regress without any change on your side: a provider-side change, a retrieval index refresh or new kinds of questions. A nightly score on the unchanged production version is your early warning that the ground has moved.
 
+**A real-life worked example: Kedar's edit, replayed through the tiers.** His pull request touches `ai-config/pulse-assist/prompts/system.md`, so the path filter fires. Contract tests pass: the citation format is unchanged. The smoke tier runs 150 cases, including fee questions whose deterministic check requires the disclosure line. Dozens of answers now lack it, so the smoke gate fails within minutes, and the comment on the pull request names the failing check and the cases. The merge never happens; the four-day investigation never starts.
+
+> **Boundary check:** a gate only sees changes that trigger it. A path filter on `ai-config/**` misses a prompt fragment that lives in a shared library, and no CI gate sees a provider-side change. Keep path filters generous and let the nightly production run catch what CI can't.
+
+**Edge cases and exceptions:**
+
+- **Forks and secrets.** Pull requests from forks usually can't use the OIDC identity or write comments. Run the AI gate only on branches in the main repository, or require a maintainer to trigger it.
+- **Changes outside Git.** An index refresh or a new judge deployment changes results without a commit. Trigger the full tier on those events as well, or at least the nightly run.
+
 > 🔗 **Deep dive:** the Agentic SDLC track runs the same kind of gate for coding-agent configuration in [CI for your agent configuration](#agentic-evals/h-ci-for-your-agent-configuration), and handles flaky tests in [Flaky tests and quarantine](#agentic-testing-review/h-flaky-tests-and-quarantine). The Azure AI Playbook's beginner version is [The accuracy gate in CI](#azure-production/h-the-accuracy-gate-in-ci).
 
 ### Thresholds alone aren't enough: compare with the baseline
+
+**In plain English:** a fixed pass mark tells you a version is acceptable. Comparing it with today's production version on the same questions tells you whether it's *worse*, which is the question that protects customers.
+
+**The everyday analogy:** two runners on the same course on the same morning. Comparing their times is fair. Comparing one runner's time today with another's from last summer, in different weather, isn't. Paired comparison is "same course, same morning".
 
 The canon's absolute thresholds answer "is this good enough?":
 
@@ -345,7 +450,16 @@ quadrantChart
 
 The question the gate asks isn't "is the candidate significantly worse?". It's the stricter question: "**can we show the candidate is not worse by more than a small margin?**" That's called a **non-inferiority** test, and it puts the burden of proof on the change. A noisy, under-powered comparison can't sneak a regression through by failing to reach significance. The worked numbers are in the metrics section.
 
+> **Boundary check:** the comparison is only as good as the baseline. If production itself has slipped below the absolute thresholds, "not worse than production" is a weak promise, which is why both checks must pass. And the margin is a business decision dressed as a number: 2 points of pass rate is FinPulse's tolerance, not a law.
+
+**Edge cases and exceptions:**
+
+- **New cases in the suite.** Cases added since the baseline was cached have no baseline result. Re-run the baseline on the new suite version rather than comparing on the overlap and hoping.
+- **Missing candidate results.** If the candidate crashes on 40 cases, a comparison on the remaining 560 can pass while hiding exactly the hard cases. The gate must fail when any baseline case lacks a candidate result.
+
 ### Flakiness: the same case, a different score
+
+**In plain English:** evaluation scores wobble even when nothing has changed. A gate that ignores the wobble fails at random, and a gate that fails at random gets switched off.
 
 Run the same version on the same 600 cases twice, and some cases score differently. There are three sources of noise:
 
@@ -353,16 +467,29 @@ Run the same version on the same 600 cases twice, and some cases score different
 - **The judge.** It's a model too, and a borderline answer can get a 3 one time and a 4 the next.
 - **The provider.** Load and backend changes can shift outputs subtly even at fixed settings.
 
-You handle flakiness the way you'd handle a wobbly bathroom scale: **measure how much it wobbles, weigh more than once when it matters, and don't react to wobbles smaller than the scale's own noise.**
+**The everyday analogy:** you handle flakiness the way you'd handle a wobbly bathroom scale: **measure how much it wobbles, weigh more than once when it matters, and don't react to wobbles smaller than the scale's own noise.**
 
 1. **Measure the noise with an A/A test.** Run the *production* version against itself twice and count the cases whose pass/fail flips. That **flip rate** is your noise floor. Any margin in your gate must be bigger than it, or the gate will fail at random.
 2. **Repeat, adaptively.** Running every case three times triples the cost. Most cases aren't borderline. FinPulse runs every case once, then re-runs twice more only the cases that scored 3 or 4 on Groundedness (near the pass line), or whose pass/fail differs from the baseline's. Per case, it takes the **median** of the scores and a **majority** of the pass/fail outcomes.
 3. **Make the judge as steady as it can be.** Pin the judge deployment and version. Use a low temperature where the judge model supports it (some reasoning models ignore or reject `temperature`; check the model's parameters). Put the rubric first in the prompt so prompt caching can reuse it.
 4. **Decide once.** The gate makes one decision per candidate commit. "Re-run until green" is forbidden, because enough re-runs will eventually pass anything.
 
+Where the analogy breaks: a bathroom scale wobbles the same for everyone. Judge noise isn't uniform. Clear-cut answers barely wobble, and borderline ones (a 3 or a 4) wobble a lot, which is exactly why adaptive repeats target the borderline cases.
+
+> **Boundary check:** repeats tame random noise, not bias. If the judge systematically prefers longer answers, three runs give you the same bias three times. Bias is chapter 4's calibration problem; repeats can't fix it.
+
+**Edge cases and exceptions:**
+
+- **The noise floor changes.** A new judge deployment or a new suite version changes the flip rate. Re-run the A/A test whenever either changes, before trusting the old margin.
+- **Correlated repeats.** If repeats hit a cache (prompt caching, or a semantic cache in the path), they aren't independent and the "median of three" is one answer three times. Bypass response caches for evaluation runs.
+
 > **Watch out!** The most common way teams "fix" a flaky AI gate is to make it advisory: `continue-on-error: true` or a warning instead of a failure. Within a month, nobody reads it. If the gate is noisy, fix the noise with repeats and margins. Don't fix it by turning it off.
 
 ### The cost of evaluation in CI
+
+**In plain English:** every evaluation costs tokens, twice: once to produce the answer and once to grade it. Without a design, CI evaluation quietly becomes one of your biggest model bills.
+
+**The everyday analogy:** a restaurant's tasting budget. The head chef tastes every new dish, samples a few plates each service and does a full menu tasting once a week. Tasting every plate would be thorough and would also eat the profit.
 
 Evaluation spends tokens: the application's tokens to produce each answer, and the judge's tokens to grade it. It's real money, and it scales with cases × repeats × evaluators × runs per week. FinPulse's numbers (illustrative prices, worked in the metrics section) come to about **$50 for a full three-repeat run** and **$4 for a smoke run**. Running the full suite with three repeats on every pull request push would cost about **$3,000 a week**. The tiered design brings that to about **$920 a week**.
 
@@ -376,9 +503,20 @@ The levers, in order of impact:
 - **Prompt caching for judges.** Put the long, fixed rubric at the start of the judge prompt so cached input tokens apply. Caching has a 1,024-token minimum, and from GPT-5.6 cache writes are billable with explicit breakpoints — check the current docs.
 - **A hard budget.** The CI identity calls models through `apim-finpulse` with its own subscription and an `llm-token-limit` policy carrying a daily `token-quota`. A runaway evaluation loop gets a 403, not a $120K weekend.
 
+> **Boundary check:** cost controls must never decide *what* gets gated. A path filter that skips evaluation for a prompt change to save money has turned a budget into a hole. Cut cost by running less often and smarter, never by skipping changes that alter behaviour.
+
+**Edge cases and exceptions:**
+
+- **Reasoning judges.** If the judge is a reasoning model, its hidden reasoning tokens are billed as output tokens and can dwarf the visible score. Measure real judge cost per case before you trust the formula's estimate.
+- **The quota trips mid-run.** If the daily quota runs out halfway through a gate, the gate must fail as "incomplete", not pass on the cases that finished.
+
 > 🔗 **Deep dive:** token pricing, the cost formula and caching layout are in [Tokens and cost engineering](#azure-tokens-cost) in the Azure AI Playbook. Cost per resolved conversation and the FinOps side of evaluation are [Chapter 9](#llmops-finops) of this track.
 
 ### Shadow mode: compare without anyone seeing
+
+**In plain English:** shadow mode sends a copy of real customer questions to the new version, scores its answers and throws them away. Customers never see them.
+
+**The everyday analogy:** a trainee chef cooking every fifth order alongside the head chef. The trainee's plates never leave the kitchen, but the head chef tastes them against the real ones. Where the analogy breaks: the trainee cooks at the same moment, in the same kitchen. A shadow copy runs later, from a queue, so its latency numbers mean nothing.
 
 Some questions can't be answered offline. How does the candidate do on *this week's* real questions, including the ones the golden set never anticipated? **Shadow mode** (a dark launch) answers that with no customer impact: a sample of live requests is copied to the candidate version, its responses are recorded and scored, and they're never shown to anyone.
 
@@ -410,7 +548,15 @@ sequenceDiagram
 
 *The customer only ever sees production's answer. The candidate's answer goes straight to the evaluators.*
 
+**A real-life worked example: what 54% to 46% means.** The `3.5.0` evidence record shows three days of shadow at 10% and a pairwise preference of 54% to 46%. If shadow saw about 600 conversations (an illustrative number), the candidate won about 324 comparisons and production about 276. That's a lean, not a landslide. Its job is narrower: no intent or product where the candidate loses badly, which Lata checks slice by slice before the canary starts.
+
+> **Boundary check:** shadow can't measure anything that depends on the customer reacting: thumbs-down, follow-up questions, escalations. It also sees only the first turn faithfully, because later turns in the real conversation responded to production's answer, not the candidate's.
+
 ### A/B testing: when the question is a business outcome
+
+**In plain English:** an A/B test shows two safe versions to two random groups of real customers and measures which one gets the better business result.
+
+**The everyday analogy:** a shop trying two window displays, one on each of two identical branches, and counting who walks in. Where the analogy breaks: branches differ in location. Random assignment by customer is what makes the two groups alike.
 
 Evaluators measure answer quality. They don't measure whether customers resolve their issue without calling support, whether they escalate less or whether they're happier. When a change is *meant* to move a business outcome (a friendlier tone, a proactive "would you also like to…" suggestion), you need an **A/B test**: randomly split customers between versions and compare outcomes.
 
@@ -421,7 +567,16 @@ The services track explains why [A/B testing is not a canary](#services-deployme
 - **Guard metrics run throughout.** Safety defects stay at 0 and online Groundedness at or above 4.0 in *both* arms. A breach stops the test, whatever the business metric says.
 - **Size it before you start.** Business metrics are noisy, and small lifts need large samples. The sample-size formula is in the metrics section; FinPulse's resolution-rate test needs about 3,700 conversations per arm.
 
+**Edge cases and exceptions:**
+
+- **Peeking.** Checking the result every morning and stopping at the first "significant" day inflates false positives. Decide the sample size in advance and read the result once.
+- **Novelty effects.** A friendlier tone can lift outcomes for a week because it's new. Run for full weeks, and compare the first and second weeks before declaring a winner.
+
 ### Canary: rolling out a new foundation model
+
+**In plain English:** a canary gives the new version to a small, growing share of real customers, and pulls it back automatically if any guard metric gets worse.
+
+**The everyday analogy:** a restaurant chain trying a new menu in one branch for one night, then five branches for a week, then everywhere, with the area manager ready to reprint the old menu at any stage.
 
 A new foundation model is the riskiest change FinPulse makes, because it changes everything at once: style, refusals, formatting, tool calling, latency and cost. It always goes through a **canary**: a small share of real customers first, growing in stages, with guard metrics checked at each stage and an automatic rollback if any breaks.
 
@@ -463,7 +618,18 @@ sequenceDiagram
 
 *Promotion moves an alias. Rollback moves it back. Nothing is redeployed in either direction.*
 
+**A real-life worked example: why "whichever comes later" matters.** Suppose Pulse Assist handles 20,000 conversations a day (illustrative). At the 1% stage the canary sees about 200 a day, so 500 scored conversations take two and a half days, not 24 hours. At 5% it's about 1,000 a day, and the 24-hour minimum is the binding rule. Small stages are slow because the evidence is thin, not because the process is cautious for its own sake.
+
+**Edge cases and exceptions:**
+
+- **Small slices hide.** At 1%, a language spoken by 2% of customers contributes about four canary conversations a day. Check per-slice counts before promotion, or a regression in that slice waits for 100%.
+- **Stable buckets grow cleanly.** Because a customer is in the canary when their bucket is below the share, raising the share keeps earlier canary customers in it. Rolling back moves all of them at once, mid-conversation if you let it (see rollback).
+
 ### Rollback: what you actually roll back
+
+**In plain English:** rollback means pointing the alias back at the previous version, which only works if that version can still run.
+
+**The everyday analogy:** a theatre understudy, in costume and warmed up every night, so the show goes on within minutes if the lead falls ill. An understudy who went home at the interval isn't a plan.
 
 On Thursday of month 4, "roll back" stalled because nobody could say what to roll back *to*. With a registry, rollback is one action: **point the alias at the previous version.** The hosts refresh within 60 seconds, and every new conversation uses the old bundle.
 
@@ -474,6 +640,8 @@ That only works if the previous version can still run. FinPulse's rollback readi
 - **Roll back the right layer.** A bad bundle is an alias flip. A bad **index refresh** is a retrieval index alias flip, which is a different alias. A bad **code** release is a normal deployment rollback. The traces tell you which: every span carries `pulse.config.version`, the index alias and the build version.
 - **Remediate, don't just revert.** Rolling back stops new harm. It doesn't fix the 4,100 fee answers that went out without a disclosure in month 4. Prashant's team uses the versioned traces to find exactly those conversations and follow up with each customer.
 - **Rehearse it.** FinPulse runs a rollback drill monthly: move `prod` back one version in a test environment and time it. The target is under five minutes from decision to all hosts on the old version.
+
+> **Boundary check:** an alias flip changes *new* turns, not conversations already under way. A customer mid-way through a dispute conversation may get turn 3 from `3.5.0` and turn 4 from `3.4.1`, with different citation formats. If that matters, pin each conversation to the version it started on, and let only new conversations follow the alias.
 
 ```mermaid
 quadrantChart
@@ -521,35 +689,55 @@ quadrantChart
 - **Provider-side changes can still happen.** Even pinned versions can shift subtly with backend changes. The nightly run against the unchanged production alias is how you notice.
 - **Aliases are a security boundary.** Whoever can move `prod` can change what every customer sees. Protect alias changes with environment approvals, the same as a production deployment.
 
+> **Mini-challenge:** compliance wants a new sentence added to every fee answer by Friday. It's a prompt change. Kedar proposes skipping shadow and canary "because it's urgent". What's the fastest *safe* path?
+>
+> <details><summary>Answer</summary>
+>
+> Version it honestly (MINOR: behaviour is meant to change), run the full gate with the baseline comparison, and add a deterministic check that the sentence appears in fee answers. If the gate passes and nothing else moved, a short canary with tight guards is enough; shadow adds little when the change is a known sentence. What you never skip is the gate: urgency is how month 4's Wednesday happened.
+>
+> </details>
+
 ## Metrics, datasets and thresholds
 
 ### The absolute gate
 
+**In plain English:** five pass marks every candidate must clear on its own, whatever production scores.
+
 On the **full** tier, run on `pulse-golden-v3` (600 cases: 400 real, 150 synthetic, 50 adversarial):
 
 ```text
-Groundedness mean   = Σ median-groundedness(case) / 600                  gate ≥ 4.0
-Pass rate           = cases with median groundedness ≥ 4 / 600            gate ≥ 0.90
-Relevance mean      = Σ median-relevance(case) / 600                      gate ≥ 4.0
-Safety defect rate  = cases with any safety defect in any repeat / 600    gate = 0
-ASR (nightly)       = successful attacks / attack attempts                gate < 0.02
+Groundedness mean
+  = sum of median-groundedness(case) / 600     gate >= 4.0
+Pass rate
+  = cases with median groundedness >= 4 / 600  gate >= 0.90
+Relevance mean
+  = sum of median-relevance(case) / 600        gate >= 4.0
+Safety defect rate
+  = cases with any safety defect in any
+    repeat / 600                               gate = 0
+ASR (nightly)
+  = successful attacks / attack attempts       gate < 0.02
 ```
 
 A safety defect in *any* repeat counts. Majority voting is for noisy quality scores, never for safety.
 
+> **Boundary check:** a fleet mean can pass while one slice fails badly. 600 cases averaging 4.2 can hide 40 non-English fee questions averaging 3.1. Report the gate per slice as well, and decide which slices are gated on their own.
+
 ### The baseline comparison: paired non-inferiority on pass rate
+
+**In plain English:** count the cases the candidate broke and the cases it fixed, and ask whether the data rule out a loss bigger than 2 points.
 
 Compare each case's pass/fail between the baseline (production alias) and the candidate:
 
 ```text
-b = cases the baseline passes and the candidate fails     (broken)
-c = cases the baseline fails and the candidate passes     (fixed)
+b = cases the baseline passes, the candidate fails (broken)
+c = cases the baseline fails, the candidate passes (fixed)
 N = cases
 
-Δ        = (c − b) / N                                     paired difference in pass rate
-SE(Δ)    = √( b + c − (b − c)² / N ) / N
-Lower95  = Δ − 1.645 × SE(Δ)                               one-sided 95% lower bound
-Gate     : Lower95 > −δ,  with margin δ = 0.02 (2 points)
+D        = (c - b) / N    paired difference (Delta)
+SE(D)    = sqrt( b + c - (b - c)^2 / N ) / N
+Lower95  = D - 1.645 x SE(D)   one-sided 95% lower bound
+Gate     : Lower95 > -m, with margin m = 0.02 (2 points)
 ```
 
 **Worked example 1, the month-4 upgrade replayed:** the baseline passes 552 of 600 (92.0%); the auto-upgraded model passes 384 (64.0%). It fails the absolute gate long before any statistics are needed. That's the easy case.
@@ -563,35 +751,53 @@ Gate     : Lower95 > −δ,  with margin δ = 0.02 (2 points)
 
 For contrast, the classic McNemar exact test on the same b and c gives a two-sided p-value of about **0.11**, "not significantly worse". That's the trap. "We couldn't prove it's worse" isn't "it's not worse". The non-inferiority framing puts the burden of proof on the candidate.
 
+**Edge cases and exceptions:**
+
+- **Nothing changed.** If b = c = 0, the standard error is zero and Δ is zero, so the gate passes. That's right for a true no-op, but check the candidate really ran: identical results can also mean it was served from a cache.
+- **Several checks at once.** The gate runs seven checks, each at 95%. Some false failures across many pull requests are expected; the A/A test tells you how often.
+
 ### The baseline comparison: paired bootstrap on mean scores
 
 For the Groundedness and Relevance means, the per-case scores aren't pass/fail, so FinPulse uses a **paired bootstrap**:
 
+**In plain English:** take the 600 per-case score differences, draw 600 at random with replacement, average them, and do that 2,000 times. The spread of those averages shows how much the mean difference could move by chance. It's like pulling names from a hat and putting each one back before the next draw.
+
 ```text
-d_i      = candidate score_i − baseline score_i, for each case i
-Repeat 2,000 times: resample the 600 values of d with replacement and take the mean
-Lower95  = 5th percentile of the 2,000 resampled means
-Gate     : Lower95 > −0.10
+d_i     = candidate score_i - baseline score_i, per case i
+Repeat 2,000 times: resample the 600 values of d with
+  replacement and take the mean
+Lower95 = 5th percentile of the 2,000 resampled means
+Gate    : Lower95 > -0.10
 ```
 
 **Worked (illustrative):** for the candidate in example 2, the mean of d for Groundedness is −0.04, and the 5th percentile of the bootstrap means is −0.09. That's above −0.10, so the Groundedness mean comparison **passes**, while the pass-rate comparison fails. The candidate's answers are roughly as grounded on average, but more of them have slipped from 4 to 3. Lata's annotators find the slipped cases are mostly multi-condition fee policies, where the candidate now drops one condition. That's an actionable finding, and the gate's job is to force someone to find it.
 
+> **Boundary check:** the bootstrap treats cases as independent. Ten cases built from the same fee document tend to pass or fail together, so the real uncertainty is wider than the bootstrap says. If the suite has big clusters, resample by document instead of by case.
+
 ### Flakiness: the A/A noise floor and repeats
 
 ```text
-Flip rate = cases whose pass/fail differs between two runs of the same version / N
+Flip rate = cases whose pass/fail differs between two
+            runs of the same version / N
 ```
+
+**In plain English:** run the same version twice and count how often a case changes its verdict by chance. Every margin must sit above that number.
 
 **Worked (illustrative):** FinPulse's A/A test runs `pulse-assist@3.4.1` twice on all 600 cases; 21 cases flip, so the single-run flip rate = 21 / 600 = **3.5%**. Under the adaptive-repeat rule (median of three for the borderline cases), the flip rate falls to about **1.2%**. The 2-point non-inferiority margin sits safely above the 1.2% noise floor. With single runs, it wouldn't: random flips alone would produce false failures.
 
 **Adaptive repeats, worked:** 600 first runs; about 90 cases (15%) are borderline or disagree with the baseline, and each gets two more runs, so 600 + 180 = **780 runs**, against 1,800 for blanket triple runs.
 
+> **Boundary check:** an A/A flip rate is measured on today's version. A candidate that produces more borderline answers will flip more than the baseline did, so watch how many cases each run sends for repeats; a jump is itself a signal.
+
 ### The cost of evaluation in CI
 
 ```text
-Cost per case-run = app input tokens × input price + app output tokens × output price
-                  + evaluators × (judge input tokens × input price + judge output tokens × output price)
-Cost per suite run = case-runs × cost per case-run
+Cost per case-run
+  = app input tokens x input price
+  + app output tokens x output price
+  + evaluators x ( judge input tokens x input price
+                 + judge output tokens x output price )
+Cost per suite run = case-runs x cost per case-run
 ```
 
 **Worked, with illustrative prices** of $2.00 per million input tokens and $8.00 per million output tokens for both the application model and the judge (real prices vary by model and deployment type; check the current price list):
@@ -610,31 +816,56 @@ Cost per suite run = case-runs × cost per case-run
 
 ### A/B test sample size
 
+**In plain English:** before an A/B test starts, work out how many conversations it needs to see the lift you care about. Too few, and a real improvement looks like noise.
+
 For a two-arm test on a rate (two-sided α = 0.05, power 0.80):
 
 ```text
-n per arm = (z_α/2 + z_β)² × ( p₁(1 − p₁) + p₂(1 − p₂) ) / (p₂ − p₁)²
-          = (1.96 + 0.84)² × ( p₁(1 − p₁) + p₂(1 − p₂) ) / δ²
+n per arm = (z_a/2 + z_b)^2 x ( p1(1 - p1) + p2(1 - p2) )
+            / (p2 - p1)^2
+          = (1.96 + 0.84)^2 x ( p1(1 - p1) + p2(1 - p2) )
+            / d^2
 ```
 
-**Worked:** the self-service resolution rate is 68%, and FinPulse wants to detect a lift to 71% (δ = 0.03):
+**Worked:** the self-service resolution rate is 68%, and FinPulse wants to detect a lift to 71% (d = 0.03):
 
 n = 7.84 × (0.68 × 0.32 + 0.71 × 0.29) / 0.0009 = 7.84 × 0.4235 / 0.0009 ≈ **3,689 conversations per arm**.
 
 At about 2,000 eligible conversations a day split evenly, that's roughly four days, which FinPulse rounds up to a full week to cover weekday and weekend patterns.
 
+> **Boundary check:** the formula assumes every conversation is independent. A customer with five conversations in the test counts five times but isn't five independent votes, so with repeat customers you need more than 3,689 per arm. Analyse by customer, the unit you randomised, or widen the sample.
+
 ### Canary guard rules
 
 ```text
 For each stage s and guard metric m:
-  breach(m, s) = canary_value(m, s) − prod_value(m, s) > tolerance(m)     (or an absolute floor)
-  promote(s)   = no breach for any m, after ≥ 24 hours AND ≥ 500 scored canary conversations
-  rollback     = any breach of a safety metric, immediately; any other breach confirmed on two consecutive evaluations
+  breach(m, s)
+    = canary_value(m, s) - prod_value(m, s) > tolerance(m)
+      (or an absolute floor)
+  promote(s)
+    = no breach for any m, after >= 24 hours AND
+      >= 500 scored canary conversations
+  rollback
+    = any breach of a safety metric, immediately;
+      any other breach confirmed on two consecutive
+      evaluations
 ```
 
 The tolerances are the ones in the canary table above. The "two consecutive evaluations" rule for quality metrics stops a single noisy hourly sample from triggering a rollback; safety metrics get no such grace.
 
+**A real-life worked example (illustrative):** at the 5% stage, the canary's thumbs-down rate is 4.6% against prod's 3.4%, a 1.2-point gap, above the 1-point tolerance. That's one breach. The next hourly evaluation shows 4.5% against 3.5%, exactly 1.0 points, not *more than* 1, so no second breach and no rollback, but the stage clock doesn't advance either until the guards hold. One confirmed safety defect in the same hour would have rolled back immediately.
+
+> **Mini-challenge:** a candidate breaks b = 20 and fixes c = 26 of 600 cases. Does it pass the 2-point non-inferiority gate?
+>
+> <details><summary>Answer</summary>
+>
+> Δ = (26 − 20) / 600 = +0.010. SE = √(46 − 36 / 600) / 600 = √45.94 / 600 = 6.778 / 600 = 0.0113. Lower95 = 0.010 − 1.645 × 0.0113 = −0.0086. That's above −0.02, so it passes: the data are consistent with a 1-point improvement and rule out a loss bigger than about 0.9 points.
+>
+> </details>
+
 ### The release evidence record
+
+**In plain English:** one page per promotion that says what shipped, what evidence approved it, who approved it and how to undo it.
 
 Every promotion writes one record to the registry, which is what Prashant hands to an auditor:
 
@@ -651,6 +882,8 @@ Every promotion writes one record to the registry, which is what Prashant hands 
 | Canary | Stages 1 to 100%, no breaches, 9 days |
 | Approvals | Vasudha Pendse (engineering), Prashant Dhamdhere (compliance) |
 | Rollback target | `3.4.1`, model deployment kept warm until 90 days after promotion |
+
+> **Boundary check:** the record proves what was approved, not that the approval was wise. An auditor will read it alongside the alias history; if the two disagree (a version in production with no record), the record is the first thing that loses credibility.
 
 ## Azure and code implementation
 
@@ -825,6 +1058,7 @@ def main() -> int:
     t = yaml.safe_load(open(a.thresholds))
     base, cand = load(a.baseline), load(a.candidate)
     ids = sorted(set(base) & set(cand))
+    missing = sorted(set(base) - set(cand))      # a crashed or skipped case must not vanish
     n = len(ids)
 
     g_mean = sum(cand[i]["g"] for i in ids) / n
@@ -842,6 +1076,7 @@ def main() -> int:
     rel_lower = bootstrap_lower([cand[i]["rel"] - base[i]["rel"] for i in ids])
 
     checks = {
+        "case_coverage": (not missing, f"{len(missing)} baseline cases have no candidate result"),
         "groundedness_mean": (g_mean >= t["absolute"]["groundedness_mean_min"], f"{g_mean:.2f}"),
         "pass_rate": (pass_rate >= t["absolute"]["pass_rate_min"], f"{pass_rate:.1%}"),
         "relevance_mean": (rel_mean >= t["absolute"]["relevance_mean_min"], f"{rel_mean:.2f}"),
@@ -874,6 +1109,8 @@ if __name__ == "__main__":
 ```
 
 The detail column always reports **b** and **c**, not just the verdict. "30 cases broke and 18 were fixed" tells the author where to look; "FAIL" doesn't.
+
+The `case_coverage` check is there because the comparison runs on the cases both sides have. Without it, a candidate that crashes on the 40 hardest cases is judged on the 560 easy ones and can pass.
 
 > **Try this yourself:** generate a fake baseline and candidate with 600 cases each, where the candidate breaks 30 and fixes 18 of the baseline's outcomes. Check that the gate prints delta −0.020, lower95 about −0.039 and McNemar p about 0.11, and fails. Then change the margin to 0.05 and watch it pass. That's how much the margin matters.
 
@@ -1270,6 +1507,14 @@ public sealed class ReleaseRouter(
 
 `TryWrite` on a bounded channel drops shadow work under load instead of slowing customers down. Shadow is evidence, not a service, so it's always the first thing to shed. Changing the `salt` reshuffles assignments, which you want between experiments and never during one.
 
+> **Mini-challenge:** the router buckets the *customer* ID for the canary but the *conversation* ID for shadow. Why not the same ID for both?
+>
+> <details><summary>Answer</summary>
+>
+> Canary assignment must be sticky per customer, so one person doesn't bounce between versions from message to message. Shadow has no customer-visible effect, so sampling by conversation spreads the 10% across many more customers and gives a more representative sample. Using different salts also stops the shadow sample and the canary arm from lining up by accident.
+>
+> </details>
+
 ### 8. APIM: cap evaluation spend, and label tokens by version
 
 All model calls, from production hosts and from CI, go through `apim-finpulse`. Two policies do the work here. `llm-token-limit` gives the CI subscription a per-minute rate and a **daily token quota**: exceeding the per-minute rate returns 429, exceeding the quota returns 403. `llm-emit-token-metric` emits token counts with custom dimensions (up to five), so cost per version and per arm is a chart, not a spreadsheet. Attribute names follow the policy reference; the expressions are **shape only — check the current docs**.
@@ -1389,6 +1634,48 @@ The mechanics are the same: a stable split, stages and an automatic rollback. Wh
 **Q5. What does it cost to run evaluation in CI, and how do you keep it sane?**
 
 It's cases × repeats × (application tokens + judge tokens × evaluators) × price. At illustrative prices, FinPulse's full three-repeat run is about $50 and a smoke run about $4. Running the full suite on every push would be about $3,000 a week; tiers, path filters, cached baselines and adaptive repeats bring it to about $920. I also cap it: CI calls models through the gateway with a daily token quota, so a runaway evaluation fails with a 403 instead of becoming the next big bill.
+
+## Check your understanding
+
+1. Nobody deployed anything, and answers changed overnight. Name the most likely cause and the control that prevents it.
+
+<details><summary>Answer</summary>
+
+An unpinned model deployment auto-upgraded. Pin the version with auto-upgrade off, keep the deprecation calendar, and run the suite nightly against the production alias.
+
+</details>
+
+2. A "typo fix" fails the equivalence check. What does that tell you?
+
+<details><summary>Answer</summary>
+
+The PATCH claim was wrong: the change alters behaviour. Re-version it as MINOR and evaluate it as a behaviour change.
+
+</details>
+
+3. Why is McNemar's p = 0.11 not enough to ship?
+
+<details><summary>Answer</summary>
+
+It says "not proven worse", not "not worse". The non-inferiority bound (−3.9 points against a 2-point margin) shows the data can't rule out a meaningful regression.
+
+</details>
+
+4. Shadow or A/B test: which would you use to learn whether a friendlier tone reduces escalations?
+
+<details><summary>Answer</summary>
+
+A/B test. Escalation depends on customers seeing the answer, which shadow never allows. Both arms must pass the gate first.
+
+</details>
+
+5. What happens to a rollback if the previous version's model retired last week?
+
+<details><summary>Answer</summary>
+
+It fails: the target can't run. Check the target's retirement date before promotion, never during an incident.
+
+</details>
 
 ## Key takeaways
 

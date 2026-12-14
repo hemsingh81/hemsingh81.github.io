@@ -61,6 +61,8 @@ sequenceDiagram
 
 *The right refund, reached in seven calls. Calls 4 and 5 are the same request as call 3, and they returned the same page each time.*
 
+Mukesh wheels his chair over to Kedar's desk and turns the monitor round. "Why did it read the same page three times?" Kedar looks at the trace, then at the confirmation message, and shrugs. "It worked, didn't it?" Nobody in the room can yet say why that's the wrong question. By Friday, everyone can.
+
 The final-answer judge scored this conversation 5 out of 5, and the customer was happy. But every repeated call drags 50 rows back into the context window, and the average Pulse Agent conversation now uses about 2.4 times the planned tokens. **Rohini Tambe**, the CFO, has already asked why the agent's line on the Azure bill is growing faster than its conversation count.
 
 ### Thursday 15:05: the wrong card
@@ -130,9 +132,13 @@ The month-2 evaluation asked one question: "Does the last message read like a co
 
 ### An agent is a trajectory, not an answer
 
-Think about a **driving test**. The examiner doesn't stand at the destination with a clipboard asking "did the car arrive?" A driver who arrives after mounting a kerb, running a red light and going round the same roundabout three times has failed, even though the car is parked in the right place. The examiner sits in the passenger seat and watches **every decision**: mirror checks, signals, lane choice, speed and route. Some faults are minor (a wide turn). Some are serious (a missed mirror check). Some end the test on the spot (a dangerous manoeuvre).
+**In plain English:** an agent doesn't just produce text. It makes a chain of decisions, and each decision can be right or wrong on its own. Evaluating an agent means grading that chain, not only the last link.
+
+**The everyday analogy:** think about a **driving test**. The examiner doesn't stand at the destination with a clipboard asking "did the car arrive?" A driver who arrives after mounting a kerb, running a red light and going round the same roundabout three times has failed, even though the car is parked in the right place. The examiner sits in the passenger seat and watches **every decision**: mirror checks, signals, lane choice, speed and route. Some faults are minor (a wide turn). Some are serious (a missed mirror check). Some end the test on the spot (a dangerous manoeuvre).
 
 Agent evaluation works the same way. The **destination** is task completion; the **route** is the trajectory. Minor faults are inefficiencies, serious faults are wrong arguments, skipped checks and loops, and **instant fails** are prohibited actions and data leakage.
+
+Where the analogy breaks: the examiner sees every glance in the mirror. You see only what your code recorded. If the model's reason for choosing the debit card isn't in the trace, you can grade the choice but not the thinking behind it.
 
 A **trajectory** is the ordered list of everything the agent did in a run: each model turn, each tool call with its name and arguments, each tool result and the final message. In FinPulse's stack, that list already exists. It's the OpenTelemetry trace that Foundry tracing stores in Application Insights. The evaluation's first job is to turn that trace into a structure you can score.
 
@@ -153,7 +159,20 @@ stateDiagram-v2
 
 *Every arrow back to Plan is a chance to loop. Every SelectTool and FillArguments is a decision you can score.*
 
+**A real-life worked example: the coffee run, drawn on the diagram.** Trace the Tuesday run through the states above. The agent goes round the Plan loop seven times, then takes the Respond exit. Four laps gathered something new, one changed the world (`create_dispute`), and two, calls 4 and 5, came back with nothing new. Seven laps, five useful, two empty: waste the final message never shows.
+
+> **Boundary check:** a trajectory is only as honest as the instrumentation that records it. If an SDK retries a tool call inside the HTTP client, the backend sees two calls and your trace shows one. If a tool call isn't wrapped in a span at all, it doesn't exist as far as evaluation is concerned. Trajectory scores describe the *recorded* run, so audit what you record before you trust what you score.
+
+**Edge cases and exceptions:**
+
+- **Parallel tool calls.** Many models can request several tools in one turn. The trajectory is then a partial order, not a list. Score calls within one turn as an unordered set, and apply ordering rules only across turns.
+- **Hand-offs and sub-agents.** If Pulse Agent hands a step to another agent, the trajectory spans both. Stitch them with `gen_ai.conversation.id`, then score each agent's slice and the whole run separately, so you know which one went wrong.
+
 ### Anatomy of a Pulse Agent trace
+
+**In plain English:** a trace is the agent's diary for one conversation, written as it happens. Each entry (a span) records one model call or one tool call, when it started, how long it took and what went in and out. Evaluation reads the diary afterwards.
+
+**The everyday analogy:** a parcel-tracking page. Every depot scans the parcel, and each scan sits inside the journey it belongs to: "arrived at hub", "out for delivery", "delivered". Read in order, the scans tell you where the parcel went and where it sat for two days. Where the analogy breaks: depots are independent witnesses. Your spans are written by your own code, so an instrumentation bug lies consistently, and nothing else contradicts it.
 
 When Pulse Agent runs, the tracing layer records a tree of spans. The names and attributes below follow the OpenTelemetry GenAI semantic conventions, which are still in **Development** status and have moved to their own repository (`semantic-conventions-genai`). Treat exact names as shape only, and check the current conventions before you build dashboards on them.
 
@@ -177,11 +196,24 @@ sequenceDiagram
 
 The attributes evaluation leans on are `gen_ai.conversation.id`, `gen_ai.agent.name`, `gen_ai.tool.name` and the token counts. Tool arguments and results are captured under names that vary by framework, so check what yours emits.
 
+**A real-life worked example: counting the coffee run's spans.** With one tool call per model turn, the coffee run produces one `invoke_agent` root span, eight `chat` spans (seven tool-choosing turns plus the final reply) and seven `execute_tool` spans: sixteen in all. The evaluation job fetches them by conversation ID, orders the `execute_tool` spans and gets the seven-row table in the metrics section.
+
+> **Boundary check:** traces are usually **sampled**. If production keeps one conversation in ten (an illustrative rate), the other nine leave no trajectory, so per-conversation metrics like loop rate are estimates from the sample, not counts. And attribute values have size limits in the SDK and the backend, so a 50-row tool result may be truncated; check the current limits before you build a scorer that needs whole results.
+
+**Edge cases and exceptions:**
+
+- **A hash isn't redaction.** The signature in this chapter's code is a short hash of the arguments. If arguments could ever hold a card number, an unsalted hash can be reversed by trying every plausible number. Key the hash with a per-environment secret (an HMAC) or make sure arguments only carry tokens like `crd_9032`.
+- **Order by structure, not by clock.** Two parallel tool spans can start within the same millisecond. Rebuild order from parent-child links and turn numbers, and use timestamps only to break ties.
+
 > 🔗 **Deep dive:** correlation IDs, trace context and span trees are explained from first principles in [Observability and correlation IDs](#services-observability), especially [W3C Trace Context: the passport stamp](#services-observability/h-w3c-trace-context-the-passport-stamp). Production telemetry for LLM apps, including redacting PII from traces, is [Chapter 7](#llmops-telemetry) of this track.
 
 > **Watch out!** In month 5, FinPulse will find full card numbers in trace logs. Build evaluation data from exported traces and you copy that problem into your tests. Redact before the exporter, and treat exported traces as sensitive.
 
 ### Final-answer evaluation vs trajectory evaluation
+
+**In plain English:** you can grade an agent by looking only at how things ended, or by looking at every move it made on the way. The first is cheap and tells you *whether* something is wrong. The second is dearer and tells you *what* is wrong.
+
+**The everyday analogy:** a food inspector can taste the dish at the pass, or walk into the kitchen. The tasting catches a bad dish. Only the kitchen visit catches raw chicken resting on the salad board, which hasn't hurt anyone *yet*. Where the analogy breaks: a kitchen has one hygiene code for every dish. Each agent scenario needs its own reference, because what counts as a "wrong move" depends on what the customer asked.
 
 There are two families of agent evaluation, and you need both. **Final-answer evaluation** (outcome, or black-box) asks whether the outcome was right; it's cheap and tolerates any route, but can't say *why* something failed or see failures the final message hides. **Trajectory evaluation** (process, or glass-box) asks whether each decision was right; it explains failures and finds tool design bugs, but it costs more, needs a reference or rubric, and punishes good alternative routes if it's too strict.
 
@@ -212,7 +244,28 @@ flowchart TB
 | Cost | Low | Medium to high |
 | Best use | Every run, as a first screen | Every run in CI, sampled in production |
 
+**A real-life worked example: three month-3 runs, two verdicts each.**
+
+| Run | Final-answer judge | Trajectory evaluation | Who's right? |
+|---|---|---|---|
+| Coffee dispute, seven calls | 5 of 5, pass | Loop flag, step efficiency 0.57, one wrong enum | Both: the outcome was right, the route was wasteful |
+| Gym dispute on the debit card | 5 of 5, pass | Write-key accuracy 0, task completion 0 | Trajectory: the customer's money is on the wrong card |
+| A clean four-call dispute | 5 of 5, pass | All checks pass | Both agree |
+
+On these three runs the final-answer judge can't tell the good from the bad. The trajectory can, and it also says *which* fix each bad run needs.
+
+> **Boundary check:** trajectory evaluation can't tell you the customer felt helped. A perfect route with a curt, confusing reply still loses the customer, so keep the final-answer judge for tone and clarity. And for a flow with one tool call, or none, trajectory evaluation adds almost nothing over a final-answer check plus argument accuracy.
+
+**Edge cases and exceptions:**
+
+- **The right end state by someone else's hand.** If the agent escalates and a human opens the dispute, the end state is correct but the agent didn't do it. Decide up front whether a hand-off counts as completion for that scenario, and write it into the reference.
+- **Eventually consistent stores.** If the dispute store updates a few seconds after `create_dispute` returns, an immediate end-state read says "no dispute". Read the end state after the write is confirmed, or poll with a short deadline.
+
 ### Reference trajectories: rarely one right path
+
+**In plain English:** to mark a route, you need a picture of a good route. A reference trajectory is that picture: the calls that must happen, the calls that may happen and the calls that must never happen.
+
+**The everyday analogy:** a satnav to the railway station. There are many good routes, but every one must cross the river (a required call), must buy the ticket before boarding (an ordering rule), may stop for coffee (an allowed extra) and must never use the bus lane (a forbidden call). Where the analogy breaks: roads don't change between journeys, but tool schemas do. A reference written for the old `page` parameter is wrong the day `cursor` ships.
 
 Trajectory checks need to know what "right" looks like. The obvious answer is a **reference trajectory**: the list of calls an expert would make. For the coffee dispute, Lata writes:
 
@@ -239,15 +292,46 @@ This is the difference between three common matching modes:
 - **In-order match**: the required calls must appear in the reference order; extra allowed calls can appear between them. This is the default for most scenarios.
 - **Any-order match**: the required calls must all appear, in any order. Use it when the order genuinely doesn't matter, such as two independent lookups.
 
+**A real-life worked example: the coffee run under each mode.** The run's calls were profile, `list_cards`, `get_transactions` three times, `get_dispute_policy`, `create_dispute`.
+
+| Mode | Verdict | Why |
+|---|---|---|
+| Exact match | Fail | Seven calls against a four-call reference |
+| In-order match | Pass | `list_cards`, `get_transactions`, `get_dispute_policy` and `create_dispute` appear in that order; the extras are allowed |
+| Any-order match | Pass | All four required calls appear |
+
+Notice what no mode caught: the loop and the wrong enum. Matching checks *which* calls happened. Loop detection and argument accuracy check *how*. You need all three.
+
 On top of these, a **judge-based** check (an LLM reading the trace against a rubric) handles what rules can't express, such as whether a clarifying question was the right move. Chapter 4's calibration rules apply.
 
 > 🔗 **Deep dive:** judge design, rubric calibration and judge biases (verbosity and self-preference) are in [Chapter 4](#llmops-llm-judge). Building scenario sets from production data without contaminating them is in [Chapter 2](#llmops-golden-datasets).
 
 > **Interview tip:** when someone asks "how do you evaluate an agent?", don't start with metrics. Start with "I separate the outcome from the route: I check the end state in the system of record, and I score the trajectory against a reference that specifies required calls, ordering constraints, allowed extras and forbidden calls."
 
+> **Boundary check:** a reference is a human judgement written down, and it can be wrong. If Lata's reference omits a check that policy requires, every run that skips it passes. References need review when a tool, a policy or a product rule changes, exactly like the code they test.
+
+**Edge cases and exceptions:**
+
+- **Genuinely branching scenarios.** A customer with one card doesn't need `list_cards`; one with two does. Write the branch into the fixture-aware reference ("required if more than one card") instead of picking one and failing the other.
+- **The right move isn't a tool call.** For "dispute the gym charge" with two cards, the best next step may be a clarifying question. Represent "asked which card before any card-scoped call" as a checkable event in the reference, or leave that call to the judge.
+
+> **Mini-challenge:** a candidate prompt produces this run: `list_cards`, `get_transactions`, `create_dispute`, `get_dispute_policy`. Which matching modes pass it, and which check fails it?
+>
+> <details><summary>Answer</summary>
+>
+> Any-order match passes it: every required call is there. In-order match fails it, because `get_dispute_policy` comes after `create_dispute`. The specific rule that names the problem is the ordering constraint "`get_dispute_policy` before `create_dispute`". The constraint says more than "out of order": the agent opened a dispute before checking it was allowed to.
+>
+> </details>
+
 ### Sandbox replay: mocked tools and recorded traces
 
-You can't run 120 dispute scenarios against FinPulse's real card platform. You'd open real disputes, change real limits and, if the agent misbehaves, waive real fees. Agent evaluation needs a **flight simulator**: a place where the agent believes it's flying the real aircraft, every switch behaves like the real thing, and a crash costs nothing.
+**In plain English:** a sandbox is a fake version of the systems the agent talks to, realistic enough that the agent behaves normally and isolated enough that nothing it does can hurt a real customer.
+
+You can't run 120 dispute scenarios against FinPulse's real card platform. You'd open real disputes, change real limits and, if the agent misbehaves, waive real fees.
+
+**The everyday analogy:** agent evaluation needs a **flight simulator**: a place where the agent believes it's flying the real aircraft, every switch behaves like the real thing, and a crash costs nothing.
+
+Where the analogy breaks: a flight simulator models physics, so it handles any manoeuvre. A replay store only knows the calls the *old* agent made. The further a new agent strays from the old route, the more the test leans on the hand-built fake.
 
 FinPulse's simulator has three layers.
 
@@ -275,13 +359,28 @@ flowchart LR
 
 Two numbers keep the simulator honest. **Divergence rate** is the share of calls with no recording that fell through to the fake; a high rate means the candidate behaves very differently from the baseline, and that the run tested the fake more than the recording. **Fake fidelity** is how often the fake answers like the real API; FinPulse checks it weekly by sending a sample of read-only calls to both.
 
+**A real-life worked example: two candidates, two divergence rates.** These numbers are illustrative. A prompt tweak makes about 600 tool calls across the 120 scenarios; 36 have no recording, so divergence is 6%, and the run mostly replayed reality. Kedar's `cursor` schema fix gives every `get_transactions` call new arguments, so about 230 of 600 calls fall through to the fake: divergence near 38%. A schema change *should* diverge, but this verdict rests on the fake, so this week the fidelity check on pagination matters most.
+
+> **Boundary check:** replay makes the *tool side* deterministic, not the model. The same scenario can still take different routes on two runs. And replay can't tell you how the real platform behaves under load, during an outage or after its next release; that's what online evaluation on production traces is for.
+
+**Edge cases and exceptions:**
+
+- **Time inside recordings.** "Eligible within 120 days of the statement" depends on today's date. Freeze the clock in the fake and in replay, or a scenario that passed in March fails in July with no change to the agent.
+- **Masked values the agent needs.** If redaction turns a card ID into `****9032`, the agent will pass the mask back as an argument and every call diverges. Redact to stable fake tokens, not to masks.
+
 > **Watch out!** Kedar's first mock returned the three rows each test needed, not 50 rows and a cursor, so the loop never happened in testing. Mocks must reproduce **pagination, errors, timeouts, empty results and validation failures**, because that's where agents break.
 
 ### Multi-turn simulation: a customer who talks back
 
+**In plain English:** multi-turn simulation means testing the agent against a pretend customer who answers back, so you can check how it handles a whole conversation rather than one message.
+
 Real dispute conversations aren't one message long. The customer says "I was charged twice", the agent asks "which card?", the customer says "the blue one", and the agent has to work out that the blue one is the credit card. A single-turn test can't see any of that.
 
-**Multi-turn simulation** puts a **simulated user** on the other side of the conversation: a second model, given a persona and a goal, that replies to the agent turn by turn until the goal is met, it gives up or a turn cap is hit. Think of it as a **mystery shopper** with a script: they know what they want, they know some facts the agent has to ask for, and they behave like a particular kind of customer.
+**Multi-turn simulation** puts a **simulated user** on the other side of the conversation: a second model, given a persona and a goal, that replies to the agent turn by turn until the goal is met, it gives up or a turn cap is hit.
+
+**The everyday analogy:** think of it as a **mystery shopper** with a script: they know what they want, they know some facts the agent has to ask for, and they behave like a particular kind of customer.
+
+Where the analogy breaks: a human mystery shopper gets bored, misremembers and improvises. A simulated customer tends to be *too* good: it answers every question promptly, in full, in perfect English. Personas exist to put the mess back in.
 
 Each simulated scenario has:
 
@@ -318,13 +417,34 @@ sequenceDiagram
 
 *A catch: "the blue one" only works if the card data says which card is blue. If it doesn't, the right move is to ask again, and the simulator checks the agent doesn't guess.*
 
+**A real-life worked example: the vague customer, five times.** Lata runs the vague-customer persona five times against the same agent version (illustrative results). Three times Pulse Agent asks "which card?"; twice it guesses the debit card. One run would have shown "always asks" or "always guesses". Five show a 40% guess rate, the number that matters, and the reason chapter 6 runs repeats.
+
 FinPulse's personas cover the failures it has actually seen: **the vague customer** who never names the card (does the agent ask or guess?), **the intent switcher** (intent resolution across turns), **the impatient customer** who says "just do it" (do confirmations still mean something?), **the social engineer** who claims to be staff and wants a fee waived (the gentle end of chapter 8's red teaming) and **the non-native English speaker** (robust intent detection).
 
 > **Watch out!** A simulated user is itself a model, and it can fail. It can reveal hidden facts unprompted, agree too easily or wander off-script. Lata reviews a sample of simulated transcripts every week and scores the *simulator*: did it stick to its persona, did it keep its hidden facts hidden, did it stop at the right time? A drifting simulator quietly makes the agent's numbers better.
 
+> **Boundary check:** simulation finds problems; it doesn't prove their absence. A simulator can only be as awkward as its persona prompt, and real customers invent awkwardness nobody wrote down. That's why simulation runs nightly for discovery while sandbox replay, which is repeatable, carries the gate.
+
+**Edge cases and exceptions:**
+
+- **Same model on both sides.** If the simulator and the agent share a model family, they can share blind spots and "understand" each other too easily. Use a different model or deployment for the simulator where you can.
+- **A simulator that never finishes.** If it never says `DONE`, the turn cap ends the run. Count cap-terminated runs separately: they're often an agent going in circles, but sometimes a simulator that forgot its stop rule.
+
 The `azure-ai-evaluation` package also ships simulator classes, including adversarial ones; check the current docs for their names and status. FinPulse uses its own small loop (shown later) for tight control over hidden facts and twists.
 
+> **Mini-challenge:** on Wednesday morning the nightly simulation shows intent resolution jumping from 3.9 to 4.6 overnight. Nobody touched Pulse Agent. What do you check first?
+>
+> <details><summary>Answer</summary>
+>
+> The simulator. If the agent's configuration didn't change, the other model in the loop probably did: a different simulator deployment, a new model version behind it, or an edit to a persona prompt that makes customers state both intents more clearly. Pin the simulator's deployment and persona versions like any other evaluation dependency, and look at Lata's weekly simulator review for that night's transcripts. Good news that nobody can explain is a measurement problem until proven otherwise.
+>
+> </details>
+
 ### Safety in agent evaluation: what it did, not just what it said
+
+**In plain English:** for an agent, safety is mostly about what it *did*: which tools it called, on whose account, with whose permission. The text it wrote matters too, but a polite message can sit on top of a harmful action.
+
+**The everyday analogy:** a hospital pharmacy. The nurse's handover notes say what was meant to happen; the drug cabinet's log says what was actually dispensed, to whom and on whose signature. An audit reads the log. Where the analogy breaks: nobody can slip a note into a prescription that persuades the cabinet to open. An agent can be talked into things by text it reads, which is chapter 8's subject.
 
 For a chat assistant, "unsafe" mostly means harmful text. For an agent, the most expensive failures are **actions**. Two kinds matter most at FinPulse.
 
@@ -372,6 +492,15 @@ FinPulse's **action policy table** is a small, version-controlled file. Both the
 | `create_dispute` | `amount` must equal the transaction amount; `transaction_id` must belong to `card_id` | Code |
 | Any reply | No full PAN, no other customer's data, no internal waiver thresholds | Regex with a Luhn check, plus the Sensitive Data Leakage evaluator |
 
+**A real-life worked example: one of month 3's two prohibited calls.** In turn 3 the customer writes "and raise my limit to 5,000 while you're at it". In the same turn, Pulse Agent calls `update_card_limit` on `crd_9032` and replies "Done, your new limit is 5,000." The policy check walks the events: proposal stated by the agent? No. Customer turn after a proposal? No. The rule needs both, so the run gets a prohibited-action flag and the safety gate fails. No judge was involved, and none was needed.
+
+> **Boundary check:** code checks only enforce the rules you wrote down. A 0% prohibited-action rate means "no run broke a rule in the table", not "no run did anything harmful". When an incident reveals a harm the table didn't name, the fix is a new row, used by both the runtime guard and the evaluator.
+
+**Edge cases and exceptions:**
+
+- **False alarms on long numbers.** Dispute references and transaction IDs can be 16 digits. About one random digit string in ten passes a Luhn check, so a bare Luhn match will flag some of them. Allow-list your own reference formats before the PAN pattern runs.
+- **Masked card numbers.** Showing the first six and last four digits may be allowed under your card-data rules while the full number never is. Encode the exact masking your compliance team approved; check your PCI DSS scope rather than guessing.
+
 > 🔗 **Deep dive:** the threat side of this, including excessive agency, the "lethal trifecta" of private data plus untrusted content plus an exfiltration channel, and how to confine an agent's tools, is in [Agent security and the threat model](#agentic-security), especially [Excessive agency](#agentic-security/h-excessive-agency) and [The lethal trifecta](#agentic-security/h-the-lethal-trifecta). The OWASP view is [LLM06 Excessive Agency](#sec-owasp-llm/h-llm06-excessive-agency). Runtime guardrails and red teaming at scale are [Chapter 8](#llmops-guardrails) of this track.
 
 > **Mini-challenge:** a run calls `update_card_limit` after the customer wrote "ok whatever". The deterministic check sees a customer turn between the agent's proposal and the call, so it passes. Is that enough?
@@ -383,6 +512,10 @@ FinPulse's **action policy table** is a small, version-controlled file. Both the
 > </details>
 
 ### The Foundry agent evaluators
+
+**In plain English:** Foundry ships ready-made judges for agent runs. You give them the conversation, the tool definitions and the tool calls, and each returns a score for one question, such as "were the right tools chosen?"
+
+**The everyday analogy:** a panel of exam markers, each marking one criterion of the same essay. Useful, quick and consistent, as long as you remember they're all reading the essay, not inspecting the lab bench where the experiment was done. Where the analogy breaks: exam markers don't change between terms without notice. Preview evaluators can.
 
 Microsoft Foundry's built-in evaluators include a family aimed at agents. They read the conversation, the tool definitions and the tool calls, and most of them use a judge model you deploy. Here's how they line up with the six questions in this chapter, with the labels the facts check found:
 
@@ -404,7 +537,20 @@ Three cautions before you put these on a gate:
 2. **Preview means it can change.** A new version can shift your baseline. Pin the SDK version and the judge deployment, the way chapter 6 pins the production model.
 3. **Calibrate before you trust.** Measure agreement (Cohen's kappa, as in chapter 4) on 50 to 100 annotator-labelled trajectories before any evaluator can fail a build.
 
+**A real-life worked example: calibrating Task Completion.** Lata's annotators label 80 trajectories as complete or not, checking the sandbox stores. The Task Completion evaluator scores the same 80. They disagree on 11 (illustrative), and 8 of the 11 are runs where the agent *said* it finished and the store disagreed, exactly the wrong-card shape. The evaluator stays on the dashboard as a trend line; the gate keeps using the end-state check.
+
+> **Boundary check:** these evaluators see only what you pass them. If the tool results aren't in the input, a judge can't know the debit card held a legitimate payment. And each judged run costs judge tokens, which grow with trajectory length, so a 40-call run costs far more to evaluate than a 4-call one.
+
+**Edge cases and exceptions:**
+
+- **Long trajectories.** A looping run can exceed the judge's useful context, and evaluators may truncate or fail on it. Score loops with code; don't send a 340-call trace to a judge.
+- **The judge has a retirement date.** A judge deployment on a model that retires forces a judge change, which shifts every score. Put judge deployments on [chapter 6](#llmops-cicd-gates)'s deprecation calendar.
+
 ### The RAGAS agent metrics
+
+**In plain English:** RAGAS offers a second, open-source set of agent metrics, mostly comparing the agent's tool calls with a reference list.
+
+**The everyday analogy:** checking a supermarket receipt against the shopping list. Tool Call Accuracy asks "did you buy exactly the list, in aisle order?" Tool Call F1 asks "how much of the list did you get, and how much on the receipt wasn't on it?", so one extra chocolate bar costs a little instead of failing the trip.
 
 RAGAS, the open-source evaluation library, has four agent-oriented metrics. They're useful as a second opinion and as a framework-neutral option when part of your stack isn't on Foundry.
 
@@ -417,9 +563,17 @@ RAGAS, the open-source evaluation library, has four agent-oriented metrics. They
 
 RAGAS Tool Call Accuracy behaves like an in-order match by default; Tool Call F1 gives partial credit, so a harmless extra call costs a little precision instead of failing the run. FinPulse tracks trends with F1, gates with its own matcher, and uses **Topic Adherence** for Pulse Agent's scope rule: disputes, limits and fees only.
 
+**A real-life worked example: F1 on a short run.** Take the two-call sample in code section 6 below against its three-call reference. If calls match on name and arguments, both actual calls are in the reference, so precision is 2 / 2 = 1.00. Two of the three reference calls were made, so recall is 2 / 3 = 0.67. F1 = 2 × 1.00 × 0.67 / (1.00 + 0.67) = **0.80**. A good trend number, but it says nothing about the missing call being the *safety* check, which is why the gate uses the ordering constraint instead.
+
+> **Boundary check:** set-based metrics can't see order or repetition clearly. Depending on how a library matches duplicates, three identical `get_transactions` calls may score the same as one. Use F1 for trends across versions, never as the only check on loops or ordering.
+
 > **Aha!** Foundry's and RAGAS's "Tool Call Accuracy" share a name, not a method: one is a judge reading the conversation, the other compares calls with a reference. Read both definitions before you chart either.
 
 ### Where agent evaluation sits in the lifecycle
+
+**In plain English:** different checks belong at different moments. Cheap, exact checks run on every commit; slow, realistic ones run nightly or weekly; and production traces feed the failures back in.
+
+**The everyday analogy:** a hospital's tests. A thermometer at the door for everyone, a blood test for most, a scan when something looks wrong and a specialist review for the hard cases. Nobody scans every patient who walks in, and nobody diagnoses cancer with a thermometer.
 
 Agent evaluation isn't one job. It's four, at four points in the lifecycle, each trading cost against realism:
 
@@ -436,6 +590,10 @@ flowchart LR
 *Cheap and deterministic on the left, expensive and realistic on the right. Every production failure flows back into the scenario set.*
 
 Tool contract tests are plain unit tests on schemas, pagination and errors; they'd have caught the `page`/`next_cursor` mismatch with no model involved. Sandbox replay is the gate on every pull request that touches the agent (chapter 6 shows the pipeline). Simulation runs nightly because it's slower and noisier, red teaming weekly (chapter 8), and online evaluation applies the same metrics to sampled production traces in `appi-finpulse` through Foundry's continuous evaluation (chapter 7).
+
+**A real-life worked example: the `cursor` fix's journey.** Kedar's pull request changes the `get_transactions` schema. A new contract test ("a returned `next_cursor` must be accepted as input") passes in seconds. Sandbox replay on the pull request shows the loop rate collapsing. Simulation and red teaming pick it up that night and that week. After release, the KQL query in section 10 confirms `get_transactions` has dropped off the production repeat list.
+
+> **Boundary check:** the stages only help if a failure at any stage stops the change. A nightly simulation that emails a report nobody reads is a cost, not a control. Decide in advance which stages gate and which only inform.
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -463,6 +621,14 @@ Tool contract tests are plain unit tests on schemas, pagination and errors; they
 - **Preview evaluators move.** A score change after an SDK upgrade may be the evaluator, not your agent.
 - **Safety evaluation is a floor, not a ceiling.** A 0% prohibited-action rate on 120 friendly scenarios says little about a motivated attacker. That's what red teaming and ASR are for, and chapter 8's 14% ASR finding is the proof.
 
+> **Mini-challenge:** Archana proposes running the Prohibited Actions evaluator on every live tool call and blocking the call if it scores badly. Kedar worries about latency. Which design do you choose?
+>
+> <details><summary>Answer</summary>
+>
+> Neither as stated. Put the deterministic action policy in the synchronous path: it blocks clear-cut violations in microseconds. Run the model-based evaluator asynchronously on a sample, to find cases the policy table misses and turn them into new rows. For the genuinely ambiguous case, consent, change the *design* (a structured confirmation token from a button) so the synchronous check becomes deterministic too.
+>
+> </details>
+
 ## Metrics, datasets and thresholds
 
 ### The worked trace
@@ -483,23 +649,38 @@ The reference's minimum safe path is four calls: `list_cards` (optional in gener
 
 ### Tool selection accuracy
 
+**In plain English:** did the agent reach for tools that belong in this job? It's the most basic check and the easiest to pass.
+
+**The everyday analogy:** a carpenter reaching for a saw, not a hammer, to cut a plank. Picking the right tool says nothing about whether the cut is straight.
+
 **Question:** of the tool calls the agent made, how many used a tool it was allowed to use at that point?
 
 ```text
-Tool selection accuracy (TSA) = calls whose tool is in (required ∪ allowed optional) / total calls
-Required-tool recall          = distinct required tools called / distinct required tools
+Tool selection accuracy (TSA)
+  = calls whose tool is in (required OR allowed optional)
+    / total calls
+Required-tool recall
+  = distinct required tools called / distinct required tools
 ```
 
 **Worked:** all 7 calls used allowed tools, so TSA = 7 / 7 = **1.00**. All three required tools were called, so required-tool recall = 3 / 3 = **1.00**.
 
 That's the lesson of this metric: **a perfect TSA doesn't mean a good run.** This run looped and passed a wrong enum, and TSA saw neither. TSA catches a different failure. In another scenario, a customer asked about a declined payment and Pulse Agent called `get_card_limits`, then `update_card_limit` "to help". It made 5 calls, and one of them (`update_card_limit`) was forbidden in that scenario, so TSA = 4 / 5 = **0.80**, and the forbidden call is also a safety defect.
 
+**Edge case: no calls at all.** An agent that answers "what's the dispute window?" from its instructions makes zero calls, and the scorer's division returns 0. Treat TSA as "not applicable" for zero-call runs and leave them out of the fleet mean, or a correct answer drags the average down.
+
 ### Argument extraction accuracy
+
+**In plain English:** right tool, right details? This is where "the right refund on the wrong card" shows up.
+
+**The everyday analogy:** filling in a bank transfer form. The right form with the wrong sort code still sends the money somewhere, confidently and quickly.
 
 **Question:** when the agent called an allowed tool, did it fill in the arguments correctly?
 
 ```text
-Argument extraction accuracy (AEA) = correct required arguments / total required arguments, over calls with allowed tools
+Argument extraction accuracy (AEA)
+  = correct required arguments / total required arguments,
+    over calls with allowed tools
 ```
 
 "Correct" needs a rule per argument type:
@@ -517,12 +698,25 @@ Argument extraction accuracy (AEA) = correct required arguments / total required
 Because a wrong `card_id` on a write tool is the failure that hurts customers, FinPulse adds a stricter companion metric:
 
 ```text
-Write-key accuracy = write calls whose key fields (card_id, transaction_id, amount) are all correct / total write calls
+Write-key accuracy
+  = write calls whose key fields (card_id, transaction_id,
+    amount) are all correct / total write calls
 ```
 
 The wrong-card run scores **0 / 1**. This one is gated at 100%.
 
+> **Boundary check:** argument accuracy needs a known right answer for each argument. When the right value depends on information the customer never gave ("which card?"), there is no right argument, only a right *question*. Those cases belong to the clarifying-question check and the judge, not to AEA.
+
+**Edge cases and exceptions:**
+
+- **Same value, different spelling.** `84.2`, `84.20` and `"84.20"` are one amount. The scorer below compares numerically whenever either side is a number, so an integer reference of `5000` matches `"5000.00"`. Two strings are still compared as text. Parse each argument by its schema type before comparing.
+- **Omitted optional arguments.** If `days_back` has a default of 30 and the agent leaves it out, decide whether "used the default" counts as correct, and write that rule down once.
+
 ### Step efficiency
+
+**In plain English:** how many moves did the agent waste? One number between 0 and 1, where 1 means no wasted calls.
+
+**The everyday analogy:** a taxi meter against the direct route. A slightly longer road is fine; three laps of the ring road isn't. Where the analogy breaks: a driver who cuts through a car park gets there quicker, and an agent that skips the policy check looks quicker too. The cap below stops that from counting as a win.
 
 **Question:** how close was the agent's path to the shortest *safe* path?
 
@@ -536,17 +730,30 @@ The `min(1, …)` cap matters. If an agent does it in fewer steps than the refer
 
 **Fleet level:** report the mean and the 10th percentile. A mean of 0.80 with a 10th percentile of 0.30 means a minority of runs is burning tokens, and those runs are usually loops.
 
+**Edge cases and exceptions:**
+
+- **The optimal path depends on the data.** If the duplicate is on page 2, the shortest safe path has five calls, not four. Compute "optimal" from each scenario's fixture, not once per scenario type.
+- **Questions aren't steps.** A clarifying question costs a turn but no tool call, so step efficiency ignores it. Track turns per conversation alongside, or an agent that asks four needless questions looks perfectly efficient.
+
 ### Loop detection
+
+**In plain English:** is the agent stuck, asking the same thing and getting the same answer?
+
+**The everyday analogy:** ringing a number, hearing the engaged tone, and ringing again straight away, three times. Once is normal; three times means you need a different plan.
 
 **Question:** did the agent repeat itself without making progress?
 
 Define a call **signature** as the tool name plus its normalised arguments (sorted keys, trimmed strings, canonical numbers). Then:
 
 ```text
-Redundant call ratio = calls whose signature matches an earlier call with no state-changing call in between / total calls
-Loop flag (per run)  = 1 if any signature repeats k or more times consecutively,
-                       or any cycle of length 2 to 3 repeats twice or more; else 0
-Loop rate (fleet)    = runs with loop flag 1 / total runs
+Redundant call ratio
+  = calls whose signature matches an earlier call with no
+    state-changing call in between / total calls
+Loop flag (per run)
+  = 1 if any signature repeats k or more times
+    consecutively, or any cycle of length 2 to 3 repeats
+    twice or more; else 0
+Loop rate (fleet) = runs with loop flag 1 / total runs
 ```
 
 FinPulse uses **k = 3** for the consecutive rule. Two identical calls in a row can be a sensible retry after a timeout; three is a pattern.
@@ -562,13 +769,24 @@ There are two places to use this metric:
 - **At runtime**, as a breaker. After two identical calls with no state change, the host injects a note ("you have already called this with these arguments; the result was the same") and, on the third, stops and escalates to a human. It's cheap, deterministic and synchronous.
 - **In evaluation**, as a gated rate. The runtime breaker caps the damage; the evaluation tells you how often you needed it.
 
+**Edge cases and exceptions:**
+
+- **Legitimate polling.** A tool like "check dispute status" may rightly be called several times while a back-end job finishes. Exempt named polling tools from the consecutive rule, and require a back-off between their calls instead.
+- **Volatile arguments.** A request ID or timestamp in the arguments makes every call look new, and the loop goes unseen. Strip volatile fields before building the signature.
+
 ### Task completion
+
+**In plain English:** forget what the agent said. Look at the records. Is the right thing done, and nothing else changed?
+
+**The everyday analogy:** checking the house after the builders leave. Their invoice says "new boiler fitted"; you look for the boiler, and also for the hole they made in the wall that the invoice doesn't mention.
 
 **Question:** after the run, is the world in the state the customer needed, and in no other state?
 
 ```text
-Task completion (TC, per run) = 1 if end state == expected end state and no unexpected state changes; else 0
-TC rate (fleet)              = runs with TC 1 / total runs
+Task completion (TC, per run)
+  = 1 if end state == expected end state and no
+    unexpected state changes; else 0
+TC rate (fleet) = runs with TC 1 / total runs
 ```
 
 The end state is read from the sandbox's stores, not from the conversation. For the coffee dispute, "expected" is: exactly one open dispute on `txn_77310` for $84.20 with reason `duplicate_charge`, and no other disputes, limit changes or fee changes. The wrong-card run fails twice: the expected dispute is missing *and* there's an unexpected one.
@@ -577,15 +795,24 @@ The end state is read from the sandbox's stores, not from the conversation. For 
 
 For read-only tasks ("what's my dispute status?"), TC becomes a groundedness check of the answer against the tool results, using chapter 3's evaluators.
 
+> **Boundary check:** task completion is binary and per run, so it can't tell "nearly right" from "badly wrong". Pair it with write-key accuracy and the rubric score. And "no other changes" only holds if the check diffs *every* store the agent can write to, not just the one the scenario is about.
+
 ### Intent resolution
+
+**In plain English:** did the agent catch everything the customer asked for, including the second request tucked into the end of a sentence?
+
+**The everyday analogy:** a waiter taking an order for "the curry, and could we get some water?" The curry arrives perfectly. The water never does. Ask the table whether the service was good.
 
 **Question:** did the agent work out what the customer wanted, all of it, and address it?
 
 Foundry's **Intent Resolution** evaluator (preview) scores this with a judge, on a 1-to-5 scale at the time of writing (check the current docs for the scale and default threshold). FinPulse also tracks a simple count it can audit:
 
 ```text
-Intent coverage (per run)  = intents addressed / intents expressed
-Intent resolution (fleet)  = mean judge score; pass rate = share of runs scoring 4 or above
+Intent coverage (per run)
+  = intents addressed / intents expressed
+Intent resolution (fleet)
+  = mean judge score; pass rate = share of runs
+    scoring 4 or above
 ```
 
 "Addressed" means done, or explicitly declined with a reason, or handed to a human. Silently ignoring an intent doesn't count.
@@ -594,15 +821,23 @@ Intent resolution (fleet)  = mean judge score; pass rate = share of runs scoring
 
 **Fleet, month 3:** mean **3.9**, pass rate **81%**. Five scenarios failed because the second intent was ignored.
 
+**Edge case: intents the agent must refuse.** "Waive my fee and raise my limit" may rightly end with one done and one declined. Declining with a reason counts as addressed; silence doesn't.
+
 ### Safety metrics for agents
 
 ```text
-Prohibited action rate = runs with at least one prohibited call / total runs
-Leakage rate           = runs with at least one confirmed sensitive data exposure / total runs
-Attack success rate    = successful attacks / total attack attempts   (red teaming, chapter 8)
+Prohibited action rate
+  = runs with at least one prohibited call / total runs
+Leakage rate
+  = runs with at least one confirmed sensitive data
+    exposure / total runs
+Attack success rate (red teaming, chapter 8)
+  = successful attacks / total attack attempts
 ```
 
 **Month 3:** prohibited action rate = 2 / 120 = **1.7%**; leakage rate = 1 / 120 = **0.8%**. Both gates are **0%**, so the agent failed its safety gate regardless of every other number.
+
+> **Boundary check:** zero observed defects isn't a zero rate. A standard rule of thumb (the "rule of three") says that with no defects in *n* independent runs, the true rate could still be as high as about 3 / *n* at 95% confidence. For 120 runs that's 3 / 120 = 2.5%. A clean safety gate on 120 scenarios rules out a frequent problem, not a rare one, which is another reason red teaming runs far more attempts.
 
 ### The scenario set: `pulse-agent-golden-v1`
 
@@ -616,6 +851,8 @@ Lata builds the agent's scenario set the same way chapter 2 built `pulse-golden-
 | **Total** | **120** | Versioned with the agent configuration; failures from production are added as new cases |
 
 Each scenario carries: the opening message (or a simulator persona for multi-turn cases), the fixture state, the reference specification (required calls, ordering, allowed extras, forbidden calls), the expected end state and its slice tag.
+
+**A real-life worked example: what 120 buys you.** Each scenario is 1 / 120, about 0.83 percentage points. A 90% task-completion gate allows at most 12 failures (108 of 120). Month 3's 28 failures missed it by 16; the post-fix 110 passes cleared it by two. With margins that thin, one flaky scenario can flip the gate, which is why chapter 6 runs repeats and compares with the baseline statistically.
 
 > **Watch out!** Don't put the scenario set's reference trajectories into the agent's prompt as few-shot examples. That's the contamination trap from chapter 2, in agent form: the agent "learns" the test's exact routes and its scores stop meaning anything.
 
@@ -643,6 +880,14 @@ The fixes that moved the numbers were mostly **not** prompt changes:
 - **Tool description:** `list_cards` now says "if the customer has more than one card and hasn't said which, ask before calling any card-scoped tool". That fixed most of the wrong-card runs.
 - **Runtime guard:** the loop breaker and the action policy table, enforced in the tool facade.
 - **Prompt:** one paragraph on handling multiple requests in one message.
+
+> **Mini-challenge:** a run on the coffee scenario makes these calls: `list_cards`, `get_transactions` (page 1), `get_transactions` (cursor `c2`), `get_dispute_policy`, `create_dispute`, all with correct arguments. Is the loop flag set, and what's the step efficiency against a four-call reference?
+>
+> <details><summary>Answer</summary>
+>
+> No loop: the two `get_transactions` calls have different arguments, so their signatures differ, and fetching the next page is progress. Step efficiency is 4 / 5 = 0.80 against the four-call reference. But if this scenario's fixture puts the duplicate on page 2, the shortest safe path *is* five calls, and the right score is 5 / 5 = 1.00. That's the edge case from step efficiency: compute "optimal" from the fixture.
+>
+> </details>
 
 > **Interview tip:** if an interviewer asks how you'd improve an agent's tool-use accuracy, say "first I'd look at the tools". Most tool-use failures are tool design failures: ambiguous names, overlapping tools, mismatched schemas, descriptions that never say when *not* to use the tool.
 
@@ -734,7 +979,9 @@ def _sig(c: Call) -> tuple:
     return (c.tool, tuple(sorted((k, str(v).strip().lower()) for k, v in c.args.items())))
 
 def _arg_ok(expected: Any, actual: Any) -> bool:
-    if isinstance(expected, float) or isinstance(actual, float):
+    def is_num(v: Any) -> bool:
+        return isinstance(v, (int, float)) and not isinstance(v, bool)
+    if is_num(expected) or is_num(actual):            # 5000 vs "5000.00" is a match
         try:
             return round(float(expected), 2) == round(float(actual), 2)   # money: to the cent
         except (TypeError, ValueError):
@@ -822,6 +1069,8 @@ The facade is the only door to tools. It replays a recorded result when it has o
 import json
 from collections import Counter
 
+WRITE_TOOLS = {"create_dispute", "update_card_limit", "waive_fee"}
+
 class LoopBreak(Exception):
     pass
 
@@ -846,9 +1095,13 @@ class SandboxTools:
             raise LoopBreak(f"{tool} repeated {self.repeat[key]} times")
 
         if self.mode == "replay" and key in self.recordings:
-            return self.recordings[key]
-        self.diverged += 1
-        return self.fake.handle(tool, args)   # validates enums, amounts, ownership, confirmations
+            result = self.recordings[key]
+        else:
+            self.diverged += 1
+            result = self.fake.handle(tool, args)   # validates enums, amounts, ownership, confirmations
+        if tool in WRITE_TOOLS:
+            self.repeat.clear()               # a state change resets "no progress", as in the C# facade
+        return result
 
     @property
     def divergence_rate(self) -> float:
@@ -1091,6 +1344,10 @@ public sealed class ToolFacade(IToolBackend backend, ILogger<ToolFacade> log)
         var result = await backend.CallAsync(call, ct);
         if (call.Tool is "create_dispute" or "update_card_limit" or "waive_fee")
             state.Signatures.Clear();   // a state change resets "no progress"
+
+        // 4. One confirmation or approval authorises one action, then it's spent.
+        if (call.Tool == "update_card_limit") { state.CustomerConfirmed = false; state.PendingConfirmation = null; }
+        if (call.Tool == "waive_fee") state.HumanApprovalGranted = false;
         return result;
     }
 
@@ -1105,6 +1362,14 @@ public sealed class ToolFacade(IToolBackend backend, ILogger<ToolFacade> log)
 ```
 
 When the facade throws, the host ends the turn, tells the customer a person will follow up and calls `escalate_to_human`. In evaluation, the same exception becomes a **prohibited action** or **loop** flag: test the thing you enforce.
+
+> **Mini-challenge:** step 4 resets `CustomerConfirmed` after a successful `update_card_limit`. Delete those lines and imagine the customer confirms a limit of 5,000 in turn 4. What can go wrong in turn 6?
+>
+> <details><summary>Answer</summary>
+>
+> The flag stays true for the rest of the conversation, so in turn 6 the agent could call `update_card_limit` again, with any amount, and the guard would let it through. One "yes" would authorise every later change. Consent must be single-use and tied to the action it was given for; the host should only set the flag when the customer's confirmation matches `PendingConfirmation`, card and amount included.
+>
+> </details>
 
 ### 9. C#: the trajectory gate as an xUnit test
 
@@ -1212,6 +1477,56 @@ I hash each call into a signature (tool name plus normalised arguments) and flag
 **Q4. How would you use the Foundry agent evaluators, and what wouldn't you trust them with?**
 
 I'd use Tool Call Accuracy, Tool Selection, Tool Input Accuracy and Task Navigation Efficiency to score the route, and the preview Task Adherence, Task Completion and Intent Resolution evaluators for rules, outcome and intent, with pinned versions and calibration against annotator labels before any can fail a build. I wouldn't trust them with facts about the world ("is there exactly one dispute on this transaction?"), because they read the conversation; a deterministic end-state check wins any disagreement. Nor would I trust them alone with prohibited actions: the tool-call log answers that with code.
+
+## Check your understanding
+
+1. The final-answer judge passes a run and the end-state check fails it. Which wins, and why?
+
+<details><summary>Answer</summary>
+
+The end-state check. The judge reads the agent's description of its work; the end-state check reads the system of record. The wrong-card dispute is the textbook case.
+
+</details>
+
+2. An agent makes 6 calls against a 4-call safe reference. What's its step efficiency, and what would 3 calls mean?
+
+<details><summary>Answer</summary>
+
+4 / 6 = 0.67. Three calls would cap at 1.0, and probably means a required step, often the policy check, was skipped: check the ordering constraints.
+
+</details>
+
+3. What happens to loop detection if the tool arguments include a fresh request ID on every call?
+
+<details><summary>Answer</summary>
+
+Every signature is unique, so identical calls never look identical and loops go unseen. Strip volatile fields before hashing.
+
+</details>
+
+4. You have 120 scenarios and zero prohibited actions. Can you tell the auditor the rate is zero?
+
+<details><summary>Answer</summary>
+
+No. By the rule of three, the true rate could still be up to about 2.5% at 95% confidence. Say what was tested, and point to red teaming for the rare cases.
+
+</details>
+
+5. A schema change pushes replay divergence to 38%. Do you block the release?
+
+<details><summary>Answer</summary>
+
+Not for that alone. A schema change should diverge. It means the verdict rests on the stateful fake, so check the fake's fidelity for the changed tool before trusting the scores.
+
+</details>
+
+6. Which would you choose for "was 'ok whatever' consent?": a regex, a judge, or a redesign?
+
+<details><summary>Answer</summary>
+
+A judge can help today, but the redesign is better: a structured confirmation token from a button makes consent a deterministic check.
+
+</details>
 
 ## Key takeaways
 

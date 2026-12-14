@@ -33,6 +33,8 @@ This chapter turns the frameworks into engineering:
 
 ### Month 8, Monday 09:15: the questionnaire
 
+09:15, and Prashant's laptop chimes. The subject line reads "Annual partner due diligence: AI addendum (response required in 30 days)". He opens the attachment, scrolls, and keeps scrolling. Then he walks over to your desk and turns the screen towards you. "Question 87," he says. "They want to watch us do it. Live."
+
 FinPulse is about to expand into the EU. **Shantanu Gokarn**, the CEO, has been working on it for six months, and the EU launch of the app, with Pulse Assist and Pulse Agent, is pencilled in for month 12. That alone raises EU AI Act questions nobody has answered.
 
 Then, on Monday morning, FinPulse's enterprise partner bank, the regulated bank behind its cards, sends **Prashant Dhamdhere**, FinPulse's head of compliance and AI governance, a due-diligence questionnaire ahead of renewing its contract. This year it has a new AI section, written with the EU expansion in mind: 140 questions under headings that read like this chapter's table of contents: AI management system, EU AI Act classification and role, model inventory, risk assessment, data governance and lineage, logging and record-keeping, human oversight, personal data, transparency to end users, incident management and change control. Question 1 asks whether FinPulse is certified to **ISO/IEC 42001**. Question 2 asks for FinPulse's own classification of each system under the EU AI Act.
@@ -91,7 +93,9 @@ Prashant sums up the plan in one sentence for the board: *"We'll treat governanc
 
 ### Governance as a flight recorder
 
-An aircraft carries a flight data recorder. Nobody reads it on a normal day. It records automatically, it can't be edited by the crew, and after an incident investigators can reconstruct exactly what happened, second by second. Airlines don't ask pilots to write down their settings after landing; the aircraft does it.
+**In plain English:** governance, for an AI platform, means being able to show afterwards exactly what the system did, why, and who allowed it, without asking anyone to remember.
+
+An aircraft carries a flight data recorder. Nobody reads it on a normal day. It records automatically, it can't be edited by the crew, and after an incident investigators can reconstruct exactly what happened, second by second. Airlines don't ask pilots to write down their settings after landing; the aircraft does it. Where the analogy breaks: a flight recorder only keeps the last few hours and is read after a crash. FinPulse's recordings must survive for years and be read on a normal Tuesday, by a bank that just wants to check.
 
 LLM governance works the same way. You need four recordings, made automatically at the moment things happen:
 
@@ -104,7 +108,29 @@ LLM governance works the same way. You need four recordings, made automatically 
 
 The frameworks below tell you *what* the recordings must show. The rest of this section shows how to build them.
 
+#### One answer, four recordings
+
+An illustrative month-11 answer to "can I dispute a charge from ten weeks ago?" leaves this trail:
+
+| Recording | What it holds for this one answer |
+|---|---|
+| Configuration history | Release `pulse-assist` 2026.11.2, approved by the eval lead and compliance against evidence pack hash `9c4e…` |
+| Answer lineage | Response ID, the model version from the response, prompt v14, guardrail config hash, and 5 chunks resolved to the cardholder agreement's document version |
+| Action audit | Nothing: Pulse Assist only answered. If Pulse Agent had filed the dispute, a `tool.dispute_filed` event would be here |
+| Evidence | The gate run on `pulse-golden-v3` and the latest red-team ASR that justified that release |
+
+> **Boundary check:** recordings prove what happened, not that it was right. A perfect lineage record for a wrong answer is still a wrong answer; it just makes the wrongness quick to explain and fix. Governance sits on top of evaluation, never instead of it.
+
+**Edge cases and exceptions:**
+
+- **A recording that's written later is a reconstruction.** If lineage is assembled by a nightly job from traces, sampling and retention gaps become holes. Write it in the request path.
+- **Two clocks disagree.** The answer's timestamp and the release's activation time come from different machines. Record the release ID on the answer, rather than inferring it from timestamps.
+
 ### NIST AI RMF and NIST AI 600-1, in engineering terms
+
+**In plain English:** NIST's framework is a voluntary checklist of the four jobs every AI risk programme must do: set the rules, understand the context, test, and act on what you find. The Generative AI Profile adds the risks that are specific to models like the ones behind Pulse Assist.
+
+**The everyday analogy:** a restaurant's food-safety plan. Someone owns it and sets the rules (Govern), you list every dish and where it could go wrong (Map), you probe fridge temperatures and cooking times (Measure), and you bin, fix or recall when a reading is wrong (Manage). Where the analogy breaks: food hazards are well catalogued; generative AI risks like confabulation are still being named, which is why the Profile exists.
 
 The **NIST AI Risk Management Framework 1.0** (January 2023, voluntary) organises AI risk work into four functions. Read them as engineering verbs:
 
@@ -158,7 +184,27 @@ flowchart LR
 
 The RMF is voluntary, but US bank partners use its vocabulary, and so do many US regulators' expectations on model risk. The Federal Reserve's long-standing model risk management guidance (SR 11-7) is what US banks' model risk teams usually start from; check whether it has been updated or supplemented before you cite it to a partner.
 
+#### One risk, all four verbs
+
+Confabulation on dispute windows, the launch-week failure, taken through the loop:
+
+| Verb | What FinPulse did |
+|---|---|
+| Govern | The eval lead owns the Groundedness gate; Tier 1 releases need her approval |
+| Map | The system card lists "states a wrong dispute window" as a known high-harm failure for the disputes intent |
+| Measure | 60 dispute cases in `pulse-golden-v3`, Groundedness gate, 2% online sampling |
+| Manage | Release blocked when the gate fails; superseded policies removed from the index; rollback runbook |
+
+> **Boundary check:** being "aligned to NIST" isn't a status you can be audited against; there's no NIST certificate. It gives you shared vocabulary and a gap list. Partners still ask for evidence, and that comes from the controls, not the mapping.
+
+**Edge cases and exceptions:**
+
+- **"Not applicable" needs a reason.** Marking a 600-1 risk such as intellectual property as not applicable without a written reason reads as "not considered". One sentence per exclusion is enough.
+- **One control, several risks.** Prompt Shields serves information security and information integrity. Map it to both, but measure it once.
+
 ### ISO/IEC 42001: the AI management system, and the evidence it needs
+
+**In plain English:** ISO/IEC 42001 is a certifiable standard for how an organisation runs its AI: who decides, how risks are assessed, how controls are chosen and checked, and how problems get fixed. It certifies the running of AI, not any single model.
 
 **ISO/IEC 42001:2023** is a management system standard, like ISO/IEC 27001 for information security. That word "system" is the key. It doesn't tell you how to evaluate a model. It requires you to **run AI deliberately**: decide your scope and policy, assess risks and impacts, choose controls, operate them, measure them, audit them and improve them. It follows the familiar Plan-Do-Check-Act shape of ISO management system standards (clauses 4 to 10), plus an annex of reference controls you select from in a **Statement of Applicability**.
 
@@ -207,9 +253,25 @@ The engineering insight is that most AIMS evidence is a **side effect** of the L
 | Internal audit and management review | Audit reports and review minutes, with metrics pulled from the above | Quarterly, people plus dashboards |
 | Nonconformity and corrective action | Incident and post-incident records linked to fixes | Incident tooling and pull requests |
 
+#### What an auditor actually samples
+
+An illustrative certification audit visit: the auditor picks three releases from the last quarter at random and asks, for each, for the risk assessment, the gate results, the approvals and any nonconformity raised. Then they pick one incident and follow it to its corrective action and the pull request that closed it. If two of the three releases have sealed evidence packs and the third went out as an emergency hotfix with no record, that's a **nonconformity**: not a failed certificate, but a finding with a deadline for corrective action.
+
+> **Boundary check:** a 42001 certificate says FinPulse runs an AI management system that works as described within its **scope**. It doesn't say Pulse Assist is accurate, and it says nothing about systems outside the scope. Read a supplier's certificate scope before you take comfort from it.
+
+**Edge cases and exceptions:**
+
+- **Scope games.** Certifying only the internal summariser is cheap and nearly meaningless to a bank. Scope the customer-facing systems, or expect the partner to ask why not.
+- **Emergency changes.** Hotfixes at 02:00 are where evidence goes missing. Define an emergency path that produces a retrospective evidence pack within a fixed number of days, and audit that the path is rare.
+- **Existing 27001 machinery.** Document control, internal audit and management review can be shared with an ISO/IEC 27001 programme. Don't build a second set.
+
 > **Interview tip:** if asked "how would you prepare for ISO 42001?", don't describe writing policies for six months. Say you'd define the scope, tier the systems, map existing engineering controls to the standard's requirements, find the gaps, and then *run* the system for a few months so the auditor has records to sample. Certification audits test operation, not intention.
 
 ### The EU AI Act, as amended by the Digital Omnibus
+
+**In plain English:** the EU AI Act is law. It gives duties to whoever builds or uses an AI system in the EU, and how heavy those duties are depends on what the system is used for. The Digital Omnibus, an amending regulation, pushed the high-risk deadlines back.
+
+**The everyday analogy:** building regulations. A garden shed needs almost nothing, a house needs inspections, and a hospital needs fire engineering, sign-offs and records for decades. The same bricks can be any of the three; the **use** decides the rules. Where the analogy breaks: a shed can't quietly become a hospital overnight, but one new tool added to an agent can move a system into a stricter class.
 
 #### The dates that matter
 
@@ -234,6 +296,8 @@ timeline
 *The Article 50(2) grace period to 2 December 2026 covers only systems placed on the market before 2 August 2026. Pulse Assist's EU launch comes later, so it gets no grace: transparency must be built in from day one.*
 
 The European Parliament's press release of 11 June 2026 showed "2 December 2026" for high-risk obligations, which appears to be an error; the Official Journal text says 2 December 2027 for Annex III. Use the OJ text, and check EUR-Lex for later amendments.
+
+> **Boundary check:** dates are the part most likely to move again. The Omnibus already shifted them once. Treat every date on this page as "as of December 2026" and re-check the consolidated text on EUR-Lex before any launch decision.
 
 #### Roles: provider or deployer?
 
@@ -266,6 +330,11 @@ For FinPulse's EU launch, the working analysis that counsel later confirmed (ill
 - **FinPulse is also the deployer.** It uses those systems, under its authority, with its own EU customers. Holding both roles means carrying both sets of duties for the same system.
 - **Enterprise partners need a fresh look.** If a partner embedding FinPulse cards later offered Pulse Assist inside its own app under its own brand, the Act's value-chain rules could change who's the provider, which is a contract question as much as a legal one.
 - **The GPAI model providers** are the companies behind the models FinPulse deploys through Microsoft Foundry. Their GPAI obligations have applied since 2 August 2025. FinPulse relies on their documentation (and Microsoft's transparency notes) as part of its own technical file. FinPulse doesn't fine-tune its production models; if it did, counsel would check whether the modification is large enough to make FinPulse a GPAI model provider too.
+
+**Edge cases and exceptions:**
+
+- **White-labelling by a partner.** If an enterprise partner offers Pulse Assist inside its own app under its own brand, the partner may become a provider for that deployment. Settle documentation, logging and incident duties in the contract before launch, not after.
+- **Internal use is still use.** The internal meeting summariser makes FinPulse a deployer of someone else's system. The duties are light, but not zero; ask counsel which deployer duties apply after the Omnibus.
 
 #### Risk classes, and where a fintech assistant lands
 
@@ -302,6 +371,14 @@ FinPulse's decision is an engineering one that makes the legal question smaller:
 
 > **Watch out!** Engineers shouldn't classify their own systems and call it done. Your job is to make sure every candidate is **flagged** with the facts counsel needs: intended purpose, users, decisions made, data used, autonomy and human oversight. The system card below exists to carry those facts.
 
+> **Mini-challenge:** in month 9, the product team proposes "Spend Coach": a feature that spots customers likely to miss their next card payment and nudges them with tips. Marketing also wants to use the same score to decide who gets a pre-approved limit-increase offer. How do you flag it?
+>
+> <details><summary>Answer</summary>
+>
+> Split it before anyone builds it. The nudge alone, which offers tips and decides nothing about credit, looks like a Tier 1 or 2 system with Article 50 duties if it talks to customers. Using the same score to select people for credit-limit offers moves towards evaluating creditworthiness, the Annex III line, so it's flagged to counsel as a candidate high-risk use and treated as Tier 3 internally. The engineering move is the same one FinPulse made for Pulse Agent: keep the credit decision in the separately governed credit process, and record the facts counsel needs on the system card.
+>
+> </details>
+
 #### Article 50 transparency, in engineering terms
 
 For Pulse Assist's EU launch, FinPulse implements Article 50(1) as product requirements with tests:
@@ -310,6 +387,12 @@ For Pulse Assist's EU launch, FinPulse implements Article 50(1) as product requi
 - The handoff to a human is always one tap away, and the AI label disappears when a human takes over.
 - Every answer's metadata carries the AI provenance (system name, version, response ID), so FinPulse can show which messages were generated.
 - Where counsel concludes that generated text must be marked in a machine-readable way, the response payload carries a provenance field the app can render or store. Shape only: the marking method should follow the Commission's guidance and codes of practice, so check what's current.
+
+**Edge cases and exceptions:**
+
+- **A human takes over mid-chat.** The AI label must disappear and come back if the bot resumes. Test the hand-back, not just the hand-off.
+- **AI-drafted, human-sent.** If an agent drafts an email reply that a person reviews and sends, whether disclosure applies depends on the facts; flag the pattern to counsel rather than guessing.
+- **Voice and other channels.** A disclosure tested only in the app doesn't cover a phone line or a partner's embedded chat. Every channel gets its own test.
 
 #### GPAI obligations: whose job they are
 
@@ -320,6 +403,10 @@ GPAI obligations (documentation for downstream providers, a copyright policy, a 
 3. **Don't modify models casually.** Any fine-tuning proposal goes through legal review for its effect on FinPulse's role.
 
 ### Model risk tiers: controls proportional to harm
+
+**In plain English:** a risk tier is a label on each AI system that decides how much testing, oversight and paperwork it gets. Harmless systems get light controls; systems that can hurt customers get heavy ones.
+
+**The everyday analogy:** a hospital's triage desk. A sprained wrist and a chest pain both get seen, but not with the same urgency, staff or monitoring. Triage is what stops the emergency department drowning in paperwork for sprains. Where the analogy breaks: patients don't change their own symptoms after triage, whereas an AI system can gain a new tool next sprint and need re-tiering.
 
 The Enterprise Architecture track explains why tiers exist and how intake assigns them ([Risk tiering: four tiers, mapped to the law](#ea-data-ai/h-risk-tiering-four-tiers-mapped-to-the-law)). Here's what FinPulse's tiers mean in **engineering controls**, which is what the bank's question 23 actually asks for:
 
@@ -356,7 +443,33 @@ quadrantChart
 
 *Moving the limit decision from "AI acts alone" to "credit officer copilot" moved it from the top-right to the top-left: same impact, much less autonomy, a different tier.*
 
+#### Two releases, two tiers
+
+The same week, two illustrative releases go out:
+
+| | Meeting summariser (Tier 0) | Pulse Agent disputes (Tier 2) |
+|---|---|---|
+| Change | New summary prompt | New `get_merchant_details` tool |
+| Evaluation | Smoke set, 20 cases | Golden set plus trajectory eval on `pulse-agent-golden-v1` |
+| Approvers | The owner | Owner, eval lead, security, compliance |
+| Lineage | None | Every step and tool call |
+| Time to approve | Same day | Five working days |
+
+Same pipeline, same platform. The tier decides which steps are switched on.
+
+> **Boundary check:** tiers only work if the tier is **current**. A tier set at intake and never revisited lets a system grow into a riskier one under a lighter label. Re-tier on every material change (a new tool, new users, a new market), not just on a calendar.
+
+**Edge cases and exceptions:**
+
+- **Composite systems.** A system takes the tier of its riskiest capability. One credit-adjacent tool makes the whole agent Tier 3 unless the tool is split out.
+- **Shared components.** The eval judge pipeline is Tier 0 on its own, but a wrong judge can pass a bad Tier 2 release. Shared components that gate others need controls matched to what they gate.
+- **Tier shopping.** Teams describe a feature modestly to land in a lighter tier. Tier on facts the platform can check (tools, data, users, autonomy), not on the description alone.
+
 ### PII detection and redaction: keep personal data where it belongs
+
+**In plain English:** find personal details in text as early as possible, swap them for harmless stand-ins before anything is stored, and keep the real values somewhere locked, only for the few jobs that truly need them.
+
+**The everyday analogy:** a hotel cloakroom. You hand over your coat and get a numbered ticket. Staff move the ticket around freely; only the cloakroom attendant can turn it back into your coat. `CARD_7` is the ticket, the vault is the cloakroom. Where the analogy breaks: a cloakroom ticket can't leak your coat, but a token map that leaks leaks everything, so the vault needs stronger protection than anything that holds tokens.
 
 Personal data in an LLM platform leaks sideways, into places nobody designed for it: traces, logs, evaluation datasets, annotation spreadsheets, semantic caches, prompt-engineering notebooks. The model often *needs* some personal data to answer ("your card ending 4417 was declined because…"). The telemetry almost never does.
 
@@ -398,7 +511,17 @@ Layer by layer:
 
 The Azure AI Playbook introduces redaction with Azure AI Language for a single app in [Guard 3: redact private data](#azure-production/h-guard-3-redact-private-data-with-azure-ai-language). The difference here is scale: the same rules applied to every system on the platform, measured, and proven to an auditor.
 
+> **Boundary check:** redaction protects **storage**, not the **conversation**. The model still sees whatever the task needs, and the customer sees the answer. It also can't help with data you never scan: images, voice transcripts and uploaded PDFs need their own path, or they bypass every layer above.
+
+**Edge cases and exceptions:**
+
+- **Numbers split across messages.** "My card is 4111 1111" then "1111 1111" defeats a per-message scanner. Scan a sliding window of the last few turns as well as each message.
+- **Tokens in the answer.** If the model replies "your card CARD_7 is frozen", the app must swap the token for "ending 1111" before display, and never log the swapped version.
+- **Over-redaction hurts answers.** Redacting "Platinum" as a person's name, or a merchant called after a person, changes the question. Tune thresholds per category on the labelled set, as in the metrics below.
+
 ### Data lineage: the family tree of every answer
+
+**The everyday analogy:** every box of medicine carries a batch number. If one batch is contaminated, the maker can name every pharmacy, every patient and every ingredient lot involved, in hours. A lineage record is a batch number for an answer. Where the analogy breaks: a medicine batch is thousands of identical boxes, while every answer has its own unique mix of retrieved chunks, so the "batch" is one answer.
 
 **Lineage** answers "where did this come from?". For an LLM answer, the family tree has two halves: the **configuration** (which model, prompt, guardrails and index were live) and the **content** (which document versions were retrieved).
 
@@ -448,7 +571,42 @@ Three design rules made question 87 answerable:
 
 On the data side, Microsoft Purview's Data Map can show lineage from source systems through ingestion pipelines into storage and indexes, which covers the "where did this document come from?" half. FinPulse links the two halves through the document version ID.
 
+#### Question 87, replayed
+
+The month-11 run, step by step:
+
+```mermaid
+sequenceDiagram
+  participant Bank as Partner bank reviewer
+  participant You as Principal architect
+  participant Lin as Lineage store
+  participant Reg as Release registry
+  participant Doc as Document versions
+  participant Pack as Evidence container
+  Bank->>You: Conversation C, answer 3, on a named date
+  You->>Lin: Look up by conversation and response ID
+  Lin-->>You: Release, model version, prompt v14, 5 chunk references
+  You->>Doc: Resolve each chunk by document version and hash
+  Doc-->>You: Cardholder agreement section 7.2, effective date, hash matches
+  You->>Reg: Release record and approvals
+  Reg-->>You: Approvers, timestamps, evidence pack hash
+  You->>Pack: Open the sealed pack and verify against the ledger anchor
+  Pack-->>Bank: Gate results, red-team ASR, approvals, hash verified
+```
+
+> **Boundary check:** lineage tells you **which** inputs produced an answer, not **why** the model combined them that way. "The model saw the right clause and still said 60 days" is a finding lineage can surface, but only evaluation can explain or prevent.
+
+**Edge cases and exceptions:**
+
+- **Cached answers.** A semantic-cache hit wasn't generated now. Its lineage record must point to the original answer's lineage plus the cache hit, or you'll "prove" a release that never produced it.
+- **Multi-turn context.** Answer 3 may rely on chunks retrieved for answer 1. Record conversation-level references, not just the current turn's hits.
+- **Documents withdrawn for legal reasons.** If a document version must be removed, keep its hash and metadata with a tombstone, so the tree still resolves to "existed, now withdrawn".
+
 ### Immutable audit logs
+
+**In plain English:** an audit log records decisions and changes so they can't be quietly edited later, and so that if someone does manage to edit them, the edit shows.
+
+**The everyday analogy:** an old bank ledger was bound, page-numbered and written in ink. You could tear a page out, but the gap in the numbering gave you away. A hash chain is the page numbering, made mathematical, and the confidential ledger anchor is posting a copy of today's last line to a notary. Where the analogy breaks: ink can't be rewritten at all, whereas a database can be, by its administrators; the chain doesn't stop that, it makes it detectable.
 
 An audit log is only evidence if you can prove nobody changed it. That needs two properties: **immutability** (the storage refuses changes) and **tamper evidence** (any change, even by someone who bypasses the storage, is detectable). The Finance Domain track explains both in depth, with the Azure services that provide them: [WORM audit logs: the tape nobody can rewind](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind), [hash chains](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind), and [Azure confidential ledger and Azure SQL ledger](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind).
 
@@ -489,7 +647,23 @@ flowchart LR
 
 > **Watch out!** Don't put raw prompts and completions in the immutable store "to be safe". You'd be making personal data impossible to delete when a data-subject erasure request arrives. Store redacted content, references and hashes; keep raw content in a separately governed, time-limited store if you must keep it at all.
 
+#### What tampering looks like
+
+Illustratively, someone with database rights edits event 41 in the `pulse-agent-actions` stream to change an approver's name. The daily verifier recomputes hashes in order: event 41's stored hash no longer matches its content, and every event after it now chains from a value that doesn't verify. Even if the editor recomputes the whole stream to hide it, the stream's head no longer matches the last anchor in Azure confidential ledger. Either way, the 100% audit integrity gate fails and pages security and compliance.
+
+> **Boundary check:** a hash chain proves the log hasn't changed since it was written. It can't prove the event was **true** when written. A compromised writer service can append confident lies with perfect hashes. Protect the writer's identity and inputs as carefully as the log.
+
+**Edge cases and exceptions:**
+
+- **Anchor lag.** Changes made in the minutes before the next anchor can be hidden by recomputing the unanchored tail. Keep anchor lag short (the 10-minute target) and alert on gaps.
+- **Forked chains.** Two writers appending to one stream at once both link to the same previous hash. Serialise writes per stream, as the C# writer does with a lock and a serialisable transaction.
+- **Timestamps that change on storage.** If the database stores less time precision than you hashed, every row fails verification. Hash exactly what you store.
+
 ### Model cards and system cards
+
+**In plain English:** a model card describes one model; a system card describes the whole product a customer actually uses, including the model, prompts, data, safety controls and the humans around it.
+
+**The everyday analogy:** a flour sack's label lists that ingredient's allergens. A restaurant's allergen menu lists what is in each **dish**, including the shared fryer. Customers need the menu, not the flour sack. Where the analogy breaks: a dish's recipe rarely changes weekly, but a system card is stale the moment a new prompt version ships, which is why FinPulse generates it per release.
 
 A **model card** (Mitchell et al., "Model Cards for Model Reporting", arXiv 1810.03993) documents a *model*: what it's for, how it was evaluated, on which populations, and its known limitations. FinPulse doesn't train foundation models, so for those it files the provider's documentation and Microsoft's transparency notes. It writes its own model cards only for things it builds or tunes: the intent classifier, the judge prompts from [Chapter 4](#llmops-llm-judge) and any fine-tune.
 
@@ -512,7 +686,11 @@ FinPulse's system card template, one per system, versioned with each release:
 
 The card is generated from the release's data where possible (versions, eval results, ASR) and written by people where judgement is needed (scope, limitations). A card that's entirely hand-written goes stale within a month.
 
+> **Boundary check:** a card is only as good as its link to the running system. A beautiful card that describes last quarter's configuration is worse than none, because people trust it. That's the card-to-config drift metric below.
+
 ### DSPM for AI in Microsoft Purview
+
+**In plain English:** a Purview feature that looks across the organisation for sensitive data flowing into AI tools, including ones the AI platform team didn't build.
 
 **Data Security Posture Management for AI (DSPM for AI)** is the Purview experience for discovering and protecting sensitive data in AI interactions. It was called "AI Hub" in preview and was renamed at general availability (Ignite, November 2024), so "Purview AI Hub" is now only the old name. A new unified "DSPM" experience is in preview, which renames the older experiences "DSPM (classic)" and "DSPM for AI (classic)"; check the current Purview docs for which experience your tenant shows.
 
@@ -524,7 +702,13 @@ FinPulse uses it for the problems its own pipeline can't see:
 
 Which custom applications and Foundry-based agents DSPM for AI can observe, and how, has changed through 2025 and 2026; check the current docs before you count on it for Pulse Assist. FinPulse treats its own redaction pipeline as the primary control for its systems, and DSPM for AI as the organisation-wide view.
 
+> **Boundary check:** DSPM for AI is a wide-angle camera, not a lock. It shows where sensitive data meets AI across the organisation; it doesn't replace redaction in your own pipeline or approval of which AI tools staff may use.
+
 ### The evidence pack
+
+**In plain English:** for every release, the pipeline gathers the proof that it was safe to ship, seals it so it can't change, and refuses to deploy without it.
+
+**The everyday analogy:** a car's service book, stamped at every service with the date, the mileage and what was checked. A buyer doesn't take the seller's word; they read the stamps. Where the analogy breaks: a service stamp can be forged with a rubber stamp, while a sealed pack is verified against a hash anchored outside FinPulse's control.
 
 The **evidence pack** is the bundle that answers "why was this release allowed into production?". FinPulse generates one per release of each Tier 1 to 3 system, automatically, and a quarterly roll-up for audits and the partner bank.
 
@@ -560,6 +744,15 @@ What's inside, and which framework it serves:
 | Manifest of hashes for every item | Govern | Documented information | Record-keeping |
 
 When the partner bank runs question 87 in month 11, you open the lineage record for the conversation they name, follow it to the release, open the sealed evidence pack, verify its hash against the confidential ledger anchor, and show the approvals. It takes 14 minutes.
+
+Where the 14 minutes went, illustratively: 2 minutes to find the lineage record, 5 to resolve the five chunks to document versions, 3 to open the release and approvals, and 4 to open the sealed pack and verify its hash against the anchor in front of the reviewer.
+
+> **Boundary check:** an evidence pack proves the release met its gates **on the day**. It doesn't prove it still does. Packs answer "why was this allowed?", and online evaluation and monitoring answer "is it still fine?". Auditors ask both.
+
+**Edge cases and exceptions:**
+
+- **The 02:00 hotfix.** An emergency fix can't wait for a full pack. Allow a minimal pack (gate results plus one approver) and require the full pack within two working days, tracked as an open exception.
+- **A gate that was overridden.** If someone accepted a failing result, the pack must hold the override, who made it and why. A pack that only contains passes is suspicious.
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -598,6 +791,14 @@ When the partner bank runs question 87 in month 11, you open the lineage record 
 
 > **Watch out!** The most common governance failure isn't a missing control. It's **drift between the document and the system**: the system card says "human approves refunds above $500" while the code's threshold was changed to $5,000 in a hurry three months ago. Generate the facts in the card from the deployed configuration, and test that they match.
 
+> **Mini-challenge:** to make sure nothing is ever lost, an engineer proposes writing every full prompt and completion, unredacted, to the seven-year locked WORM container. "Auditors love completeness." What do you say?
+>
+> <details><summary>Answer</summary>
+>
+> No. A locked policy makes that personal data impossible to delete for seven years, so the first erasure request you're legally required to honour becomes a request you can't. It also breaks data minimisation and multiplies the blast radius of any access mistake. Store redacted content, references and hashes in WORM; keep raw content, if at all, in a separately governed, time-limited store. Patterns for erasure across stores are in [Q223. Crypto-shredding erasure across projections and a lake](#sa-m05/h-q223-crypto-shredding-erasure-across-projections-and-a-lake).
+>
+> </details>
+
 ## Metrics, datasets and thresholds
 
 Governance has metrics like any other engineering discipline. FinPulse reports these monthly to Prashant and quarterly to the board's risk committee.
@@ -609,9 +810,11 @@ Governance has metrics like any other engineering discipline. FinPulse reports t
 "Current" means the evidence is newer than the system's last material change. FinPulse maps the bank's 140 questions, plus its Statement of Applicability, to 96 control requirements.
 
 - Month 8: 27 of 96 had current evidence: **28%**.
-- Month 11: 91 of 96: **95%**. The remaining five are accepted exceptions with owners and dates.
+- Month 11: 92 of 96: **95.8%**. The remaining four are accepted exceptions with owners and dates.
 
 Gate: **≥ 95%** for Tier 2 and 3 systems before a customer audit; any item older than its re-validation interval counts as missing.
+
+> **Boundary check:** coverage counts evidence that exists, not evidence that's good. A team under pressure can attach a stale screenshot to every requirement and hit 100%. Sample a few items each month and read them.
 
 ### Lineage completeness and reconstruction time
 
@@ -649,6 +852,8 @@ To set detector thresholds, **Lata**'s annotators label a **PII test set**: 2,00
 | Postal address | Azure AI Language | ≥ 93% | 85% | 92.7% / 90.3%, **fails recall** |
 
 The address failure (mostly EU address formats) blocks the EU launch until an extra rule set lifts recall over the gate. Recall gates are high because a miss leaks data; precision floors are lower because over-redaction only costs debugging convenience. In the model's input, though, over-redaction costs answer quality, which is why the model path redacts only what the task doesn't need.
+
+> **Boundary check:** the escape rate only counts what the scanner can see. A rate of zero from a scanner with 92.7% address recall is not zero escapes. Report the rate next to the detector's measured recall.
 
 ### Audit integrity
 
@@ -856,9 +1061,12 @@ public sealed class AuditWriter(string sqlConnectionString)
                 System.Data.IsolationLevel.Serializable, ct);
 
             var prev = await LatestHashAsync(conn, tx, e.StreamId, ct) ?? new string('0', 64);
+            // Hash exactly what DATETIME2(3) stores: truncate to whole milliseconds first.
+            var utc = e.OccurredAt.UtcDateTime;
+            var occurredAt = new DateTime(utc.Ticks - utc.Ticks % TimeSpan.TicksPerMillisecond, DateTimeKind.Utc);
             string payload = JsonSerializer.Serialize(e.RedactedPayload);
             string canonical = string.Join("|", e.StreamId, e.EventType,
-                e.OccurredAt.UtcDateTime.ToString("O"), e.Actor, e.SystemName,
+                occurredAt.ToString("O"), e.Actor, e.SystemName,
                 e.ReleaseId ?? "", e.LineageId ?? "", payload, prev);
             string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical))).ToLowerInvariant();
 
@@ -869,7 +1077,7 @@ public sealed class AuditWriter(string sqlConnectionString)
                 """, conn, tx);
             cmd.Parameters.AddWithValue("@s", e.StreamId);
             cmd.Parameters.AddWithValue("@t", e.EventType);
-            cmd.Parameters.AddWithValue("@o", e.OccurredAt.UtcDateTime);
+            cmd.Parameters.Add("@o", System.Data.SqlDbType.DateTime2).Value = occurredAt;   // not the legacy datetime type
             cmd.Parameters.AddWithValue("@a", e.Actor);
             cmd.Parameters.AddWithValue("@n", e.SystemName);
             cmd.Parameters.AddWithValue("@r", (object?)e.ReleaseId ?? DBNull.Value);
@@ -1054,6 +1262,14 @@ stages:
                   displayName: Deploy with the pack hash recorded in the release metadata
 ```
 
+> **Mini-challenge:** the lineage record stores `release["model_deployment"]` (the deployment name, `pulse-large`) instead of `resp.model`, because "the deployment is pinned in the release anyway". What's the failure, and when would you discover it?
+>
+> <details><summary>Answer</summary>
+>
+> A deployment name is a pointer. If the deployment is upgraded in place, by an auto-upgrade setting or a hurried portal change, every record still says `pulse-large` while a different model answers. You'd discover it months later, when a reviewer asks which model answered and the record can't say: exactly question 87's month-8 failure. Storing the response's `model` value lets the weekly sample compare it with the release's pinned version and catch a silent upgrade within a day.
+>
+> </details>
+
 ### Production checklist
 
 - [ ] Every AI system is in the register with an owner, a tier and a system card; discovery finds no unregistered systems.
@@ -1107,6 +1323,56 @@ Layers. Deterministic detection with Luhn checks before anything is stored; Azur
 **Q5. What's the difference between a model card and a system card, and which does an auditor want?**
 
 A model card documents a model: intended use, evaluation, limitations. A system card documents what the customer actually meets: models, prompts, retrieval, guardrails, tools, human oversight, monitoring and evaluation results against gates. Auditors and regulators care about the system. Generate its factual parts from the release, and test that they match the deployed configuration.
+
+## Check your understanding
+
+**1. Name the four recordings of the governance flight recorder, and when each is written.**
+
+<details><summary>Answer</summary>
+
+Configuration history (at every release), answer lineage (at answer time), action audit (at action time) and evidence (at every gate and on a schedule).
+
+</details>
+
+**2. Pulse Agent gains a tool that sets a customer's credit limit from their transaction history. What happens to its tier and its EU AI Act flag?**
+
+<details><summary>Answer</summary>
+
+A system takes the tier of its riskiest capability, so it becomes Tier 3, and the tool is flagged to counsel as a candidate Annex III high-risk use (creditworthiness of natural persons). FinPulse's answer was to remove the tool and have the agent open a request for a human credit officer.
+
+</details>
+
+**3. What happens if an index rebuild changes every chunk ID, and lineage stored only chunk IDs?**
+
+<details><summary>Answer</summary>
+
+Old answers no longer resolve to any document, which is why question 87 failed in month 8. Store each chunk's document version and content hash, so lineage survives rebuilds.
+
+</details>
+
+**4. Does an ISO/IEC 42001 certificate show that FinPulse complies with the EU AI Act?**
+
+<details><summary>Answer</summary>
+
+No. It shows FinPulse runs an AI management system within its certified scope. Classification and legal duties under the Act are separate, and counsel decides them.
+
+</details>
+
+**5. Someone with database rights edits one audit event and recomputes the rest of the chain. How is it caught?**
+
+<details><summary>Answer</summary>
+
+The recomputed head no longer matches the last anchor written to Azure confidential ledger, so the daily verification fails. Short anchor lag limits how much unanchored tail could be rewritten.
+
+</details>
+
+**6. Approvers accept 99.7% of agent recommendations in four seconds each. Which would you choose: add a second approver, or redesign the review?**
+
+<details><summary>Answer</summary>
+
+Redesign the review: show the evidence and the agent's least certain point, cap queues and seed known-wrong recommendations. A second rubber stamp is still a rubber stamp. See [Human oversight: in, on or out of the loop](#ea-data-ai/h-human-oversight-in-on-or-out-of-the-loop).
+
+</details>
 
 ## Key takeaways
 

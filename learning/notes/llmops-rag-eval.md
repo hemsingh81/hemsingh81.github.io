@@ -28,6 +28,8 @@ Key facts to anchor on:
 
 ### Month 1, Monday 09:05: the screenshot
 
+Your phone buzzes on the train in. It's the team channel, and the preview reads "@channel this is getting bad". By the time you reach your desk there are eleven replies, two angry emoji and a thread title nobody wants to own.
+
 **Sunil Phatak** forwards a screenshot to the #pulse-assist channel with one line: "This is the fourth one since Friday."
 
 The screenshot shows a FinPulse customer asking Pulse Assist, "If I miss my Platinum card payment this month, will I be charged a late fee?" Pulse Assist answers with calm, friendly confidence:
@@ -123,13 +125,45 @@ Kedar's prompt line ships too, the following week, once the evaluation shows it 
 
 ### Two authors, one answer
 
-Think of a RAG system as a **research assistant and a writer** working on a briefing. The research assistant goes to the library and brings back five photocopied pages. The writer reads only those pages and writes the briefing. If the briefing is wrong, there are exactly three possibilities:
+**In plain English:** a RAG answer is made in two steps by two different parts of the system. One part finds documents; the other writes an answer from them. When the answer is wrong, you have to find out which step went wrong before you can fix it.
+
+**The everyday analogy:** think of a RAG system as a **research assistant and a writer** working on a briefing. The research assistant goes to the library and brings back five photocopied pages. The writer reads only those pages and writes the briefing. If the briefing is wrong, there are exactly three possibilities:
 
 1. The research assistant brought back the wrong pages (a **retrieval failure**).
 2. The research assistant brought back the right pages, but they were dropped, cut or shuffled on the way to the writer's desk (a **context assembly failure**).
 3. The writer had the right pages and still wrote the wrong thing (a **generation failure**).
 
 You can't tell which by reading the briefing. You have to look at the pages. That's the whole idea behind component evaluation: **score each hand-off, not just the final output.**
+
+Where the analogy breaks: a human writer who's handed a page marked "2025" and one marked "2026" would notice. The model often doesn't, and when it does, it may blend the two. So "the writer had the right pages" isn't the end of the story: the wrong pages sitting next to them can still poison the answer.
+
+#### Worked example: three cases, three owners
+
+Here's how month 1's three cases map to authors, fixes and the metric that would have moved first:
+
+| Case | What happened | Which author | The fix | The metric that shows it |
+|---|---|---|---|---|
+| A | Current schedule not in the top 5 at all | Retriever | Freshness filter, reranker tuning | Recall@5, NDCG@5 |
+| B | Current at rank 4, stale at rank 1, answer blended | Retriever first, then generator | Filter superseded documents; prompt rule for conflicts | NDCG@5; superseded-in-prompt count |
+| C | Current at rank 7, context cut at 5 | Context builder | Raise the budget for policy questions | Recall at the K actually sent |
+
+Kedar's prompt line was a fix for one column of one row. The table shows why the evaluation must be split before the fix is chosen.
+
+> **Boundary check:** "two authors" assumes the retriever and the generator are separate. In agentic RAG, the model writes its own queries, decides when to search again and chooses which results to read, so the authors blur. You can still score each retrieval call, but the decision to retrieve is now a generation choice, scored with the agent metrics in [Chapter 5](#llmops-agent-eval).
+
+**Edge cases and exceptions:**
+
+- **Both authors fail at once.** Retrieval returns a weak list and the model also invents a detail. Fix retrieval first: a generator fix measured on bad context tells you little.
+- **The question needs no retrieval.** "Thanks, that's all" shouldn't trigger a search. If it does, the retrieval metrics are undefined for that case; exclude it rather than scoring it as a miss.
+- **The answer is right by luck.** The model guessed the current fee from its own knowledge while the context held only the stale one. The end-to-end check passes; the retrieval metrics correctly fail. Trust the retrieval metrics.
+
+> **Mini-challenge:** after a new embedding model ships, end-to-end correctness on the fee slice is unchanged, but Recall@50 rose from 0.88 to 0.97. Was the change worthless?
+
+<details><summary>Answer</summary>
+
+No. The candidate pool now contains the answer far more often, but something downstream, probably the reranker or the K = 5 context cut, is still discarding it. The retriever has improved; the bottleneck has moved to ranking. Look at NDCG@5 and at where the answer-bearing section lands in the reranked list.
+
+</details>
 
 Here's where each metric attaches in a real pipeline:
 
@@ -154,6 +188,10 @@ Notice that retrieval metrics appear twice. **Recall at a deep cut-off** (say 50
 
 ### The diagnostic decision tree
 
+**In plain English:** the decision tree is a checklist you run on one wrong answer, in a fixed order, from the index to the final text. The first check that fails tells you where the bug lives and who should fix it.
+
+**The everyday analogy:** a plumber tracing a dripping tap. They don't start by replacing the tap. They check the mains, then the stopcock, then the pipe run, then the washer. Whatever fails first is the problem; everything after it is a symptom. Where the analogy breaks: water flows one way only. In some RAG systems the generator triggers a second retrieval, so you may need to walk the tree once per retrieval call.
+
 When a case fails, walk it down this tree. Each question is a cheap check on the trace, and each leaf names an owner.
 
 ```mermaid
@@ -173,6 +211,34 @@ flowchart TD
 
 *Walk from the top. The first "no" is the root cause. Most teams start at the bottom, which is why most teams fix the prompt first.*
 
+#### Worked example: walking Case B down the tree
+
+Case B is the one where both fee schedules reached the model. Walk it:
+
+1. Is `fee-schedule-2026` §4 in the index? **Yes.**
+2. In the top 50 candidates? **Yes**, rank 9.
+3. In the reranked top K sent onward? **Yes**, rank 4 of 10.
+4. Did it survive into the prompt? **Yes**: ranks 1 to 5 were sent.
+5. Is every claim supported by the prompt context? **Yes**: the waiver claim is supported by the stale schedule at rank 1.
+
+So Case B lands on the bottom-right leaf, "grounded but wrong: stale or conflicting context", not on "generation failure". That surprises people, because the model chose the wrong document. But the root cause is that a superseded document was allowed into the prompt at all. Remove it, and the model has nothing wrong to choose.
+
+> **Boundary check:** the tree assumes one answer-bearing document per question. Multi-hop questions ("can I raise my limit and will it affect my rewards tier?") need two or more, and a case can pass every node for one document while failing for the other. Walk the tree once per required section, and treat the case as failed at the earliest failing node across them.
+
+**Edge cases and exceptions:**
+
+- **Retrieval isn't repeatable.** Approximate vector search and a re-indexed corpus can give a different list on a re-run. Walk the tree on the IDs recorded at the time, not on a fresh replay.
+- **The answer-bearing section was split.** If a fee table spans two sections, "is it in the top 50?" needs "all of the required sections", not "any".
+- **The leaf owner disagrees.** Ingestion says "it's indexed", search says "it's not in the pool". The tree's value is that each node is a fact you can check in the trace, so the argument ends with a query, not a meeting.
+
+> **Mini-challenge:** a failing case shows the current fee section at rank 3 after reranking, sent to the model, and an answer that states a fee amount appearing in no retrieved chunk. Which leaf?
+
+<details><summary>Answer</summary>
+
+"Generation failure, ungrounded". Everything up to the prompt passed, and the answer makes a claim the context doesn't support. That's the generator's leaf: prompt grounding instructions, model choice or settings. This is the case Groundedness catches well.
+
+</details>
+
 Three details make this tree work in practice.
 
 **First, "answer-bearing document" needs a label.** You can't ask "is the right document in the top 50?" unless someone has said which documents are right for this question. Those labels are the **qrels** (short for "query relevance judgements", a term from the TREC evaluation campaigns). Building them is the expensive part of RAG evaluation, and it has its own section later.
@@ -184,6 +250,10 @@ Three details make this tree work in practice.
 > **Watch out!** Running only reference-free metrics (groundedness, context relevance, answer relevance) on a RAG system with a freshness problem gives you a beautiful dashboard and angry customers. Case A scored **5 out of 5 on Groundedness** and would have scored highly on context relevance too, because the stale fee schedule is very relevant to a late-fee question. It's just no longer true.
 
 ### Tracing one failing case through the stages
+
+**In plain English:** to walk the tree, you need a record of what each stage produced for this specific answer. A trace is that record: one entry per stage, holding the document IDs and ranks, linked by one request ID.
+
+**The everyday analogy:** a parcel's tracking history. "Collected, sorted at the hub, out for delivery, delivered to the wrong door." You don't have to guess where it went wrong; each depot scanned it. Where the analogy breaks: parcel scans record the parcel. Your traces must record IDs only, never the contents, because the contents are customer questions and policy text.
 
 Here is what Case C looks like once the stages are instrumented. Each arrow is a span; the IDs are what you read.
 
@@ -209,9 +279,20 @@ sequenceDiagram
 
 *Reading the spans takes 30 seconds: the current document reached rank 7 and was cut by the context builder. Without the IDs, this is a week of guessing.*
 
+> **Boundary check:** a trace only helps if it was kept. If production traces are sampled at 10%, nine out of ten complaints have no stage IDs to read. FinPulse keeps the small retrieval spans for every request and samples only the bulky ones, a choice [Chapter 7](#llmops-telemetry) explains.
+
+**Edge cases and exceptions:**
+
+- **Cached answers.** If a semantic cache served the answer, there was no retrieval this time. Record the cache hit and the ID of the original request, or the trace looks like a retrieval that returned nothing.
+- **Very long ID lists.** Fifty candidate IDs per request is fine; full chunk text is not. Keep arrays of IDs, and drop the list below the reranked top K if attribute limits bite.
+
 > 🔗 **Deep dive:** the plumbing that ties these spans to one request (correlation IDs and trace context) is in [Observability and correlation IDs](#services-observability) in the Services track. The Azure AI Playbook's [Measuring every stage](#azure-rag-patterns/h-measuring-every-stage) shows the same per-stage idea for each RAG pattern.
 
 ### The RAG triad: three edges of a triangle
+
+**In plain English:** the RAG triad checks three things on any answer without needing a known-right answer: did we fetch useful material, did the answer stick to that material, and did the answer address the question. It's how you watch the questions nobody labelled.
+
+**The everyday analogy:** marking a student's essay without knowing the topic well yourself. You can still ask: did they read relevant books, did every claim come from those books, and did they actually answer the essay question? Where the analogy breaks: a student who read only an out-of-date textbook passes all three checks. So does Pulse Assist with a stale fee schedule.
 
 Retrieval metrics need qrels. What do you do for the thousands of production questions that nobody has labelled? You use the **RAG triad**, a framing popularised by the TruLens project. It looks at the three things every RAG interaction has, the **query**, the **context** and the **response**, and scores the three edges between them.
 
@@ -244,6 +325,34 @@ The last row is the one that bit FinPulse. The triad measures **internal consist
 
 > **Aha!** The RAG triad is **reference-free**. That's its superpower (you can run it on live traffic with no labels) and its blind spot (it can't know what the right answer was). Use it for breadth on production samples, and use reference-based metrics and qrels for depth on your golden set. You need both.
 
+#### Worked example: the triad on month 1's three cases
+
+Illustrative triad scores on Foundry's 1–5 scale for one example of each case:
+
+| Case | Retrieval (context relevance) | Groundedness | Relevance (answer) | Triad verdict | Truth |
+|---|---|---|---|---|---|
+| A, stale only | 5 | 5 | 5 | Healthy | Wrong |
+| B, both versions | 4 | 4 | 5 | Mostly healthy | Wrong |
+| C, truncated | 4 | 5 | 5 | Healthy | Wrong |
+
+All three wrong answers pass a triad gate at 4. The triad isn't broken: the context really was relevant, and the answers really were faithful to it. It just can't see time. That's why FinPulse pairs it with a superseded-document check in the trace and reference-based checks on the golden set.
+
+> **Boundary check:** the triad is strongest at catching **invented** content (low groundedness) and **off-topic** answers (low relevance). It's weakest at stale, contradictory or incomplete context, and at questions where the right answer is "we don't have that information", which a faithful model can mishandle with perfect triad scores.
+
+**Edge cases and exceptions:**
+
+- **Correct refusals.** "I can't find that in your account documents" may score low on answer relevance even when it's the right behaviour. Tag expected refusals in the golden set and exclude them from the relevance mean.
+- **Conversational turns.** "And for the Gold card?" depends on earlier turns. Pass the conversation history, or a rewritten standalone query, to the judge, or relevance scores collapse.
+- **Partly relevant context.** Five chunks with one useful one can score context relevance 3 while the answer is perfect. Gate on groundedness and relevance; watch context relevance as a retriever trend, not a pass mark.
+
+> **Mini-challenge:** a new prompt makes answers shorter. Groundedness rises from 4.3 to 4.7 and Relevance falls from 4.4 to 3.9. What probably happened?
+
+<details><summary>Answer</summary>
+
+The model now says less, so it makes fewer unsupported claims (groundedness up), but it drops parts of the answer customers need (relevance down). It's the "technically correct, practically useless" row of the table. Check Response Completeness against references, and read a sample of the shortened answers before deciding.
+
+</details>
+
 ### A map of failure modes against two scores
 
 A useful way to picture it is to plot retrieval quality against groundedness for each failing case. The quadrant tells you where to start.
@@ -267,7 +376,13 @@ quadrantChart
 
 *Case A sits top left: faithful to the wrong context. A groundedness gate alone would have passed it.*
 
+> **Boundary check:** the quadrant is a triage picture, not a measurement. "Retrieval quality" on the x-axis must come from qrels (NDCG or recall), not from a judge's context-relevance score, or Case A slides to the right and looks healthy.
+
 ### RAGAS and Foundry: two toolkits, overlapping ideas
+
+**In plain English:** two popular toolkits measure the same ideas with different names, scales and internals. You use both because each sees something the other doesn't, and because two independent measurements that disagree point you at the cases worth reading.
+
+**The everyday analogy:** two kitchen thermometers, one digital and one dial. If both say 75°C, you trust the chicken. If one says 75 and the other 60, you don't average them; you check the chicken. Where the analogy breaks: thermometers measure the same physical quantity. "Faithfulness" and "Groundedness" are both judge opinions, with different prompts, so some disagreement is normal and only large gaps mean anything.
 
 There are two toolkits FinPulse uses side by side, and their names don't line up neatly. **RAGAS** is an open-source Python library from the paper "RAGAS: Automated Evaluation of Retrieval Augmented Generation" (Es et al., 2023). **Foundry's built-in evaluators** ship with `azure-ai-evaluation` and run locally or in the Foundry cloud. Both use LLM judges for most metrics; both have some metrics that need a reference answer and some that don't.
 
@@ -298,7 +413,30 @@ How the main ones work inside:
 
 > **Interview tip:** when someone asks "RAGAS or Foundry evaluators?", the strong answer is "both, for different jobs". Foundry evaluators integrate with Foundry projects, cloud runs, continuous evaluation on sampled traffic and Application Insights, which is where your release gates and monitoring live. RAGAS gives you claim-level Context Recall and a second, independently implemented judge you can cross-check against. When two independently built groundedness metrics disagree on a case, that case goes to a human.
 
+#### Worked example: putting the two scales side by side
+
+RAGAS reports 0–1; Foundry reports 1–5. FinPulse rescales Foundry with (score − 1) / 4, so 5 → 1.0, 4 → 0.75 and 3 → 0.5. On three illustrative cases:
+
+| Case | RAGAS Faithfulness | Foundry Groundedness | Rescaled | Gap | Action |
+|---|---|---|---|---|---|
+| Month-1 late-fee answer | 1.00 | 5 | 1.00 | 0.00 | Agree: faithful (and still wrong) |
+| Answer with one invented fee | 0.67 (2 of 3 claims) | 2 | 0.25 | 0.42 | Below the 0.5 triage bar; both say "problem" |
+| Long answer, one hedged claim | 0.90 | 2 | 0.25 | 0.65 | Disagree: a human reads it |
+
+The third row is the interesting one. Claim splitting turned the hedge ("fees may apply") into a supported claim; Foundry's judge read it as unsupported. Neither is obviously right, which is exactly why the case goes to Lata's annotators.
+
+> **Boundary check:** two toolkits sharing one judge deployment aren't independent. If both use the same model, their agreement partly measures that model's habits. FinPulse runs RAGAS on a different judge deployment from Foundry's built-ins so that agreement means something.
+
+**Edge cases and exceptions:**
+
+- **Claim-splitting variance.** RAGAS Faithfulness depends on how the judge splits a response into claims; two runs can split differently and score differently. Average over repeats, or fix the claim list for golden cases.
+- **Versions move.** Both libraries change metric internals between releases. Pin versions in `requirements.txt` and re-baseline after any upgrade, or you'll mistake a library change for a quality change.
+
 ### Where the evaluations run
+
+**In plain English:** the same checks run at three moments: on a developer's laptop for quick feedback, in the pull request as the official gate, and on a sample of live traffic to catch what the gate couldn't foresee.
+
+**The everyday analogy:** a restaurant. The chef tastes the sauce while cooking (laptop), the head chef inspects every plate at the pass (the gate), and the waiting staff notice which plates come back half-eaten (production). Where the analogy breaks: the head chef sees every plate; FinPulse's gate sees 600 golden cases, not every question customers will ask tomorrow.
 
 FinPulse runs the same evaluators in three places, with three different purposes:
 
@@ -326,6 +464,8 @@ flowchart LR
 
 The loop at the bottom matters most. Production failures that slip past the gate become new golden cases with qrels, so the same failure can't slip past twice. [Chapter 6](#llmops-cicd-gates) builds the gate properly; this chapter gives it the RAG metrics.
 
+> **Boundary check:** the three places only tell a consistent story if they run the same evaluator versions, judge deployments and thresholds. A laptop run on last month's judge prompt that "passes" means nothing to the gate. Pin the evaluator configuration in the repository and have all three read it.
+
 ## Boundaries, trade-offs and anti-patterns
 
 ### When to use it
@@ -343,6 +483,14 @@ The loop at the bottom matters most. Production failures that slip past the gate
 - **Don't compute Recall@K at chunk level when your chunking keeps changing.** If qrels are keyed by chunk ID and you re-chunk, every label becomes orphaned and recall drops to zero overnight. Key qrels by stable document and section IDs (more on this below).
 - **Don't use BLEU or ROUGE to judge RAG answers.** Foundry ships them (with F1 Score, GLEU, METEOR and Similarity) for textual similarity tasks such as translation or fixed summaries. For a policy answer that can be phrased a hundred correct ways, word overlap punishes good paraphrases and rewards confident copies of the wrong document.
 - **Don't chase NDCG@10 past the point the generator can use it.** If the context builder sends only the top 5 chunks to the model, a gain at ranks 6–10 changes nothing the customer sees. Measure at the K that actually reaches the prompt.
+
+> **Mini-challenge:** Kedar proposes running Groundedness synchronously on every Pulse Assist answer and hiding answers that score below 4. Name two problems.
+
+<details><summary>Answer</summary>
+
+Latency and cost: every answer waits for a second model call, and the judge spend roughly doubles the token bill on that path. And reliability: an uncalibrated judge will hide some good answers and pass Case A answers anyway, because they're perfectly grounded in a stale source. A fast runtime guardrail plus sampled, asynchronous triad scoring does the job better.
+
+</details>
 
 ### Hard boundaries and limitations
 
@@ -392,6 +540,8 @@ Now the metrics.
 
 ### Recall@K: did we find it?
 
+**The everyday analogy:** a fishing net. Recall asks what share of the fish you wanted ended up in the net, regardless of where in the net they are. A wider net (bigger K) catches more of them, and more weed too. Where the analogy breaks: you know how many fish are in a fish tank; in a corpus you only know how many relevant documents your labellers found.
+
 **Recall@K** is the fraction of all relevant documents that appear in the top K.
 
 `Recall@K = |relevant ∩ top K| / |relevant|`
@@ -401,6 +551,11 @@ Now the metrics.
 - Recall@10 = 3 / 3 = **1.0**. The cardholder agreement at rank 8 comes in.
 
 Recall ignores order inside the cut-off. It's the right metric for the **first stage**: can the retriever put the right material into the candidate pool at all? If Recall@50 is low, nothing downstream can fix it.
+
+**Edge cases and exceptions:**
+
+- **R = 0.** A question with no relevant documents makes recall undefined. The code below returns `nan` and drops it from the mean; reporting 0 or 1 both distort the average.
+- **Large R.** A question with 12 relevant sections can't reach Recall@5 above 5 / 12, about 0.42. Gate recall at a deep K, or on questions with small R, or you'll fail a retriever that's doing its best.
 
 ### Precision@K: how much noise came with it?
 
@@ -412,6 +567,8 @@ Recall ignores order inside the cut-off. It's the right metric for the **first s
 - Precision@3 = 1 / 3 = **0.333**.
 
 Precision matters because everything in the top K costs tokens and attention. Three irrelevant chunks out of five means 60% of the context budget is spent on distraction, and one of the three (the stale schedule) is actively misleading.
+
+**The everyday analogy:** a shopping bag. Precision is the share of what's in the bag that you actually wanted. Two useful items and three random tins is 40%, and you still had to carry the tins. Where the analogy breaks: a random tin is just weight. A stale fee schedule in the context is worse than weight, because the model may believe it.
 
 > **Watch out!** Precision@K has a ceiling you can't beat when a query has few relevant documents. With R = 3 and K = 5, the best possible Precision@5 is 3 / 5 = 0.6. Don't set a Precision@5 gate of 0.8 for a corpus where most questions have two relevant sections. Compare against the ceiling, or use R-precision (Precision@R) instead.
 
@@ -436,6 +593,8 @@ MRR only means something over many queries. Here are four queries from the fee s
 
 MRR suits questions with **one right answer** (look up this fee), where the user or the model mostly needs the first good hit. It ignores everything after the first relevant result, so it says nothing about whether the supporting exceptions made it in.
 
+> **Boundary check:** MRR rewards finding *a* relevant result first, not the *best* one. On our query, the grade-2 FAQ at rank 2 earns 0.5 exactly as the grade-3 schedule would have. When the grades differ in value, use NDCG; MRR is for single-answer lookups.
+
 ### Hit rate: did anything useful turn up?
 
 **Hit rate@K** (also called success@K) is the fraction of queries with **at least one** relevant result in the top K.
@@ -446,7 +605,13 @@ For our single query, hit@5 = 1. Over the four queries above, three have a relev
 
 Hit rate is the bluntest metric and the easiest to explain to a CFO: "for one in four fee questions, the model had nothing correct to read". It's a good floor gate. It's a poor optimisation target, because it can't tell rank 1 from rank 5.
 
+> **Boundary check:** hit rate counts a grade-1 background document as a hit. A query whose only hit is the cardholder agreement's definition of "late" scores the same as one with the fee schedule at rank 1. Use it as a floor, never as proof the model had what it needed.
+
 ### NDCG: graded relevance with a penalty for being low
+
+**In plain English:** NDCG scores a ranked list by giving more credit for more useful documents and less credit the lower they appear, then compares the total with the best possible ordering. 1.0 means "perfect order", 0 means "nothing useful".
+
+**The everyday analogy:** a podium. A gold medallist standing in third place is a worse result than one standing on the top step, and a bronze on the top step isn't as good as a gold there. NDCG weighs both who is on the podium and where they stand. Where the analogy breaks: the discount isn't fixed like podium places; it's a formula you choose, and changing it changes every number.
 
 The metrics so far treat relevance as yes or no. But the 2026 fee schedule (grade 3) matters more than the cardholder agreement (grade 1), and rank 1 matters more than rank 4. **NDCG** (normalised discounted cumulative gain, from Järvelin and Kekäläinen, 2002) handles both.
 
@@ -488,6 +653,12 @@ Read it as "this ranking captures 52% of the value of a perfect ranking". The st
 
 Some libraries use **linear gain** (gain = rel) instead of 2^rel − 1. With linear gain on the same list, DCG@5 = 2 / 1.585 + 3 / 2.322 = 2.554, IDCG@5 = 3 + 2 / 1.585 + 1 / 2 = 4.762, and NDCG@5 = **0.536**. Close here, but the two forms diverge when grades spread wider. **Pick one, write it in the eval spec, and never compare numbers across the two.**
 
+**Edge cases and exceptions:**
+
+- **Duplicate sections.** Five chunks from one section would earn the section's gain five times. Collapse to sections first, as the code below does.
+- **IDCG built from incomplete qrels.** If the labellers missed a grade-3 section, IDCG is too low and NDCG flatters every retriever. Pooling across several retrievers reduces this.
+- **Ties in retriever scores.** Two candidates with the same score can swap order between runs, moving NDCG with no real change. Break ties deterministically (by section ID) in evaluation runs.
+
 > **Try this yourself:** compute NDCG@3 for the same list with exponential gain. (Hint: DCG@3 only includes ranks 1–3.)
 >
 > DCG@3 = 0 + 1.893 + 0 = 1.893. IDCG@3 = 7 + 1.893 + 0.5 = 9.393. NDCG@3 = **0.202**. The 2026 schedule at rank 4 falls outside the cut-off, and the score collapses. Same retrieval, different K, very different story: always state K.
@@ -514,6 +685,8 @@ In month 1, the fix had three parts: a **freshness filter** (documents carry `ef
 
 Notice that **hit rate didn't move**. It was already 1 for this query, because the FAQ was at rank 2. If FinPulse had gated only on hit rate, the bug would have been invisible to the gate.
 
+> **Boundary check:** a freshness filter is only as good as the `supersededBy` metadata. If a policy is published with `effectiveFrom` next month, filtering on "not superseded" alone serves the new document early. FinPulse filters on both: `effectiveFrom` on or before today, and no `supersededBy` that is already in effect.
+
 > **Mini-challenge:** The reranker team proposes a change that moves `fee-schedule-2026` §4 from rank 1 to rank 2 and the FAQ from rank 2 to rank 1, everything else unchanged. Which of Recall@5, MRR and NDCG@5 changes, and in which direction?
 
 <details><summary>Answer</summary>
@@ -523,6 +696,8 @@ Recall@5 stays 1.0 (the same three relevant documents are in the top 5) and the 
 </details>
 
 ### Context Precision and the other RAGAS scores on the same case
+
+**In plain English:** Context Precision asks whether the useful chunks came early in the list, not just whether they came at all. The generation-side scores then ask whether the answer stuck to the chunks and whether the chunks held everything the right answer needed.
 
 RAGAS's **Context Precision** is a rank-aware precision. For the retrieved list of K chunks, with v_k = 1 if the chunk at rank k is relevant and 0 if not:
 
@@ -562,9 +737,15 @@ Perfect faithfulness. Wrong answer. Groundedness on Foundry's 1–5 scale gave t
 
 That's lower than perfect, but notice it still doesn't flag the answer as *wrong*: the right information was in the context (at rank 4), the model just didn't use it. The metric that catches the actual error is a **reference-based correctness check** on the response itself: Response Completeness (preview), or a correctness rubric in which "contradicts the reference" scores 1. In FinPulse's gate, a contradiction of the reference on a fee question is an automatic fail, whatever the groundedness says.
 
+> **Boundary check:** Context Recall needs a reference answer, and it only checks the claims the reference makes. If Lata's reference had omitted the definition of "late", Context Recall would have been 1.0 on the same list. A reference is a statement of what matters; keep it complete for the slices you gate on.
+
 > **Aha!** Put the four numbers side by side for the month-1 answer: **Faithfulness 1.0, Groundedness 5, Context Recall 0.67, NDCG@5 0.52.** The generation metrics say "perfect"; the retrieval metrics say "mediocre"; the customer says "you cost me $40". The retrieval metrics were the honest ones, because the qrels knew the 2025 schedule was superseded.
 
 ### Building labelled qrels
+
+**In plain English:** qrels are a table that says, for each test question, which documents are useful and how useful. They're what turn "the retriever seems fine" into numbers.
+
+**The everyday analogy:** an exam answer key, written before the exam is marked. Without it, every marker makes up the answers as they go. Where the analogy breaks: an exam key never expires. A qrel for a fee question expires the day the fee changes, so qrels need owners and a lifecycle.
 
 Qrels are the most valuable and most neglected asset in RAG evaluation. A qrel is a triple: **(query, document, relevance grade)**. FinPulse's qrels live next to `pulse-golden-v3` and cover its **550 non-adversarial cases** (the 400 real and 150 synthetic ones). The 50 adversarial cases test refusal and injection, not retrieval, so they have none.
 
@@ -623,7 +804,7 @@ The bold line is the lesson of month 1. A superseded document is labelled 0 even
 
 **Pooling.** You can't ask annotators to grade every section in the corpus for every query. The standard technique, from the TREC campaigns, is **pooling**: run several different retrievers, take the union of their top results, and label only that pool. FinPulse pools the top 20 from three systems (keyword BM25, pure vector, and hybrid with the semantic ranker), which gives about 30–35 unique sections per query after overlap. Anything outside the pool is unjudged and treated as 0.
 
-**LLM pre-labelling, human verification.** Grading 550 queries × ~32 sections is about 17,600 judgements. At an illustrative 20 seconds each, that's nearly 100 annotator-hours. Lata halves it: a judge model pre-labels each pair with a grade and a rationale, and annotators confirm or correct. Two rules keep this honest. The pre-label grade is hidden on a 10% random sample, so you can measure how much annotators anchor on it. And every superseded document is labelled by a rule from the `supersededBy` metadata, not by a model.
+**LLM pre-labelling, human verification.** Grading 550 queries × \~32 sections is about 17,600 judgements. At an illustrative 20 seconds each, that's nearly 100 annotator-hours. Lata halves it: a judge model pre-labels each pair with a grade and a rationale, and annotators confirm or correct. Two rules keep this honest. The pre-label grade is hidden on a 10% random sample, so you can measure how much annotators anchor on it. And every superseded document is labelled by a rule from the `supersededBy` metadata, not by a model.
 
 **Two annotators, then adjudication.** A random 20% of queries get a second independent annotator. Agreement is measured with weighted kappa (Chapter 4 explains the maths). Disagreements of two grades or more go to an adjudicator from the policy team.
 
@@ -648,7 +829,23 @@ stateDiagram-v2
 
 > **War story:** *The recall cliff.* A team keyed its qrels to chunk IDs of the form `docId_chunkNumber`. An engineer changed the chunk size from 512 to 384 tokens to improve precision. The next evaluation run showed Recall@10 falling from 0.84 to 0.11, and the change was nearly reverted before someone noticed that almost every chunk number had shifted. **Lesson:** label stable sections, map chunks to sections at scoring time, and add a check that fails the run if more than a few per cent of qrels point at sections that no longer exist.
 
+**Edge cases and exceptions:**
+
+- **A document is renamed, not changed.** The section ID changes and every qrel orphans, as in the war story. Keep an alias table from old IDs to new ones, and fail the run on unresolved IDs.
+- **Two documents both fully answer the question.** Give both grade 3. Ideal DCG then includes both, so a retriever that finds only one scores below 1.0, which is fair.
+- **Annotators anchor on the pre-label.** The hidden-pre-label sample measures this. If annotators agree with the model far more when they can see its grade, the pre-labels are steering them.
+
+> **Mini-challenge:** a new fee schedule for 2027 is published. Which qrels change, and how?
+
+<details><summary>Answer</summary>
+
+Every qrel pointing at the 2026 fee schedule's sections moves to grade 0, by rule from the `supersededBy` metadata, with a rationale. The affected queries go back to Pooled, so the 2027 sections are pooled and labelled 1 to 3. Then the qrels get a new version, and any run comparing before and after must say which version it used.
+
+</details>
+
 ### Thresholds and gates
+
+**In plain English:** a gate is a list of numbers a release must hit before it ships. Good gates check the average, the worst cases, the high-risk topics and the retrieval underneath, and they know how much the numbers wobble by chance.
 
 FinPulse's release gates for Pulse Assist, as of the end of month 1. The generation gates are the track's fixed canon; the retrieval gates are FinPulse's own, set from the month-1 baseline plus a margin, and are **illustrative** for your system.
 
@@ -672,6 +869,29 @@ Three rules make these gates trustworthy.
 **Gate per slice.** The fees and limits slice has about 90 cases. A release that improves the overall mean while regressing fees is a failed release.
 
 **Know your noise.** With 550 cases, the 95% confidence interval on a 90% pass rate is roughly `1.96 × √(0.9 × 0.1 / 550) ≈ ±2.5` percentage points. On the 90-case fee slice it's about ±6 points. So a "regression" from 91% to 89% overall is inside the noise, while a drop from 95% to 82% on fees is not. [Chapter 6](#llmops-cicd-gates) turns this into a proper statistical gate; until then, require the drop to exceed the interval before blocking, and re-run the judge-based metrics three times to average out judge noise.
+
+#### Worked example: one gate report
+
+Kedar's reranker change, illustrative results against the gates:
+
+| Gate | Result | Threshold | Status |
+|---|---|---|---|
+| Groundedness mean | 4.36 | ≥ 4.0 | Pass |
+| Groundedness pass rate | 92.1% | ≥ 90% | Pass |
+| Relevance mean | 4.29 | ≥ 4.0 | Pass |
+| Contradicts reference, fees slice | 1 case | 0 | **Fail** |
+| NDCG@5 | 0.81 | ≥ 0.75 | Pass |
+| Superseded docs in prompt, fees slice | 0 | 0 | Pass |
+
+One failure blocks the release, and it's the one that matters most: a contradicted fee is a refund. The case goes down the decision tree, which shows a new FAQ chunk outranking the schedule's exception clause. The fix is a qrel and reranker change, not a gate exception.
+
+> **Mini-challenge:** the fee slice pass rate drops from 94% to 90% on a release. The overall rate rises from 91% to 92%. Block or ship?
+
+<details><summary>Answer</summary>
+
+Not on those numbers alone. On a 90-case slice the interval is about ±6 points, so a 4-point drop is inside the noise, and the overall gain is inside its ±2.5 too. Re-run the judge-based metrics to average out noise, check the contradiction gate (which is absolute), and read the newly failing fee cases. If they share a cause, block; if they're scattered, ship and watch.
+
+</details>
 
 > **Interview tip:** if you're asked "what threshold should Groundedness be?", don't give a number first. Say: "I set it from a labelled baseline, I gate on both the mean and the share of cases above a pass mark, I report it per slice, and I check the confidence interval for the slice size. For a regulated fintech answering fee questions, I also gate on zero contradictions of the reference, because groundedness can't see a stale source."
 
@@ -720,7 +940,7 @@ def retrieve_and_build(query_vector, query_text, search, reranker, budget_tokens
 The custom `pulse.*` attributes sit alongside the OpenTelemetry GenAI attributes (such as `gen_ai.operation.name`, `gen_ai.request.model` and `gen_ai.usage.input_tokens`) that the model call span carries. With these in Application Insights (`appi-finpulse`), the freshness gate becomes a query. Workspace-based Application Insights stores spans from in-process work in the `AppDependencies` table with custom attributes in `Properties`; check the current docs for how your distro maps span kinds to tables.
 
 ```kusto
-// Share of fee answers in the last 24 hours whose prompt contained a superseded document
+// Share of answers in the last 24 hours whose prompt contained a superseded document
 AppDependencies
 | where TimeGenerated > ago(24h)
 | where Name == "context_build"
@@ -728,6 +948,12 @@ AppDependencies
 | summarize answers = count(), with_superseded = countif(superseded > 0)
 | extend stale_rate = round(100.0 * with_superseded / answers, 2)
 ```
+
+**Edge cases and exceptions:**
+
+- **Attribute size limits.** Exporters and backends cap attribute length and array size. Fifty IDs fit comfortably; if you ever log a larger candidate pool, record only the top of it and a count.
+- **A stage that throws.** The `with` block still ends the span, and OpenTelemetry records the exception and an error status by default, but `record_stage` never ran. Make dashboards read "error status, no IDs" as "stage failed", not "retrieved nothing".
+- **Versions without IDs.** A version string alone can't be joined back to qrels. Always log `section_id` and `doc_version` together, in the same order.
 
 ### 2. Retrieval metrics from qrels (Python)
 
@@ -1142,6 +1368,56 @@ Pool the top 20 from several different retrievers so the labels aren't biased to
 **Q5. RAGAS or Foundry evaluators?**
 
 Both, for different jobs. Foundry's built-ins (Groundedness, Relevance, Retrieval, Document Retrieval, and the preview Groundedness Pro and Response Completeness) integrate with Foundry cloud runs, continuous evaluation and Application Insights, so they're the gate of record and the production monitor. RAGAS adds claim-level Context Recall against a reference and a second, independent faithfulness implementation. Where the two disagree sharply, a human looks. And neither replaces deterministic retrieval metrics on qrels, which cost nothing per run.
+
+## Check your understanding
+
+1. Groundedness is 5 and the answer is wrong. Name two ways that can happen.
+
+<details><summary>Answer</summary>
+
+The context was stale (Case A), or conflicting with the stale version winning (Case B). Groundedness checks the answer against the context, not against the truth.
+
+</details>
+
+2. A retriever change lifts NDCG@10 but the model only sees 5 chunks. What should you check before celebrating?
+
+<details><summary>Answer</summary>
+
+NDCG@5, or whatever K reaches the prompt. Gains at ranks 6 to 10 change nothing the customer sees.
+
+</details>
+
+3. Why are qrels keyed to sections rather than chunks?
+
+<details><summary>Answer</summary>
+
+Chunk IDs change whenever chunking changes, orphaning every label. Section IDs stay stable; chunks inherit their section's grade at scoring time.
+
+</details>
+
+4. Swap a grade-3 and a grade-2 document at ranks 1 and 2. Which of Recall@5, MRR and NDCG@5 notices?
+
+<details><summary>Answer</summary>
+
+Only NDCG@5. Both documents are still in the top 5, and rank 1 is still relevant.
+
+</details>
+
+5. Which would you choose to watch unlabelled live traffic: qrels-based metrics or the RAG triad?
+
+<details><summary>Answer</summary>
+
+The triad, sampled and asynchronous, because it needs no labels. Pair it with the superseded-document count from traces, since the triad can't see staleness.
+
+</details>
+
+6. A case passes every node of the decision tree down to "is every claim supported?", which also passes. Where's the bug?
+
+<details><summary>Answer</summary>
+
+On the bottom-right leaf: the context was stale or conflicting, or the answer was faithful but didn't address the question. Look at document versions and at answer relevance.
+
+</details>
 
 ## Key takeaways
 

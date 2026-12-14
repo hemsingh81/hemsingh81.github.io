@@ -34,6 +34,8 @@ Key facts to anchor on (as of December 2026):
 
 ### Month 5, Monday 08:40: the card number in the trace
 
+08:40 on a grey Monday. The support floor is half empty, the coffee machine is still warming up, and one analyst is about to find a sixteen-digit number somewhere it should never be. Nothing is down. Nothing is red. That's what makes this chapter's crisis so dangerous.
+
 It's the fifth month since FinPulse launched Pulse Assist and Pulse Agent. A support analyst is investigating a customer complaint about a disputed transaction. She opens Application Insights, finds the conversation by its ID, and expands the span for the model call so she can see what the assistant was asked.
 
 The span has an attribute holding the full prompt. The prompt holds the customer's message. The customer's message says: "My card 4111 1111 1111 1111 was charged twice at the hotel, please fix it."
@@ -128,9 +130,42 @@ One root cause sits underneath: **FinPulse instrumented Pulse Assist like a web 
 
 ### Five signals, one picture
 
-Think of a commercial flight. The **flight data recorder** captures what every system did and when: that's your trace. The **cockpit instruments** show speed, altitude and fuel flow in real time: that's TTFT, TPOT and token burn. The **cabin crew's reports** tell you how the passengers are doing: that's implicit feedback. The **check-ride**, where an examiner flies with a sample of crews, is your online evaluation. And the **weather radar** shows the conditions changing ahead of you before you're in them: that's drift detection.
+**In plain English:** an LLM application can be up, fast and wrong at the same time, so no single number tells you it's healthy. You watch five things together (what happened, how long users waited, what it cost, how good the answers were, and whether the questions are changing) and you link them all to the same conversation.
+
+**The everyday analogy:** think of a commercial flight. The **flight data recorder** captures what every system did and when: that's your trace. The **cockpit instruments** show speed, altitude and fuel flow in real time: that's TTFT, TPOT and token burn. The **cabin crew's reports** tell you how the passengers are doing: that's implicit feedback. The **check-ride**, where an examiner flies with a sample of crews, is your online evaluation. And the **weather radar** shows the conditions changing ahead of you before you're in them: that's drift detection.
 
 No single instrument says the flight is going well; a plane can be on time and flying into a storm. You need all of them on one screen, joined by the flight number. In LLM telemetry that's the **trace ID** per turn and the **conversation ID** per session.
+
+Where the analogy breaks: a flight's instruments are fitted at the factory and certified. Yours are whatever your team remembered to add, which is how FinPulse flew for five months with no TTFT gauge and no weather radar at all.
+
+#### Worked example: one travel conversation, five signals
+
+A customer asks, in week 3 of month 5, "Do I pay a fee in euros on the travel card?". Here's what each signal could have said about that one turn, joined by its trace ID:
+
+| Signal | What it recorded | What it means |
+|---|---|---|
+| Trace | Retrieval returned the standard card fee schedule; top-1 score 0.68 | The right document wasn't found |
+| Latency | TTFT 3.9 s, TPOT 22 ms | A slow start, normal decode |
+| Cost | 9,800 input tokens for one answer | Twelve chunks of mostly irrelevant context |
+| Quality | Sampled for online evaluation (new cluster stratum); Relevance 2 | The answer didn't fit the question |
+| Feedback and drift | Rephrase, then regenerate; the query lands in "unassigned" | The user noticed; so did the topic model |
+
+Any one row is a hint. All five together, on one screen, tell a story an on-call engineer can act on in minutes: missing knowledge, not a model problem.
+
+> **Boundary check:** five signals joined by an ID are a picture, not a diagnosis. They tell you *where* to look. A low score with a weak retrieval match still needs a human to confirm the cause, which is what the triage rubric later in this chapter is for.
+
+**Edge cases and exceptions:**
+
+- **Signals without a join key.** A thumbs-down sent without the turn's trace ID is a number with no story. Reject feedback events that lack it, rather than storing them half-useful.
+- **Signals on different clocks.** Drift is daily, burn rate is per minute, online evaluation lands minutes after the answer. Dashboards must line them up by time window, or a fix will appear to precede the problem.
+
+> **Mini-challenge:** on one morning, online Groundedness is flat, TTFT is flat, burn rate doubles for one tenant, and frustration rate is flat. What's the most likely story?
+
+<details><summary>Answer</summary>
+
+A change in *volume or behaviour* for that tenant, not in quality: a retry loop in their integration, a batch job, or scraping, the month-7 pattern in [Chapter 9](#llmops-finops). Check the tenant's request count and tokens per request. If requests doubled, it's traffic; if tokens per request doubled, look for context growth or a loop.
+
+</details>
 
 ```mermaid
 mindmap
@@ -164,6 +199,10 @@ mindmap
 *Five signals, one join key. If a signal can't be joined to a trace ID or a conversation ID, it can't explain anything.*
 
 ### Distributed tracing across chains and agents
+
+**In plain English:** a trace is the step-by-step record of one turn, laid out as a tree. For an LLM feature, each model call, search, tool call and guardrail check is a step, with its timing and token counts attached.
+
+**The everyday analogy:** a hospital patient's chart for one visit. Triage, blood test, X-ray, consultant review, prescription: each entry has a time, who did it, and what it found, and they're all filed under one visit number. Where the analogy breaks: a chart is written by people who know the visit matters. Spans are written by code, and if one step forgets to pass the visit number along, its entries are filed nowhere.
 
 You already know the basics: a **trace** is one unit of work, made of **spans**, each with a start, an end, a parent and some attributes, and the trace context travels between services in the `traceparent` header. That doesn't change for LLM applications. What changes is the *shape* of the tree and what you put on each span.
 
@@ -229,11 +268,35 @@ sequenceDiagram
 
 > **Aha!** Agent traces are irregular by design. "p95 duration of /chat" averages a two-span turn with a thirty-span turn. Bucket agent latency by **model calls per turn** and **tool calls per turn** first, then look at duration within each bucket.
 
+> **Boundary check:** a span tree shows what the code did and how long it took. It can't show *why* the model chose a tool, and it can't tell you the answer was right. Pair trajectories with the evaluators from [Chapter 5](#llmops-agent-eval); a beautiful tree of a wrong action is still a wrong action.
+
+**Edge cases and exceptions:**
+
+- **Broken parenting in background work.** A tool call started on a thread pool without the current context becomes a new root trace. The symptom is a flood of one-span traces named `execute_tool`. Fix it by passing the context explicitly or using an instrumented framework.
+- **Retries inside the SDK.** An SDK that retries a 429 internally may show one span lasting four seconds. Either instrument the retries as child spans or record a retry count attribute, or you'll blame the model for time spent waiting.
+- **Very long agent runs.** A thirty-step run can exceed a backend's span-count or payload limits per trace. Keep attributes small and numeric so the whole tree survives.
+
+> **Mini-challenge:** Pulse Agent's p95 turn duration jumps from 8 s to 14 s after a release, but p95 duration *per model call* is unchanged. What do you look at next?
+
+<details><summary>Answer</summary>
+
+The number of model and tool calls per turn. If per-call latency is flat and turns are slower, turns have more steps: the agent is looping, re-checking or calling an extra tool. Bucket turns by call count and compare the distribution before and after the release, then read a few of the long trees.
+
+</details>
+
 #### Streaming changes when a span ends
 
 A streamed call has three moments: request sent, **first token** and **last token**. End the span at the last token, and put TTFT on it as an attribute (FinPulse uses `pulse.ttft_ms`) and in a histogram metric for percentiles.
 
 Streaming has a trap: on a client disconnect, some instrumentations end the span early with no error, so abandoned answers look fast and successful. Record the outcome (`completed`, `client_disconnected`, `content_filtered`, `error`) as an attribute; disconnects are also implicit feedback.
+
+> **Mini-challenge:** after a release, p95 end-to-end latency for Pulse Assist *falls* by 30%, and nobody changed the model or prompt. What should you check before celebrating?
+
+<details><summary>Answer</summary>
+
+The `pulse.stream.outcome` mix. If more users are disconnecting mid-stream (for example because TTFT got worse and they gave up), their spans end early and drag the latency down. A falling end-to-end time with a rising `client_disconnected` share is a regression wearing a disguise.
+
+</details>
 
 #### Agents across process boundaries
 
@@ -241,9 +304,11 @@ Crossing a queue or a separately hosted tool is ordinary context propagation, co
 
 ### OpenTelemetry GenAI semantic conventions
 
-**Semantic conventions** are a shared vocabulary: an agreement that "the model you asked for" is always called `gen_ai.request.model`, and "the tokens you sent" are always `gen_ai.usage.input_tokens`, no matter which SDK or framework produced the span. Without them, every library invents its own names, and your queries become a pile of `coalesce()` calls across five spellings of "prompt tokens".
+**In plain English:** **semantic conventions** are a shared vocabulary: an agreement that "the model you asked for" is always called `gen_ai.request.model`, and "the tokens you sent" are always `gen_ai.usage.input_tokens`, no matter which SDK or framework produced the span. Without them, every library invents its own names, and your queries become a pile of `coalesce()` calls across five spellings of "prompt tokens".
 
-The analogy is airport codes. Every airline could call Frankfurt something different on its own systems, but they all agree on FRA, so a bag tag printed in Mumbai is read correctly in Chicago. The GenAI conventions are FRA for LLM telemetry.
+**The everyday analogy:** airport codes. Every airline could call Frankfurt something different on its own systems, but they all agree on FRA, so a bag tag printed in Mumbai is read correctly in Chicago. The GenAI conventions are FRA for LLM telemetry.
+
+Where the analogy breaks: airport codes almost never change. The GenAI conventions are still in Development and have already renamed core attributes, so you have to plan for the code changing under you.
 
 #### Where they live now, and what that means
 
@@ -304,9 +369,28 @@ Never invent new `gen_ai.*` names. If the conventions later define the same conc
 
 > **Interview tip:** asked "what would you put on an LLM span?", answer in three groups: the **conventions** (operation, provider, models, tokens, finish reason, conversation, agent and tool), **your own namespace** (prompt version, TTFT, retrieval scores, guardrail verdicts) and the **deliberate absences** (no prompt or completion text). The third group shows you've run this in a regulated company.
 
+#### Worked example: the rename that halved the token chart
+
+In month 4, one Python service upgraded its instrumentation and started writing `gen_ai.usage.input_tokens`, while the .NET tool service still wrote `gen_ai.usage.prompt_tokens`. A workbook tile summing only the old name showed input tokens falling by 46% overnight (illustrative), and someone briefly celebrated the "efficiency gain". The normalising query later in this chapter, with `coalesce()` over both names, put the line back where it belonged.
+
+> **Boundary check:** conventions give you consistent names, not consistent meaning. Two SDKs can both write `gen_ai.usage.output_tokens` and disagree on whether reasoning tokens are included. Check what each library counts before you compare numbers across services.
+
+**Edge cases and exceptions:**
+
+- **Duplicate spans from double instrumentation.** A framework's built-in instrumentation plus your own wrapper can produce two `chat` spans per call and double every token total. Pick one source per call and assert it in a test.
+- **Provider values from gateways.** A call through APIM may be labelled with the gateway's provider value or the backend's, depending on the library. Decide which you want, and normalise in the query.
+
+> **Mini-challenge:** a teammate wants to add `gen_ai.pulse.ttft_ms` "so it sits with the other GenAI attributes". What do you say?
+
+<details><summary>Answer</summary>
+
+No: never invent names under `gen_ai.*`. If the conventions later define a TTFT attribute with a different unit or meaning, you'll have a collision you can't clean up in old data. Use `pulse.ttft_ms`, in the namespace FinPulse owns.
+
+</details>
+
 ### The Microsoft OpenTelemetry Distro vs the Azure Monitor Distro
 
-A **distro** is the OpenTelemetry SDK plus a sensible bundle: exporters, common instrumentations, resource detection, and defaults for sampling and batching.
+**In plain English:** a **distro** is the OpenTelemetry SDK plus a sensible bundle: exporters, common instrumentations, resource detection, and defaults for sampling and batching.
 
 Until 2026, the Azure answer was the **Azure Monitor OpenTelemetry Distro**: `Azure.Monitor.OpenTelemetry.AspNetCore` for .NET, `azure-monitor-opentelemetry` for Python, `@azure/monitor-opentelemetry` for Node.js, and the Java agent. It exports to Application Insights.
 
@@ -322,9 +406,11 @@ As of the September 2026 update to Microsoft Learn, Microsoft **steers new .NET,
 
 For an LLM platform the practical difference is **export flexibility**: FinPulse wants traces in Application Insights and the option to route a copy through a redacting OpenTelemetry Collector.
 
+**The everyday analogy:** buying a car with the factory options pack rather than fitting the parts yourself. Both get you a car; the pack is tested together and comes with a warranty. Where the analogy breaks: you can't fit a second options pack to the same car. Two distros, or a distro plus the classic SDK, in one process fight over the same hooks.
+
 Related changes you'll trip over in the same migration:
 
-- **Direct OTLP ingestion into Azure Monitor** is GA (announced around May 2026; check the exact date). You can send OTLP from a Collector straight to Azure Monitor without the Azure-specific exporter.
+- **Direct OTLP ingestion into Azure Monitor** through the OpenTelemetry Collector has been GA since June 2026. You can send OTLP from a Collector straight to Azure Monitor without the Azure-specific exporter.
 - **Application Insights .NET SDK 3.x** (announced February 2026) is OpenTelemetry-based and keeps `TelemetryClient` for teams with lots of classic code. **Don't combine it with a distro** in the same app.
 - **Python OpenCensus is retired.** Move to the Microsoft distro.
 - **Classic (non-workspace) Application Insights resources** were retired in February 2024. `appi-finpulse` is workspace-based, which matters later: its data lives in a Log Analytics workspace, where table plans and data collection rule transformations apply.
@@ -348,9 +434,22 @@ flowchart TB
 
 *Whichever distro you pick, the redaction processor is not optional. It's the one box every path goes through.*
 
+#### Worked example: FinPulse's four services
+
+| Service | Language and state | Choice |
+|---|---|---|
+| Pulse Assist API | Python, built in month 1 on the Azure Monitor Distro | Keep it; no action needed |
+| Drift and evaluation workers | Python, new in month 5 | Microsoft OpenTelemetry Distro |
+| Tool service | .NET, classic SDK 2.x with lots of `TelemetryClient` calls | Application Insights SDK 3.x, no distro alongside |
+| Card ledger adapter | Java | Azure Monitor Distro, Java agent |
+
+Four services, three different set-ups, one store, and the same redaction rules in each.
+
+> **Boundary check:** a distro's defaults are not your policy. The .NET Azure Monitor Distro, for example, defaults to rate-limited sampling of 5 traces per second, which on a busy assistant keeps only a small fraction of turns. Decide sampling deliberately (and keep the interesting traces with tail sampling) rather than inheriting it.
+
 ### Foundry tracing into Application Insights
 
-Foundry tracing is the same OpenTelemetry data seen through an AI lens. Connect `appi-finpulse` to the `finpulse-prod` project, and agent runs appear in the Foundry portal as threads with model and tool calls laid out as a tree, while the same spans stay queryable with KQL.
+**In plain English:** Foundry tracing is the same OpenTelemetry data seen through an AI lens. Connect `appi-finpulse` to the `finpulse-prod` project, and agent runs appear in the Foundry portal as threads with model and tool calls laid out as a tree, while the same spans stay queryable with KQL.
 
 Foundry tracing supports **LangChain, LangGraph, the OpenAI Agents SDK and Microsoft Agent Framework**, alongside Foundry Agent Service's own agents. For hand-written code, you use the Azure AI or OpenAI instrumentation libraries, or emit GenAI spans yourself.
 
@@ -386,9 +485,17 @@ flowchart LR
 
 *Three producers of telemetry (the app, the agent service and the gateway), one store, two ways to read it. The Collector is in the path only for the app FinPulse controls fully.*
 
+**The everyday analogy:** one CCTV recording, two monitors. Security watches the whole car park; a store manager rewinds one customer's visit. Where the analogy breaks: deleting a clip from one monitor deletes it from both, and so does redacting it. Controls belong on the recording, not the screen.
+
+> **Boundary check:** spans that Foundry Agent Service sends straight to Application Insights skip FinPulse's Collector, so the second redaction pass never sees them. For that path, the in-process controls (content capture off) and the workspace transformation are the only layers. Count your layers per path, not per platform.
+
 > **Watch out!** Agents-playground evaluations in Foundry are **on by default and billed**. That's fine for development projects. For `finpulse-prod`, decide deliberately what runs, on what sample, and who pays for it.
 
 ### Content capture vs PII: redact before export
+
+**In plain English:** your instrumentation can copy every prompt and answer into your monitoring system. For a bank, that means copying customers' card numbers and personal details into a store many more people can read. So you don't, by default, and you clean anything that slips through before it leaves the process.
+
+**The everyday analogy:** CCTV in a bank branch. The cameras record the queue, the doors and the counters, never the PIN pad. If you want to know why a customer waited 20 minutes, the queue footage is enough. Where the analogy breaks: a camera can't accidentally film the PIN pad because someone flipped a debug switch. Telemetry can, which is why the rules below are enforced by code, not by a sign on the wall.
 
 Most GenAI instrumentations can record **message content** (prompts, completions, tool arguments and results). It's off by default and switched on by a setting whose name varies by library (variants include `AZURE_TRACING_GEN_AI_CONTENT_RECORDING_ENABLED` and `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT`; shape only, check your instrumentation's docs).
 
@@ -438,6 +545,35 @@ stateDiagram-v2
 
 *Two paths. Almost everything takes the top one and never carries content. The vault path is narrow, sampled and short-lived.*
 
+#### Worked example: one attribute through every layer
+
+Suppose a hand-written log line slips through review, putting a tool's error text on a span: `"Card 4111 1111 1111 1111 declined; ref 5500 0000 0000 0005 4"`.
+
+| Layer | What it does | Result |
+|---|---|---|
+| In-process processor | PAN regex finds two digit runs; Luhn passes on the first, fails on the 17-digit reference | `"Card [PAN ****1111] declined; ref 5500 0000 0000 0005 4"` |
+| Collector redaction | Coarse digit-run pattern on any value | Masks the reference too: safe, less readable |
+| Workspace transformation | Coarse digit-run mask on properties | Nothing left to mask |
+| Hourly canary query | Looks for any long digit run | Returns zero rows |
+
+The in-process layer kept the reference readable for support. The coarse layers would have caught the card number even if the first layer had a bug. That's defence in depth doing its job. (The card number above is a standard test number, not a real one.)
+
+> **Boundary check:** pattern-based redaction only catches what has a pattern. A customer who types their card number as words, splits it across two messages, or includes a name and address in free text will beat the regex. The vault, short retention and narrow access are what make the residual risk acceptable.
+
+**Edge cases and exceptions:**
+
+- **Exception messages.** Parsers often put the whole failing payload in the exception text, which is how 61 of the 2,317 hits got in. Scrub exception events, not just span attributes.
+- **Hashes of small spaces.** A salted hash of a card's last four digits is guessable in 10,000 tries. Hash only values with enough possibilities, and keep the salt in Key Vault.
+- **Masking too eagerly.** Masking every 16-digit number hides transaction references support needs. That's why the first layer uses Luhn and the coarse layers sit behind it.
+
+> **Mini-challenge:** spot the leak. A team removes `gen_ai.input.messages` and `gen_ai.output.messages` by name, masks card numbers in every string attribute, and adds `pulse.retrieval.chunk_text` "for debugging retrieval". What's wrong?
+
+<details><summary>Answer</summary>
+
+Retrieved chunks can contain customer data (statements, uploaded documents, previous messages), and `pulse.retrieval.chunk_text` isn't on the content-key list, so only the PAN regex protects it. Names, addresses and account details sail through. Record hashed chunk IDs and scores instead, and keep any chunk text in the vault for sampled turns.
+
+</details>
+
 #### Retention and table plans
 
 Application Insights data lives in Log Analytics tables, and each table has a **plan**: Analytics (the default, full KQL and alerts), Basic (30 days interactive retention, billed on ingestion plus queries) and **Auxiliary / Lake** (the portal's current label; the REST value is `Auxiliary`). Two facts matter for LLM telemetry:
@@ -447,9 +583,13 @@ Application Insights data lives in Log Analytics tables, and each table has a **
 
 FinPulse keeps spans and metrics in Analytics for 30 days, the content vault at 14 days, and aggregated daily quality and drift summaries for two years for audit (which [Chapter 10](#llmops-governance) needs).
 
+> **Boundary check:** retention limits how long data exists in the workspace, not where else it went. The month-5 incident's forgotten export to a storage account kept spans long after the workspace would have dropped them. Every export, data collection rule and diagnostic setting is part of the retention story; list them, and give each an owner.
+
 ### Latency anatomy: TTFT, TPOT and token burn
 
-Picture a restaurant. **TTFT** is the wait between ordering and the first dish; **TPOT** is the pace of the courses after it. Diners judge a restaurant mostly on the first wait, and so do users of a chat interface.
+**In plain English:** a streamed answer has two speeds: how long until the first word appears, and how fast the words arrive after that. Users mostly judge the first, so you measure both separately instead of one total.
+
+**The everyday analogy:** picture a restaurant. **TTFT** is the wait between ordering and the first dish; **TPOT** is the pace of the courses after it. Diners judge a restaurant mostly on the first wait, and so do users of a chat interface. Where the analogy breaks: a kitchen can bring bread while you wait. A chat bubble can only show a spinner, so every second of TTFT is felt in full.
 
 The definitions, for one streamed model call:
 
@@ -495,6 +635,22 @@ gantt
 
 The fix: retrieval back to 6 chunks with a reranker (see the RAG track's [hybrid search and reranking](#rag-hybrid-rerank) chapter), a cacheable stable prompt prefix, and peak traffic moved to a deployment with headroom. Median TTFT returned to 1.0 second.
 
+> **Boundary check:** TTFT and TPOT describe streamed calls. For non-streamed calls (batch summaries, back-office agents) only end-to-end latency exists, and for a multi-call agent turn, the *turn's* time to first visible token is what users feel, not any single call's TTFT. Measure TTFT at the edge the user sees, as well as per model call.
+
+**Edge cases and exceptions:**
+
+- **Reasoning models that stream nothing for a while.** Reasoning happens before the first visible token, so TTFT rises with reasoning effort. Record the effort level, and consider streaming a status message so the bubble isn't blank.
+- **Content filtering on the output stream.** Filters can hold back or cut a stream. An answer stopped by a filter has a misleadingly short end-to-end time; tag it with its outcome and exclude it from TPOT.
+- **Very short answers.** With one or two output tokens, TPOT divides by almost nothing and becomes noise. The code below floors the token count; dashboards should also exclude answers under about 10 tokens from TPOT percentiles.
+
+> **Mini-challenge:** after a reranker is added, TTFT p50 rises from 1.0 s to 1.3 s and TPOT is unchanged. Retrieval spans show the reranker takes 250 ms. Is anything else wrong?
+
+<details><summary>Answer</summary>
+
+Probably not. 1.0 + 0.25 is 1.25 s, so the reranker accounts for almost all of the rise; the remaining 50 ms is within normal variation. It's a deliberate trade: slower start, better context. Check that the reranker's gain shows up in online Relevance, or you've paid 250 ms for nothing.
+
+</details>
+
 #### Token burn rate
 
 **Token burn rate** is tokens consumed per unit of time, usually per minute, sliced by the dimensions you can act on: tenant, feature, prompt version and model. Multiply by price and you have **cost burn rate**, dollars per minute.
@@ -503,13 +659,16 @@ It matters for telemetry, not just finance, because burn rate is often the *firs
 
 The cleanest source is the **gateway**: APIM's `llm-emit-token-metric` policy emits token metrics for every call with up to **five custom dimensions** (FinPulse uses tenant subscription, feature, prompt version, tenant tier and deployment), complete even for paths nobody instrumented.
 
+> **Boundary check:** gateway token metrics see every call through the gateway, and nothing that bypasses it. A team calling the model endpoint directly with its own identity is invisible to burn-rate alerts. Block direct access to the model endpoint from workloads (network rules plus role assignments), so the gateway really is the only path.
+
 ### Online evaluation: grading a sample of live traffic
 
 Offline evaluation answers "is this version good on the questions we know?". It can't answer "is production good on what users ask this week?". The travel card proved the gap.
 
-**Online evaluation** runs evaluators asynchronously on a **sample of real turns** after the answer is delivered. Foundry calls this **continuous evaluation**, and also offers **scheduled evaluation**, **scheduled red teaming** ([Chapter 8](#llmops-guardrails)) and **Azure Monitor alerts** on the results.
+**In plain English:** **online evaluation** runs evaluators asynchronously on a **sample of real turns** after the answer is delivered. Foundry calls this **continuous evaluation**, and also offers **scheduled evaluation**, **scheduled red teaming** ([Chapter 8](#llmops-guardrails)) and **Azure Monitor alerts** on the results.
 
-Think of a restaurant inspector who eats a random selection of meals each day. She doesn't slow the kitchen, but she'll notice the new fish dish is undercooked even though the chef's tasting menu, your golden set, never included it.
+**The everyday analogy:** think of a restaurant inspector who eats a random selection of meals each day. She doesn't slow the kitchen, but she'll notice the new fish dish is undercooked even though the chef's tasting menu, your golden set, never included it.
+Where the analogy breaks: the inspector's palate is trusted. Your inspector is a judge model, and it's only worth listening to once it's calibrated against people ([Chapter 4](#llmops-llm-judge)).
 
 #### What to sample, and how
 
@@ -524,6 +683,36 @@ A flat random sample is fair but wasteful: most turns are fine, and the ones you
 | Turns from a new prompt or model version, first 7 days | 10% | Post-release verification of [Chapter 6](#llmops-cicd-gates)'s canary |
 
 Because the strata are sampled at different rates, you **weight** results by the inverse of the sampling rate when estimating population quality. Otherwise the oversampled thumbs-down turns drag the average down and you'll chase a regression that isn't there.
+
+#### Worked example: why the weights matter
+
+One illustrative day, two strata only, to keep the arithmetic visible:
+
+| Stratum | Turns that day | Sample rate | Graded | Pass rate (score 4 or above) | Weight per graded turn |
+|---|---|---|---|---|---|
+| Baseline | 200,000 | 0.2% | 400 | 93% | 500 |
+| Thumbs-down and regenerate | 2,000 | 50% | 1,000 | 60% | 2 |
+
+- **Unweighted** pass rate over 1,400 graded turns: (372 + 600) / 1,400 = **69%**. That looks like a disaster.
+- **Weighted** pass rate: (372 × 500 + 600 × 2) / (400 × 500 + 1,000 × 2) = 187,200 / 202,000 = **92.7%**.
+
+The weighted number is the honest estimate for the whole day's traffic, and it's above the 90% gate. The unweighted one mostly describes the turns you chose *because* they looked bad. Same data, opposite conclusions.
+
+> **Boundary check:** weights correct for *how* you sampled, not for what the judge can't see. If a stratum's turns lack retrieved context, Groundedness can't be scored for them at all, and the weighted mean quietly describes only the turns that had context. Report coverage (graded turns with all required inputs) beside every online score.
+
+**Edge cases and exceptions:**
+
+- **Turns in more than one stratum.** A thumbs-down turn in a new cluster qualifies twice. Assign each turn to one stratum by priority, or its weight is counted twice.
+- **Evaluation lag.** Scores land minutes to hours after the answer. Alerts must evaluate complete windows, or every morning's partial window looks like a drop.
+- **Consent and data handling.** Sending live turns to a judge is processing customer data. The judge deployment sits under the same controls as the answering model, and the vault holds only redacted context.
+
+> **Mini-challenge:** someone proposes dropping the baseline stratum "because the targeted strata find more failures". What do you lose?
+
+<details><summary>Answer</summary>
+
+The only unbiased estimate of overall quality. Targeted strata are chosen because they look bad, so their scores can't tell you whether production as a whole is above the gate, or whether a release made typical answers worse. Keep a uniform baseline, even a small one, and use the targeted strata to learn *why* things fail.
+
+</details>
 
 #### Which evaluators
 
@@ -555,6 +744,10 @@ The last arrow matters most: every low-scoring turn is a **candidate golden case
 
 ### Implicit feedback: what users do, not what they click
 
+**In plain English:** few people click thumbs up or down, but almost everyone *does* something after an answer: copies it, asks again, gives up or asks for a human. Those actions are feedback too, and they exist for nearly every turn.
+
+**The everyday analogy:** a shop that never hands out surveys but watches the till. Items returned, customers who walk out of the queue, people asking a member of staff the same question twice. Where the analogy breaks: a returned item is unambiguous. A copy might mean "useful" or "I'm pasting this into a complaint", so each signal only means something in aggregate and in context.
+
 Explicit feedback is honest but sparse (about 3% of FinPulse turns get a thumb) and biased: angry users click more, and some click thumbs-down on a correct answer they dislike. **Implicit feedback** is what users *do* next, and it exists for nearly every turn:
 
 | Signal | How to detect it | What it usually means | Strength |
@@ -571,6 +764,14 @@ Explicit feedback is honest but sparse (about 3% of FinPulse turns get a thumb) 
 None of these is proof alone, so FinPulse combines them into a **frustration rate** (defined in the next section) and uses it to *trigger* online evaluation, not as a quality score.
 
 Every signal must carry the **conversation ID** and the **response ID** (or the trace ID of the turn), so it joins to the span tree. Without that join, you know users are unhappy but not with what.
+
+> **Boundary check:** implicit signals measure *reaction*, not *correctness*. A customer told, correctly, that a fee can't be waived may rephrase, regenerate and escalate. That's label P1 in the triage rubric below: real frustration, no model defect. Use the signals to choose what to grade, never as the grade.
+
+**Edge cases and exceptions:**
+
+- **UI changes move the baseline.** Moving or restyling the regenerate button changes its click rate overnight. Annotate UI releases on feedback charts.
+- **Bots and integrations.** A business tenant's integration never clicks anything, so its frustration rate is always zero. Exclude non-interactive channels from frustration rates.
+- **Rephrase false positives.** "And for the Gold card?" is a follow-up, not a rephrase, yet it's highly similar. Require similarity above a threshold *and* no new entity before counting a rephrase.
 
 ```mermaid
 journey
@@ -599,6 +800,10 @@ journey
 > </details>
 
 ### Drift: when the world moves under the model
+
+**In plain English:** drift means the world your system sees has changed: new kinds of questions, or questions the knowledge base no longer matches. You can't see it in any single conversation, only by comparing this week's traffic with a stable baseline.
+
+**The everyday analogy:** a corner shop after a new housing estate opens nearby. Nobody announces it, but the till slowly fills with nappies and baby food the shop barely stocks. A shopkeeper who compares this month's sales mix with last quarter's notices before the empty shelves cause complaints. Where the analogy breaks: the shopkeeper can see the new customers. FinPulse sees only vectors and scores, so it needs statistics to notice the new estate.
 
 **Drift** is a change in the distribution of something your system depends on. LLM applications have several kinds:
 
@@ -658,6 +863,22 @@ flowchart TB
 
 > **Watch out!** Don't compute drift on embeddings from a model you've just upgraded. A new embedding model puts every query in a different space, so the centroid "moves" even if users haven't changed at all. Re-baseline whenever the embedding model or its version changes, and record the embedding model on every drift metric.
 
+> **Boundary check:** drift detection tells you the inputs changed, not that quality fell. A seasonal rise in travel questions in summer is drift, and if the travel documents are indexed, it's harmless. Treat a drift alarm as "raise the evaluation sample on this cluster", and let the evaluators decide whether anything is wrong.
+
+**Edge cases and exceptions:**
+
+- **Gradual drift.** A topic that grows by half a point a week never trips a weekly alarm against a rolling baseline that moves with it. Keep one fixed reference baseline (re-set deliberately, quarterly) alongside the rolling one.
+- **Concept drift is invisible here.** When a fee changes but the questions don't, the query distribution is perfectly stable. That's month 1's failure, caught by document versions and qrels ([Chapter 3](#llmops-rag-eval)), not by PSI.
+- **Language mix.** EU expansion will add queries in new languages, which shift both centroid and clusters. Track language as its own share, so a planned launch doesn't page anyone.
+
+> **Mini-challenge:** the topic-mix PSI is 0.04, centroid distance is under its threshold, but retrieval-score PSI is 0.31. What changed?
+
+<details><summary>Answer</summary>
+
+The questions didn't change; the knowledge base's fit to them did. Likely causes: documents removed or failing ingestion, an index rebuilt with a different embedding model or chunking, or a retrieval configuration change. Check index document counts and recent ingestion runs before anything else.
+
+</details>
+
 ```mermaid
 quadrantChart
   title Drift and quality signals, lead time vs actionability
@@ -701,6 +922,14 @@ quadrantChart
 - **Don't build your own tracing UI.** Foundry's trace view and Application Insights' transaction search already render span trees. Spend the time on attributes and queries.
 - **Don't run drift detection on a brand-new product with no stable baseline.** For the first few weeks, everything is drift. Use online evaluation and human review until traffic settles, then baseline.
 
+> **Mini-challenge:** to debug a hard agent loop, Kedar asks to switch content capture on in production "for one hour". What's the safer way to get what he needs?
+
+<details><summary>Answer</summary>
+
+Don't flip the global switch. Use the content vault path: sampled, consented capture for the specific conversations or the one tenant involved, with 14-day retention and just-in-time access through PIM, and an expiry set when the request is approved. Most loops can also be diagnosed from the span tree alone: tool names, argument sizes, schema verdicts and call counts.
+
+</details>
+
 ### Hard boundaries and limitations
 
 - **The GenAI conventions are in Development.** Pin instrumentation versions, normalise old and new names in queries, and re-check the `semantic-conventions-genai` repository at every upgrade.
@@ -743,6 +972,8 @@ Now the month-5 trap, with the median values from the crisis:
 
 End-to-end *improved* slightly. TTFT got 3.8 times worse. Any dashboard that only showed end-to-end was guaranteed to miss it.
 
+> **Boundary check:** the formula assumes one model call streamed straight to the user. Agent turns with several model calls, or a guardrail that buffers the output before releasing it, break the simple sum. Measure user-visible TTFT at the API edge as well as per call.
+
 **Use percentiles per segment.** Report TTFT and TPOT at p50 and p95 by deployment, prompt version and feature; queueing and retries give TTFT a long tail that averages hide.
 
 **Separate reasoning from waiting.** For reasoning models, TTFT includes reasoning time, so record the effort level as an attribute: a rise after raising `reasoning_effort` is a product decision, not an incident.
@@ -773,6 +1004,8 @@ The alert FinPulse sets is relative, not absolute, because absolute thresholds g
 
 That pair would have turned the month-7 $120K weekend into a Saturday-morning page. The budgets and hard limits are Chapter 9's job.
 
+> **Boundary check:** a relative alert needs a baseline. A brand-new tenant, or a new feature with no history, has none, and `max_of(baselinePerMin, 1.0)` makes any traffic look like a huge ratio. Give new tenants a fixed absolute threshold for their first four weeks.
+
 ### How big must an online evaluation sample be?
 
 Online evaluation reports a **pass rate**: the share of sampled turns scoring 4 or above on Groundedness (the gate from [Chapter 6](#llmops-cicd-gates) is at least 90%). How confident can you be in a daily number?
@@ -786,6 +1019,14 @@ The standard error of a proportion p from n independent samples is √(p × (1 �
 | 1,600 | 0.90 | 0.0075 | ± 1.5 points |
 
 With 400 baseline turns graded a day (the other strata add roughly another 1,000 targeted turns, which are weighted separately), a drop from 92% to 88% is at the edge of what one day can show. FinPulse alerts when the pass rate is below the gate for **two consecutive daily windows** of at least 400 samples, or on a seven-day rolling rate. That's about 0.2% of baseline traffic, so judge costs stay modest; quadrupling the sample halves the margin.
+
+> **Mini-challenge:** Rohini asks whether FinPulse could grade 100 baseline turns a day instead of 400 to save judge spend. What happens to the alert?
+
+<details><summary>Answer</summary>
+
+The 95% margin on a 90% pass rate roughly doubles, from about ±3 to about ±6 points. A real drop from 92% to 88% would be indistinguishable from noise for several days. You could keep 100 a day only by alerting on a seven-day rolling rate, accepting slower detection. The table shows the trade; the choice is how fast you need to know.
+
+</details>
 
 ### Frustration rate
 
@@ -803,6 +1044,8 @@ Worked example for the travel segment in month 5, week 3:
 - Baseline across all segments over the previous month: **11%**.
 
 A segment running at more than **twice the baseline** with at least 1,000 conversations raises the segment's online evaluation sample rate to 20% and opens a ticket for the segment owner. It's a trigger, not a verdict.
+
+> **Boundary check:** the travel segment's 26% includes customers who were frustrated by correct answers they disliked, and customers who were simply slow to type their next question. The rate rises with real problems, but its absolute value means little; compare each segment with its own history.
 
 ### Centroid distance, worked through
 
@@ -829,6 +1072,8 @@ In real, high-dimensional embeddings the numbers are much smaller, because every
 1. Compute the centroid distance between pairs of *stable* weeks in the past (for example, each week of months 2 to 4 against the four weeks before it). That's the natural noise. At FinPulse it ranged from 0.002 to 0.006.
 2. Set the alert at **three times the largest stable-week value**: 0.018.
 3. In month 5, week 3, the measured distance was **0.041**. More than six times the worst stable week.
+
+> **Boundary check:** the toy example's 0.130 and the real 0.041 aren't comparable. Centroid distances depend on the embedding model, its dimensionality and how clustered your domain is. The only meaningful comparison is with your own stable-week noise, measured on the same embedding model.
 
 ### PSI, worked through
 
@@ -861,6 +1106,12 @@ PSI **0.53**, almost all from the unassigned bucket growing elevenfold: the sign
 
 > **Try this yourself:** take a week of your own retrieval top-1 scores and a week from a month ago. Compute PSI with five quantile bins from the older week. Then do it again with two random halves of the *same* week. The second number is your noise floor. If it's above 0.05, your windows are too small.
 
+**Edge cases and exceptions:**
+
+- **Empty bins.** A bin with zero current share makes ln(a ÷ e) infinite. The drift job floors shares at 0.0001; without it, one empty bin produces a meaningless huge PSI.
+- **Bins with ties.** If many baseline scores are identical, quantile edges collapse and one bin swallows most of the data. Check the baseline's bin shares are roughly equal; if not, choose edges by hand.
+- **New clusters after re-clustering.** Once "Travel card" becomes a named cluster, the baseline has no share for it. Re-baseline deliberately, and annotate the chart, rather than letting PSI explode on a label change.
+
 ### Thresholds and gates
 
 | Signal | Green | Investigate | Act or page | Source |
@@ -883,6 +1134,14 @@ PSI **0.53**, almost all from the unassigned bucket growing elevenfold: the sign
 
 These are the same thresholds as [Chapter 6](#llmops-cicd-gates)'s CI gate, deliberately: when production falls below the bar releases had to clear, the release bar has stopped describing reality.
 
+> **Mini-challenge:** on Tuesday morning, retrieval-score PSI is 0.27, online Groundedness is 4.2, and frustration is at 1.2 times baseline. Which row acts, and what's the action?
+
+<details><summary>Answer</summary>
+
+Retrieval-score PSI is past 0.25, so it acts: raise the evaluation sample on the affected clusters, alert the knowledge team and check index coverage and ingestion. Quality and frustration are still green, so nobody pages the AI engineers. Drift warns first; if the index gap is real, Relevance and frustration will follow within days unless it's fixed.
+
+</details>
+
 ### The triage rubric for low-scoring production turns
 
 Lata's annotators label each low-scoring sampled turn with one primary cause, so the weekly review turns into engineering work, not a discussion:
@@ -898,6 +1157,14 @@ Lata's annotators label each low-scoring sampled turn with one primary cause, so
 | J1 Judge error | The evaluator scored a good answer badly | Judge rubric, calibration set | Lata |
 
 In month 5, week 3, 61% of low-scoring travel turns were R1. The fix was a one-line change to the ingestion job's source list. Without the label, it would have looked like a model problem.
+
+> **Mini-challenge:** a low-scoring turn: the customer asked whether travel insurance covers a cancelled flight; the travel card's insurance document is in the index but ranked 14th; the answer, grounded in a generic FAQ, says "check your policy documents". Which label?
+
+<details><summary>Answer</summary>
+
+R2, retrieval miss: the document exists but didn't reach the prompt. (If it hadn't been indexed at all, it would be R1.) The owner is the RAG engineers, and the case should become a golden case with qrels so the fix is measured.
+
+</details>
 
 ## Azure and code implementation
 
@@ -923,7 +1190,7 @@ from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import Event, ReadableSpan, TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor, SpanExporter, SpanExportResult
 
-PAN = re.compile(r"(?<!\d)(?:\d[ -]?){13,19}(?!\d)")
+PAN = re.compile(r"(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 CONTENT_KEYS = ("gen_ai.prompt", "gen_ai.completion", "gen_ai.input.messages",
                 "gen_ai.output.messages", "gen_ai.system_instructions",
@@ -993,6 +1260,8 @@ def configure_tracing(service_name: str) -> trace.Tracer:
 ```
 
 Three details are deliberate. The process **refuses to start** if the content flag is on. Content keys are **removed by name** even when no pattern matches. And the Luhn check keeps reference numbers readable for support investigations.
+
+> **Boundary check:** this wrapper protects the **trace** pipeline only. Log records (the `traces` table, where custom log statements land) and exception telemetry travel through the logging pipeline, which needs its own redacting processor or filter. Wrap every exporter the process uses, not just the span exporter, and keep the Collector and workspace layers as the backstop.
 
 ### 2. Python: a streamed model call with TTFT, TPOT and GenAI attributes
 
@@ -1120,7 +1389,7 @@ public sealed partial class RedactionProcessor : BaseProcessor<Activity>
         ["gen_ai.prompt", "gen_ai.completion", "gen_ai.input.messages", "gen_ai.output.messages",
          "gen_ai.system_instructions", "gen_ai.tool.call.arguments", "gen_ai.tool.call.result"];
 
-    [GeneratedRegex(@"(?<!\d)(?:\d[ -]?){13,19}(?!\d)")]
+    [GeneratedRegex(@"(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)")]
     private static partial Regex Pan();
 
     public override void OnEnd(Activity activity)
@@ -1373,12 +1642,12 @@ let window = 15m;
 let current = customMetrics
 | where timestamp > ago(window) and name == "Total Tokens"
 | extend tenant = tostring(customDimensions["Subscription ID"])
-| summarize perMin = sum(value) / (window / 1m) by tenant;
+| summarize perMin = sum(valueSum) / (window / 1m) by tenant;
 let baseline = customMetrics
 | where timestamp between (ago(28d) .. ago(1d)) and name == "Total Tokens"
 | where hourofday(timestamp) == hourofday(now()) and dayofweek(timestamp) == dayofweek(now())
 | extend tenant = tostring(customDimensions["Subscription ID"])
-| summarize perMin = sum(value) / 60.0 by tenant, day = startofday(timestamp)
+| summarize perMin = sum(valueSum) / 60.0 by tenant, day = startofday(timestamp)
 | summarize baselinePerMin = percentile(perMin, 50) by tenant;
 current
 | join kind=leftouter baseline on tenant
@@ -1658,6 +1927,56 @@ Topic-mix PSI over baseline clusters plus an "unassigned" bucket (a new topic sh
 **Q5. Your online groundedness score dropped 0.3 points overnight. What do you check first?**
 
 The measurement before the system: did the judge model change, did the sampling mix change without weights, is the sample big enough (at 400 a day the pass-rate margin is about three points)? Then the response model, prompt version, retrieval configuration, index freshness and drift metrics. Then the cause labels on the low-scoring turns, which split retrieval misses, missing knowledge, unfaithful answers and judge errors into piles with different owners.
+
+## Check your understanding
+
+1. End-to-end latency is flat, but users say the assistant "just sits there". What do you measure?
+
+<details><summary>Answer</summary>
+
+TTFT, at p50 and p95, decomposed into guardrails, retrieval, queueing and prefill. Shorter answers can hide a much slower start inside a flat total.
+
+</details>
+
+2. Why does FinPulse's redactor check Luhn before masking a 16-digit number?
+
+<details><summary>Answer</summary>
+
+Real card numbers always pass Luhn; only about one random 16-digit string in ten does. Checking Luhn masks cards while keeping most transaction references readable for support.
+
+</details>
+
+3. Your online evaluation oversamples thumbs-down turns at 50%. What happens if you report the plain average?
+
+<details><summary>Answer</summary>
+
+It's dragged down by the turns you chose because they looked bad. Weight each graded turn by one over its stratum's sample rate to estimate quality for all traffic.
+
+</details>
+
+4. Topic-mix PSI is 0.53, almost all from the "unassigned" bucket. What does that usually mean?
+
+<details><summary>Answer</summary>
+
+A new topic users are asking about that the baseline clusters don't cover, like the travel card. Raise sampling on it, check index coverage, and re-cluster to name it.
+
+</details>
+
+5. Which attribute catches a silent model upgrade, and how?
+
+<details><summary>Answer</summary>
+
+`gen_ai.response.model`. Alert when the model that actually answered isn't on the approved list, whatever the request said.
+
+</details>
+
+6. A teammate logs query embeddings to an analytics table, since "they're just numbers". Safe?
+
+<details><summary>Answer</summary>
+
+No. Embeddings can be partly inverted back to text, so an embedding of personal data is personal data. Keep embeddings in the controlled vault, and put only derived values (cluster IDs, distances, scores) in telemetry.
+
+</details>
 
 ## Key takeaways
 
