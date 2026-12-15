@@ -105,6 +105,47 @@ const TRACKS = [
     ],
   },
   {
+    id: "chronicles",
+    icon: "megaphone",
+    shelf: "foundations",
+    level: "Intermediate to advanced",
+    title: "The Scale Chronicles",
+    blurb: "System design case studies told as stories: five companies grow from a 10-request-per-second MVP to millions of requests per second, with war rooms, red herrings, two-phase fixes and an interview guide in every chapter.",
+    topics: [
+      { group: "Start here", title: "Series map: five seasons, thirty chapters", desc: "The premise, the five companies and their casts, the six-rung scale ladder, how every chapter works, and where each idea appears.", status: "done", md: "sc-story" },
+      { group: "Season 1 · Haat, flash-sale commerce", title: "Ch 1 · Two hundred pairs", desc: "Day 0 MVP: a lost update under READ COMMITTED and a payment call inside the transaction sell 263 pairs of 200. Little's law, conditional updates and reserve-then-pay.", status: "done", md: "sc-s1-c1" },
+      { group: "Season 1 · Haat, flash-sale commerce", title: "Ch 2 · The replica remembers", desc: "First viral wave at about 4,000 RPS: replica lag sends shoppers to buy twice, a 41-query page, images from one disk. CDN, cache-aside, read-your-writes and queues.", status: "done", md: "sc-s1-c2" },
+      { group: "Season 1 · Haat, flash-sale commerce", title: "Ch 3 · Midnight diyas", desc: "The Diwali sale at about 1M users: a cache stampede, connection-pool exhaustion and a hot inventory row. PgBouncer, coalescing, an atomic stock gate and new service boundaries.", status: "done", md: "sc-s1-c3" },
+      { group: "Season 1 · Haat, flash-sale commerce", title: "Ch 4 · Twenty-seven times", desc: "Black Friday scale: a hot key slows one shard and three layers of retries multiply load 27 times. Retry budgets, sharding, Kafka with an outbox and a checkout saga.", status: "done", md: "sc-s1-c4" },
+      { group: "Season 1 · Haat, flash-sale commerce", title: "Ch 5 · Two leaders, one warehouse", desc: "A global mega-sale at 100M+ users: split-brain in regional stock allocation. Escrow quotas, fencing tokens, cells, edge waiting rooms and a zero-downtime migration.", status: "done", md: "sc-s1-c5" },
+      { group: "Season 1 · Haat, flash-sale commerce", title: "Ch 6 · The back door", desc: "Post-mortem and master blueprint: a game day finds a forgotten path that still writes stock, then the final architecture, principles and a 45-minute interview outline.", status: "done", md: "sc-s1-c6" },
+      { group: "Season 2 · Chitra, video streaming", title: "Ch 1 · Fish curry in 4K", desc: "Day 0 MVP: ffmpeg inside the web worker and uploads to local disk; one 4 GB upload takes the site down. Direct-to-storage uploads, a job queue and HLS output.", status: "done", md: "sc-s2-c1" },
+      { group: "Season 2 · Chitra, video streaming", title: "Ch 2 · The token that ate the cache", desc: "First viral wave: per-viewer tokens in the CDN cache key collapse the hit ratio and origin egress explodes. Cache keys, edge token checks, origin shield and segment TTLs.", status: "done", md: "sc-s2-c2" },
+      { group: "Season 2 · Chitra, video streaming", title: "Ch 3 · Utsav, three times over", desc: "A creator festival: visibility timeouts shorter than transcodes triple fleet load, and a view counter becomes a hot row. Leases, DLQs, chunked parallel transcoding and sharded counters.", status: "done", md: "sc-s2-c3" },
+      { group: "Season 2 · Chitra, video streaming", title: "Ch 4 · The partition that went viral", desc: "Hyper-growth: one mega-viral video makes one partition hot. Partition-key design, Kafka events, the recommendations pipeline and live chat over WebSockets.", status: "done", md: "sc-s2-c4" },
+      { group: "Season 2 · Chitra, video streaming", title: "Ch 5 · Twenty-five million and one pause", desc: "The live final: a GC pause in the chat gateway triggers a reconnect storm. LL-HLS and CMAF, multi-CDN steering, ladder degradation, jittered reconnects and a live migration.", status: "done", md: "sc-s2-c5" },
+      { group: "Season 2 · Chitra, video streaming", title: "Ch 6 · The path nobody owned", desc: "Post-mortem and master blueprint: the game day, the final video architecture, principles and a 45-minute interview outline.", status: "done", md: "sc-s2-c6" },
+      { group: "Season 3 · Sangam, social network", title: "Ch 1 · The feed that read everything", desc: "Day 0 MVP: a feed join with the wrong index, OFFSET pagination and synchronous notifications. Composite indexes, building indexes concurrently and keyset pagination.", status: "done", md: "sc-s3-c1" },
+      { group: "Season 3 · Sangam, social network", title: "Ch 2 · My post disappeared", desc: "First viral wave: replica lag makes posts vanish, so people post twice. Read-your-writes, a Redis timeline cache, fan-out on write and a CDN for images.", status: "done", md: "sc-s3-c2" },
+      { group: "Season 3 · Sangam, social network", title: "Ch 3 · Five million doorbells", desc: "About 1M users: a celebrity fan-out exhausts the shared database pool. Bounded concurrency, hybrid push-pull feeds and graph, feed and notification services.", status: "done", md: "sc-s3-c3" },
+      { group: "Season 3 · Sangam, social network", title: "Ch 4 · The block that didn't", desc: "Hyper-growth: an eventually consistent block list meets trust and safety. Strong versus eventual paths, graph sharding, stream-processed trending and hot counters.", status: "done", md: "sc-s3-c4" },
+      { group: "Season 3 · Sangam, social network", title: "Ch 5 · Ninety million", desc: "Hyperscale: a 90-million-follower post on election night, a notification herd and cold caches. Paced push, pre-warming, edge caching, shedding and multi-region timelines.", status: "done", md: "sc-s3-c5" },
+      { group: "Season 3 · Sangam, social network", title: "Ch 6 · The confluence", desc: "Post-mortem and master blueprint: the game day, the final social architecture, principles and a 45-minute interview outline.", status: "done", md: "sc-s3-c6" },
+      { group: "Season 4 · Tvara Exchange, trading", title: "Ch 1 · The double fill", desc: "Day 0 MVP: two threads fill the same resting order. Price-time priority, a sequencer, a journal and a single-threaded deterministic matcher per shard.", status: "done", md: "sc-s4-c1" },
+      { group: "Season 4 · Tvara Exchange, trading", title: "Ch 2 · The slow reader", desc: "First viral wave: REST polling melts the API, then one slow WebSocket client exhausts the gateway's memory. Bounded queues, conflation, snapshot plus delta and gap recovery.", status: "done", md: "sc-s4-c2" },
+      { group: "Season 4 · Tvara Exchange, trading", title: "Ch 3 · Stop the world", desc: "A meme-stock frenzy: GC pauses spike p99 and pre-trade risk contends on account rows. Ring buffers, garbage-free code, low-pause GC and in-memory risk.", status: "done", md: "sc-s4-c3" },
+      { group: "Season 4 · Tvara Exchange, trading", title: "Ch 4 · The hot core", desc: "Hyper-growth and 24/7 crypto: one meme coin pins one core, and cancels race fills. Cost-aware shard placement, sequence semantics, post-trade events, halts and kill switches.", status: "done", md: "sc-s4-c4" },
+      { group: "Season 4 · Tvara Exchange, trading", title: "Ch 5 · Two kings", desc: "Hyperscale: a failover leaves two matchers live for about two seconds. Replicated logs, terms and fencing, market-data fan-out and an engine upgrade by replay.", status: "done", md: "sc-s4-c5" },
+      { group: "Season 4 · Tvara Exchange, trading", title: "Ch 6 · The replay", desc: "Post-mortem and master blueprint: the game day, the final exchange architecture, principles and a 45-minute interview outline.", status: "done", md: "sc-s4-c6" },
+      { group: "Season 5 · Kosh, banking ledger", title: "Ch 1 · Money from nowhere", desc: "Day 0 MVP: two updates with no transaction and a retry with no idempotency key. An immutable double-entry journal, idempotency keys and derived balances.", status: "done", md: "sc-s5-c1" },
+      { group: "Season 5 · Kosh, banking ledger", title: "Ch 2 · The replica said yes", desc: "First viral wave: balance checks on a lagging replica allow overdrafts. Authoritative checks on the primary, replicas for statements and async notifications.", status: "done", md: "sc-s5-c2" },
+      { group: "Season 5 · Kosh, banking ledger", title: "Ch 3 · Payday gridlock", desc: "Salary day at about 1M users: hot house accounts lock up the ledger and exhaust the pool. Sub-accounts, batching, append-only rollups and new service boundaries.", status: "done", md: "sc-s5-c3" },
+      { group: "Season 5 · Kosh, banking ledger", title: "Ch 4 · Two wallets, one limit", desc: "Hyper-growth: write skew on a shared overdraft limit, and a partner retry that pays out twice. SERIALIZABLE, conflict rows, idempotent saga steps and reconciliation.", status: "done", md: "sc-s5-c4" },
+      { group: "Season 5 · Kosh, banking ledger", title: "Ch 5 · Three seconds of money", desc: "Hyperscale: an asynchronous failover loses committed transfers. Consensus replication for RPO 0, card stand-in processing, shedding and a shadow-ledger migration.", status: "done", md: "sc-s5-c5" },
+      { group: "Season 5 · Kosh, banking ledger", title: "Ch 6 · The books close", desc: "Series finale: the regulator-observed game day, the final ledger architecture, principles and a 45-minute interview outline.", status: "done", md: "sc-s5-c6" },
+    ],
+  },
+  {
     id: "services",
     icon: "layers",
     shelf: "foundations",
@@ -710,7 +751,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261216a";
+  const V = "20261216b";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
