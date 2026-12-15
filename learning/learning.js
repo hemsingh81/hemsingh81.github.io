@@ -632,6 +632,21 @@ const TRACKS = [
       { group: "Answers", title: "Module 20 answers · HA, observability and live debugging", desc: "Multi-region DR and chaos engineering, OpenTelemetry sampling and telemetry cost, SLOs, burn-rate alerts and KQL, crash, hang and memory dumps, CPU traces, packet captures and SNAT triage, blocking chains, races, incident command and blameless post-mortems. All 50 answers: Q951–Q1000.", status: "done", md: "sa-m20" },
     ],
   },
+  {
+    id: "perf",
+    icon: "zap",
+    shelf: "interview",
+    level: "Advanced",
+    title: "Performance Engineering Interview",
+    blurb: "208 performance and scalability scenarios for Solution Architect and Enterprise Architect loops, from hot partitions, replication lag and flash-sale spikes to cold starts, FinOps and tail-latency forensics, drawn from banking, e-commerce and social networks.",
+    topics: [
+      { group: "Master index", title: "Master index · all 208 titles (Q1–Q208)", desc: "Every scenario with its level and domain, the two levels compared, and how each answer is built.", status: "done", md: "perf-index" },
+      { group: "Answers", title: "Module 1 answers · Data architecture performance", desc: "Sharding and partitioning, replication lag and consensus, hot accounts and contended stock, CQRS and projection lag, polyglot persistence, and global read and write locality. All 52 answers: Q1–Q52.", status: "done", md: "perf-m01" },
+      { group: "Answers", title: "Module 2 answers · Distributed-systems performance", desc: "Sync versus async orchestration and latency budgets, backpressure and load shedding, timeouts, retries, breakers and bulkheads, multi-tier caching, serialisation and connections, and cascading failures. All 52 answers: Q53–Q104.", status: "done", md: "perf-m02" },
+      { group: "Answers", title: "Module 3 answers · Cloud and infrastructure optimisation", desc: "Multi-region, edge and CDN topologies, cold starts versus provisioned capacity, autoscaling design, latency and egress across hybrid and multi-cloud paths, FinOps cost-to-performance, and modernisation bottlenecks. All 52 answers: Q105–Q156.", status: "done", md: "perf-m03" },
+      { group: "Answers", title: "Module 4 answers · Observability, resilience and governance", desc: "Capacity modelling, load testing at enterprise scale, chaos and failover performance, performance baselines and SLOs, tail-latency diagnosis, and governance under regulation. All 52 answers: Q157–Q208.", status: "done", md: "perf-m04" },
+    ],
+  },
 ];
 
 /* Shelves group the tracks on the overview and in the left panel, in this order */
@@ -642,7 +657,7 @@ const SHELVES = [
   { id: "ai", title: "Data and AI", blurb: "From your first prompt to production RAG, agents, evaluation and data pipelines." },
   { id: "frontend", title: "Frontend", blurb: "Modern Angular and React, each told as one product's story." },
   { id: "lead", title: "Leadership and domain", blurb: "Enterprise architecture, influence and the finance domain." },
-  { id: "interview", title: "Interview prep", blurb: "1,000 production scenarios with architect-level answers." },
+  { id: "interview", title: "Interview prep", blurb: "1,208 production scenarios with architect-level answers, including a performance engineering bank." },
 ];
 
 /* Reading paths: short, ordered routes across tracks. Each step is a note slug. */
@@ -689,7 +704,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261213b";
+  const V = "20261215a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
