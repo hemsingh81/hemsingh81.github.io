@@ -484,12 +484,12 @@ timeline
 | Role | Responsibility |
 |---|---|
 | **SRE team** (Sayali) | Owns the programme, the platform, the safety controls and facilitation; trains teams |
-| **Platform team** (Ninad) | Chaos Mesh, Chaos Studio targets, experiment identities, abort automation |
+| **Platform team** (Ninad) | Chaos Mesh, Chaos Studio targets (classic) and Workspace scopes, experiment identities, abort automation |
 | **Service teams** | Own their experiments, hypotheses and fixes; sign off target onboarding for their services |
 | **Incident commander on duty** | Can veto or abort any experiment, any time |
 | **Head of Product** (Vidya) | Agrees the error-budget allowance for chaos as part of the error budget policy: at most 10% of a service's monthly budget |
 
-**Safety as a platform feature**, not a per-experiment checklist: Chaos Mesh limited to annotated namespaces; Chaos Studio targets onboarded only through IaC with service-owner approval; one experiment identity per environment with least privilege; automatic abort from SLO alerts; an error-budget gate in the pipeline that refuses to start an experiment on a service whose budget is more than half spent; and annotations on every dashboard.
+**Safety as a platform feature**, not a per-experiment checklist: Chaos Mesh limited to annotated namespaces; Chaos Studio targets (classic) and Workspace scopes and identity roles (Workspaces) changed only through IaC with service-owner approval; one experiment identity per environment with least privilege; automatic abort from SLO alerts; an error-budget gate in the pipeline that refuses to start an experiment on a service whose budget is more than half spent; and annotations on every dashboard.
 
 **Tooling and its status.** Azure Chaos Studio handles Azure resource faults and drives Chaos Mesh for AKS. It's not retiring; its Workspaces and Scenarios model is now generally available (Learn, November 2026), and classic experiments get critical fixes only. So PulsePay keeps experiment definitions as Bicep and JSON in Git, starts and cancels them through stable ARM REST calls, and plans its migration to Workspaces. For Azure Container Apps, which has no Chaos Studio target of its own at the time of writing (check the current docs), faults are injected at dependencies and in-app behind feature flags.
 

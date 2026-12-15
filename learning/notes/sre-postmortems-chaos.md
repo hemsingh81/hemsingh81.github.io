@@ -708,6 +708,8 @@ How the pieces fit:
 - The experiment runs as its own **managed identity**, which needs Azure RBAC permissions on each target resource. This is the second safety control: the experiment can only touch what its identity is allowed to touch.
 - Each run produces an execution record, and you can **cancel** a running experiment from the portal or the API at any time.
 
+> **Watch out!** This list describes **Experiments (classic)**, the model PulsePay runs today. Learn now calls it the legacy model: no new features, critical fixes only. In the current **Workspaces** model there are no per-resource targets or capabilities. A Workspace discovers every supported resource inside its scope (a subscription, resource group or service group), so the allowlist moves to three places: the **scope**, the **Workspace identity's role assignments**, and **resource targeting** in each Scenario configuration. The Workspace also checks permissions before a run starts. Workspaces can't yet run the full classic fault library, dynamic targeting or scheduled runs, and in-cluster AKS pod faults go through the Chaos Studio extension for AKS, which is in preview (Learn, November 2026).
+
 **In plain English:** Chaos Studio is a controlled way to break specific Azure resources. You first mark which resources may be broken and how, then write an experiment that says what to break, for how long, in what order, and it runs with its own limited permissions.
 
 **The everyday analogy:** pyrotechnics at a theatre. The venue licenses which stages may have effects at all (targets) and which effects each may use (capabilities). The licensed technician (the experiment identity) can only fire what the licence allows. The cue sheet (steps, branches, actions) says what fires when, and the stage manager can stop the show at any moment (cancel).
@@ -716,7 +718,7 @@ How the pieces fit:
 
 **Edge cases and exceptions:**
 
-- **Onboarding is a production change.** Adding a `Microsoft.Chaos/targets` resource to the production AKS cluster should go through the same review as any other change, because it's what makes the cluster faultable at all.
+- **Onboarding is a production change.** Adding a `Microsoft.Chaos/targets` resource to the production AKS cluster should go through the same review as any other change, because it's what makes the cluster faultable at all. In Workspaces, the equivalent changes are widening a Workspace's scope and granting its identity a new role; review those the same way.
 - **Identity drift.** An experiment identity granted a broad role "just for this experiment" keeps it. Grant per target at the narrowest scope, and review the identity's role assignments as part of every quarterly chaos review.
 
 ### Service-direct vs agent-based faults
@@ -824,7 +826,7 @@ flowchart TB
 
 Some details matter:
 
-- **Automatic abort isn't built in.** At the time of writing, classic Chaos Studio experiments don't stop themselves when an Azure Monitor alert fires (check whether the new Workspaces and Scenarios model adds this). PulsePay builds its own: the abort alert's action group calls a small Function that cancels the running experiment through the API. The code is later in this chapter.
+- **Automatic abort isn't built in.** At the time of writing, classic Chaos Studio experiments don't stop themselves when an Azure Monitor alert fires. Learn's Workspaces pages (November 2026) document cancelling a run, but no alert-triggered stop either, so check the current docs before you rely on one. PulsePay builds its own: the abort alert's action group calls a small Function that cancels the running experiment through the API. The code is later in this chapter.
 - **Error budget gating.** If a service has spent its error budget for the month, no chaos experiments run against it in production. Experiments are allowed to spend a small slice of the budget; they're not allowed to spend the last of it.
 - **Change freeze interaction.** No experiments during peak trading periods (Black Friday week, for a payments company) or during an active incident anywhere.
 - **Separation of duties.** The experiment identity is created by the platform team, and onboarding a new production target needs a pull request approved by the service owner. Developers can't fault a service they don't own.

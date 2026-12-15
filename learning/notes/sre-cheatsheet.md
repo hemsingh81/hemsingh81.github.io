@@ -1400,7 +1400,7 @@ Azure Chaos Studio isn't retiring. Its newer "Workspaces and Scenarios" experien
 | **Break DNS** | AKS Chaos Mesh DNS fault | Resolution of the card acquirer's host name | Cached connections survive; alerts name the dependency | Any checkout failure above budget |
 | **Inject HTTP errors** | AKS Chaos Mesh HTTP fault | 5% of responses from `fraud-svc` | Checkout fails open to the rules engine, as designed | Fraud decisions skipped above an agreed level |
 | **CPU or memory pressure** | AKS Chaos Mesh stress, or agent-based pressure | One `checkout-api` node | Saturation shows on the dashboard before the SLI moves | p99 above 800 ms for 5 minutes |
-| **Zone down** | Virtual machine scale set shutdown with zones, service-direct | AKS node pool instances in one zone | Zone-redundant services keep the SLO; nothing is pinned to one zone | Availability below 99.5% for 5 minutes |
+| **Zone down** | Virtual machine scale set shutdown with zones, service-direct | AKS node pool instances in one zone (scale set node pools only; Learn says the Workspaces zone-down approach doesn't cover pools created by node auto-provisioning) | Zone-redundant services keep the SLO; nothing is pinned to one zone | Availability below 99.5% for 5 minutes |
 | **Database failover** | Cosmos DB failover, service-direct | The merchant profile account | Clients reconnect within the RTO; no writes lost | Writes failing for more than 60 seconds |
 | **Cache reboot** | Cache reboot fault (check support for Azure Managed Redis) | Session cache | Checkout survives a cold cache | Database DTU above an agreed limit |
 | **Deny Key Vault** | Key Vault deny-access fault | `payout-worker` secrets access | Cached secrets keep the worker running; alert fires | Payouts SLI below 99.5% |

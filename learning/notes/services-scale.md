@@ -914,7 +914,7 @@ Load testing asks "can we handle the load?" **Chaos engineering** asks "can we h
 | NSG rule changes | Network partition between tiers | Health checks fail clearly; alerts fire |
 | Cosmos DB region failover | Database region loss | Reads and writes move to the other region |
 
-An experiment, in sketch form (shape only):
+A classic experiment, in sketch form (shape only). Experiments (classic) is now Chaos Studio's legacy model, with critical fixes only. New features ship in **Workspaces**, where you choose a Scenario such as Compute Zone Down for a scope instead of writing selectors and steps by hand (Learn, November 2026). Classic is still where the full fault library lives, including the Chaos Mesh pod faults below.
 
 ```json
 {
