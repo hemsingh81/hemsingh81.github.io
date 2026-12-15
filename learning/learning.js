@@ -638,13 +638,19 @@ const TRACKS = [
     shelf: "interview",
     level: "Advanced",
     title: "Performance Engineering Interview",
-    blurb: "208 performance and scalability scenarios for Solution Architect and Enterprise Architect loops, from hot partitions, replication lag and flash-sale spikes to cold starts, FinOps and tail-latency forensics, drawn from banking, e-commerce and social networks.",
+    blurb: "500 performance and scalability scenarios for Solution Architect and Enterprise Architect loops, from hot partitions, flash-sale spikes and cold starts to GC pauses, LLM inference, live video and tail-latency forensics, plus a fundamentals module, trick questions and real-life war rooms, drawn from banking, e-commerce and social networks.",
     topics: [
-      { group: "Master index", title: "Master index · all 208 titles (Q1–Q208)", desc: "Every scenario with its level and domain, the two levels compared, and how each answer is built.", status: "done", md: "perf-index" },
+      { group: "Master index", title: "Master index · all 500 titles (Q1–Q500)", desc: "Every scenario with its level and domain, the two levels compared, and how each answer is built.", status: "done", md: "perf-index" },
       { group: "Answers", title: "Module 1 answers · Data architecture performance", desc: "Sharding and partitioning, replication lag and consensus, hot accounts and contended stock, CQRS and projection lag, polyglot persistence, and global read and write locality. All 52 answers: Q1–Q52.", status: "done", md: "perf-m01" },
       { group: "Answers", title: "Module 2 answers · Distributed-systems performance", desc: "Sync versus async orchestration and latency budgets, backpressure and load shedding, timeouts, retries, breakers and bulkheads, multi-tier caching, serialisation and connections, and cascading failures. All 52 answers: Q53–Q104.", status: "done", md: "perf-m02" },
       { group: "Answers", title: "Module 3 answers · Cloud and infrastructure optimisation", desc: "Multi-region, edge and CDN topologies, cold starts versus provisioned capacity, autoscaling design, latency and egress across hybrid and multi-cloud paths, FinOps cost-to-performance, and modernisation bottlenecks. All 52 answers: Q105–Q156.", status: "done", md: "perf-m03" },
       { group: "Answers", title: "Module 4 answers · Observability, resilience and governance", desc: "Capacity modelling, load testing at enterprise scale, chaos and failover performance, performance baselines and SLOs, tail-latency diagnosis, and governance under regulation. All 52 answers: Q157–Q208.", status: "done", md: "perf-m04" },
+      { group: "Answers", title: "Module 5 answers · Runtime, data-access and platform performance", desc: "Query plans and data access, connection and thread-pool starvation, memory and garbage collection, storage and log-write limits, Kubernetes platform performance, and search and vector retrieval. All 52 answers: Q209–Q260.", status: "done", md: "perf-m05" },
+      { group: "Answers", title: "Module 6 answers · Data pipelines, AI inference and end-user performance", desc: "Stream processing and consumer lag, batch and warehouse workloads, AI and LLM inference, web and mobile front-end performance, API gateways and rate limiting, and regression gates in the delivery pipeline. All 52 answers: Q261–Q312.", status: "done", md: "perf-m06" },
+      { group: "Answers", title: "Module 7 answers · Performance fundamentals through real incidents", desc: "The gentle on-ramp: percentiles and averages, Little's law and queues, latency budgets and the numbers to know, caching basics, throughput and Amdahl's law, and reading saturation signals. All 47 answers: Q313–Q359.", status: "done", md: "perf-m07" },
+      { group: "Answers", title: "Module 8 answers · Real-time, multi-tenant and security-path performance", desc: "WebSockets and push, live video and chat, low-latency trading paths, multi-tenant noisy neighbours, TLS, WAF and token checks on the hot path, and login storms. All 47 answers: Q360–Q406.", status: "done", md: "perf-m08" },
+      { group: "Answers", title: "Module 9 answers · Tricky and counter-intuitive questions", desc: "Every scenario hides a trap: scaling paradoxes, optimisations that backfire, measurement traps, cost traps, correctness traps under load, and bar-raiser curveballs. All 47 answers: Q407–Q453.", status: "done", md: "perf-m09" },
+      { group: "Answers", title: "Module 10 answers · Real-life performance war rooms", desc: "Live incidents with a timeline: peak-day war rooms, recovery storms, slow-burn degradation, third-party slowdowns, release-day regressions, and proving the fix afterwards. All 47 answers: Q454–Q500.", status: "done", md: "perf-m10" },
     ],
   },
 ];
@@ -657,7 +663,7 @@ const SHELVES = [
   { id: "ai", title: "Data and AI", blurb: "From your first prompt to production RAG, agents, evaluation and data pipelines." },
   { id: "frontend", title: "Frontend", blurb: "Modern Angular and React, each told as one product's story." },
   { id: "lead", title: "Leadership and domain", blurb: "Enterprise architecture, influence and the finance domain." },
-  { id: "interview", title: "Interview prep", blurb: "1,208 production scenarios with architect-level answers, including a performance engineering bank." },
+  { id: "interview", title: "Interview prep", blurb: "1,500 production scenarios with architect-level answers, including a 500-question performance engineering bank." },
 ];
 
 /* Reading paths: short, ordered routes across tracks. Each step is a note slug. */
@@ -704,7 +710,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261215b";
+  const V = "20261216a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;

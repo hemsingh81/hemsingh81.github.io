@@ -9,7 +9,7 @@ summary: Full architectural answers to the Module 4 performance engineering scen
 
 This page holds the full answers to Module 4 of the performance engineering interview bank. The scenarios cover capacity modelling, load testing at enterprise scale, chaos engineering and failover performance, enterprise baselines and SLOs, systemic tail-latency diagnosis, and performance governance under regulation, drawn from banking, e-commerce and social networks.
 
-**All 52 answers are here: Q157–Q208.** 26 are pitched at Solution Architect level and 26 at Enterprise Architect level; each answer says which. The previous module is [Module 3 answers](#perf-m03). The titles are also listed in the [master index](#perf-index/h-module-4-observability-resilience-and-performance-governance-q157-q208).
+**All 52 answers are here: Q157–Q208.** 26 are pitched at Solution Architect level and 26 at Enterprise Architect level; each answer says which. The previous module is [Module 3 answers](#perf-m03). The next module continues in [Module 5 answers](#perf-m05). The titles are also listed in the [master index](#perf-index/h-module-4-observability-resilience-and-performance-governance-q157-q208).
 
 Product behaviour, defaults, limits, versions and dates were checked against Microsoft Learn and other official documentation in December 2026, and the pages relied on are listed under Sources. Where a scenario assumes something the documentation does not confirm, the answer says so. Anything that could not be confirmed is marked "check the current docs", and snippets marked "shape only" show the idea rather than a tested script. Timings, volumes and ratios not in a scenario are illustrative. No prices are given apart from the scenarios' own figures. All companies and numbers in the scenarios are invented.
 
@@ -4129,7 +4129,7 @@ Balance calls on the client. One connection carries at most streams ÷ latency, 
 
 </details>
 
-> **Module 4 is complete.** All 208 answers in the bank are published; each question number in the [master index](#perf-index) links straight to its answer.
+> **Module 4 is complete.** The answers continue in [Module 5 answers](#perf-m05).
 
 ## Sources
 
