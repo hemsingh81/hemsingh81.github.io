@@ -453,12 +453,12 @@ So Azure SQL Database is out unless you rewrite four features. Managed Instance 
 The assessment gap is real too. Azure Data Studio and its migration extension retired on 28 February 2026. The replacements are:
 
 - the **Migrate SQL Server** feature in SSMS 22 or later, which compares SQL Database, MI and VMs with readiness, sizing and cost;
-- the **Azure Migrate** appliance, for agentless discovery and assessment at scale;
+- the **Azure Catalyst** (formerly Azure Migrate) appliance, for agentless discovery and assessment at scale;
 - **readiness assessments in Azure Arc** for Arc-enabled SQL Server instances.
 
 **2. Production architectural fix**
 
-1. **Re-run the assessment** with Azure Migrate across all hosts, or with SSMS 22 per instance. Use Arc if the servers are already Arc-enabled. Treat "Ready with conditions" as work to do, not approval.
+1. **Re-run the assessment** with Azure Catalyst across all hosts, or with SSMS 22 per instance. Use Arc if the servers are already Arc-enabled. Treat "Ready with conditions" as work to do, not approval.
 2. **Build your own blocker inventory**, because tools miss intent: which jobs shell out, and which assemblies touch files.
 
 ```sql
@@ -534,7 +534,7 @@ flowchart TD
 
 **2. Production architectural fix**
 
-1. **Re-baseline the 120.** Run Azure Migrate discovery, or the SSMS 22 Migrate SQL Server assessment, and record version, size, target and downtime tolerance per database.
+1. **Re-baseline the 120.** Run Azure Catalyst discovery, or the SSMS 22 Migrate SQL Server assessment, and record version, size, target and downtime tolerance per database.
 2. **Choose per target, as in the diagram:**
    - **To MI, SQL Server 2016 SP3 or later:** use the **Managed Instance link**. It seeds through a distributed availability group, keeps replicating, and Learn calls it the minimal-downtime option. It is the only true online path into Business Critical. It needs VPN or ExpressRoute to the VNet-local endpoint. It does not move logins or Agent jobs.
    - **To MI from older versions, or when you need control:** use **Log Replay Service**. Copy full, differential and log backups to Blob Storage, start LRS in continuous mode, then complete the cut-over. Learn's limits: one job runs at most 30 days, and backups should use `CHECKSUM`.

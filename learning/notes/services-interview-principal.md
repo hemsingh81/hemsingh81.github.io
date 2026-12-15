@@ -1096,7 +1096,7 @@ This is the scenario where SwiftBite acquired a logistics company, "Lakeview Cou
 - Hidden dependencies: file shares, scheduled jobs, SMTP relays, cross-database queries, CLR in SQL, COM components?
 
 **2. Assess (weeks 1–4):**
-- Inventory and dependency mapping with **Azure Migrate**.
+- Inventory and dependency mapping with **Azure Catalyst** (formerly Azure Migrate).
 - Add telemetry **before** changing anything: Application Insights on the old app, to learn which pages, endpoints and jobs actually get used. (Often 30–40% of a legacy system is dead code.)
 - Code analysis with upgrade tooling (for example the .NET Upgrade Assistant or newer AI-assisted modernisation tools; check current names) to estimate the ASP.NET Core effort.
 - Database compatibility assessment (SQL Agent jobs, cross-database queries and CLR point toward **Azure SQL Managed Instance** rather than Azure SQL Database at first).

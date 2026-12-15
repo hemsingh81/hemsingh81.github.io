@@ -809,7 +809,7 @@ Usage
 
 **Full answer:**
 
-Nine months isn't enough to refactor 120 VMs, and pretending otherwise is the classic failure. Rasika runs **Azure Migrate** discovery for four weeks to capture dependencies and real utilisation. The result, illustrative:
+Nine months isn't enough to refactor 120 VMs, and pretending otherwise is the classic failure. Rasika runs **Azure Catalyst** (formerly Azure Migrate) discovery for four weeks to capture dependencies and real utilisation. The result, illustrative:
 
 | Group | VMs | Target | Why |
 |---|---|---|---|

@@ -331,7 +331,7 @@ flowchart LR
 
 | If the requirement says… | Choose… | Why the alternative fails |
 |---|---|---|
-| Lift and shift Windows or Linux servers with minimal change | **Virtual Machines** or **Virtual Machine Scale Sets**, assessed with Azure Migrate | Re-platforming to PaaS is a project, not a lift and shift |
+| Lift and shift Windows or Linux servers with minimal change | **Virtual Machines** or **Virtual Machine Scale Sets**, assessed with Azure Catalyst (formerly Azure Migrate) | Re-platforming to PaaS is a project, not a lift and shift |
 | Web app or API, least administrative effort | **App Service** | VMs need patching; AKS needs a platform team |
 | Event-driven, short-running code that scales to zero | **Azure Functions** (Flex Consumption where VNet integration matters; check the current plan features) | An always-on App Service plan pays for idle time |
 | Containerised microservices without operating Kubernetes | **Container Apps** | AKS gives you control you then have to run |

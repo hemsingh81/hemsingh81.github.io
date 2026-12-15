@@ -606,12 +606,12 @@ flowchart TD
 
 The interesting case is **LedgerOne**, which gets *two* Rs in sequence. It runs on VMs in a colocation facility whose contract ends in year 2. A full rearchitecture can't finish by then. So the plan is:
 
-1. **Rehost LedgerOne in wave 1** (months 4–9 of the programme) to meet the deadline. Nothing about its design changes. It just moves into an Azure landing zone, using Azure Migrate.
+1. **Rehost LedgerOne in wave 1** (months 4–9 of the programme) to meet the deadline. Nothing about its design changes. It just moves into an Azure landing zone, using Azure Catalyst (formerly Azure Migrate).
 2. **Rearchitect it from wave 3** by strangling it capability by capability, starting with billing, which is the part with the highest rate of change and the most customer pain.
 
 Rehosting first can feel like wasted work, because you're moving something you plan to replace. But it removes a hard deadline from the critical path, and it puts LedgerOne inside the landing zone, with its policies, monitoring and network, *before* the strangler work begins. The two-step approach is common for exactly that reason.
 
-> **Boundary check:** the 7 Rs describe **what** happens to an application, not how risky the journey is. A "replatform" of a database with hidden stored procedures can be riskier than a "refactor". Size each move with a discovery step, such as Azure Migrate's dependency analysis, before trusting the label.
+> **Boundary check:** the 7 Rs describe **what** happens to an application, not how risky the journey is. A "replatform" of a database with hidden stored procedures can be riskier than a "refactor". Size each move with a discovery step, such as Azure Catalyst's dependency analysis, before trusting the label.
 
 **Edge cases and exceptions:**
 
@@ -742,7 +742,7 @@ You and Ankita mapped the dependencies between the big roadmap outcomes on a whi
 ```mermaid
 flowchart LR
   LZ["Landing zones ready"] --> GP["Service golden path v1"]
-  LZ --> RH["Rehost LedgerOne<br/>with Azure Migrate"]
+  LZ --> RH["Rehost LedgerOne<br/>with Azure Catalyst"]
   RH --> CX["Colocation exit"]
   DP["Data platform<br/>Tanuja"] --> DW["Data warehouse<br/>replatformed"]
   DW --> CX
@@ -1128,7 +1128,7 @@ flowchart LR
     AD["Adopt"]
     GV["Govern and Manage"]
   end
-  ST --> MIG["Azure Migrate"]
+  ST --> MIG["Azure Catalyst"]
   ST --> LX["EA repository<br/>TIME and lifecycle"]
   RD --> LZ["Azure Landing Zones"]
   RD --> POL["Azure Policy"]
@@ -1143,8 +1143,8 @@ flowchart LR
 | Concept in this chapter | Microsoft and Azure tooling | How NexaCorp uses it |
 |---|---|---|
 | **Strategy, plan and adoption journey** | **Cloud Adoption Framework (CAF)**: methodologies including Strategy, Plan, Ready, Adopt, Govern and Manage, with Secure added in recent versions | Strategy and Plan shape the one-pager and the wave plan. Ready is Ankita's landing zones. Adopt covers migrate and innovate. Govern and Manage connect to [Chapter 7](#ea-governance). The methodology list has changed over time, so **check the current docs**. |
-| **Discovery, assessment and rehost** | **Azure Migrate**: discovery and assessment of servers, databases and web apps, dependency analysis, and migration tooling. Recent versions also offer business-case reports (**check the current docs**). | Wave 1: discover the colocation VMs, map dependencies (which revealed two forgotten integrations with LedgerOne), size Azure targets and rehost. |
-| **Database replatforming** | **Azure Database Migration Service** and the database assessment features in Azure Migrate (check current tooling names) | Wave 2: SQL Server VMs to Azure SQL Managed Instance; MySQL to PostgreSQL. |
+| **Discovery, assessment and rehost** | **Azure Catalyst**: discovery and assessment of servers, databases and web apps, dependency analysis, and migration tooling. Recent versions also offer business-case reports (**check the current docs**). | Wave 1: discover the colocation VMs, map dependencies (which revealed two forgotten integrations with LedgerOne), size Azure targets and rehost. |
+| **Database replatforming** | **Azure Database Migration Service** and the database assessment features in Azure Catalyst (check current tooling names) | Wave 2: SQL Server VMs to Azure SQL Managed Instance; MySQL to PostgreSQL. |
 | **Landing zones for every wave** | **Azure Landing Zones** (management groups, platform and application landing zones), with Bicep or Terraform accelerators and **Azure Verified Modules** | Wave 0. Nothing rehosts or gets built outside a landing zone. |
 | **Enforcing Hold on the radar** | **Azure Policy**, with the deny effect on disallowed resource types and **exemptions** for existing, inventoried usage | New MySQL servers are denied in application landing zones. The two existing ones are exempted with an expiry date that matches their sunset wave. |
 | **Inventory of engines** | **Azure Resource Graph** (KQL across subscriptions) and tags | Counts database resources by type each month for the radar's "variety" metric. |
@@ -1298,7 +1298,7 @@ The outcome can still be met with a smaller or cheaper scope, while a feature it
 - Richard Rumelt, *Good Strategy/Bad Strategy: The Difference and Why It Matters* (2011): the kernel of diagnosis, guiding policy and coherent actions, and the signs of bad strategy.
 - Thoughtworks Technology Radar (thoughtworks.com/radar), published twice a year, and the Thoughtworks "Build Your Own Radar" tool; Zalando's open-source tech radar (github.com/zalando/tech-radar).
 - Gartner's TIME model (Tolerate, Invest, Migrate, Eliminate) for application portfolio rationalisation, widely described in EA practice; Gartner's original "5 Rs" of cloud migration (around 2010) and the later "6 Rs" and "7 Rs" popularised by AWS (see AWS Prescriptive Guidance). Lists vary by source.
-- Microsoft Learn: Cloud Adoption Framework (Strategy, Plan, Ready, Adopt, Govern, Secure, Manage), Azure Landing Zones, Azure Migrate, Azure Database Migration Service, Azure Policy (effects and exemptions), Azure Resource Graph, Azure Developer CLI, Azure Deployment Environments, Microsoft Dev Box, Azure Verified Modules, and Microsoft's platform engineering guidance.
+- Microsoft Learn: Cloud Adoption Framework (Strategy, Plan, Ready, Adopt, Govern, Secure, Manage), Azure Landing Zones, Azure Catalyst (formerly Azure Migrate), Azure Database Migration Service, Azure Policy (effects and exemptions), Azure Resource Graph, Azure Developer CLI, Azure Deployment Environments, Microsoft Dev Box, Azure Verified Modules, and Microsoft's platform engineering guidance.
 - The Open Group, The TOGAF Standard, 10th Edition (2022): ADM Phases A, E and F, and the architecture principles format.
 - Matthew Skelton and Manuel Pais, *Team Topologies* (2019): platform teams, the thinnest viable platform and X-as-a-Service.
 - CNCF TAG App Delivery, "Platforms White Paper" (2023) and the Platform Engineering Maturity Model; Backstage (backstage.io), a CNCF project.

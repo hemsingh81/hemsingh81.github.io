@@ -552,7 +552,7 @@ Partly yes: a stopped agent can't report new compliance results or receive new c
 
 </details>
 
-> **Watch out!** Arc doesn't **migrate** anything and doesn't **run** anything. The servers still run on Leeds hardware, with Leeds power, Leeds backups and Leeds people. Arc gives you a **single control plane** over them. If someone in a design review says "we'll move Leeds to Azure with Arc", they've confused it with Azure Migrate.
+> **Watch out!** Arc doesn't **migrate** anything and doesn't **run** anything. The servers still run on Leeds hardware, with Leeds power, Leeds backups and Leeds people. Arc gives you a **single control plane** over them. If someone in a design review says "we'll move Leeds to Azure with Arc", they've confused it with Azure Catalyst (formerly Azure Migrate).
 
 ### Defender for Cloud at the platform level
 
@@ -776,7 +776,7 @@ The logistics app team is **Responsible** for responding to Defender alerts on t
 | "Apply Azure Policy and RBAC to on-premises servers" | **Azure Arc-enabled servers** | Azure Policy can only see ARM resources. |
 | "Apply the same Kubernetes policies and GitOps to AKS and on-premises clusters" | **Arc-enabled Kubernetes** with the Azure Policy and Flux extensions | Separate tooling per cluster means two sets of rules. |
 | "On-premises servers must reach Azure management services without the internet" | **Arc Private Link Scope** over ExpressRoute or VPN (check which services support it) | Public endpoints violate the requirement; a proxy alone still uses the internet. |
-| "Move on-premises servers to Azure" | **Azure Migrate**, not Arc | Arc manages servers where they are. It doesn't move them. |
+| "Move on-premises servers to Azure" | **Azure Catalyst**, not Arc | Arc manages servers where they are. It doesn't move them. |
 | "Show security posture for every subscription at no extra cost" | **Foundational CSPM** in Defender for Cloud | Defender CSPM adds attack paths and more, but it's a paid plan. |
 | "Turn on Defender for Servers for every current and future subscription" | **Azure Policy at management-group scope** that sets the Defender pricing tier | Enabling it per subscription by hand misses new subscriptions from the vending machine. |
 | "Buy Extended Security Updates for Windows Server 2012 servers that stay on-premises" | **ESUs enabled by Azure Arc** (check current terms) | Without Arc, ESUs come through older volume-licensing routes. |
@@ -1197,7 +1197,7 @@ Usually not. Use as few workspaces as possible: split by **data residency** and 
 **Q: How do you stop an attacker with Owner on a subscription from deleting all your backups?**
 Turn soft delete to **always on**, enable and **lock immutability** on the vault, and require **multi-user authorisation** through a **Resource Guard** in a different subscription owned by a different team. Keep a GRS vault with cross-region restore for tier 1. Restore-test every quarter. See also the policy questions in [Tier 2](#az-interview-tier2).
 
-**Q: What's the difference between Azure Arc and Azure Migrate?**
+**Q: What's the difference between Azure Arc and Azure Catalyst (formerly Azure Migrate)?**
 Arc **manages servers where they are**: it projects them into ARM for policy, RBAC, monitoring, patching and Defender. Migrate **moves** servers to Azure: discovery, assessment, replication and cut-over. You often use both: Arc for the estate that stays, Migrate for the waves that move, and sometimes Arc first so you have an inventory before migration.
 
 **Q: Who owns an alert that fires because a VM's disk is full?**
@@ -1249,7 +1249,7 @@ Soft delete always on, a locked immutable vault, and multi-user authorisation th
 
 <details><summary>Answer</summary>
 
-Arc manages servers where they are; it moves nothing. Moving them is Azure Migrate. Arc may still help first, by giving you an inventory and governance before the move.
+Arc manages servers where they are; it moves nothing. Moving them is Azure Catalyst. Arc may still help first, by giving you an inventory and governance before the move.
 
 </details>
 

@@ -796,7 +796,7 @@ The steps above are deliberately tool-neutral, because tools change faster than 
 - **The current Azure Database Migration Service** is Microsoft's managed service for moving SQL Server to Azure SQL Managed Instance, SQL Server on Azure VMs and Azure SQL Database. Which scenarios are online and which are offline differs by target; check the current docs before you rely on it for a near-zero-downtime move.
 - **The MSSQL extension for VS Code** is where Microsoft points former Azure Data Studio users. Check the current docs for which assessment and migration features it carries.
 - **SqlPackage** (`.dacpac` and `.bacpac`) for schema extraction and deployment between SQL Server and Azure SQL; bacpac is too slow for multi-terabyte data.
-- **Azure Migrate** for discovering and assessing an estate; check the current docs for its SQL assessment features.
+- **Azure Catalyst** (formerly Azure Migrate) for discovering and assessing an estate; check the current docs for its SQL assessment features.
 - **SQL Server to PostgreSQL:** no confirmed first-party Microsoft tool. Use third-party or manual tooling and check current docs: open-source options include pgloader (bulk load with type mapping) and Debezium (CDC connectors), and several commercial schema and code converters exist. Microsoft's documented PostgreSQL conversion tooling (in the PostgreSQL extension for VS Code) is for **Oracle**, not SQL Server.
 - **Azure Data Factory** for bulk copy at scale between many sources and sinks; check the current docs for performance guidance on your source and sink.
 
