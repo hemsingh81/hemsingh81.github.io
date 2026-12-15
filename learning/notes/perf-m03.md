@@ -19,10 +19,14 @@ Product behaviour, defaults, limits, versions and dates were checked against Mic
 |---|---|
 | **Scenario** | The production situation, word for word from the index. |
 | **Level and domain** | Solution Architect or Enterprise Architect, and the industry. |
+| **In plain English and analogy** | The problem with no jargon, then an everyday scene that works the same way, and where that comparison breaks. |
 | **1. Root cause / core challenge** | The resource that saturates first, the hidden limit or coupling, and how to prove it with a metric, trace, query or load test. |
 | **2. Production architectural fix** | Mitigate first, then the durable fix, then the guardrail. Enterprise Architect answers add the standard, funding model or governance that makes it stick across teams. |
 | **3. Key trade-offs** | What the fix costs, ending with where it stops working. |
+| **Edge cases and exceptions** | The odd inputs, races and platform exceptions that bend the answer, and what to do about each. |
 | **Follow-up** | The bar-raiser's next question, with a 2–3 sentence answer. |
+
+Some root-cause sections end with a **worked example** that puts the scenario's numbers through the sums. Each section ends with a **mini-challenge**, and the page ends with an eight-question quiz.
 
 > **Interview tip:** Answer out loud before you read. Spend 30 seconds naming the resource that saturates first and putting a number on it, two minutes on the fix in order, and 30 seconds on trade-offs. Interviewers notice when you jump to a bigger SKU before naming the real limit.
 
@@ -33,6 +37,10 @@ Product behaviour, defaults, limits, versions and dates were checked against Mic
 > **Scenario.** A short-video social app serves 140 Gbps at peak through Front Door from a single Blob Storage origin in West Europe. Its edge cache-hit ratio is 96% for the top 5% of clips but 41% for the long tail, which makes up 60% of views in South-East Asia, where p95 time to first frame is 2.6 s against a 1 s target. Do you replicate origins regionally, pre-position segments, or change segment size and cache keys, and how do you prove which lever moves first-frame time?
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** Viewers in South-East Asia wait more than two seconds for a video to start, mostly when they pick a less popular clip. Those clips live only in Europe, so each first play crosses the world. Viewers facing a black screen swipe away, and watch time goes with them.
+
+**The everyday analogy:** Think of a small-town library branch. Bestsellers sit on its shelves, but an obscure title must be ordered from the national depository in another country, and each branch orders its own copy even if the next branch has one. The regional origin is a depository in the same country; the cache-key fix stops every reader getting a personally labelled copy. Where the analogy breaks: a library tells you a book is on order, while an edge evicts a cold clip silently and you only find out from the next miss.
 
 #### Architectural answer
 
@@ -82,6 +90,12 @@ flowchart LR
 
 **Where this stops working:** a second full copy pays only while the engagement those seconds buy exceeds its storage and write cost. For clips with almost no Asian audience, copy by predicted audience geography and let the rest pay the long-haul miss.
 
+**Edge cases and exceptions:**
+
+- **Takedowns must hit both origins.** A removal that deletes only the West Europe copy leaves the clip playable from Southeast Asia. Delete from both, then purge, and alert on any clip found in one origin only.
+- **Re-encoding under the same URL.** A long-lived init segment from the old ladder paired with media segments from the new one gives decode errors that look like player bugs. Version the path on every re-encode.
+- **Viewers who give up never log a first frame.** If TTFF is recorded only on success, sessions abandoned at 4 s vanish and p95 looks better than reality. Log abandonment before first frame as a censored TTFF and keep it in the split.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just raise segment TTLs to 30 days so the tail stays cached?
@@ -95,6 +109,10 @@ flowchart LR
 > **Scenario.** A retail bank's payments API runs active-active in two Azure regions 11 ms apart behind Front Door, with the origin group's latency sensitivity set to 0 ms. Customers who sit between the regions flip from one to the other several times an hour, so each region's connection pools, token caches and in-memory reference data run half-cold, and p99 rises from 160 ms to 720 ms. How do you tune routing, and when should a customer be pinned to a home region instead?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** Customers who sit between two data centres get bounced from one to the other several times an hour, and each new data centre looks up their details from scratch. A payment that should take a fifth of a second sometimes takes three-quarters of one, and that tail shows up as abandoned transfers and support calls.
+
+**The everyday analogy:** Picture two tailors at opposite ends of your street, equally close. Go to whichever has the shorter queue and neither keeps your measurements, so every visit starts with the tape measure. Choose one and they already know your size. Where the analogy breaks: the spare tailor can't start measuring until you walk in, but your other region can, and must, keep shared reference data warm before anyone fails over.
 
 #### Architectural answer
 
@@ -156,6 +174,12 @@ resource homeWeu 'Microsoft.Cdn/profiles/ruleSets/rules@2024-02-01' = {
 
 **Where this stops working:** a home region concentrates load. Each region still needs headroom for the other's customers during failover. Adding a third region turns re-homing into a data migration, not a routing change.
 
+**Edge cases and exceptions:**
+
+- **One customer, accounts in two partitions.** A business with entities whose ledgers live in different regions has no single home. Send the hint per account acted on, not per login.
+- **Clients that drop the header.** Older SDKs and some proxies never send `x-home-region`, so their traffic falls back to latency routing and keeps flapping. Track the hint-less share per client version.
+- **Failback that is too eager.** Once the home region's probes turn healthy, priority routing moves its customers straight back, onto caches that emptied during the outage. Keep the health endpoint failing until warm-up completes.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A customer travels to Singapore for a month. Do you re-home them?
@@ -170,6 +194,10 @@ resource homeWeu 'Microsoft.Cdn/profiles/ruleSets/rules@2024-02-01' = {
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
+**In plain English:** Fourteen online shops serve identical pages, yet shoppers in some countries wait nearly two seconds longer to see the main product picture. The board wants to know whether moving to one delivery network fixes it. A wrong guess costs a migration and the sales anyway.
+
+**The everyday analogy:** Think of a restaurant chain with 14 franchises serving one menu, where each kitchen wrote its own recipe cards and buys from its own supplier. One supplier for all helps only if the supplier was the slow part; if cooks prepare everything from scratch per order, a new supplier delivers to the same muddle. The edge standards are the shared recipe card. Where the analogy breaks: diners differ little from town to town, but phones and mobile networks differ a lot, so part of any country gap belongs to neither supplier nor kitchen.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -183,6 +211,8 @@ The board's question assumes the edge network causes the 1.9 s gap. Identical pa
 Hit ratios from 55% to 93%, with every team setting its own keys and TTLs, point at configuration. Consolidation fixes footprint only if the chosen edge is better in those countries. It fixes configuration only if standards come with it; otherwise you move four sets of bad keys onto one vendor.
 
 **How to prove it:** split mobile p75 LCP per country into its four parts: time to first byte, resource load delay, resource load duration and element render delay. If the gap sits in TTFB and load duration, and tracks cache status, it's the edge or its configuration. If it sits in render delay, it's the front end and the devices, and no CDN decision will fix it.
+
+**Worked example:** the miss rate, not the hit ratio, drives origin trips. At 55% hits, 450 of every 1,000 requests go to the origin; at 93%, only 70 do, so the worst storefront makes about 6.4 times as many trips. If an origin trip adds about 150 ms (illustrative), that is about 0.45 × 150 ≈ 68 ms of average added wait against 0.07 × 150 ≈ 11 ms. Misses alone explain tens of milliseconds, not 1.9 s, unless HTML and LCP image both miss in series against a slow origin: decompose LCP before you blame the CDN.
 
 **2. Production architectural fix**
 
@@ -219,6 +249,12 @@ Hit ratios from 55% to 93%, with every team setting its own keys and TTLs, point
 
 **Where this stops working:** if a market's best local edge beats the consolidated one by more than the tolerance, or a regulator requires in-country delivery, one edge loses there. Multi-CDN by exception then wins for that country.
 
+**Edge cases and exceptions:**
+
+- **"Hit" means different things per vendor.** One CDN counts a revalidated `304` as a hit, another as a miss, and some leave errors out. Recompute every hit ratio from raw logs under one definition before you compare 55% with 93%.
+- **Consent banners bias RUM.** Where more shoppers decline analytics cookies, the sessions you keep may lean towards newer, faster devices. Compare sample sizes per country before comparing medians.
+- **Multi-CDN multiplies certificates.** With steering, every hostname needs a valid certificate on every vendor. One missed renewal breaks one country only, the outage nobody notices first. Automate renewals and probe each edge directly.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A vendor offers a large discount for a three-year, all-countries contract if you sign this quarter. Do you?
@@ -232,6 +268,10 @@ Hit ratios from 55% to 93%, with every team setting its own keys and TTLs, point
 > **Scenario.** A marketplace's product pages are fully personalised, carrying price, stock, recommendations and the shopper's name, so the edge caches nothing and the origins take every request. The next flash sale is forecast at 60 times normal traffic, about 300,000 page views a second, against a 400 ms p99 page budget. Where do you cut each page into an edge-cacheable shell and small dynamic fragments, and how do you make sure a cached shell can never show a wrong price?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** Every product page is built from scratch for every shopper, because a small part of it, such as their name and the price they see, is personal. On sale day that means building 300,000 pages a second, which the servers can't do. A careless shortcut shows someone the wrong price.
+
+**The everyday analogy:** Think of a sweet shop at Diwali. Identical boxes are packed the night before with no price on them. The price lives on a chalkboard by the till, and the assistant writes your name on the box as you collect it. Boxes are the shell, the chalkboard the live fragment, the name the client-side value. Where the analogy breaks: everyone reads the chalkboard at the same instant, but a micro-cached fragment can be up to a second old at an edge, which is why the till, the checkout, re-prices.
 
 #### Architectural answer
 
@@ -293,6 +333,12 @@ app.MapGet("/pdp-live", (string sku, string seg, PriceBook book,
 
 **Where this stops working:** if prices become truly per-user (individual dynamic pricing), the price fragment can't be shared at all. The origin then needs regional capacity for 300,000 uncached price calls a second, or the business accepts segment-level pricing.
 
+**Edge cases and exceptions:**
+
+- **Tabs left open across T0.** A shopper who loaded the page before the sale still sees the old price. Re-request the fragment on `visibilitychange` or `pageshow` when its price version is out of date; checkout catches the rest.
+- **Clock skew at the boundary.** Each pod computes the TTL from its own clock, so a pod a few hundred milliseconds slow can serve the pre-sale price just after T0. Keep clocks synchronised and switch to `no-store` a couple of seconds before each change, not one.
+- **No JavaScript, no price.** Shoppers with scripts blocked, and some price-comparison crawlers, see no price. Offer a server-rendered fallback on a separate, uncached route, for example behind a `<noscript>` link.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Marketing wants the shopper's name in the header at first paint. Can the shell include it?
@@ -306,6 +352,10 @@ app.MapGet("/pdp-live", (string sku, string seg, PriceBook book,
 > **Scenario.** A social app runs live reactions and chat for a global awards show with 4 million concurrent WebSocket connections, all terminated in one European region. Viewers in Australia see reactions 2.8 s after they happen, against 0.6 s in Europe, and the reconnect storm after a brief regional blip took 11 minutes to settle. How do you distribute connection termination and fan-out across regions, and what does that cost you in message ordering and duplicate delivery?
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** During a global awards show, fans in Australia see everyone's reactions nearly three seconds late, because every viewer is connected to one place in Europe. After a brief hiccup there, getting everyone back in took eleven minutes, long enough to miss several awards.
+
+**The everyday analogy:** Imagine one announcer at a cricket ground in London reading out every cheer, by phone, to grounds around the world. Australia hears the roar late, and the phone line jams. Better: each ground has its own public-address system, and the scoreboard shows a running crowd count instead of reciting every cheer. Where the analogy breaks: cheers can be added up in any order, but chat messages can't, so a chat room still needs one ground that keeps the official order.
 
 #### Architectural answer
 
@@ -360,6 +410,12 @@ flowchart LR
 
 **Where this stops working:** when every interaction needs one global order with fairness, such as a live quiz judged on who answered first, regional termination can't remove the trip to the judge. Distribute the read side and keep the decision in one region.
 
+**Edge cases and exceptions:**
+
+- **A hot room for posting, not just reading.** One main chat room means its owning region takes every post from every country. Shard big rooms by language or region and rate-limit posting per user.
+- **Ad breaks are scheduled reconnect storms.** Mobile operating systems suspend an app's sockets in the background. When millions return as the show resumes, you get a reconnect surge with no outage at all. Keep the jittered backoff and have headroom ready for each break's end.
+- **Deltas double-count on redelivery.** A "+12,431 hearts" batch delivered twice after a reconnect adds 24,862. Send absolute running totals with a version number, so a duplicate overwrites instead of adding.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** During a replica failover, DNS sends Australian viewers to Singapore. How long until they're back to normal?
@@ -374,6 +430,10 @@ flowchart LR
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
+**In plain English:** A payments processor must finish every instant payment within ten seconds. When it rehearsed losing a data centre, almost a third of the payments in progress missed that deadline, and the backup took fourteen minutes to reach full speed. Missed deadlines mean rejected payments and regulators asking questions.
+
+**The everyday analogy:** Think of a hospital where each ward owns its patients' charts and a partner ward on another floor keeps a live copy. If one ward floods, the partner already has staff on shift. Today's setup is a closed hospital across town that needs fourteen minutes to switch the lights on. And two doctors never write on one chart at once, or a patient gets a double dose. Where the analogy breaks: a nurse can walk to the bed and check what was given, while a payment caught mid-flight needs the scheme's status inquiry to find out.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -384,6 +444,8 @@ The failover test exposed two separate failures:
 - **In-flight state with nowhere to go.** The 31% lived only in the lost region, or in a replica that hadn't caught up, so the passive side couldn't finish them inside the 10-second maximum execution time that SCT Inst sets (with a time-out deadline and a status-inquiry procedure for uncertain payments).
 
 A regional loss will always hit some payments in flight. The goal is a small number and a deterministic outcome for each: completed or cleanly rejected, never debited twice. **Active-active "any payment anywhere"** needs one consistent view of each participant's liquidity and duplicate checks in both regions: a cross-region synchronous write per payment, or conflict resolution applied to money. **Cells** give one writer per participant at any moment, which is what risk wants.
+
+**Worked example:** fourteen minutes is 840 s, the scheme's 10-second limit 84 times over. Using the illustrative load in section 2 (2,000 payments a second, about 3,000 in flight), 31% of in-flight payments is about 930 payments, each needing a status inquiry and a definitive outcome. Every second below full throughput puts more of the next 2,000 arrivals at risk.
 
 **2. Production architectural fix**
 
@@ -421,6 +483,12 @@ Run it quarterly as a regional-loss game day under peak-like load, with Azure Ch
 
 **Where this stops working:** if one participant bank is too large for a cell to fit in a region's spare capacity, the cell standard needs a second level of sharding, by account range within that participant.
 
+**Edge cases and exceptions:**
+
+- **A paused primary that wakes up.** A process frozen by a long garbage-collection pause or VM freeze can wake and write after its lease has gone and the partner has taken over. Give each promotion a rising epoch number, and make the journal and state store reject writes that carry an older one.
+- **Payments that span two cells.** When debtor and creditor banks sit in different cells, one payment touches both. Let the debtor's cell own it, send the creditor leg as an idempotent message, and reject cleanly within the limit if the creditor's cell is mid-failover.
+- **A stale routing map.** If the router in one region still sends a participant to its old primary, payments hit a fenced cell. Fencing stops duplicates, but those payments fail. Version the map and alert when any router lags.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not let both regions write any payment through a multi-region-write database and resolve conflicts?
@@ -434,6 +502,10 @@ Run it quarterly as a regional-loss game day under peak-like load, with Azure Ch
 > **Scenario.** An FX prime broker hosts order entry and matching in one London Azure region. Clients in Tokyo and Singapore see 230 ms round trips, and their fill rates are 18% lower than London clients' because prices move before their orders arrive. Do you deploy regional order gateways that forward to central matching, run regional matching engines with a shared credit check, or leave the topology alone, and what happens to fairness, credit risk and p99.9 in each case?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** Clients in Tokyo and Singapore trade currencies through a system in London, so their orders take almost a quarter of a second to get there and back. By the time an order arrives, the price has often moved, so they get fewer of the trades they wanted. Clients with worse fills move to a rival.
+
+**The everyday analogy:** Picture a London auction house with overseas bidders on the phone. The auctioneer calls a price, the bidder in Tokyo hears it late, and their shout arrives after the hammer. A representative in the room holding a clean line, the gateway, removes the crackle but not the distance. A second auction in Tokyo, regional matching, removes the distance but splits the bidders. Where the analogy breaks: an auction sells one lot at a time, while FX prices stream continuously and liquidity providers can pull their quotes at any moment.
 
 #### Architectural answer
 
@@ -486,6 +558,12 @@ Physics sets a floor. London to Tokyo is about 9,600 km, and light in fibre cove
 
 **Where this stops working:** if the business must give Asian clients London-equal fills on short-lived quotes, only local matching does it, and B is just a better pipe. Once Asian flow is large enough to sustain its own book, C wins.
 
+**Edge cases and exceptions:**
+
+- **Quote age needs trustworthy clocks.** A London stamp compared with a Tokyo stamp is only as good as both clocks. Stamp on your own gateways from disciplined time sources and record the error bound with each measurement.
+- **Fast markets distort the comparison.** A central-bank announcement during the rollout lifts rejects everywhere, and B can look worse by bad luck alone. Compare fill rates within matched volatility buckets, not over raw calendar weeks.
+- **Sub-limits strand at session hand-offs.** Under option C, a client's Tokyo sub-limit sits idle once Tokyo trading quietens while London is busy. Move headroom to each session before it opens.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Can you simply give Tokyo clients a 200 ms last-look tolerance and call it fixed?
@@ -499,6 +577,10 @@ Physics sets a floor. London to Tokyo is about 9,600 km, and light in fibre cove
 > **Scenario.** A social network in 40 countries runs four regional stamps, and new data-residency laws in three markets would force in-country regions. Each extra stamp costs about 7% of the platform budget and adds a deployment ring, while every 30 ms of feed latency removed has historically lifted session length by 2%. How do you decide how many stamps to run and where, and which workloads may stay global while personal data stays in-country?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
+
+**In plain English:** A social network in 40 countries must, by law, keep some users' personal data inside three of them. A full platform copy per country costs about 7% of the budget each. The skill is to move only what each law requires.
+
+**The everyday analogy:** Think of a bank that must keep local customers' valuables inside the country. It doesn't build a full branch with a mortgage desk in every town; it builds a vault with a counter, and everything else runs from head office. The vault is the residency cell; the full branch is a stamp. Where the analogy breaks: a vault only stores, but if a law also localises processing, your cell must run services too and grows towards a full stamp.
 
 #### Architectural answer
 
@@ -560,6 +642,12 @@ Review stamp placement once a year, and whenever a law changes.
 
 **Where this stops working:** if a law localises all processing derived from local users, including ranking and model training, the residency cell grows into a full stamp, and 7% per market is the honest price. Then decide market by market whether to stay at that price.
 
+**Edge cases and exceptions:**
+
+- **Users who travel or move.** A user on holiday abroad still reads through the home residency cell. A user who emigrates is a planned migration with a trigger legal defines, never inferred from IP addresses.
+- **Disaster recovery must stay in-country too.** If the country has one Azure region, its paired region may sit across the border. You may be limited to zone redundancy plus in-country backups, and your recovery objectives should say so.
+- **Conversations that cross borders.** A direct message between a local user and a foreign one holds personal data of both. Where its copy lives is a legal classification, not a storage default.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Local users' feeds include posts from authors abroad. Does that break residency?
@@ -573,6 +661,10 @@ Review stamp placement once a year, and whenever a law changes.
 > **Scenario.** A home-goods marketplace serves product images averaging 2.8 MB, and its mobile p75 Largest Contentful Paint is 4.1 s. A team added edge image transformation that varies by device width and Accept header, and the image cache-hit ratio fell from 88% to 52% while origin egress doubled. How do you choose between pre-generated variants, normalised transformation keys and client hints, and which cache key protects both hit ratio and image quality?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** Product photos are huge, so pages load slowly on phones. Resizing them on the fly for each phone left the delivery network with so many slightly different copies that it rarely has the right one ready. Repeated fetches of full-size originals doubled origin traffic.
+
+**The everyday analogy:** A shoe shop that stocks every foot length to the millimetre needs thousands of boxes and is always out of yours. Stock sizes 6 to 11 and nearly everyone walks out today with a pair that fits. The width ladder is the shoe sizes. Where the analogy breaks: a shoe one size too big gives you blisters, while an image one rung too big costs only a few extra kilobytes, so always round up the ladder, never down.
 
 #### Architectural answer
 
@@ -638,6 +730,12 @@ Meanwhile the real LCP problem is bytes. A 2.8 MB hero image over a mobile conne
 
 **Where this stops working:** for a catalogue that churns millions of seller images a day, pre-generating every variant costs more than it saves. Then use lazy normalised keys only, and pre-generate just the LCP images of top sellers.
 
+**Edge cases and exceptions:**
+
+- **Arbitrary widths are a cache-busting attack.** Anyone can request `?w=751` or `?w=99999`, forcing a fresh transform and a new key each time. Make the transformer reject or redirect any value off the ladder, so keys stay at 30 per image.
+- **Transparency and animation.** A JPEG fallback flattens a transparent cut-out onto a background, and an animated image becomes one still frame. Give each image class its own format list, for example PNG as the fallback for cut-outs.
+- **The hit ratio recovers slowly.** The old, fragmented keys don't vanish when you switch; they sit until evicted, and the new keys start cold. Judge the change over a week or two, not on day one.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just turn on Front Door compression for images?
@@ -646,6 +744,18 @@ Meanwhile the real LCP problem is bytes. A 2.8 MB hero image over a mobile conne
 
 > 🔗 **Go deeper:** [Q91. Two-megabyte feed pages on 3G networks](#perf-m02/h-q91-two-megabyte-feed-pages-on-3g-networks) · [Q18. Flex concurrency versus instance memory for images](#sa-m01/h-q18-flex-concurrency-versus-instance-memory-for-images) · [Front Door caching for media and public pages](#sd-caching/h-front-door-caching-for-media-and-public-pages)
 
+> **Mini-challenge:** A marketplace serves product images to shoppers in India through Front Door from one origin in UK South. Each image has a ladder of 4 widths × 3 formats, and a mid-tail image gets about 36 views a day at a Mumbai point of presence. To sharpen pictures on high-density phones, a developer adds a `dpr` query parameter with 6 values to the cache key, and raises the TTL from 7 to 30 days "to compensate". Predict the hit ratio before and after. What would you ship instead?
+
+<details><summary>Answer</summary>
+
+Assume views spread evenly across keys and each key's first view of the day is a miss (illustrative). Today, 36 views ÷ 12 keys = 3 views per key: one miss and two hits, so about **67%**. With `dpr` in the key, the image has 12 × 6 = 72 keys for 36 views, half a view per key. Nearly every view is now a first view, so the hit ratio heads towards **zero**, and every miss makes the round trip to UK South.
+
+The longer TTL buys nothing. As [Q105](#perf-m03/h-q105-long-tail-video-misses-drag-apac-first-frame) explains, rarely used objects are evicted before they expire, so TTL isn't what the tail is short of.
+
+Ship the [Q113](#perf-m03/h-q113-product-images-vary-by-device-and-split-the-cache) pattern instead: **Include Specified Query Strings** for ladder width, format and quality only, and let the pixel ratio choose a wider rung through `srcset`, never a new key. Then add a second origin nearer India for the misses that remain.
+
+</details>
+
 ## Cold starts versus provisioned capacity (Q114–Q121)
 
 ### Q114. Fraud model load outruns the lunchtime burst
@@ -653,6 +763,10 @@ Meanwhile the real LCP problem is bytes. A 2.8 MB hero image over a mobile conne
 > **Scenario.** A card issuer's real-time fraud scorer on Flex Consumption uses 4,096 MB instances and loads a 1.2 GB model at start-up, so a new instance needs about 25 s before it can score, close to the host's 30-second start-up limit. The authorisation budget is 150 ms at p99.9, and the lunchtime peak climbs eightfold in three minutes. How many always-ready instances do you hold, would an Azure Files mount or a smaller model help, and when does this stop being a serverless workload?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** A bank's fraud checker must approve or decline a card payment in a fraction of a second. Each new copy spends about 25 seconds loading a large model before it can work, while lunchtime traffic jumps eightfold in three minutes. Copies that start too late mean slow or wrongly declined payments at the till.
+
+**The everyday analogy:** Picture a toll plaza where each attendant needs 25 minutes to count in a cash float, and any booth not open within 30 minutes stays shut for the day. When lunchtime traffic surges in three minutes, opening booths on demand is hopeless; you staff them before the rush. Nor do you let 32 cars queue at one booth. Where the analogy breaks: an attendant works at the same pace however long the queue, but an instance slows as more requests run inside it at once, which is why concurrency comes down.
 
 #### Architectural answer
 
@@ -698,6 +812,12 @@ az functionapp scale config set \
 
 **Where this stops working:** if the peak becomes unpredictable, such as a fraud attack at 03:00, scheduled always-ready capacity is in the wrong place. A provisioned platform with a standing floor, plus a fast-loading model, becomes the right answer.
 
+**Edge cases and exceptions:**
+
+- **Deployments in the lunch window.** A change that restarts instances makes every always-ready instance reload 1.2 GB at once. Freeze releases for the window and deploy well before it.
+- **Peak memory during load.** Deserialising a model can briefly hold the file buffer and the in-memory weights together, so a 1.2 GB file may need noticeably more memory while loading. Measure it; an out-of-memory restart at the ramp costs another 25 s.
+- **Two model versions mid-ramp.** A model published mid-ramp means older and newer instances score with different versions, so one card can be approved and declined minutes apart. Pin the model version in configuration and roll it like code.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not hold 6 always-ready and let on-demand instances cover the rest of the ramp?
@@ -711,6 +831,10 @@ az functionapp scale config set \
 > **Scenario.** A fashion retailer's limited-edition drop on AKS takes traffic from 2,000 to 100,000 RPS in under a minute. Pods schedule within seconds, but new nodes take four to six minutes to provision and pull a 1.8 GB image, and checkout returns 503s throughout. Compare low-priority placeholder pods, the Deallocate scale-down mode, pre-scaled node pools and smaller images. Which would you combine, and what does each cost while it sits idle?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** A fashion retailer releases a limited edition, and within a minute fifty times the usual shoppers arrive. The software is ready in seconds, but the extra servers take four to six minutes to appear, so shoppers see error pages instead of a checkout, and the season's biggest moment turns into complaints.
+
+**The everyday analogy:** Think of a railway on a festival weekend. Extra coaches are coupled before the train leaves, not once the platform is full. Coaches cleaned and parked in the siding are deallocated nodes; staff in reserved seats who stand up as ticket holders board are placeholder pods; a lighter coach design, the smaller image, shortens every shunt. Where the analogy breaks: a parked coach is reliably ready in minutes, but a deallocated node still has to boot, so measure its start time rather than trusting the siding.
 
 #### Architectural answer
 
@@ -765,6 +889,12 @@ kubectl -n kube-system scale deploy overprovisioning --replicas=80
 
 **Where this stops working:** when the drop isn't scheduled, for example a viral moment, there is nothing to pre-scale for. Placeholders, Deallocate and the waiting room are then your only levers, and the waiting room becomes the real capacity plan.
 
+**Edge cases and exceptions:**
+
+- **A new image on drop day empties the cache.** Deallocate keeps the images a node pulled before it stopped. Ship a release that morning and every restarted node pulls from scratch. Freeze the image a day ahead.
+- **Downstream connections multiply.** At 400 pods with a pool of 20 connections each (illustrative), checkout opens 8,000 connections to its database and payment provider. Check those limits before T0 and size pools per pod.
+- **Floors left raised.** If nobody reverts the node-pool minimum and the HPA `minReplicas` after the drop, you pay for 50 nodes for days. Schedule the revert at T plus two hours in the same pipeline that raised them.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Would Node Auto Provisioning fix this instead of the cluster autoscaler?
@@ -778,6 +908,10 @@ kubectl -n kube-system scale deploy overprovisioning --replicas=80
 > **Scenario.** After three cold-start incidents, a banking group's platform board mandated at least one warm instance for all 900 function apps and 300 container apps. Idle capacity now costs about 1.9 million a year, yet usage data shows only 70 of those apps serve a customer-facing latency SLO. How do you replace the blanket rule with latency classes, who signs off each class, and how do you stop a team downgrading a payment path to save money?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
+
+**In plain English:** After a few slow-start incidents, a bank told all 1,200 of its apps to keep a server running at all times. That costs about 1.9 million a year, yet only 70 apps serve customers who would notice. The hard part is cutting waste without a team quietly downgrading a payment app.
+
+**The everyday analogy:** Picture a hotel that keeps the air-conditioning running in all 1,200 rooms all summer because three guests once checked into a hot room. Most are storerooms. Cool the rooms guests book and the corridors leading to them. Where the analogy breaks: hotel rooms don't depend on each other, but apps do, so a storeroom can sit on the path to the suite, which is why classes are computed from traces.
 
 #### Architectural answer
 
@@ -841,6 +975,12 @@ Simply reverting the rule would be wrong. Three incidents happened somewhere, mo
 
 **Where this stops working:** if most apps turn out to sit in synchronous chains behind customer journeys, the classes collapse back into a near-blanket rule. The fix is then architectural: make more of those calls asynchronous instead of paying to keep them warm.
 
+**Edge cases and exceptions:**
+
+- **Sampling hides rare paths.** A month-end-only dependency may never appear in a week of sampled traces. Compute classes over a long window, such as 90 days, and union the result with dependencies declared in code.
+- **Asynchronous in name only.** A request-reply over a queue, where the caller waits for the answer, looks like messaging in a trace but behaves like a synchronous call. Classify by whether a customer is waiting, not by the transport.
+- **One app, two classes.** A function app hosting both a payment endpoint and a nightly batch inherits L0 for both. Split it, so the batch can scale to zero.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A team says its L2 batch must finish by 06:00 for regulatory reporting, so it can't risk cold starts.
@@ -854,6 +994,10 @@ Simply reverting the rule would be wrong. Three incidents happened somewhere, mo
 > **Scenario.** When a creator with 30 million followers posts, a short-video app's notification workers on Container Apps scale from zero to 400 replicas, which takes about six minutes, while the product promises push delivery to 95% of followers within 90 seconds. The follower count is known the moment the post is published. How do you pre-scale from the event itself instead of from queue depth, and what idle floor, if any, do you keep?
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** When a creator with 30 million followers posts, the app promises to notify almost all of them within a minute and a half. The sending workers start from zero and need about six minutes, so most fans hear about the post late, if at all. Yet the job's size is known the moment the post goes live.
+
+**The everyday analogy:** Think of a wedding caterer. The guest count is known when the invitations go out, so you book 400 waiters for the day. You don't wait for plates to pile up, then ring an agency that only doubles your staff every half-hour. Booking from the guest list is scaling from the post event. Where the analogy breaks: wedding guests drift in over an hour, while a fan-out must run at full speed at once, and the push providers' quotas are a second kitchen you don't control.
 
 #### Architectural answer
 
@@ -919,6 +1063,12 @@ sequenceDiagram
 
 **Where this stops working:** when several mega-posts land in the same minute, their jobs compete for the environment's capacity and the provider's quota. You then need a global fan-out budget with priorities, for example delivering to the most engaged followers first.
 
+**Edge cases and exceptions:**
+
+- **Followers change during the fan-out.** Shards are computed at publish time, so someone who blocked the creator a minute later can still get the push. Check the block list at send time.
+- **A crashed replica resends a shard.** If a replica dies halfway through a shard, the task is redelivered and the first half goes out twice. Checkpoint progress within each shard, and use the providers' collapse identifiers so a duplicate replaces rather than stacks.
+- **Not every follower is deliverable now.** Quiet hours, disabled notifications and stale device tokens shrink the real audience. Agree with product whether the 95% counts deliverable followers, and size R from that.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not simply keep 400 replicas warm all the time?
@@ -932,6 +1082,10 @@ sequenceDiagram
 > **Scenario.** A bank's derivatives pricing grid runs Java engines on a Flexible VM Scale Set. A new instance boots in 90 s, then runs at three times its steady p99 for another four minutes while the JIT compiler warms up, so every scale-out during volatile markets degrades quotes. Would standby pools of running, deallocated or hibernated (still in preview) VMs fix this, what does each state cost, and what warm-up must finish before an instance takes traffic?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** each new pricing server is slow for its first few minutes because it is still learning the job. Traders get slow, wide quotes exactly when the market moves, and the desk loses deals.
+
+**The everyday analogy:** a restaurant kitchen at Friday rush sends tickets to a new cook the moment the apron is on. The cook doesn't yet know where anything lives, so every dish takes three times as long; a good head chef sends tickets only once the station is prepped. Where the analogy breaks: a cook remembers the kitchen tomorrow, but a JVM forgets everything on restart unless you hibernate it or give it an AOT cache.
 
 #### Architectural answer
 
@@ -983,6 +1137,12 @@ stateDiagram-v2
 
 **Where this stops working:** if bursts arrive faster than the running pool can cover and the second wave still needs four minutes, the answer is a permanently larger warm fleet sized for the volatility you must quote through.
 
+**Edge cases and exceptions:**
+
+- **The AOT cache is silently ignored** when the JDK build or class path differs from the training run, and the engine starts cold. Build the cache in the same pipeline step as the image, and alert on the JVM's mismatch warning.
+- **A ready probe that keeps re-judging.** If `/ready` recomputes p99 for ever, one GC pause pulls a warm engine out and pushes its load onto the rest. Latch readiness once warm-up passes; keep liveness separate.
+- **Replay on the wrong mix.** A capture from a quiet day trains the JIT on vanilla swaps, so it deoptimises when exotics arrive. Replay a volatile day, into a sink that publishes nothing.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just keep the whole grid at peak size during trading hours and skip the pool?
@@ -996,6 +1156,10 @@ stateDiagram-v2
 > **Scenario.** A retail group is choosing one hosting standard for 200 APIs built by 25 teams: Flex Consumption, Container Apps or AKS. Half the APIs see under 5 RPS overnight, 30 sit on the checkout path with a 300 ms p99 budget, and a handful need 40,000 RPS on peak days. How do you define performance classes that map workloads to platforms, and what evidence must a team bring to win an exception?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
+
+**In plain English:** the group wants one way to host 200 APIs that behave very differently. Any single choice either wastes money on quiet APIs or slows the ones that take customers' money.
+
+**The everyday analogy:** a city rules that every journey must use one vehicle. A bus is wasteful for a lone night-shift worker, and an auto-rickshaw can't move a stadium crowd, so a sensible city sets journey classes and lets each use the vehicle that fits. Where the analogy breaks: a passenger can switch vehicles tomorrow for free, but moving an API between platforms is a migration, so the class must be right at design time.
 
 #### Architectural answer
 
@@ -1048,6 +1212,12 @@ Do the arithmetic for the big APIs. At 40,000 RPS and an illustrative 5 ms of CP
 
 **Where this stops working:** if the group has too few platform engineers to run three platforms well, pick two (Container Apps and AKS) and accept higher idle cost for the 100 quiet APIs.
 
+**Edge cases and exceptions:**
+
+- **An API that changes class quietly.** A P3 lookup gets called from checkout and now scales from zero on a 300 ms path. Scan traces weekly for P2 and P3 services on a P1 critical path, and reclassify them.
+- **Seasonal giants.** A gift-card API idles for eleven months and needs P4 throughput in December. Classify it by its worst month, or run it on Container Apps with a high floor only for the season.
+- **A quota you can't afford to share.** Because Flex quota is per subscription and region, put P3 apps that must never be throttled in their own subscription; the quota then becomes a blast-radius boundary.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A P1 team wants Flex with always-ready instances. Do you allow it?
@@ -1061,6 +1231,10 @@ Do the arithmetic for the big APIs. At 40,000 RPS and an illustrative 5 ms of CP
 > **Scenario.** A grocery app's basket API on Flex Consumption takes 3.1 s on a cold instance and 90 ms when warm. Tracing shows the platform start accounts for only 0.5 s; the rest is DNS resolution through private endpoints, Entra ID token acquisition, Key Vault reads and opening an Azure SQL connection pool, all done eagerly on the first request. How do you prove where the cold time goes, and which initialisation do you move, defer or cache?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** the first shopper on a fresh server waits over three seconds, because the app only starts getting ready when that shopper arrives. Most of the wait is the app's own set-up, so the team can fix it.
+
+**The everyday analogy:** a bank branch opens at 10:00, and the cashier unlocks the safe, counts the float and logs in only when the first customer reaches the window, one job after another. A better branch does those jobs side by side at 09:30. Where the analogy breaks: a branch opens once a day at a known time, but instances start at moments nobody chooses, so preparation must run by itself and must not keep the doors shut if one job is slow.
 
 #### Architectural answer
 
@@ -1116,6 +1290,12 @@ Sort each step into move, defer or cache.
 
 **Where this stops working:** if most traffic lands on new instances, for example a burst from zero many times a day, start-up must stay under the scale curve. Then hold a bigger always-ready floor or move the API to a platform with permanent replicas.
 
+**Edge cases and exceptions:**
+
+- **One private DNS zone isn't linked.** That name resolves to the public endpoint, the network drops it, and the connection waits for its full timeout. Make the CI cold-start test resolve every dependency name and fail on a public address.
+- **The identity endpoint lags at start-up.** A first token request on a new instance can fail or stall briefly. Retry it with a short backoff inside the start-up budget instead of failing the host.
+- **A warm pool multiplied by scale-out.** `Min Pool Size` of 2 is nothing on five instances and hundreds of idle sessions on a big burst. Multiply it by your maximum instance count and check the database tier's limits (check the current docs).
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The team proposes caching the SQL access token for 24 hours to save the token call. Good idea?
@@ -1130,6 +1310,10 @@ Sort each step into move, defer or cache.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
+**In plain English:** the GPU servers that rank the feed take 12 minutes to get ready, so every evening peak starts with a worse feed. Six teams share the budget, so the question is who pays for readiness and what the worse feed costs.
+
+**The everyday analogy:** a cricket captain wants a fast bowler for the final overs. Booking a dressing-room seat (a reservation) means the bowler can be there, but one who arrives from home still needs twelve minutes to warm up, and bowling a part-timer meanwhile (the fallback ranker) costs runs. Where the analogy breaks: you can always book a seat, but some GPU series can't be reserved at all.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1143,6 +1327,8 @@ Three different problems are tangled together:
 Check the reservation option before you design around it. Learn's capacity reservation page lists GPU series that support reservations (for example NC A100 v4) and series that **don't** (ND-series and NCads H100 v5). Reservations bill at the VM rate whether or not a VM runs, though reserved-instance and savings-plan discounts still apply.
 
 **How to prove where the 12 minutes go:** log timestamps for node provisioned, driver ready, image pulled, model on disk, model loaded and first ranked request. Most teams find most of the 12 minutes is the model copy and load, not the driver.
+
+**Worked example:** at an illustrative single-stream 40 MB/s, copying 20 GB (20,000 MB) takes 500 s, about 8.3 of the 12 minutes. That leaves about 3.7 minutes for provisioning, drivers and load. At the 1 GB/s of step 1, the same copy takes about 20 s.
 
 **2. Production architectural fix**
 
@@ -1175,6 +1361,12 @@ Check the reservation option before you design around it. Learn's capacity reser
 
 **Where this stops working:** if the GPU SKU you need can't be reserved and the region is short of it, no pool design guarantees peak. Then the fallback ranker must become good enough, or ranking must spill to a second region.
 
+**Edge cases and exceptions:**
+
+- **A model release on peak night.** A new version empties the cache, and every node copies 20 GB at once. Ship models in the afternoon, pre-stage them on the persistent disks before 19:00, and keep the old version for rollback.
+- **Preempted batch jobs lose their work.** Experiments killed at 19:00 can lose hours. Make frequent checkpointing a condition of joining the burst tier.
+- **The holdback overstates the loss.** Some users who meet the cheap ranker just come back later. Randomise by user, run across weekends, and count next-day return.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** One team says its experiments need guaranteed GPUs too. How do you answer?
@@ -1183,6 +1375,18 @@ Check the reservation option before you design around it. Learn's capacity reser
 
 > 🔗 **Go deeper:** [Nodes: the cluster autoscaler versus Node Auto Provisioning](#k8s-autoscaling/h-nodes-the-cluster-autoscaler-versus-node-auto-provisioning) · [Q161. Peak compute that regions could not supply](#perf-m04/h-q161-peak-compute-that-regions-could-not-supply)
 
+> **Mini-challenge:** A bank's platform team proposes one rule to cut compute cost: apps tagged customer-facing keep 2 warm replicas, and everything else scales to zero. The mobile account-overview journey (p99 target 800 ms) is customer-facing, but it calls a card-controls service synchronously, and card-controls is tagged internal. After the change, about 2% of overview calls land on a cold card-controls instance that takes 3.4 s to start, mostly Key Vault, token, DNS and SQL set-up run one after another. What happens to p99, and what standard fixes it?
+
+<details><summary>Answer</summary>
+
+The p99 is the boundary of the slowest 1% of calls. If 2% of overview calls wait for a cold start, that whole slowest 1% sits inside the cold group, so the journey's p99 is at least **3.4 s** against an 800 ms target, even though 98% of calls are fine.
+
+The tag was wrong, not the team. As [Q116](#perf-m03/h-q116-blanket-warm-minimum-costs-a-bank-millions) argues, an app inherits the latency class of whatever calls it synchronously, and a declared tag can't see that. Compute the class instead: a nightly job walks the trace dependency graph and marks card-controls L0, and a policy denies any L0 app fewer than 2 minimum replicas. Charge that warm floor to the journey's budget, so no team saves money by downgrading.
+
+Then shrink the cold start anyway, as in [Q120](#perf-m03/h-q120-cold-start-is-mostly-dependency-handshakes): run the independent set-up steps in parallel at start-up, so the cost is the slowest step, not the sum.
+
+</details>
+
 ## Autoscaling strategy design (Q122–Q130)
 
 ### Q122. Scaling checkout out only hammers the gateway
@@ -1190,6 +1394,10 @@ Check the reservation option before you design around it. Learn's capacity reser
 > **Scenario.** A retailer's checkout pods autoscale on CPU, and the payment gateway behind them accepts 2,000 transactions a second. On sale day, checkout scales from 40 to 220 pods, each opening its own connections and retries; the gateway starts returning 429s, and successful payments fall by 18% while the cluster looks healthy. When should autoscaling stop, and how do you tie a service's scale ceiling and concurrency to what its downstream can absorb?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** on sale day the shop adds ever more checkout servers, but they all funnel into one payment provider that takes 2,000 payments a second. The extra servers flood it, it refuses requests, and fewer shoppers pay, while the shop's dashboards look fine.
+
+**The everyday analogy:** a toll plaza opens 20 booths in front of a two-lane bridge. More booths only fire cars faster into the jam, and drivers turned back loop round and rejoin the queue; a metering light at the bridge's real rate moves more traffic. Where the analogy breaks: a jammed bridge still crawls, but an overloaded gateway spends capacity rejecting work, so throughput falls below what it could carry.
 
 #### Architectural answer
 
@@ -1234,12 +1442,13 @@ flowchart LR
 // shape only - check the current docs
 services.AddHttpClient("gateway")
   .AddResilienceHandler("pay", b => {
-    b.AddConcurrencyLimiter(permitLimit: 6, queueLimit: 0);
+    b.AddConcurrencyLimiter(permitLimit: 5, queueLimit: 0);
     b.AddRetry(new HttpRetryStrategyOptions {
       MaxRetryAttempts = 1,
       ShouldRetryAfterHeader = true });
   });
-// 6 = global cap of 500 / maxReplicas of 90, rounded up
+// 5 = global cap of 500 / maxReplicas of 90, rounded down
+// (90 pods x 5 = 450 in flight, under the cap)
 ```
 
 **3. Key trade-offs**
@@ -1251,6 +1460,12 @@ services.AddHttpClient("gateway")
 | Pending-payment queue | Orders accepted at any rate | Asynchronous confirmation; more states to handle |
 
 **Where this stops working:** if the business can't accept delayed confirmation, the only fix is more gateway capacity: a higher contract or a second acquirer with routing between them.
+
+**Edge cases and exceptions:**
+
+- **Several adapter replicas, several buckets.** Three replicas each holding a 2,000 TPS bucket send up to 6,000. Divide the contract rate by the replica count, or use a shared limiter.
+- **A payment drained twice.** A shopper refreshes while the order is pending, and both attempts reach the gateway. Send one idempotency key per order with every attempt.
+- **Someone else spends your budget.** If the limit counts every call on one merchant account, a staging load test eats production's 2,000 TPS. Use separate non-production credentials, and confirm what the limit counts.
 
 #### Follow-up question and quick answer
 
@@ -1266,6 +1481,10 @@ services.AddHttpClient("gateway")
 
 **Level:** Solution Architect · **Domain:** Social networks
 
+**In plain English:** a goal brings twenty times normal traffic within 90 seconds, but the servers take four minutes to grow. Fans see old scores and can't post at the moment they care most.
+
+**The everyday analogy:** a wedding caterer knows dessert will be announced at some point and every guest will rush the counter. Not knowing the minute, they keep extra hands in the room all evening and pre-plate trays of the same gulab jamun, because everyone wants the same thing. Where the analogy breaks: guests eat dessert once, but fans refresh again and again, and a second goal can come two minutes later.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1280,6 +1499,8 @@ That is where the four minutes go. A goal is **unknown in time** but **known in 
 The bigger mistake is assuming that the 20-fold spike is all compute. Most of it is people reading the same thing: the score, the goal clip, the trending posts. Only a small part is unique work, such as posting.
 
 **How to prove it:** split the goal spike by endpoint. In most apps, score and timeline reads dominate; posts are a minority.
+
+**Worked example:** from an illustrative 20 pods, a 20-fold spike needs 400. At most doubling per 15 s, the HPA goes 20, 40, 80, 160, 320, 400: about 75 s, and only if nodes exist. The rest of the four minutes is node provisioning and image pulls, which no HPA setting shortens.
 
 **2. Production architectural fix**
 
@@ -1315,6 +1536,12 @@ triggers:
 
 **Where this stops working:** if the spike is mostly unique work, such as personalised feeds rebuilt per user, caching can't shrink it. Then the floor must cover the full spike, or you degrade features (for example, pause recommendations) for the first minutes after a goal.
 
+**Edge cases and exceptions:**
+
+- **A fixture moves at short notice.** A schedule generated last week pre-scales the wrong evening. Regenerate it daily from the fixtures feed, and give the on-call engineer a manual "match on" switch.
+- **A goal overturned by VAR.** Cached goal cards show the old score until the TTL expires. Push corrections as their own event; never rely on expiry to un-say a goal.
+- **Your own push causes the herd.** Millions of clients fetch the clip in the same second after the push. Add client-side jitter to push-triggered fetches (for example over 2 s, illustrative).
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Extra time is added and the cron window ends at the planned time. What happens?
@@ -1328,6 +1555,10 @@ triggers:
 > **Scenario.** A retail brokerage's order router on a VM Scale Set sees load jump 30-fold in the first second after market open. The team enabled predictive autoscale, but it forecasts only average CPU, needs at least seven days of history and is thrown by holiday-shortened weeks, so on some mornings it scales too late. When is predictive autoscale the right tool, and what would you use instead for a peak whose timing is known to the second?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** at the market open, the order router gets thirty times its normal load in one second. The tool that predicts load from past weeks is wrong after holidays and always a little late, so some mornings orders are slow at the day's most valuable moment.
+
+**The everyday analogy:** a station master doesn't study last week's average crowd to guess when the 08:12 arrives; he reads the timetable and has staff on the platform before the doors open. Guessing from habit fails after every bank holiday. Where the analogy breaks: a platform crowd builds visibly before the train, but orders at the open arrive in the first second with no build-up to watch.
 
 #### Architectural answer
 
@@ -1345,6 +1576,8 @@ So it is a **forecaster of habits**. Market open is not a habit; it is an **appo
 The deeper point: **no autoscaler can react within one second.** The capacity for the first second must already be running and warm before the bell.
 
 **How to prove it:** overlay the predictive chart's forecast on actual CPU for the mornings after each holiday, and plot instance count against order arrivals for the first 60 seconds after the open.
+
+**Worked example (illustrative):** 10 s at 30 times baseline, then 50 s at 3 times, averages (10 × 30 + 50 × 3) ÷ 60 = 7.5 times over the minute. The smoothed signal understates the first seconds fourfold, and arrives after they are over.
 
 **2. Production architectural fix**
 
@@ -1377,6 +1610,12 @@ Session boundaries matter too: with US 23/5 trading live since 6 December 2026, 
 
 **Where this stops working:** if an unscheduled event (a market-wide halt lifting, or major news) creates an open-sized spike at an unknown time, only standing headroom or admission control will protect p99.
 
+**Edge cases and exceptions:**
+
+- **Clock changes on different dates.** The US and the UK change clocks on different weekends, so a profile in the wrong time zone is an hour out for a week or two. Set each profile's time zone to the exchange's.
+- **Warm too early, stale at the bell.** Instances warmed 45 minutes ahead can miss risk limits changed at 09:20. Refresh reference data and limits a few minutes before the open.
+- **A burst that outlasts the hold.** If news keeps load high, a fixed 15-minute hold hands over to reactive rules at the worst moment. End the hold on a load condition, with the timer as a fallback.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The calendar pipeline fails and a holiday profile is missing. What protects you?
@@ -1391,6 +1630,10 @@ Session boundaries matter too: with US 23/5 trading live since 6 December 2026, 
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
+**In plain English:** sixty teams each set a maximum size, and nobody added them up. The region refused more servers at 70% of the planned peak, and whoever scaled first got capacity, not whoever mattered most.
+
+**The everyday analogy:** on a major-incident day, a hospital finds its departments booked beds that add up to three times the building. When beds run out, triage decides: red cases first, amber next, green waits. Where the analogy breaks: a triage nurse decides case by case, but a cluster can't, so priorities must be written into `PriorityClass` objects and quotas before the day.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1398,7 +1641,7 @@ Session boundaries matter too: with US 23/5 trading live since 6 December 2026, 
 Each team set `maxReplicas` as a local safety margin. Together they wrote **cheques worth three times the account**, and nobody checked the balance. Do the sums:
 
 - The estate stopped at 70% of planned peak, so planned peak needed about 1 ÷ 0.7 = **1.43 times** the quota that existed. The plan itself was never reconciled with quota.
-- The maximum replica sum was three times quota, so even a correct quota would only have covered one team's worst case in three.
+- The maximum replica sum was three times quota, so even a quota that matched the plan would have covered only a third of the summed worst case.
 
 There are three different limits, and the estate only managed one of them:
 
@@ -1453,6 +1696,12 @@ When the shared ceiling arrived, capacity went to whoever scaled first, not to w
 
 **Where this stops working:** if the region can't supply even the T0 reservation, governance can't create hardware. Split peak traffic across two regions, or change VM family to one with capacity.
 
+**Edge cases and exceptions:**
+
+- **Preemption that frees the wrong nodes.** T0 pods can only use what T2 vacates if they fit there: same pool, VM family, zone and node selectors. Run T2 on T0's pools, or the freed capacity is useless to checkout.
+- **Teams that shrink their requests.** `ResourceQuota` counts requests, not real use. Set minimum requests with a `LimitRange`, and compare requests with VPA recommendations in the ledger.
+- **One zone's reservation runs dry.** With strict topology spread, a T0 pod stays pending even if other zones have room. Reserve per zone in proportion to your spread, and allow some skew at peak.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A T1 team argues its service is on the checkout path after all. How do you settle it?
@@ -1466,6 +1715,10 @@ When the shared ceiling arrived, capacity went to whoever scaled first, not to w
 > **Scenario.** A social network's fan-out workers consume a 64-partition event stream and autoscale on consumer lag. Each scale step triggers a consumer-group rebalance that pauses consumption for about 20 s, so lag spikes, the scaler adds more consumers, and one celebrity post leaves follower timelines four minutes behind. How do you design the scaling steps, rebalance strategy and partition count so that scaling reduces lag instead of causing it?
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** every time the system adds workers to catch up, all workers stop for about 20 seconds to share out the work again. So adding help grows the backlog, and one celebrity post leaves timelines four minutes late.
+
+**The everyday analogy:** at a post office at Diwali, the supervisor stops every sorter whenever a new one joins, gathers all 64 pigeonholes and deals them out again. The pile grows while nobody sorts, so more sorters are called, and everyone stops again. Where the analogy breaks: any sorter can take any letter, but each partition has exactly one consumer in the group, so a 65th consumer stands idle.
 
 #### Architectural answer
 
@@ -1490,6 +1743,8 @@ flowchart LR
     pause --> lag
 ```
 
+**Worked example (illustrative):** producers write 40,000 events a second; the running group consumes 50,000, a surplus of 10,000. One 20 s pause adds 800,000 events of lag, 80 s to drain. Three rebalances in a minute add 2.4 million, which takes 240 s to drain: the four-minute delay.
+
 **2. Production architectural fix**
 
 1. **Make rebalances cheap.**
@@ -1513,6 +1768,12 @@ flowchart LR
 
 **Where this stops working:** if one partition is hot (one key carries the celebrity's events), no number of consumers helps; that partition's single consumer is the limit, so split the key or the job.
 
+**Edge cases and exceptions:**
+
+- **Switching assignors in one step.** Going straight from an eager assignor to `cooperative-sticky` breaks a running group. Do two rolling restarts: first list both assignors, then drop the eager one.
+- **Static membership hides a dead pod.** With `group.instance.id`, a crashed consumer's partitions wait until its session timeout expires. Set it to cover a normal restart and little more.
+- **Scale-in rebalances too.** A group that shrinks between bursts rebalances again when the next post lands. Add a scale-down stabilisation window (for example 5 minutes, illustrative).
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just pin the worker count at 64 permanently?
@@ -1526,6 +1787,10 @@ flowchart LR
 > **Scenario.** A neobank's API tier autoscales from 20 to 140 pods on salary day, but its ledger database on fixed provisioned vCores saturates at about 60 pods. Beyond that point, extra pods only add connections and lock waits, and p99 rises from 120 ms to 3 s. How do you design scaling across tiers so the bottleneck tier leads, and what connection and concurrency budgets do you set for the stateless tier?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** on salary day the bank adds servers in front of a ledger database that can only do so much. Past about 60 servers, the extras just queue and fight over the same records, and payments slow from a tenth of a second to three seconds.
+
+**The everyday analogy:** a petrol station with six pumps gains nothing from letting 140 cars onto the forecourt; they block each other. A marshal at the gate who admits one car per free pump keeps the forecourt moving and the queue on the road, where everyone can see it. Where the analogy breaks: a pump doesn't slow down because cars are waiting, but a database does, as lock waits grow with concurrency.
 
 #### Architectural answer
 
@@ -1559,7 +1824,7 @@ Little's law shows the target. If the ledger peaks at, say, 6,000 transactions a
 | Budget item | Rule | Example value |
 |---|---|---|
 | DB concurrency | Knee from load test | 64 |
-| Write pods | DB budget ÷ per-pod slots | 60 |
+| Write pods | DB budget ÷ per-pod slots, less headroom | 60 |
 | Pool per write pod | Budget ÷ write pods, Min equals Max | 1 |
 | Read pods | Scale freely on RPS | 20–140 |
 
@@ -1572,6 +1837,12 @@ Little's law shows the target. If the ledger peaks at, say, 6,000 transactions a
 | Read replica or cache | Reads scale independently | Staleness to manage |
 
 **Where this stops working:** if salary-day write volume exceeds what the largest single database can commit, scaling up stops helping; shard the ledger by account range or move posting to a partitioned ledger.
+
+**Edge cases and exceptions:**
+
+- **A pool of one deadlocks itself.** With one connection per pod, any request that opens a second connection (a nested call, an escalating transaction) waits on its own pool. Run integration tests with `Max Pool Size` of 1 first.
+- **Read-your-writes on the replica.** A customer sees "salary credited", opens the app and gets the old balance from a lagging replica. Show recent postings as pending, or read from the primary briefly after a posting.
+- **Clients that ignore `Retry-After`.** An app that retries a `503` at once turns back-pressure into a storm. Enforce the delay at the gateway, and fix the client.
 
 #### Follow-up question and quick answer
 
@@ -1586,6 +1857,10 @@ Little's law shows the target. If the ledger peaks at, say, 6,000 transactions a
 > **Scenario.** A banking group's autoscaling standard targets 40% CPU for every service, so average utilisation across 4,000 vCPUs is 18%. Finance wants a 70% target; the SRE lead warns that p99 on the payment services will collapse. How do you set target utilisation per service from measured latency-versus-load curves, which services earn low targets, and how do you get 30 teams to accept different numbers?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
+
+**In plain English:** every service grows at 40% busy, so most paid-for computers sit idle. Finance wants them busier; the reliability lead fears slow payments. Each service has its own safe level, and you measure it rather than argue.
+
+**The everyday analogy:** a supermarket with one queue feeding twelve tills can run them almost flat out and still move the line. A corner shop with one till builds a queue as soon as it gets fairly busy. A rule of "every till 40% busy" wastes the supermarket and still isn't safe for the corner shop. Where the analogy breaks: a manager opens a till as soon as a queue forms, while an autoscaler adds capacity minutes late.
 
 #### Architectural answer
 
@@ -1639,6 +1914,12 @@ Why is real utilisation 18%, not 40%? The HPA measures CPU against **requests**,
 
 **Where this stops working:** a service whose load can jump faster than any autoscaler (a market open, a failover) needs a scheduled or failover floor; its utilisation target alone can't protect p99.
 
+**Edge cases and exceptions:**
+
+- **A knee that is really throttling.** A pod with a CPU limit can be throttled by the CFS quota at a modest average, giving a false knee. Check the throttled-periods metric before trusting a curve.
+- **Hyper-threaded hosts.** On SMT cores, the second half of reported CPU delivers much less work than the first. Measure on the VM family you run; never extrapolate from 40% to 80%.
+- **The HPA's dead band.** By default the HPA ignores deviations within 10% of target, so an 80% target adds pods only near 88%. Allow for it against the knee.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A team's curve shows no knee before 90% CPU. Do you let it run at 85%?
@@ -1652,6 +1933,10 @@ Why is real utilisation 18%, not 40%? The HPA measures CPU against **requests**,
 > **Scenario.** A marketplace's search service autoscaled from 30 to 410 pods over nine days, and nobody noticed until the monthly bill arrived. A release had doubled CPU per query, and the HPA quietly absorbed it while p99 stayed flat. How do you make autoscaling surface efficiency regressions instead of hiding them, and which unit metric and release gate would have caught this on day one?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** a release doubled the computing cost of every search, and the system quietly added servers to keep searches fast. Nobody noticed for nine days, until the bill arrived.
+
+**The everyday analogy:** a car develops a fuel leak, and the driver tops up at every station without thinking. Every trip still arrives on time, so nothing looks wrong until the fuel-card statement lands; only litres per hundred kilometres would have shown it. Where the analogy breaks: a leak loses fuel steadily, but the fleet's cost compounded, because more pods diluted each pod's cache.
 
 #### Architectural answer
 
@@ -1708,6 +1993,12 @@ cpu | join kind=inner qps on ver
 
 **Where this stops working:** when a release legitimately adds work (a richer ranking model), the gate will always fire. Then the decision is a product trade-off: approve the higher cost per query explicitly and reset the baseline.
 
+**Edge cases and exceptions:**
+
+- **A mix that shifts without a release.** A sale weekend brings more filtered, long-tail queries, and CPU per query rises with no code change. Break the metric down by query class, or the alert blames the last team to ship.
+- **A canary with a cold cache.** A fresh canary pod looks expensive until its in-memory cache fills. Compare after warm-up, or against a baseline pod restarted at the same time.
+- **Cost alerts during real growth.** Absolute cost alerts fire every peak season. Alert on cost per 1,000 searches, which moves only when efficiency does.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Product says the release improved relevance and is worth the CPU. How do you decide?
@@ -1721,6 +2012,10 @@ cpu | join kind=inner qps on ver
 > **Scenario.** A social platform runs active-active in three regions, each autoscaled to a 65% CPU target. When one region failed, the other two needed 50% more capacity at once; autoscaling took six minutes, and both browned out with 9% errors. The CFO asks why the platform should carry a third more idle capacity. How do you set failover headroom, which features do you shed instead of scaling, and how do you present the cost of N+1 against the cost of an outage?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
+
+**In plain English:** three regions each ran fairly busy to save money. When one failed, the other two got half as much work again, ran out of room before they could grow, and showed users errors. Spare room costs money every day; lacking it costs users on the worst day.
+
+**The everyday analogy:** a cricket ground has three gates, each at 65% of turnstile capacity. One jams, stewards send its fans to the other two, and queues spill onto the road; closing the programme stall (shedding) helps faster than new turnstiles. Where the analogy breaks: diverted fans walk over in minutes, but failed-over users arrive almost at once, with retries on top.
 
 #### Architectural answer
 
@@ -1786,6 +2081,12 @@ flowchart LR
 
 **Where this stops working:** if shedding can't reach its share (for example, most load is posting and messaging, which you never shed), the only answers are more headroom or more regions. With five regions, each survivor takes only 1.25 times the load.
 
+**Edge cases and exceptions:**
+
+- **A region that is sick, not dead.** A region with slow databases can pass shallow probes, so the edge keeps sending users. Probe a real journey with a latency threshold, and give the incident commander a manual evacuate switch.
+- **Compute survives, data doesn't.** Headroom in B and C won't help if the lost region held a key database's write primary. Drill to "posting works", not "pods are up".
+- **Everyone fails over at once.** Other tenants chase the same surviving regions, so unreserved headroom may not be there. That is why the core sits on reservations.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just add a fourth region instead of headroom?
@@ -1794,6 +2095,16 @@ flowchart LR
 
 > 🔗 **Go deeper:** [Q99. Two regions at 65 percent cannot absorb each other](#perf-m02/h-q99-two-regions-at-65-percent-cannot-absorb-each-other) · [Q181. Region evacuation capacity that was never funded](#perf-m04/h-q181-region-evacuation-capacity-that-was-never-funded) · [Load shedding and degradation](#sd-resilience/h-load-shedding-and-degradation)
 
+> **Mini-challenge:** A social network's comment-write service autoscales on CPU from 20 to 240 pods, each with a connection pool of 8. Load tests put the comments database's knee at 96 concurrent transactions of 4 ms each. A cup final pushes comment writes from 4,000 to 32,000 a second, and the team's plan is "the HPA will cope". Predict how many writes a second the database can serve, what happens to the rest, and what you would change before the next final.
+
+<details><summary>Answer</summary>
+
+By Little's law the knee serves 96 ÷ 0.004 s = **24,000 writes a second**, whatever the HPA does. Demand is 32,000, so 8,000 a second must wait somewhere. At 240 pods × 8, the pods can hold 1,920 connections, 20 times the knee. As in [Q127](#perf-m03/h-q127-salary-day-pods-outscale-the-ledger-database), extra pods add lock waits, not work: with 1,920 in flight at 24,000 a second, each write spends 1,920 ÷ 24,000 = **80 ms** in the system, 20 times its service time, and throughput often falls as locks pile up.
+
+Let the bottleneck set the ceiling, as in [Q122](#perf-m03/h-q122-scaling-checkout-out-only-hammers-the-gateway): at 2 connections a pod, 96 ÷ 2 = **48 pods** is the useful maximum. Put the overflow on a queue, show each comment to its author at once, and drain just under the knee. The backlog grows during the surge and clears after it. Scale the drain workers on estimated drain time, not raw lag ([Q126](#perf-m03/h-q126-every-scale-step-pauses-fan-out-for-a-rebalance)).
+
+</details>
+
 ## Network latency, egress and hybrid or multi-cloud paths (Q131–Q139)
 
 ### Q131. Four firewall hops eat a fraud latency budget
@@ -1801,6 +2112,10 @@ flowchart LR
 > **Scenario.** A card issuer's authorisation path calls a fraud scorer, a limits service and a tokenisation service in three separate spokes, and each call crosses the hub firewall twice, adding about 6 ms of p99 per traversal against a 50 ms budget. Security will not drop inspection between zones of different trust. Which flows would you redesign, co-locate or route differently, and how do you keep the security control while recovering the budget?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** Every card payment must be approved in a blink, and this one spends most of its blink at security checkpoints between the bank's own systems. Slow approvals turn into declines at the till, and each one is a lost sale for the issuer.
+
+**The everyday analogy:** Picture a short drive with a toll plaza at every district line, when only the state border needs a check. Each plaza adds a queue, and at rush hour the queues are the journey. Keep the border plaza, remove the rest, and you get home on time. Where the analogy breaks: toll plazas only collect money, so the NSGs and mTLS that replace a firewall hop must be shown to do the checking.
 
 #### Architectural answer
 
@@ -1855,6 +2170,12 @@ flowchart LR
 
 **Where this stops working:** if fraud scoring is reclassified as a separate trust zone (for example, it starts receiving PAN or third-party data), its hop must be inspected again. Then the next lever is to inspect asynchronously (score on a copy of the request) or to move the decision onto the authorisation side with a locally cached model.
 
+**Edge cases and exceptions:**
+
+- **Asymmetric routes after the move.** If an old user-defined route still sends one direction of the traffic through the firewall, the stateful firewall sees half a conversation and drops it. Check effective routes on both sides before cutover.
+- **Pooled connections versus idle timeouts.** A pooled connection left idle longer than the firewall's TCP idle timeout is dropped silently, and the next authorisation hangs. Send keep-alives more often than that timeout (check the current value in the docs).
+- **One HTTP/2 connection is one queue.** If the pool collapses to a single multiplexed connection, one lost packet stalls every call on it. Keep a small pool per dependency.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Security says NSGs aren't "inspection". How do you get them to accept the co-located design?
@@ -1868,6 +2189,10 @@ flowchart LR
 > **Scenario.** A retailer's checkout makes 14 sequential service calls on an AKS cluster spread across three availability zones. Each hop lands on a pod in a random zone, and tracing shows cross-zone hops adding 20 to 35 ms to every checkout at p99. Would you use zone-aware routing, zonal stamps or fewer hops, and how do you keep zone resilience when one zone ends up holding most of a service's healthy pods?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** A shopper presses Pay, and the request bounces between three buildings about nine times before it finishes. Each trip adds a sliver of delay, and together they make checkout feel sticky just when people decide whether to buy.
+
+**The everyday analogy:** Think of a hospital with three wings, where a patient's fourteen tests each go to whichever wing's lab is free, so the porter crosses the courtyard about nine times. Fewer tests, and the lab in the patient's own wing, both shorten the stay. Where the analogy breaks: a crossing takes milliseconds, not minutes, so it only hurts because the trips are sequential and repeat on every checkout.
 
 #### Architectural answer
 
@@ -1927,6 +2252,12 @@ topologySpreadConstraints:
 
 **Where this stops working:** if a zone fails, its traffic must move to the other two, and they now need 50% more capacity each. Zone affinity does not create that headroom. If you can't fund it, prefer cluster-wide routing for that service and accept the latency.
 
+**Edge cases and exceptions:**
+
+- **Small services get no local endpoint.** With two replicas and `PreferSameZone`, one zone has no endpoint, and its callers cross zones anyway. Topology Aware Routing assigns no hints at all when a service has fewer endpoints than zones. Run at least one replica per zone.
+- **Zone numbers are per subscription.** Azure maps logical zone 1 to a physical zone separately for each subscription. If the ingress and the cluster sit in different subscriptions, "zone 1" to "zone 1" can still cross zones. Check the mapping before you trust the labels.
+- **Rollouts reshape zones.** A rolling update can briefly leave a zone with no ready pods, so p99 jumps on every deploy. With per-zone Deployments, roll one zone at a time.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not pin the whole cluster to one zone and avoid crossings entirely?
@@ -1940,6 +2271,10 @@ topologySpreadConstraints:
 > **Scenario.** A short-video platform serves 9 PB a month from Azure origins to a third-party CDN, and origin egress is now 38% of its cloud bill. Engineering proposes moving hot content into the CDN's own storage, finance wants a cheaper egress routing option, and the product team fears slower start-up for long-tail videos. How do you model egress cost against p95 start-up time, and which change would you make first?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
+
+**In plain English:** A video app pays a fee each time its delivery partner fetches a video from the cloud, and those fees are now over a third of the bill. Most fetches are repeats: the same clip pulled again by different delivery sites.
+
+**The everyday analogy:** At a wedding buffet, imagine every table sending its own waiter to the kitchen across town whenever a dish runs out. Put one well-stocked side table by the door, and only that table goes to the kitchen. Where the analogy breaks: food gets eaten but bytes don't, so the side table (the shield) keeps its copy for every later miss.
 
 #### Architectural answer
 
@@ -1961,6 +2296,8 @@ So the model needs two measures from CDN logs:
 - **Miss cost to start-up:** p95 time to first frame for requests whose first segment was a miss, versus a hit.
 
 **How to prove it:** join CDN access logs (cache status, edge location, bytes) with player start-up telemetry by session. Plot origin GB and p95 start-up against title popularity decile.
+
+**Worked example:** with a fill amplification of 2.5 (illustrative), the 9 PB holds only 3.6 PB of unique content. A shield with request collapsing at an amplification of 1.1 (illustrative) needs 3.6 × 1.1, about 4 PB: about 56% less egress. At 38% of the bill, that is roughly a fifth of total cloud spend (38% × 56% ≈ 21%).
 
 **2. Production architectural fix**
 
@@ -1984,6 +2321,11 @@ So the model needs two measures from CDN logs:
 
 **Where this stops working:** if fill amplification is already near 1, shielding saves little. Then the decision is purely price and placement, and moving the whole catalogue to one provider's storage becomes a strategic lock-in decision for the board, not a tuning step.
 
+**Edge cases and exceptions:**
+
+- **Tokens in the cache key.** Per-viewer tokens in signed URLs make every request a unique cache key, so the shield always misses. Validate the token at the edge and leave it out of the key.
+- **Purge storms.** A catalogue-wide purge, or a re-encode that changes every segment URL, empties every cache at once, and egress spikes for days. Version URLs per title and re-warm the top deciles gradually.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Finance asks for one number: what does 100 ms of long-tail start-up cost?
@@ -1997,6 +2339,10 @@ So the model needs two measures from CDN logs:
 > **Scenario.** A bank's card-transaction APIs run on Azure, but after an acquisition its customer risk-profile service runs on another cloud. Every authorisation calls it synchronously over an internet VPN, adding 35 ms at p50 and 210 ms at p99, and the regulator expects the bank to explain its dependency on two providers. Do you build a private cross-cloud interconnect, replicate risk profiles into Azure or move the service, and what enterprise rule would you set for cross-cloud calls on a hot path?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
+
+**In plain English:** Every time a customer taps a card, the bank first asks a system in another company's cloud a question. Usually it's quick, sometimes very slow, and if either cloud or the link between them has a bad day, card payments stall.
+
+**The everyday analogy:** A ration-shop clerk phones the district office to check each family's entitlement before handing over rice. When the line crackles the queue waits; when it's down, nobody gets rice. A printed list refreshed every half hour lets the clerk phone only for new families. Where the analogy breaks: entitlements rarely change within the hour, but a fraud block placed seconds ago can't wait for the next printout.
 
 #### Architectural answer
 
@@ -2034,6 +2380,12 @@ There are two problems, and only one is latency.
 
 **Where this stops working:** replication fails for data that must be **strongly consistent** at decision time, such as a live fraud block placed seconds ago. For that narrow slice, push the change as a priority event, or keep a single owner in the same region as the caller.
 
+**Edge cases and exceptions:**
+
+- **Out-of-order events.** If a downgrade and a later upgrade arrive reversed, the read model keeps the stale one. Version each profile and apply only newer events.
+- **Catch-up after a feed outage.** "Connected" is not "current" while hours of backlog replay. Trigger the fallback from measured lag, not from connection status.
+- **Brand-new customers.** A profile created seconds before the first tap may not have arrived yet. Treat a miss as its own path: a fetch with a tight timeout or a step-up check, never an automatic approval.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The regulator asks whether replication just copies the concentration risk into Azure.
@@ -2047,6 +2399,10 @@ There are two problems, and only one is latency.
 > **Scenario.** A payments processor moved its authorisation front end to Azure, but each authorisation still makes 11 sequential calls to an on-premises mainframe transaction system over ExpressRoute, at about 2.5 ms of round trip each. The network alone takes 28 ms of a 60 ms budget, and peak p99 reaches 140 ms. How would you cut round trips without a mainframe rewrite, and what would you cache or co-locate on each side of the link?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** Each card payment makes eleven trips, one after another, between the cloud and the old mainframe. Each trip is quick, but together they use half the time allowed, and on busy evenings approvals get slow enough to fail.
+
+**The everyday analogy:** Think of a post office counter at Diwali: the clerk walks to the back room for stamps, then the scales, then the rate book, eleven trips per parcel while the queue reaches the street. Keep the rate book on the counter (the cache) and hand the back room one slip listing everything (the compound transaction). Where the analogy breaks: the back room still does every step, but side by side, so the walking, not the work, was the cost.
 
 #### Architectural answer
 
@@ -2100,6 +2456,12 @@ sequenceDiagram
 
 **Where this stops working:** if the mainframe itself is the peak bottleneck (CPU or lock contention), cutting round trips exposes that limit, and p99 stays high. Then the next step is offloading reads to a cloud read model, which brings staleness rules the regulator must accept.
 
+**Edge cases and exceptions:**
+
+- **Partial writes in the wrapper.** If the hold succeeds and the counter update fails, don't return half a result. Run the writes in one mainframe unit of work, and key the request by authorisation ID so a retry can't place a second hold.
+- **Cold caches on new instances.** A front end that takes traffic before its reference tables load adds back four round trips on every scale-out. Gate the readiness probe on a loaded cache.
+- **Programs written for screens.** Programs built for a terminal flow may keep state between calls. Check that each is callable as a subroutine before promising days of work.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not move the front end back on-premises next to the mainframe?
@@ -2113,6 +2475,10 @@ sequenceDiagram
 > **Scenario.** A video platform's creators in South America upload 4 GB files to a single ingest region in Europe over paths with 220 ms round trips. Single-stream uploads average 40 minutes and 12% fail and restart from zero, while creators in Europe finish in six. Would you add regional ingest endpoints, switch to parallel chunked uploads, or both, and how do you get the media to the processing region without paying for the long path twice?
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** Creators far from the upload site wait 40 minutes for what takes six minutes nearby, and one upload in eight fails and restarts from nothing. Frustrated creators post less, or post elsewhere, and their internet plan isn't the problem.
+
+**The everyday analogy:** Imagine moving house with one van that must drive back for a signed receipt after every load. Across town, loads fly; across the country, you crawl, however big the van. Eight vans at once (parallel blocks) helps, and a local storage unit plus one lorry overnight (regional ingest) helps more. Where the analogy breaks: TCP's allowance grows as receipts flow back, but loss shrinks it, and long routes lose more.
 
 #### Architectural answer
 
@@ -2168,6 +2534,11 @@ flowchart LR
 
 **Where this stops working:** if creators' own uplinks are the limit (for example, 20 Mbit/s mobile connections), no server design fixes it. Then offer background, resumable upload with notifications, and accept the time.
 
+**Edge cases and exceptions:**
+
+- **Block IDs must match in length.** All block IDs in one blob must be Base64 strings of equal length, so encoding block 9 as "9" and block 10 as "10" fails at commit. Zero-pad the counter before encoding.
+- **SAS expiry mid-upload.** A short-lived SAS can expire during a slow upload, and the remaining blocks get 403s. Let the client fetch a fresh SAS and resume, rather than stretching the SAS to hours.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just put Front Door in front of the European ingest and let the edge handle it?
@@ -2181,6 +2552,10 @@ flowchart LR
 > **Scenario.** A retail group's security standard sends all east-west traffic through private endpoints and a central firewall. Checkout and inventory now exchange 400 TB a month through two inspection layers, paying per-GB processing charges on both, and the path adds 4 ms of p99 to every call. How do you weigh this against the threat it addresses, which flows deserve a different control, and how do you change a security standard without weakening it?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
+
+**In plain English:** Every conversation between the company's own shopping systems goes through two security checkpoints, each charging by the gigabyte. For two systems that talk constantly and trust each other, that means a big bill and a slower checkout.
+
+**The everyday analogy:** At a cricket ground, fans are searched at the main gate. Now imagine every fan walking from the pavilion to the food court being marched out and searched again. That adds queues, not safety, because nobody new came in; tickets, stewards and CCTV handle the inside. Where the analogy breaks: a compromised workload looks exactly like a legitimate caller, so identity checks and logs must be watched, not just collected.
 
 #### Architectural answer
 
@@ -2227,6 +2602,12 @@ What threat does it address? East-west inspection exists to stop **lateral movem
 
 **Where this stops working:** if checkout or inventory handles cardholder data or regulated personal data, it's a different trust zone, and inline inspection may be a compliance requirement, not a choice. Then reduce the cost by co-locating the two services inside that zone instead.
 
+**Edge cases and exceptions:**
+
+- **NSGs can't see between pods.** In AKS, NSGs filter at the node's NIC and subnet, so pods on the same node talk without any NSG decision. Add Kubernetes network policies for pod-to-pod default-deny.
+- **The saving moves, it doesn't vanish.** Flow logs for 400 TB of traffic have their own storage and analytics meters. Size them before you quote the saving.
+- **TLS inspection ends, so say so.** If the firewall was decrypting this flow for IDPS, end-to-end mTLS stops that. Record it as an accepted trade, with detection moved to the workload and the SIEM.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** An auditor says, "You removed a firewall." What do you show them?
@@ -2240,6 +2621,10 @@ What threat does it address? East-west inspection exists to stop **lateral movem
 > **Scenario.** Three months after a regional failover drill, a catalogue API in West Europe is still reading from a database replica that was promoted in North Europe. Each page makes 40 database round trips at about 18 ms instead of 1 ms, and p95 has crept from 300 ms to 1.1 s without any alert firing. How do you detect silent cross-region dependencies, and which fail-back checks would have caught this one?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** After a practice emergency, a shop's website kept reading its product data from a faraway backup for three months. Nothing broke, so nobody noticed, but pages got nearly four times slower. Nobody owned switching back.
+
+**The everyday analogy:** A school bus is diverted for roadworks. The roadworks finish, nobody tells the driver, and for three months every child arrives twenty minutes late. No parent complains, because the children still arrive. Where the analogy breaks: a driver might spot the reopened road, but the listener faithfully follows the primary wherever it is, so something else must ask whether that's where it should be.
 
 #### Architectural answer
 
@@ -2295,6 +2680,12 @@ AppDependencies
 
 **Where this stops working:** in a deliberate active-active design, where a service legitimately reads cross-region (for example, a global reference table), a placement rule raises false alarms. Then record the hop as an approved dependency with its own latency budget, and alert only on budget breaches.
 
+**Edge cases and exceptions:**
+
+- **A stale baseline never trips.** The KQL compares with the past seven days. Add it three weeks after the drift and the slow median *is* the baseline. Back it with a fixed expected median, or with the `home-region` check.
+- **Clients that ignore DNS TTL.** Runtimes that cache DNS, or pools that hold connections for hours, keep using the old address after fail-back. Set a pool connection lifetime.
+- **The read-only listener moves too.** After fail-back it points at the secondary in North Europe, as designed. Teach the placement check which listener is which, or it flags the correct state.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not set the failover group to fail back automatically?
@@ -2308,6 +2699,10 @@ AppDependencies
 > **Scenario.** A social network replicates every post, like and comment to all six of its regions, and its inter-region transfer costs have grown four times faster than its user base. Analysis shows 85% of reads for a typical post come from the author's own region and its neighbours, although celebrity posts are read everywhere. How do you design selective replication by audience, what latency must remote readers accept, and how do you govern the policy across product teams?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
+
+**In plain English:** A social network copies every post, like and comment to all six regions, though most posts are read only near where they were written. The copying bill is growing four times faster than the user base.
+
+**The everyday analogy:** A newspaper that printed every village notice in all six regional editions would drown in paper. Sensible papers print local notices locally, national news everywhere, and post a copy to the odd distant reader. Where the analogy breaks: posts change after publishing, likes keep ticking and posts get deleted, so every copy is one you must keep in step.
 
 #### Architectural answer
 
@@ -2323,6 +2718,8 @@ If 85% of reads come from the home region and its neighbours, most of the five r
 There's a product constraint too. Many managed databases replicate per **account**, not per item: Azure Cosmos DB, for example, replicates data to every region associated with the account. So "selective" cannot be a setting on the existing store. It needs a design.
 
 **How to prove it:** sample read logs, and for each post compute the share of reads by region against the regions holding copies. Report "bytes replicated but never read" per data type (posts, likes, comments, media metadata).
+
+**Worked example:** full replication ships every write five times. If 99% of posts are Audience class with two neighbour copies and 1% are Global (illustrative), the average is 0.99 × 2 + 0.01 × 5 ≈ 2.03 copies: about 59% less post transfer. Likes and comments outnumber posts, so counter deltas cut more still.
 
 **2. Production architectural fix**
 
@@ -2363,6 +2760,11 @@ flowchart LR
 
 **Where this stops working:** if posts go viral faster than promotion reacts, a sudden global audience hammers one home region with on-demand fetches. Protect it with request collapsing in the regional caches and a fast promotion trigger. If virality is the norm rather than the exception, full replication becomes the cheaper design again.
 
+**Edge cases and exceptions:**
+
+- **A delete races a cache fill.** A remote cache can fetch a post just before it's deleted, then serve it for its whole TTL. Use versioned tombstones, and send deletes to every cache on the registry.
+- **Comments from regions without a copy.** Route the write to the post's home region and let it assign comment order, or two regions show different threads.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A user travels from Brazil to Japan. Do their own posts now load slowly?
@@ -2371,6 +2773,19 @@ flowchart LR
 
 > 🔗 **Go deeper:** [Q52. Writing every clip to seven regions](#perf-m01/h-q52-writing-every-clip-to-seven-regions) · [Hotspots and the celebrity problem](#sd-replication-sharding/h-hotspots-and-the-celebrity-problem)
 
+> **Mini-challenge:** A retailer's checkout in Azure still calls an on-premises stock service 6 times in sequence per order over a VPN, at p50 9 ms and p99 40 ms per call. Two proposals reach the architecture board. Design A buys a private circuit that cuts each call's p99 to 15 ms. Design B keeps the VPN for now, replicates stock levels into an Azure read model, and replaces the 6 calls with one compound reserve call. Which do you back, and with what numbers?
+
+<details><summary>Answer</summary>
+
+Back B, and do the tail sum first. With 6 serial calls, the chance that an order meets at least one call's p99 is 1 − 0.99^6, about **6%**. Summing p99s overstates a little, but it's the right planning number ([Q131](#perf-m03/h-q131-four-firewall-hops-eat-a-fraud-latency-budget)).
+
+- **A:** 6 × 15 = **90 ms** of worst-case crossing time, and the same 6% exposure. It fixes each call's tail, not the count ([Q134](#perf-m03/h-q134-card-apis-call-another-cloud-on-the-hot-path)).
+- **B:** local reads take a millisecond or two, and one crossing remains: about **40 ms** worst case, with exposure down to 1%. Checkout now depends on one remote call, not six.
+
+This is the [Q135](#perf-m03/h-q135-eleven-sequential-mainframe-calls-per-authorisation) move: cache what changes rarely and send the loop to the data. Buy the circuit later for replication traffic. Then make it a standard: a crossing budget per tier-1 path, checked by trace tests in the pipeline ([Q155](#perf-m03/h-q155-half-migrated-call-graph-straddles-two-sites)).
+
+</details>
+
 ## FinOps: cost-to-performance at enterprise scale (Q140–Q148)
 
 ### Q140. Cloud bill outgrows orders four to one
@@ -2378,6 +2793,10 @@ flowchart LR
 > **Scenario.** A global retailer's cloud bill grew 46% in a year while orders grew 12%. A third of spend is untagged, shared AKS clusters cannot be split by service, and every team argues that its p99 work justifies its costs. How do you build cost per order by service and customer journey, link it to latency SLOs, and run the review that decides which teams must cut and which may spend more?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
+
+**In plain English:** The cloud bill grew almost four times faster than sales, and nobody can say which team or which part of the site caused it. Without a cost per order, nobody can tell good spending from waste.
+
+**The everyday analogy:** A housing society splits one electricity bill equally across forty flats, while one flat runs three air conditioners all summer. The arguments never end until sub-meters arrive (the AKS cost add-on), with a separate line for the corridor lights (shared platforms). Where the analogy breaks: flats don't earn money from their air conditioners, but services do, so the measure is cost per order, not cost alone.
 
 #### Architectural answer
 
@@ -2422,6 +2841,12 @@ So every argument is an opinion. The "p99 work" claim isn't wrong. Headroom does
 
 **Where this stops working:** for heavily shared platforms (identity, observability, the edge), request share is a poor proxy and allocation fights never end. Fund those centrally as a platform tax, with their own unit-cost targets, and keep the per-order review for product services.
 
+**Edge cases and exceptions:**
+
+- **Commitments distort the month.** Under actual cost, an upfront reservation lands as one huge line in its purchase month. Use the amortised cost view for unit economics.
+- **Pods with no requests pay no idle.** If idle is charged by requests, a team that sets no CPU requests rides free. Enforce requests with Azure Policy for AKS first.
+- **The denominator moves.** In a quiet month orders fall while baseline cost doesn't. Agree the order definition, and compare with the same month last year.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A team says its p99 target forces the headroom. How do you test the claim?
@@ -2435,6 +2860,10 @@ So every argument is an opinion. The "p99 work" claim isn't wrong. Headroom does
 > **Scenario.** A payments ledger on Cosmos DB is provisioned at 400,000 RU/s for a nine-minute settlement peak each evening, and its average use is 14% of that. The team fears 429s if it changes anything. Compare autoscale throughput, scheduled throughput changes and moving the settlement workload into its own container, and show how you would size the maximum so cost falls without raising p99 during the peak.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** A payments database is paid for at full power all day, but needs full power for nine minutes each evening. The team fears that if it runs short at that moment, payments slow down or fail.
+
+**The everyday analogy:** Picture a railway running a 24-coach train every hour because the 6 pm commuter needs 24 coaches. Off-peak, the coaches rattle along empty. And at 6 pm everyone squeezes into the two coaches by the stairs while twenty have seats: that's the hot partition. Where the analogy breaks: autoscale bills each hour at its busiest moment, so a nine-minute peak that crosses the hour bills two.
 
 #### Architectural answer
 
@@ -2489,6 +2918,12 @@ az cosmosdb sql container throughput update -g rg-ledger \
 
 **Where this stops working:** if the online ledger is itself busy all day (above about 66% of its maximum most hours), autoscale's 1.5x rate costs more than manual for that container. Keep manual for it, and autoscale only the settlement container.
 
+**Edge cases and exceptions:**
+
+- **Throttling hides as latency.** The Cosmos DB SDKs retry 429s themselves, so a hot partition shows first as a slower p99, not as errors. Watch the 429 metric, not app exceptions.
+- **The biggest night isn't a normal night.** Month-end and year-end settlements can be several times a normal evening (illustrative). Size the maximum from the largest of the last 12 months.
+- **Clocks change twice a year.** A UTC schedule drifts an hour from the local settlement time after a daylight-saving change, one more reason scheduled changes are fragile.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Can you lower the maximum to 50,000 RU/s outside the peak and raise it back each evening?
@@ -2502,6 +2937,10 @@ az cosmosdb sql container throughput update -g rg-ledger \
 > **Scenario.** In 2025 a bank bought three-year reservations for 6,000 vCPUs of an older general-purpose VM family. Benchmarks now show that newer families and Arm-based Cobalt 100 VMs would cut cost per transaction by a quarter, but the reservations would sit unused if workloads moved. How do you structure commitments so they fund performance upgrades rather than block them, and how do you decide which workloads move first?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
+
+**In plain English:** In 2025 the bank committed to three years of one kind of server. Newer servers now do the same work for a quarter less, but moving would leave the paid-for commitment idle.
+
+**The everyday analogy:** It's a three-year lease on diesel taxis, signed just before electric ones got cheaper to run. Keep the diesels busy on airport runs (backfill) while city routes switch, then use the dealer's last trade-in when it's worth most. Where the analogy breaks: a reservation is a billing discount, so idle hours are just lost value, and the provider is changing the trade-in rules.
 
 #### Architectural answer
 
@@ -2519,6 +2958,8 @@ Check what the contract actually allows today. Learn's exchange page (updated 7 
 So this bank has options, but its last exchange is a one-shot decision. Spend it wisely.
 
 The market has also moved since the benchmark: Cobalt 200 VMs went GA in November 2026, claiming up to 50% better performance than Cobalt 100, in 14 regions at launch. A benchmark from early 2026 is already out of date.
+
+**Worked example (illustrative):** wave 1 moves the work from 2,000 of the 6,000 reserved vCPUs onto Arm at 75% of its old cost. With no backfill, that slice costs 100% + 75% = 175% of before: a 25% saving became a 75% overspend. Backfill 1,700 freed vCPUs with pay-as-you-go batch and test work, and utilisation is back to (4,000 + 1,700) ÷ 6,000 = 95%.
 
 **2. Production architectural fix**
 
@@ -2549,6 +2990,11 @@ The market has also moved since the benchmark: Cobalt 200 VMs went GA in Novembe
 
 **Where this stops working:** if most workloads can't move (native x86 code, licences, change freezes), backfilling and the final exchange won't recover much. Then hold the reservations to term, and spend the effort on making the remaining x86 workloads more efficient instead.
 
+**Edge cases and exceptions:**
+
+- **Scope blocks the backfill.** A reservation scoped to one subscription won't discount backfill in another. Change it to shared or management-group scope (allowed after purchase) first.
+- **Savings plans apply second.** Reservations are applied first and the savings plan covers what's left, so size any savings plan on the post-migration baseline, or both end up under-used.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The CFO asks why not simply refund the reservations now.
@@ -2563,6 +3009,10 @@ The market has also moved since the benchmark: Cobalt 200 VMs went GA in Novembe
 
 **Level:** Solution Architect · **Domain:** Social networks
 
+**In plain English:** A social app could run its feed ranking on a newer, cheaper chip, and the brochure promises a big saving. But it compares against the maker's own older chip, and one piece of the software won't run on the new chip at all.
+
+**The everyday analogy:** A restaurant kitchen is weighing induction against gas. The brochure says the new induction range beats last year's induction range, which tells you nothing about your gas. So you cook your own menu on both during a Friday rush, and keep one gas burner for the wok that won't sit on induction. Where the analogy breaks: nobody tastes a feed, so small ranking changes need parity checks and A/B tests.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2574,6 +3024,8 @@ Three things can make an Arm result unfair or wrong:
 - **Hidden x86 code paths.** .NET runs natively on Linux Arm64. But code that uses x86-only intrinsics (`Avx2`, `Sse42`) silently falls back to a scalar path on Arm, unless it uses the cross-platform vector APIs (`Vector128<T>`, `Vector256<T>`). A ranking hot loop can lose several times its speed.
 - **The native library.** An x64 native library can't load into an Arm64 process. That step must be ported, replaced or moved out of process.
 - **Numerical drift.** Different SIMD paths and floating-point instruction order can change scores slightly. In ranking, tiny differences re-order items. The feed is then measurably different, not just faster or slower.
+
+**Worked example (illustrative):** if the native step is 20% of CPU time, 480 of the 2,400 vCPUs stay on x86 and 1,920 move to Arm at 30% lower cost per feed. The service saves 0.8 × 30% = 24%, minus the side hop and a second fleet to run. At 60% native, the same gain is worth only 12%.
 
 **2. Production architectural fix**
 
@@ -2606,6 +3058,11 @@ Three things can make an Arm result unfair or wrong:
 
 **Where this stops working:** if the native step dominates CPU time and can only run on x86, most cycles stay on x86 and the Arm saving shrinks to the managed part. Then a newer x86 generation may win on cost per million feeds, and the evidence should say so.
 
+**Edge cases and exceptions:**
+
+- **The wrong image on the wrong node.** An `amd64`-only image on an Arm node fails with `exec format error`. Check in CI that every manifest lists both platforms.
+- **Sidecars count too.** A log shipper, security agent or mesh proxy with no arm64 build blocks the Arm pool as surely as the native library. Inventory every container on the node.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Arm wins by 30% on cost, but the parity check shows 0.3% of feeds re-ordered. Ship it?
@@ -2619,6 +3076,10 @@ Three things can make an Arm result unfair or wrong:
 > **Scenario.** A social platform's 70 teams share AKS clusters, and costs are charged back by CPU requests. To protect p99, teams request three times the CPU they use, so the clusters run at 21% utilisation and the platform keeps adding nodes. How do you change the chargeback model and guardrails so teams size for their real latency needs, and how do you show a team that lower requests will not hurt its tail latency?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
+
+**In plain English:** Seventy teams each ask for three times the computing power they actually use, just in case. The platform has to buy machines for what is booked, not what is used, so four out of five paid-for processors sit idle. The business pays for that fear every month.
+
+**The everyday analogy:** Picture a hospital where every consultant blocks three times the beds their patients ever fill. The bed manager sees full wards and opens a new wing, while two in every three blocked beds hold nobody. The cure is a small pool of shared overflow beds, and a bill for beds blocked but left empty. Where the analogy breaks: an empty blocked bed is lost to everyone, but requested-yet-idle CPU can be borrowed by neighbours on the node; the real waste is the extra nodes the bookings force you to buy.
 
 #### Architectural answer
 
@@ -2660,6 +3121,11 @@ Two things often hide behind "we need 3×":
 
 **Where this stops working:** services whose bursts are real at sub-second grain and which run on contended nodes. Give them a dedicated node pool with Guaranteed QoS and the static CPU manager, priced as such, instead of squeezing them into the shared pool.
 
+**Edge cases and exceptions:**
+
+- **HPA targets are a percentage of the request.** Cut a request from 3 cores to 1 and the same use reads as triple the utilisation, so the HorizontalPodAutoscaler triples the replicas. Rebase the HPA target in the same change as the request.
+- **Removing CPU limits changes what the runtime sees.** .NET and current JVMs size thread pools and GC from the CPU quota; with no limit they see every core on a 32-core node and oversize themselves. Pin the count explicitly (`DOTNET_PROCESSOR_COUNT`, `-XX:ActiveProcessorCount`).
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A team cut its requests to the VPA target and its p99 rose 30%. Do you let it go back to 3×?
@@ -2673,6 +3139,10 @@ Two things often hide behind "we need 3×":
 > **Scenario.** A FinOps tool recommended downsizing 300 VMs behind a retailer's checkout because their average CPU was 12%. After the change, average latency barely moved, but p99.9 doubled during promotions, and the network team saw packet drops on the smaller sizes. What did the averages hide, which per-size limits besides CPU matter, and what evidence should a right-sizing change carry before it touches a latency-critical tier?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** A cost tool looked at a month of server activity, saw machines mostly idle, and swapped them for smaller ones. During a promotion the busiest moments, the ones where customers actually buy, became twice as slow, and the smaller machines started dropping network traffic.
+
+**The everyday analogy:** A highway authority counts cars at a toll plaza for a month, sees the booths 12% busy and closes half of them. On the festival weekend the queue stretches back for kilometres, and the slip road narrowed at the same time turns out to be a second limit. Where the analogy breaks: a car in a toll queue eventually gets through, but a dropped packet is simply gone, and the sender waits out a retransmission timeout before it even tries again.
 
 #### Architectural answer
 
@@ -2723,6 +3193,11 @@ InsightsMetrics
 
 **Where this stops working:** when traffic has no predictable peaks (viral surges, bot storms), peak-percentile sizing is always backward-looking; then the protection has to come from fast scale-out and admission control, not from the size of each VM.
 
+**Edge cases and exceptions:**
+
+- **Burstable sizes hide a cliff.** If the candidate is a burstable size, a 12% average can sit under its baseline while a two-day promotion drains the CPU credits; then the VM is held at baseline mid-peak. Check the credit balance through the last promotion, or keep burstable sizes off latency-critical tiers.
+- **One hot core, a calm average.** Fewer vCPUs usually means fewer NIC receive queues to spread network interrupts over. One core can sit at 100% on packets while the average reads 40%; check per-core CPU and softirq time.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Finance points out the downsizing saved 40% of the tier's compute. Can you keep that saving?
@@ -2737,6 +3212,10 @@ InsightsMetrics
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
+**In plain English:** Last year the cloud ran out of machines for 40 minutes at the retailer's busiest moment. You can pay to have hardware held for you, but you pay whether you use it or not. The question is what that certainty is worth against the sales a shortage would lose.
+
+**The everyday analogy:** An exhibitor booking a block of hotel rooms for a four-day trade fair. The hotel holds 50 rooms and bills the block; staff who sleep in a block room don't pay twice, so the only real cost is the rooms left empty. Booking three days early costs three nights of empty rooms. Where the analogy breaks: a hotel may quietly release unclaimed rooms after a cut-off date, while a capacity reservation holds until you delete it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2746,6 +3225,8 @@ Quota and capacity are separate checks. Quota is permission to deploy; capacity 
 An on-demand capacity reservation is the only product here that sets hardware aside. Its billing is the key to the decision. A reservation is charged at the same rate as the VM size whether used or not, but **a VM that runs on it is billed once, not twice**, and Reserved Instance and savings plan discounts apply to used and unused reservations alike. So the real price of certainty is not "6,000 vCPUs for N days". It is only the **reserved-but-unused vCPU-hours**.
 
 Two more facts shape the plan. **Creating the reservation can itself fail** if the capacity isn't there, which moves the risk from peak morning to a day you choose. And **each reservation is one VM size in one region, optionally one zone**; Spot VMs, availability sets, proximity placement groups, Ultra Disk and single-placement-group scale sets can't use it.
+
+**Worked example:** across the four peak days, 6,000 reserved vCPUs are 6,000 × 96 hours = 576,000 reserved vCPU-hours. If the VMs on the reservation run 18 hours a day and are scaled in for the 6 quietest hours (illustrative), they use 432,000 of them. The premium is only the 144,000 unused hours, a quarter of the block, because a running VM is billed once.
 
 **2. Production architectural fix**
 
@@ -2782,6 +3263,11 @@ If the chance of a repeat is above the break-even probability, buy. Express the 
 
 **Where this stops working:** if the peak needs a size the reservation feature doesn't support, or the region simply can't supply the hardware even weeks ahead, no reservation helps; then the answer is a multi-region peak design or a smaller footprint per order.
 
+**Edge cases and exceptions:**
+
+- **The scale set's size must match the reservation.** If autoscaling picks size A while the reservation holds size B, you pay for both and the guarantee does nothing. Three reserved sizes need a scale set, or size profile, each.
+- **Hardware isn't readiness.** The reservation guarantees the hosts, not boot time, extensions, image pulls or a warm cache. If the first-hour surge needs instances in two minutes, pre-warm a slice the night before.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not simply start all 6,000 vCPUs of VMs a week early and leave them running?
@@ -2795,6 +3281,10 @@ If the chance of a repeat is above the break-even probability, buy. Express the 
 > **Scenario.** A card issuer can cut its fraud model's p99 from 38 ms to 9 ms by moving inference from CPU to GPU, at 3.2 times the compute cost. The authorisation budget is 100 ms end to end, and the fraud team says the time saved could fund a richer model that catches more fraud. How do you work out what those 29 ms are worth, and what would make you choose the cheaper, slower option?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** A faster, pricier setup could make the fraud check answer in a quarter of the time. Customers won't notice the difference at the till, so the saving only matters if it changes something: fewer checks that time out, or room for a smarter model that stops more fraud.
+
+**The everyday analogy:** Paying triple for two-hour courier delivery. Worth it for a spare part that has stopped a factory line; pure waste for a novel you'll read on Sunday. And if the parcel sits an hour in the warehouse before the van arrives, the faster van saves little: check where the time actually goes. Where the analogy breaks: the faster van carries the same parcel, whereas the saved milliseconds here can buy a smarter model, so speed can also change what arrives.
 
 #### Architectural answer
 
@@ -2840,6 +3330,11 @@ Before any of that, check where the 38 ms actually goes. In many fraud services 
 
 **Where this stops working:** if the richer model's value comes from features that take longer to fetch than to score, faster inference buys nothing; the fix moves to the feature store and precomputation.
 
+**Edge cases and exceptions:**
+
+- **Labels arrive late.** Chargebacks land weeks after the transaction, so the newest slice of your 90 days is under-labelled and flatters whichever model declines less. Score only transactions old enough for their labels to have matured.
+- **The fallback must fit the slice.** If the GPU pool fails and the rich model falls back to CPU, it takes 70 ms and blows the budget. Keep today's fast CPU model as the fallback, not the rich one on slower hardware.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The richer model takes 70 ms on CPU. Is the GPU now mandatory?
@@ -2854,6 +3349,10 @@ Before any of that, check where the 38 ms actually goes. In many fraud services 
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
+**In plain English:** Most old videos are never watched again, so the cheapest, slowest storage saves a lot of money. But any old clip can go viral, and fetching it back can take hours while viewers stare at a spinner.
+
+**The everyday analogy:** A city library keeps popular books on open shelves and sends first editions to an offsite depository a van's trip away. When a film makes a forgotten 1950s novel a sensation, the library that kept a paperback on the open shelf lends it at once and fetches the first edition at leisure. Where the analogy breaks: a library copy serves one reader at a time, but the online rendition serves millions at once, so the real constraint is the depository's van, a fixed amount it can carry per hour per account.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2867,6 +3366,8 @@ Archive also carries rules that interact with a viral pattern:
 - lifecycle policies can archive but **can't rehydrate**, and a set-tier rehydration keeps the old last-modified time, so a policy can push the blob straight back to archive.
 
 So the question isn't "archive or not". It is **which bytes** may go offline, given that 80% are cold but no single clip is safe.
+
+**Worked example:** a news event resurfaces 500 old clips at once. If each archived master is 4 GiB (illustrative), that is 2,000 GiB to bring back. At the priority cap of 10 GiB per account per hour, one account needs 200 hours, more than eight days. Even 20 accounts need 10 hours, so the online 720p rendition has to carry the trend.
 
 **2. Production architectural fix**
 
@@ -2906,6 +3407,11 @@ flowchart LR
 
 **Where this stops working:** if the recommender resurfaces long-tail clips continuously rather than in spikes, archived masters churn through rehydration and early-deletion charges; then keep everything in smart tier and accept a smaller saving.
 
+**Edge cases and exceptions:**
+
+- **A clip trends while a standard copy is already running.** Don't start a second copy: Learn lets you raise a pending standard rehydration to high (never lower it), and the upgrade still draws on the account's hourly budget.
+- **A codec change touches everything.** Re-encoding every clip from masters for a new device format would rehydrate all 41 PB. Re-encode from the online rendition where quality allows, or run standard-priority cohorts over months.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not archive everything older than 30 days and rely on high-priority rehydration?
@@ -2914,6 +3420,16 @@ flowchart LR
 
 > 🔗 **Go deeper:** [Q105. Long-tail video misses drag APAC first frame](#perf-m03/h-q105-long-tail-video-misses-drag-apac-first-frame) · [Q52. Writing every clip to seven regions](#perf-m01/h-q52-writing-every-clip-to-seven-regions)
 
+> **Mini-challenge:** A social network's notification store on Azure Cosmos DB runs manual throughput at 200,000 RU/s. It uses about 60,000 RU/s for 20 hours a day and 200,000 for the 4 evening hours. A FinOps review proposes autoscale with a maximum of 100,000 RU/s, "because average use is only about 83,000". Check their average, compare daily cost in RU/s-hours, and spot the flaw.
+
+<details><summary>Answer</summary>
+
+The average is right: (20 × 60,000 + 4 × 200,000) ÷ 24 = 2,000,000 ÷ 24 ≈ 83,000 RU/s. Manual bills 200,000 × 24 = **4.8 million** RU/s-hours. Autoscale bills each hour at 1.5 times the highest RU/s reached, with a floor of 10% of the maximum ([Q141](#perf-m03/h-q141-ledger-pays-all-day-for-a-nine-minute-peak)).
+
+The flaw is sizing to the average, the [Q145](#perf-m03/h-q145-right-sizing-on-average-cpu-doubles-p99-9) mistake: the evening needs 200,000, so a 100,000 maximum throws 429s every night. If 200,000 is the per-second p99.9 peak, size the maximum at that plus 20%: **240,000**. Daily cost: 20 × 60,000 × 1.5 + 4 × 200,000 × 1.5 = 1.8M + 1.2M = **3.0 million**, 37.5% below manual. The generous maximum costs nothing in quiet hours, because its 10% floor (24,000) sits below the 60,000 actually used. Check first that no partition needs more than 10,000 RU/s.
+
+</details>
+
 ## Legacy-to-cloud modernisation bottlenecks (Q149–Q156)
 
 ### Q149. Rehosted COBOL batch overruns the night
@@ -2921,6 +3437,10 @@ flowchart LR
 > **Scenario.** A bank rehosted its COBOL core-banking batch from the mainframe onto Azure VMs with an emulation layer. The nightly run, which took 5.5 hours on the mainframe, now takes 9, overrunning the window before branches and online banking open, and most of the extra time sits in sequential file I/O and checkpoint writes. Where does the time go, what would you change first, and when must the programme re-architect the batch rather than tune it?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
+
+**In plain English:** The bank's nightly number-crunching moved from its old mainframe to cloud servers, and it now runs 3.5 hours longer than the time it has. Branches and online banking then open with yesterday's balances. Almost all the extra time is the program waiting for its own files to be read and saved.
+
+**The everyday analogy:** A sorting office in the Diwali rush, where a clerk stamps letters one at a time and walks to the safe after every 100 to record progress. In the old building the safe was beside the desk; in the new one it's across the car park. Same clerk, same letters, nearly double the shift, because the walks, not the stamping, set the pace. The fixes: bigger bundles, fewer trips to the safe, a second counter. Where the analogy breaks: a clerk would notice the long walk and adapt on day one, whereas the COBOL program keeps its habits until someone changes its block size and checkpoint interval.
 
 #### Architectural answer
 
@@ -2970,6 +3490,11 @@ Re-architecture means leaving record-at-a-time sequential files: set-based proce
 
 **Where this stops working:** once a critical-path step is single-threaded and the I/O count is fixed by the data, even sub-millisecond storage leaves count × latency above the window; tuning has nothing left to buy, and only a different processing model will fit.
 
+**Edge cases and exceptions:**
+
+- **Restart must not re-post.** A longer checkpoint interval is safe only if restart truly repositions to the last checkpoint. If a step re-applies interest or fees for records already posted, a failure double-charges customers. Kill a step mid-run in test before changing the interval.
+- **Partitions by key range skew.** One account range holding large corporate or payroll accounts can carry most of the transactions, and the slowest stream sets the end time. Partition by measured volume, not by account-number arithmetic.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The vendor suggests a bigger VM. Will that fix it?
@@ -2984,6 +3509,10 @@ Re-architecture means leaving record-at-a-time sequential files: set-based proce
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
+**In plain English:** During a migration, every answer from the lender's new system is double-checked against the old one before the customer sees it. So every customer waits for the slow old system. That wait will last 18 months unless the check moves out of the way.
+
+**The everyday analogy:** A trainee pharmacist whose supervisor checks every prescription before the patient can leave the counter: the queue moves at the supervisor's speed. Better: hand over routine items, let the supervisor review the log within minutes and phone anyone with a mistake, and keep the check-first rule for controlled drugs only. Where the analogy breaks: the supervisor re-reads the same prescription, but here the legacy system calculates its own answer independently, so a mismatch can mean either side is wrong.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2995,6 +3524,8 @@ There is a second, quieter problem. For **writes**, calling the legacy system on
 Reconciliation doesn't need to happen before the response. It needs to happen **reliably, soon and visibly**, with a fast route back if it fails.
 
 **How to prove it:** trace spans on the facade split new-service time, legacy-call time and compare time. If the legacy span's p99 roughly equals the 140 ms rise, the diagnosis is confirmed.
+
+**Worked example:** with the check in series, a migrated request costs new service + legacy call + compare, for example 60 + 140 + 3 = 203 ms (illustrative; p99s don't add exactly, but the shape holds). Respond first and it costs about 60 ms; the checking still happens, just after the customer has the answer.
 
 **2. Production architectural fix**
 
@@ -3030,6 +3561,11 @@ flowchart LR
 
 **Where this stops working:** for an operation where a wrong answer is irreversible and customer-facing, such as a payoff figure used to close a loan, catching it minutes later is too late. Keep a synchronous comparison for that narrow operation, with a tight timeout, and accept its latency there only.
 
+**Edge cases and exceptions:**
+
+- **False mismatches from timing.** If legacy accrues interest overnight and the new service in real time, a midday comparison reports differences that are only timing. Compare at a matching effective date, or after the legacy batch cut-off for that loan.
+- **Routing back after writes.** Switching back is safe for reads, but legacy knows nothing of payments made on the new service meanwhile. Route back reads only, or replay the new service's writes into legacy before switching commands.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The risk team insists that every response is compared before the customer sees it. What do you say?
@@ -3043,6 +3579,10 @@ flowchart LR
 > **Scenario.** A retailer's first migration wave lifted and shifted 120 applications onto Azure VMs, and 40 now run slower than they did on-premises. The worst, a commerce monolith, issues 300 queries per page; each took 0.2 ms on the old SAN-backed network and now takes over 1 ms across zones. How do you triage the regressed applications, and what performance assessment would you make every later wave pass before it moves?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
+
+**In plain English:** A retailer moved 120 applications to the cloud unchanged, and one in three now runs slower. The worst one asks its database 300 questions for every web page, and each question now takes five times longer to travel. Every later wave will repeat the damage unless each app is checked before it moves.
+
+**The everyday analogy:** An accounts team moves to a new office, but the filing cabinets end up on a different floor. Each file fetch now means a lift ride, and the team fetches 300 files a day, one at a time. Where the analogy breaks: in an office the floors are labelled, but two VMs in different zones look identical in the portal, and nothing tells you the cabinets moved until you count the trips.
 
 #### Architectural answer
 
@@ -3093,6 +3633,11 @@ The other 39 applications won't all share this cause. Regressions after a lift a
 
 **Where this stops working:** when an application is chatty and also needs zone-redundant synchronous replication, same-zone placement and zero data loss pull in opposite directions; then the code (fewer round trips) has to change, because placement alone can't satisfy both.
 
+**Edge cases and exceptions:**
+
+- **Zone 1 is not the same place in every subscription.** Azure maps logical zones to physical zones per subscription, so an app VM in zone 1 of one subscription and its database in zone 1 of another may sit in different physical zones. Check the physical mapping before calling two tiers co-located.
+- **DNS is a left-behind dependency too.** An app that opens a new connection per query resolves the database name each time; if DNS still forwards to on-premises servers, every lookup crosses the hybrid link. Pool connections and give Azure workloads a resolver in Azure.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just add proximity placement groups everywhere?
@@ -3106,6 +3651,10 @@ The other 39 applications won't all share this cause. Regressions after a lift a
 > **Scenario.** An electronics retailer's legacy ERP is the system of record for stock and handles at most 300 reservation transactions a second. Its new Azure storefront expects 9,000 add-to-basket reservations a second at the next console launch. How do you hold reservations in the cloud without overselling, sync them back to the ERP within its ceiling, and what happens to customers when the two systems disagree?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** A console launch will send 30 times more "put this in my basket" requests than the old stock system can handle. If the shop lets the cloud and the old system both hand out the same consoles, it sells stock it doesn't have and disappoints customers on launch day.
+
+**The everyday analogy:** A cricket board selling final-day tickets: instead of phoning head office for every seat, each turnstile gets its own roll of tickets in advance. A turnstile can never sell more than its roll, so the ground can't be oversold, and head office learns the totals every few minutes rather than seat by seat. A gate that runs low asks head office for another roll, or says sold out. Where the analogy breaks: a fan at an empty turnstile has to walk to the next gate, while the reservation gate tries another bucket in microseconds.
 
 #### Architectural answer
 
@@ -3157,6 +3706,11 @@ flowchart LR
 
 **Where this stops working:** when stock is too scarce to ring-fence by channel, for example 2,000 units shared live across stores and online, the allocation model strands units where demand isn't; then you need one shared reservation service that stores also call, which means moving the system of record for stock out of the ERP.
 
+**Edge cases and exceptions:**
+
+- **Bots hold the stock.** Scripts can fill baskets and sit on holds, draining the allocation without buying. Add a per-customer limit, a queue or challenge before the gate, and a shorter hold for accounts with no purchase history.
+- **Hold expiry races payment.** The hold expires at 10:00 while the payment authorises at 10:01, and the unit has already been resold. Extend the hold when checkout starts, and check it is still valid before capture, voiding the authorisation if not.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The cloud gate's region fails mid-launch. Does the stock disappear?
@@ -3170,6 +3724,10 @@ flowchart LR
 > **Scenario.** A social app split its monolith into 40 services, and a single feed request now fans out to 22 calls. p99 has risen from 300 ms to 1.4 s, serialisation takes 18% of CPU, and in-process calls that cost microseconds now cost milliseconds. How do you decide which boundaries to merge back and which calls to parallelise or precompute, and how do you measure the latency each service boundary costs?
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** One big program was split into 40 smaller ones, and building a single feed now takes 22 conversations between them instead of one. Each conversation adds a little delay and a little chance of being slow, so the slowest feeds became nearly five times slower.
+
+**The everyday analogy:** Building one plate at a wedding buffet with 22 counters, one dish each. The plate is ready only when the slowest queue is done, and some counters won't serve until you show them your rice. The fixes: merge counters run by the same cook, send cousins to queue at several counters at once, and pre-plate thalis for the regular guests. Where the analogy breaks: a guest queues at one counter at a time, while a service can call many at once, so parallel calls hide the depth but never the slowest queue.
 
 #### Architectural answer
 
@@ -3220,6 +3778,11 @@ deps
 
 **Where this stops working:** merging fails when two services genuinely scale or fail differently, for example a GPU ranking service and a CPU hydration service; keep that boundary, and pay for it once per request with a batch call.
 
+**Edge cases and exceptions:**
+
+- **Independent sampling breaks the join.** If client and server services sample traces independently, many client spans have no matching server span, and the inner join silently drops them. Use parent-based sampling so both sides keep the same traces.
+- **Batch calls meet message size caps.** Folding 50 per-item calls into one can push a response past the gRPC stack's default maximum message size, which fails rather than slows. Bound the batch by bytes as well as by count, and page large results.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Isn't merging services a step back from microservices?
@@ -3234,6 +3797,10 @@ deps
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
+**In plain English:** The bank wants most balance lookups answered by a cheaper cloud copy of its data, but the copy can run seconds behind, so a customer who just paid a bill may see the wrong amount available. And the saving needs the mainframe's busiest hours to get quieter, exactly when the copy lags most.
+
+**The everyday analogy:** A railway station's departure board is a copy of the signalling system, a few seconds behind. It's perfect for planning, but the platform guard checks the live signal before waving a train out. Where the analogy breaks: the station doesn't pay for its signaller by the busiest four hours of the month; the bank pays for its mainframe that way, so moving readers saves money only if they move at the peak.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3243,6 +3810,8 @@ Two separate problems hide in this scenario.
 **Correctness.** A read model fed by CDC is always behind the mainframe by the capture lag. "Available balance" is the riskiest number a bank shows: it includes pending card authorisations, holds and same-day payments, and customers act on it. A 4-second lag is harmless for last month's statement and harmful for the balance a customer checks straight after paying a bill.
 
 **Economics.** Mainframe software is commonly billed on the **monthly peak rolling four-hour average** of capacity used (sub-capacity pricing), though some contracts bill total consumption instead; check yours. On a peak-based contract, the bill is set by the busiest four hours of the month, which for a bank is usually month-end. If the read model's lag forces enquiries back to the mainframe exactly then, the peak barely moves and the forecast 30% saving evaporates, even if 70% of enquiries are offloaded on an average day. The CDC capture process also runs on the mainframe and adds to that peak.
+
+**Worked example:** say the month-end peak four-hour average is 1,000 capacity units, of which enquiries use 350 (illustrative). Offload all of them and the peak falls to 650, a 35% cut. If lag pushes 40% of month-end enquiries back to the mainframe (140 units) and the capture process adds 30, the peak is 650 + 140 + 30 = 820: an 18% saving, not the forecast 30%.
 
 **2. Production architectural fix**
 
@@ -3273,6 +3842,11 @@ Two separate problems hide in this scenario.
 
 **Where this stops working:** if the contract bills total consumption rather than peak, the business case improves; but if the month-end peak is driven by batch rather than enquiries, offloading enquiries moves the peak very little, and the saving has to come from rescheduling or modernising the batch instead.
 
+**Edge cases and exceptions:**
+
+- **Read-your-writes protects the person, not the account.** A partner's card payment on a joint account isn't in your session. Key the quiet-account rule on the account's own applied position, not on the session's.
+- **Card holds may not be in the core ledger.** Pending card authorisations often live in a separate authorisation system, so CDC from the core ledger alone gives a wrong available balance even with zero lag. Feed the holds in too, or don't serve available balance from the read model.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just show every balance from the read model with an "as at" timestamp and let customers judge?
@@ -3286,6 +3860,10 @@ Two separate problems hide in this scenario.
 > **Scenario.** A social network is leaving its own two data centres for Azure over 18 months. Halfway through, services have been split between sites by team rather than by call pattern, and the feed path now crosses the 9 ms hybrid link up to 30 times per request, pushing p99 from 280 ms to 900 ms and saturating the link at peak. How do you resequence the migration by call-graph affinity, and what do you do about the services already split?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
+
+**In plain English:** Halfway through leaving its own data centres, a social network moved services by which team owned them, not by which services talk to each other. Now one feed request bounces between the old site and the cloud up to 30 times, and the link between them is jammed at peak. Feeds are three times slower.
+
+**The everyday analogy:** A restaurant moving to new premises across the road over 18 months, moving chefs by seniority. The sous-chefs are in the new kitchen and the pastry section is still in the old one, so every dessert crosses the road with a single waiter, and at Friday rush the zebra crossing jams. Where the analogy breaks: the waiter's walk is the same every time, whereas a saturated link gets slower the more you use it, so each extra crossing also slows every other one.
 
 #### Architectural answer
 
@@ -3339,6 +3917,11 @@ flowchart LR
 
 **Where this stops working:** when a tightly coupled cluster includes a component that can't move for months, such as a licensed appliance or regulated data store, affinity sequencing can't avoid the cut; then the boundary must become asynchronous or the component must be replaced before the cluster moves.
 
+**Edge cases and exceptions:**
+
+- **Shared plumbing is everyone's neighbour.** DNS, directory services and logging agents are called by every service and won't fall neatly into one cluster. Run them on both sides first, or every wave keeps a hidden crossing.
+- **Bytes and latency are different budgets.** An asynchronous analytics export may add no latency to the feed but still fill the link at peak. Weight edges for link capacity as well as critical-path latency, and schedule or throttle bulk flows away from peak.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just finish the migration faster, so the half-way state ends sooner?
@@ -3352,6 +3935,10 @@ flowchart LR
 > **Scenario.** A retailer moved its pricing database from on-premises SQL Server to Azure SQL Hyperscale. The nightly import of 40 million price rows took 1.5 hours on-premises and now takes 6, with waits that point to log-rate governance, so the morning price publish is late. Why does a bulk load that was disk-bound become log-bound, and how would you redesign the load and its batching?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** A nightly job that loads 40 million prices now takes four times longer since the database moved to the cloud, so the morning price update is late. The cloud database records every change in full in its journal, and it limits how fast that journal can be written. The load has to write far less, not just faster.
+
+**The everyday analogy:** A land registry office where a clerk must record every page you file, and the office lets the clerk stamp only so many pages a minute. At your old office you filed one summary note for a box of 40 million receipts; here every receipt gets its own stamp. And you're re-filing every unchanged receipt, plus a copy for each index card. Where the analogy breaks: a clerk would refuse a duplicate, but the database happily logs a row rewritten with identical values, so the waste stays invisible until you measure log bytes per row.
 
 #### Architectural answer
 
@@ -3405,6 +3992,11 @@ WHERE wait_type IN ('LOG_RATE_GOVERNOR', 'WRITELOG')
 
 **Where this stops working:** if the business needs every price rewritten nightly (for example a full repricing run) and the volume keeps growing, one primary's log rate is a hard wall; then stream price changes through the day so there is no nightly burst, or shard the price book across databases.
 
+**Edge cases and exceptions:**
+
+- **Columnstore changes the batch rule.** If the price table is a clustered columnstore, bulk batches of at least 102,400 rows go straight into compressed rowgroups with much less log, while smaller batches go to the delta store fully logged. Size batches above that threshold.
+- **The night everything changes.** A VAT change touches every price, so the 5% delta becomes 100%. Stage it as a daytime run or split it over nights by category.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not drop all the indexes before the load and rebuild them afterwards, as you did on-premises?
@@ -3412,6 +4004,82 @@ WHERE wait_type IN ('LOG_RATE_GOVERNOR', 'WRITELOG')
 > **Quick answer:** On-premises the rebuild could be minimally logged; in Azure SQL it is fully logged, so you pay for the index twice: once to rebuild it and once in the time it was missing. Keep only the indexes you need and load into them.
 
 > 🔗 **Go deeper:** [Q561. Log rate ceiling throttles a call-record loader](#sa-m12/h-q561-log-rate-ceiling-throttles-a-call-record-loader) · [The transaction log: the ledger](#db-storage-internals/h-the-transaction-log-the-ledger) · [Q157. Designer drop exhausts SQL log throughput first](#perf-m04/h-q157-designer-drop-exhausts-sql-log-throughput-first)
+
+> **Mini-challenge:** A bank's migration programme proposes wave 1: move the mortgage-servicing web tier to Azure and leave its database on-premises for six months, behind a hybrid link with 9 ms round trips. The account page makes 120 sequential SQL queries at 0.3 ms each today. To de-risk the new payoff-quote service, a strangler facade will also call the legacy system synchronously on every request and compare answers. Spot both flaws and redraw the wave.
+
+<details><summary>Answer</summary>
+
+Flaw one is count × distance, as in [Q151](#perf-m03/h-q151-migration-wave-regresses-one-app-in-three): 120 × 0.3 ms = 36 ms of database time today becomes 120 × 9 ms = **1,080 ms** once every query crosses the link. That's an extra second per page with identical code. Flaw two: a synchronous compare adds the legacy call's p99 to every request for the life of the migration ([Q150](#perf-m03/h-q150-strangler-facade-adds-140-ms-for-18-months)).
+
+Redraw it. Move the web tier and its database together as one move group. Set a crossing budget per tier-1 path, for example 3 crossings, or 27 ms at 9 ms each ([Q155](#perf-m03/h-q155-half-migrated-call-graph-straddles-two-sites)), and cut the wave over only if replayed p95 is within 10% of the on-premises baseline. In parallel, batch the 120 queries: that N+1 pattern is slow anywhere. In the facade, reconcile asynchronously through an outbox, and keep a synchronous compare only for payoff quotes, because a wrong figure used to close a loan can't be fixed minutes later.
+
+</details>
+
+## Check your understanding
+
+1. **On salary day a neobank's API tier scales from 20 to 140 pods on CPU. What saturates first, and how would you show it?**
+
+<details><summary>Answer</summary>
+
+The ledger database, not the pods. At about 60 pods it reaches its concurrency limit, and every extra pod adds connections and lock waits on hot rows, such as settlement accounts, instead of work. Plot transactions a second, active sessions, lock waits and pool waits against pod count: throughput flattens near 60 pods while waits climb and p99 jumps from 120 ms to 3 s ([Q127](#perf-m03/h-q127-salary-day-pods-outscale-the-ledger-database)).
+
+</details>
+
+2. **A rehosted COBOL posting job used to finish in about 1.1 hours and now takes about 6.7, with no code change. What is the limiting resource?**
+
+<details><summary>Answer</summary>
+
+Per-I/O latency on a serial step. Elapsed time is I/O count × latency per I/O: 20 million synchronous checkpoint writes at 0.2 ms is about 1.1 hours, and at 1.2 ms about 6.7 hours. A bigger VM runs the same round trips at the same latency. Fix it with sub-millisecond disks, bigger blocks, longer checkpoint intervals and restored parallelism ([Q149](#perf-m03/h-q149-rehosted-cobol-batch-overruns-the-night)).
+
+</details>
+
+3. **Two payment regions sit 11 ms apart behind Front Door. What happens if you raise the origin group's latency sensitivity from 0 ms to 20 ms to stop customers flapping?**
+
+<details><summary>Answer</summary>
+
+Flapping gets worse. Both regions now sit inside the acceptable band for almost everyone, so Front Door spreads requests between them by weight, and customers switch region on every request instead of a few times an hour. Caches and pools stay half-cold in both. Sensitivity needs affinity alongside it: give each customer a home region, sent as a header and matched by a rule set to a priority origin group ([Q106](#perf-m03/h-q106-payments-traffic-flaps-between-two-near-regions)).
+
+</details>
+
+4. **A video platform archives every clip older than 30 days. What happens if a news story resurfaces 500 old clips in the same hour?**
+
+<details><summary>Answer</summary>
+
+Most of them can't play for hours. Archive is offline: a blob must be rehydrated before anyone can read it, and high-priority retrieval is capped at 10 GiB per storage account per hour, shared by every blob, with no guaranteed time. One trending clip fits; 500 don't. Any blob that leaves archive inside 180 days also pays early deletion. Keep the poster, first segments and a mid-bitrate rendition online, and archive only high-bitrate renditions and masters ([Q148](#perf-m03/h-q148-old-clips-go-viral-from-the-archive-tier)).
+
+</details>
+
+5. **A drop takes an AKS checkout from 2,000 to 100,000 RPS in under a minute, and new nodes take four to six minutes. Would you choose Node Auto Provisioning, or pre-scaled pools plus placeholder pods? Why?**
+
+<details><summary>Answer</summary>
+
+Pre-scaled pools plus placeholders. Node Auto Provisioning chooses better VM sizes and packs nodes well, but it still creates VMs after pods go pending, so it can't beat a ramp that's over in a minute. Raise the node pool and HPA minimums 30 minutes before the drop, and keep placeholder pods at a priority between -10 and 0 so real pods pre-empt them instantly. Deallocate scale-down mode restarts parked nodes with images cached ([Q115](#perf-m03/h-q115-slow-node-start-up-meets-a-flash-sale-drop)).
+
+</details>
+
+6. **Fraud scoring takes 38 ms on CPU. A GPU running a richer model takes 9 ms but needs 3.2 times the compute. Would you move every authorisation to the GPU?**
+
+<details><summary>Answer</summary>
+
+Not by default. Price the outcome per million authorisations: extra compute, plus about 1.5 times peak across three zones for resilience, against extra fraud caught at a **fixed** decline rate. Try the cheap path in parallel, since quantisation and precomputed features can bring the CPU model to about 20 ms. If the richer model wins, consider a cascade: the fast model scores everything, and only the riskiest 5–10% (illustrative) go to the rich one ([Q147](#perf-m03/h-q147-is-29-ms-of-fraud-latency-worth-triple-cost)).
+
+</details>
+
+7. **A scoring instance completes 200 requests a second at its target CPU, and its platform allows 40 requests in flight on it. How long does each request spend in the instance, and what would you change to fit a 150 ms p99.9 budget?**
+
+<details><summary>Answer</summary>
+
+Little's law: time in system = requests in flight ÷ throughput = 40 ÷ 200 = 0.2 s, or **200 ms**, over budget before any network time. Lower the per-instance concurrency to the knee of the latency curve. At 6 in flight, 6 ÷ 200 = **30 ms**. Then size the instance count from peak throughput per instance at that concurrency, not from the platform's default ([Q114](#perf-m03/h-q114-fraud-model-load-outruns-the-lunchtime-burst)).
+
+</details>
+
+8. **A feed request waits for 15 downstream calls, each with a 1% chance of being slower than its own p99. What share of feed requests meets at least one slow call?**
+
+<details><summary>Answer</summary>
+
+1 − 0.99^15 ≈ 1 − 0.86 = **14%**, about one feed request in seven. So the feed's p86 already inherits its dependencies' worst 1%. Cut the count by merging thin entity services and batching per-item calls, give each remaining call a deadline from the request's budget, hedge idempotent reads after their p95, and return a partial feed rather than wait for a straggler ([Q153](#perf-m03/h-q153-decomposed-feed-now-fans-out-to-22-calls)).
+
+</details>
 
 > **Module 3 is complete.** The answers continue in [Module 4 answers](#perf-m04).
 

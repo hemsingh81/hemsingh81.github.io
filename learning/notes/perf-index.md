@@ -32,11 +32,13 @@ The bank has 116 Solution Architect questions and 92 Enterprise Architect questi
 
 Every answer page follows the same shape as the [Solution Architect Interview Encyclopedia](#sa-index-1):
 
-1. **Scenario**, word for word from this index, with its level and domain.
-2. **Root cause / core challenge:** the hidden limit, and how you would prove it with a metric, trace, query or load test.
+1. **Scenario**, word for word from this index, with its level and domain, then the problem **in plain English** and an **everyday analogy** with the point where it breaks.
+2. **Root cause / core challenge:** the hidden limit, and how you would prove it with a metric, trace, query or load test, sometimes with a worked example.
 3. **Production architectural fix:** mitigate first, then the durable fix, then the guardrail.
-4. **Key trade-offs:** what the fix costs, ending with **where this stops working**.
+4. **Key trade-offs:** what the fix costs, ending with **where this stops working**, then the **edge cases and exceptions** that bend the answer.
 5. **Follow-up:** the bar-raiser's next question, with a quick answer.
+
+Each section of an answer page ends with a mini-challenge, and each page ends with an eight-question quiz.
 
 > **Interview tip:** Answer out loud before you read the answer. In performance questions, the first 30 seconds decide the round: name the resource that saturates first and put a number on it. "The database is slow" is a symptom. "Log write throughput hits its ceiling at about 300 orders a second, so every tier above it queues" is an answer.
 

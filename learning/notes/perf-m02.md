@@ -19,10 +19,14 @@ Product behaviour, defaults, limits, versions and dates were checked against Mic
 |---|---|
 | **Scenario** | The production situation, word for word from the index. |
 | **Level and domain** | Solution Architect or Enterprise Architect, and the industry. |
+| **In plain English and analogy** | The problem with no jargon, then an everyday scene that works the same way, and where that comparison breaks. |
 | **1. Root cause / core challenge** | The resource that saturates first, the hidden limit or coupling, and how to prove it with a metric, trace, query or load test. |
 | **2. Production architectural fix** | Mitigate first, then the durable fix, then the guardrail. Enterprise Architect answers add the standard, funding model or governance that makes it stick across teams. |
 | **3. Key trade-offs** | What the fix costs, ending with where it stops working. |
+| **Edge cases and exceptions** | The odd inputs, races and platform exceptions that bend the answer, and what to do about each. |
 | **Follow-up** | The bar-raiser's next question, with a 2–3 sentence answer. |
+
+Some root-cause sections end with a **worked example** that puts the scenario's numbers through the sums. Each section ends with a **mini-challenge**, and the page ends with an eight-question quiz.
 
 > **Interview tip:** Answer out loud before you read. Spend 30 seconds naming the resource that saturates first and putting a number on it, two minutes on the fix in order, and 30 seconds on trade-offs. Interviewers notice when you jump to a bigger SKU before naming the real limit.
 
@@ -33,6 +37,10 @@ Product behaviour, defaults, limits, versions and dates were checked against Mic
 > **Scenario.** A pan-European instant-payments processor runs seven synchronous hops on every payment: sanctions screening, fraud scoring, limits, ledger posting, the fee engine, customer notification and the scheme gateway. Its internal deadline is 5 seconds. At 1,200 TPS the chain's p99 is 3.8 s, but at month-end, at 3,000 TPS, p99 reaches 6.2 s and 0.8% of payments time out and are rejected. Which hops must stay on the critical path, which move behind the ledger commit, and how do you split the 5-second budget across them?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** every instant payment waits for seven checks in a row. On the busiest day of the month the line at each check grows until some payments run out of time, and customers see "instant" fail exactly when it matters most.
+
+**The everyday analogy:** a bank-holiday airport where every passenger must pass seven desks in a row, including one that sells souvenirs and one that posts a postcard home. On the busiest day the souvenir queue makes people miss flights. Move souvenirs and postcards past the gate, and only the desks that decide whether you fly stay in your way. Where the analogy breaks: a queuing passenger costs nothing upstream, but a waiting payment holds a thread, a connection and a ledger reservation at every earlier hop.
 
 #### Architectural answer
 
@@ -88,6 +96,11 @@ The outer limit is the SCT Inst maximum execution time of 10 seconds end to end;
 - Hard deadlines turn slow successes into fast failures; give fraud a fallback that isn't an automatic decline.
 - **Where this stops working:** when the CSM or beneficiary banks are the slow segment at month-end, no internal change helps. The scheme's own timeout and status-inquiry rules then decide the outcome, and the 1,470 ms reserve is all you control.
 
+**Edge cases and exceptions:**
+
+- **Clock skew on the absolute deadline.** Hops on different hosts compare one timestamp, so a node whose clock runs 300 ms fast (illustrative) rejects payments that still had time. Carry the remaining budget in milliseconds alongside the absolute deadline, let each hop subtract its own elapsed time, and alarm on measured skew between nodes.
+- **A timeout after the gateway call has gone out.** You no longer know whether the scheme executed the payment. Don't release the reservation as if it failed: park it as "unknown" and resolve it through the scheme's status inquiry before you refund, retry or tell the customer anything.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The fraud team says scoring after the ledger commit would save 150 ms. Why not?
@@ -101,6 +114,10 @@ The outer limit is the SCT Inst maximum execution time of 10 seconds end to end;
 > **Scenario.** A fashion marketplace's order service makes 11 synchronous calls before it shows "order confirmed": tax, inventory, payment, fraud, loyalty points, recommendations, gift wrap, email, analytics, warehouse allocation and a partner affiliate tracker. Checkout p50 is 380 ms and p99 is 2.9 s. During a 20x flash sale, the loyalty service's p99 reaches 4 s and holds checkout threads until checkout itself stalls. Which steps must finish before confirmation, which become events, and what does the shopper see if loyalty points arrive 10 minutes late?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** before a shopper sees "order confirmed", checkout waits for eleven systems, several of which don't decide whether the order is real. When one unimportant one slows during a big sale, it drags every order down on the most valuable day of the year.
+
+**The everyday analogy:** a restaurant on a Friday rush where the waiter won't serve your main until the pastry chef and the person writing thank-you cards have replied. When the pastry chef falls behind, every waiter stands at the pass, nobody takes new orders and the floor stops. Serve the main when it's cooked; let dessert and the card follow. Where the analogy breaks: diners notice if dessert never comes, but a lost loyalty event vanishes silently, so you need reconciliation and backlog alarms, not trust.
 
 #### Architectural answer
 
@@ -139,6 +156,11 @@ The stall is Little's law. Concurrent requests waiting on loyalty = checkout rat
 - Parallel tax and fraud calls lose a little information. Fraud can't see the final tax amount, which rarely matters.
 - **Where this stops working:** when the shopper pays with points, loyalty is a payment tender, not a side effect. Redemption must stay synchronous with its own bulkhead and timeout. If loyalty is down, hide "pay with points" instead of blocking checkout.
 
+**Edge cases and exceptions:**
+
+- **Payment authorised, order commit fails.** The shopper's funds are held with no order behind them. Write the order as pending before authorising, and run a sweeper that voids any authorisation with no committed order after a few minutes.
+- **Cancel arrives before the credit.** A shopper cancels within seconds, and the loyalty consumer, still behind, processes `OrderCancelled` before `OrderPlaced`. Carry an order version on every event; consumers apply only newer versions, so a credit for an already-cancelled order is never applied.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Marketing says recommendations on the confirmation page lift basket size. Do they stay synchronous?
@@ -153,6 +175,10 @@ The stall is Little's law. Concurrent requests waiting on loyalty = checkout rat
 
 **Level:** Solution Architect · **Domain:** Social networks
 
+**In plain English:** after tapping "Post", people wait nine seconds while the app does work only their followers need. Waiting puts people off posting, and the business loses the content that brings everyone else back.
+
+**The everyday analogy:** a post office at Diwali. The clerk stamps your parcel, hands you a receipt and you leave in seconds; sorting, the prohibited-items check and delivery happen later, and the check happens before the van leaves, not after the parcel lands. Where the analogy breaks: a receipt is never withdrawn, but the author's optimistic copy can still flip to "couldn't post" if moderation blocks it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -162,6 +188,8 @@ The 9 s is the sum of work only followers need. The author needs one thing: to s
 The trade-off in the scenario is false. "Async means a post may be shown before moderation" only holds if fan-out runs before the verdict. Make moderation the gate on fan-out, and followers never see an unmoderated post. The author sees their own upload, which they already have. So the harmful-content window for other users doesn't widen. It can even shrink, because a dedicated moderation stage is easier to keep fast than a 9 s synchronous chain under load.
 
 **How to prove the current split:** trace the 9 s into spans. Expect transcoding and fan-out to dominate, with moderation in the middle.
+
+**Worked example:** an illustrative split of the 9 s p95: upload 2.0 s, five renditions in sequence 4.0 s, moderation 1.5 s, fan-out 1.5 s. Upload while the caption is typed and push the rest behind the response, and the author waits only for the post-row write, about 0.3 s: roughly 30 times faster.
 
 **2. Production architectural fix**
 
@@ -207,6 +235,11 @@ flowchart LR
 - A queued pipeline needs backlog alarms. A moderation outage now delays posts instead of failing them.
 - **Where this stops working:** when moderation needs humans for a large share of posts, gating fan-out makes follower latency minutes or hours. You then need risk tiers: publish trusted accounts on the fast classifier, and hold only high-risk posts.
 
+**Edge cases and exceptions:**
+
+- **Edits after "allow".** The author swaps the photo or rewrites the caption once the post is live. Treat each version as new content that re-enters moderation; followers keep seeing the last allowed version until the new one passes.
+- **Delete before the verdict.** The author deletes while transcoding is still running, and a late fan-out worker publishes it anyway. Write a tombstone, and have every stage check the post's state before it acts, so a deleted post can't be resurrected by a queued job.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A follower opens the author's profile directly before the verdict. What do they see?
@@ -221,6 +254,10 @@ flowchart LR
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
+**In plain English:** a rule meant to make the bank's systems independent made the simplest question, "how much have I got?", slow and sometimes wrong. Customers who just moved money see the old balance and phone the bank.
+
+**The everyday analogy:** a cricket ground where the scorer's book is always right, but the big scoreboard is updated by runners passing chits through four hands and three chalkboards. Spectators who just saw a six watch the old score for half a minute, and some ring the ground to ask why. Where the analogy breaks: 30,000 spectators can't all read the scorer's book, which is why projections exist; the standard keeps them for heavy cross-domain reads and bans them only where freshness is the point.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -234,6 +271,8 @@ The cost has already left IT. A 15% rise in call-centre volume is an operating c
 - Stamp each event with its origin time and publish "age at projection" as a histogram per read model.
 - Make test transfers from a synthetic account every minute. Measure the time until the balance API reflects them.
 - Tag call-centre contacts by reason, so "balance not updated" calls can be counted.
+
+**Worked example:** a rough, illustrative split of the 2.4 s: four queues at about 300 ms each (broker hand-off, prefetch, polling) is 1.2 s, and three projections at about 400 ms each is another 1.2 s, against one 180 ms read on the mainframe. If the call centre took 200,000 contacts a month before (illustrative), 15% is 30,000 extra a month; times the cost per contact, that is the budget line for the fix.
 
 **2. Production architectural fix**
 
@@ -268,6 +307,11 @@ The cost has already left IT. A 15% rise in call-centre volume is an operating c
 - Teams will see the rule as a reversal. Frame it as the board's goal (decoupling) with a latency guardrail, not a retreat.
 - **Where this stops working:** when the owning store can't carry the read volume, for example on salary day. Then a projection or cache with push invalidation and a read-your-writes token is right again, so the standard must allow it with evidence.
 
+**Edge cases and exceptions:**
+
+- **The payee didn't act.** Read-your-writes tokens cover the customer who made the transfer. The recipient at the same bank has no token, so their balance may lag. Serve both from the owner's query API, and treat the token as protection for the actor only.
+- **"Available balance" spans domains.** Card holds live in another domain, so teams rebuild a cross-domain projection under a new name. The standard must name one owner for available balance, which takes holds in as commands or events and answers the query itself.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A team says its projection meets a 2-second staleness budget on average. Is that enough?
@@ -281,6 +325,10 @@ The cost has already left IT. A 15% rise in call-centre volume is an operating c
 > **Scenario.** A grocery delivery marketplace runs order fulfilment through one central workflow engine of 18 steps, with each order writing about 14 state transitions to the engine's store. Peak demand is forecast at 40,000 orders a minute, but the store throttles at 25,000 and the backlog grows by 15,000 orders every minute of peak. Moving to choreography would remove the bottleneck but lose end-to-end visibility. Do you shard the orchestrator, move the hot steps to choreography or build a hybrid, and how do you prove the new ceiling?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** the system steering each grocery order through 18 stages writes so many notes per order that its storage tops out at 25,000 orders a minute. Demand will be 40,000, so 15,000 orders pile up for every minute of peak and delivery slots are missed.
+
+**The everyday analogy:** a hospital ward where nurses queue at one desk to write every small action in a single register: temperature taken, pillow plumped, medicine given. Register only what must never be repeated (medicine given), keep routine observations on the bedside chart, and open a second desk for half the beds. Where the analogy breaks: a nurse can skip the desk in an emergency and write it up later; a workflow engine can't improvise, so every unregistered step must be designed to be safe to repeat after a crash.
 
 #### Architectural answer
 
@@ -324,6 +372,11 @@ Build a hybrid, and reduce writes before you shard.
 
 **Where this stops working:** when most remaining writes come from per-order timers (slot reminders, substitution deadlines), checkpoint cuts barely help. Move timers to a dedicated scheduler, or shard more aggressively.
 
+**Edge cases and exceptions:**
+
+- **In-flight orders on the old version.** Orders started with 14 checkpoints must finish on that workflow version, or replay breaks. Run both versions side by side, route only new orders to the slim one, and schedule the cut-over between peaks, because a grocery order can live for hours.
+- **Re-sharding later.** Changing N moves the hash of existing order IDs, so a status query for an old order lands on the wrong shard. Version the routing rule and record each order's shard at creation.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just buy the next tier of the engine's store?
@@ -337,6 +390,10 @@ Build a hybrid, and reduce writes before you shard.
 > **Scenario.** A card issuer's processor gives real-time fraud scoring 40 ms of its 150 ms authorisation budget. The feature-store lookup and gradient-boosted model together take 22 ms at p50 but 65 ms at p99 during Friday-evening peaks of 18,000 authorisations a second, so 1.5% of transactions fall back to a crude rules score. Do you precompute features, score asynchronously and reverse after authorisation, or change the model, and how do you weigh fraud losses against false declines when choosing what happens at the deadline?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** when you tap your card, the bank has a split second to judge fraud. On busy Friday evenings the clever check is too slow for 1.5% of payments, which then get a crude backup rule: more fraud through, or more honest customers declined.
+
+**The everyday analogy:** a holiday-weekend toll plaza. The fast lane works because the car's details come from a tag read in advance, not questions at the window; when the reader is slow, the barrier opens on a crude rule. Precomputed features are the tag; the reduced-feature model is a reader that works on half a signal. Where the analogy breaks: a toll operator can trace a number plate later, but an approved card payment ships goods you can't recall; you can only stop the next one.
 
 #### Architectural answer
 
@@ -382,6 +439,11 @@ Asynchronous scoring with reversal doesn't fit card authorisation. Once you appr
 
 **Where this stops working:** if the scheme or network cuts the authorisation budget, or a new model genuinely needs more than about 30 ms of compute, the reduced-feature path becomes the normal path. You then need a two-stage design with a fast screen and a slow review.
 
+**Edge cases and exceptions:**
+
+- **A brand-new card.** Its first transaction has no velocity history, so precomputed features are empty and defaults can look like low risk. Make "no history" an explicit feature or segment with its own, stricter threshold.
+- **Ten fast transactions on one card.** Two of them may score in parallel on different pods before either updates the counter. Make the synchronous velocity counter an atomic increment that returns the new value, and score with that value, not a read taken before.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Precomputed velocity features lag by two seconds. A fraudster fires ten transactions in one second. What happens?
@@ -395,6 +457,10 @@ Asynchronous scoring with reversal doesn't fit card authorisation. Once you appr
 > **Scenario.** A social network's user-profile service now serves 2.1 million requests a second, 70% of them internal calls from 60 product teams that each fetch profiles synchronously while building their own responses. Its p99 of 85 ms sets the floor for 23 user journeys, and its cluster costs more than the feed it serves. Do you push profile data by events into consumer-owned read models, build a shared cache platform, or keep synchronous calls behind quotas, and how do you govern and fund the choice?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
+
+**In plain English:** one service that knows people's names and photos is asked over two million times a second, mostly by the company's own teams repeating the same question. Every product waits on it, and it costs more to run than the feed users come for.
+
+**The everyday analogy:** an office where 60 departments phone reception every time they need a colleague's extension, instead of keeping the directory on their desks. Print the directory, send correction slips when someone moves, and phone only to ask "is this person still allowed in the building?". Where the analogy breaks: a printed directory can be months stale, while push invalidation gets staleness to seconds, but only if every copy receives the change, which is the erasure problem in disguise.
 
 #### Architectural answer
 
@@ -438,6 +504,11 @@ Don't choose one option for all data. Choose by field class.
 - Read-model copies multiply privacy work. Every copy adds an erasure path and an audit item.
 - **Where this stops working:** when profile fields change often (live status or presence), invalidation traffic approaches read traffic. Treat that data as a separate streaming service, not as part of the profile.
 
+**Edge cases and exceptions:**
+
+- **A celebrity changes their avatar.** One event invalidates an entry held in thousands of near-caches, and they all refetch at once. Put the new card in the event itself, and have the library coalesce concurrent misses for the same key into one origin call.
+- **Library version drift.** Sixty teams pin different versions, so an invalidation bug fix takes months to reach everyone. The profile team publishes a minimum supported version and rejects or flags origin calls from older versions, identified by a request header.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A user changes their display name to remove an offensive one. How long is the old name visible?
@@ -451,6 +522,10 @@ Don't choose one option for all data. Choose by field class.
 > **Scenario.** A global home-improvement retailer's cloud checkout calls its on-premises ERP for price and stock six times, in sequence, over ExpressRoute. Each call adds a 28 ms round trip, and on Black Friday the ERP's own p99 reaches 400 ms, so checkout p99 passes 2.5 s. The ERP is licensed per core and cannot be scaled before the peak. Do you parallelise the calls, batch them, or replicate price and stock into the cloud with bounded staleness, and how do you compare the extra licence cost with the cost of a change-data pipeline?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
+
+**In plain English:** for every checkout, the cloud shop asks an old in-house system six questions, one after another. On the busiest day that system slows, checkout slows six times over, and its licensing means you can't buy more of it in time.
+
+**The everyday analogy:** a hardware shop where the assistant walks to the storeroom once per item on your list, and on sale day the storeman is mobbed. One trip with the whole list is batching; a whiteboard at the counter, updated whenever stock moves, is replication. Where the analogy breaks: two counters reading the same whiteboard can both sell the last tin of paint, which is why hot SKUs need a safety buffer and an authoritative reservation.
 
 #### Architectural answer
 
@@ -495,6 +570,11 @@ The ERP is a fixed-capacity, per-core-licensed bottleneck you can't scale in tim
 - Batching is quick but leaves the ERP's peak behaviour on the checkout path.
 - **Where this stops working:** when stock is genuinely scarce and contested (one-off drops), a staleness bound isn't enough. The reservation must be authoritative and fast, so move it into a cloud reservation service that becomes the stock owner for those items.
 
+**Edge cases and exceptions:**
+
+- **Price changes at midnight in many time zones.** A basket priced at 23:59 and paid at 00:01 crosses an effective-dated boundary. Record the price version on the basket, honour it for a short quote validity, and store each price list with its store's time zone.
+- **ExpressRoute outage.** Checkout keeps reading cloud stock, but reservations can't reach the ERP. Queue the reservations, cap sales of each SKU at its safety buffer while the link is down, and pause hot SKUs once the buffer is used.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The ERP vendor says change data capture voids support. What now?
@@ -508,6 +588,10 @@ The ERP is a fixed-capacity, per-core-licensed bottleneck you can't scale in tim
 > **Scenario.** A European securities firm matches and affirms 4 million trades in a 5.5-hour overnight batch that spans nine post-trade systems from three vendors. Ahead of the move to T+1 settlement, affirmation must finish on trade date, and the market close produces peaks of 900 trades a second. Do you shorten the batch, run micro-batches or move to event streaming, which stages need their own latency objectives, and how do you sequence the change across vendors without missing a settlement cycle?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
+
+**In plain English:** the firm confirms each day's trades in one long overnight run. From 2027 settlement comes a day sooner, so confirmations must finish on the trading day itself; an overnight job starts too late, and missed confirmations become failed settlements and penalties.
+
+**The everyday analogy:** a newspaper that writes all day but starts typesetting at 21:00 for a 23:00 press. On a big news day the pages aren't ready however fast the typesetters work, because the copy sat for hours. Rolling news sets each story as it's filed. Where the analogy breaks: an editor can see the pile on the desk, but nine vendor systems hide their backlogs, which is why phase 1 measures before it rebuilds.
 
 #### Architectural answer
 
@@ -551,6 +635,11 @@ Batch also hides queueing. If the slowest system handles 300 a second while the 
 - Parallel runs double operations work for months.
 - **Where this stops working:** when allocations arrive late from clients, no internal pipeline meets 23:00. The fix then lies in client onboarding, electronic allocation and contractual cut-offs, not technology.
 
+**Edge cases and exceptions:**
+
+- **Amendments and cancellations.** In a stream, an amend can reach confirmation before the original trade's enrichment finishes. Key every message by trade ID with a version number, and have each stage drop anything older than the version it has already processed.
+- **The worst day, not a heavy day.** Index rebalances and quarter-ends can bring several times an ordinary close. Size stage throughput from the heaviest day in the last year of history, and rehearse it.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** One vendor can't take more than 300 trades a second until its next major release, in 2028. What do you do?
@@ -559,6 +648,14 @@ Batch also hides queueing. If the slowest system handles 300 a second while the 
 
 > 🔗 **Go deeper:** [Q165. Market close surge across vendor-throttled tiers](#perf-m04/h-q165-market-close-surge-across-vendor-throttled-tiers) · [Q149. Rehosted COBOL batch overruns the night](#perf-m03/h-q149-rehosted-cobol-batch-overruns-the-night)
 
+> **Mini-challenge:** A sneaker marketplace's checkout calls six services in sequence, with p50s of tax 40 ms, inventory reservation 60 ms, fraud 90 ms, payment authorisation 250 ms, loyalty 70 ms and email 50 ms (illustrative). An engineer's pull request wraps all six in one `Task.WhenAll` and announces "checkout drops from 560 ms to 250 ms, job done". Is the arithmetic right, is the design right, and what would you ship instead for a drop at 2,000 checkouts a second?
+
+<details><summary>Answer</summary>
+
+The arithmetic holds: 40 + 60 + 90 + 250 + 70 + 50 = 560 ms in sequence, 250 ms in parallel. The design is wrong twice. Payment would authorise before fraud decides and before stock is reserved, so you charge cards for orders you then cancel. And loyalty and email stay on the path: if loyalty's p99 hits 3 s, Little's law parks 2,000 × 3 = 6,000 checkouts waiting on points, the stall in [Q54](#perf-m02/h-q54-eleven-synchronous-calls-inside-one-checkout). Parallel calls also wait for the slowest one, so 1 − 0.99^6, about 6%, of checkouts meet at least one p99 ([Q60](#perf-m02/h-q60-checkout-waits-on-an-on-premises-erp-six-times)). Ship this: commit the order with an outbox event that drives loyalty and email, then run tax and fraud in parallel (90 ms), reserve (60 ms) and authorise (250 ms). That is 400 ms at p50 with four calls on the path, each with its own bulkhead and a deadline stamped at ingress ([Q53](#perf-m02/h-q53-seven-synchronous-hops-blow-an-instant-payment-deadline)).
+
+</details>
+
 ## Backpressure, queueing and load shedding (Q62–Q70)
 
 ### Q62. Two overlapping flash sales on one shared checkout
@@ -566,6 +663,10 @@ Batch also hides queueing. If the slowest system handles 300 a second while the 
 > **Scenario.** A retail group's 14 national storefronts share one checkout platform that handles 3,000 orders a second, and each country schedules its own flash sales. Last month two drops overlapped, traffic reached 60 times normal, and both sales failed, with 40,000 abandoned carts in 15 minutes. How do you design group-wide admission control, such as a shared waiting room with per-brand quotas and a capacity booking calendar, and who pays when one brand's sale consumes another's headroom?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
+
+**In plain English:** fourteen country shops share one checkout, and two ran big sales at once. The checkout flooded, both sales collapsed and 40,000 ready-to-pay shoppers gave up, because nobody booked or rationed the shared capacity.
+
+**The everyday analogy:** one wedding hall with one kitchen, booked by two families for the same evening. Both buffets run dry and both families blame each other. A booking diary, separate entrance queues with token counters, and guests waiting outside rather than crowding the kitchen would have saved both. Where the analogy breaks: a kitchen's limit is visible, but a platform's real ceiling is set by its slowest shared dependency, so the bookable number must come from a load test.
 
 #### Architectural answer
 
@@ -602,6 +703,11 @@ There were also two governance gaps. No one could see that two drops overlapped,
 - A central calendar slows marketing's decisions, so make booking self-service with instant answers.
 - **Where this stops working:** when a shared dependency outside the platform (the payment provider, fraud scoring) has a lower ceiling than 2,400 a second, quotas must be set from that ceiling. Bookings then compete for a smaller pie, and the provider contract becomes the real capacity decision.
 
+**Edge cases and exceptions:**
+
+- **A token expires mid-payment.** A shopper admitted with a short-lived token meets a long 3-D Secure challenge and the token lapses before payment completes. Validate the token when the shopper enters checkout, then let that checkout session finish under its own timeout.
+- **Bots holding many places.** A queue keyed by browser session lets one bot join thousands of times. Bind queue entry to an account or device signal and issue one admission token per account per sale.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A brand's sale sells out in four minutes, but its booking runs for an hour. What happens to the slice?
@@ -615,6 +721,10 @@ There were also two governance gaps. No one could see that two drops overlapped,
 > **Scenario.** A bank's payment-instruction consumers on AKS read from Service Bus and scale with KEDA on queue length. At a quarter-end peak, the backlog reaches 2 million messages, KEDA scales to 200 pods, and the core banking system, which accepts at most 800 TPS, starts throttling. Slow calls outlive message locks, messages are redelivered, and the load on core banking quadruples. Why is queue depth the wrong scaling signal here, and how do you make downstream capacity set the pace?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** when payment instructions pile up at quarter-end, the system adds more workers to clear the pile, but they all push into a core system that takes 800 a second. It chokes, work is repeated, and payments end up stuck or set aside.
+
+**The everyday analogy:** a petrol station with a long queue on the road. The manager sends 50 more attendants onto the forecourt; they crowd the pumps, and drivers who wait too long rejoin the back, so each car is counted twice. The pumps, not the queue, should decide how many cars enter. Where the analogy breaks: a driver who rejoins still fills up once, but a redelivered instruction can execute twice, which is why idempotency is part of the fix.
 
 #### Architectural answer
 
@@ -650,7 +760,8 @@ var processor = client.CreateProcessor("payment-instructions",
         AutoCompleteMessages = false,
         MaxAutoLockRenewalDuration = TimeSpan.FromMinutes(5) });
 // Core call timeout: 10 s, far below the lock duration.
-// On a 429, abandon with a delay; don't retry in a tight loop.
+// On a 429, schedule a delayed copy or back off while holding the lock;
+// a plain abandon redelivers at once and spends a delivery.
 ```
 
 5. **Make redelivery harmless.** Send the instruction ID as an idempotency key to the core. If the core can't take one, keep an inbox table and query the core by reference before submitting again.
@@ -674,6 +785,11 @@ flowchart LR
 - Priority queues ask the business to rank payments, which is a policy decision, not a technical one.
 - **Where this stops working:** when the drain time at 720 TPS breaks a regulatory or scheme cut-off, consumer design can't help. You need more core capacity, a bulk interface on the core, or a scheduled pre-run before the peak.
 
+**Edge cases and exceptions:**
+
+- **Scale-in during the drain.** KEDA removes a pod that still holds locked messages, and they reappear only when the locks expire, which looks like a redelivery storm. On shutdown, stop receiving, finish in-flight calls and set the pod's termination grace period longer than the core call timeout.
+- **Throttling counts as a delivery.** Each abandon increments the delivery count, so a long throttle can dead-letter perfectly good instructions. On a 429, back off inside the lock or reschedule a delayed copy and complete the original, and alert on dead-letters by reason.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not raise the lock duration to 5 minutes and be done?
@@ -687,6 +803,10 @@ flowchart LR
 > **Scenario.** A live-streaming app's chat for a 3-million-viewer stream receives 40,000 comments a second, yet no viewer can read more than about ten a second. The pipeline queues every comment for every viewer, delivery lag reaches 90 s, and the gateway's memory climbs until pods are killed. Where do you shed: at ingest, during fan-out or per viewer? How do you rank what survives, such as the creator, moderators, friends and paid highlights, and which metrics show the experience improved?
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** in a huge live stream, viewers write far more chat than anyone could read. The app tries to show every message to every viewer, falls 90 seconds behind and runs out of memory, so chat is useless exactly when the stream is most popular.
+
+**The everyday analogy:** a radio phone-in with thousands of callers. A producer screens the lines, puts a handful on air and every listener hears the same broadcast; nobody plays every call to every listener a minute late. Where the analogy breaks: radio callers wait on hold, while unchosen comments here are held nowhere; dropping them early is the point, because a held comment is memory and lag.
 
 #### Architectural answer
 
@@ -748,6 +868,11 @@ flowchart LR
 - Paid priority needs a cap, or it turns the chat into an advertising feed.
 - **Where this stops working:** in small rooms, where every comment is readable. Below about 10 comments a second, switch the ranker off and deliver everything in order.
 
+**Edge cases and exceptions:**
+
+- **Mass reconnect after a network blip.** Three million clients reconnect together, and each asks for what it missed. Send only the current buffer snapshot, never history, and have clients reconnect with jittered backoff.
+- **The ranker's merge step stalls.** Shards are parallel, but the step that picks the final top comments every 250 ms is a single point. If it misses a tick, let each shard publish its own local pick, so the broadcast lane thins rather than goes silent.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A moderator deletes a comment that is already in 3 million buffers. How fast does it disappear?
@@ -761,6 +886,10 @@ flowchart LR
 > **Scenario.** A payment processor's asynchronous fraud stage runs 120 workers, each taking 12 ms per message, giving a capacity of 10,000 messages a second. Arrivals average 9,200 a second, so utilisation is 92%, and although no worker is ever idle for long, queueing pushes p99 to 2 s against a 100 ms objective. Explain why latency rises so sharply near saturation, how many workers you need for the objective at this arrival rate, and what headroom you keep for bursts.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** the fraud workers look busy but coping, yet messages wait up to two seconds instead of a tenth of one. Running machines nearly flat out turns every small rush into a long wait, and late fraud decisions risk real money.
+
+**The everyday analogy:** a railway ticket hall at Diwali with 120 windows. If each window has its own line, one slow customer at window 37 traps everyone behind them while window 38 sits idle; one snake queue feeding every window keeps people moving with the same staff. Where the analogy breaks: people in the hall hop to a shorter line, which softens the damage; a partition-bound consumer can't hand its messages to an idle neighbour.
 
 #### Architectural answer
 
@@ -812,6 +941,11 @@ The first row matches the incident. That points to partitioned queues with a lon
 - Autoscaling doesn't replace headroom here. A burst lasts seconds, and scale-out takes longer.
 - **Where this stops working:** when arrivals grow faster than capacity planning (a merchant onboarding, a fraud attack), fixed headroom is used up. Then admission control or shedding the lowest-value scoring must take over.
 
+**Edge cases and exceptions:**
+
+- **Retries hidden inside the worker.** An internal retry with backoff turns a 12 ms message into a 500 ms one (illustrative) and quietly raises service-time CV. Count retries as service time, and move retried messages to a side queue instead of retrying in place.
+- **Prefetch rebuilds private queues.** Even on a shared queue, a worker that prefetches a large batch holds those messages in its own buffer, behind its own slow message. Keep prefetch to a few messages per worker.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Finance asks why you can't run at 92% if the workers keep up on average.
@@ -825,6 +959,10 @@ The first row matches the incident. That points to partitioned queues with a lon
 > **Scenario.** A marketplace's 30 teams each built their own load shedding. On Black Friday the storefront shed by request priority, but search, pricing and inventory shed at random, so 18% of checkouts failed while recommendation and analytics calls kept getting through. How do you define enterprise criticality tiers, propagate them on every request through Front Door, APIM, the service mesh and queues, and prove each team sheds in the agreed order before the next peak?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
+
+**In plain English:** On the busiest shopping day of the year, back-office systems threw work away at random. Nearly one in five shoppers who tried to pay failed, while nice-to-haves such as recommendations kept running: lost orders on the day that matters most.
+
+**The everyday analogy:** At a hospital triage desk, the nurse puts a coloured wristband on every patient, and X-ray, the lab and the pharmacy all read the band, not the order of arrival. Without it, a cardiac case waits behind a sprained ankle in every department. Where the analogy breaks: a hospital never sends the ankle home untreated, whereas shedding really drops T3 work, which is safe only because its callers can live without it.
 
 #### Architectural answer
 
@@ -877,6 +1015,12 @@ flowchart LR
 
 **Where this stops working:** if T0 demand alone exceeds capacity, ordering cannot help; you need edge admission control, such as a waiting room (see [Q62](#perf-m02/h-q62-two-overlapping-flash-sales-on-one-shared-checkout)).
 
+**Edge cases and exceptions:**
+
+- **A T0 request that makes optional calls.** A checkout page that also fetches "you may also like" carries T0, so the recommendation call is never shed. Rule: the outgoing tier is the *less* critical of the incoming tag and the call's own.
+- **Baggage arriving from outside.** The edge overwrites `x-criticality`, but a client can also send `baggage: criticality=T0`, which the library may read instead. Strip inbound `baggage` at the edge, and on calls to third parties.
+- **Shedding your own eyes.** If autoscaling and alerting metrics are tagged T3, the peak sheds them first and you fly blind. Keep probes and scaling metrics outside the tiers.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A team says its service is "only T1" but sits on the T0 path. Which tier does it run at?
@@ -890,6 +1034,10 @@ flowchart LR
 > **Scenario.** An online retailer publishes order events to Event Hubs with 32 partitions. During a sale, an enrichment call inside the consumer slows from 15 ms to 400 ms, so consumer lag grows to 11 minutes while producers keep publishing at full rate. Warehouse pick lists and confirmation emails go out late, and same-day delivery promises are missed. Which component should feel the pressure, and do you bound in-flight work per partition, skip the enrichment or scale consumers to the partition count?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** Orders flow in fine, but the system that tells the warehouse what to pack falls further behind every second because one small lookup got slow. Same-day delivery promises break, and the retailer pays in refunds and reputation.
+
+**The everyday analogy:** Picture a post office at Diwali with 32 counters, each clerk phoning head office to check every address before serving the next parcel. When the call stretches to minutes, the pile grows, yet people outside keep posting and never notice. The fix is a clerk who works several parcels while on hold, keeping one house's parcels in order. Where the analogy breaks: a post office never bins parcels after an hour; Event Hubs deletes events once retention passes, read or not.
 
 #### Architectural answer
 
@@ -944,6 +1092,12 @@ var options = new EventProcessorClientOptions {
 
 **Where this stops working:** a single hot key (one huge merchant's orders) still processes in sequence, and if enrichment is itself the saturated resource, no consumer design helps; you must add enrichment capacity or drop the enrichment.
 
+**Edge cases and exceptions:**
+
+- **A poison event freezes the checkpoint.** If one event always fails, the lowest contiguous completed sequence number stops moving, and a restart replays everything after it. Cap retries per event, park it with its order ID in a dead-letter store, and count it as completed.
+- **Rebalancing replays the in-flight window.** A new partition owner starts from the last checkpoint, so up to 24 events per partition run twice. Make pick lists and emails idempotent on order ID plus event type.
+- **Defaults that are not safe.** A default customer segment is harmless; a defaulted hazardous-goods flag is not. List which fields may be defaulted, and hold only the orders that need the rest.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just let the Functions scale controller add instances?
@@ -957,6 +1111,10 @@ var options = new EventProcessorClientOptions {
 > **Scenario.** A short-video social app ingests uploads in 14 regions, but transcoding runs on a fixed GPU farm in another cloud, sized for 4,000 concurrent jobs. On New Year's Eve uploads rise ninefold, the backlog reaches three hours, and creators repost clips, which adds still more load. Do you apply regional backpressure, publish a low-resolution rendition first, or burst into on-demand cloud GPUs, and how do you build the return on investment for bursting against the cost of a backlog?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
+
+**In plain English:** On the busiest night of the year, new videos take hours to appear, so creators upload them again and the line grows longer. Creators miss their midnight moment, and the app loses the views and advertising it would have earned.
+
+**The everyday analogy:** Imagine a wedding buffet with one tandoor sized for an ordinary evening. At midnight every guest arrives, and anyone without naan orders again. The caterer hands out a quick roti now and the full plate later, and books a second tandoor in the hall next door weeks ahead rather than carrying dough across town. Where the analogy breaks: hungry guests eventually leave, but queued jobs never do, so the backlog will not drain by itself.
 
 #### Architectural answer
 
@@ -980,7 +1138,7 @@ Do all three, in order of cost: cut the waste, then reorder the work, then buy c
 1. **Kill the amplification (hours).** Hash each upload at ingest; if the same creator re-uploads the same clip, attach it to the pending job and show an honest ETA ("about 25 minutes"). This turns retries into no-ops.
 2. **First playable rendition first.** Split each job into a priority class "first rendition" (one mid-resolution rendition) and a deferred class "rest of ladder". The post goes live after the first. If the first rendition costs about 20% of the full ladder (illustrative), the farm's effective publish rate rises about fivefold during the peak, and the deferred work fills the quiet hours after midnight.
 3. **Burst near the uploads.** Run burst transcoders on GPU VMs in the ingest regions, so originals never leave the region they arrived in.
-   - On-demand capacity is not guaranteed on the busiest night of the year. Book it with **on-demand capacity reservations**, which guarantee capacity per region or zone and are billed at pay-as-you-go rates whether used or not. Supported GPU series include NC v3, NCasT4_v3 and NV v3 and newer; ND-series and NCads H100 v5 are not supported (check the current list).
+   - On-demand capacity is not guaranteed on the busiest night of the year. Book it with **on-demand capacity reservations**, which guarantee capacity per region or zone and are billed at pay-as-you-go rates whether used or not. Supported GPU series include NCasT4_v3 and newer; ND-series and NCads H100 v5 are not supported, and older GPU series are being retired (check the current list).
    - Request quota weeks ahead: quota and capacity are separate checks.
    - Reserve only the peak hours plus a ramp; delete the reservation afterwards.
 4. **Regional backpressure last.** If all else is full, slow uploads per region with an honest ETA, never a silent stall. This is the only option that loses the moment for creators, so it is the fallback.
@@ -1002,6 +1160,12 @@ Do all three, in order of cost: cut the waste, then reorder the work, then buy c
 
 **Where this stops working:** if peaks become frequent rather than seasonal, reserved bursting costs more than resizing the base farm, and the right move is to move base capacity to the ingest side.
 
+**Edge cases and exceptions:**
+
+- **Near-duplicate reposts.** A clip trimmed by one second has different bytes, so the content hash misses it. Also match on creator plus a pending job of similar duration, and ask "replace your earlier upload?"
+- **Work for posts that no longer exist.** Creators delete stuck posts. Check status at dequeue and drop cancelled jobs: one lookup saves a GPU minute.
+- **Two encoders, one ladder.** If burst GPUs and the farm produce different keyframe intervals or segment boundaries, players glitch when switching between their renditions. Pin encoder settings on both paths and test the switch before the night.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not burst in the farm's own cloud, next to the existing pipeline?
@@ -1015,6 +1179,10 @@ Do all three, in order of cost: cut the waste, then reorder the work, then buy c
 > **Scenario.** A universal bank's connection to a domestic payment scheme is capped at 500 messages a second, a limit set by the scheme operator, and 12 business lines share it. At quarter-end, treasury's bulk transfers fill the link, the queue reaches 40 minutes, and retail salary payments miss the scheme cut-off. How do you allocate the capacity between business lines, using reserved quotas, priority queues or weighted fair queuing, and what governance and chargeback stop one line from starving the rest?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
+
+**In plain English:** The bank has one pipe to the national payment system, 500 payments a second, shared by twelve departments with no rules. At quarter-end one department filled it and salaries arrived late: real harm to customers, and a regulatory problem.
+
+**The everyday analogy:** Think of a toll plaza with one metered lane. First come, first served lets one haulier's convoy of a thousand lorries block the ambulance behind it. A sensible plaza guarantees each company slots per minute, lends unused ones, and waves through anyone with a deadline. Where the analogy breaks: a plaza can open an extra booth, but the scheme's 500 a second is a contract, and going over it gets you rejected, not slowed.
 
 #### Architectural answer
 
@@ -1074,6 +1242,12 @@ Use a hierarchy of all three, in one scheme gateway that is the only sender:
 
 **Where this stops working:** if the sum of all lines' deadline-bound volume exceeds 500/s × the time to cut-off, no scheduler fixes it; you need a second scheme connection, earlier submission, or a different rail for bulk.
 
+**Edge cases and exceptions:**
+
+- **Rejects eat link time.** Format errors come back as rejects to resend, spending the same 475/s twice. Validate files against scheme rules at submission.
+- **Deadlines that move.** Bank holidays and clock changes shift cut-offs, and an EDF scheduler with hard-coded times promotes the wrong messages on those days. Load deadlines from the scheme's published calendar.
+- **Catch-up after a scheme outage.** After an outage every line has a backlog and a deadline at once, and the 40% urgent cap may not cover it. Agree the catch-up order in the council beforehand, not mid-incident.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Treasury argues its payments are larger in value, so they should always go first. How do you answer?
@@ -1087,6 +1261,10 @@ Use a hierarchy of all three, in one scheme gateway that is the only sender:
 > **Scenario.** A news and social app sends a breaking-news push to 80 million devices. The push providers throttle with 429 responses, retries pile up, the queue grows to 300 million messages, and many alerts land 40 minutes late, after the story has moved on, while routine engagement pushes still compete for the same quota. How do you add deadlines and priorities to messages, drop work that is no longer worth doing, and size the send rate to what the providers accept?
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** When big news breaks, the app tries to alert 80 million phones, but the push services accept only so many a minute. Alerts land 40 minutes late, and urgent alerts about old news teach people to switch notifications off.
+
+**The everyday analogy:** Picture a railway junction announcer allowed so many announcements a minute, with "platform change for the express leaving in five minutes" competing with "keep your luggage with you". A good announcer reads the express first, drops it once the train has gone, and lets a newer platform change replace the old one. Where the analogy breaks: the whole concourse hears one announcement, but push is one message per device, so 80 million people means 80 million sends.
 
 #### Architectural answer
 
@@ -1141,6 +1319,12 @@ Shape only - check the current docs.
 
 **Where this stops working:** if the business requires all 80 million devices within minutes, per-device push cannot do it on default quotas; you need negotiated provider capacity, or an in-app channel for users who are already online.
 
+**Edge cases and exceptions:**
+
+- **Dead tokens spend live quota.** Uninstalled devices still burn quota and return errors (`UNREGISTERED` from FCM, 410 from APNs). Remove those tokens daily, so a news night does not pay for months of churn.
+- **Corrections are not updates.** If a wrong alert was already delivered, collapsing cannot fix it. Record who received each version and send the correction to them at class 0, never as a droppable update.
+- **Midnight in someone's time zone.** Ordering by region can wake people at 3 a.m. Apply local quiet hours to all but alerts editors mark truly urgent.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not split the audience across several FCM projects to multiply the quota?
@@ -1149,6 +1333,14 @@ Shape only - check the current docs.
 
 > 🔗 **Go deeper:** [Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets) · [Telling callers they've been limited](#sd-resilience/h-telling-callers-they-ve-been-limited)
 
+> **Mini-challenge:** A bank's core ledger accepts at most 1,000 TPS (illustrative). Three business lines feed it payments, and the platform board proposes the "fair" answer: a static third each, 333 TPS. At quarter-end, retail must send a 1.44-million-payment salary file within 60 minutes, treasury has 1.5 million bulk transfers due within 90 minutes, and the statements line is idle. Does the static split work, and what enterprise standard would you write instead?
+
+<details><summary>Answer</summary>
+
+It fails the deadline that matters most. Retail at 333 TPS needs 1,440,000 ÷ 333, about 4,320 s or 72 minutes, so salaries miss the cut-off by 12 minutes while statements' 333 TPS sits unused. Treasury needs about 4,500 s, 75 minutes, and makes its 90 only by luck. Static quotas guarantee floors but waste idle capacity ([Q69](#perf-m02/h-q69-twelve-business-lines-share-one-scheme-rate-cap)). The standard: one paced sender at 95% of the ceiling, 950 TPS; guaranteed floors in cut-off windows (retail 450 TPS); and weighted fair queuing that lends unused floor at once. Retail then finishes in 1,440,000 ÷ 450 = 3,200 s, about 53 minutes, and treasury takes the other 500 TPS: 1,500,000 ÷ 500 = 3,000 s, 50 minutes. Consumers scale to an in-flight budget, not queue depth: at a healthy 200 ms core latency, 950 × 0.2 = 190 concurrent calls across the estate ([Q63](#perf-m02/h-q63-queue-depth-autoscaling-overruns-a-core-banking-ceiling)). Lines pay for the floors they book in a capacity calendar.
+
+</details>
+
 ## Timeouts, retries, circuit breakers and bulkheads (Q71–Q79)
 
 ### Q71. Downstream work outlives a 2-second payment deadline
@@ -1156,6 +1348,10 @@ Shape only - check the current docs.
 > **Scenario.** A payments API promises an answer in 2 s and calls five services in sequence, each through the .NET standard resilience handler with its defaults of a 10-second attempt timeout and a 30-second total timeout. When the FX-rate service slows, the API returns 504 at 2 s, but the downstream calls keep running for up to 30 s, consuming capacity and leaving orphaned fund holds. How do you propagate a deadline through every hop, and cancel work nobody is waiting for?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** The payments system gives up at 2 seconds, but the services behind it keep working for up to 30. They burn capacity nobody needs and can leave money on hold after the customer was told the payment failed.
+
+**The everyday analogy:** In a restaurant kitchen at Friday rush, table 12 has left, but nobody tells the chefs: they keep cooking five courses, and a lobster stays set aside for a diner already in a taxi. The fix is a ticket marked "serve by 8:15", so a chef handed a 20-minute dish at 8:14 bins it at once. Where the analogy breaks: a wasted dish is obvious, while a fund hold looks perfectly valid, so it needs an explicit release.
 
 #### Architectural answer
 
@@ -1217,6 +1413,12 @@ cts.CancelAfter(TimeSpan.FromMilliseconds(budgetMs - 50));
 
 **Where this stops working:** an operation that cannot be cancelled once started, such as a message already sent to a card scheme, needs a different contract: accept asynchronously and return 202 with a status URL, rather than pretending it fits in 2 s.
 
+**Edge cases and exceptions:**
+
+- **A budget header you did not set.** A caller can send `x-request-budget-ms: 600000`, or garbage that makes `int.Parse` throw. The edge overwrites it; each hop takes the smaller of the received budget and its own maximum, defaulting when it is missing or invalid.
+- **Time spent waiting before the handler runs.** The budget starts when the handler reads the header, so 200 ms in the accept queue under load is invisible. Stamp arrival at the ingress proxy and subtract it.
+- **Release can beat the hold.** If cancellation fires while the hold call is in flight, the release can arrive first and find nothing. Make release a tombstone keyed by K, so a later hold for K is refused; expiry is the backstop.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Should the FX service stop work the moment the token fires, even mid-database transaction?
@@ -1230,6 +1432,10 @@ cts.CancelAfter(TimeSpan.FromMilliseconds(budgetMs - 50));
 > **Scenario.** A marketplace's product search fans out to 60 index shards. Its p50 is 40 ms, but p99 is 900 ms, because at any moment one shard is usually in a long garbage-collection pause. An engineer proposes hedging: send a duplicate shard request after 120 ms, the 95th percentile. How much extra load does that add, when does hedging make a tail worse instead of better, and how do you cap it so a slow-because-overloaded shard is not hit twice?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** Search asks 60 machines at once and waits for the slowest. Usually one is briefly frozen tidying its memory, so some searches take almost a second, and waiting shoppers start to leave.
+
+**The everyday analogy:** Sixty friends meet at a cricket ground and cannot sit until the last is through the gates; one is always stuck at a gate whose scanner is rebooting. Hedging is texting that friend a spare ticket after two minutes to use another gate. Where the analogy breaks: at the ground you can see which gate is jammed, but a hedging client sees only time passing, so it cannot tell a frozen gate from a packed stadium.
 
 #### Architectural answer
 
@@ -1280,6 +1486,12 @@ The published evidence is strong when the conditions hold. "The Tail at Scale" (
 
 **Where this stops working:** once the shard tier runs hot (above roughly 70-80% utilisation, illustrative), queueing makes slowness correlated, and the right fix is more replicas or fewer shards per query, not more hedging.
 
+**Edge cases and exceptions:**
+
+- **Replicas that disagree.** Two replicas can sit at different index versions, so page 2 may show duplicates or gaps. Pin a query to an index snapshot, or de-duplicate product IDs when merging.
+- **Cancellation that the shard ignores.** Cancelling the loser stops the client waiting; the shard stops only if it checks. Measure shard CPU in the 1% experiment, not just request counts.
+- **Replicas that pause together.** Replicas with the same start time, heap and traffic can collect garbage in step, so the hedge lands on a paused node too. Stagger restarts and check pause correlation across replicas.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Could you return partial results instead of hedging?
@@ -1293,6 +1505,10 @@ The published evidence is strong when the conditions hold. "The Tail at Scale" (
 > **Scenario.** A social feed service calls a ranking model at 20,000 RPS through the .NET standard resilience handler, whose breaker defaults are a 10% failure ratio, 100 minimum calls, a 30-second sampling window and a 5-second break. Under load, the ranking service deliberately sheds 12% of requests with 429s, the breaker trips every few minutes, and each break sends every user to the chronological fallback feed, cutting engagement by 7%. Should shedding count as failure, and how do you tune the breaker for this dependency?
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** The ranking service says "too busy, skip this one" to 12% of requests. The feed treats that as broken, switches every user to a plain timeline for five seconds at a time, and engagement falls 7%.
+
+**The everyday analogy:** A popular chaat stall at a mela tells one customer in eight "come back in a minute". The manager decides it is broken and shuts it to everyone for five minutes, again and again. Where the analogy breaks: the manager could walk over and look, but a breaker sees only status codes, so the 429-versus-503 contract is its only way to tell busy from broken.
 
 #### Architectural answer
 
@@ -1331,6 +1547,8 @@ builder.AddStandardResilienceHandler(o =>
 {
     o.CircuitBreaker.FailureRatio = 0.5;
     o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(10);
+    // sampling must be at least twice the attempt timeout (default 10 s)
+    o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(2); // illustrative
     o.CircuitBreaker.MinimumThroughput = 500;
     o.CircuitBreaker.ShouldHandle = a => ValueTask.FromResult(
         a.Outcome.Exception is not null ||
@@ -1350,6 +1568,12 @@ builder.AddStandardResilienceHandler(o =>
 
 **Where this stops working:** if the ranking service sheds with 503 or times out instead of returning 429, the client cannot tell shedding from sickness; fix the contract first, or count only timeouts and connection failures.
 
+**Edge cases and exceptions:**
+
+- **Not every 429 is shedding.** A gateway in front of ranking may send 429 because *your* client used up its quota: "over your contract", not "overloaded". Ask for a reason header and treat quota 429s as a capacity request.
+- **`Retry-After` in two shapes.** It can be seconds or an HTTP date; code that parses only seconds ignores a date. Parse both, and use your own backoff when absent.
+- **Breaker state is per process.** A quiet pod at 40 RPS (illustrative) makes 400 calls per 10 s window, below a minimum throughput of 500, so it never trips, even on a dead ranker. Size the minimum from per-pod traffic, not fleet traffic.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** What if the ranking service's 429s come with `Retry-After: 30`?
@@ -1363,6 +1587,10 @@ builder.AddStandardResilienceHandler(o =>
 > **Scenario.** A market operator's order-entry gateway serves 400 member firms through one pool of 2,000 concurrent request slots. At the open, one member's algorithm sends 30,000 orders a second, and order-acknowledgement p99 for every other member rises from 3 ms to 1.9 s. The regulator expects fair and non-discriminatory access. Do you isolate by member, by member class or by message type, how do you size each compartment, and what evidence shows the regulator that no member can degrade another?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
+
+**In plain English:** At the open, one firm's algorithm flooded the exchange's front door, and every other firm's orders slowed from 3 milliseconds to nearly 2 seconds. For an exchange that breaks the rule of fair access, not just a latency target.
+
+**The everyday analogy:** A bank branch has one queue, and a business arrives with ten thousand cheques. A well-run branch limits items per visit, keeps a never-queued desk for stopping cheques, and gives businesses their own windows with identical rules. Where the analogy breaks: a teller's extra minute harms nobody, but acknowledgement time is what an exchange sells, so milliseconds of unequal queueing are a real disadvantage.
 
 #### Architectural answer
 
@@ -1418,6 +1646,12 @@ flowchart LR
 
 **Where this stops working:** if the matching engine itself is single-threaded per instrument, one member concentrating on one hot instrument still slows that book for others; you need per-instrument limits as well as per-member limits.
 
+**Edge cases and exceptions:**
+
+- **Many sessions, one member.** Twenty sessions multiply a per-session limit. Also enforce a limit per member ID across sessions.
+- **The cancel lane as a side door.** A first-served lane invites cancel-replace loops. Count an amend as a new order, and cap each member's share of the lane.
+- **Escalation with side effects.** If repeated breaches end in disconnection, cancel-on-disconnect can pull all of a member's resting quotes in a fast market. Publish the steps (reject, warn, disconnect) and what each does to orders.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The flooding member says rejecting its orders is discriminatory. How do you respond?
@@ -1431,6 +1665,10 @@ flowchart LR
 > **Scenario.** An online retailer's 70 services use four different resilience libraries with whatever timeout and retry values each team chose. A review of last year's severity-1 incidents finds that 60% involved a caller whose timeout was shorter than its dependency's own timeout or retry chain, so work continued after the caller gave up. How do you set an enterprise timeout-budget standard, decide what belongs in the mesh and what in the libraries, and check it automatically in CI and in chaos tests?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
+
+**In plain English:** Seventy services each picked their own time limits, so callers often gave up while the work they started ran on. Most of last year's worst outages came from that mismatch, invisible from any one team's settings.
+
+**The everyday analogy:** A builder promises handover on Friday. The plumber promised Thursday, but the plumber's supplier ships "within seven working days" and tries twice. Each promise looks reasonable; together they cannot be kept. Where the analogy breaks: a building contract can be renegotiated, but a missed request deadline usually means the customer has gone, or retried and doubled the work.
 
 #### Architectural answer
 
@@ -1489,6 +1727,12 @@ AppDependencies
 
 **Where this stops working:** asynchronous hops (queues, events) have no caller waiting, so a timeout budget does not apply; they need message deadlines and expiry instead.
 
+**Edge cases and exceptions:**
+
+- **Streams have no single response time.** Server-sent events, gRPC streams and WebSockets stay open by design, so CI flags each as an inversion. Give them a profile with idle timeouts and heartbeats.
+- **Parallel versus sequential calls.** A hop's worst case sums sequential calls but takes the maximum of parallel ones. Record the call shape in the manifest, or the budget is wrong.
+- **Sampling hides orphans.** With four libraries sampling independently, the join loses child spans and orphan counts read low. Make parent-based sampling part of the standard.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not put all timeouts and retries in the mesh, so teams need no library at all?
@@ -1502,6 +1746,10 @@ AppDependencies
 > **Scenario.** During a flash sale, a checkout service exhausts the provisioned RU/s on its Cosmos DB cart container. The Cosmos DB .NET SDK retries rate-limited requests up to nine times by default, and the team's own three-attempt retry policy wraps each SDK call, so throttling surfaces as slowness, not errors: checkout p99 climbs to 28 s and abandonment triples. How do you make throttling fail fast and visibly, and when is it right to retry a 429 at all?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** When the cart database hit its capacity limit, the software quietly retried instead of saying "busy". Shoppers stared at a spinner for up to 28 seconds, three times as many gave up, and no error alarm fired.
+
+**The everyday analogy:** Office lifts at 9 a.m.: your colleague's rule is "if a lift is full, wait for nine more, and repeat the whole thing three times". You arrive twenty minutes late, and nobody learns the lifts were the problem. Better: one full lift, then the stairs, and a note to facilities. Where the analogy breaks: Cosmos DB throughput is split by partition, so one busy floor (a hot partition) can stall while other lifts run empty.
 
 #### Architectural answer
 
@@ -1558,6 +1806,12 @@ Batch and background work meets these easily; an interactive checkout rarely doe
 
 **Where this stops working:** if one hot logical partition is the limit, no retry setting or extra RU/s fixes it; you must change the partition key or spread the hot item's writes.
 
+**Edge cases and exceptions:**
+
+- **The background retry that lands late.** A cart change retried later can overwrite a newer one. Send writes with the item's ETag, so a stale retry fails instead of winning.
+- **Timeouts are not 429s.** A 429 means the write did not run; a timeout means it may have. An outer policy retrying timeouts can add a line twice, so use idempotent upserts keyed by line ID.
+- **Raising RU/s is not always instant.** A large increase can need new physical partitions, created in the background over time (check the current docs). Raise the ceiling days before the sale.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The team asks for the SDK's retries set to zero so their own policy decides everything. Good idea?
@@ -1571,6 +1825,10 @@ Batch and background work meets these easily; an interactive checkout rarely doe
 > **Scenario.** A bank exposes mainframe account services through API Management, with 12 gateway units across three regions and a backend circuit breaker on each mainframe backend. Because each gateway instance trips its breaker on its own observations, some units keep sending traffic when a CICS region degrades, and the extra load burns MIPS the bank pays for by the hour. Where should breaker state live for a shared legacy dependency, and is a coordinated breaker worth its added latency and complexity?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
+
+**In plain English:** The mainframe got sick, but its twelve gateways each decided alone whether to stop sending traffic, so some kept hammering it. The bank pays for mainframe processing by use, so the confusion cost real money and slowed recovery.
+
+**The everyday analogy:** Twelve lifeguards guard one beach with one dangerous current. Each closes only their stretch when they see swimmers struggling, so quiet stretches stay open. A coastguard tower watching the whole current should raise one red flag they all obey. Where the analogy breaks: a flag is seen instantly, but gateways read a cache a few seconds old, so for those seconds each acts on its own view.
 
 #### Architectural answer
 
@@ -1623,6 +1881,12 @@ flowchart LR
 
 **Where this stops working:** if the gateways also front non-mainframe backends with different failure modes, one estate-wide state is too coarse; publish a state per backend and per CICS region.
 
+**Edge cases and exceptions:**
+
+- **Recovery stampede.** Flipping from `open` to `healthy` sends all twelve units' traffic back at once, and the region trips again. Ramp the budget back in steps (for example 10%, 25%, 50%, 100%, illustrative).
+- **The batch window looks like sickness.** Overnight batch legitimately raises response times, and a fixed threshold throttles online customers for it. Use workload-manager goal attainment, or thresholds per time window.
+- **The controller goes blind.** If its telemetry flows through the sick system, the signal stops when you need it. Treat missing telemetry as `degraded`, and give operations a manual override.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not route all traffic through one region's gateway so there is only one breaker?
@@ -1636,6 +1900,10 @@ flowchart LR
 > **Scenario.** A social platform's 300 services protect themselves with static rate limits and timeouts tuned by hand, and after each traffic shift a third of them are either throttling healthy traffic or letting overload through. The platform team proposes adaptive concurrency limits in the service mesh, which adjust each limit from measured latency, as the default. How do you evaluate the proposal, roll it out across teams without a fleet-wide incident, and measure whether it beats the static limits on tail latency and goodput?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
+
+**In plain English:** Three hundred services have hand-set limits that go stale whenever traffic shifts, so a third either turn away good customers or let too many in. The proposal: each service sets its own limit from how quickly it answers.
+
+**The everyday analogy:** A theme-park ride operator lets more people into the queue line when riders move at the usual pace, and fewer when it slows, without knowing the day's attendance. Where the analogy breaks: the operator can see a coach party arriving, but the limiter sees only time, so a shift towards expensive requests looks exactly like overload.
 
 #### Architectural answer
 
@@ -1655,6 +1923,8 @@ Adaptive concurrency measures this instead of guessing. Envoy's adaptive concurr
 - **Measurement windows dip throughput.** While pinned to the minimum, excess requests are rejected; Envoy's docs suggest enabling retries for those 503s, but retries add load.
 - **It fights the autoscaler.** The limiter keeps CPU moderate, so a CPU-based HPA never scales out, and the service stays at its limit.
 - **Platform support.** On the AKS Istio add-on, `EnvoyFilter` is allowed but issues from it are outside the add-on's support scope, and the add-on may restrict filter types (check the current support policy). Istio has no first-class API for this filter.
+
+**Worked example:** take a service whose minRTT is 20 ms with a 2 ms buffer, an old limit of 100 and a headroom of 7 (all illustrative). A busy window samples 44 ms: gradient = 22 ÷ 44 = 0.5, new limit 0.5 × 100 + 7 = 57. A calm window samples 21 ms: gradient about 1.05, limit about 112. Across the fleet, a third of 300 is about 100 services needing a manual change per shift; the limiter makes it window by window.
 
 **2. Production architectural fix**
 
@@ -1680,6 +1950,12 @@ Adaptive concurrency measures this instead of guessing. Envoy's adaptive concurr
 
 **Where this stops working:** when latency rises for reasons other than load (a slow downstream dependency, a cold cache), a latency-driven limiter cuts traffic to a service that has spare capacity; there, limit by downstream budgets or queue time instead.
 
+**Edge cases and exceptions:**
+
+- **Too few requests to measure.** A handful of requests per window gives a noisy sampleRTT, so the limit swings. Keep low-traffic services static, or lengthen their windows.
+- **Long-lived streams count as concurrency.** Open streams make a service look permanently full. Exclude streaming routes and limit them by connection count.
+- **A baseline taken while cold.** A cold pod measures an inflated minRTT, then admits too much once warm. Mark it ready only after warm-up.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** How does adaptive concurrency interact with the breaker defaults in [Q73](#perf-m02/h-q73-default-breaker-settings-trip-on-deliberate-shedding)?
@@ -1693,6 +1969,10 @@ Adaptive concurrency measures this instead of guessing. Envoy's adaptive concurr
 > **Scenario.** A messaging app's mobile clients time out a message send after 5 s and retry at once. During evening peaks, the send path's server-side p99 is 6 s, so about 30% of sends are retried while the first attempt is still in flight. Writes to the message store double at the worst moment and users see duplicate messages. How do you align client timeouts with server percentiles, make sends idempotent cheaply, and shorten the server path so retries stop feeding the overload?
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** Your phone gives up on a message after 5 seconds and quietly sends it again, but the first copy was only slow, not lost. On busy evenings almost a third of messages go out twice, the message store does double work at its weakest moment, and people see their own words repeated in the chat. It looks careless to users, and you pay twice for the same capacity.
+
+**The everyday analogy:** A restaurant kitchen at Friday rush is taking 6 minutes a plate, but diners have been told to chase after 5. Each impatient diner orders again, the waiter writes a fresh ticket, and the kitchen cooks two identical curries, which slows every other table. Give each order a ticket number the diner keeps, and the chef simply says "already on the pass" to the repeat. Where the analogy breaks: a diner can glance at the kitchen and see the dish coming; a phone has no view of the server, so only the shared ID and a server deadline tell it what happened.
 
 #### Architectural answer
 
@@ -1744,6 +2024,11 @@ return Accepted(msg.ServerSeq);
 
 **Where this stops working:** idempotency removes duplicates but not load. If the store is saturated by first attempts alone, 409s still cost a write each, and only shorter service time, more partitions or shedding will bring latency down.
 
+**Edge cases and exceptions:**
+
+- **The phone forgets the ID it minted.** A reinstall or cleared storage wipes the outbox before the ack, and the user resends under a new ID, which the server rightly treats as a new message. Keep the sender, conversation and body-hash check as a short-window fallback for this case, and flag a likely duplicate rather than silently dropping it.
+- **Same ID, different body.** A client bug, or an edit made before the ack, sends the same ID with new text. Treating every 409 as success hands back the old text as if it were the new one. Compare a body hash on conflict and return a distinct error so the client can resolve it.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not simply raise the client timeout to 30 s?
@@ -1752,6 +2037,14 @@ return Accepted(msg.ServerSeq);
 
 > 🔗 **Go deeper:** [How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works) · [How bad is a retry storm?](#sd-resilience/h-how-bad-is-a-retry-storm) · [Q75. Seventy services and four resilience libraries disagree](#perf-m02/h-q75-seventy-services-and-four-resilience-libraries-disagree)
 
+> **Mini-challenge:** A social app's comment button works like this: the phone times out after 3 s and retries twice, the API gateway retries 429s and 5xx twice, and the comment service's database SDK retries throttled calls three times. The gateway's breaker trips at a 10% failure ratio and counts 429s. During a cup final, the comment store sheds 15% of writes with 429s and its p99 reaches 4 s. Predict the worst case, then fix it.
+
+<details><summary>Answer</summary>
+
+Retries multiply across layers: 3 phone attempts × 3 gateway attempts × 4 SDK attempts = up to 36 store calls for one tap, all aimed at a store that is shedding because it is already overloaded ([Q76](#perf-m02/h-q76-hidden-sdk-retries-turn-throttling-into-28-second-checkouts)). The 3 s phone timeout sits inside a 4 s p99, so the first attempt often succeeds after the phone has given up, and a server-minted ID turns that into a duplicate comment ([Q79](#perf-m02/h-q79-mobile-send-timeouts-below-server-p99-double-write-load)). Meanwhile 15% shed is above the 10% ratio, so the breaker opens and fails every comment for the length of each break: a healthy dependency protecting itself is treated as a dead one ([Q73](#perf-m02/h-q73-default-breaker-settings-trip-on-deliberate-shedding)). The fix is one retry owner, the phone, with a client-generated comment ID, back-off with jitter and a timeout above the server p99. The gateway doesn't retry, the SDK gets one short retry, and the breaker counts only 5xx, timeouts and connection failures.
+
+</details>
+
 ## Multi-tier caching and invalidation (Q80–Q88)
 
 ### Q80. Four stacked TTLs delay price changes 41 minutes
@@ -1759,6 +2052,10 @@ return Accepted(msg.ServerSeq);
 > **Scenario.** A global electronics retailer caches its catalogue at four tiers: Front Door for 20 minutes, an API Management response cache for 10, Azure Managed Redis for 10 and an in-process cache for 1. A price cut can take up to 41 minutes to reach every shopper, and 0.6% of orders now fail at payment because the basket price differs from the price shown. Explain how the TTLs stack, and decide which tiers should hold prices at all and how you invalidate the rest.
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** When a price drops, some shoppers keep seeing the old price for up to 41 minutes, because four layers of caching each hold their own copy. The page shows one price, the basket charges another, and 0.6% of orders fail at payment. That is lost sales and irritated customers at exactly the moment a promotion should be winning them.
+
+**The everyday analogy:** Picture a railway timetable change. Head office updates the master; a regional clerk recopies it every 10 minutes, the station master copies the regional sheet every minute, a platform assistant every 10, and the board at the gate is refreshed every 20. Each copier stamps the sheet with the time they copied it, not the time head office changed it, so a passenger can read a timetable 41 minutes out of date. Where the analogy breaks: a clerk could phone ahead when the timetable changes; a cache tier hears nothing unless you build the event that tells it.
 
 #### Architectural answer
 
@@ -1814,6 +2111,11 @@ After the change, worst-case staleness is the L1 safety TTL, about 30 s, and typ
 
 **Where this stops working:** with dynamic pricing that changes hot SKUs every few seconds, per-SKU invalidation chatter dominates; switch to version-in-key with very short TTLs, or stream prices to the page.
 
+**Edge cases and exceptions:**
+
+- **A new pod misses the event it was born during.** If it warms from Redis and only then subscribes to invalidations, a `PriceChanged` published in between is lost until the 30-second TTL. Subscribe first, then warm, and keep the higher version when the two race.
+- **Prices hiding in content.** A description that says "now only 499", or a banner image with the price drawn on it, rides Front Door's long TTL and escapes the price endpoint entirely. Lint content for currency patterns and keep promotional prices out of cached copy and images.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Last Black Friday the origin melted without edge caching. Can prices go back on Front Door?
@@ -1827,6 +2129,10 @@ After the change, worst-case staleness is the L1 safety TTL, about 30 s, and typ
 > **Scenario.** A social network precomputes every user's home timeline in Redis. Its 400 million accounts would need about 38 TB of memory, but only 22% of users open the app on a given day, and the rest of the cache is rarely read. Do you cache only active users' timelines and build the rest on read, tier memory by activity, or shrink each entry to post IDs, and what cold-start latency and hit ratio do you commit to for a returning user?
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** The app keeps a ready-made feed in memory for every one of 400 million accounts, though fewer than a quarter open the app on any day. Most of that 38 TB is paid for, kept up to date and never read. The bill is memory and write capacity spent on people who aren't there.
+
+**The everyday analogy:** A newspaper vendor prints a full, personalised edition for every flat in a 400-flat housing society and slides it under each door at dawn, although only 88 households read it. Worse, the same front-page story is reprinted in every edition. The sensible vendor keeps one copy of each story in the society reading room, hands each reader a slip of headlines, and only prints for flats where someone is home. Where the analogy breaks: an unread paper costs once and goes to recycling; an unread cached timeline costs memory every hour and a fan-out write for every new post, indefinitely.
 
 #### Architectural answer
 
@@ -1855,7 +2161,7 @@ x2 for keys, allocator, headroom  = about 420 GB
 (illustrative planning factors)
 ```
 
-   That is a 90-times reduction per entry before any tiering.
+   That is about 40 times smaller per entry (95 KB to 2.4 KB), and about 90 times smaller in total (38 TB to about 420 GB) once only daily active users are cached.
 2. **Tier by activity.**
    - **Hot (opened in the last 7 days):** in-memory Azure Managed Redis. These users get fan-out on write.
    - **Warm (8 to 30 days):** the Flash Optimized tier fits this profile on paper. Learn says it keeps all keys in RAM and moves cold values to NVMe, and it suits read-heavy access concentrated on a subset of keys with values large relative to key names. Its sizes run from 250 GB to 4,500 GB, with the A2000 and A4500 SKUs in preview, and it doesn't support active geo-replication, so plan regions accordingly. Learn also says it suits write-heavy work poorly, so stop fan-out to warm users: on open, top up the stored snapshot by merging only posts newer than its watermark.
@@ -1880,11 +2186,16 @@ Measure it with a `timeline_source` tag (hot, warm, built) on every feed request
 
 | Choice | Gain | Cost |
 |---|---|---|
-| IDs plus post cache | About 90 times less memory per timeline | A hydration hop; the post cache becomes critical |
+| IDs plus post cache | About 40 times less memory per timeline | A hydration hop; the post cache becomes critical |
 | Activity tiers | Memory follows usage | Tier moves and two cache products to run |
 | Build on read | No memory or fan-out for dormant users | Slower first open; a merge path to keep fast |
 
 **Where this stops working:** if a user follows thousands of very active accounts, a cold merge touches too many lists to meet the first-page target; keep a stored timeline for heavy followers regardless of activity, or cap the merge to the most recently active followees.
+
+**Edge cases and exceptions:**
+
+- **The returning-user race.** A dormant user opens the app, you build their timeline, and only then re-enrol them in fan-out; a post published in that gap lands in neither. Enrol first, then build, and dedupe the merge by post ID.
+- **A re-engagement campaign wakes millions at once.** Pushing tens of millions of dormant users in one burst (illustrative) turns cold builds into a stampede on the per-author lists. Send pushes in waves sized to the build path's measured capacity, pre-warming each wave first.
 
 #### Follow-up question and quick answer
 
@@ -1900,6 +2211,10 @@ Measure it with a `timeline_source` tag (hot, warm, built) on every feed request
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
+**In plain English:** A payments app promises customers it will honour a quoted exchange rate for 30 seconds. After a regional outage, the surviving region kept quoting a rate that was already 45 seconds old, and two regions quoted different rates in the same minute. That is real money: the firm honours rates the market has already left behind.
+
+**The everyday analogy:** An airport money-changer's booth chalks rates on a board, and a runner from head office brings new figures. After a fire drill the runner stops coming, but the clerk re-chalks the same figure every time a customer looks at it, so the board always looks freshly written. The fix is to write next to each rate the time it left head office, and close the window when that time gets too old. Where the analogy breaks: a human clerk would notice the runner had gone quiet; software notices only if you send a heartbeat and alert on its absence.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1914,6 +2229,15 @@ The cross-region skew has a separate cause: rate versions were not globally orde
 Note what the terms actually require. Honouring a quote for 30 s is a promise about **binding**, not about every region seeing the same rate at the same instant. Rates move within a minute anyway. The defect is quoting from a rate that was already 45 s old when quoted.
 
 **How to prove it:** check the cache options for `SlidingExpiration`; graph, per region, the time since the last rate message received by each pod during the failover; compare the version and source timestamp on quotes from both regions in the same minute.
+
+**Worked example:** the exposure is the rate's age plus the honour window, not the window alone.
+
+```text
+Oldest bookable rate  = 45 s + 30 s honour = 75 s
+Stale window          = 40 s (illustrative)
+Region's quote share  = 25,000/s (illustrative)
+Quotes on a dead rate = 25,000 x 40 = 1,000,000
+```
 
 **2. Production architectural fix**
 
@@ -1934,6 +2258,11 @@ Note what the terms actually require. Honouring a quote for 30 s is a promise ab
 
 **Where this stops working:** if the business needs the same rate everywhere at the same moment, such as a daily published rate, a stream is the wrong model; publish the rate ahead with an effective-from time, and every tier switches on the clock.
 
+**Edge cases and exceptions:**
+
+- **Clock skew fakes freshness.** `now - sourceTimestamp` compares two clocks; a pod running 3 s slow makes every rate look 3 s younger. Monitor publisher-to-pod skew and fail the pod's readiness check if it exceeds a fraction of the maximum age.
+- **Quiet markets look like dead feeds.** Overnight, a thinly traded pair may genuinely not change for minutes, and a pure source-timestamp check would refuse every quote. Have the publisher re-stamp an unchanged rate as "confirmed at" on each heartbeat, so age measures the feed, not market activity.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Treasury asks for a wider spread instead of refusing quotes when rates are stale. Acceptable?
@@ -1948,6 +2277,10 @@ Note what the terms actually require. Honouring a quote for 30 s is a promise ab
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
+**In plain English:** At every campaign launch, some shoppers see old prices for up to a quarter of an hour, because one of the two CDN vendors takes far longer to clear its copies. Twenty-five brands each set their own rules, so nobody can fix it in one place or see what it costs. The group pays 2.3 million a year for an edge that is wrong at its most visible moments.
+
+**The everyday analogy:** A wedding buffet has printed menu cards on 25 tables, supplied by two print shops. When the caterer swaps a dish, one shop reprints in 90 seconds and the other in 15 minutes, so half the guests go looking for paneer that is no longer there. The better venue prints no dish names on the table cards at all: they say "see the board", and one board at the entrance changes in seconds. Where the analogy breaks: guests read the board once; browsers and edges re-read the pointer every 30 s, so that freshness costs a small request each time.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1961,6 +2294,17 @@ Twenty-five sets of cache rules make it worse:
 - **Cost is invisible per brand.** The 2.3 million is one number, so nobody can see which brand's rules fragment the cache.
 
 **How to prove it:** at the next launch, run synthetic probes from 20 regions per vendor, reading a version marker in the body every 10 s, and plot purge-to-fresh time per vendor and brand. Export each brand's cache-key rules into one table.
+
+**Worked example:**
+
+```text
+Bill per brand = 2.3 million / 25 = 92,000 a year
+Launch traffic = 2,000 sessions/min (illustrative)
+Slow-vendor purge, half the traffic:
+  1,000 x 15 min  = up to 15,000 stale sessions
+30 s pointer, both vendors:
+  2,000 x 0.5 min = up to 1,000 stale sessions
+```
 
 **2. Production architectural fix**
 
@@ -1999,6 +2343,11 @@ My recommendation: fix freshness with the standard first, then decide on vendors
 
 **Where this stops working:** if a brand needs edge compute or personalisation features only one vendor offers, the shared standard forces either an exception or a single vendor; and if a resilience regulation or contract requires an independent edge path, consolidation is off the table whatever the savings.
 
+**Edge cases and exceptions:**
+
+- **The browser keeps its own copy.** `s-maxage` governs shared caches only; if the pointer also carries a long `max-age`, a shopper's browser keeps the old pointer after the edge has moved on. Give the pointer a browser lifetime of zero or a few seconds, separate from its edge TTL.
+- **Open tabs outlive the launch.** A shopper who loaded the page before the flip keeps the old versioned prices until they navigate. Check prices at basket and payment against the current version, as Q80's signed token does.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A brand director says the pointer adds latency to every product page. True?
@@ -2012,6 +2361,10 @@ My recommendation: fix freshness with the standard first, then decide on vendors
 > **Scenario.** A live-streaming social app's most popular stream draws 900,000 manifest requests a second. Manifests for its six renditions are cached for 2 s at about 180 edge locations, but cache nodes within each location miss independently and do not collapse concurrent requests, so origin load scales with nodes, renditions and refreshes rather than viewers. During a global event, the packaging origin reaches 100% CPU and segments arrive late. Estimate what origin load should be, then decide between an origin shield tier, request collapsing and longer segments, and what each costs in glass-to-glass latency.
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** When a big live event starts, hundreds of thousands of viewers' players ask the CDN for the latest playlist every second. The CDN's servers each ask the origin separately instead of sharing one answer, so the origin drowns, video segments arrive late and viewers watch a spinning wheel at the moment that matters most.
+
+**The everyday analogy:** At a packed cricket ground, 900,000 fans want the score. Each stand has 16 ushers, and whenever a fan asks, an usher jogs to the scorer's box, even if another usher from the same stand is already on the way. The fix: the second usher waits for the first to return and shares the answer, and only three stewards ever knock on the scorer's door. Where the analogy breaks: fans wait patiently; a cache waiting on a fill has a timer, and when it fires it releases everyone to the origin at once.
 
 #### Architectural answer
 
@@ -2068,6 +2421,11 @@ flowchart LR
 
 **Where this stops working:** for interaction that needs sub-2-second latency, such as co-hosting or live auctions, HTTP manifest polling is the wrong model; use a push-based real-time media path and accept a per-viewer connection cost.
 
+**Edge cases and exceptions:**
+
+- **A collapsed error is a shared error.** If the single fill gets a 500 or times out, every waiter receives that failure together. Cache errors for a second at most, and add `error` and `timeout` to `proxy_cache_use_stale` so viewers get the previous manifest instead.
+- **Low-latency HLS multiplies the keys.** Blocking playlist reloads add query parameters naming the next segment and part, so each request is a distinct cache key, and collapsing only works if it keys on exactly those parameters. Check that your shield and CDN normalise them, or collapsing quietly stops working.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just scale the packaging origin out for the event?
@@ -2082,6 +2440,10 @@ flowchart LR
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
+**In plain English:** When a card is blocked for fraud, some of the bank's systems keep approving it for up to 15 minutes because they read an old copy of its status. A fraudster can keep spending in that window, the bank carries the loss, and the regulator now wants a credible plan. Simply throwing the copies away would triple the load on the core banking system.
+
+**The everyday analogy:** A motorway toll plaza waves cars through against a printed list of valid tags, reprinted every 15 minutes. When police flag a stolen car, waiting for the next reprint is far too slow, yet reprinting the whole list every second would jam the printer. So every booth gets a short stop list clipped beside the barrier, updated by radio within seconds and checked first. Where the analogy breaks: an unsure attendant radios the control room by instinct; a service checks the source of truth only if its code is written to fail closed.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2091,6 +2453,16 @@ Each team chose a TTL to protect **its** service's latency, and nobody owned the
 Notice the asymmetry. The dangerous direction is one-way: an **active** card that has just been **blocked**. Blocks are rare compared with authorisations, perhaps thousands a day against millions of authorisations (illustrative). You don't need every cache to be fresh; you need **the few recent changes** to override every cache.
 
 **How to prove it:** inventory every cache holding card or customer status (code search for cache clients, plus Redis key-prefix scans), with TTL and the decision it feeds. Then in a test environment, block a test card and time how long each service still approves it.
+
+**Worked example:** the overlay is small because blocks are rare, and the window is what the fraudster exploits.
+
+```text
+Status changes/day (illustrative) = 2,000
+Authorisations/day (illustrative) = 5,000,000
+Overlay for 24 h = about 2,000 keys, a few hundred KB
+Retry every 30 s, 15 min TTL = up to 30 approvals
+Same, 2 s overlay budget     = at most 1
+```
 
 **2. Production architectural fix**
 
@@ -2136,6 +2508,12 @@ flowchart LR
 
 **Where this stops working:** if status changes stop being rare, for example a mass reissue that changes millions of cards in an hour, the overlay grows into a second copy of the card table; pre-stage such bulk changes or run them through the core path with capacity booked in advance.
 
+**Edge cases and exceptions:**
+
+- **Block and unblock race.** A card blocked by mistake and unblocked seconds later can arrive out of order, leaving it blocked or, worse, active. The overlay writer compares versions and keeps the higher; Service Bus sessions keyed by card ID also give per-card ordering.
+- **Overlay retention shorter than a cache's TTL.** If any service caches card status for longer than 24 hours, the overlay entry expires first and the stale "active" resurfaces. Keep overlay retention above the longest TTL of any cache holding status, and enforce it through the cache registry.
+- **Stand-in outside your walls.** When the issuer is unreachable, the card scheme may authorise on its behalf from its own stand-in lists, which your overlay never sees. Push S0 blocks to the scheme as well, and include that path in the game day.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just drop the TTL on card status to 5 s everywhere?
@@ -2149,6 +2527,10 @@ flowchart LR
 > **Scenario.** A beauty marketplace adds personalised banners and an A/B-test cookie to its product pages. Because both now vary the cache key, the edge hit ratio falls from 92% to 31%, origin traffic rises sixfold, and product-page p95 doubles from 600 ms to 1.2 s. Do you vary by a dozen audience segments instead of users, compose the page at the edge, or cache a shared shell and personalise in the browser, and how do you measure the effect on conversion?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** The store started showing personalised banners and testing page variations, which quietly made every product page unique to each visitor. The CDN can no longer reuse pages, the servers build almost every page from scratch, and pages take twice as long to load, which costs sales.
+
+**The everyday analogy:** A sweet shop at Diwali used to pre-pack hundreds of identical boxes of mithai. Then someone decided every box should have the customer's name iced on a sweet inside, so nothing can be packed ahead and the queue goes round the block. The smart shop goes back to identical boxes and sticks a printed name label on the lid at the counter, a two-second job. Where the analogy breaks: the shopkeeper can see who is at the counter; the CDN can't see the shopper's segment, which is why the label goes on in the browser, a moment after the box arrives.
 
 #### Architectural answer
 
@@ -2194,6 +2576,11 @@ Expect the hit ratio to return near 90%, origin renders to fall back towards the
 
 **Where this stops working:** if most of the page is personalised (prices per loyalty tier, personal stock promises), there is little shared shell left to cache; serve the page from a fast origin with fragment caching in the service, and stop expecting the edge to help.
 
+**Edge cases and exceptions:**
+
+- **The header leaks personalisation back in.** A mini-basket count or a greeting with the shopper's first name in the shared header makes the shell per-user again. Move every per-user fragment, not just the banner, to the client call, and extend the contract test to the header.
+- **The banner call fails or is blocked.** Content blockers and flaky networks stop the personalisation request and leave the reserved space empty. Bake a default, non-personalised banner into the shell and replace it only on success.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Search engines see the shell without the banner. Does that hurt?
@@ -2207,6 +2594,10 @@ Expect the hit ratio to return near 90%, origin renders to fall back towards the
 > **Scenario.** A social media group spends 1.4 million a month on 90 Redis clusters owned by 35 teams. The median hit ratio is 61%, 30 clusters sit below 40%, and nobody can say which caches still protect a database and which only add a network hop. How do you build a cost-per-useful-hit model, decide which caches to shrink, merge or remove, and set a governance rule that keeps new caches from repeating the pattern?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
+
+**In plain English:** Thirty-five teams run 90 caches costing 1.4 million a month, and nobody can say which ones still earn their keep. Many rarely hit, so for most reads they are just an extra stop on the way to the database. You may be paying a lot for something that slows you down.
+
+**The everyday analogy:** A company leases 90 pool cars, and the fleet report says the median car is used on 61% of days. That says nothing about value: what matters is how many trips would otherwise have needed a taxi, and how dear that taxi is. A car used twice a week for airport runs can earn more than one used daily for a five-minute hop people could walk. Where the analogy breaks: a car's lease shows up on a statement every month; a cache's avoided origin cost stays invisible until you bypass it and watch the origin.
 
 #### Architectural answer
 
@@ -2264,6 +2655,11 @@ Keep if cost per useful hit < c0
 
 **Where this stops working:** when a cache protects the origin only at peaks, average cost per hit looks poor all year; judge it on peak protection, with a load test showing the origin's behaviour without it, not on monthly averages.
 
+**Edge cases and exceptions:**
+
+- **Caches that are really databases.** Sessions, rate-limit counters, locks and leaderboards have no origin to fall back to, so hit ratio and bypass tests mean nothing. Classify them as stores, exclude them from the model, and judge them on durability and failover instead.
+- **Bypass reads, never writes.** If a bypass test also skips cache writes or invalidations, the cache holds stale data when traffic returns to it. Bypass the read path only, and keep writes and evictions flowing throughout.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A team says its 30% hit-ratio cache stays because it once prevented an outage. How do you respond?
@@ -2277,6 +2673,10 @@ Keep if cost per useful hit < c0
 > **Scenario.** To cut mainframe MIPS by 35%, a bank's modernisation programme serves account balances from Azure Managed Redis, fed by change data capture from the mainframe database. On salary day, 8 million credits post in 20 minutes, capture lag reaches 4 minutes, and customers see old balances while overdraft decisions use stale figures. Do you keep the cache for low-risk reads only, route reads to the mainframe while lag is high, or change the capture design, and how do you weigh the MIPS saving against the risk?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
+
+**In plain English:** The bank copies balances from the mainframe into a fast cache to save mainframe costs. On salary day the copying falls 4 minutes behind, so customers see out-of-date balances and overdraft decisions use the wrong figures. That means wrongly declined payments, complaints, and possibly lending money that isn't there.
+
+**The everyday analogy:** On a hospital ward, a porter carries lab results to the whiteboard outside each bay. On a quiet day the board is a minute behind; on a busy morning, four. Visitors are fine reading "as at 09:14", but the doctor deciding a dose should ring the lab when the board is running late. Where the analogy breaks: staff can see the porter's queue; software knows the board is late only if the pipeline publishes a watermark and every read carries it.
 
 #### Architectural answer
 
@@ -2327,6 +2727,12 @@ Present it to the CRO and CIO jointly. The CRO sets the staleness budget for dec
 
 **Where this stops working:** if decision reads grow to dominate (for example, real-time payments checking balance on every transaction), routing them to the mainframe during lag erases the saving; then the balance must be owned in the cloud with the mainframe as a downstream, which is a core-banking migration, not a cache.
 
+**Edge cases and exceptions:**
+
+- **One hot account holds back everyone.** With apply partitioned by account, a corporate payroll account taking thousands of postings stalls its partition, and a single global watermark then marks every account stale. Keep a watermark per partition and route each decision by its own partition's lag.
+- **Capture restarts replay changes.** After a restart, a CDC reader typically resumes from its last checkpoint and re-sends some changes. Keep the last applied log position per account and ignore anything at or below it, or a replay double-counts credits.
+- **Ledger balance is not available balance.** Card authorisation holds often live in a different system from the posted ledger the CDC reads, so even a perfectly fresh cache overstates what the customer can spend. Bring holds into the same cache entry, or have decision reads subtract them from their own source.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not suspend the cache entirely on salary day?
@@ -2335,6 +2741,14 @@ Present it to the CRO and CIO jointly. The CRO sets the staleness budget for dec
 
 > 🔗 **Go deeper:** [Q531. Regulated tariff freshness beyond CDC lag](#sa-m11/h-q531-regulated-tariff-freshness-beyond-cdc-lag) · [Q85. Blocked cards still approved from a 15-minute cache](#perf-m02/h-q85-blocked-cards-still-approved-from-a-15-minute-cache) · [Q51. Every mobile screen crosses ExpressRoute twelve times](#perf-m01/h-q51-every-mobile-screen-crosses-expressroute-twelve-times)
 
+> **Mini-challenge:** A lender's 30 services read account-freeze and credit-limit status from Redis fed by change data capture, then cache it in-process, behind an API gateway response cache and in the mobile app's HTTP cache. After an audit finding, the architecture board proposes one rule: "every cache tier gets a 30-second TTL". On the busiest day, 3 million status changes arrive in 15 minutes and capture applies 2,500 a second. What is the worst-case staleness, and what rule would you write instead?
+
+<details><summary>Answer</summary>
+
+Not 30 seconds. Each tier restarts its clock when it fills from the one below, so the three TTLs add up to 90 s ([Q80](#perf-m02/h-q80-four-stacked-ttls-delay-price-changes-41-minutes)). Capture lag comes on top. Arrivals are 3,000,000 ÷ 900 s, about 3,333 a second, against 2,500 applied. The backlog at the end of the burst is (3,333 − 2,500) × 900, about 750,000 changes, so lag is 750,000 ÷ 2,500 = 300 s ([Q88](#perf-m02/h-q88-balance-cache-meant-to-cut-mainframe-mips)). A freeze can stay invisible for 390 s, six and a half minutes, while the short TTLs raise origin load for names and addresses that never needed it. Write the rule by data class instead ([Q85](#perf-m02/h-q85-blocked-cards-still-approved-from-a-15-minute-cache)). Freezes are a safety class with a budget of seconds: push them into a small recent-changes overlay that is checked first and fails closed. Limits get push invalidation plus a short TTL, and descriptive data keeps long TTLs. The gateway and app tiers hold no safety data, and every read carries its as-at time.
+
+</details>
+
 ## Serialisation, protocols and connection overhead (Q89–Q96)
 
 ### Q89. JSON price ticks burn 62 percent of gateway CPU
@@ -2342,6 +2756,10 @@ Present it to the CRO and CIO jointly. The CRO sets the staleness budget for dec
 > **Scenario.** A retail brokerage streams prices over WebSockets to 50,000 trading terminals at 400,000 updates a second. Each tick is a JSON message of about 380 bytes, and profiling shows JSON encoding takes 62% of the gateway's CPU, while client devices drop frames during volatile opens. Do you move to a binary encoding, send only changed fields, encode once per instrument instead of per client, or all three, and how do you prove the gain with production-shaped traffic?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** The brokerage turns every price update into text separately for each screen that wants it, so the same work is done twenty times over. That burns most of the gateway's CPU, and trading screens get more updates than they can draw during busy opens, so they stutter exactly when traders care most.
+
+**The everyday analogy:** A school teacher has one correction for the class but writes it by hand in each of 40 exercise books, and rewrites it every time a number changes. Writing it once on the blackboard serves the whole class, and pupils only need the latest number, not every crossed-out draft. Where the analogy breaks: a blackboard reaches every pupil for free; each socket still pays its own encryption and write, which no amount of encode-once removes.
 
 #### Architectural answer
 
@@ -2382,6 +2800,11 @@ Do all three, in the order that needs the fewest client changes first.
 
 **Where this stops working:** for clients that must see every tick in order, such as algorithmic API users, conflation is not allowed and fan-out per instrument is small; there the cost is per-socket TLS and writes, and the lever is more gateway capacity or a multicast-style market data product.
 
+**Edge cases and exceptions:**
+
+- **One slow terminal pins shared buffers.** A terminal on poor Wi-Fi can't drain its socket, and the pooled bytes stay referenced until its write completes, so memory grows with the slowest client. Cap each socket's queue, then drop the client to a slower tier or disconnect it with a reason.
+- **Status changes must not wait for the next interval.** A trading halt is a state change, not a price tick. Send status events immediately on every tier, outside conflation, so no screen shows a tradable price on a halted instrument.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Compliance asks whether conflation means a client could trade on a price it never saw.
@@ -2395,6 +2818,10 @@ Do all three, in the order that needs the fewest client changes first.
 > **Scenario.** A marketplace serving South-East Asia finds that its mobile checkout opens a new connection for each of its six API calls, because an intermediate proxy closes idle connections after 5 s. With a 180 ms round trip, TCP and TLS 1.2 handshakes add about 540 ms to each call before any data flows, and checkout p95 is 4.8 s. How do you restore connection reuse, where do you terminate TLS, and is TLS 1.3 early data safe for checkout requests?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** Every step of the mobile checkout reconnects from scratch to a distant server, because something in the middle hangs up after 5 idle seconds. Each reconnect costs over half a second before any work starts, so shoppers in South-East Asia wait nearly 5 seconds to pay, and some give up at the till.
+
+**The everyday analogy:** You ring a bank's call centre on another continent with six questions. The operator hangs up after 5 seconds of silence, so for each question you redial, wait for the line and answer the same security questions again. A local branch that keeps one line open to head office lets you ask all six in one short call. Where the analogy breaks: nobody can replay your phone call to the bank, but an attacker can replay TLS 1.3 early data, which is why that shortcut stays away from checkout.
 
 #### Architectural answer
 
@@ -2448,6 +2875,11 @@ Illustratively, checkout p95 could fall from 4.8 s to under 1.5 s; confirm it wi
 
 **Where this stops working:** on very lossy mobile links, one TCP connection carrying everything stalls all streams when a packet is lost; there, HTTP/3 over QUIC wins, but Front Door's FAQ lists HTTP and HTTP/2 only, so it would need another edge or a direct path.
 
+**Edge cases and exceptions:**
+
+- **HTTP/2 doesn't help across hostnames.** If the six calls go to separate `cart`, `pay` and `api` subdomains, the client opens a connection per host. A connection can serve another host only when the certificate covers it and the name resolves to the same address, so put checkout behind one hostname.
+- **Network switches kill connections anyway.** Moving from Wi-Fi to mobile data changes the client's IP, and every TCP connection dies, keep-alive or not. Warm a fresh connection on the app's network-change callback before the next checkout step.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The proxy turns out to be a mobile carrier's, and you can't change it. Now what?
@@ -2461,6 +2893,10 @@ Illustratively, checkout p95 could fall from 4.8 s to under 1.5 s; confirm it wi
 > **Scenario.** A social app's feed API returns 2.1 MB of JSON for a 50-post page, largely because each post embeds a full author object, comment previews and every image rendition URL. On 3G networks, feed p95 is 7 s and data use is the top complaint. Do you normalise repeated objects, let clients choose fields, switch compression from gzip to Brotli, or adopt Protocol Buffers, and how do you balance payload size against server CPU and client parse time?
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** Each page of the feed sends 2.1 MB of data, mostly the same author details and image links repeated over and over. On slow mobile networks the feed takes 7 seconds to appear and eats people's data plans, which is the top complaint, worst of all on cheap phones.
+
+**The everyday analogy:** A florist sends 50 bouquets to one office, and with every bouquet goes a full copy of the shop's catalogue and the same photo framed in twelve sizes. Vacuum-sealing the parcels makes the van lighter, but the receptionist still has to unpack every catalogue. Send one catalogue to the office and one photo per bouquet, and both the van and the receptionist win. Where the analogy breaks: unpacking costs a person a few minutes once; on a phone, parsing costs battery and dropped frames on every page of the feed.
 
 #### Architectural answer
 
@@ -2506,6 +2942,11 @@ Illustrative target: first page under 100 KB raw and under 25 KB on the wire, wi
 
 **Where this stops working:** if most bytes are media rather than JSON, payload work on the API barely moves the 3G experience; then rendition choice, image formats and lazy loading are the levers.
 
+**Edge cases and exceptions:**
+
+- **IDs that JavaScript can't count.** Once authors live in a map keyed by ID, numeric 64-bit IDs beyond JavaScript's safe-integer limit (2 to the power 53) lose precision in some JSON parsers, so two users can collide. Send IDs as strings.
+- **Protobuf can't tell zero from missing by default.** In proto3 a plain integer field set to 0 looks the same as an absent one, so "0 likes" and "likes not sent" are indistinguishable. Mark fields that need the difference as `optional`, or always send them in that field profile.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Product wants GraphQL so each screen asks for exactly what it needs. Does that solve it?
@@ -2519,6 +2960,10 @@ Illustrative target: first page under 100 KB raw and under 25 KB on the wire, wi
 > **Scenario.** A payment processor's authorisation path crosses nine services in a sidecar-based mesh with mutual TLS. Each sidecar pair adds about 0.4 ms at p50 but 3 ms at p99, so the mesh costs roughly 27 ms of a 50 ms p99 budget, and the risk team wants every hop kept encrypted. Do you collapse services on the hot path, adopt a sidecarless mesh mode, or exempt the path from the mesh with its own TLS, and how do you measure the overhead honestly?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** a card payment has to be approved in under 50 ms, and on the way it passes through nine services that each check identities and encrypt the hop. Someone added up the worst-case delay of each check and concluded the checks eat half the time. If that's true, approvals time out and shoppers see declined cards; if it isn't, you could spend a quarter re-platforming for nothing.
+
+**The everyday analogy:** picture a gated housing society where a delivery passes nine internal gates, and each guard checks the courier's ID. Most guards take a few seconds; now and then one is on the phone. Adding up every guard's worst minute assumes all nine are on the phone at once, which only happens if something makes them busy together, like a shift change at all gates. Where the analogy breaks: you can't just sack the guards, because the risk team still needs every gate checked; you can only move the check somewhere cheaper.
 
 #### Architectural answer
 
@@ -2564,6 +3009,12 @@ Also note that "every hop encrypted" requires **encryption and workload authenti
 
 **Where this stops working:** if the canary shows the true mesh delta is under about 5 ms, re-platforming buys little. The budget is lost in the services themselves, so collapsing hops and fixing their own tails wins.
 
+**Edge cases and exceptions:**
+
+- **Connection churn undoes app-level mTLS.** If a service builds a new `HttpClient` per call, every hop pays a full handshake and you may end up slower than with the sidecar. Use `IHttpClientFactory` or a shared client, and count handshakes in the canary.
+- **Mirrored payment traffic has side effects.** A mirrored authorisation that reaches a real processor charges a real card twice. Point both canaries at a processor stub or the scheme's test environment, never the live connection.
+- **Shared nodes blur the comparison.** True except when meshed pods' proxies steal CPU from the unmeshed canary on the same node; then the measured delta is understated. Give each canary its own identical nodes, or alternate runs and compare.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The risk team says app-level mTLS is "just code" and can't be audited like a mesh policy. How do you answer?
@@ -2577,6 +3028,10 @@ Also note that "every hop encrypted" requires **encryption and workload authenti
 > **Scenario.** A fashion retailer's cart service makes 14 sequential Redis calls to render one cart: items, prices, stock, promotions and saved-for-later. In-zone calls take 0.6 ms, but half the pods talk to a primary in another availability zone at 1.4 ms, so Redis alone adds up to 20 ms and cart p99 is 180 ms. Do you pipeline, batch with multi-key reads, move logic into a server-side script or reshape the data, and what does zone affinity cost in resilience?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** to show one shopping cart, the service asks the cache fourteen questions, one after another, waiting for each answer before asking the next. Every question is answered almost instantly; the waiting is the walk there and back. Shoppers on half the servers wait longer because their cache sits in another building.
+
+**The everyday analogy:** a student at a reference library hands the librarian one request slip, waits for the book, then hands over the next slip, fourteen times. Handing over all the slips at once would cut the visit to minutes, except that some slips can only be written after reading the first book's reading list. Where the analogy breaks: the "books" live in several stack rooms (shards), so one bundle of slips really means sending several runners in parallel, not one librarian carrying everything.
 
 #### Architectural answer
 
@@ -2623,6 +3078,11 @@ await Task.WhenAll(price.Concat(stock).Concat(promo));
 
 **Where this stops working:** if the cart grows to hundreds of lines, pipelined fan-out becomes a burst of hundreds of commands per view. Then precompute a cart view document on change and read it in one call.
 
+**Edge cases and exceptions:**
+
+- **One failed command in a pipelined stage.** `Task.WhenAll` throws the first exception, but the other reads may have succeeded. Inspect each task and render a partial cart, for example without promotions, instead of failing the whole view.
+- **A misplaced hash tag.** `cart:{id}` spreads carts across slots, but a typo such as `{cart}:id` maps every cart to one slot and one shard. Add a test that asserts carts land on many slots.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not run a non-zone-redundant cache in the same zone as the pods and fail over to another zone's cache if that zone dies?
@@ -2636,6 +3096,10 @@ await Task.WhenAll(price.Concat(stock).Concat(promo));
 > **Scenario.** A social platform publishes 6 billion events a day across 400 event types to Event Hubs. Most are JSON averaging 4.2 KB, while the few teams on Avro average 0.9 KB for similar events. Throughput units, storage and downstream compute grow with bytes, not events, but 120 consuming teams parse JSON directly. How do you build the business case, govern schemas through a registry and migrate producers and consumers without a flag day?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
+
+**In plain English:** the platform pays for its event pipeline by the byte, and most teams send bulky text events about four and a half times bigger than a compact binary format would be. Switching saves real capacity, but 120 teams read those events with their own code, so changing the format carelessly breaks them all at once.
+
+**The everyday analogy:** a post office at Diwali charges each sender by weight or by number of parcels, whichever is higher. Families sending sweets in heavy gift boxes pay by weight; once they switch to flat packs, the per-parcel charge becomes the bill, and lighter packing saves nothing more. Where the analogy breaks: anyone can open a flat pack, but an Avro event can't be read without its schema, so the "unpacking instructions" (the registry) become part of every delivery.
 
 #### Architectural answer
 
@@ -2688,6 +3152,12 @@ The real constraint is the **120 consuming teams**. Each one parses raw JSON wit
 
 **Where this stops working:** once the event count binds at about 70 TUs, further byte savings buy nothing in ingress capacity. Beyond that point, the lever is fewer events, through batching or dropping low-value types, not smaller ones.
 
+**Edge cases and exceptions:**
+
+- **Avro additions need defaults.** Under Backward compatibility, a new field with no default can't be read from old data, and the registry rejects the schema. Make "every new field has a default" a lint rule.
+- **Replays reach the past.** A consumer that rewinds to the start of retention, or reads Capture files, will meet JSON events long after the producer switched. Keep the dual-format deserialiser until the last JSON event leaves retention, and for archives, keep it permanently.
+- **Invisible consumers.** Teams reading captured files straight from storage don't appear as consumer groups. Check storage access logs before you declare an event type fully migrated.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The registry is now on every producer's and consumer's path. What happens if it is unavailable?
@@ -2701,6 +3171,10 @@ The real constraint is the **120 consuming teams**. Each one parses raw JSON wit
 > **Scenario.** A bank's mainframe publishes transactions over IBM MQ in EBCDIC copybook format, and a central integration tier converts each one to JSON before cloud services consume it. The tier adds 45 ms at p99 and tops out at 6,000 messages a second, while the year-end batch peaks at 9,000, so the backlog runs past the morning online window. Do you scale the tier, convert closer to the consumers, move to change data capture or pass binary through, and who owns the canonical format?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
+
+**In plain English:** the bank's mainframe sends transactions in an old record format, and one central team converts every message before anyone else can use it. At year end the converter can't keep up, a backlog builds overnight, and morning online banking starts behind. The question is whether to make the converter bigger or stop needing it.
+
+**The everyday analogy:** think of an embassy where every foreign letter goes to one translation desk, and the clerk signs a register after each letter before picking up the next. In peak season the queue reaches the street. Where the analogy breaks: a human translator really is slow per letter, but converting a record takes microseconds, so here the queue comes from the signing (per-message commits), not the translating.
 
 #### Architectural answer
 
@@ -2761,6 +3235,12 @@ flowchart LR
 
 **Where this stops working:** if consumers need cross-record business events, such as a whole payment with its postings, neither raw records nor CDC rows carry them. Then the mainframe or a domain service must publish proper events, and conversion stays a domain concern.
 
+**Edge cases and exceptions:**
+
+- **A hot account caps its own partition.** Order per account means one account's messages go to one consumer, so a large corporate account at year end runs at one consumer's speed. Sub-key by sub-account or payment run where the business confirms order isn't needed across them.
+- **A failed batch replays the whole batch.** Committing every 100 messages means a crash mid-batch redelivers up to 100. Consumers must be idempotent on the transaction ID before you raise the batch size.
+- **Copybooks that change shape.** `REDEFINES` and `OCCURS DEPENDING ON` make record layouts vary per record, and code pages differ between systems. The generated decoder must handle both, with golden-file tests from real mainframe extracts.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** How do you stop a copybook change at the mainframe from breaking 30 consumers on the first night?
@@ -2774,6 +3254,10 @@ flowchart LR
 > **Scenario.** A global retailer's architecture board wants every one of its 900 APIs, including internal service-to-service traffic, to pass through one API Management estate for policy and analytics. Measurements show the gateway adds 6 to 9 ms at p99 per hop. The inventory teams' gRPC streaming services also break, because the chosen v2 tier does not support gRPC APIs. Which traffic belongs on the central gateway, which on a mesh or direct path, and how do you express that as a standard?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
+
+**In plain English:** the architecture board wants every API call, even calls between the company's own services, to pass through one central gateway so it can see and control everything. Each pass adds several milliseconds, a checkout passes it several times, and some streaming services can't pass through it at all. The aim is visibility and control without making every journey slower.
+
+**The everyday analogy:** a cricket ground puts spectators through turnstiles at the main gate, which is right: tickets, bag checks, counts. Now imagine making the players and groundstaff use the same turnstiles every time they walk from the dressing room to the nets, and the heavy roller simply doesn't fit through. Where the analogy breaks: stewards inside the ground can still see the players, but in software, traffic that skips the gateway is invisible unless every service emits traces.
 
 #### Architectural answer
 
@@ -2823,6 +3307,11 @@ The gRPC failure is a support boundary, not a tuning problem. Learn's gRPC page 
 
 **Where this stops working:** if internal APIs are monetised or charged back per call between business units with contractual quotas, gateway products and keys earn their hop. Put those specific APIs on the gateway, not the whole estate.
 
+**Edge cases and exceptions:**
+
+- **Long-lived HTTP/2 connections defeat L4 balancing.** A layer-4 load balancer spreads connections, not requests, so a gRPC client pins to one pod for hours. Use client-side balancing or an L7 proxy, and set a maximum connection age on the servers.
+- **The same API, two consumers.** An internal API later sold to a partner needs both paths: a gateway route for the partner and the direct route for internal callers, to one backend. Classify by consumer, not by API.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Security says direct internal calls are a blind spot. What do you give them?
@@ -2831,6 +3320,14 @@ The gRPC failure is a support boundary, not a tuning problem. Learn's gRPC page 
 
 > 🔗 **Go deeper:** [What a gateway must not do](#services-gateways/h-what-a-gateway-must-not-do) · [Q486. Where gRPC pays across 40 JSON services](#sa-m10/h-q486-where-grpc-pays-across-40-json-services) · [API gateway vs BFF vs service mesh](#dp-cheatsheet/h-api-gateway-vs-bff-vs-service-mesh)
 
+> **Mini-challenge:** A grocery app's basket screen makes four API calls in sequence to an origin 150 ms away. A proxy closes idle connections after 5 s, so every call opens a fresh TCP connection and does a full TLS 1.2 handshake. Each call also makes 12 sequential Redis reads at 1 ms each. The team's plan is a faster Redis tier that halves read time. Estimate what that plan saves, and say what you would do first.
+
+<details><summary>Answer</summary>
+
+Count round trips. A cold call pays TCP (one round trip), the TLS 1.2 handshake (two) and the request itself (one): 4 × 150 = 600 ms, so four calls take 2,400 ms ([Q90](#perf-m02/h-q90-six-cold-tls-connections-per-mobile-checkout)). Redis costs 4 × 12 × 1 = 48 ms, and halving it saves 24 ms, 1% of the screen. Restore connection reuse instead. One connection, cold once, then three warm calls at one round trip each gives 600 + 3 × 150 = 1,050 ms, a saving of 1,350 ms, more than 50 times the Redis plan. Terminate TLS 1.3 at a nearby edge and keep HTTP/2 connections alive past the shopper's pauses, and the remaining round trips get shorter too. Then pipeline Redis by dependency stage, about three stages instead of 12 serial awaits: 4 × 3 × 1 = 12 ms ([Q93](#perf-m02/h-q93-fourteen-sequential-redis-round-trips-per-cart-view)). Finally, ask whether the four calls should be one.
+
+</details>
+
 ## Cascading failures, metastable states and hot-path isolation (Q97–Q104)
 
 ### Q97. Feed outage that outlived its 90-second trigger
@@ -2838,6 +3335,10 @@ The gRPC failure is a support boundary, not a tuning problem. Learn's gRPC page 
 > **Scenario.** A social app's feed cache restarted and was unavailable for 90 s. Afterwards, the feed did not recover: client retries and a cold cache held the timeline database at 100% CPU, load stayed at three times normal, and the feed was degraded for two hours until evening traffic fell. Which feedback loop kept the system in this metastable state after the trigger had gone, how do you break it during the incident, and what design changes make it recover alone next time?
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** the feed's cache was off for only a minute and a half, yet the feed stayed broken for two hours. The outage kept itself alive: retries and an empty cache overloaded the database, and the overloaded database stopped the cache from refilling. Users saw a broken feed long after the original fault was fixed.
+
+**The everyday analogy:** a restaurant kitchen at Friday rush spills its prepared sauces. Every dish is now cooked from scratch, tickets run late, and waiters cancel and re-fire orders that are 20 minutes old. Worse, the cooks bin each cancelled half-made sauce instead of keeping it for the next order, so the prep never builds back up until the dining room empties. Where the analogy breaks: diners eventually go home, but app clients retry automatically within seconds, so software never gets a natural lull unless you create one.
 
 #### Architectural answer
 
@@ -2865,6 +3366,13 @@ flowchart LR
   D --> F["Results discarded,<br/>cache never filled"]
   F --> A
 ```
+
+**Worked example:** take a normal read rate of 1,000 feed requests a second (illustrative) and the 95% hit ratio above.
+
+- Warm: the database sees 1,000 × 5% = 50 reads a second.
+- Cold, first attempts only: 1,000 reads a second, 20 times normal.
+- Add retries until offered load reaches the scenario's three times normal: about 3,000 reads a second.
+- If the database can complete only about 400 reads a second (illustrative), 2,600 attempts a second queue or fail. Queueing pushes most of those 400 past the client timeout, so they're discarded rather than cached, and the hit ratio barely moves.
 
 **2. Production architectural fix**
 
@@ -2894,6 +3402,12 @@ flowchart LR
 
 **Where this stops working:** if the database can't serve even the warm-up traffic at normal peak, recovery needs extra capacity or a pre-built snapshot. In that case restore timelines from a persisted copy rather than rebuilding them from the database.
 
+**Edge cases and exceptions:**
+
+- **Synchronised expiry.** Everything cached during recovery expires at the same moment, one TTL later, and triggers a second cold wave. Add random jitter to TTLs for entries filled in bulk.
+- **Clients you can't reconfigure.** Old app versions in the field may ignore remote config and keep retrying hard. Server-side admission control and `Retry-After` must protect you even from clients you can't update.
+- **Caching the failure.** Fill-on-completion can store an error or an empty timeline that came from a timed-out dependency. Cache only good results, and give genuine empty results (a brand-new user) a short TTL.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** How do you know, before the next incident, whether the system is metastable at today's traffic?
@@ -2907,6 +3421,10 @@ flowchart LR
 > **Scenario.** A marketplace's product pages, checkout, recommendations and analytics share one AKS node pool, one Azure Managed Redis and one database cluster. A new recommendations model ships with an expensive feature lookup, Redis CPU reaches 95%, and checkout p99 rises from 300 ms to 4 s on a normal weekday. Which shared resources do you split to isolate the revenue path, do you move to cells or dedicated pools, and how do you justify the extra cost?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** a new recommendations feature made one shared cache very busy, and checkout, which uses the same cache, slowed from a third of a second to four seconds. Nothing in checkout broke; it was stuck in a queue behind someone else's work. Slow checkout means abandoned baskets, so the question is how much separation the revenue path needs.
+
+**The everyday analogy:** a railway station has one ticket window. A commuter needs a single ticket for the train leaving in two minutes, but a tour group ahead is buying 200 tickets one by one. The commuter's transaction is tiny; the wait is not. Where the analogy breaks: a station master can wave the commuter to the front, but Redis has no priority lane or per-client quota, so a separate window is the only reliable fix.
 
 #### Architectural answer
 
@@ -2960,6 +3478,11 @@ The deploy was not the failure. The failure is that nothing stopped one workload
 
 **Where this stops working:** if checkout itself is the heavy user of the shared resource, isolation only moves the queue. Then fix checkout's own demand, with fewer calls or a cheaper data shape, or scale its dedicated instance.
 
+**Edge cases and exceptions:**
+
+- **Shared resources you didn't list.** Checkout can still share cluster DNS, the ingress controller and outbound SNAT ports with recommendations. Walk checkout's trace hop by hop and list every shared component, not just the three that failed.
+- **A 5% canary hides the bill.** On its own instance, recommendations at 5% won't push Redis anywhere near 70%. Gate on cost per request (operations per page view) extrapolated to full traffic, not on raw CPU.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Product says the new model lifts conversion by 2%. Can it share checkout's Redis if it is that valuable?
@@ -2973,6 +3496,10 @@ The deploy was not the failure. The failure is that nothing stopped one workload
 > **Scenario.** A payment gateway runs active-active in two Azure regions, each at 65% CPU at peak, to process 14,000 TPS. During a regional incident, all traffic moves to the survivor, which needs 130% of its capacity. Autoscaling takes eight minutes to add nodes, and the survivor falls over as well, turning a regional incident into a full outage. How do you plan capacity for failover, what do you shed during the first minutes, and how do you test it without risking production?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** the payment gateway runs in two regions so it can survive losing one, but each region is too full to take the other's traffic. When a region failed, the survivor was overloaded within seconds and collapsed too. Adding servers takes eight minutes, which is far too slow to help.
+
+**The everyday analogy:** a city has two hospital emergency departments, each about two-thirds full on a busy night. One closes after a power cut and every ambulance diverts to the other, which now needs a third more beds than it has, and calling in off-duty staff takes hours. A good triage desk sends minor injuries to a clinic so the cardiac cases still get a bed. Where the analogy breaks: patients don't come back every few seconds when kept waiting, but payment clients retry, so overload raises the arrivals instead of just lengthening the queue.
 
 #### Architectural answer
 
@@ -3014,6 +3541,12 @@ The design flaw: **active-active was sized for efficiency, not for losing a regi
 
 **Where this stops working:** if the payment state needs synchronous cross-region writes, losing a region also changes the write path, and the survivor's latency profile changes too. Then the capacity plan must be tested with the data tier in its failed-over mode, not just the compute.
 
+**Edge cases and exceptions:**
+
+- **Regional vCPU quota.** Capacity on paper doesn't help if the subscription's regional quota caps the scale-up. Raise quotas to the N−1 figure in both regions ahead of time.
+- **Grey failure and flapping.** A region that is slow but passes health probes keeps its traffic, or traffic swings back and forth between regions. Fail over on SLO signals such as error rate and p99, with hysteresis so it doesn't flip back within minutes.
+- **Clients that don't follow.** Merchants with long DNS caches or pinned IPs keep sending to the dead region. Keep DNS TTLs short and test failover with real merchant integrations, not only synthetic clients.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Finance asks why it should pay for 60% more capacity that sits idle 364 days a year.
@@ -3028,6 +3561,10 @@ The design flaw: **active-active was sized for efficiency, not for losing a regi
 
 **Level:** Solution Architect · **Domain:** Social networks
 
+**In plain English:** one broken message in a giant group chat crashes any server that tries to deliver it, then gets handed to the next server, which also crashes. Within twelve minutes no one in the app gets any messages. The fix is to make sure one bad conversation can only ever reach a few servers, and to set it aside automatically.
+
+**The everyday analogy:** at an airport, a bag with a broken strap jams any baggage belt it rides on, and handlers keep moving it to the next belt to "try again". Soon every belt is stopped and every flight's luggage is stuck. Give each flight two fixed belts out of many, and a jamming bag can stop only its own two. Where the analogy breaks: a jammed belt is obvious to everyone, but a crashed worker records nothing, which is why the worker must write "attempt started" before it touches the message.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3039,6 +3576,8 @@ Three things combined:
 - **A crash takes innocent messages with it.** Every message in flight on the crashed worker is redelivered too. Their counts rise, and the restart wave keeps the whole pool busy restarting instead of processing.
 
 So one bad message in one conversation became a fleet-wide outage.
+
+**Worked example:** why one message reached all 400 workers. A group message is usually fanned out into delivery batches. If the 500,000 members are split into batches of 1,000 (illustrative), the malformed payload becomes **500 poison copies**. Each copy can crash up to 10 workers before the default maximum delivery count dead-letters it: up to 5,000 crashes against a pool of 400. Spread over 720 s, that is about seven crashes a second, enough to keep all 400 workers in a permanent restart wave.
 
 **2. Production architectural fix**
 
@@ -3080,6 +3619,11 @@ Ordering matters here. A conversation needs one active owner at a time, so the p
 
 **Where this stops working:** if the bad input is not tied to a conversation, for example a malformed attachment type that any chat can send, sharding by conversation doesn't contain it. Then ingest validation and process isolation are the real defence.
 
+**Edge cases and exceptions:**
+
+- **Changing the pool size moves conversations.** With simple modulo hashing, growing from 400 to 440 workers reassigns most conversations at once. Use consistent or rendezvous hashing, so only a small share moves, and hand over ownership cleanly to keep order.
+- **Replay as a second incident.** Replaying twelve minutes of a 500,000-member group's messages at once hits its two workers with a burst. Rate-limit the replay.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just catch every exception in the worker so nothing ever crashes?
@@ -3093,6 +3637,10 @@ Ordering matters here. A conversation needs one active owner at a time, so the p
 > **Scenario.** An insurer-and-bank group's 300 applications all validate sessions against one internal token service. When that service's database slowed for 20 minutes, token issuance p99 rose to 9 s, callers' thread pools filled, and online banking, claims and payments all failed together, although their own systems were healthy. How do you map these hidden shared dependencies across the estate, set a standard for static stability when a control-plane dependency fails, and prioritise which teams fix first?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
+
+**In plain English:** 300 applications ask one internal service "is this user allowed in?" on every request. When that service slowed down, every application slowed with it, and online banking, claims and payments all failed together even though nothing was wrong with them. The task is to find every hidden shared dependency like this and make apps survive when one fails.
+
+**The everyday analogy:** imagine an office building where every door swipe rings the front desk to confirm the badge. When the front desk phone line crackles, nobody gets through any door on any floor. Modern badge readers check a tamper-proof signature on the card itself and need the desk only to issue new badges. Where the analogy breaks: a guard can confiscate a badge instantly, but a locally validated token stays valid until it expires unless you push revocations out.
 
 #### Architectural answer
 
@@ -3134,6 +3682,11 @@ The organisational root cause: nobody owned the question "what does each app dep
 
 **Where this stops working:** some decisions must be online, for example instant revocation after detected account takeover, or step-up authentication for a high-value payment. For those, keep the online check, but scope it to those operations with a strict deadline and a defined failure mode, not to every request.
 
+**Edge cases and exceptions:**
+
+- **Key rotation during an outage.** If the token service starts signing with a new key that apps couldn't fetch, every new token fails validation everywhere. Publish the new key in the metadata well before signing with it.
+- **Cold starts have no cache.** A pod scaled out during the outage starts with no signing keys or last-known-good config. Persist the last-known-good copy where new instances can load it.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Security objects that local validation means a revoked session stays valid until the token expires. How do you close that gap?
@@ -3147,6 +3700,10 @@ The organisational root cause: nobody owned the question "what does each app dep
 > **Scenario.** A ticketing marketplace balances traffic with a least-outstanding-requests policy. One pod loses its cache connection and starts returning 500s in 2 ms instead of serving requests in 80 ms, so it always looks the least busy and draws 40% of all traffic. The site's error rate jumps to 38% while every other pod is healthy. Why does the balancer reward the broken pod, and how do outlier detection, health signals and error-aware balancing stop it?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** the load balancer sends each request to whichever server looks least busy. One server is broken and rejects every request almost instantly, so it never looks busy, and it ends up receiving 40% of all traffic. Nearly four in ten customers get an error while every other server sits half idle.
+
+**The everyday analogy:** at a supermarket, shoppers join the till with the shortest queue. One till's card reader is broken, and its cashier says "sorry, can't take that" in two seconds flat, so it always has the shortest queue and attracts more and more shoppers. Where the analogy breaks: a turned-away shopper remembers and walks to another till, but a balancer has no memory of outcomes unless you give it one through outlier detection.
 
 #### Architectural answer
 
@@ -3206,6 +3763,11 @@ spec:
 
 **Where this stops working:** if the broken pod returns `200` with wrong or empty content, error-based ejection sees nothing. Then you need semantic health signals, such as response size or a business success rate per pod, compared with peers.
 
+**Edge cases and exceptions:**
+
+- **The panic threshold.** Envoy has a panic threshold: when too many hosts are ejected or unhealthy, it balances across all of them, broken ones included. Know its value and keep ejections well below it.
+- **The pod comes back still broken.** After the ejection time, the pod returns and pulls traffic again. Envoy lengthens each repeat ejection, but only readiness that reflects the real fault stops the cycle.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just switch to round robin, which can't be fooled by speed?
@@ -3219,6 +3781,10 @@ spec:
 > **Scenario.** A social network has 1,100 microservices, and tracing shows that creating a post touches 64 of them synchronously. Each claims 99.95% availability, yet the post journey achieves only about 96.9%, and its p99 is set by whichever service is slowest at the moment. How do you explain the compounding to the executive team, set criticality tiers and dependency rules for the whole estate, and fund the work to shorten the critical path?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
+
+**In plain English:** posting a message waits on 64 separate services, and each is very reliable on its own. Multiply 64 small chances of failure together and roughly one post in thirty fails, and about every other post is slowed by some service's bad moment. The executive question is why "very reliable parts" make an unreliable journey, and what to change.
+
+**The everyday analogy:** a government office where a form needs 64 stamps from 64 clerks before you may leave the building. Each clerk is at their desk almost all the time, yet with 64 of them, the chance that at least one is away when you arrive is no longer small. Change the rule so you need six stamps to leave and the other 58 are added later by post, and your visit is quick and nearly always complete. Where the analogy breaks: a clerk is either present or absent, but a service usually degrades by being slow, so the tail latency compounds as well as availability.
 
 #### Architectural answer
 
@@ -3262,6 +3828,12 @@ The cause is architectural, not operational. Creating a post needs maybe six thi
 
 **Where this stops working:** some checks must stay synchronous for legal or trust reasons, such as blocking known illegal content before it is visible. If those checks are many and slow, the lever becomes consolidating them into one well-provisioned Tier-1 service, not making them asynchronous.
 
+**Edge cases and exceptions:**
+
+- **Failures overlap.** The product formula assumes independent failures. Services that share a cluster, DNS or database fail together, so measure the journey's real success rate rather than trusting the arithmetic.
+- **Asynchronous doesn't mean optional.** A fan-out consumer that is down for hours means followers never see the post. Add a second SLO, such as "visible in followers' feeds within 30 s" (illustrative), so failures don't just move out of sight.
+- **Read-your-own-writes.** After the change, the author may refresh and find their post or post count missing. Serve the author's own view from the write path until the event is processed.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A director asks why you can't just demand 99.99% from every team instead.
@@ -3276,6 +3848,10 @@ The cause is architectural, not operational. Creating a post needs maybe six thi
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
+**In plain English:** the Black Friday plan is a list of 40 features to switch off in order to protect checkout, but nobody has measured what each switch saves. Last year the first switches saved almost nothing, while one small feature was quietly eating 30% of database reads. Under pressure, a wrongly ordered list wastes the minutes that matter.
+
+**The everyday analogy:** a hot-air balloon is losing height and the crew's checklist says to throw out the cushions first, then the picnic basket. Nobody weighed anything, and the sandbags that would actually help are item 30. Where the analogy breaks: ballast is gone for good, while a flag can be switched back, but a flag also takes time to bite (refresh intervals, caches), whereas a sandbag drops at once.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3286,6 +3862,15 @@ The playbook was ordered by **perceived** value: "reviews feel optional", not by
 - **Kill switches are untested code paths.** A flag that hasn't been switched at peak may not reduce load at all. The call might still be made with the result thrown away, or a cache may keep serving. It may even raise load if the fallback is expensive.
 
 A kill switch is only useful if you know three numbers: **capacity freed**, **revenue at risk**, and **time to take effect**.
+
+**Worked example:** suppose the database runs at 90% of its read capacity at peak (illustrative).
+
+| Action | Reads removed | Database utilisation after |
+|---|---|---|
+| Reviews off (cached, saves about 1%, illustrative) | 1% of 90 | about 89% |
+| Stock badges off (30% of reads, from the scenario) | 30% of 90 = 27 | about 63% |
+
+If each flag takes two minutes to switch and confirm (illustrative), the badge flag sitting thirtieth on a perceived-value list arrives about an hour into the incident. Ranked by cost, it is first.
 
 **2. Production architectural fix**
 
@@ -3316,6 +3901,12 @@ A kill switch is only useful if you know three numbers: **capacity freed**, **re
 
 **Where this stops working:** if the bottleneck is checkout itself, such as payment provider limits or the order database, no number of non-checkout flags will help. Then the playbook needs admission control on checkout, such as a waiting room, not more switches.
 
+**Edge cases and exceptions:**
+
+- **Flags interact.** Two flags that read the same cached data free less together than the sum; others free more. Test stages cumulatively, in playbook order, not only flag by flag.
+- **A 5% test is lost in noise.** Switching a flag for 5% of traffic barely moves total database load. Measure cost per 1,000 page views in the treatment group, not total load.
+- **Channels lag differently.** Web servers refresh flags in seconds, but a mobile app may read flags only at launch, and CDN-cached pages keep the old behaviour until they expire. Measure time to effect per channel and write each into the playbook.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A team says its feature can't be switched off because the page breaks without it. What do you require?
@@ -3323,6 +3914,80 @@ A kill switch is only useful if you know three numbers: **capacity freed**, **re
 > **Quick answer:** Every feature on a peak-traffic page must have a tested "off" state, even if it is only a static placeholder. Make that a launch criterion. A feature without an off state is a hard dependency of checkout's capacity, and it has to be capacity-planned like one.
 
 > 🔗 **Go deeper:** [Strategy 5: Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code) · [Proving it: metrics, Azure Load Testing and Chaos Studio](#dp-resilience/h-proving-it-metrics-azure-load-testing-and-chaos-studio) · [Q66. Random shedding drops checkouts but keeps recommendations](#perf-m02/h-q66-random-shedding-drops-checkouts-but-keeps-recommendations)
+
+> **Mini-challenge:** A social network's "send message" journey has 12 hard synchronous dependencies at 99.9% each. One of them is a shared feature-flag service that every app calls on every request. The CTO's plan is to fund all 12 teams to reach 99.95% and buy the flag service a bigger tier. A principal architect counters: make the flag service soft and cut the path to five hard dependencies. Whose plan wins, and why does the flag service worry you most?
+
+<details><summary>Answer</summary>
+
+Do the compounding first ([Q103](#perf-m02/h-q103-sixty-four-services-on-the-critical-path-of-one-post)). Today the journey gets 0.999^12, about 98.8%, which is roughly 8.6 hours of failure in a 30-day month. Twelve teams at 99.95% give 0.9995^12, about 99.4%. Five hard dependencies at the old 99.9% give 0.999^5, about 99.5%. Shortening the path beats a year of SLO work across twelve teams. The flag service is a control-plane dependency sitting on every request's data path ([Q101](#perf-m02/h-q101-a-shared-token-service-takes-down-300-applications)). If its p99 rises to 5 s, a 200-thread pool completes only 200 ÷ 5 = 40 calls a second per pod (Little's law), and every journey stalls together. A bigger tier doesn't fix that, but static stability does. Each app caches last-known-good flags and refreshes them in the background. Any call that remains gets a deadline of tens of milliseconds and a small bulkhead. Govern it as a Tier-0 rule, with fan-in mapped from traces.
+
+</details>
+
+## Check your understanding
+
+1. **At quarter-end, KEDA scales payment consumers in front of a core banking system to 200 pods on queue depth. What saturates first, and what should set the pace instead?**
+
+<details><summary>Answer</summary>
+
+The core banking system's 800 TPS ceiling saturates first, because queue depth measures demand, not capacity. More pods add concurrency against a fixed limit, calls outlive message locks, redeliveries start and core load quadruples. Pace from the downstream instead. In-flight = target throughput × healthy latency, so 720 TPS × 0.2 s = 144 concurrent calls, for example 18 pods × 8 each, with `maxReplicaCount` capped at 18 and idempotency keys so redelivery is harmless. See [Q63](#perf-m02/h-q63-queue-depth-autoscaling-overruns-a-core-banking-ceiling).
+
+</details>
+
+2. **A feed cache restarts and is down for 90 s. Afterwards, what saturates first, and why does the cache not refill by itself?**
+
+<details><summary>Answer</summary>
+
+The timeline database saturates first. A cold cache sends it every read, about 20 times its normal read load at a 95% hit ratio, so queries outlive the client timeout. The cache fills only when a database read succeeds, so timed-out reads never populate it, and client retries hold load at three times normal. The two loops keep the system in a metastable state after the trigger has gone. Cut retries and admit only what the database can finish, and the cache can fill ([Q97](#perf-m02/h-q97-feed-outage-that-outlived-its-90-second-trigger)).
+
+</details>
+
+3. **What happens if a live stream's edge cache nodes don't collapse concurrent misses and the origin's fetch time rises from 100 ms to 500 ms?**
+
+<details><summary>Answer</summary>
+
+Every request that arrives while a fill is in flight also misses, so origin load grows with viewers times origin latency. In the [Q84](#perf-m02/h-q84-live-manifests-with-a-2-second-ttl-hammer-the-origin) estimate, about 52,000 manifest requests a second at a 100 ms fetch becomes about 230,000 at 500 ms, and the slower origin causes still more misses. That is a feedback loop, not a capacity gap. Request collapsing alone brings it down to about 8,640 a second, and an origin shield on top brings it to about 9.
+
+</details>
+
+4. **What happens if two active-active regions each run at 65% CPU to process 14,000 TPS between them, and one region is lost?**
+
+<details><summary>Answer</summary>
+
+Each region handles 7,000 TPS at 65%, so its ceiling is about 7,000 ÷ 0.65 = 10,800 TPS. The survivor receives 14,000, about 130% of its capacity. Queues grow without bound, latency passes every timeout, retries push the offered load higher still, and eight minutes of autoscaling arrives too late. The survivor collapses, so a regional incident becomes a full outage. Size for N−1 (17,500 TPS per region, run at 80% after a failover) and shed by criticality in the first minutes ([Q99](#perf-m02/h-q99-two-regions-at-65-percent-cannot-absorb-each-other)).
+
+</details>
+
+5. **A search fans out to 60 shards, and its p99 is set by garbage-collection pauses that hit one replica at a time. Would you hedge, and what would change your answer?**
+
+<details><summary>Answer</summary>
+
+Hedge, because the slowness is uncorrelated and local. Send a duplicate to a different replica of the same shard after the rolling p95. That adds about 5% load per shard, or three hedges per query, provided the losing request is cancelled. Cap it with a hedge budget, and stop hedging to any shard that signals pushback. If the slowness is load, with the whole shard set busy, hedging piles work onto overloaded shards and makes the tail worse, so don't hedge ([Q72](#perf-m02/h-q72-hedging-search-requests-against-a-900-ms-tail)).
+
+</details>
+
+6. **A customer makes a transfer, then checks their balance. Would you serve the balance from an event-fed projection or from a synchronous query to the ledger domain?**
+
+<details><summary>Answer</summary>
+
+Use a synchronous query to the ledger domain's own query API, with read-your-writes: pass the transfer's commit sequence and read from a replica that has reached it. The customer is asking the system of record about their own action. In [Q56](#perf-m02/h-q56-event-driven-by-default-slows-balance-enquiries), four queues and three projections turned 180 ms into a 2.4 s p99, with balances up to 40 s stale. Use events to tell other domains what happened, and keep projections for statements and analytics.
+
+</details>
+
+7. **A service's 300-thread pool calls a dependency that normally answers in 50 ms. The dependency's latency rises to 6 s. How many calls a second can the pool now complete, and what follows?**
+
+<details><summary>Answer</summary>
+
+Little's law says throughput = concurrency ÷ time in system. Normally the pool completes 300 ÷ 0.05 = 6,000 calls a second. At 6 s it completes 300 ÷ 6 = 50 a second, a 120-fold fall. Anything arriving faster than that queues for a thread, so unrelated requests wait behind the slow dependency, as 300 applications did behind one token service in [Q101](#perf-m02/h-q101-a-shared-token-service-takes-down-300-applications). Give the call its own small bulkhead and a deadline of tens of milliseconds.
+
+</details>
+
+8. **A query fans out to 40 shards, and each shard request is slow 2% of the time, independently. What share of queries meet at least one slow shard, and how many hedges per query would hedging at the 98th percentile add?**
+
+<details><summary>Answer</summary>
+
+P(at least one slow) = 1 − 0.98^40. Since 0.98^10 is about 0.817, 0.98^40 is about 0.817^4, or 0.446, so about 55% of queries meet a straggler. Hedging only the slowest 2% adds 40 × 0.02 = 0.8 hedges per query, about 2% more shard load, as long as each losing request is cancelled. Fan-out turns a rare shard delay into a common query delay ([Q72](#perf-m02/h-q72-hedging-search-requests-against-a-900-ms-tail)).
+
+</details>
 
 > **Module 2 is complete.** The answers continue in [Module 3 answers](#perf-m03).
 

@@ -19,10 +19,14 @@ Product behaviour, defaults, limits, versions and dates were checked against Mic
 |---|---|
 | **Scenario** | The production situation, word for word from the index. |
 | **Level and domain** | Solution Architect or Enterprise Architect, and the industry. |
+| **In plain English and analogy** | The problem with no jargon, then an everyday scene that works the same way, and where that comparison breaks. |
 | **1. Root cause / core challenge** | The resource that saturates first, the hidden limit or coupling, and how to prove it with a metric, trace, query or load test. |
 | **2. Production architectural fix** | Mitigate first, then the durable fix, then the guardrail. Enterprise Architect answers add the standard, funding model or governance that makes it stick across teams. |
 | **3. Key trade-offs** | What the fix costs, ending with where it stops working. |
+| **Edge cases and exceptions** | The odd inputs, races and platform exceptions that bend the answer, and what to do about each. |
 | **Follow-up** | The bar-raiser's next question, with a 2–3 sentence answer. |
+
+Some root-cause sections end with a **worked example** that puts the scenario's numbers through the sums. Each section ends with a **mini-challenge**, and the page ends with an eight-question quiz.
 
 > **Interview tip:** Answer out loud before you read. Spend 30 seconds naming the resource that saturates first and putting a number on it, two minutes on the fix in order, and 30 seconds on trade-offs. Interviewers notice when you jump to a bigger SKU before naming the real limit.
 
@@ -33,6 +37,10 @@ Product behaviour, defaults, limits, versions and dates were checked against Mic
 > **Scenario.** A short-video social app stores follower edges in Azure Cosmos DB partitioned by `/creatorId`. When a creator with 48 million followers goes live, follow writes and follower-count reads all land on one logical partition, which cannot exceed 10,000 RU/s. Follow p99 climbs from 12 ms to 2.4 s with 40% of requests throttled, while the container's other 180 physical partitions sit idle. How do you re-key the edge store for both the write and read paths, and what does each option cost in fan-out?
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** when one hugely popular creator goes live, every "follow" tap for that creator queues at one small slice of the database, while the rest of it sits idle. Fans see a spinning button and give up, and the creator's biggest moment, the one that pulls new users in, looks broken.
+
+**The everyday analogy:** a cricket ground has 181 turnstiles, but the ticket rule sends every fan of the star batter through Gate 7. On match day Gate 7 has a queue down the road while 180 gates stand empty, and hiring more stewards for the ground doesn't help, because they're posted at the other gates. The fix is to send fans by their own seat number, which spreads them across every gate. Where the analogy breaks: a real steward can walk over to Gate 7; Cosmos DB can never give one logical partition more than 10,000 RU/s, however much you pay.
 
 #### Architectural answer
 
@@ -93,6 +101,11 @@ Bucket count is a trade: 64 buckets give the hottest creator a ceiling of about 
 
 **Where this stops working:** if a single follower writes at extreme rates (bots following thousands of accounts a second), the follower key becomes the hot spot. At that point admission control and rate limits at the API win, not keys.
 
+**Edge cases and exceptions:**
+
+- **Unfollows that never arrive.** In latest-version mode the change feed doesn't surface deletes, so a hard-deleted follow edge never reaches the counter and the count only ever goes up. Mark unfollows as soft deletes with a short TTL, or read the feed in all versions and deletes mode.
+- **Changing the bucket count later.** Moving from 64 to 128 buckets changes `hash mod n` for about half the edges. Write a second property alongside the first, build a second index from it, and switch readers once it has caught up; never recompute buckets in place.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not keep `/creatorId` and simply raise RU/s or turn on burst capacity?
@@ -106,6 +119,10 @@ Bucket count is a trade: 64 buckets give the hottest creator a ceiling of about 
 > **Scenario.** A fashion marketplace runs its order store on 16 hash-sharded Azure SQL databases behind a client-side shard map. Black Friday forecasts nine times today's 4,000 orders a second, and the busiest shard already peaks at 78% of its log write rate. The team must reach 64 shards within six weeks, with no write freeze longer than 30 seconds. How do you plan the split, the dual-routing window and the cut-over, and how do you prove the headroom before the event?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** the order system is about to get nine times busier, and its busiest database is already near its write limit. Miss the deadline and checkout crawls on the most valuable day of the year. The hard part isn't adding databases; it's moving live orders while shoppers keep buying.
+
+**The everyday analogy:** a busy library moving into a building four times the size can't close for a month. It moves one shelf range a night, and the catalogue says which building holds each range. A librarian at the old building refuses returns for a range that has moved and points you across the road. Where the analogy breaks: books don't change while they're on the van, but your orders do, so each range needs change streaming to catch up before the flip.
 
 #### Architectural answer
 
@@ -161,6 +178,11 @@ If any reporting uses elastic query against the shard map manager (`SHARD_MAP_MA
 
 **Where this stops working:** if one seller or key alone needs more than a single shard's log rate, no amount of splitting helps. That key needs its own sub-sharding or an append-only write path.
 
+**Edge cases and exceptions:**
+
+- **Transactions straddling the fence.** A batch job that opened a transaction before ownership was revoked can try to commit after it. "Drain" must mean waiting for, or killing, open transactions on that range before the new shard is granted ownership.
+- **Per-shard identity values.** If order IDs come from each shard's own `IDENTITY` column, copied rows can collide with new inserts on the target. Switch to globally unique IDs, or sequences with disjoint ranges, before the first move.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not dual-write to old and new shards during the window instead of fencing?
@@ -174,6 +196,10 @@ If any reporting uses elastic query against the shard map manager (`SHARD_MAP_MA
 > **Scenario.** An instant-payments processor distributes its payments table on an Elastic cluster in Azure Database for PostgreSQL by `payment_id`. Single-payment lookups take 3 ms, but the "all payments for this account in the last 90 days" query fans out to all 32 shards, runs at 6,000 queries a second and has a p99 of 1.8 s, starving the authorisation path of connections. Do you redistribute by account, co-locate with the accounts table or keep a second distributed copy, and what does each do to the hottest accounts?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** when a customer asks for their last 90 days of payments, the database has to search all 32 of its sections. Those searches hog the connections that card authorisations need, so a payment at the till slows down because somebody opened a statement screen.
+
+**The everyday analogy:** a post office at Diwali files every parcel by tracking number across 32 sorting bins. A customer asks for "everything addressed to me", so a clerk walks to all 32 bins. When dozens of clerks are doing that at once, the express counter has nobody left to serve it. Where the analogy breaks: the database searches the 32 bins in parallel, not one after another, so the cost shows up as held connections and a slow-bin tail, not walking time.
 
 #### Architectural answer
 
@@ -228,6 +254,11 @@ The copy lags, so a customer who just paid may not see the payment. Merge the se
 
 **Where this stops working:** if one account's write rate approaches a single node's limit, account co-location fails for that account. It needs sub-accounts or a separate ledger design (see Q19).
 
+**Edge cases and exceptions:**
+
+- **Back-dated payments.** Chargebacks and corrections can carry an old `created_at`, landing in a monthly partition you may already have detached for archiving. Keep partitions attached for the full correction window, and alert on inserts into closed months.
+- **"Last 90 days" at midnight.** `now() - interval '90 days'` is a rolling moment, not 90 calendar days, so a customer checking just after midnight in their own zone sees a partial first day. If the product means calendar days, compute the start of that day in the customer's zone and convert it to a timestamp, so pruning still works.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Elastic clusters can scale out to 20 nodes from the portal. Why not add nodes?
@@ -241,6 +272,10 @@ The copy lags, so a customer who just paid may not see the payment. Merge the se
 > **Scenario.** A social network's feed-ranking service gathers candidate posts from 64 shards of its feature store on every feed request. Each shard answers at a p99 of 15 ms, yet feed assembly has a p99 of 140 ms because every request waits for its slowest shard, and adding shards to cut storage per node made it worse. Explain the tail-amplification arithmetic, then choose between fewer larger shards, hedged requests, re-partitioning by viewer and returning partial results.
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** each feed is stitched together from 64 small answers, and it can't be shown until the slowest one arrives. Every piece is quick on its own, but with 64 of them something is almost always slow, so users stare at a loading feed and scroll away.
+
+**The everyday analogy:** a restaurant kitchen at Friday rush is serving a table of 64. The waiter carries nothing out until every plate is ready, so one late dessert holds up the whole table. Hedging is asking a second chef to start the same dish when the first is running late; partial results means serving 60 plates now and the rest when ready. Where the analogy breaks: a late dish in a kitchen is visible, while a shard's pause is random and hidden on its own dashboard, and the arithmetic assumes the 64 legs are independent, which a shared compaction schedule quietly breaks.
 
 #### Architectural answer
 
@@ -290,6 +325,11 @@ feed p99 needs shard quantile 0.99^(1/n)
 
 **Where this stops working:** hedging fails when the slowness is correlated, for example all replicas paused by the same compaction schedule or overloaded together. Then extra requests feed the overload. Shed load and fix the shared cause instead.
 
+**Edge cases and exceptions:**
+
+- **A deadline below a cold shard's p99.** Right after a deploy, caches are cold and most shards miss 25 ms, so most feeds come back nearly empty. Tie the deadline to recall: below a recall floor, widen it or serve the last cached feed.
+- **Cancellation that doesn't cancel.** If the losing shard ignores the cancel and finishes the work anyway, hedging adds load without saving any. Check that the shard stops work when the caller goes away.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Hedging doubles requests to slow shards during an overload. How do you stop it making things worse?
@@ -303,6 +343,10 @@ feed p99 needs shard quantile 0.99^(1/n)
 > **Scenario.** A retail bank moving its mainframe core to Azure must pick one shard key for 40 million accounts that 30 product teams will build on for a decade. The mainframe partitions by branch, the platform team proposes customer ID, payments wants account ID, and 7% of customers hold joint accounts across branches. Nightly interest accrual must finish across every account in four hours. How do you choose and govern the key across the enterprise, and what performance evidence settles the argument?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
+
+**In plain English:** the bank must decide once how to split 40 million accounts across many databases, and 30 teams will build on that choice for ten years. Choose badly and the nightly interest run overruns, payments slow down, and every fix is a multi-year migration.
+
+**The everyday analogy:** a hospital deciding how to file patient records can file by ward, by family or by patient number. File by ward and the folder chases the patient every time they move beds; file by family and a child of separated parents belongs in two drawers. File by patient number and each folder has one home, with a family index card pointing at it. Where the analogy breaks: a hospital can photocopy a folder, but a ledger can't keep two writable copies of one balance, which is exactly why the key must follow the invariant.
 
 #### Architectural answer
 
@@ -353,6 +397,11 @@ Accrual arithmetic: 40 million accounts in 4 hours is 40,000,000 ÷ 14,400 s = *
 
 **Where this stops working:** if most money movement becomes between a customer's own accounts (round-ups, pots, sweeps), the cross-shard rate climbs. Then customer-level co-location, with accounts grouped under a household or customer bucket, starts to win.
 
+**Edge cases and exceptions:**
+
+- **Even accounts, uneven work.** Hashing spreads accounts evenly, but one shard can still draw many large business accounts with thousands of postings. Measure accrual work per shard in postings, not accounts, and let finished workers take buckets from slow shards.
+- **Recycled account numbers.** Some legacy cores reuse closed account numbers. If the key derives from the visible number, a new customer can inherit an old customer's history on the same shard. Shard on an immutable internal ID and map the visible number to it.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The mainframe team says branch partitioning has worked for 40 years. What do you tell them?
@@ -366,6 +415,10 @@ Accrual arithmetic: 40 million accounts in 4 hours is 40,000,000 ÷ 14,400 s = *
 > **Scenario.** A global retail group's 120 microservices spend 3.4 million a year on Azure Cosmos DB throughput. A FinOps review finds that 38% of consumed RU comes from cross-partition queries, and 12% of containers are partitioned on low-cardinality fields such as `/country` or `/status`. How do you set and enforce an enterprise partition-key standard, with a design review gate and telemetry, and how do you rank which containers to re-key first by return on the effort?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
+
+**In plain English:** the group pays heavily for its database, and over a third of that spend goes on searches that check every storage section because the query never said where to look. No team chose this; 120 small, reasonable choices added up to it.
+
+**The everyday analogy:** a railway station's left-luggage office has hundreds of lockers, and opening each one costs a small fee. A passenger with the locker number on their ticket opens one locker. A passenger who only remembers "a blue suitcase" makes the attendant open every locker, and pays for each. Where the analogy breaks: the station doesn't add lockers as luggage piles up, but Cosmos DB splits partitions as data grows, so the same vague query quietly gets dearer every year.
 
 #### Architectural answer
 
@@ -427,6 +480,11 @@ The top 15 containers usually carry most of the waste. Fund them as one programm
 
 **Where this stops working:** when a container's queries are genuinely ad hoc (analysts exploring), no key fits. Move that workload to an analytical copy or a search index rather than forcing a key.
 
+**Edge cases and exceptions:**
+
+- **Queries that look targeted but aren't.** A filter that wraps the key in a function, such as `LOWER(c.customerId) = @id`, can hide the value from routing so the query fans out. Check the query metrics for partitions visited, not just the text of the `WHERE` clause.
+- **Change-feed consumers after a re-key.** Downstream projections read the old container's change feed with their own leases. On cut-over they must start on the new container, so make consumers idempotent and replay from a known point rather than risk gaps.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A team says their `/status` container is tiny and the rule is bureaucracy. Do you grant an exception?
@@ -440,6 +498,10 @@ The top 15 containers usually carry most of the waste. Fund them as one programm
 > **Scenario.** A fashion e-tailer raises its Cosmos DB orders container from 60,000 to 600,000 RU/s on the morning of a 10x sale. The scale-up needs new physical partitions, is still running when the sale opens at noon, and 30% of checkouts are throttled. Afterwards the team lowers RU/s, but hot sellers now throttle sooner than before the sale. How should capacity have been pre-provisioned, and what did the splits leave behind for the rest of the year?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** the team asked the database for ten times more capacity on the morning of a big sale, but building that capacity takes hours, so checkout failed when the sale opened. Worse, the rebuild left the data carved into many smaller pieces, so popular sellers now hit their limit sooner all year.
+
+**The everyday analogy:** a family invites ten times the guests to a wedding buffet and orders extra marquees on the wedding morning. Marquees take hours to put up, so at noon half the guests stand in the rain. Afterwards the caterer goes back to the old budget but keeps all 60 marquees, so each one gets a tenth of the waiters and the busiest table waits longest. Where the analogy breaks: real marquees come down in an afternoon, but Cosmos DB partitions never merge by themselves, and merge is a preview with strict eligibility.
 
 #### Architectural answer
 
@@ -483,6 +545,11 @@ There is also a floor. The minimum RU/s you can set is now at least the highest 
 
 **Where this stops working:** if the account needs continuous backup or multi-region writes, merge isn't available. Then the clean way back to fewer partitions is a copy into a new container sized for steady state.
 
+**Edge cases and exceptions:**
+
+- **Splits you didn't ask for.** Physical partitions also split when their storage grows past 50 GB, so a container that ingests heavily during the sale can gain partitions without any RU/s change. Re-check per-partition RU/s after big loads, not only after throughput changes.
+- **A merge that silently stops.** Learn says changing TTL, indexing policy or unique keys, or raising RU/s, cancels a merge in progress. Freeze container settings and throughput for the merge window, and confirm completion in the Activity Log.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Would autoscale have avoided this?
@@ -496,6 +563,10 @@ There is also a floor. The minimum RU/s you can set is now at least the highest 
 > **Scenario.** After acquiring a rival, a social media group runs 14 user shards: 10 on Azure Cosmos DB and four on another cloud's database, routed by a shard-directory service that every request consults. At 900,000 requests a second, the directory adds 18 ms at p99 across the inter-cloud link and has failed twice this quarter, taking every shard down with it. How do you redesign routing for the merged estate, and what platform standard do you set for teams that create new shards?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
+
+**In plain English:** every request first asks one central service "which database holds this user?", and that service sits across a link to another cloud. It slows everything down, and when it falls over it takes the whole app with it, even though every database is healthy.
+
+**The everyday analogy:** imagine every taxi driver in a city phoning the central dispatch office before each fare to ask which street a postcode is on. The calls slow every journey, and when the phone line drops, the whole fleet stops. Give each driver a printed map with an edition number instead, and put a "this road has moved" sign on any street that changed. Where the analogy breaks: a driver can see that a map looks old, but a client only learns its map is stale when a shard rejects it, so fencing at the shard isn't optional.
 
 #### Architectural answer
 
@@ -552,6 +623,11 @@ flowchart LR
 
 **Where this stops working:** if the map must change per user, constantly (for example rehoming millions of users a day by behaviour), a bucket map no longer captures it. You then need a real per-key directory, which must be a replicated, read-local store with its own SLO, never a single service.
 
+**Edge cases and exceptions:**
+
+- **Rolling back a bad map.** If you republish the old map with its old epoch, clients that already accepted the newer epoch ignore it. Roll back by publishing the old content under a new, higher epoch.
+- **Clients that never refresh.** A batch job started before a bucket move and running for days can hit "wrong shard" errors on every write if it caches the map with no refresh path. Build refresh-on-moved into the library, and alert on repeated moved errors from one client.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just run three replicas of the directory in each cloud behind a load balancer?
@@ -566,6 +642,10 @@ flowchart LR
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
+**In plain English:** the trading system keeps seven years of history in the same place it records today's trades, so every new trade pays a little for all that old data. Traders feel it as slower orders. The regulator still needs the history, just not in the fast lane.
+
+**The everyday analogy:** a busy pharmacy keeps seven years of prescriptions in the drawers behind the dispensing counter. Every new prescription means rummaging past folders nobody will open again, and the nightly tidy-up now runs into the morning queue. Move the old folders to a sealed, indexed archive room, and keep a tested routine for fetching any folder an inspector asks for. Where the analogy breaks: the pharmacist can't scribble on a sealed folder, and neither can you, so corrections must arrive as new records, not edits.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -579,6 +659,12 @@ The trading path pays, on every insert, for data it will never touch again. Thre
 The regulator's requirement is about **retention and retrievability**, not about keeping everything in the OLTP engine. Conflating the two is the design error.
 
 **How to prove it:** compare insert wait statistics (page-read waits on inserts, statistics-update waits) and buffer-pool hit ratios for the hot indexes. Then replay an hour of inserts against a copy holding only 30 days: the p99 difference is the cost of history.
+
+**Worked example:** how much of the cost is history (row counts from the scenario; entry size and memory are illustrative).
+
+- Hot share: 30 days ÷ (7 × 365 days) = 30 ÷ 2,555 = about 1.2%, so about 4.5 billion of the 380 billion rows.
+- One secondary index at 40 bytes an entry: 380 billion × 40 bytes = about 15 TB; 4.5 billion × 40 bytes = about 180 GB.
+- With 1 TB of buffer pool, a random insert into the 15 TB index usually misses memory and waits on a page read. The 180 GB hot index fits entirely, so the same insert never leaves memory.
 
 **2. Production architectural fix**
 
@@ -612,6 +698,12 @@ The regulator's requirement is about **retention and retrievability**, not about
 
 **Where this stops working:** if trade corrections and amendments routinely arrive months later, a strict age-based tiering forces updates into warm or archive tiers. Then you model corrections as new, linked records and reconstruct by replaying them, rather than tiering purely on trade date.
 
+**Edge cases and exceptions:**
+
+- **Late bookings across the hot boundary.** A trade booked today with a trade date 31 days ago lands in a partition already switched out. Keep a short overlap beyond 30 days, or have the switch-out wait until the late-booking window has closed.
+- **Legal holds outlive retention.** Litigation or an investigation can freeze specific records past seven years, and a time-based policy alone would let them expire. Apply a legal hold to the affected containers before expiry, and record who released it.
+- **Seven years of schema drift.** The archive will span several schema versions. Record the schema version in each manifest, and run the quarterly drill against the oldest files too, not just last month's.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Compliance asks for proof that archived trades weren't altered after export. What do you give them?
@@ -620,6 +712,18 @@ The regulator's requirement is about **retention and retrievability**, not about
 
 > 🔗 **Go deeper:** [Q631. Online monthly partitioning with a global payment reference](#sa-m13/h-q631-online-monthly-partitioning-with-a-global-payment-reference) · [Q590. New index breaks the monthly partition switch](#sa-m12/h-q590-new-index-breaks-the-monthly-partition-switch)
 
+> **Mini-challenge:** *(Solution Architect)* A marketplace stores product reviews in Azure Cosmos DB, partitioned by `/productId`. A flagship phone launch will bring 3,000 review writes a second at about 12 RU each (illustrative). The container has 10 physical partitions at 100,000 RU/s. Plan A: raise it to 400,000 RU/s on launch morning. Plan B: spread each product over 32 buckets, and have the product page query all 32, each answering within 10 ms at p99. What happens under each plan, and what would you ship?
+
+<details><summary>Answer</summary>
+
+The launch needs 3,000 × 12 = 36,000 RU/s on one logical partition, and a logical partition is capped at 10,000 RU/s whatever the container holds ([Q1](#perf-m01/h-q1-celebrity-go-live-melts-one-follower-partition)). So **Plan A buys the phone nothing**. Worse, 400,000 RU/s needs 40 physical partitions, and the splits typically take 4 to 6 hours, so launch morning is too late. Scale back to 100,000 RU/s afterwards and the 40 partitions stay: each gets 2,500 RU/s instead of 10,000, so every other hot product throttles at a quarter of its old load ([Q7](#perf-m01/h-q7-sale-morning-ru-scale-up-still-splitting-at-noon)).
+
+**Plan B fixes writes** (36,000 ÷ 32 = 1,125 RU/s per bucket) but taxes every read: 0.99^32 is about 0.72, so roughly 28% of page views wait on some bucket's p99 ([Q4](#perf-m01/h-q4-scatter-gather-across-64-shards-inflates-feed-p99)).
+
+Ship the middle way: 8 buckets for writes (4,500 RU/s each, under half the ceiling), and serve the page from one precomputed review summary refreshed from the change feed, so the page makes one point read, not a fan-out.
+
+</details>
+
 ## Replication lag, consensus and read-your-writes (Q10–Q18)
 
 ### Q10. Raft commit latency across three regions
@@ -627,6 +731,10 @@ The regulator's requirement is about **retention and retrievability**, not about
 > **Scenario.** A card-payments switch is evaluating a Raft-based distributed SQL database for its authorisation ledger. Across three availability zones, commit p99 is 4 ms; stretched across three UK and EU regions to survive a regional loss, it is 38 ms, against a 15 ms database budget inside a 100 ms authorisation SLO. Which replica placement, leader-pinning and quorum choices close the gap, and which failure are you accepting with each?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** the card switch wants its ledger to survive losing a whole region, but that means waiting for another region to confirm every write, and the round trip blows the time budget. Shoppers feel it as slower card approvals, and the business must choose between speed and what it will accept losing in a disaster.
+
+**The everyday analogy:** a company cheque needs three of five signatures. If the clerk who drafts cheques sits in London but the signers are in Paris and Amsterdam, every cheque crosses the Channel twice. Seat the drafter in London with one London co-signer, and the cheque clears as soon as the quickest of the three overseas signers replies. Where the analogy breaks: a human signer can pre-approve a batch, but a Raft follower must durably write each entry before it acknowledges, and the leader itself can move city mid-day.
 
 #### Architectural answer
 
@@ -678,6 +786,11 @@ Use Learn's published Azure round-trip medians (30 days to July 2026): UK South 
 
 **Where this stops working:** if you need active authorisation in two regions at once, with each writing locally, a single Raft group can't give both regions local commits. You then partition accounts by home region (each region leads its own accounts) or accept the cross-region round trip.
 
+**Edge cases and exceptions:**
+
+- **A sick leader that isn't dead.** Slow disks or a noisy host in UK South may not trigger a leader transfer, so commits queue behind a degraded leader while health checks stay green. Alert on commit latency per leader, and keep a runbook to move leases away by hand.
+- **Clock skew stops nodes.** Many Raft-based databases use time-based leader leases and stop a node whose clock drifts past a maximum offset. Monitor clock offset across regions; a time-sync fault can look like a regional outage.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not add a seventh replica in a closer region to speed up quorum?
@@ -692,6 +805,10 @@ Use Learn's published Azure round-trip medians (30 days to July 2026): UK South 
 
 **Level:** Solution Architect · **Domain:** Social networks
 
+**In plain English:** followers get a "new post" alert before the post has reached the copy of the database they read from. Tap quickly and the app says "post not found", which looks broken and teaches people to ignore notifications.
+
+**The everyday analogy:** a courier texts "your parcel is in locker 14" while the van is still on the motorway. You walk down, open the locker and find it empty. The fix is to send the text only when the locker's scanner confirms the parcel, or to have the locker say "arriving shortly" and wait a moment. Where the analogy breaks: a locker holds one parcel, but a replica that has replayed past an LSN also holds everything committed before it, which is why one number is a complete causal check.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -703,6 +820,16 @@ This is a **causality** violation. The notification was caused by the post, so a
 PostgreSQL already has the token: the **WAL position (LSN)**. A single primary orders every change, so "has this replica replayed past LSN X?" is an exact causal test.
 
 **How to prove it:** the replica metric `Read Replica Lag` (seconds since the last replayed transaction) at evening peak, joined in traces to "post not found" responses by replica name. The two should line up.
+
+**Worked example:** the vulnerable window, using the scenario's timings (the tap volume is illustrative).
+
+| Time after the post commits | What has happened |
+|---|---|
+| 0.2 s | The push notification lands |
+| 1.5 to 3 s | The regional replica replays the post |
+| 0.2 s up to 1.5 to 3 s | Any tap reads a replica without the post: a window of 1.3 to 2.8 s |
+
+At 2 million notification taps an evening, 6% is about 120,000 "post not found" pages a night.
 
 **2. Production architectural fix**
 
@@ -753,6 +880,11 @@ sequenceDiagram
 
 **Where this stops working:** with several writable primaries (a multi-primary or sharded write tier), one LSN no longer orders everything. You'd need a token per shard or a hybrid logical clock, and the comparison becomes a vector.
 
+**Edge cases and exceptions:**
+
+- **A replica paused by a long query.** PostgreSQL can delay replay up to `max_standby_streaming_delay` while a conflicting query runs on the replica, and the gate then holds that whole region's notifications. Cap the gate at a few seconds and send anyway, with the read-side check as the safety net.
+- **Posts that really are gone.** The gate proves the post existed, but the author may delete it or make it private before the tap. Show "no longer available" instead, and keep those out of the lag metric so it measures lag, not deletes.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The read service sits behind a connection pooler and a virtual endpoint. Can it still trust the replay LSN it reads?
@@ -766,6 +898,10 @@ sequenceDiagram
 > **Scenario.** A home-improvement retailer serves catalogue reads in its second region from an Azure SQL geo-secondary, while checkout reads the primary. A nightly repricing job updates 14 million rows in a single transaction; for 25 minutes afterwards the secondary shows old prices, checkout charges new ones, and basket abandonment doubles. Why does one large transaction create a lag spike, and how do you restructure the repricing job and the read path?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** a nightly job changes 14 million prices in one giant step, and the database copy in the second region takes 25 minutes to catch up. Meanwhile shoppers there see old prices but pay new ones, and many abandon their baskets.
+
+**The everyday analogy:** a supermarket re-labels every shelf overnight behind a curtain that lifts only when the last label is on. The branch across town gets its labels by van 25 minutes later, while its tills already charge the new prices. Better: print the new labels early, stack them behind the old ones, and flip one "today's prices" sign in both shops at the same moment. Where the analogy breaks: the second shop never sees half-done aisles; the secondary shows none of the transaction until it replays the commit record, so the lag lands as one sudden jump, not a gradual drift.
 
 #### Architectural answer
 
@@ -816,11 +952,16 @@ Batching alone leaves a window where some products show new prices and some old.
 
 **Where this stops working:** if prices change continuously (dynamic pricing every few seconds), a nightly version flip doesn't fit. You then need a pricing service that both regions call, or a replicated price cache with an explicit version on every price.
 
+**Edge cases and exceptions:**
+
+- **Failover in the middle of the job.** Geo-replication is asynchronous, so after a forced failover the batches the secondary hadn't received are gone. Make the job restartable from a watermark (the last product ID applied) and idempotent, so it resumes on the new primary.
+- **Prices that must start at midnight.** Pacing can't promise a start time. Load the version early and flip at 00:00, but only once `last_commit_time` on the secondary has passed the load's final commit.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not call `sp_wait_for_database_copy_sync` after the job so the secondary catches up before the morning?
 >
-> **Quick answer:** It only blocks the caller until the log is hardened and replayed on the secondary; it doesn't make replay faster. The secondary still shows old prices until it has replayed the commit. It is useful as the gate before the version flip, not as a fix for the big transaction.
+> **Quick answer:** It only blocks the caller until committed transactions are replicated and acknowledged by the secondary; Learn doesn't promise they have been replayed, and it doesn't make replay faster. The secondary can still show old prices, so gate the version flip on the secondary's `last_commit_time` (step 2), with this call as a helper. It is no fix for the big transaction.
 
 > 🔗 **Go deeper:** [Q594. Half-size geo-secondary throttles the primary](#sa-m12/h-q594-half-size-geo-secondary-throttles-the-primary) · [Q562. Finance report blocks redo on the readable replica](#sa-m12/h-q562-finance-report-blocks-redo-on-the-readable-replica) · [Azure SQL: isolation and replication](#sd-consistency/h-azure-sql-isolation-and-replication)
 
@@ -829,6 +970,10 @@ Batching alone leaves a window where some products show new prices and some old.
 > **Scenario.** A digital wallet's Azure Cosmos DB account uses Bounded staleness, writing in West Europe with a read region in Southeast Asia. During a cash-back promotion, writes to two physical partitions are suddenly throttled although normalised RU consumption sits at 55%, and top-up p99 jumps from 9 ms to 1.1 s. What is throttling the writes, and how do you choose between Bounded staleness, Session consistency with shared tokens and a write-region read path for balance checks?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** the wallet promises that its copy in Asia is never too far behind Europe. When a promotion makes writes surge on a few accounts, Asia falls behind, and the database keeps its promise by slowing the writes themselves. Top-ups take over a second just when marketing is paying for the traffic.
+
+**The everyday analogy:** a teacher dictates notes to a remote classroom with one rule: never get more than 100 lines ahead of the slowest copyist. On a normal day nobody notices. During a sudden burst the remote class falls behind and the teacher must stop talking, even though the teacher's voice, like the RU budget, is perfectly fine. Where the analogy breaks: Cosmos DB applies the rule per physical partition, so only the desks taking the burst pause, while every other partition carries on at full speed.
 
 #### Architectural answer
 
@@ -881,6 +1026,12 @@ Reads cost double too: Bounded staleness reads two replicas (a local minority qu
 
 **Where this stops working:** if the business needs every region to show the exact balance at all times, no weak level fits. You'd need Strong consistency, with each write paying about two round trips to the farthest region, which Learn blocks by default beyond 8,000 km. In practice that means keeping balance-critical reads in the write region.
 
+**Edge cases and exceptions:**
+
+- **Two writes racing on one wallet.** A cash-back credit and a spend arriving together on one wallet make one ETag precondition fail with `412 Precondition Failed`. Re-read and retry with a short jittered delay and a small cap; if one wallet stays hot, queue its writes through a single writer.
+- **Regional failover under Session.** After a West Europe loss, top-ups inside the RPO may vanish while the payment provider still shows them as paid. Reconcile against the provider's records after any failover, before customers notice a missing balance.
+- **A missing token looks like a bug.** A user who switches devices has no session token, so their first read may show the old balance. Treat "balance just changed" screens as write-region reads, and log reads made without a token so the rate is visible.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A top-up lands in West Europe, and the user's next request hits a different app instance in Southeast Asia with no token. What does the user see?
@@ -894,6 +1045,10 @@ Reads cost double too: Bounded staleness reads two replicas (a local minority qu
 > **Scenario.** A social network's timeline store runs Azure Managed Instance for Apache Cassandra in three regions with a replication factor of three in each. A configuration change moved reads and writes from LOCAL_QUORUM to QUORUM, and timeline p99 jumped from 9 ms to 160 ms. Explain why, then design a per-operation consistency matrix for timelines, follower counts and blocking a user, given that a block must take effect in every region within two seconds.
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** one settings change told every timeline request to wait for confirmation from servers on other continents. Timelines that loaded in a blink now visibly hang, and that's where people scroll away. The safety bought in return is mostly safety nobody needed.
+
+**The everyday analogy:** a joint family spread over three cities, three elders in each house. Deciding tonight's dinner used to need two of the three elders at home. Someone changed the rule to "five of all nine", so every decision now waits for a phone call to another city, and one elder with a bad line slows all three houses. Where the analogy breaks: elders argue, replicas don't; waiting for more of them buys a fresher copy, never a better decision.
 
 #### Architectural answer
 
@@ -949,6 +1104,11 @@ It bought almost nothing. A timeline is a per-user, append-mostly view. A second
 
 **Where this stops working:** if a feature needs cross-region read-your-writes on every action (shared editing across continents, say), per-operation consistency levels can't hide the round trip. Home each object in one region and route writers there.
 
+**Edge cases and exceptions:**
+
+- **"Local" means local to the coordinator, not to the app.** If the driver's configured local datacentre name is wrong, a LOCAL_QUORUM request can run entirely in a remote region while the config review looks clean. Check the coordinator's datacentre in traces or per-node driver metrics from each region after every deployment.
+- **Block then unblock from two devices in two regions.** Cassandra keeps the write with the later timestamp, so clock skew between app hosts can let the older action win. Write both actions through the blocker's home region, or store a version number and keep the higher one.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not use plain QUORUM for blocks only? It's simpler than EACH_QUORUM.
@@ -962,6 +1122,10 @@ It bought almost nothing. A timeline is a per-user, append-mostly view. A second
 > **Scenario.** A global retailer's 60 teams read from replicas on Azure SQL, PostgreSQL and Cosmos DB, each with its own idea of acceptable staleness. Post-incident reviews link four of last year's nine checkout incidents to replica lag of 5 to 90 seconds that nobody alerted on. How do you define a staleness budget per data class, a shared read-routing library that gives read-your-writes, and lag SLOs that every platform team must publish and meet?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
+
+**In plain English:** many teams read copies of the database that trail the original by anything from seconds to a minute and a half. Nobody agreed how old a copy may be, so a shopper can be charged a price or promised stock that changed a minute ago. Four checkout incidents in a year is the bill.
+
+**The everyday analogy:** a big railway station where each platform's departure board is updated by its own clerk. Some clerks refresh every few seconds, some every minute and a half, and no board says how old it is, so passengers sprint for trains that have already left. The fix: label every board with its age, cap that age, and send anyone who just bought a ticket to the booking office. Where the analogy breaks: a stale paper board at least looks old; a lagging replica answers as confidently as a fresh one, so you need a heartbeat to see the lag.
 
 #### Architectural answer
 
@@ -979,6 +1143,15 @@ Lag isn't a bug. It's a property of every asynchronous replica, and it peaks exa
 - **No fallback.** When lag grew, code kept reading the replica.
 
 **How to prove it:** replay the four incidents against replica lag and checkout errors on one time axis. Then count, from connection strings in configuration, how many services read replicas on checkout paths.
+
+**Worked example:** a price change commits on the primary at 12:00:00, and a replica is running 90 s behind.
+
+| Lag | Replica shows old price until | Checkouts at the old price (illustrative 50 a second for that item) |
+|---|---|---|
+| 5 s | 12:00:05 | 250 |
+| 90 s | 12:01:30 | 4,500 |
+
+Lag doesn't add a new kind of error; it multiplies every error by its duration.
 
 **2. Production architectural fix**
 
@@ -1022,6 +1195,11 @@ Lag isn't a bug. It's a property of every asynchronous replica, and it peaks exa
 
 **Where this stops working:** if the write rate runs above what a replica can apply for long periods, lag grows without bound. Routing then pushes everything onto the primary. That needs sharding or a purpose-built read model, not a smarter library.
 
+**Edge cases and exceptions:**
+
+- **Fences after a failover.** A stored LSN or timestamp from the old primary may be ahead of anything the promoted replica ever received, so those sessions fall back to the primary for good, or worse, compare against meaningless numbers. Stamp every fence with a primary epoch and discard fences from an older epoch.
+- **Read-your-writes across devices.** A fence in a browser session doesn't follow the user to their phone, so the new address can vanish there for up to the Class 1 budget. Keep the fence server-side, keyed by user.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A team says time-based pinning to the primary for 10 seconds after a write is good enough. Is it?
@@ -1035,6 +1213,10 @@ Lag isn't a bug. It's a property of every asynchronous replica, and it peaks exa
 > **Scenario.** A pan-European instant-payments processor is told by its supervisor to show zero data loss if a region fails. Synchronous replication between its two regions, 900 km apart, adds 11 ms to every commit and cuts peak throughput from 8,000 to 4,000 transfers a second, below the 6,500 the scheme requires at peak. Which architecture meets both demands, and how do you present the latency, throughput and recovery trade-off to the regulator and the board?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
+
+**In plain English:** the regulator wants proof that no confirmed payment can vanish if a whole region fails. The obvious way, waiting for the far region on every payment, halves how many payments the system can handle, and peak demand is above that halved figure.
+
+**The everyday analogy:** a notary office that must courier a copy of every signed deed to a second office 900 km away before the client may leave. If the clerk keeps the ledger locked while waiting for each courier's call, the queue halves. A smarter clerk files the deed, frees the ledger for the next client, and seats finished clients in the lounge until one call confirms the whole stack. Where the analogy breaks: a courier's stack can arrive with one envelope missing, but a transaction log is strictly ordered, so a confirmation for the last entry really does cover every earlier one.
 
 #### Architectural answer
 
@@ -1080,7 +1262,7 @@ sequenceDiagram
 4. **Remove the hot rows anyway.** Split settlement and fee accounts into sub-accounts, sharded by transfer ID and swept every second ([Q21](#perf-m01/h-q21-shared-fee-and-suspense-accounts-cap-the-ledger)). Use range-allocated sequences instead of one sequence row.
 5. **Options you rejected, and say so in writing:**
    - **Fully synchronous DB replication:** today's design, which fails on throughput.
-   - **Cosmos DB with strong consistency:** Learn puts multi-region write latency at twice the round trip between the two farthest regions, plus 10 ms at p99. It's viable only with a nearer third region.
+   - **Cosmos DB with strong consistency:** for a multi-region account (which allows only one write region at this level), Learn puts write latency at twice the round trip between the two farthest regions, plus 10 ms at p99. It's viable only with a nearer third region.
    - **Synchronous journal plus asynchronous database:** replicate a small instruction journal synchronously (Event Hubs geo-replication has a synchronous mode; check the current docs) and replay it after failover. More moving parts.
 6. **Present it as a decision table.** Per option: measured p99 commit time, peak transfers a second at 1.3x load, RPO for **acknowledged** payments, drilled RTO, run cost and the failure accepted. The regulator gets the drill evidence and the in-doubt reconciliation procedure. The board signs the risk appetite: "RPO 0 for acknowledged payments; in-doubt items reconciled within N minutes."
 
@@ -1093,6 +1275,11 @@ sequenceDiagram
 | Synchronous journal | Small sync payload | Replay logic, double storage |
 
 **Where this stops working:** if the supervisor defines loss as any **locally committed** transaction rather than any acknowledged one, the barrier doesn't satisfy it. You're back to synchronous commit, with throughput bought by removing every hot row and adding concurrency.
+
+**Edge cases and exceptions:**
+
+- **The barrier service restarts mid-batch.** Transfers it was holding are committed but unacknowledged. A new instance must issue a fresh `sp_wait_for_database_copy_sync` call before releasing them; it covers every earlier commit.
+- **Hardened, but too late for the scheme.** A transfer can commit, harden and then miss the scheme's timeout, so the scheme treats it as failed while your ledger moved the money. Put these on the in-doubt list with the never-hardened ones, and reverse or report them by the scheme's rules.
 
 #### Follow-up question and quick answer
 
@@ -1107,6 +1294,10 @@ sequenceDiagram
 > **Scenario.** A social platform leaving its own data centres keeps its MySQL user-graph primary on-premises and serves reads from Azure Database for MySQL replicas over ExpressRoute. At evening peak, replication lag reaches 40 seconds and unfollowed accounts reappear in feeds. Moving the primary is nine months away and 25 teams depend on it. How do you find whether the link, the replica's apply rate or write bursts cause the lag, and what interim design keeps feeds correct?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
+
+**In plain English:** the main copy of who-follows-whom still lives in the old data centre, and the cloud copies that feeds read from run up to 40 seconds behind at the evening peak. So when someone unfollows an account, it keeps popping back into their feed. Users read that as "the app ignores me".
+
+**The everyday analogy:** a newspaper printed in one city and trucked to another. Late news can be slow because the truck is stuck (the link), because the local depot can't sort bundles fast enough (apply), or because tonight's special edition is three times thicker (a burst). The interim fix is a stop-press slip stapled to each copy at the kiosk: "these readers changed their minds today". Where the analogy breaks: a kiosk can phone the printing press for the latest news; a replica can't, so the feed service has to do the asking, through the GTID wait or the overlay.
 
 #### Architectural answer
 
@@ -1128,11 +1319,19 @@ The reappearing accounts are the symptom: an unfollow is committed on-premises, 
 
 Chart source binlog bytes a second, received position and executed position on one time axis for three evenings. The widening gap shows you the cause.
 
+**Worked example:** illustrative evening peak. The source writes binlog at 12 MB a second, and the replica applies 10 MB a second.
+
+- Each second of peak adds 2 MB of backlog, which is 1/6 of a second of lag (2 ÷ 12).
+- After 240 seconds of peak: 480 MB of backlog and 40 seconds of lag, the figure you see.
+- After the peak, writes drop to 4 MB a second, so the replica has 6 MB a second spare and drains the 480 MB in 80 seconds.
+
+A replica only 17% too slow builds tens of seconds of lag, because the shortfall compounds all peak.
+
 **2. Production architectural fix**
 
 **Interim design for correctness, which doesn't wait for the lag fix.**
 
-1. **Overlay recent graph changes.** On every follow, unfollow and block, the graph service also writes a small change record to a regional overlay store in Azure (Azure Managed Redis, or a Cosmos DB container with TTL). Keep each record for longer than the worst lag: 10 minutes, illustrative. Feed assembly reads the replica, then applies the overlay for the viewer. An unfollow in the overlay always wins.
+1. **Overlay recent graph changes.** On every follow, unfollow and block, the graph service also writes a small change record to a regional overlay store in Azure (Azure Managed Redis, or a Cosmos DB container with TTL). Keep each record for longer than the worst lag: 10 minutes, illustrative. Feed assembly reads the replica, then applies the overlay for the viewer. The newest overlay record for a pair wins over the replica, so an unfollow hides the post at once and a refollow shows it again.
 2. **Read-your-writes for the actor.** For the user who just unfollowed, the feed service can wait for the replica to apply the write's GTID (`WAIT_FOR_EXECUTED_GTID_SET` with a 200 ms timeout), then fall back to the overlay. This needs GTID mode on the replication link.
 3. **Ship the overlay as a library, not a request.** Put it in the shared graph-client package the 25 teams already use, so they get it with a version bump. Teams that read the graph tables directly are found from query logs and moved first.
 
@@ -1164,6 +1363,11 @@ Success means zero reappearing-unfollow reports and overlay hit rates trending d
 
 **Where this stops working:** the overlay covers point changes (unfollows, blocks). If a bulk change such as a mass account takedown exceeds the overlay's TTL or size, feeds must read the primary, or pause that cohort, until the replica catches up.
 
+**Edge cases and exceptions:**
+
+- **Unfollow, then follow again inside the TTL.** If the overlay records "unfollow wins", a refollow stays hidden for up to 10 minutes. Store each user pair's latest action with its source commit time, and let the latest action win.
+- **The lag figure lies during receive lag.** `Seconds_Behind_Source` compares the applier with what the replica has already received, so it can read near zero while the link is minutes behind. Use a heartbeat table written on the source as your lag SLO measure.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just reverse the direction now: primary in Azure, with on-premises replicas?
@@ -1177,6 +1381,10 @@ Success means zero reappearing-unfollow reports and overlay hit rates trending d
 > **Scenario.** A flash-sale platform coordinates stock reservations through leases in a three-node Raft-based key-value store. At 30 times normal traffic, every one of 12,000 lease writes a second goes through the single leader, lease p99 rises to 900 ms and checkouts time out. A proposal to grow the cluster to seven nodes is on the table. Why will more nodes not raise write throughput, and how do you partition the coordination or take it off the hot path?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** every stock reservation in the flash sale has to be approved by one single machine, and at 30 times normal traffic that machine is swamped. Checkouts time out and sales are lost. The tempting fix, adding more machines, makes that one machine's job harder.
+
+**The everyday analogy:** a restaurant kitchen at Friday rush with one head chef who must stamp every order ticket and shout it to each sous-chef, waiting for most of them to shout back before the dish can start. Hiring four more sous-chefs means more shouting per ticket, not more tickets. The fix is to give each waiter a pad of 100 pre-stamped tickets, so the chef stamps pads, not orders. Where the analogy breaks: extra sous-chefs at least cook; extra Raft followers only copy the leader's log, adding resilience and cost but never capacity.
 
 #### Architectural answer
 
@@ -1229,6 +1437,11 @@ The design flaw is upstream. **Stock reservation doesn't need a consensus log en
 
 **Where this stops working:** block leasing breaks down when stock is tiny relative to nodes, say 500 units across 200 checkout pods. Blocks of 2 or 3 strand too much. Use one authoritative conditional decrement per unit, behind a waiting room that admits only a little over the stock count.
 
+**Edge cases and exceptions:**
+
+- **Leader election mid-sale.** While a new leader is elected (bounded by the election timeout), no consensus write succeeds. With block leasing, pods keep selling from the blocks they hold, so size blocks to cover at least one election at peak rate.
+- **A paused pod outlives its lease.** A long garbage-collection pause or VM freeze can let a block lease expire while the pod still believes it owns the units, and the store has already returned them: oversell. Commit each order with the block's lease ID (a fencing token) and reject it if that lease is gone.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A checkout pod holding a block of 100 crashes. What happens to those units?
@@ -1237,6 +1450,16 @@ The design flaw is upstream. **Stock reservation doesn't need a consensus log en
 
 > 🔗 **Go deeper:** [Consensus](#sd-coordination/h-consensus) · [etcd: the cluster's memory, kept by Raft](#k8s-control-plane/h-etcd-the-cluster-s-memory-kept-by-raft) · [Admission and inventory](#sd-case-flash-sale/h-admission-and-inventory)
 
+> **Mini-challenge:** *(Enterprise Architect)* A retail group's platform board must approve two standards for 40 teams. Standard 1: every Cassandra keyspace, replicated three ways in each of three regions, uses QUORUM "to be safe". Standard 2: after any write to a PostgreSQL primary, the app reads from the primary for 10 seconds, then goes back to the replicas. Last Black Friday, replica lag peaked at 25 seconds. Which flaws do you raise, and what do you approve instead?
+
+<details><summary>Answer</summary>
+
+**Standard 1 makes every request a cross-region request.** Three regions at a replication factor of three is nine replicas. QUORUM needs 5 of 9, and the local region holds only 3, so every read and write waits for at least two remote replies. That is how a timeline went from 9 ms to 160 ms ([Q14](#perf-m01/h-q14-cross-region-quorum-reads-wreck-timeline-latency)); the standard spreads that estate-wide. Approve LOCAL_QUORUM (2 of 3 local) as the default, and EACH_QUORUM only for the small class that must be visible in every region, such as blocks.
+
+**Standard 2 is a timer, and timers fail silently at peak.** With lag at 25 seconds, any read between 10 and 25 seconds after a write can come back stale. Approve a fence instead: carry the write's LSN and read a replica only once it has replayed past it ([Q11](#perf-m01/h-q11-notification-opens-a-post-the-replica-lacks), [Q15](#perf-m01/h-q15-enterprise-staleness-budget-for-60-teams)). Then make each platform publish a lag SLO per data class, with an alert.
+
+</details>
+
 ## Hot accounts, high-contention locking and inventory counters (Q19–Q27)
 
 ### Q19. Marketplace merchant balance row serialises captures
@@ -1244,6 +1467,10 @@ The design flaw is upstream. **Stock reservation doesn't need a consensus log en
 > **Scenario.** A payment facilitator posts every card capture to its merchant's balance row in Azure SQL. One marketplace merchant now receives 3,500 captures a second at peak; the row serialises behind its lock, posting p99 reaches 1.9 s, and deadlocks with the payout job hit 40 a minute. Compare sub-account sharding, append-only postings with periodic balance roll-up, and batched netting, and explain what each does to real-time available-balance checks.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** one very busy merchant's balance is a single line in the database, and every card payment queues to change it. Payments to that merchant now take nearly two seconds to post, and the payout job keeps colliding with them. The merchant's success is jamming the system.
+
+**The everyday analogy:** a wedding gift table with one guestbook and one pen, where every guest must write their gift amount and update the running total before leaving. The better table has a box: guests drop envelopes, someone totals them every few minutes, and the family, who are the only ones spending, read "last total plus envelopes since". Where the analogy breaks: a guest dropping the same envelope twice is obvious at a wedding; a retried capture isn't, which is why every posting carries an idempotency key.
 
 #### Architectural answer
 
@@ -1311,6 +1538,11 @@ Batched netting is the right answer when the **source** of the burst is a single
 
 **Where this stops working:** if a merchant were **debit**-heavy, with thousands of refunds or payouts a second, the single debit gate would become the hot row. You'd need sub-account sharding of the spendable balance with periodic rebalancing ([Q20](#perf-m01/h-q20-payroll-funding-account-locks-up-salary-day)).
 
+**Edge cases and exceptions:**
+
+- **Out-of-order commits fool the roll-up.** Posting IDs are allocated at insert, but transactions commit in any order: 1001 can commit before 1000. A snapshot taken "as of 1001" then misses 1000 for good, because the tail only reads IDs above it. Roll up only to a watermark older than your longest transaction, a few seconds, and let the tail cover the rest.
+- **A retry after a timeout hits the unique key.** The first insert committed; the reply was lost. Treat a duplicate-key error on the idempotency key as success, and return the original posting.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A chargeback arrives that would take the merchant negative. Does your design allow it?
@@ -1324,6 +1556,10 @@ Batched netting is the right answer when the **source** of the burst is a single
 > **Scenario.** On salary day, a payroll bureau's funding account at a neobank takes 1,200 debits a second, each running `SELECT ... FOR UPDATE` on one row in Azure Database for PostgreSQL flexible server. Lock waits push debit p99 to 3 s, connections pile up to the pool limit, and unrelated customers' transfers time out. How do you keep the no-overdraft guarantee while removing the single-row serialisation, and how do you contain the blast radius until the redesign ships?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** on salary day a payroll company pays out from one shared account, and each payment locks that account while the system checks the balance. Payments queue for seconds, and because they grab every database connection while they wait, ordinary customers' transfers start failing too. One client's busy day becomes everyone's outage.
+
+**The everyday analogy:** a bank branch on salary day with one cashier. A factory's 1,200 workers queue for the same account, and for each one the cashier walks to the vault, checks the balance, walks back and writes the slip. Worse, the factory queue fills every seat in the waiting hall, so other customers can't even get a token. Where the analogy breaks: a cashier tires; a row never does, it just can't be in two transactions at once, so the only lever is how long each holds it.
 
 #### Architectural answer
 
@@ -1388,6 +1624,11 @@ RETURNING balance;
 
 **Where this stops working:** escrow and batching assume the account's total balance changes slowly relative to the debits. A shared account that is credited and debited thousands of times a second in both directions needs a real ledger design: append-only postings with a debit gate ([Q19](#perf-m01/h-q19-marketplace-merchant-balance-row-serialises-captures)).
 
+**Edge cases and exceptions:**
+
+- **Session settings under transaction pooling.** A plain `SET lock_timeout` from the app sticks to the server connection, and the next client that borrows it inherits the value. Use the role-level setting shown above, or `SET LOCAL` inside the transaction.
+- **A debit bigger than any single escrow part.** A salary of 50,000 is rejected when every part holds 40,000, even though the total is 400,000 (illustrative). Send large debits down a gather path that locks several parts in a fixed order, or keep one part for large items.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The single writer for the funding account crashes mid-batch. Do you double-debit when it restarts?
@@ -1401,6 +1642,10 @@ RETURNING balance;
 > **Scenario.** A bank moving 14 product ledgers onto one shared cloud general-ledger platform finds that every product posts fees to the same 40 internal income and suspense accounts, which take 22% of all postings. In load tests at twice today's 15,000 postings a second, those accounts cap throughput at 9,000. How do you change the chart of accounts, the posting model and the platform contract across product teams, and what must finance controllers and auditors agree to?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
+
+**In plain English:** every product in the bank books its fees into the same few dozen internal accounts, so a fifth of all postings queue for the same handful of records. Load tests top out well short of the bank's target. The accounting layout, not the hardware, sets the ceiling.
+
+**The everyday analogy:** a toll plaza with fourteen lanes, where every car must also stop at one central booth to have its toll written in a single book. The fix is a tally sheet in each lane and a supervisor who adds them into the book every minute. Where the analogy breaks: nobody audits a toll tally line by line, but a bank's auditor must trace each summary entry back to the individual postings, so your "tally sheets" are immutable detail rows, not just running totals.
 
 #### Architectural answer
 
@@ -1447,6 +1692,11 @@ No product team caused this. The platform offered "post to GL 4010" as one row, 
 
 **Where this stops working:** if a regulator or a treasury process needs a **real-time** balance on an internal account (an intraday liquidity buffer, say), that account can't aggregate. Keep it balance-checked and give it the escrow treatment of [Q20](#perf-m01/h-q20-payroll-funding-account-locks-up-salary-day).
 
+**Edge cases and exceptions:**
+
+- **A posting straddles the period-end cut-off.** One stamped 23:59:59 may commit after the final sweep and land in the wrong period. Give every posting an accounting date when it's created, sweep by accounting date, and make the final sweep wait until no older posting is still in flight.
+- **Reversals of swept postings.** A reversal that posts straight to the GL account breaks the detail-equals-summary control. Route reversals through a clearing shard like any other posting, referencing the original.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The sweep job fails for 20 minutes during peak. What breaks?
@@ -1460,6 +1710,10 @@ No product team caused this. The platform offered "post to GL 4010" as one row, 
 > **Scenario.** A sneaker marketplace releases 20,000 pairs of one shoe to 1.5 million waiting shoppers. Its conditional `UPDATE ... WHERE stock > 0` on a single Azure SQL row sustained 2,000 decrements a second in testing, but the release will bring 60,000 attempts in the first 10 seconds. How do you split stock into buckets or tokens, admit shoppers ahead of the database, and reconcile the remainder, so you neither oversell nor strand pairs in buckets that look empty?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** a famous shoe goes on sale and 1.5 million people try to buy 20,000 pairs in the same few seconds. The database line that holds the stock count can only be changed about 2,000 times a second, so it jams. Buyers who could have succeeded time out instead.
+
+**The everyday analogy:** a cricket ground on final day: 20,000 seats, 1.5 million fans outside and one turnstile. You run a ballot before the gates open so only ticket holders come (the waiting room), open twenty turnstiles (buckets), and as the stands fill you close all but one gate so the last few seats aren't stranded behind locked ones. Where the analogy breaks: a steward can see empty seats; an empty bucket looks exactly like a busy one from outside, so the router needs its bitmap and a final `SUM(qty)` check before it says "sold out".
 
 #### Architectural answer
 
@@ -1519,6 +1773,11 @@ flowchart LR
 
 **Where this stops working:** with many hot SKUs in one drop (every size of a shoe, say 15 sizes), buckets multiply and the bitmap becomes a per-SKU structure. Still fine. But if stock is in the millions and demand is spread out, buckets are unnecessary overhead: one conditional decrement per SKU, sharded across partitions, is simpler.
 
+**Edge cases and exceptions:**
+
+- **The tail merge races buyers.** If the merge reads leftovers and then writes the total, a purchase in between is counted twice. Move stock in one transaction that conditionally empties each source bucket and adds exactly what it removed to the target.
+- **Payment outlives the token.** A 3-D Secure challenge or a bank app can take longer than the 10-minute token, so the pair returns to the bucket while the shopper is paying. Extend the reservation when payment starts, and check it's still held before capture.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not keep stock in Redis with an atomic decrement and skip the database?
@@ -1532,6 +1791,10 @@ flowchart LR
 > **Scenario.** A homeware flash-sale site reserves stock for 15 minutes when a shopper adds an item to the basket. During a 50x spike, 31% of stock sits in holds that never convert, the expiry sweeper's bulk deletes block new reservations for four seconds at a time, and the sale shows sold out while units remain. How do you redesign hold length, expiry and release so that both lock contention and stranded stock fall?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** the site holds an item for 15 minutes the moment someone puts it in their basket, and most of those people never buy. A third of the stock sits locked up, the clean-up job freezes new reservations while it runs, and the shop says "sold out" with stock in the warehouse.
+
+**The everyday analogy:** a cinema on a blockbuster's opening night that holds a seat for anyone who points at the seat map, then sends one usher round the hall every few minutes to clear expired holds, and stops the box office while the usher walks. The better cinema holds seats only at the payment counter, prints the expiry time on each hold, and lets any clerk resell a hold whose time is up. Where the analogy breaks: cinema seats are distinct, but your slots are interchangeable, so a buyer can take any free or expired one, which is what lets `SKIP LOCKED` step past busy rows.
 
 #### Architectural answer
 
@@ -1596,6 +1859,11 @@ RETURNING slot_id;
 
 **Where this stops working:** slot rows suit thousands to low millions of units. For SKUs with huge stock and low contention, keep a per-SKU counter of held and free units with lazy expiry from a small holds table. One row per unit is wasted there.
 
+**Edge cases and exceptions:**
+
+- **Background tabs miss heartbeats.** Browsers throttle timers in background tabs, so a shopper approving payment in their bank's app can lose the hold. Extend the hold on the server when the payment is created with the provider, not only on the client heartbeat.
+- **Payment succeeds on a reclaimed slot.** The hold expired and someone else took the unit seconds before capture. Check the holder at capture: if it changed, take another free slot or refund automatically, and count these cases.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Product insists on holding at add-to-basket, because shoppers hate losing items at checkout. What do you offer?
@@ -1609,6 +1877,10 @@ RETURNING slot_id;
 > **Scenario.** A retailer with 900 stores and three online storefronts runs one central available-to-promise service that every channel calls synchronously. At holiday peak it takes 85,000 stock checks a second, p99 reaches 700 ms and store tills time out. Channel teams want local stock copies, and finance fears oversell write-offs of 0.4% of revenue. How do you allocate stock across channels and set the consistency contract enterprise-wide, and how do you weigh latency gains against oversell cost?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
+
+**In plain English:** every till in 900 stores and every online shop asks one central system "is this in stock?" before each sale, and at holiday peak it can't answer fast enough. Tills freeze with customers standing at them. Letting each channel keep its own stock copy is faster, but finance fears selling things that aren't there.
+
+**The everyday analogy:** a hospital where every ward must phone the central pharmacy before giving any tablet, even the paracetamol already on its own trolley. Wards keep a stocked trolley and report what they used afterwards; only controlled drugs need the phone call, and the pharmacy moves stock between wards as needs shift. Where the analogy breaks: wards rarely give tablets back, but the rebalancer can pull unsold allocation back from a channel, which is what keeps stranded stock low.
 
 #### Architectural answer
 
@@ -1630,6 +1902,17 @@ One service has become a synchronous dependency of every sale in the enterprise.
 
 - Classify a day of ATP calls by caller and purpose. Expect tills and browse to dominate.
 - Join historical oversell write-offs to SKU stock level at sale time. Expect almost all of it below a few units.
+
+**Worked example:** an illustrative split of the 85,000 checks a second.
+
+| Caller | Checks a second | Needs a synchronous promise? |
+|---|---|---|
+| Store tills | 45,000 | No: decrement after the sale |
+| Browse and search | 32,000 | No: 60 s staleness is fine |
+| Checkout, collect, ship-from-store | 8,000 | Yes, but mostly from allocation |
+| Of those, SKU-locations under 5 units (10%) | 800 | Yes, central |
+
+About 1% of today's calls need the central service at all.
 
 **2. Production architectural fix**
 
@@ -1667,6 +1950,11 @@ One service has become a synchronous dependency of every sale in the enterprise.
 
 **Where this stops working:** for SKUs that are scarce everywhere, such as a limited release, the scarce tier carries all the traffic again. Treat those as drops, with a waiting room and bucketed stock ([Q22](#perf-m01/h-q22-sneaker-drop-outruns-a-single-stock-row)), not ATP.
 
+**Edge cases and exceptions:**
+
+- **An offline till comes back.** It replays hours of sales at once, and the store's stock can go negative. Treat negative stock as a sign the shelf held more than the system knew, throttle the replay, and flag the SKU-location for a count.
+- **Stock flapping across the scarce threshold.** A return lifts a SKU-location from 4 to 5 units, a sale drops it back, and it hops between tiers each minute. Add hysteresis: enter the scarce tier at 5, leave it only at 8 (illustrative).
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A store's physical count disagrees with the system, and its allocation was already promised online. Who wins?
@@ -1680,6 +1968,10 @@ One service has become a synchronous dependency of every sale in the enterprise.
 > **Scenario.** A social video app stores view and like counts as columns on each post's row in Azure Database for PostgreSQL flexible server. A viral clip takes 40,000 increments a second; the row churns through dead versions faster than autovacuum can reclaim them, and p99 for reading that post climbs to 600 ms. How do you redesign counting, for example with write-behind aggregation, sharded counters or approximate counts, and what freshness do you promise the creator?
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** every view and like of a post rewrites the post's own record in the database. When one clip goes viral, that record is rewritten 40,000 times a second and the database can't clean up behind it. Simply opening that post becomes slow, at the very moment the most people want to see it.
+
+**The everyday analogy:** a village notice board where nothing may be erased: every new count is a fresh sheet pinned on top, and the caretaker may only remove sheets nobody is still reading. During a big match the board becomes a haystack and every reader digs. The fix is a tally clerk who counts clicks for a second and pins one sheet. Where the analogy breaks: paper sheets don't slow other notices, but once a page is full each new row version also adds index entries, so the mess spreads beyond the one post.
 
 #### Architectural answer
 
@@ -1698,6 +1990,11 @@ The 600 ms read p99 is the hot page and chain walk, not slow SQL. Autovacuum can
 - `pg_stat_user_tables` for `posts` shows `n_dead_tup` climbing and `n_tup_hot_upd` falling as a share of `n_tup_upd`.
 - `pg_stat_activity` shows `Lock: tuple` and `LWLock: BufferContent` waits on that post.
 - `EXPLAIN (ANALYZE, BUFFERS)` on the post read shows far more buffers than one row needs.
+
+**Worked example:** illustrative sizes. A posts row of about 200 bytes means roughly 40 versions fit on an 8 KB page.
+
+- At 40,000 updates a second, a page's free space is gone in about 1 ms if pruning can't keep up.
+- A 60-second report query holding the xmin horizon pins 40,000 × 60 = **2.4 million** dead versions of that one post, none of which vacuum may remove.
 
 **2. Production architectural fix**
 
@@ -1737,6 +2034,11 @@ flowchart LR
 
 **Where this stops working:** write-behind suits counts nobody spends. Gift balances and paid credits move money, so they need a ledger with idempotent postings ([Q27](#perf-m01/h-q27-live-stream-gifts-flood-one-streamer-wallet)), not an aggregator that might replay.
 
+**Edge cases and exceptions:**
+
+- **The viral post's events all land on one partition.** Keying by post ID sends every view of the hot clip to a single Event Hubs partition, which has its own throughput limit (check the current docs). For views, add a small salt to the key and let the aggregator sum across partitions for each post.
+- **An unlike arrives before its like is aggregated.** The count dips to -1 for a second. Derive likes from inserted and deleted rows in the likes table, and clamp the display at 0.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Can't you just tune autovacuum to run constantly on the posts table?
@@ -1750,6 +2052,10 @@ flowchart LR
 > **Scenario.** A social media group with 12 apps finds that each has built its own tables for likes, views, gift balances and rate limits, on four different database engines. Five of the last eight peak-traffic incidents were hot-row contention in one of them, and every fix was reinvented by a different team. Do you build a shared counter-and-balance platform, publish a pattern library, or both, and what throughput, freshness and correctness tiers should that platform offer?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
+
+**In plain English:** twelve apps each built their own way of counting likes, views, gifts and rate limits, and most of their busiest-day outages were the same jam in a different place. Each team fixed it alone, differently, so the group keeps paying for the same lesson.
+
+**The everyday analogy:** a housing society where each of twelve buildings built its own water tank, pump and meter, and five of the last eight summer shortages were the same burst pipe. The society lays one shared supply with grades (garden water, drinking water), while the treasurer's cash box stays with the treasurer under audited rules. Where the analogy breaks: water is interchangeable, but a like is a fact about one user, so the shared service has to remember who did what, not just how much flowed.
 
 #### Architectural answer
 
@@ -1767,6 +2073,8 @@ The deeper issue is that the four needs sit at **different correctness levels**,
 | Gift and coin balances | Exact, no loss, no double credit, auditable | Debit side real-time | Moderate per payer, extreme per creator |
 
 **How to prove it:** tag the eight incident reviews by pattern and engine. Inventory every counter and balance table across the 12 apps, with peak writes a second per key. The overlap makes the case.
+
+**Worked example:** 12 apps × 4 needs = 48 separate implementations on 4 engines, and 5 of 8 peak incidents is 62%. Illustrative live stream: 200,000 viewers, 1 in 100 sending a gift every 10 seconds, puts 200 credits a second on one creator's balance. One like per viewer per minute puts about 3,300 increments a second on one like count. Both are one hot key; one needs an audit trail and the other doesn't.
 
 **2. Production architectural fix**
 
@@ -1811,6 +2119,11 @@ flowchart TB
 
 **Where this stops working:** if the apps' balances converge on one shared wallet (a group-wide coin), money stops being app-owned. Tier D must then become a platform ledger service, with finance as a co-owner.
 
+**Edge cases and exceptions:**
+
+- **A team declares the cheaper tier.** A gift count that feeds payouts, declared as Tier A to save cost, quietly becomes approximate money. Refuse Tier A and B for any value that feeds a payout or invoice, and check it at the review gate.
+- **Double counting during migration.** While the old table and the platform both count, totals double. Freeze the old count as a baseline at a cut-over watermark, and have the platform count only events after it.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The platform's Redis cluster has an outage. What happens to likes, views and rate limits?
@@ -1829,6 +2142,10 @@ flowchart TB
 > **Scenario.** During a live stream watched by two million people, viewers send paid virtual gifts at 25,000 a second, every one crediting the streamer's coin wallet, a single Azure Cosmos DB item. Throttling on that item drops gifts, and some viewers are debited without their gift appearing. How do you split the debit and credit paths so the viewer side stays atomic and fast while the streamer's balance converges, and how do you guarantee nothing is lost or credited twice?
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** during a huge live stream, every paid gift tries to add coins to one streamer's balance at the same moment, and that one record can't keep up. Gifts fail, some viewers pay without their gift arriving, and the support queue grows to the size of the audience.
+
+**The everyday analogy:** a wedding where every guest must hand their envelope to one uncle, who logs each before taking the next. The fix: guests write their own slips at their own tables, and 64 helpers gather slips into 64 boxes that are totalled at the end. Where the analogy breaks: a helper can drop a slip; here the gift item is durable, and the hourly reconciliation proves every one was counted.
 
 #### Architectural answer
 
@@ -1894,6 +2211,12 @@ flowchart LR
 
 **Where this stops working:** when the streamer must spend coins the instant they land (re-gifting, instant withdrawal). A summed, lagging balance can't authorise spending; you then need per-bucket spend allowances, as in [Q19](#perf-m01/h-q19-marketplace-merchant-balance-row-serialises-captures).
 
+**Edge cases and exceptions:**
+
+- **A reused `giftId`.** If a client bug sends one ID for two taps, the second gets 409: the viewer pays once for two gifts, the safe direction. Use UUIDs and alert on the 409 rate; a spike means a client bug.
+- **Refunds.** Never delete a gift item to reverse it: the default latest-version change feed doesn't surface deletes, so the credit stays. Write a reversal item that flows through the same pipeline as a negative credit.
+- **Growing the bucket count.** Moving from 64 to 128 buckets changes `hash(giftId) mod N`. Store a versioned bucket count per streamer and sum both sets until the old buckets are folded in.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The change feed processor falls ten minutes behind at peak. What does the streamer see, and how do you catch up?
@@ -1902,6 +2225,16 @@ flowchart LR
 
 > 🔗 **Go deeper:** [Synthetic partition keys](#db-cosmos-partitioning/h-synthetic-partition-keys) · [Pending, held and available balances](#fin-ledger/h-pending-held-and-available-balances) · [Q19. Marketplace merchant balance row serialises captures](#perf-m01/h-q19-marketplace-merchant-balance-row-serialises-captures)
 
+> **Mini-challenge:** *(Solution Architect)* On a televised charity appeal night, a bank's appeal account takes 4,000 donations a second. Each runs an `UPDATE` on one balance row in Azure Database for PostgreSQL flexible server and holds the row lock for about 0.5 ms (illustrative). The connection pool has 400 connections, shared with everyday card payments. The on-call engineer proposes raising the pool to 1,600. Predict what happens in the first second, and say what you would do instead.
+
+<details><summary>Answer</summary>
+
+One row serves at most 1 ÷ 0.0005 = 2,000 updates a second. With 4,000 arriving, utilisation is 2 and the queue grows by 2,000 a second without limit. Every waiter holds a pooled connection, so 400 connections fill with blocked donations in 0.2 seconds, and card payments queue behind a row they never touch ([Q20](#perf-m01/h-q20-payroll-funding-account-locks-up-salary-day)). At 1,600 the pool fills in 0.8 seconds instead: you have bought 0.6 seconds and four times as many sessions stuck on one lock. More connections never raise a row's ceiling.
+
+Start from the invariant. Donations are **credits**, and a credit can never overdraw ([Q19](#perf-m01/h-q19-marketplace-merchant-balance-row-serialises-captures)). So stop updating a balance: insert each donation as an append-only posting, with no hot row, and roll the total up every second for the on-screen tally. Give the appeal its own small pool so it can't starve card payments, and keep the balance-checked debit path for the single transfer out to the charity.
+
+</details>
+
 ## CQRS, event sourcing and projection lag (Q28–Q35)
 
 ### Q28. Day-trader streams of 400,000 events
@@ -1909,6 +2242,10 @@ flowchart LR
 > **Scenario.** An event-sourced brokerage platform rehydrates each account aggregate from its full event stream before accepting an order. Active day-traders' streams have grown to 400,000 events, so their order validation takes 1.2 s against a 50 ms budget, while typical accounts take 4 ms. How do you design snapshots, stream archiving or closing-the-books events to restore the budget, and how do you keep the audit trail that regulators expect?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** before accepting a trade, the system re-reads the customer's whole trading history to work out what they own. For the busiest traders that takes over a second per order, and they're the clients who trade most and notice first.
+
+**The everyday analogy:** a bank clerk who reads your passbook from page one before every withdrawal. Instant for a pensioner; a queue out of the door for a market trader on their fortieth passbook. A snapshot is the "balance brought forward" line; the daily close is a fresh passbook each morning. Where the analogy breaks: the clerk trusts the printed line, but your system must prove it nightly, because a snapshot bug quietly corrupts every later decision.
 
 #### Architectural answer
 
@@ -1951,6 +2288,12 @@ cold:   snapshot read + <=1,000 events  ~10 ms
 
 **Where this stops working:** when validation needs state across accounts, such as a household or firm-wide credit limit. Then the aggregate boundary is wrong; put the limit in its own small aggregate or a pre-trade risk service, as in [Q46](#perf-m01/h-q46-pre-trade-credit-check-pays-a-transatlantic-trip).
 
+**Edge cases and exceptions:**
+
+- **Late corrections to a closed day.** A busted trade for yesterday can't reopen a stream sealed in WORM storage. Append a correcting event to today's stream that references the original, and have the nightly control account for it.
+- **Corporate actions between sessions.** A split posted after `DayClosed` belongs in the new day's stream, after `BalancesCarriedForward`, never patched into the closed day.
+- **No quiet midnight.** With near-round-the-clock sessions, close on a business-date cut-off, and let the single writer hold new orders for the milliseconds it takes to append `DayClosed`.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The regulator asks for the account's exact state at 14:32:07 on a day three years ago. How long does that take?
@@ -1964,6 +2307,10 @@ cold:   snapshot read + <=1,000 events  ~10 ms
 > **Scenario.** A social network projects post, like and comment events from Azure Event Hubs into per-user feed read models, keyed by author. When a celebrity posts, one partition receives 30 times its normal rate and its projector falls nine minutes behind, while the other 31 partitions stay current. Why will adding consumers not help, and how do you re-key, split hot authors or prioritise events so projection lag stays under five seconds for everyone?
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** when a celebrity posts, millions of reactions land in one lane of the event pipeline, and the one worker reading it falls minutes behind. Fans see stale feeds while everyone else is fine, which makes it maddening to diagnose.
+
+**The everyday analogy:** a cricket ground with 32 gates, where your gate is chosen by the star you came to watch. When the superstar plays, gate 7 queues back to the station while 31 stewards stand idle, and extra stewards don't help: only one can work gate 7's turnstile. Re-keying allocates gates by seat number. Where the analogy breaks: fans don't care about entry order, but an edit must follow its create, so only order-free events get spread.
 
 #### Architectural answer
 
@@ -2004,6 +2351,12 @@ Lag is backlog divided by drain rate. With illustrative numbers, 500 events a se
 
 **Where this stops working:** when one post's comment thread needs a strict global order at a rate above one partition's throughput. Then you either sequence at read time and accept small reorderings, or split the thread into pages with their own order.
 
+**Edge cases and exceptions:**
+
+- **Like then unlike.** Because the shard is `hash(userId)`, one fan's like and unlike land on one partition, in order. A random shard could apply the unlike first and send a count negative.
+- **An author crossing the threshold.** Older posts were fanned out, new ones are pulled, so a feed can hold both. Deduplicate by `postId` at assembly, and add hysteresis (switch at one million, back at 800,000, illustrative) so authors don't flap.
+- **Lag that lies.** "Now minus `EnqueuedTime`" reports ten minutes on a partition that simply received nothing for ten minutes. Report time lag only when the last enqueued sequence number is ahead of the last processed one.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not drop the partition key entirely and publish round-robin?
@@ -2017,6 +2370,10 @@ Lag is backlog divided by drain rate. With illustrative numbers, 500 events a se
 > **Scenario.** A marketplace's CQRS design copies price, stock and seller rating into 11 read models, from search and category pages to recommendations. During a 20x flash sale, each stock decrement fans out to 11 projection writes, projectors consume 70% of the Cosmos DB RU budget, and search shows "in stock" for 40 seconds after sell-out. How do you cut the write amplification, and how do you decide which read models need fresh stock and which can lag?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** every sale rewrites the item's stock level in eleven places, so a flash sale becomes a storm of bookkeeping that eats the database budget checkout needs. Meanwhile search shows sold-out items as available, and shoppers tap, find nothing and leave.
+
+**The everyday analogy:** a supermarket sale where each tin of beans sold sends a runner to update eleven signs around the store. Runners clog the aisles and shoppers can't reach the tills. Change a sign only when the shelf changes state ("plenty", "few left", "gone"), and let the till check the shelf itself. Where the analogy breaks: a printed sign can't be queried, but the read-time overlay can, so search shows near-live state with no runner at all.
 
 #### Architectural answer
 
@@ -2057,6 +2414,12 @@ The 40-second staleness has the same root. Search is the 11th consumer in a queu
 
 **Where this stops working:** with long-tail sellers whose SKUs hold one or two units, where nearly every sale is a transition. Then transition events save little, and the overlay plus the authoritative basket check carry the whole load.
 
+**Edge cases and exceptions:**
+
+- **Flapping at a threshold.** Returns and abandoned baskets push a SKU above and below "low" repeatedly. Add hysteresis (low at 10, back in stock at 15, illustrative) and a minimum dwell time.
+- **Expiring reservations.** As basket holds lapse after the sale, "sold out" becomes "back in stock" in a burst. Derive state from on hand minus reserved, and batch those transitions for read models that only need minutes.
+- **Out-of-order transitions.** An older "in stock" taking a slower path can overwrite a newer "sold out". Carry a per-SKU version and patch only when it's newer.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Search says "in stock", the shopper taps through, and it's sold out. Is that acceptable?
@@ -2070,6 +2433,10 @@ The 40-second staleness has the same root. Search is the 11th consumer in a queu
 > **Scenario.** A payments firm's home-grown event store on Azure SQL stamps every event with a global sequence from one identity column so projectors can read in order. At 18,000 appends a second, inserts contend on the last page and throughput flatlines at 40% CPU, and projectors still skip events because transactions commit out of sequence order. How do you redesign ordering, with per-stream versions, partitioned positions or a log such as Event Hubs, so appends scale and projectors stay correct?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** every payment event takes a number from one shared counter, so all writers crowd one spot in the database and throughput stalls while the CPU sits half idle. Worse, the numbers don't match the order events become visible, so readers occasionally skip one: in payments, a missing transaction.
+
+**The everyday analogy:** a post office at Diwali where every clerk must write on one ledger page with one pen. And a customer holding ticket 1001 but still filling in the form is overtaken by 1002, so the courier collecting "everything up to 1002" leaves 1001 on the counter. Where the analogy breaks: a courier would notice the gap; a projector sees only a checkpoint number, so the low-water mark must be built in.
 
 #### Architectural answer
 
@@ -2132,6 +2499,12 @@ ORDER BY Rv;
 
 **Where this stops working:** when a consumer genuinely needs one total order across all streams at full rate. A single ordered log is one partition, and Learn's starting guidance is about 1 MB/s of ingress per partition on Standard, so you trade total order for throughput.
 
+**Edge cases and exceptions:**
+
+- **One stalled transaction freezes everyone.** A hung session holds `MIN_ACTIVE_ROWVERSION()` down and every projector stops behind it. Alert on the oldest active transaction's age and give writers a short command timeout.
+- **Identity gaps are normal.** Values jump after a restart or failover (the identity cache), and rolled-back inserts burn values. A projector waiting for "the missing number" waits forever; never infer completeness from gaps.
+- **Updating an event moves it.** `rowversion` changes on every update, so a redaction jumps an old event to the top and projectors apply it again. Keep events immutable and skip any `(StreamId, Version)` already applied.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not run appends as SERIALIZABLE so commit order matches the sequence?
@@ -2145,6 +2518,10 @@ ORDER BY Rv;
 > **Scenario.** A bank's enterprise event backbone keeps three years of ledger events so that any of 45 consuming teams can rebuild its read models. Last quarter, three teams replaying at once saturated the shared cluster's egress, and live payment-status projections fell 14 minutes behind across the bank. How do you govern replay as a platform capability, through tiered storage, replay quotas, snapshot exports and priority for live consumers, and who pays for it?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
+
+**In plain English:** any team can rebuild its data by re-reading three years of history from the shared pipeline. Three teams did it at once, used up the pipe, and live payment-status screens fell 14 minutes behind: a customer-facing outage caused by housekeeping.
+
+**The everyday analogy:** a town water main that also feeds the fire hydrants. Three factories refill their reservoirs on one afternoon and the hospital's taps run dry. Factories should refill from a tanker depot (the lake), book slots on the main, and be cut by a pressure valve when the hospital's pressure drops. Where the analogy breaks: a factory can't start from "my reservoir as it was on the first", but a team can, which is why snapshots shrink the problem instead of rescheduling it.
 
 #### Architectural answer
 
@@ -2198,6 +2575,12 @@ So no team should replay three years from the live cluster.
 
 **Where this stops working:** during an incident, a team may need replay at full speed to restore a broken projection. Give it a break-glass path that ops approves, which lifts the throttle for one identity and pauses the others.
 
+**Edge cases and exceptions:**
+
+- **The snapshot-to-tail seam.** A snapshot taken while events flow reflects a different offset per partition. Start the tail from those recorded offsets, not a single timestamp, or you double-apply some events and skip others.
+- **Three years of schemas.** A replay can die on a two-year-old event the current code can't read. Keep every schema version in the registry and dry-run the rebuild against lake data before booking broker time.
+- **The newest window isn't in the lake yet.** Capture writes on a time or size window, so the last few minutes exist only on the brokers. Overlap the broker tail slightly and deduplicate.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A team says snapshots break their rebuild because their projection logic needs every intermediate event. Do you make an exception?
@@ -2212,6 +2595,10 @@ So no team should replay three years from the live cluster.
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
+**In plain English:** 17 teams built 23 copies of the product catalogue, so every price change is written 23 times, the bill is four times the monolith's, and some copies lag by six hours. The website and the app can quote different prices for the same product.
+
+**The everyday analogy:** a school where every department keeps its own copy of the pupil list. A change of address means 23 updates, a few get missed, and the bus calls at the old house. Keep one register in the office and a few printed views, each copied from the register, never from each other. Where the analogy breaks: a school can sort it out over tea; 17 teams need a written contract, one versioned stream.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2224,6 +2611,11 @@ The freshness spread is the clue. Two seconds to six hours means that each team 
 
 - Inventory every read model with five fields: query shape, peak QPS, freshness needed versus delivered, owner, and monthly cost from tags.
 - Pull 30 days of query logs. Read models with almost no reads usually turn up in any estate this size.
+
+**Worked example:** an illustrative promotion night with 2 million price changes.
+
+- 23 read models: 46 million update writes. About 6 read models: 12 million, the 74% cut below.
+- If variable writes are half of today's fourfold bill (illustrative), that cut alone takes the bill to about 2.5 times the monolith. Retiring 17 models' fixed costs closes most of the rest.
 
 **2. Production architectural fix**
 
@@ -2269,6 +2661,12 @@ Present it as "cost per SKU per month" and "price-change propagation p99", befor
 
 **Where this stops working:** when a team's query shape genuinely differs, such as vector similarity for recommendations or a graph for bundles. Forcing it into a shared store hurts its p99. Keep it bespoke, but fed from the same stream.
 
+**Edge cases and exceptions:**
+
+- **Unread is not unneeded.** A quarterly auditor's feed or a scheduled partner export shows almost no reads in 30 days. Confirm with the owner, then park it (no updates, data kept) for a quarter before deleting.
+- **Locales multiply writes.** One index per locale turns one price change into a dozen writes. Count locales in the unit cost, or overlay prices at render time.
+- **Cost rises before it falls.** During each cut-over, old and new models both consume the stream. Budget the overlap and set firm decommission dates, or the "temporary" copy becomes model 24.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A channel team refuses to move because the shared index adds 20 ms to its p99. What do you do?
@@ -2282,6 +2680,10 @@ Present it as "cost per SKU per month" and "price-change propagation p99", befor
 > **Scenario.** A social app's comment-count projection consumes events delivered at least once. After a consumer rebalance, 0.3% of events were applied twice and counts drifted, so the team added a lookup against a processed-events table before every update, cutting projector throughput from 40,000 to 9,000 events a second. How do you make the projection idempotent without a per-event read, and what does each approach cost?
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** after a restart, the messaging system re-delivers a few events, so some comments were counted twice. The fix, asking "have I seen this?" before every update, made the counter four times slower, so busy posts now lag.
+
+**The everyday analogy:** a toll plaza where, after a shift change, the new attendant may charge some cars twice. Today's fix is phoning head office before every car. The better fix is a board in each lane showing the last ticket processed; any car with a lower number is waved through. Where the analogy breaks: ticket numbers mean something only within one lane, so if a car can arrive through two lanes the board is useless, which is the limit in section 3.
 
 #### Architectural answer
 
@@ -2322,6 +2724,12 @@ The fix is to make the **write itself** reject a repeat, so you never ask first.
 
 **Where this stops working:** when one post's events can arrive on several partitions or from several producers without a shared sequence. A single watermark is then meaningless, and you need a bounded dedupe window (a cache of recent event IDs with a TTL, read in batches) or the comment-as-unit design.
 
+**Edge cases and exceptions:**
+
+- **The first event for a new post.** A conditional patch on a document that doesn't exist yet fails with 404. Create it with `lastSeq` at minus one on first sight (a 409 there is fine), then patch.
+- **A full replay after a lost checkpoint store.** Rejected writes still cost request units, so per-event patches across a full retention replay can throttle the container. Batch aggregation makes it one rejected write per post per batch; throttle replays anyway.
+- **Deletes.** With comment-as-unit, a delete that overtakes its create lets the later create count. Store a tombstone with the same `id` so the create gets 409.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** You migrate to a new event hub and sequence numbers restart at zero. What happens to the watermarks?
@@ -2336,6 +2744,10 @@ The fix is to make the **write itself** reject a repeat, so you never ask first.
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
+**In plain English:** flagged content must vanish from every surface within an hour, but removal instructions queue behind millions of likes and views a second, so the worst cases take five hours. That means regulatory fines, and real harm while the content stays up.
+
+**The everyday analogy:** a chain of chemists recalling a contaminated batch of cough syrup. Instead of waiting for every branch to clear its shelves, head office blocks the barcode at every till within minutes, and staff pull the stock at their own pace: hide first, delete second. Where the analogy breaks: the block works only because every till checks the same list; a cached page or partner feed that skips suppression is a till outside the chain.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2345,6 +2757,11 @@ This is priority inversion. A removal event is rare and urgent, but it sits in F
 The CDN adds a second clock. A cached object stays served until its TTL expires or a purge reaches every point of presence. Learn says a Front Door purge can take **up to 10 minutes** to propagate.
 
 One-hour duties exist already. For example, the EU's terrorist content regulation, 2021/784, requires removal within one hour of a removal order. So design for a target well inside the hour, with evidence.
+
+**Worked example:** illustrative, except the 16 surfaces.
+
+- If each surface meets one hour for 99% of removals, independently, all 16 meet it together only 0.99 to the power of 16, about 85% of the time: one removal in seven misses somewhere.
+- A pipeline with 1.8 billion events queued, draining 100,000 a second, makes a removal at the back wait 18,000 seconds: five hours.
 
 **2. Production architectural fix**
 
@@ -2398,6 +2815,12 @@ flowchart LR
 
 **Where this stops working:** copies outside your serving paths, such as partner feeds already delivered or user downloads. Filtering can't reach them; you need contractual takedown with partners and per-partner acknowledgements.
 
+**Edge cases and exceptions:**
+
+- **Re-uploads.** The same video under a new ID passes ID-based suppression. Match uploads against hashes of removed content, including perceptual hashes for media.
+- **Reinstatement on appeal.** Restored content must reappear everywhere after read models deleted it. Keep a quarantined copy until the appeal window closes, and reinstate through the same lane with its own SLO.
+- **Single-country orders.** Put the region in the suppression key and vary the CDN cache by region for that content, or you serve it where it's banned or remove it everywhere.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The suppression service is down. Do the serving paths fail open or fail closed?
@@ -2406,6 +2829,18 @@ flowchart LR
 
 > 🔗 **Go deeper:** [Deep dive 6 · Deletes, edits, privacy and blocks](#sd-case-news-feed/h-deep-dive-6-deletes-edits-privacy-and-blocks) · [Deep dive 9 · Priority queues, retries and the DLQ](#sd-case-news-feed/h-deep-dive-9-priority-queues-retries-and-the-dlq) · [Q32. Simultaneous replays starve live payment projections](#perf-m01/h-q32-simultaneous-replays-starve-live-payment-projections)
 
+> **Mini-challenge:** *(Enterprise Architect)* A social group's shared event hub has 32 partitions. After a celebrity's post, one partition holds a backlog of 600,000 events: its projector drains 2,500 a second while 1,500 a second keep arriving (illustrative). A content-removal event joins the back of that partition, and the safety team must reach every read model within five minutes. The feed team wants 64 more projector instances; the data team wants to start a 30-day replay on the same hub tonight. What do you tell each team?
+
+<details><summary>Answer</summary>
+
+**To the feed team:** within a consumer group, one consumer owns a partition at a time, so instances beyond 32 sit idle and the hot partition drains no faster ([Q29](#perf-m01/h-q29-celebrity-post-stalls-one-projector-partition)). The removal waits behind 600,000 events at 2,500 a second: 240 seconds, four minutes, before it even reaches the read models. The backlog itself takes 10 minutes to clear, at a net 1,000 a second.
+
+**To the data team:** a replay competes for the same brokers, egress and cache as live consumers ([Q32](#perf-m01/h-q32-simultaneous-replays-starve-live-payment-projections)). If it halves the drain to 1,250 a second, that is below the 1,500 arriving, so the backlog grows for good and the removal waits 600,000 ÷ 1,250 = 480 seconds, and rising.
+
+**The fix:** removals get their own priority lane with dedicated consumers ([Q35](#perf-m01/h-q35-one-hour-takedown-across-14-read-models)); replays run from the lake copy under a quota; and likes on hot posts are keyed by post plus a shard, so one celebrity spreads across partitions.
+
+</details>
+
 ## Polyglot persistence and data-store fit under load (Q36–Q43)
 
 ### Q36. Faceted search on the checkout database
@@ -2413,6 +2848,10 @@ flowchart LR
 > **Scenario.** A DIY retailer serves faceted catalogue search straight from Azure SQL, with `LIKE` predicates and 14 facet count queries per page. At 3,000 searches a second during a sale, the database runs at 95% CPU and checkout, on the same database, slows to two seconds. Do you move search to Azure AI Search fed by change tracking, add a read replica, or both, and how do you size freshness, indexing rate and the cost of a second store?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** product search runs on the same database that takes payments. During a sale, search eats nearly all its power, checkout slows to two seconds, and customers abandon their baskets.
+
+**The everyday analogy:** a restaurant kitchen at Friday rush where the head chef must also answer every "what's vegetarian and gluten-free?" by walking the cold room. Mains go out late. A read replica hires a second chef to do the same walks; a search index is a printed menu with symbols, read by anyone. Where the analogy breaks: menus must be reprinted when dishes change, and a stale one still sends orders back, hence the freshness SLO and reconciliation.
 
 #### Architectural answer
 
@@ -2460,6 +2899,12 @@ POST /indexes/products/docs/search?api-version=2026-10-01
 
 **Where this stops working:** with contract pricing per B2B customer. If every account sees a different price, filtering and faceting on price in the index needs a field per price list. Then you search on the index and price the 24 results at render time.
 
+**Edge cases and exceptions:**
+
+- **Out-of-order pushes.** Two workers updating one SKU can finish in the wrong order, and `mergeOrUpload` keeps whichever lands last. Key the relay by SKU so one worker owns each SKU.
+- **Ghost products.** An outbox that emits only upserts never removes a delisted product. Emit explicit deletes and include them in the reconciliation.
+- **Facet counts that drift.** Learn notes counts can be inaccurate when `count` is below the number of unique values, because each shard reports only its top N. Request more terms than you display, accepting a little latency.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The push pipeline drops an update during the sale. How do you notice and heal?
@@ -2473,6 +2918,10 @@ POST /indexes/products/docs/search?api-version=2026-10-01
 > **Scenario.** A card issuer's real-time fraud model needs 180 features per authorisation within a 25 ms scoring budget. Customer profile features live in Cosmos DB, 30-day aggregates in Azure SQL and velocity counters in Azure Managed Redis, and the fan-out puts p99.9 at 41 ms. Do you consolidate into one online feature store, precompute one feature vector per card, or parallelise and hedge the calls, and how do you keep features fresh?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
+
+**In plain English:** to judge a card payment, the fraud model needs 180 facts fetched from three databases, and waiting for the slowest pushes the worst cases to 41 ms against a 25 ms budget. Those authorisations either breach their deadline or get scored with less information.
+
+**The everyday analogy:** a Formula 1 pit stop where the crew waits for three runners from three storerooms: tyres, fuel, a new wing. The stop lasts as long as the slowest runner. Precomputing the vector lays everything out on the pit lane before the car arrives. Where the analogy breaks: the crew knows which car is coming; fraud scoring must be ready for any card at any moment, so you pre-stage for every card and pay in freshness and memory.
 
 #### Architectural answer
 
@@ -2526,6 +2975,12 @@ The precomputed vector wins because it removes fan-out instead of managing it.
 
 **Where this stops working:** when the model adds features about other entities, such as the device, the merchant or shared-device graphs. Each entity adds a key and the fan-out returns. Precompute per entity, co-locate where you can, and keep the number of lookups per authorisation fixed and small.
 
+**Edge cases and exceptions:**
+
+- **Brand-new cards and tokens.** A card issued minutes ago has no vector. That miss is expected: score with cohort defaults plus "new card" features, and keep it out of the stale-vector alert.
+- **Simultaneous authorisations.** In card-testing attacks, two authorisations can read the counter before either updates it, and both see "first in a minute". Increment atomically on arrival and score with the returned value.
+- **Training–serving skew.** Streamed aggregates and the nightly batch disagree at the edges (late transactions, reversals). Log the served vector with each decision and train on those logs.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A card's vector is 20 minutes stale after a streaming outage. Is the decision still safe?
@@ -2539,6 +2994,10 @@ The precomputed vector wins because it removes fan-out instead of managing it.
 > **Scenario.** A professional social network computes "people you may know" with a recursive SQL query over three billion connection edges on its primary database. At two hops the query averages 800 ms; at three hops it times out, and it drags down profile writes. Compare a graph database, a candidate table precomputed by a batch pipeline, and sampled traversal, on latency, freshness and cost, and say which belongs on the request path.
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** "people you may know" is computed live by walking billions of connections on the main database. Two steps takes almost a second, three fails, and members updating their profiles feel the slowdown too.
+
+**The everyday analogy:** a railway enquiry desk where every "where can I get with one change?" sends the clerk through the national timetable by hand while the ticket queue grows. Print "connections from here" leaflets overnight, and update one the moment a new service starts. Where the analogy breaks: timetables change rarely and for everyone; a social graph changes constantly and per person, so overnight leaflets are stalest for the most active members.
 
 #### Architectural answer
 
@@ -2584,6 +3043,12 @@ The real issue is placement: a batch-shaped computation runs on the request path
 
 **Where this stops working:** when ranking needs signals beyond two hops, such as similar careers in other companies. Neighbourhood counting runs out; train graph embeddings offline and serve candidates through approximate nearest-neighbour search instead.
 
+**Edge cases and exceptions:**
+
+- **Blocks and privacy changes.** Yesterday's batch can suggest someone blocked this morning. Filter candidates at read time against blocks, visibility, existing connections and pending invites; never trust the batch for safety rules.
+- **Super-connectors dominate.** A recruiter with 30,000 connections is a mutual friend of everyone. Down-weight each intermediary by degree, for example Adamic-Adar (one over the log of degree).
+- **A walk with nowhere to go.** With two inactive connections, a random walk keeps restarting on the same few nodes. Detect low coverage and fall back to same-employer or same-school suggestions.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just add the third hop to the batch job?
@@ -2597,6 +3062,10 @@ The real issue is placement: a batch-shaped computation runs on the request path
 > **Scenario.** A shared API platform serving retail, banking and media clients writes a 6 KB audit record for every request into its Azure SQL Hyperscale transactional database: 4,000 rows a second at peak, about 9 TB a month. Index maintenance and log generation for audit now take 35% of the database's capacity, and audit queries compete with business transactions. Where should audit data live instead, and how do you keep it tamper-evident and queryable within minutes?
 
 **Level:** Solution Architect · **Domain:** Cross-industry
+
+**In plain English:** every API call writes a detailed audit record into the main transactional database: 9 TB a month of write-only data using a third of its capacity. Business transactions slow down, and the database heads for its size ceiling in about a year.
+
+**The everyday analogy:** a library whose issue desk files a photocopy of every loan slip on the reading-room shelves. Each copy takes a librarian from the desk, pushes books off the shelves, and fills the room within a year. Slips belong in a sealed archive store, with one line in the desk register. Where the analogy breaks: a seal proves nothing until someone checks it, and it can't show a slip never arrived; the digest-chain job and count comparisons are those checks.
 
 #### Architectural answer
 
@@ -2647,6 +3116,12 @@ flowchart LR
 
 **Where this stops working:** when a client needs sub-second audit search, such as a live security console. Then use streaming ingestion on a smaller table for that client only, within Learn's size guidance, or serve that view from the stream directly.
 
+**Edge cases and exceptions:**
+
+- **The stream is down, the API isn't.** If Event Hubs is unreachable past the local buffer, you block requests or lose audit. Decide per client: banking may require fail-closed; media may accept a disk spill replayed later with the original request IDs.
+- **Duplicates on replay.** Retries can send a record twice and ingestion won't always dedupe it. Query with "one per request ID", and compare distinct request IDs during migration.
+- **Clock skew across API nodes.** Records from different hosts arrive out of time order. Store both producer time and enqueued time, and query a slightly wider window than asked.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A media client invokes erasure rights for a user whose records sit in locked WORM storage. What do you do?
@@ -2661,6 +3136,10 @@ flowchart LR
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
+**In plain English:** the bank runs fourteen kinds of database, and for several of them only one person knows how to find out why they've gone slow. When that person is asleep or on leave, a payment outage lasts as long as it takes to reach them. Customers see failed card payments; the bank sees breach minutes and a regulator asking questions.
+
+**The everyday analogy:** picture a village garage that services fourteen makes of car, where only one mechanic understands the old diesel. When it breaks down on a Saturday, it sits in the yard until he's back from his cousin's wedding. The catalogue is the garage deciding which makes it will service, and the pattern pack is the workshop manual on the wall for each one. Where the analogy breaks: a customer can buy a new car and drive it away, but you migrate a database while it is still carrying payments.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2674,6 +3153,13 @@ Estates like this are usually long-tailed: three or four engines hold most insta
 - Build an inventory from Azure Resource Graph, the other cloud's asset inventory and the on-premises CMDB.
 - Join it to 24 months of incident records. For each engine, compute instance count, payment-critical instance count, incidents, median time to diagnose, and the number of engineers who closed an incident on it.
 - The **time to diagnose by engine** chart, next to the **engineers per engine** count, is the board slide.
+
+**Worked example:** suppose (illustrative) four engines hold 2,000 of the 2,300 instances, the other ten hold 300, and the three one-expert engines sit in that tail. Last year's five payment incidents then split two and three:
+
+- Big four: 2 incidents ÷ 2,000 instances = 1 per 1,000 instances.
+- Long tail: 3 incidents ÷ 300 instances = 10 per 1,000 instances.
+
+Per instance, the tail is about ten times riskier while holding about 13% of the estate.
 
 **2. Production architectural fix**
 
@@ -2704,6 +3190,11 @@ Estates like this are usually long-tailed: three or four engines hold most insta
 
 **Where this stops working:** when a workload's p99 depends on a specialised engine's internals (for example a microsecond-scale in-memory store for pricing) and no strategic engine can meet it in a load test. Then a funded, well-staffed exception wins over consolidation.
 
+**Edge cases and exceptions:**
+
+- **Versions are engines too.** Two major versions of the same engine can differ in planner, vacuum or redo behaviour, so "four strategic engines" may really be nine. Put version floors in the catalogue and count version families when you measure bus factor.
+- **Packaged software brings its own database.** A vendor core banking or trading package may ship an embedded engine you cannot move. Classify it as contained by contract: demand vendor telemetry and a named escalation, and keep it out of the migration ranking.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A product team wants a 15th engine for vector search next quarter. What do you say?
@@ -2717,6 +3208,10 @@ Estates like this are usually long-tailed: three or four engines hold most insta
 > **Scenario.** A marketplace group's order service writes to Azure SQL, Cosmos DB, Azure AI Search and Redis inside one request handler. Order-creation p99 is 650 ms, and 0.2% of orders are missing from at least one store after partial failures. With 30 teams now copying the pattern, how do you set an enterprise standard for propagating writes, through an outbox, change data capture or the change feed, and what does each impose on write latency, consistency and cost?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
+
+**In plain English:** when a customer places an order, the code tries to save it in four places, one after another. That makes checkout slow, and when one save fails the order is missing from that place, and search, the cache or reporting never sees it. Two in every thousand orders turn into support tickets or lost sales.
+
+**The everyday analogy:** a wedding host changes the venue and rings four relatives in turn from the same phone. Each call adds minutes, and if the line drops on the third, an aunt turns up at the old hall. The outbox is writing the change once in the family register, then giving a cousin one job: tell everyone, and keep calling until each says "got it". Where the analogy breaks: a relative told twice may get confused, but a projector that upserts by order version shrugs off duplicates.
 
 #### Architectural answer
 
@@ -2777,6 +3272,11 @@ flowchart LR
 
 **Where this stops working:** when the decision itself needs another store in the same transaction, for example reserving stock held elsewhere. Then move that data into the system of record's transaction, or run a saga with compensations; propagation cannot give atomicity.
 
+**Edge cases and exceptions:**
+
+- **Commit order is not ID order.** A relay that polls "outbox rows with an ID above the last one I sent" can skip a row: a slow transaction takes ID 101, a fast one commits 102 first, and the relay moves past 101 for good. Re-scan a trailing window, or mark rows as sent.
+- **Deletes need events too.** A projector that only upserts never removes a cancelled or erased order. Publish explicit delete events, and make the reconciliation check both directions: missing from a projection, and still in a projection but gone from SQL.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not wrap the four writes in a distributed transaction?
@@ -2791,6 +3291,10 @@ flowchart LR
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
+**In plain English:** the platform has to move the database holding every message and timeline into the cloud, without users noticing slower feeds. The wrong pick means either years of rework or a cloud bill and latency nobody planned for.
+
+**The everyday analogy:** you're moving house. Hire movers and take all your own furniture (Managed Instance). Rent a furnished flat laid out like your old one, with a strict rule on how much each room may hold (Cosmos DB for Apache Cassandra). Or build a new house to a new plan (Cosmos DB for NoSQL). Where the analogy breaks: an overfull room in a flat just feels cramped, but an overfull Cosmos DB partition refuses the next write outright.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2804,6 +3308,8 @@ The three camps are not choosing a product. They are choosing **how much to chan
 At four million writes a second, the deciding numbers are the **skew** of messages and timelines (celebrity timelines, huge group chats), the consistency levels in use, and cost per million operations at peak.
 
 **How to prove it:** from today's cluster, extract per-table write and read rates, partition-size histograms (the top 0.01% of partitions), the consistency levels each query uses, and current p99 and p99.9 per operation.
+
+**Worked example:** 4,000,000 writes a second over 1,400 nodes is about 2,860 writes a second per node on average. If a message write cost 6 RU (illustrative; measure your own item size and indexing), one physical partition's 10,000 RU/s caps it at about 1,670 writes a second. A celebrity timeline or busy group chat that needs more than that on one partition key throttles, however much throughput the account holds.
 
 **2. Production architectural fix**
 
@@ -2836,6 +3342,11 @@ At four million writes a second, the deciding numbers are the **skew** of messag
 
 **Where this stops working:** if the team cannot staff Cassandra expertise at this scale even with managed operations, the "lowest-risk" engine becomes the highest-risk one. Then the redesign on Cosmos DB for NoSQL wins, phased one feature at a time.
 
+**Edge cases and exceptions:**
+
+- **A 1–2% mirror hides hot keys.** Sampling writes spreads a celebrity partition's load thinly, so a key that throttles at full scale looks healthy in the proof. Replay the hottest keys at their full per-key rate, and sample only the long tail.
+- **Backfill timestamps decide who wins.** Cassandra resolves conflicts by write timestamp. A bulk copy that writes rows with the current time can overwrite newer data the dual-write proxy already wrote, and dropping TTLs resurrects expired messages. Copy each cell with its original write time and remaining TTL.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The Cosmos DB camp says its RU bill is predictable and the node bill isn't. Is that true?
@@ -2850,6 +3361,10 @@ At four million writes a second, the deciding numbers are the **skew** of messag
 
 **Level:** Enterprise Architect · **Domain:** Cross-industry
 
+**In plain English:** people running reports and data-science jobs query the same databases that take payments and orders. At the busiest hour, those big queries hog the machine, so checkouts and payments slow down or time out. Customers wait, and four divisions have broken their latency promises.
+
+**The everyday analogy:** a restaurant kitchen at Friday rush, and the accountant walks in to count every jar in the pantry. Every plate leaves a little later, though no recipe changed. A replica is a photo of the pantry he counts from in the back office; mirroring is a full copy of the stockroom in another building. Where the analogy breaks: you can't copy a pantry in seconds, but data copies continuously, so the real question is how far behind the copy may be.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2859,6 +3374,8 @@ Analytical queries and transactions want opposite things from the same engine. A
 By queueing logic, utilisation is what moves the tail. If analytics takes the primary from 50% to 85% busy at peak, queueing delay for every short query rises several times over, even though no transactional query changed. In MVCC engines, long reads also hold old row versions, which slows clean-up and inflates the version store or bloat.
 
 **How to prove it:** tag every connection with an application name. Then group load by consumer type using Query Store (Azure SQL) or `pg_stat_statements` (PostgreSQL), and overlay it on p99 breach windows. If breaches line up with report schedules and extract jobs, you have the evidence.
+
+**Worked example:** if transactional work keeps the primary 51% busy and analytics is 40% of total load, total utilisation is 0.51 ÷ 0.60, about 85%. In a simple single-queue model (illustrative; many cores soften it), average wait scales with busy ÷ (1 − busy): 0.51 ÷ 0.49 is about 1.0, while 0.85 ÷ 0.15 is about 5.7. The same ten-row payment query now queues nearly six times longer.
 
 **2. Production architectural fix**
 
@@ -2888,6 +3405,11 @@ By queueing logic, utilisation is what moves the tail. If analytics takes the pr
 
 **Where this stops working:** regulatory reports that need an exact transactional cut-off (for example "all balances as at 23:59:59") cannot rely on a lagging copy unless it records the source position it reflects. For those, take a consistent snapshot or use a replica with a known log position, or run the query against a database copy at a fixed point in time.
 
+**Edge cases and exceptions:**
+
+- **Some "reads" write.** Data-science extracts often create staging tables or run `SELECT INTO`, so they fail on a read-only replica on their first run. Give them a scratch database, or do the shaping on the analytics platform, before the wave that moves them.
+- **Read scale-out can't be enforced by identity alone.** On Azure SQL read scale-out the replica is the same database with the same users, and a session lands there only if its connection asks for read-only intent; a BI tool that drops that setting quietly lands on the primary. Where identity must enforce it, use named replicas, which can have their own logical server and logins.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A division says its dashboards need data that is one second old, so only the primary will do. Do you grant an exception?
@@ -2896,6 +3418,20 @@ By queueing logic, utilisation is what moves the tail. If analytics takes the pr
 
 > 🔗 **Go deeper:** [Q564. Named replicas or Fabric mirroring per team](#sa-m12/h-q564-named-replicas-or-fabric-mirroring-per-team) · [Q562. Finance report blocks redo on the readable replica](#sa-m12/h-q562-finance-report-blocks-redo-on-the-readable-replica) · [Fabric mirroring: zero-ETL replication](#de-oltp-ingestion/h-fabric-mirroring-zero-etl-replication)
 
+> **Mini-challenge:** *(Solution Architect)* A neobank's "search my transactions" box runs `LIKE '%coffee%'` queries on its payments database in Azure SQL. The database sits at 90% CPU at payday peak, and search is about half of that load. Plan A: add a read replica and point search at it. Plan B: index transactions in Azure AI Search, written by the payment API straight after its SQL commit; each index write succeeds 99.95% of the time (illustrative), across 2 million payments a day. Which do you choose, and what would you change?
+
+<details><summary>Answer</summary>
+
+**Plan A separates the workloads but not the cost.** A leading-wildcard `LIKE` scans whichever copy runs it, so the replica needs the same compute and caps out the same way next payday ([Q36](#perf-m01/h-q36-faceted-search-on-the-checkout-database)).
+
+**Plan B picks the right store but the wrong pipe.** Writing the index from the payment handler is a dual write ([Q41](#perf-m01/h-q41-dual-writes-to-four-stores-in-one-handler)): 0.05% of 2 million is about 1,000 payments a day missing from search, and the index's tail now sits on the payment path.
+
+The prize is the primary's queueing. Waiting time scales with ρ ÷ (1 − ρ): at 90% busy that is 9. Move half the load off and you are at 45%: 0.45 ÷ 0.55 is about 0.8, roughly an eleventh of the queueing delay for every payment ([Q43](#perf-m01/h-q43-analytics-reads-breach-transactional-latency)).
+
+Ship Plan B's store with an asynchronous feed: change tracking or an outbox drives the indexer, freshness is a few seconds, and a nightly reconciliation catches any gap.
+
+</details>
+
 ## Global read/write locality and data residency (Q44–Q52)
 
 ### Q44. Home-region writes slow travelling messengers
@@ -2903,6 +3439,10 @@ By queueing logic, utilisation is what moves the tail. If analytics takes the pr
 > **Scenario.** A global messaging app homes each user's data in one of five regions and routes all of that user's writes there. Travellers, and users whose contacts live on other continents, see send latency of 250 to 400 ms, and 18% of messages cross regions. Do you move to multi-region writes, rehome users by where they and their contacts are, or write locally and forward, and how does each option affect message ordering and conflicts?
 
 **Level:** Solution Architect · **Domain:** Social networks
+
+**In plain English:** every message is sent to a data centre picked for its sender, which may be on the other side of the world. Travellers, and people chatting across continents, wait a third of a second on each send, so the app feels sluggish. Nearly one message in five makes the long trip.
+
+**The everyday analogy:** you post a letter at your local post office, and the clerk hands you a receipt at once: that's your "sent" tick. The sorting office at the destination then stamps each letter for a household with the next number in its ledger, so the family reads them in one agreed order. Where the analogy breaks: real post promises no order at all, and no household waits for letter 41 before opening letter 42; your clients briefly do.
 
 #### Architectural answer
 
@@ -2916,6 +3456,8 @@ The design homes the wrong thing. A message doesn't belong to its sender; it bel
 So the question is really: **where is each conversation sequenced, and how fast can a sender get a durable acknowledgement?**
 
 **How to prove it:** trace a send end to end. Split it into client-to-ingest, ingest-to-sequencer, sequencer commit and fan-out to recipients, tagged with the sender's current region, home region and conversation home. The 18% cross-region share should sit almost entirely in the ingest-to-sequencer span.
+
+**Worked example:** take 1,000 sends. 820 stay local (illustrative: 30 ms) and 180 cross regions at 250–400 ms. But the slowest 18% are all cross-region, so p85, p90 and p99 all land in the 250–400 ms band. When the slow share exceeds the tail you watch, only removing the long trip moves it.
 
 **2. Production architectural fix**
 
@@ -2962,6 +3504,11 @@ sequenceDiagram
 
 **Where this stops working:** large group chats with members spread evenly across continents have no good home, so someone always waits for sequencing. There, accept per-sender ordering with a hybrid logical clock merged on the client, and stop promising one global order.
 
+**Edge cases and exceptions:**
+
+- **Edits and deletes race their original.** An edit forwarded from a fast region can reach the sequencer before the message it edits. Route edits and deletes through the same sequencer, and hold an operation for an unknown message ID briefly instead of dropping it.
+- **Rehoming can create two sequencers.** If a conversation moves while forwards are in flight, the old and new homes may both hand out number 501. Fence it with an epoch: the old home passes on its last number and stops, and forwarders that reach it get "moved" and retry at the new home.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not let each region order messages by server timestamp and merge?
@@ -2975,6 +3522,10 @@ sequenceDiagram
 > **Scenario.** A cross-border marketplace adds Azure Cosmos DB read regions in Australia and Brazil, yet catalogue p99 in Sydney stays at 310 ms. Traces show reads still landing in the North Europe write region, and the Sydney app tier makes three sequential catalogue calls per page. Why did the new region not help, and how do you verify and fix locality end to end, across SDK region preference, the app tier, caches and call patterns?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** the marketplace paid for copies of its product data in Australia and Brazil, yet Sydney shoppers still wait about a third of a second per lookup, three times per page. The business pays twice: for the extra regions and for the slow pages.
+
+**The everyday analogy:** the council opens a library branch at the end of your street, but your library app still sends every request to the central library across town, and you make three separate trips for three books. Where the analogy breaks: a real branch holds only some books, while a read region holds every item, kept moments behind the original.
 
 #### Architectural answer
 
@@ -3027,6 +3578,11 @@ var client = await CosmosClient.CreateAndInitializeAsync(
 
 **Where this stops working:** if the page needs data that is only consistent in the write region, for example live stock for the last unit, or a Strong-consistency account, local replicas can't serve it. Keep that one call remote and make it the only remote call.
 
+**Edge cases and exceptions:**
+
+- **The locality probe can cause the outage.** A readiness probe that fails when reads leave the local region is right at start-up. During a real Australia East outage, though, the SDK correctly fails over, and the probe then takes every pod out of service. Check at start-up only, and alert rather than fail once the pod is serving.
+- **A price purge in three regions is a stampede.** Every pod misses the cache at the same moment and hits the local replica together. Coalesce concurrent misses for the same key, or overwrite the entry with the new price instead of deleting it.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The team set `ApplicationPreferredRegions` with North Europe first "for safety". What happens?
@@ -3041,6 +3597,10 @@ var client = await CosmosClient.CreateAndInitializeAsync(
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
+**In plain English:** before every trade, the broker must check the client hasn't gone over their credit limit, but that check lives in London. Orders bound for New York wait for a transatlantic round trip, and by the time they arrive the price has moved. The client gets a worse price or no fill at all.
+
+**The everyday analogy:** a school trip splits into three groups in three cities. The head teacher gives each group leader an envelope of cash from a fixed budget and keeps the rest. Leaders spend from their envelope without phoning home, and the trip can never overspend because the envelopes add up to the budget. Where the analogy breaks: cash can't be spent twice, but a software slice can, unless every debit is atomic and reconciliation proves the sum.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3050,6 +3610,8 @@ The credit check is a **global invariant enforced through a single remote counte
 The control itself isn't optional. For US market access, SEC Rule 15c3-5 requires pre-trade controls that stop orders exceeding pre-set credit thresholds, in aggregate per customer. European and UK algorithmic-trading rules also expect pre-trade limits. So the real problem is: **how do you check locally and still keep the aggregate guarantee?**
 
 **How to prove it:** trace the New York order path (router decision, credit check, venue send) and correlate missed fills with signal-to-venue time.
+
+**Worked example:** an illustrative New York order path is router decision 1 ms, credit check 75 ms, venue send 2 ms. The credit check is about 96% of the time from signal to venue. Halving the router's time saves half a millisecond; moving the check saves about 75 ms.
 
 **2. Production architectural fix**
 
@@ -3086,6 +3648,11 @@ Replication only works when headroom far exceeds the most exposure that can be a
 
 **Where this stops working:** when a client's typical order is close to their total limit, slicing forces most orders into synchronous borrows, so you're back to 75 ms. For those clients, a central check (or pre-allocating the whole limit to one venue for the session) is the honest choice.
 
+**Edge cases and exceptions:**
+
+- **Amendments and fills race.** A cancel-replace that raises size must debit only the difference, atomically, and a fill landing during a cancel can release credit twice. Key credit by order ID with a small state machine, and release only on a final state.
+- **Parent orders that span venues.** A sweep across London and New York can be approved child by child, then stall mid-sweep when one slice runs dry, leaving half an order on the book. Reserve the whole parent's credit first, from the pool if no single slice covers it, then split.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Risk wants a new limit to apply everywhere within one second when a client's credit is cut. How?
@@ -3099,6 +3666,10 @@ Replication only works when headroom far exceeds the most exposure that can be a
 > **Scenario.** A grocery marketplace runs checkout active-active in West Europe and North Europe, but both regions decrement stock in a single-write-region Cosmos DB account in West Europe. North Europe checkouts pay about 30 ms extra on each of six database calls. Do you give each fulfilment centre's stock to its nearest region, enable multi-region writes with reservations, or batch the calls, and how do you handle a region loss in the middle of an order?
 
 **Level:** Solution Architect · **Domain:** E-commerce
+
+**In plain English:** checkout runs in two regions, but stock lives in only one, so every checkout in the second region keeps phoning the first. Worse, if the first region goes down, neither region can sell anything.
+
+**The everyday analogy:** two branches of a sweet shop share one stock register, kept in the first shop. Staff in the second shop phone the first six times for every box they sell, and if the first shop's phone line dies, both stop selling. Giving each shop its own shelves and register fixes both problems at once. Where the analogy breaks: sweets physically sit in one shop, but data can be read anywhere; it's the writes that must have one home.
 
 #### Architectural answer
 
@@ -3142,6 +3713,11 @@ The bigger issue is resilience. If West Europe fails, **both** regions lose stoc
 
 **Where this stops working:** if most stock sits in a few national warehouses that sell into both regions, ownership homing puts half the traffic back across the sea. Then escrow quotas with multi-region writes, or simply accepting one remote call per checkout, beats splitting.
 
+**Edge cases and exceptions:**
+
+- **A basket that spans two centres.** A substitution picked from another centre puts one order across two owner regions. Either route the whole basket to one centre or run the second reservation as its own saga step, never as a cross-region write inside the first.
+- **The reservation expires as payment lands.** If the TTL fires just as authorisation succeeds, the stock is sold twice. Extend the reservation when payment starts, and on confirmation check it still exists; if it doesn't, re-reserve or void the authorisation.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just enable multi-region writes and keep one stock document per SKU?
@@ -3156,6 +3732,10 @@ The bigger issue is resilience. If West Europe fails, **both** regions lose stoc
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
+**In plain English:** in three countries, the law says card payment data must stay in the country, so the fraud model that relies on worldwide signals can't run there fast enough. Those markets fell back to simple rules, which catch less fraud and block more genuine shoppers. The cost shows up as fraud losses and annoyed cardholders.
+
+**The everyday analogy:** a hospital triage desk can't send patient records abroad, but it can receive the global outbreak bulletin and a protocol written by specialists elsewhere. The nurse decides locally, with knowledge that crossed the border though no patient file did. Where the analogy breaks: an outbreak bulletin is about diseases, not people, while some fraud signals are about specific cards, so even the inbound direction may need legal sign-off.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3165,6 +3745,8 @@ Two constraints collide. The model's best signals are **global**: "this card was
 The way out is to notice that the law constrains **which data leaves**, not which knowledge arrives. Most cross-border signals can reach the local scorer as features computed elsewhere, without local raw data leaving. The exact rules differ per jurisdiction, so every data flow below needs that jurisdiction's legal sign-off.
 
 **How to prove the cost of today's gap:** compare fraud loss rate (basis points of volume) and false-positive rate in the three markets against similar markets on the full model. That gap, in money, funds the regional stacks.
+
+**Worked example:** the budget is 50 ms for everything. Central scoring adds 140 ms of travel before a single feature is read, which is 2.8 times the whole budget. Even a model that answered in zero time would miss by 90 ms. Only moving the scoring closes that gap.
 
 **2. Production architectural fix**
 
@@ -3200,6 +3782,11 @@ The way out is to notice that the law constrains **which data leaves**, not whic
 
 **Where this stops working:** if a jurisdiction forbids even inbound features or models trained abroad, or a market is too small to train or validate a model locally, the regional model degrades towards rules. Then a strong rules engine with locally computed behavioural features may beat a starved model.
 
+**Edge cases and exceptions:**
+
+- **Tokens that don't join.** If each jurisdiction hashes card numbers with its own key, the same card has different tokens in two markets, and cross-border features silently match nothing. Whether a shared key is allowed is a legal question; decide it with the DPO, and monitor the join rate.
+- **Fraud labels arrive weeks late.** Fraud is confirmed when a cardholder disputes, often weeks after scoring, so in-country validation measures last month's fraud. Track early signals, such as declines the cardholder confirms as genuine, and hold the parity verdict until labels mature.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** The regulator asks how you know the local model is as good as the global one. What do you show?
@@ -3213,6 +3800,10 @@ The way out is to notice that the law constrains **which data leaves**, not whic
 > **Scenario.** A social network with 400 million users must keep EU users' personal data in the EU, but its single global graph lets anyone follow anyone. Feed assembly for EU users who follow US creators fetches from three regions, and its p99 is 900 ms. How do you partition the graph and content by residency while keeping public posts fast everywhere, and what do you tell the data protection officer about copies cached at the edge?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
+
+**In plain English:** European users' personal data must stay in Europe, but their feeds include posts from American creators stored in America. Building one feed takes several trips across the Atlantic, so it takes almost a second. Slow feeds mean less scrolling, fewer ad views and less revenue.
+
+**The everyday analogy:** a global newspaper prints each country's edition locally from the same plates, so the front page travels once and is printed near the reader. Subscribers' names and addresses stay with the local delivery office and never go to head office. Where the analogy breaks: a newspaper is the same for every reader, while a feed is personal, which is exactly why it must be assembled inside the reader's region.
 
 #### Architectural answer
 
@@ -3275,6 +3866,11 @@ flowchart LR
 
 **Where this stops working:** if the legal position changes, for example the transfer framework is struck down on appeal, EU public content can no longer be copied out freely. Then fall back to standard contractual clauses, or serve it from the EU only and accept slower views abroad.
 
+**Edge cases and exceptions:**
+
+- **Users move.** An EU user who relocates to the US changes residency class. Decide the trigger (declared country, not IP address), then migrate profile, edges and history as a job with a cut-over, not row by row on the request path.
+- **Public can become private.** When an account turns private, its posts in regional public replicas and edge caches are suddenly in the wrong class. Treat the visibility change as a deletion event for every replica and purge the edge, exactly as for a deleted post.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** An EU user deletes a public post that is now in six regional replicas and many edge caches. How fast is it gone?
@@ -3288,6 +3884,10 @@ flowchart LR
 > **Scenario.** A retailer entering a market whose rules require a locally operated cloud runs a separate commerce stack there. Catalogue and pricing sync from Azure by a four-hour batch over a link with 200 ms round trips, so promotions start late and local prices disagree with the global site. How do you design cross-cloud replication within the residency rules, what freshness does each data class need, and what standard do you set for future sovereign markets?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
+
+**In plain English:** the retailer's shop in a country with strict local-cloud rules gets its products and prices from head office only every four hours, over a slow link. So promotions start hours late, and the local site shows different prices from the global one. Customers notice and complain.
+
+**The everyday analogy:** a railway timetable is printed weeks before it starts, and at midnight every station switches to it by its own clock. Nobody phones head office to ask whether the 07:15 runs today. Where the analogy breaks: timetables rarely change at short notice, while a wrong price sometimes must be fixed within a minute, and that correction still travels at link speed.
 
 #### Architectural answer
 
@@ -3342,6 +3942,11 @@ Success is measured by promotion start delay (target: zero for scheduled ones), 
 
 **Where this stops working:** if the market requires local price authority, for example regulated pricing or a local legal entity setting prices, global replication is the wrong model. Then the global side sends recommendations, and local pricing decides.
 
+**Edge cases and exceptions:**
+
+- **Whose 09:00?** Store `effectiveFrom` as a UTC instant alongside the market's time zone. A promotion entered as "09:00" with no zone, or one that crosses a daylight-saving change, starts an hour early or late.
+- **Clocks disagree.** If every pod activates prices by its own clock, a few seconds of skew shows two prices for one SKU at once. Monitor time sync, and let one activation service flip the market's active price version.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just call the global pricing API live from the sovereign stack?
@@ -3355,6 +3960,10 @@ Success is measured by promotion start delay (target: zero for scheduled ones), 
 > **Scenario.** A UK bank keeps its mainframe core as the system of record in its own data centre, while 90 new digital services run in two Azure regions. Each mobile-app screen makes 12 balance and transaction calls across ExpressRoute, adding 8 to 11 ms each, and mainframe processing charges climb with every read. How do you design a cloud-side read model fed by change data capture, what staleness does each journey tolerate, and how do you build the cost case?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
+
+**In plain English:** every time a customer opens a screen in the banking app, the cloud services ask the old mainframe a dozen questions over a private line. That's slow, and the bank pays the mainframe more for every question. Balance checks, the thing customers do most, have become some of the most expensive.
+
+**The everyday analogy:** at a cricket ground, the official scorer keeps the scorebook, and the big scoreboard copies it a few seconds later. Thousands of spectators read the board; nobody walks up to the scorer's box to ask the total. Where the analogy breaks: a scoreboard can't show runs still under review, but your read model can, as pending items, and it must remove them if the review goes the other way.
 
 #### Architectural answer
 
@@ -3414,6 +4023,11 @@ flowchart LR
 
 **Where this stops working:** journeys that decide something with money, such as overdraft decisions or payment authorisation, need the authoritative balance and must stay on the core. And if most screens show data that changes in large batch runs, the read model's lag at those times may exceed what users accept.
 
+**Edge cases and exceptions:**
+
+- **Pending items can appear twice.** The posted CDC event must replace the pending entry. If the core assigns a new ID and no shared reference survives, the customer sees the payment twice. Carry one reference from the app to the core and into the CDC event.
+- **Initial load and stream overlap.** The snapshot and the change stream cover some of the same postings. Record the log position before the snapshot, replay from there, and apply changes idempotently by posting sequence, so nothing is counted twice or skipped.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A customer sees a balance in the app that disagrees with the ATM. What do you do?
@@ -3427,6 +4041,10 @@ flowchart LR
 > **Scenario.** A short-video group runs one global Azure Cosmos DB account with multi-region writes across seven regions for all user content. Replicating every write everywhere now costs more than its compute, although 85% of content is only ever watched in its origin region, and two new markets demand in-country storage. Do you move to per-region accounts with selective global replication of popular content, and how do you redesign global trending and cross-region duets?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
+
+**In plain English:** every clip and every like is saved in seven data centres around the world, though most clips are only ever watched where they were made. The copying now costs more than the computers running the app. And two new countries want their users' clips kept at home.
+
+**The everyday analogy:** a regional film is dubbed and released in every state's cinemas at once, though most such films only sell tickets at home. A smarter studio opens at home and widens the release when a film becomes a hit. Each state reports its takings nightly, and the national chart adds them up. Where the analogy breaks: widening a film release takes weeks, while promotion fires in minutes, but the first viewers abroad still pay the slow path.
 
 #### Architectural answer
 
@@ -3465,6 +4083,11 @@ Residency makes it urgent. A single global account replicates everything to ever
 
 **Where this stops working:** if most engagement becomes cross-region, for example the product pivots to a global following model where a large share of content is watched abroad, promotion becomes the norm. Then a global multi-region-write account for public content, with only residency-bound markets split out, is cheaper to run.
 
+**Edge cases and exceptions:**
+
+- **Count sketches overcount.** A count-min sketch never undercounts but can overcount, so a quiet clip that collides with popular ones can sneak into trending. Use the sketch to shortlist, then confirm the top-K with exact counts from the regions before publishing.
+- **Duets outlive originals.** If the original is deleted, made private or blocked in a market, the duet's reference points at nothing. Resolve references through the global index at render time, and show a placeholder rather than an error.
+
 #### Follow-up question and quick answer
 
 > **Follow-up:** A clip from an in-country market goes viral worldwide. What happens?
@@ -3472,6 +4095,84 @@ Residency makes it urgent. A single global account replicates everything to ever
 > **Quick answer:** If local law allows public content to be served abroad, it's served through the CDN from the in-country origin, and only metadata promotion is blocked or allowed per the market's rules. If it doesn't allow it, viewers abroad stream from the in-country origin and accept the latency. Either way the decision is made by the market's data policy in the promoter, not by whoever is on call.
 
 > 🔗 **Go deeper:** [Q683. A portal region add moves patient notes to Asia](#sa-m14/h-q683-a-portal-region-add-moves-patient-notes-to-asia) · [Q682. Multi-region writes or failover for an EU CRM](#sa-m14/h-q682-multi-region-writes-or-failover-for-an-eu-crm)
+
+> **Mini-challenge:** *(Enterprise Architect)* A banking group's single Azure Cosmos DB account writes in West Europe, with read regions in North Europe and UK South, at 200,000 RU/s. Its card-spend screen in Singapore takes about 700 ms and makes four sequential reads, and traces show every one landing in West Europe. The platform board proposes adding four Asian read regions "to be safe". Predict the effect on latency and on provisioned throughput, and say what standard you would set instead.
+
+<details><summary>Answer</summary>
+
+Learn's median round trip from West Europe to Southeast Asia is about 169 ms, so four sequential reads cost about 676 ms: the 700 ms is almost pure distance. Adding regions moves no traffic by itself; the SDK reads from the write region unless the app sets its preferred regions ([Q45](#perf-m01/h-q45-new-read-regions-leave-sydney-at-310-ms)). So the screen may well stay at 700 ms.
+
+The bill moves at once. Provisioned throughput is reserved in every region, T × N ([Q52](#perf-m01/h-q52-writing-every-clip-to-seven-regions)): 200,000 × 3 = 600,000 RU/s today, 200,000 × 7 = 1.4 million afterwards, about 2.3 times as much, plus storage in seven places.
+
+Set a standard instead: add one Southeast Asia region (800,000 RU/s in total), make preferred regions part of the shared SDK configuration, collapse the four reads into one call, and prove locality from `CosmosDiagnostics`. Before card data is copied into Asia, get the data protection officer to confirm which jurisdictions allow it ([Q48](#perf-m01/h-q48-local-processing-rules-break-the-fraud-budget)).
+
+</details>
+
+## Check your understanding
+
+1. **What saturates first when a creator with 48 million followers goes live on a follower container partitioned by `/creatorId`?**
+
+<details><summary>Answer</summary>
+
+The one logical partition holding that creator's edges. A logical partition, like a physical one, is capped at 10,000 RU/s, and provisioned throughput is split evenly across physical partitions, so the other 180 can't lend a single RU. At about 10 RU a write, that is about 1,000 follows a second. Prove it with `NormalizedRUConsumption` split by `PartitionKeyRangeId`: one range at 100%, the rest idle. See [Q1](#perf-m01/h-q1-celebrity-go-live-melts-one-follower-partition).
+
+</details>
+
+2. **An event store stamps every event from one identity column, and appends flatline at 18,000 a second while CPU sits at 40%. What saturates first?**
+
+<details><summary>Answer</summary>
+
+The last page of the clustered index. Every insert targets it, so threads queue on its latch (`PAGELATCH_EX` waits): they are waiting, not working, which is why the CPU looks idle. At about 50 µs per latch hold (illustrative), the page serialises at about 20,000 inserts a second. The same column also breaks correctness: identities are handed out at insert but become visible at commit, so projectors skip events. See [Q31](#perf-m01/h-q31-global-sequence-column-caps-event-appends).
+
+</details>
+
+3. **What happens if you scale a Cosmos DB container from 60,000 to 600,000 RU/s for a sale, then back down to 60,000?**
+
+<details><summary>Answer</summary>
+
+Beyond the instant ceiling, Cosmos DB must split to 60 physical partitions, which typically takes 4 to 6 hours. Scaling down is instant, but partitions don't merge, so 60,000 RU/s over 60 partitions leaves 1,000 RU/s each. A hot seller that had up to 10,000 RU/s of headroom now throttles at a tenth of the load, and the minimum you can set becomes 600,000 ÷ 100 = 6,000 RU/s. See [Q7](#perf-m01/h-q7-sale-morning-ru-scale-up-still-splitting-at-noon).
+
+</details>
+
+4. **What happens if you grow a Raft-based store from three to seven nodes to raise lease-write throughput?**
+
+<details><summary>Answer</summary>
+
+Throughput falls. Every write still goes through one leader, which now sends six copies instead of two, and the majority rises from 2 of 3 to 4 of 7, so each commit waits for a slower fourth-fastest replica. etcd's own guidance caps clusters at seven members and warns that larger ones write slower. Take the work off consensus instead: lease blocks of stock, or use a partitioned conditional decrement. See [Q18](#perf-m01/h-q18-consensus-store-caps-flash-sale-reservations).
+
+</details>
+
+5. **For timelines in a three-region Cassandra cluster with three replicas per region, would you choose QUORUM or LOCAL_QUORUM, and why? What about blocking a user?**
+
+<details><summary>Answer</summary>
+
+LOCAL_QUORUM for timelines: 2 of the 3 local replicas, a millisecond or two away. QUORUM needs 5 of all 9, so every request waits for remote replies, which is how p99 went from 9 ms to 160 ms. A second of cross-region staleness on a timeline is invisible to the reader. Blocks are different: write them with EACH_QUORUM, the only level that guarantees a majority in every region. See [Q14](#perf-m01/h-q14-cross-region-quorum-reads-wreck-timeline-latency).
+
+</details>
+
+6. **A follower taps a notification before the cross-region replica has the post. Would you gate the notification or send post reads to the primary, and why?**
+
+<details><summary>Answer</summary>
+
+Gate the notification. Carry the post's WAL LSN in the event, and release each region's notifications once that region's replica has replayed past it. Polling four replicas every 100 ms costs 40 queries a second; notifications arrive 1.5 to 3 seconds later, nobody notices, and primary load doesn't change. Sending reads to the primary grows its load with every follower. Keep a check-on-read with a short wait as the safety net. See [Q11](#perf-m01/h-q11-notification-opens-a-post-the-replica-lacks).
+
+</details>
+
+7. **Quick calculation: a feed gathers from 32 shards in parallel, and each shard answers within 10 ms 99% of the time. What share of feed requests waits on at least one shard's tail?**
+
+<details><summary>Answer</summary>
+
+A request is fast only if all 32 legs are, and 0.99^32 is about 0.725. So about 27.5% of requests, more than one in four, wait on at least one shard's p99; 10 ms is only the feed's p72 or so. Halving to 16 shards gives 0.99^16, about 0.85. The levers are fewer legs, hedged requests with a budget, or partial results. See [Q4](#perf-m01/h-q4-scatter-gather-across-64-shards-inflates-feed-p99).
+
+</details>
+
+8. **Quick calculation: a payments system runs 8,000 transfers a second with an 11 ms commit path. Synchronous replication adds 11 ms. If the number in flight can't grow, what throughput remains, and how many in flight would 6,500 a second need?**
+
+<details><summary>Answer</summary>
+
+Little's law: in flight = throughput × time. Today that is 8,000 × 0.011 = 88 transfers in flight. With 88 fixed and the time now 22 ms, throughput is 88 ÷ 0.022 = 4,000 a second: exactly the halving. Reaching 6,500 at 22 ms needs 6,500 × 0.022, about 143 in flight, which means removing the hot rows whose locks are held across the remote round trip. See [Q16](#perf-m01/h-q16-zero-data-loss-halves-instant-payment-throughput).
+
+</details>
 
 > **Module 1 is complete.** The answers continue in [Module 2 answers](#perf-m02).
 
