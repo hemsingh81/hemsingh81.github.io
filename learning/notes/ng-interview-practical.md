@@ -7,15 +7,21 @@ summary: Ten Angular 22 live-coding drills with complete solutions, six debuggin
 
 ## In short
 
-This is the hands-on part of the Angular interview bank. The other three pages test what you **know**; this one tests what you can **do** with an interviewer watching: build a component in 40 minutes, find the bug in someone else's code, and design a frontend for a whole product. Every drill is set in QuickCart, written for Angular 22, and comes with a complete solution, what great candidates add, and the follow-ups you'll get next.
+This is the hands-on part of the Angular interview bank. The other three pages test what you **know**. This one tests what you can **do** while an interviewer watches:
 
-> **Aha!** In a practical round, a working, simple solution with clear narration beats a clever, half-finished one every time. Get something green in the first 15 minutes, then make it better out loud.
+- build a component in 40 minutes;
+- find the bug in someone else's code;
+- design the frontend of a whole product.
+
+Every drill (practice task) uses QuickCart and Angular 22. Each one has a complete solution, what great candidates add, and the follow-up questions that come next.
+
+> **Aha!** In a practical round, a simple solution that works, explained clearly, beats a clever one that is half finished. Get something working in the first 15 minutes. Then improve it while you explain.
 
 ## How frontend interview loops run
 
 ### The rounds
 
-Most senior frontend loops have five or six rounds. Names vary; the jobs they do don't.
+Most senior frontend interviews have five or six rounds. The names differ, but the jobs do not.
 
 | Round | Length | What it really tests |
 |---|---|---|
@@ -26,11 +32,11 @@ Most senior frontend loops have five or six rounds. Names vary; the jobs they do
 | **Frontend system design** | 45–60 min | Design a product's frontend: data flow, state, rendering, performance, failure. Design rounds below. |
 | **Behavioural and leadership** | 45 min | Conflict, influence, mentoring, decisions under ambiguity. [Tier 3](#ng-interview-tier3) covers the architect angle. |
 
-Some add a **code review round** or a **take-home**. Treat a code review like a debugging round with kinder manners.
+Some companies add a **code review round** or a **take-home** task. Treat a code review like a debugging round, but with kinder words.
 
 ### How to think aloud in live coding
 
-Interviewers can't score what they can't hear. Use the same five beats every time:
+Interviewers cannot score what they cannot hear. Use the same five steps every time:
 
 ```mermaid
 flowchart LR
@@ -40,31 +46,37 @@ flowchart LR
   H --> R["5 · Reflect<br/>tests you would write, what you would change"]
 ```
 
-A few habits that score well:
+Some habits that score well:
 
-- **Say your state model before you type.** "Query in a signal, results via RxJS, one state union for the template." That sentence shows design.
-- **Name trade-offs as you choose.** "`switchMap`, because a newer query makes the old one useless."
-- **Keep it running.** A red error fixed in 20 seconds is fine; a blank screen for 10 minutes is not.
-- **Ask for a hint early if you're stuck.** Using a hint well is a skill too.
-- **Finish with tests.** No time to write them? Say which three you'd write.
+- **Say how you will keep state before you type.** "Query in a signal, results through RxJS, one state type for the template." That sentence shows design.
+- **Say the trade-off when you choose.** "`switchMap`, because a newer query makes the old one useless."
+- **Keep it running.** A red error that you fix in 20 seconds is fine. A blank screen for 10 minutes is not.
+- **Ask for a hint early if you are stuck.** Using a hint well is also a skill.
+- **Finish with tests.** No time to write them? Say which three you would write.
 
-**What they score:** correctness (including empty, loading and error states), modern idioms (signals, `inject()`, built-in control flow), cleanup, communication, and product sense: asking "what should happen if...?" and thinking about Asha on a slow phone.
+**What they score:**
 
-**Red flags:** silent typing for ten minutes; `any` everywhere; `setTimeout` to "fix" timing; template methods that subscribe; no error state; arguing with the interviewer's hint.
+- correct behaviour (also empty, loading and error states);
+- modern style (signals, `inject()`, built-in control flow);
+- cleanup;
+- communication;
+- product sense: asking "what should happen if...?" and thinking about Asha on a slow phone.
+
+**Red flags:** typing in silence for ten minutes; `any` everywhere; `setTimeout` to "fix" timing; template methods that subscribe; no error state; arguing with the interviewer's hint.
 
 ---
 
 ## Live-coding drills
 
-Every solution uses Angular 22 defaults: standalone, OnPush by default, zoneless-friendly signals, `inject()`, built-in control flow and the v20+ file naming (`product-search.ts`; older projects use `product-search.component.ts`).
+Every solution uses Angular 22 defaults: standalone, OnPush by default, signals that work without Zone.js, `inject()`, built-in control flow and the v20+ file names (`product-search.ts`; older projects use `product-search.component.ts`).
 
 ### Drill 1 · A debounced typeahead with cancellation
 
-**The prompt:** *"Build the QuickCart product search box. As the user types, show matching products from `GET /api/search?q=`. Don't hammer the API on every keystroke, and make sure results for an old query never overwrite results for a newer one."*
+**The prompt:** *"Build the QuickCart product search box. As the user types, show matching products from `GET /api/search?q=`. Do not call the API on every keystroke. Make sure that results for an old query never replace results for a newer one."*
 
-**Hint:** Turn the query into a stream, debounce it, and use the flattening operator that cancels the previous request.
+**Hint:** Turn the query into a stream. Debounce it (wait for a pause). Use the flattening operator that cancels the old request.
 
-**Short answer:** Hold the query in a signal, convert it to an observable, `debounceTime` plus `distinctUntilChanged`, then `switchMap` to the HTTP call so a new query unsubscribes (and aborts) the old request. Expose one state union to the template.
+**Short answer:** Keep the query in a signal and turn it into an observable. Use `debounceTime` and `distinctUntilChanged` (skip repeats), then `switchMap` to the HTTP call. A new query then unsubscribes from the old request and cancels it. Give the template one state object with a fixed set of cases.
 
 ```ts
 // product-search.ts
@@ -143,9 +155,9 @@ export class ProductSearch {
 }
 ```
 
-The `@let` gives the template a local variable, so `@if (s.status === 'ok')` narrows the union and `s.hits` type-checks.
+The `@let` gives the template a local variable. So `@if (s.status === 'ok')` narrows the type and `s.hits` passes the type check.
 
-Here's the race-free path for a shopper who pauses on "head" and then finishes typing "headphones":
+This is the race-free path for a shopper who pauses on "head" and then finishes typing "headphones":
 
 ```mermaid
 sequenceDiagram
@@ -166,16 +178,22 @@ sequenceDiagram
 ```
 
 **What great candidates add:**
-- The `catchError` sits **inside** `switchMap`. Put it outside and one failed request kills the whole search stream forever.
-- A polite live region for the result count, and full combobox keyboard behaviour (the WAI-ARIA combobox pattern, or Angular Aria's patterns).
+- The `catchError` is **inside** `switchMap`. If it is outside, one failed request ends the whole search stream forever.
+- A polite live region (screen readers read it) for the result count, and full keyboard behaviour for the box (the WAI-ARIA combobox pattern, or Angular Aria's patterns).
 
 **Follow-up:** *Why `switchMap`, not `mergeMap`, `concatMap` or `exhaustMap`?*
 
-**Answer:** `mergeMap` runs every request in parallel and lets them finish in any order, which is exactly the "results for 'head' after typing 'headphones'" race from [Chapter 6](#ng-rxjs). `concatMap` queues stale queries and makes the user wait for answers nobody wants. `exhaustMap` ignores new queries while one is in flight, which is right for a **Refund** button and wrong for search. Only `switchMap` says "the latest wins, cancel the rest".
+**Answer:**
+
+- `mergeMap` runs every request at the same time and lets them finish in any order. This is exactly the "results for 'head' after typing 'headphones'" race from [Chapter 6](#ng-rxjs).
+- `concatMap` queues old queries and makes the user wait for answers that nobody wants.
+- `exhaustMap` ignores new queries while one is running. That is right for a **Refund** button and wrong for search.
+
+Only `switchMap` says "the latest wins, cancel the others".
 
 **Follow-up:** *Can you do it with signals only?*
 
-**Answer:** Nearly. Debouncing is still a time operator, so debounce the query with RxJS, then let `httpResource` do the fetching. A resource aborts its previous request when its params change, so the race is gone too:
+**Answer:** Almost. Debouncing is still a time operator. So debounce the query with RxJS, then let `httpResource` fetch. A resource cancels its old request when its params change, so the race is also gone:
 
 ```ts
 private readonly debounced = toSignal(toObservable(this.query).pipe(debounceTime(250), distinctUntilChanged()), {
@@ -191,7 +209,7 @@ protected readonly results = httpResource<ProductHit[]>(() => {
 
 ### Drill 2 · Find and fix a memory leak
 
-**The prompt:** *"Gopal keeps QuickCart Admin open ten hours a day. His tab grows by about 40 MB an hour and crashes after lunch. This ticker component is created every time he switches dashboard tabs. Find the leaks, fix them, and tell me how you'd prove the fix works."*
+**The prompt:** *"Gopal keeps QuickCart Admin open ten hours a day. His tab grows by about 40 MB an hour and crashes after lunch. This ticker component is created every time he switches dashboard tabs. Find the leaks, fix them, and tell me how you would prove that the fix works."*
 
 ```ts
 // order-ticker.component.ts · the code you're given
@@ -212,7 +230,14 @@ export class OrderTickerComponent implements OnInit {
 
 **Hint:** Count the things that are started and never stopped. Then look for anything that only grows.
 
-**Short answer:** Four leaks: the feed subscription is never released, the resize listener is never removed, the interval is never cleared, and `orders` grows forever. Fix with `takeUntilDestroyed`, a host listener, `toSignal` for the clock, and a cap on the list.
+**Short answer:** There are four leaks:
+
+- the feed subscription is never released;
+- the resize listener is never removed;
+- the interval timer is never cleared;
+- `orders` grows forever.
+
+Fix them with `takeUntilDestroyed`, a host listener, `toSignal` for the clock, and a size limit on the list.
 
 ```ts
 // order-ticker.ts
@@ -246,30 +271,37 @@ export class OrderTicker {
 }
 ```
 
-**How to prove it:** In Chrome DevTools' **Memory** panel, take a heap snapshot, switch dashboard tabs 20 times, force garbage collection, snapshot again and compare. Before the fix, about 20 `OrderTickerComponent` instances and a pile of **Detached** DOM nodes survive; after it, one. The JS heap line should stay flat over an hour.
+**How to prove it:** In Chrome DevTools' **Memory** panel:
+
+1. Take a heap snapshot (memory picture).
+2. Switch dashboard tabs 20 times.
+3. Force garbage collection (memory cleanup).
+4. Take another snapshot and compare.
+
+Before the fix, about 20 `OrderTickerComponent` instances and many **Detached** DOM nodes (removed but still in memory) remain. After it, only one. The JS heap line should stay flat over an hour.
 
 **What great candidates add:**
-- Root services live all session, so any cache inside one needs a size limit.
-- `shareReplay({ bufferSize: 1, refCount: true })` for shared feeds; without `refCount` the source can stay subscribed forever.
-- For non-RxJS resources, register cleanup with `inject(DestroyRef).onDestroy(() => chart.destroy())`.
+- Root services live for the whole session, so any cache inside one needs a size limit.
+- Use `shareReplay({ bufferSize: 1, refCount: true })` for shared feeds. Without `refCount`, the source can stay subscribed forever.
+- For things outside RxJS, register cleanup with `inject(DestroyRef).onDestroy(() => chart.destroy())`.
 
 **Follow-up:** *Do the `async` pipe or `toSignal` leak?*
 
-**Answer:** No. Both unsubscribe when their owner is destroyed. `toSignal` ties itself to the `DestroyRef` of the injection context it was created in, so inside a component it ends with the component. Inside a root service it lives as long as the app, which is usually what you want there.
+**Answer:** No. Both unsubscribe when their owner is destroyed. `toSignal` connects to the `DestroyRef` of the injection context where it was created. Inside a component, it ends with the component. Inside a root service, it lives as long as the app, which is usually what you want there.
 
 **Follow-up:** *The snapshot shows thousands of detached nodes retained by a closure inside a third-party chart library. Now what?*
 
-**Answer:** Follow the **retainers** path in the snapshot to the exact reference holding them. Usually the library registered a global listener or a timer. Call its destroy or dispose method in `DestroyRef.onDestroy`. If it has none, keep one instance alive and feed it new data instead of creating new ones, and report the bug upstream.
+**Answer:** In the snapshot, follow the **retainers** path (what keeps it) to the exact reference. Usually the library registered a global listener or a timer. Call its destroy or dispose method in `DestroyRef.onDestroy`. If it has none, keep one instance and give it new data instead of creating new ones. Also report the bug to the library's authors.
 
 ---
 
 ### Drill 3 · A reusable money input
 
-**The prompt:** *"Sellers type prices as '1,299.00' in Ireland and '1.299,00' in Germany. Build a money input we can use in any form. The form value must be a number in minor units (cents), never a string. Start with reactive forms; then show me the Signal Forms version."*
+**The prompt:** *"Sellers type prices as '1,299.00' in Ireland and '1.299,00' in Germany. Build a money input that we can use in any form. The form value must be a number in minor units (cents), never text. Start with reactive forms; then show me the Signal Forms version."*
 
-**Hint:** Implement `ControlValueAccessor` first. Parse on input, format on blur, and never reformat while the user is typing.
+**Hint:** Build `ControlValueAccessor` (the form connector) first. Read the number on input, format it when the user leaves the field, and never reformat while the user types.
 
-**Short answer:** Store integer minor units. Parse with the locale's decimal separator, using `Intl.NumberFormat`. Implement `ControlValueAccessor` for reactive and template-driven forms; for Signal Forms, implement `FormValueControl` with a `value` model.
+**Short answer:** Store whole cents (integer minor units). Read the text with the locale's decimal sign, using `Intl.NumberFormat`. Implement `ControlValueAccessor` for reactive and template-driven forms. For Signal Forms, implement `FormValueControl` with a `value` model.
 
 ```ts
 // money-format.ts
@@ -387,27 +419,27 @@ export class MoneyField implements FormValueControl<number | null> {
 Usage with Signal Forms: `form(signal({ price: null as number | null }), (p) => { required(p.price, { message: 'Enter a price' }); })` and `<qc-money-field label="Price" [formField]="f.price" />`, importing `FormField`.
 
 **What great candidates add:**
-- Not every currency has two decimals: read the exponent from `Intl.NumberFormat(...).resolvedOptions().maximumFractionDigits` with `style: 'currency'`.
-- `inputmode="decimal"` gives phones a numeric keyboard without `type="number"`'s quirks.
+- Not every currency has two decimals. Read the number of decimals from `Intl.NumberFormat(...).resolvedOptions().maximumFractionDigits` with `style: 'currency'`.
+- `inputmode="decimal"` gives phones a number keyboard, without the strange behaviour of `type="number"`.
 - Unit tests for `parseToMinor` in `en-IE`, `de-DE` and `fr-FR`.
 
 **Follow-up:** *Why minor units and not a float?*
 
-**Answer:** Floats can't represent most decimal fractions exactly, so `0.1 + 0.2` isn't `0.3`, and totals drift by a cent. Integers in minor units add up exactly, match what payment providers like PayGate expect, and stop the "price sent as the string '1,299.00'" bug from [Chapter 8](#ng-forms).
+**Answer:** Floats (decimal numbers in binary) cannot store most decimals exactly. So `0.1 + 0.2` is not `0.3`, and totals slowly differ by a cent. Whole cents add up exactly. They match what payment companies such as PayGate expect. They also stop the "price sent as the text '1,299.00'" bug from [Chapter 8](#ng-forms).
 
 **Follow-up:** *Can one component implement both `ControlValueAccessor` and `FormValueControl`?*
 
-**Answer:** Don't. Pick one. `FormValueControl` components also work with reactive and template-driven forms, so a new shared control can be `FormValueControl` only. Keep the CVA version while older forms need it, and retire it as they migrate.
+**Answer:** Do not. Choose one. `FormValueControl` components also work with reactive and template-driven forms. So a new shared input can be `FormValueControl` only. Keep the CVA version while older forms need it, and remove it as they move.
 
 ---
 
 ### Drill 4 · An auth interceptor with single-flight refresh
 
-**The prompt:** *"Our access tokens expire after 15 minutes. When Gopal's dashboard wakes up, 14 requests fire at once, all get 401, and all 14 try to refresh the token. Write an interceptor that refreshes exactly once and retries every failed request with the new token."*
+**The prompt:** *"Our access tokens expire after 15 minutes. When Gopal's dashboard wakes up, 14 requests start at once, all get 401 (not signed in), and all 14 try to refresh the token. Write an interceptor that refreshes exactly once and retries every failed request with the new token."*
 
-**Hint:** The refresh needs to be a **shared** observable that every waiting request subscribes to.
+**Hint:** The refresh must be one **shared** observable that every waiting request subscribes to.
 
-**Short answer:** A functional interceptor adds the token and catches 401s. On a 401 it asks a refresher service, which keeps one in-flight refresh observable (`shareReplay`) and hands it to every caller. Each request retries once with the fresh token. The refresh call itself skips the interceptor through an `HttpContextToken`.
+**Short answer:** A functional interceptor adds the token and catches 401 errors. On a 401, it asks a refresher service. The service keeps one running refresh observable (`shareReplay`) and gives it to every caller. Each request retries once with the new token. The refresh call itself skips the interceptor with an `HttpContextToken`.
 
 ```ts
 // auth-context.ts
@@ -477,30 +509,37 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 // app.config.ts: provideHttpClient(withInterceptors([authInterceptor]))
 ```
 
-The retry happens **outside** the `catchError` that triggered it, so a second 401 can't loop.
+The retry happens **outside** the `catchError` that started it, so a second 401 cannot cause a loop.
 
 **What great candidates add:**
-- If the refresh fails, clear the tokens and send the user to sign in once, not 14 times.
-- A 401 retry is safe even for a `POST`: the server rejected it before doing any work. Other payment retries need idempotency keys (Pallavi's rule).
-- Better still: the BFF pattern from [Chapter 9](#ng-http), where tokens never reach JavaScript.
+- If the refresh fails, delete the tokens and send the user to sign in once, not 14 times.
+- A retry after 401 is safe, even for a `POST`: the server refused it before it did any work. Other payment retries need idempotency keys (keys that stop double actions; this is Pallavi's rule).
+- Even better: the BFF pattern from [Chapter 9](#ng-http), where tokens never reach JavaScript.
 
 **Follow-up:** *Why `shareReplay` and not `share`?*
 
-**Answer:** With `share`, a request whose 401 arrives just after the refresh completed would subscribe to a finished stream and start a **second** refresh. `shareReplay` replays the token to late subscribers. `refCount: false` keeps the refresh running even if the first subscriber goes away mid-flight, so one cancelled request doesn't cancel everyone's refresh.
+**Answer:** With `share`, a request whose 401 arrives just after the refresh finished would subscribe to a finished stream and start a **second** refresh. `shareReplay` gives the token to late subscribers. `refCount: false` keeps the refresh running even if the first subscriber leaves. So one cancelled request does not cancel the refresh for everyone.
 
 **Follow-up:** *How do you test "14 parallel 401s cause exactly one refresh"?*
 
-**Answer:** With `provideHttpClient(withInterceptors([authInterceptor]))` and `provideHttpClientTesting()`, fire 14 requests, flush each with status 401, then call `httpMock.expectOne('/auth/refresh')`, which fails if there are zero or two. Flush it with a token, then `httpMock.match('/api/orders')` should return 14 retried requests, each with the new `Authorization` header.
+**Answer:** Use `provideHttpClient(withInterceptors([authInterceptor]))` and `provideHttpClientTesting()`. Start 14 requests and answer each with status 401. Then call `httpMock.expectOne('/auth/refresh')`, which fails if there are zero or two. Answer it with a token. Then `httpMock.match('/api/orders')` should return 14 retried requests, each with the new `Authorization` header.
 
 ---
 
 ### Drill 5 · A cart store with signals and optimistic updates
 
-**The prompt:** *"Build the cart store. Changing a quantity must feel instant, even on Asha's slow connection. If the server rejects it, put things back and tell the user. The header badge and the cart page must always agree."*
+**The prompt:** *"Build the cart store. Changing a quantity must feel instant, even on Asha's slow connection. If the server refuses it, put things back and tell the user. The header badge and the cart page must always agree."*
 
-**Hint:** Keep what the server confirmed separate from what you're optimistically showing, and derive the visible cart from both.
+**Hint:** Keep what the server confirmed separate from what you show in advance (optimistically), and build the visible cart from both.
 
-**Short answer:** One root store. A `confirmed` signal holds the server's cart; a `pending` map holds optimistic quantities; `lines`, `count` and `total` are `computed` from both. On success, replace `confirmed` and clear the pending entry; on failure, just clear it, and the UI snaps back. Ignore responses that a newer change has overtaken.
+**Short answer:** One root store.
+
+- A `confirmed` signal holds the server's cart.
+- A `pending` map holds the new quantities that are not yet confirmed.
+- `lines`, `count` and `total` are `computed` from both.
+- On success, replace `confirmed` and remove the pending entry.
+- On failure, only remove it, and the screen goes back.
+- Ignore responses that a newer change has passed.
 
 ```ts
 // cart-store.ts
@@ -559,7 +598,7 @@ export class CartStore {
 }
 ```
 
-How the visible cart is derived from two sources, and what each server outcome does to them:
+How the visible cart is built from two sources, and what each server result does to them:
 
 ```mermaid
 flowchart TB
@@ -574,29 +613,29 @@ flowchart TB
   lines --> views["count and totalMinor<br/>badge, mini-cart and cart page"]
 ```
 
-Adding a **new** line is deliberately not optimistic: you need the server's price and stock answer anyway, and a 300 ms spinner on "Add to cart" is honest.
+Adding a **new** line is not optimistic on purpose. You need the server's price and stock answer anyway, and a 300 ms spinner on "Add to cart" is honest.
 
 **What great candidates add:**
-- Because every view reads the same `computed` values, the badge, mini-cart and cart page can't disagree: the bug from [Chapter 10](#ng-state) is gone by construction.
-- Optimism is for cheap, reversible things. Never for payments or refunds.
+- Every view reads the same `computed` values. So the badge, mini-cart and cart page cannot disagree: the bug from [Chapter 10](#ng-state) cannot happen.
+- Optimism is for cheap changes that you can undo. Never for payments or refunds.
 
 **Follow-up:** *Asha taps + twice quickly: quantity 2, then 3. The responses arrive 3 first, then 2. What does she see, and is the server right?*
 
-**Answer:** She sees 3: the response for 2 is ignored because a newer request owns that SKU. But the **server** might have processed them in the other order and stored 2. Fix it on both sides: send a cart version (or `If-Match` ETag) so the server rejects out-of-date writes, or queue writes per SKU with `concatMap` so they reach the server in order. The client-side sequence check alone only fixes the screen.
+**Answer:** She sees 3: the response for 2 is ignored, because a newer request owns that SKU (product code). But the **server** might have handled them in the other order and stored 2. Fix both sides. Send a cart version (or `If-Match` ETag), so the server refuses old writes. Or queue writes per SKU with `concatMap`, so they reach the server in order. The browser-side check alone only fixes the screen.
 
 **Follow-up:** *When would you move this to NgRx SignalStore?*
 
-**Answer:** When several features need the same patterns: entity collections (`withEntities`), lifecycle hooks, shared conventions across teams, or devtools. The shape barely changes: `withState` for `confirmed` and `pending`, `withComputed` for totals, `withMethods` for `setQty`. A hand-written service is fine for one store; SignalStore pays off at ten.
+**Answer:** When several features need the same patterns: item collections (`withEntities`), lifecycle hooks, shared rules across teams, or devtools. The shape barely changes: `withState` for `confirmed` and `pending`, `withComputed` for totals, `withMethods` for `setQty`. A hand-written service is fine for one store. SignalStore pays off with ten.
 
 ---
 
 ### Drill 6 · Render 10,000 rows smoothly
 
-**The prompt:** *"Gopal's order list has 10,000 rows. Scrolling stutters and typing in the filter box lags for a second. Make it smooth."*
+**The prompt:** *"Gopal's order list has 10,000 rows. Scrolling is jerky, and typing in the filter box is slow by a second. Make it smooth."*
 
-**Hint:** The browser is slow at owning 10,000 rows of DOM, not at holding 10,000 objects. Render only what's visible.
+**Hint:** The browser is slow at keeping 10,000 rows of DOM, not at keeping 10,000 objects. Draw only what is visible.
 
-**Short answer:** Virtual scrolling with the CDK, so only the visible rows (plus a buffer) exist in the DOM. Stable identity with `trackBy` (or `track` in `@for` for shorter lists), filtering in a `computed`, and heavy secondary panels behind `@defer`.
+**Short answer:** Use virtual scrolling with the CDK, so only the visible rows (plus a few extra) exist in the DOM. Give rows a stable identity with `trackBy` (or `track` in `@for` for shorter lists). Filter in a `computed`, and put heavy side panels behind `@defer`.
 
 ```ts
 // order-grid.ts
@@ -660,20 +699,24 @@ export class OrderGrid {
 }
 ```
 
-The order timeline is a heavy chart, so `@defer` loads its code only once someone selects a row. `*cdkVirtualFor` is the CDK's own structural directive and isn't part of the deprecated `*ngFor` family.
+The order timeline is a heavy chart, so `@defer` loads its code only when someone selects a row. `*cdkVirtualFor` is the CDK's own structural directive. It is not part of the deprecated `*ngFor` family.
 
 **What great candidates add:**
-- **Measure first.** A Performance recording shows whether time goes to scripting or to layout and paint. Fix the big one.
-- For a few hundred rows, plain `@for (o of rows(); track o.id)` is enough. `track` by a stable ID is what stops rows being destroyed and re-created ([Chapter 2](#ng-templates)).
-- Ask the product question: does anyone scroll 10,000 rows? Server-side filtering and paging might be the real fix.
+- **Measure first.** A Performance recording shows if time goes to scripts or to layout and drawing. Fix the bigger one.
+- For a few hundred rows, a plain `@for (o of rows(); track o.id)` is enough. `track` by a stable ID stops rows from being destroyed and created again ([Chapter 2](#ng-templates)).
+- Ask the product question: does anyone scroll 10,000 rows? Filtering and pages on the server might be the real fix.
 
 **Follow-up:** *The rows have different heights.*
 
-**Answer:** The stable CDK viewport assumes a fixed item size. Options: design rows to a fixed height (truncate, show details on click); check the CDK's experimental autosize strategy and its current status; or, for a few thousand rows, skip virtualisation and use CSS `content-visibility: auto` with `contain-intrinsic-size`, which lets the browser skip rendering off-screen rows while they stay in the DOM.
+**Answer:** The stable CDK viewport expects a fixed item size. Your options:
+
+- give rows a fixed height (cut long text, show details on click);
+- check the CDK's experimental autosize method and its current status;
+- for a few thousand rows, skip virtual scrolling and use CSS `content-visibility: auto` with `contain-intrinsic-size`. The browser then skips drawing rows off the screen but keeps them in the DOM.
 
 **Follow-up:** *Screen-reader users and Ctrl+F can't find rows that aren't rendered. Is that acceptable?*
 
-**Answer:** It's the trade-off of virtual scrolling, so compensate: a real filter box, `aria-rowcount` and `aria-rowindex` so assistive tech knows where it is, and an export for "I need everything". Say it out loud; interviewers listen for it.
+**Answer:** It is the cost of virtual scrolling, so make up for it: a real filter box, `aria-rowcount` and `aria-rowindex` so screen readers know the position, and an export for "I need everything". Say this out loud; interviewers listen for it.
 
 ---
 
@@ -711,9 +754,16 @@ export class LowStock {
 }
 ```
 
-**Hint:** List the four things that make an OnPush view refresh, then check each update against the list.
+**Hint:** List the four things that make an OnPush view refresh. Then check each update against the list.
 
-**Short answer:** An OnPush view refreshes when an input changes **reference**, an event fires in its template, a signal it reads changes, or it's marked for check. Here, the plain fields change inside a timer callback, which matches none of them; the badge's `product` input keeps the **same** object, so the child never refreshes either; and the interval is never cleared. Fix it with signals and new objects.
+**Short answer:** An OnPush view refreshes when:
+
+- an input gets a new **reference**;
+- an event happens in its template;
+- a signal that it reads changes;
+- or it is marked for check.
+
+Here, plain fields change inside a timer callback, which matches none of these. The badge's `product` input keeps the **same** object, so the child never refreshes either. And the interval is never cleared. Fix it with signals and new objects.
 
 ```ts
 // low-stock.ts · fixed
@@ -746,26 +796,26 @@ export class LowStock {
 ```
 
 **What great candidates add:**
-- The same component would also have broken in a zoneless app with the **old** default, for the same reason: nothing told Angular anything changed. OnPush-ready and zoneless-ready are nearly the same checklist ([Chapter 11](#ng-change-detection)).
-- Angular DevTools' profiler shows which components were checked in each cycle; the frozen ones simply don't appear.
+- The same component would also break in a zoneless app with the **old** default, for the same reason: nothing told Angular that something changed. Ready for OnPush and ready for zoneless are almost the same checklist ([Chapter 11](#ng-change-detection)).
+- The Angular DevTools profiler shows which components were checked in each cycle. The frozen ones do not appear.
 
 **Follow-up:** *Why did it work before the upgrade?*
 
-**Answer:** With the old check-always default (now `Eager`) and Zone.js, the `setInterval` callback triggered an app-wide change detection pass, and every component was checked, so even in-place mutations showed up. OnPush skips a subtree unless something marks it, which is faster, but it means mutation has to become notification.
+**Answer:** With the old "check always" default (now `Eager`) and Zone.js, the `setInterval` callback started a change detection pass for the whole app. Every component was checked, so even changes in place showed up. OnPush skips a part of the tree unless something marks it. That is faster, but a change must now send a notice.
 
 **Follow-up:** *The badge comes from a library and you can't change it. It reads a mutable object.*
 
-**Answer:** Give it new references: `{ ...p }` per poll, as the fix does. If it reads internal state you can't reach, get its own change detector with `viewChildren(StockBadge, { read: ChangeDetectorRef })` and call `markForCheck()` on each after an update, then ask the vendor for a v22-ready release. See debugging scenario 5.
+**Answer:** Give it new references: `{ ...p }` on each poll, as the fix does. It may read inner state that you cannot reach. Then get its change detector with `viewChildren(StockBadge, { read: ChangeDetectorRef })` and call `markForCheck()` on each after an update. Then ask the vendor for a version ready for v22. See debugging scenario 5.
 
 ---
 
 ### Drill 8 · `canMatch` and `canDeactivate` guards
 
-**The prompt:** *"Two things. One: a shopper must never even download the Admin code, and a seller and an operator should get different dashboards at the same URL. Two: Radhika lost 40 minutes of product edits to an accidental Back. Stop that happening."*
+**The prompt:** *"Two things. One: a shopper must never even download the Admin code, and a seller and an operator should get different dashboards at the same URL. Two: Radhika lost 40 minutes of product edits by pressing Back by mistake. Stop that happening."*
 
-**Hint:** `canMatch` decides whether a route is even considered. `canDeactivate` asks the component before leaving.
+**Hint:** `canMatch` decides if a route is considered at all. `canDeactivate` asks the component before you leave.
 
-**Short answer:** A `CanMatchFn` factory checks roles after auth is ready; if it fails, the router tries the next route with the same path, and the lazy code is never fetched. A `CanDeactivateFn` asks components that expose `hasUnsavedChanges()`, plus a `beforeunload` handler for tab close and refresh, which the router never sees.
+**Short answer:** A function that creates a `CanMatchFn` checks roles after sign-in is ready. If it fails, the router tries the next route with the same path, and the lazy code is never fetched. A `CanDeactivateFn` asks components that have `hasUnsavedChanges()`. Also add a `beforeunload` handler for tab close and refresh, which the router never sees.
 
 ```ts
 // require-role.ts
@@ -837,27 +887,27 @@ export default class ProductEditor implements DirtyAware {
 ```
 
 **What great candidates add:**
-- Guards are **UX, not security**. The API must refuse too; the shopper reaching `/admin/refunds` in [Chapter 7](#ng-routing) was stopped by the API, not the UI.
+- Guards are **for user experience, not security**. The API must also refuse. The shopper who reached `/admin/refunds` in [Chapter 7](#ng-routing) was stopped by the API, not the screen.
 - `withRouterConfig({ canceledNavigationResolution: 'computed' })` keeps browser history correct when a Back navigation is cancelled.
-- Autosaving drafts beats nagging. The dialog is the safety net, not the feature.
+- Saving drafts automatically is better than asking again and again. The dialog is the safety net, not the feature.
 
 **Follow-up:** *Why `canMatch` rather than `canActivate` for Admin?*
 
-**Answer:** `canMatch` runs while the router is still deciding which route matches, before any lazy code is loaded, and a `false` lets another route with the same path win. `canActivate` runs after matching, when a lazy `loadChildren` may already have been fetched. So `canMatch` both saves the download and enables role-based alternatives. It also replaces the deprecated `canLoad`.
+**Answer:** `canMatch` runs while the router still decides which route matches, before any lazy code loads. A `false` lets another route with the same path win. `canActivate` runs after matching, when a lazy `loadChildren` may already be fetched. So `canMatch` saves the download and allows different pages for different roles. It also replaces the deprecated `canLoad`.
 
 **Follow-up:** *How do you unit test `confirmDiscard`?*
 
-**Answer:** It calls `inject`, so run it inside `TestBed.runInInjectionContext(() => confirmDiscard(component, route, state, next))`, with a fake `ConfirmDialog` provided. Assert it returns `true` when the component's signal is `false`, and returns the dialog's promise when it's `true`.
+**Answer:** It calls `inject`, so run it inside `TestBed.runInInjectionContext(() => confirmDiscard(component, route, state, next))`, with a fake `ConfirmDialog`. Check that it returns `true` when the component's signal is `false`, and returns the dialog's promise when it is `true`.
 
 ---
 
 ### Drill 9 · A generic table with content projection and template rows
 
-**The prompt:** *"Every Admin team builds its own table. Build one generic, typed table component. Callers choose the columns, and can override how any cell renders, for example the total as currency with a badge."*
+**The prompt:** *"Every Admin team builds its own table. Build one generic, typed table component. Callers choose the columns, and can change how any cell looks, for example the total as money with a badge."*
 
 **Hint:** Columns come in as data. Custom cells come in as `ng-template`s marked with a directive, which the table collects with a content query.
 
-**Short answer:** A generic `DataTable` with `rows`, `columns` and `rowKey` inputs. A `CellDef` directive on `ng-template` names the column it overrides. The table collects them with `contentChildren`, builds a map in a `computed`, and stamps each template per row with `ngTemplateOutlet` and a typed context.
+**Short answer:** A generic `DataTable` with `rows`, `columns` and `rowKey` inputs. A `CellDef` directive on `ng-template` names the column that it replaces. The table collects them with `contentChildren`, builds a map in a `computed`, and draws each template for each row with `ngTemplateOutlet` and a typed context.
 
 ```ts
 // cell-def.ts
@@ -944,15 +994,15 @@ export class DataTable<T> {
 </qc-data-table>
 ```
 
-Angular infers `T` from `[rows]`, so `columns` must use real keys of the row type, and the `qcCellOf` input lets the template's `let-order` be typed too.
+Angular works out `T` from `[rows]`, so `columns` must use real keys of the row type. The `qcCellOf` input lets the template's `let-order` have a type too.
 
 **What great candidates add:**
-- Sorting with `aria-sort` on the header, a sticky header, and virtual scrolling for long tables (Drill 6).
-- Mention the CDK table (`@angular/cdk/table`), which is this exact pattern, battle-tested. Build your own only for a reason.
+- Sorting with `aria-sort` on the header, a header that stays visible (sticky), and virtual scrolling for long tables (Drill 6).
+- Mention the CDK table (`@angular/cdk/table`), which is exactly this pattern and well tested. Build your own only for a good reason.
 
 **Follow-up:** *Why `ng-template` for cells, and not `ng-content`?*
 
-**Answer:** `ng-content` projects content **once**, into one place, and can't receive data. A cell must render once per row with that row's data. An `ng-template` is a stamp: the table can render it any number of times, each with its own context.
+**Answer:** `ng-content` puts content in **once**, in one place, and cannot receive data. A cell must be drawn once per row with that row's data. An `ng-template` is like a stamp: the table can draw it any number of times, each with its own context.
 
 **Follow-up:** *How would callers customise headers?*
 
@@ -964,9 +1014,9 @@ Angular infers `T` from `[rows]`, so `columns` must use real keys of the row typ
 
 **The prompt:** *"Build the product page. It reads the product ID from the route, loads `GET /api/products/:id`, and handles loading, not found, other errors with retry, and success. The browser tab title should show the product name."*
 
-**Hint:** `httpResource` gives you status, value and error as signals. Remember that reading `value()` in the error state throws.
+**Hint:** `httpResource` gives you status, value and error as signals. Remember that reading `value()` in the error state throws an error.
 
-**Short answer:** Bind the `:id` param to a signal input with `withComponentInputBinding()`, load with `httpResource`, branch the template on `hasValue()`, a computed `notFound`, and `error()`, and use an `effect` for the title, because a title is a non-signal API.
+**Short answer:** Connect the `:id` route value to a signal input with `withComponentInputBinding()`. Load with `httpResource`. The template branches on `hasValue()`, a computed `notFound` and `error()`. Use an `effect` for the page title, because the title is a non-signal API.
 
 ```ts
 // product-page.ts
@@ -1032,17 +1082,17 @@ export default class ProductPage {
 ```
 
 **What great candidates add:**
-- `httpResource` is for reads. "Add to cart" is a mutation and goes through a store method and `HttpClient`.
-- With SSR, the request goes through `HttpClient`, so the server waits for it and the transfer cache stops the browser fetching it again during hydration ([Chapter 12](#ng-ssr)).
-- The skeleton matches the final layout, so nothing shifts when data arrives (CLS).
+- `httpResource` is for reads. "Add to cart" changes data and goes through a store method and `HttpClient`.
+- With SSR, the request goes through `HttpClient`, so the server waits for it. The transfer cache stops the browser from fetching it again during hydration ([Chapter 12](#ng-ssr)).
+- The skeleton (grey placeholder) has the same layout as the final page, so nothing jumps when data arrives (CLS).
 
 **Follow-up:** *A shopper clicks from product A to product B quickly. What happens to A's request?*
 
-**Answer:** When `id()` changes, the resource's params change, so it aborts the previous load (the loader's `abortSignal`) and starts B. A's late response can't overwrite B. That's the race from [Chapter 6](#ng-rxjs), solved by the primitive.
+**Answer:** When `id()` changes, the resource's params change. So it cancels the old load (with the loader's `abortSignal`) and starts B. A late answer for A cannot replace B. This is the race from [Chapter 6](#ng-rxjs), and the tool solves it.
 
 **Follow-up:** *How would you keep showing product A while B loads, instead of the skeleton?*
 
-**Answer:** Keep the last good value in a `linkedSignal` and render from it, with `aria-busy` while loading:
+**Answer:** Keep the last good value in a `linkedSignal` and draw from it, with `aria-busy` while loading:
 
 ```ts
 protected readonly shown = linkedSignal<Product | undefined, Product | undefined>({
@@ -1055,39 +1105,54 @@ protected readonly shown = linkedSignal<Product | undefined, Product | undefined
 
 ## Debugging scenarios
 
-In a debugging round, the interviewer cares more about your **method** than the fix: reproduce, read the actual error, form a hypothesis, test it cheaply, fix the root cause, and add a test so it stays fixed.
+In a debugging round, the interviewer cares more about your **method** than the fix:
+
+1. repeat the problem;
+2. read the real error;
+3. make a guess (hypothesis);
+4. test it cheaply;
+5. fix the root cause;
+6. add a test, so it stays fixed.
 
 ### Scenario 1 · NG0100 ExpressionChangedAfterItHasBeenChecked
 
-**Symptoms:** In development only, the console shows NG0100: an expression's value changed after it was checked, for example from `'0 items'` to `'3 items'`. Production shows no error, but the header occasionally shows the wrong count.
+**Symptoms:** Only in development, the console shows NG0100: a value changed after Angular checked it, for example from `'0 items'` to `'3 items'`. Production shows no error, but the header sometimes shows the wrong count.
 
-**Short answer:** In development, Angular checks bindings a second time after each pass. A value that differs on the second check means something changed state **during** rendering. Find what writes state mid-render and move the derivation into a `computed`.
+**Short answer:** In development, Angular checks bindings a second time after each pass. A different value on the second check means something changed state **during** drawing. Find what writes state in the middle of drawing, and move that calculation into a `computed`.
 
 **Diagnosis steps:**
 1. Read the error: it names the binding and the old and new values. Click through the stack to the component.
-2. Look for state changed in `ngAfterViewInit` or `ngAfterContentInit` (often a child writing to a parent's state), getters that return something new each call (`new Date()`, `Math.random()`, a fresh array), or a service updated by a component while it renders.
+2. Look for state changed in `ngAfterViewInit` or `ngAfterContentInit` (often a child writing to a parent's state). Look for getters that return something new each time (`new Date()`, `Math.random()`, a new array). Look for a service that a component changes while it draws.
 3. Confirm by commenting out the suspect write.
 
-**Fix:** Derive, don't write back. Here a child reported its count to the parent in `ngAfterViewInit`; move the count into the shared store as a `computed` that both read. If you must measure the DOM first, do it in `afterNextRender` and write a signal, which schedules a fresh pass. Never silence it with `setTimeout`: that hides the bug and adds a flicker.
+**Fix:** Calculate from the source; do not write back. Here a child reported its count to the parent in `ngAfterViewInit`. Move the count into the shared store as a `computed` that both read. If you must measure the DOM first, do it in `afterNextRender` and write a signal, which starts a new pass. Never hide it with `setTimeout`: that keeps the bug and adds a flicker.
 
 ### Scenario 2 · A hydration mismatch
 
-**Symptoms:** On product pages, the console shows an error from the NG0500 family saying the DOM didn't match what the server rendered. The page flashes, and a section's click handlers don't work until it re-renders.
+**Symptoms:** On product pages, the console shows an error from the NG0500 family: the DOM did not match what the server rendered. The page flashes, and a section's click handlers do not work until it draws again.
 
-**Short answer:** Hydration reuses the server's DOM, so the browser's first render must produce exactly the same structure. Find what renders differently on the two sides: invalid HTML, browser-only values, or direct DOM manipulation.
+**Short answer:** Hydration reuses the server's DOM. So the browser's first drawing must create exactly the same structure. Find what draws differently on the two sides: invalid HTML, values that only the browser has, or direct DOM changes.
 
 **Diagnosis steps:**
-1. The error names the component and shows the expected and actual node. Start there.
+1. The error names the component and shows the expected and real node. Start there.
 2. View the page source (the server HTML) and compare it with the live DOM in Elements.
-3. Usual suspects: invalid nesting the parser "fixes" (a `<div>` inside a `<p>`), dates formatted in different time zones on server and browser, `Math.random()` IDs, user-specific content, direct `document` access, and an edge HTML optimiser stripping the comment nodes hydration relies on.
+3. Usual causes: invalid nesting that the browser "fixes" (a `<div>` inside a `<p>`), dates formatted in different time zones on server and browser, `Math.random()` IDs, content for one user, direct `document` access, and an edge HTML optimiser that removes the comment nodes that hydration needs.
 
-**Fix:** Make the HTML valid. Render server-safe values only (send the timestamp from the API; format it with a fixed time zone or after hydration). Move browser-only work into `afterNextRender`. Turn off comment-stripping in any edge optimiser. As a last resort for a component you can't fix yet, `ngSkipHydration` on its host makes Angular re-render it on the client instead of hydrating it. Track that as debt. [Chapter 12](#ng-ssr) covers hydration in depth.
+**Fix:**
+
+- Make the HTML valid.
+- Draw only values that are safe on the server (send the time from the API; format it with a fixed time zone or after hydration).
+- Move browser-only work into `afterNextRender`.
+- Turn off comment removal in any edge optimiser.
+- As a last choice for a component that you cannot fix yet, put `ngSkipHydration` on its host. Angular then draws it again in the browser instead of hydrating it. Record it as debt.
+
+[Chapter 12](#ng-ssr) explains hydration in detail.
 
 ### Scenario 3 · Chunk-load errors after a deploy
 
-**Symptoms:** Minutes after each deploy, Application Insights shows a spike of "Failed to fetch dynamically imported module" errors, or a MIME-type error for a `.js` file. Users report that clicking a menu item "does nothing" until they refresh.
+**Symptoms:** Minutes after each deploy, Application Insights shows many "Failed to fetch dynamically imported module" errors, or a MIME-type error for a `.js` file. Users say that clicking a menu item "does nothing" until they refresh.
 
-**Short answer:** Old tabs still run the previous release and ask for chunk files that the new deploy deleted. Either the file is gone (404), or the SPA fallback answers with `index.html`, which isn't JavaScript. Keep old assets, never fall back to HTML for assets, and recover once in the app.
+**Short answer:** Old tabs still run the previous release and ask for chunk files that the new deploy deleted. Either the file is gone (404), or the SPA fallback sends `index.html`, which is not JavaScript. Keep old files, never send HTML for a file request, and recover once in the app.
 
 What an old tab goes through when it asks for a deleted chunk, before and after the fallback fix:
 
@@ -1112,11 +1177,11 @@ sequenceDiagram
 ```
 
 **Diagnosis steps:**
-1. Group the errors by release and time: they start right after a deploy and fade as tabs refresh.
-2. Request one of the failing chunk URLs. A 404 means old files were removed. A 200 with HTML means the navigation fallback is catching asset requests.
-3. Check whether the deploy replaces the whole folder instead of adding to it.
+1. Group the errors by release and time: they start right after a deploy and stop as tabs refresh.
+2. Request one of the failing chunk URLs. A 404 means that old files were removed. A 200 with HTML means that the fallback catches file requests.
+3. Check if the deploy replaces the whole folder instead of adding to it.
 
-**Fix:** Deploy assets **additively** (hashed file names never collide) and keep the previous release's files for some days. Exclude `*.js` and `*.css` from the SPA navigation fallback so a missing chunk is an honest 404. Then catch the error and reload once:
+**Fix:** Deploy files by **adding** them (hashed file names never clash) and keep the previous release's files for some days. Exclude `*.js` and `*.css` from the SPA fallback, so a missing chunk is an honest 404. Then catch the error and reload once:
 
 ```ts
 // app.config.ts (excerpt)
@@ -1139,7 +1204,7 @@ provideRouter(
 
 ### Scenario 4 · An effect loop
 
-**Symptoms:** Opening the cart page freezes the tab. CPU sits at 100%. Depending on the version, you may see an infinite change detection error such as NG0103, or simply a frozen page.
+**Symptoms:** Opening the cart page freezes the tab. The processor is at 100%. In some versions you see an endless change detection error such as NG0103; in others the page just freezes.
 
 ```ts
 // the code
@@ -1149,24 +1214,24 @@ effect(() => {
 });
 ```
 
-**Short answer:** The effect reads `items` (so it depends on it) and then writes a **new** array to `items`, which re-runs the effect, forever. Derived state belongs in a `computed`; effects are the last API you reach for.
+**Short answer:** The effect reads `items` (so it depends on it) and then writes a **new** array to `items`. That runs the effect again, forever. Calculated state belongs in a `computed`. Effects are the last API you reach for.
 
-**Diagnosis steps:** Record a Performance profile: the same effect function repeats. Add `console.count('cart effect')` to confirm. Then look inside every effect for a signal that is both read and written.
+**Diagnosis steps:** Record a Performance profile: the same effect function repeats. Add `console.count('cart effect')` to confirm. Then look in every effect for a signal that is both read and written.
 
-**Fix:** `readonly visibleItems = computed(() => this.items().filter((i) => i.qty > 0));`. If the value must also be writable, use `linkedSignal`. If an effect genuinely needs to read a signal without depending on it, wrap that read in `untracked()`. Keep effects for syncing to the outside world: localStorage, logging, a canvas, a third-party widget ([Chapter 5](#ng-signals)).
+**Fix:** `readonly visibleItems = computed(() => this.items().filter((i) => i.qty > 0));`. If the value must also be writable, use `linkedSignal`. If an effect really needs to read a signal without depending on it, wrap that read in `untracked()`. Use effects only to update the outside world: localStorage, logging, a canvas, a third-party widget ([Chapter 5](#ng-signals)).
 
 ### Scenario 5 · A library component stops updating after the v22 upgrade
 
-**Symptoms:** After `ng update` to v22, a third-party carousel (CarouselKit, in Chapter 11) only changes slides when you hover or click it. Your own components work fine. No errors.
+**Symptoms:** After `ng update` to v22, a third-party carousel (sliding banner; CarouselKit, in Chapter 11) only changes slides when you hover or click it. Your own components work. There are no errors.
 
-**Short answer:** In v22, OnPush is the default, and `ng update` added `ChangeDetectionStrategy.Eager` to **your** components only. Compiled library code isn't migrated, so a library component that relied on the old default is now effectively OnPush and misses updates that arrive by mutation or timers.
+**Short answer:** In v22, OnPush is the default. `ng update` added `ChangeDetectionStrategy.Eager` to **your** components only. Compiled library code is not changed. So a library component that relied on the old default is now OnPush in effect. It misses updates that come from changes in place or from timers.
 
 **Diagnosis steps:**
 1. In Angular DevTools, select the component and check its change detection strategy.
-2. Check how you feed it: do you mutate an array or object you passed in?
-3. Check the library's changelog and peer dependencies for a v22-ready release.
+2. Check how you give it data: do you change an array or object that you passed in?
+3. Check the library's change log and peer dependencies for a version ready for v22.
 
-**Fix:** Upgrade the library if a fixed release exists. Otherwise pass new references (`[slides]="[...slides()]"` after each change) or signals. If it updates from its own internal timers, mark it from outside:
+**Fix:** Upgrade the library if a fixed version exists. If not, pass new references (`[slides]="[...slides()]"` after each change) or signals. If it updates from its own timers, mark it from outside:
 
 ```ts
 private readonly carouselCd = viewChild.required(CarouselComponent, { read: ChangeDetectorRef });
@@ -1174,20 +1239,20 @@ private readonly carouselCd = viewChild.required(CarouselComponent, { read: Chan
 this.carouselCd().markForCheck();
 ```
 
-Don't count on a global opt-out; check the v22 update guide, and report it to the vendor.
+Do not rely on a global opt-out. Check the v22 update guide, and report it to the vendor.
 
 ### Scenario 6 · A zoneless app that never stabilises in SSR
 
-**Symptoms:** After going zoneless, some storefront routes time out on the server: Front Door returns a gateway timeout after 30 seconds, and the SSR logs show renders that never finish. Other routes are fine.
+**Symptoms:** After going zoneless, some storefront routes take too long on the server. Front Door returns a gateway timeout after 30 seconds, and the SSR logs show renders that never finish. Other routes are fine.
 
-**Short answer:** Without Zone.js, the server decides the page is ready when Angular's **pending tasks** are done. Something on those routes registers async work that never completes: a live stock stream, an `rxResource` stream, a `pendingUntilEvent()` on an endless observable, or a `PendingTasks` entry that's never removed.
+**Short answer:** Without Zone.js, the server decides that the page is ready when Angular's **pending tasks** are done. Something on those routes starts async work that never ends: a live stock stream, an `rxResource` stream, a `pendingUntilEvent()` on an endless observable, or a `PendingTasks` entry that is never removed.
 
 **Diagnosis steps:**
-1. Bisect: which routes hang? Which components do they share?
-2. Inside those components, look for streams that never complete on the server: websockets or SignalR, polling, server-sent events.
-3. Look for `PendingTasks.add()` calls without a matching removal in a `finally`, and for HTTP calls to a dependency that hangs (the server has no timeout).
+1. Narrow it down: which routes hang? Which components do they share?
+2. In those components, look for streams that never complete on the server: websockets or SignalR, polling (repeated requests), server-sent events.
+3. Look for `PendingTasks.add()` calls without a matching removal in a `finally`, and for HTTP calls to a service that hangs (the server has no timeout).
 
-**Fix:** Don't open live connections on the server. Start them in `afterNextRender`, which only runs in the browser. Give server-side HTTP a timeout. Always remove pending tasks in `finally`.
+**Fix:** Do not open live connections on the server. Start them in `afterNextRender`, which runs only in the browser. Give server HTTP calls a timeout. Always remove pending tasks in `finally`.
 
 ```ts
 // live-stock.ts (excerpt)
@@ -1213,7 +1278,7 @@ export const serverTimeout: HttpInterceptorFn = (req, next) =>
 
 ### The framework
 
-Frontend system design is not backend design with buttons. The interviewer wants to see you reason about the **browser**: rendering, state, network, devices and people. Use five steps, and keep an eye on the clock.
+Frontend system design is not backend design with buttons. The interviewer wants to see you think about the **browser**: drawing, state, network, devices and people. Use five steps, and watch the clock.
 
 | Step | Time in a 45-minute round | What to cover |
 |---|---|---|
@@ -1223,13 +1288,13 @@ Frontend system design is not backend design with buttons. The interviewer wants
 | **4 · Interfaces and APIs** | 5 min | Endpoints, event shapes, contracts between teams or apps |
 | **5 · Cross-cutting** | 10 min | Performance, accessibility, security, observability, failure modes |
 
-Leave five minutes for follow-ups. Draw as you talk: a box diagram first, then zoom into the hardest part.
+Leave five minutes for follow-ups. Draw while you talk: first a box diagram, then zoom into the hardest part.
 
 ### Design 1 · QuickCart Admin's live order dashboard
 
-**The prompt:** *"Design Gopal's live order dashboard. Operations staff keep it open ten hours a day on shared warehouse PCs. It shows about 300 widgets: counters, charts and order lists, updating live. On Black Friday, up to 50 order events a second."*
+**The prompt:** *"Design Gopal's live order dashboard. Operations staff keep it open ten hours a day on shared warehouse PCs. It shows about 300 widgets: counters, charts and order lists, all updating live. On Black Friday, there are up to 50 order events a second."*
 
-**Short answer:** A zoneless, OnPush Admin SPA. A snapshot from the BFF on load, then a SignalR stream of sequenced events. Events are buffered and applied once per animation frame to a signal store keyed by order ID; widgets read `computed` aggregates. Bounded memory, resumable reconnects, and metrics for event lag.
+**Short answer:** A zoneless, OnPush Admin SPA. It loads a snapshot (current state) from the BFF, then receives a SignalR stream (live push) of numbered events. Events are collected and applied once per screen frame to a signal store, with one entry per order ID. Widgets read `computed` totals. Memory has limits, reconnects continue where they stopped, and event delay is measured.
 
 ```mermaid
 flowchart LR
@@ -1250,9 +1315,9 @@ flowchart LR
   RM --> SNAP
 ```
 
-**Requirements I'd confirm:** can staff act on orders (assume yes, through normal HTTP calls), acceptable staleness (assume 2 seconds), and browsers (managed Chrome).
+**Requirements I would confirm:** can staff act on orders (I assume yes, with normal HTTP calls), how old the data may be (I assume 2 seconds), and which browsers (managed Chrome).
 
-**Data and state:** Each event carries `seq`, `orderId`, `status`, `totalMinor`, `warehouse` and `at`. The store holds a `ReadonlyMap` of order summaries plus `lastSeq`. Server state (orders) and client state (filters, selected widget layout in the URL and local storage) stay separate.
+**Data and state:** Each event has `seq` (sequence number), `orderId`, `status`, `totalMinor`, `warehouse` and `at`. The store holds a `ReadonlyMap` of order summaries and `lastSeq`. Keep server state (orders) and browser state (filters, chosen widget layout in the URL and local storage) separate.
 
 ```ts
 // order-event-buffer.ts (excerpt): one store update per frame, however many events arrive
@@ -1275,29 +1340,29 @@ enqueue(event: OrderEvent): void {
 **Interfaces:** `GET /api/dashboard/snapshot` returns orders and `lastSeq`. The hub pushes `orderChanged` events to a group per warehouse. `GET /api/dashboard/events?after=seq` replays a short retained window.
 
 **Cross-cutting:**
-- **Performance:** zoneless and OnPush, so only widgets whose signals changed refresh. Virtual scrolling for lists (Drill 6). Charts sampled at 1 Hz, not per event.
-- **Memory:** evict completed orders older than two hours, ring buffers for chart series, `takeUntilDestroyed` everywhere (Drill 2).
-- **Accessibility:** never announce every order. A polite summary at most every 30 seconds, assertive only for alerts. Colour is never the only signal. Respect `prefers-reduced-motion`.
-- **Security:** BFF cookie auth; the hub only joins groups for warehouses the user's role allows; customer names masked unless needed.
-- **Observability:** Application Insights custom metrics for event lag (now minus `at`), reconnects, sequence gaps and flush duration, on a dashboard Chetan's team watches.
+- **Performance:** zoneless and OnPush, so only widgets whose signals changed refresh. Virtual scrolling for lists (Drill 6). Charts update once a second (1 Hz), not on every event.
+- **Memory:** remove finished orders older than two hours, use fixed-size buffers for chart data, and `takeUntilDestroyed` everywhere (Drill 2).
+- **Accessibility:** never read out every order. A polite summary at most every 30 seconds; urgent messages only for alerts. Colour is never the only signal. Respect `prefers-reduced-motion`.
+- **Security:** BFF cookie sign-in. The hub only joins groups for warehouses that the user's role allows. Customer names are hidden unless needed.
+- **Observability:** Application Insights custom numbers for event delay (now minus `at`), reconnects, missing sequence numbers and update time, on a dashboard that Chetan's team watches.
 
 **Follow-up:** *The connection drops for five minutes. What happens?*
 
-**Answer:** The hub client reconnects with exponential backoff and jitter. On reconnect it asks for events after `lastSeq`. If the gap is still in the retained window, it replays; if not, it reloads the snapshot. Meanwhile a banner says "Live updates paused, last update 14:02", so nobody trusts a frozen number. Sequence numbers also reveal silent gaps: a jump from 1041 to 1045 triggers a replay.
+**Answer:** The hub client reconnects, waiting longer each time with a bit of random delay (exponential backoff and jitter). On reconnect it asks for events after `lastSeq`. If the gap is still stored, the server replays it. If not, the client loads the snapshot again. Meanwhile a banner says "Live updates paused, last update 14:02", so nobody trusts a frozen number. Sequence numbers also show silent gaps: a jump from 1041 to 1045 starts a replay.
 
 **Follow-up:** *Black Friday: 50 events a second. Will it keep up?*
 
-**Answer:** Yes, because work scales with frames, not events: at most about 60 store updates a second, each recomputing aggregates once. If profiling still shows long tasks, move aggregation to the projector on the server (send totals, not raw events) or to a Web Worker. And load test it with a replay of last year's event log.
+**Answer:** Yes, because work grows with screen frames, not with events. There are at most about 60 store updates a second, and each calculates totals once. If profiling still shows long tasks, move the totals to the server (send totals, not raw events) or to a Web Worker (background thread). Load test it by replaying last year's event log.
 
 **Follow-up:** *Gopal opens the dashboard in four tabs. Four connections?*
 
-**Answer:** By default, yes, which is usually fine for a few hundred staff. If it matters, one tab can own the connection and share events with the others through a `BroadcastChannel`, with a simple leader election when the owning tab closes. It adds complexity, so only when the numbers say so.
+**Answer:** By default, yes, which is usually fine for a few hundred staff. If it matters, one tab can own the connection and share events with the others through a `BroadcastChannel`. When that tab closes, the others choose a new owner. This adds complexity, so do it only if the numbers ask for it.
 
 ### Design 2 · The Black Friday product page
 
-**The prompt:** *"Design QuickCart's product page for Black Friday. It must rank in search, look right in link previews, hit good Core Web Vitals on Asha's budget Android phone, and survive 20 times normal traffic at midnight."*
+**The prompt:** *"Design QuickCart's product page for Black Friday. It must rank in search, look right in link previews, have good Core Web Vitals on Asha's cheap Android phone, and handle 20 times normal traffic at midnight."*
 
-**Short answer:** Server-render product pages (prerender the top sellers), cache the anonymous HTML briefly at Azure Front Door, and hydrate incrementally so the phone runs as little JavaScript as possible. Personalised and fast-changing parts (stock, recommendations) load after hydration. Prices are always re-checked at add-to-cart.
+**Short answer:** Server-render product pages (prerender the best sellers). Cache the anonymous HTML for a short time at Azure Front Door. Hydrate step by step, so the phone runs as little JavaScript as possible. Personal and fast-changing parts (stock, recommendations) load after hydration. Prices are always checked again at add-to-cart.
 
 ```mermaid
 flowchart LR
@@ -1342,30 +1407,30 @@ export const serverRoutes: ServerRoute[] = [
 }
 ```
 
-The buy box and reviews are in the server HTML (good for SEO) but don't cost JavaScript until needed; event replay keeps an early tap on **Add to cart**. Recommendations are personalised, so the server renders only the placeholder (with a fixed height, so no layout shift) and the browser fills it.
+The buy box and reviews are in the server HTML (good for SEO) but cost no JavaScript until needed. Event replay keeps an early tap on **Add to cart**. Recommendations are personal, so the server renders only the placeholder (with a fixed height, so the layout does not jump), and the browser fills it.
 
 **Cross-cutting:**
-- **SEO:** real HTML from the server, `Title` and `Meta` for title, description and Open Graph tags, a canonical URL, `hreflang` for EU locales, Product structured data, and a real 404 status for missing products (check the SSR guide for how your version sets the response status).
-- **Core Web Vitals** (good at the 75th percentile: LCP within 2.5 s, INP within 200 ms, CLS within 0.1): `NgOptimizedImage` with `priority` for the LCP image, HTML from the edge, critical CSS inlined, sized images and placeholders for CLS, and incremental hydration for INP.
-- **Traffic:** anonymous HTML cached briefly per locale at the edge, origin autoscaling and a pre-warm before midnight, a load test at three times the forecast, and App Configuration flags to switch off reviews and recommendations if the origin struggles. Checkout capacity is the backend's job ([flash sale case study](#sd-case-flash-sale)).
+- **SEO:** real HTML from the server, `Title` and `Meta` for title, description and Open Graph tags (link previews), a canonical URL (the main address), `hreflang` for EU locales, Product structured data, and a real 404 status for missing products (check the SSR guide for how your version sets the response status).
+- **Core Web Vitals** (good at the 75th percentile: LCP within 2.5 s, INP within 200 ms, CLS within 0.1): `NgOptimizedImage` with `priority` for the LCP image, HTML from the edge, critical CSS in the page, images and placeholders with fixed sizes for CLS, and incremental hydration for INP.
+- **Traffic:** anonymous HTML cached briefly per locale at the edge, origin autoscaling and warm-up before midnight, a load test at three times the forecast, and App Configuration flags to switch off reviews and recommendations if the origin struggles. Checkout capacity is the backend's job ([flash sale case study](#sd-case-flash-sale)).
 
 **Follow-up:** *Prices change at midnight. How do you avoid showing a stale price?*
 
-**Answer:** Short edge TTLs on product HTML, plus a purge of the affected product paths at the change. After hydration, the buy box checks a tiny price endpoint and updates if it differs. And the price shown is never trusted: the server recalculates it at add-to-cart and at checkout. Pallavi sleeps fine.
+**Answer:** Use short cache lifetimes for product HTML, and purge (clear) the changed product paths when prices change. After hydration, the buy box asks a small price endpoint and updates if it differs. And the shown price is never trusted: the server calculates it again at add-to-cart and at checkout. Pallavi can sleep well.
 
 **Follow-up:** *How do you add personalisation without breaking the cache?*
 
-**Answer:** Keep the cached HTML anonymous and identical for everyone in a locale. Personal parts (recommendations, "you viewed", the cart badge) load after hydration from the BFF with the session cookie. The cache key varies by locale and currency only, never by cookie.
+**Answer:** Keep the cached HTML anonymous and the same for everyone in one locale. Personal parts (recommendations, "you viewed", the cart badge) load after hydration from the BFF with the session cookie. The cache key differs only by locale and currency, never by cookie.
 
 **Follow-up:** *How do you know it worked on the night?*
 
-**Answer:** Real-user LCP, INP and CLS by route and device class through the Application Insights browser SDK, synthetic checks per region, edge cache hit ratio, origin CPU and error rate by release, on one dashboard with alert thresholds agreed with Chetan's team beforehand. Then a review the next week.
+**Answer:** Measure real users' LCP, INP and CLS by route and device type with the Application Insights browser SDK. Also run test requests per region, and watch the edge cache hit ratio, origin CPU and error rate per release. Put it all on one dashboard, with alert limits agreed with Chetan's team before. Then review the next week.
 
 ### Design 3 · A multi-team micro-frontend platform
 
 **The prompt:** *"Nine teams work on QuickCart's frontends. Checkout wants to deploy daily, Catalog weekly. Design a platform where teams ship independently but users see one app."*
 
-**Short answer:** First, challenge the premise: an Nx monorepo with lazy-loaded libraries, module boundaries and affected builds gives most of the independence with none of the runtime cost. If independent **deploys** are a hard requirement, use a shell plus Native Federation remotes: the shell owns layout, auth, top-level routes and the design system; each remote exposes routes; a runtime manifest says which version of each remote to load.
+**Short answer:** First, question the starting idea. An Nx monorepo (one shared repository) with lazy-loaded libraries, module boundaries and builds of only changed parts gives most of the independence with no runtime cost. If separate **deploys** are a firm requirement, use a shell (main app) plus Native Federation remotes (separately deployed parts). The shell owns layout, sign-in, top routes and the design system. Each remote offers routes. A runtime list (manifest) says which version of each remote to load.
 
 ```mermaid
 flowchart TB
@@ -1400,35 +1465,47 @@ export const routes: Routes = [
 ];
 ```
 
-**Contracts:** each remote exports routes; cross-app events are typed `CustomEvent`s in a small versioned contracts library (`qc:cart-changed` with `{ count }`); the URL is the primary way to share state; no shared global store across remotes.
+**Contracts:** each remote exports routes. Events between apps are typed `CustomEvent`s in a small library of contracts with versions (`qc:cart-changed` with `{ count }`). The URL is the main way to share state. There is no shared global store between remotes.
 
-**Cross-cutting:** Angular, RxJS and the design system shared as strict singletons, so teams move majors together on an upgrade train (one major a year from v22 helps). Per-remote performance budgets and accessibility checks in CI, a CSP listing allowed remote origins, and Application Insights tagged with remote and release. [Chapter 15](#ng-micro-frontends) has the build setup.
+**Cross-cutting:**
+
+- Angular, RxJS and the design system are shared as strict singletons (one copy), so teams upgrade majors together on a shared schedule (one major a year from v22 helps).
+- Speed budgets and accessibility checks per remote in CI.
+- A CSP that lists the allowed remote origins.
+- Application Insights tagged with remote and release.
+
+[Chapter 15](#ng-micro-frontends) has the build setup.
 
 **Follow-up:** *Two teams want different Angular major versions.*
 
-**Answer:** Not with shared singletons: two Angular runtimes in one app fight. Align them on the upgrade train. If a team truly can't, isolate it as an Angular Element or an iframe with its own runtime, accept the extra bytes, and time-box it.
+**Answer:** Not with shared singletons: two Angular runtimes in one app clash. Bring them together on the upgrade schedule. If a team really cannot, keep it apart as an Angular Element or an iframe with its own runtime. Accept the extra download size, and give it an end date.
 
 **Follow-up:** *How do you stop a bad remote deploy from breaking the shell?*
 
-**Answer:** Four layers. Contract tests in the remote's pipeline run against the current shell. Remote URLs are immutable and versioned, so a rollback is a manifest change. New versions go to a canary group first, chosen by an App Configuration flag. And at runtime, a failed remote load falls back to a "this section is unavailable" route instead of a blank app.
+**Answer:** Four layers:
+
+1. Contract tests in the remote's pipeline run against the current shell.
+2. Remote URLs never change and have versions, so a rollback is a manifest change.
+3. New versions go to a small canary group first, chosen by an App Configuration flag.
+4. At runtime, a remote that fails to load shows a "this section is unavailable" page instead of a blank app.
 
 **Follow-up:** *How does the shell's cart badge know Checkout changed the cart?*
 
-**Answer:** The server is the source of truth. Checkout dispatches `qc:cart-changed`; the shell listens, updates its badge signal from the event's count, and refetches the summary from the BFF in the background. Remotes never reach into each other's state.
+**Answer:** The server is the source of truth. Checkout sends `qc:cart-changed`. The shell listens, updates its badge signal from the event's count, and fetches the summary from the BFF again in the background. Remotes never reach into each other's state.
 
 ---
 
 ## Key takeaways
 
-1. **Narrate.** Clarify, plan aloud, get the happy path green fast, then harden.
-2. **Cancellation and cleanup are senior signals:** `switchMap`, `takeUntilDestroyed`, host listeners, resources that abort stale loads.
-3. **Derive, don't sync.** `computed` for derived values, `linkedSignal` for derived-but-writable, effects only for the outside world.
-4. **OnPush and zoneless need notification, not mutation:** new references, signals, `markForCheck`.
-5. **Debug with method:** read the error, reproduce, hypothesise, test cheaply, fix the root cause, add a test.
-6. **Frontend system design is about the browser:** rendering mode, state placement, edge caching, Core Web Vitals, accessibility and failure.
-7. **Challenge the premise** when it's expensive: micro-frontends, virtual scrolling and optimism all have simpler alternatives worth naming first.
+1. **Explain as you go.** Ask questions, say your plan, get the simple case working fast, then make it strong.
+2. **Cancelling and cleanup show seniority:** `switchMap`, `takeUntilDestroyed`, host listeners, resources that cancel old loads.
+3. **Calculate, do not copy.** `computed` for calculated values, `linkedSignal` for calculated values that can be changed, effects only for the outside world.
+4. **OnPush and zoneless need a notice, not a change in place:** new references, signals, `markForCheck`.
+5. **Debug with a method:** read the error, repeat it, make a guess, test cheaply, fix the root cause, add a test.
+6. **Frontend system design is about the browser:** rendering mode, where state lives, edge caching, Core Web Vitals, accessibility and failure.
+7. **Question the starting idea** when it is expensive: micro-frontends, virtual scrolling and optimistic updates all have simpler options to name first.
 
-Back to theory? Try the [Tier 1](#ng-interview-tier1), [Tier 2](#ng-interview-tier2) and [Tier 3](#ng-interview-tier3) banks, or revisit the [cheat sheet](#ng-cheatsheet).
+Want the theory again? Try the [Tier 1](#ng-interview-tier1), [Tier 2](#ng-interview-tier2) and [Tier 3](#ng-interview-tier3) banks, or read the [cheat sheet](#ng-cheatsheet) again.
 
 ## Sources
 

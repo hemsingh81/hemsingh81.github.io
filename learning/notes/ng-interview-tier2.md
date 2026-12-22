@@ -7,13 +7,21 @@ summary: Twenty-two intermediate-to-senior Angular questions on signals, RxJS, a
 
 ## In short
 
-This is part 2 of the Angular interview bank: **Q19–Q40**. Tier 1 asked "do you know the building blocks?" Tier 2 asks "do you know where they **break**?" Every question here hides a well-known production failure: the search box that shows results for "head" after you typed "headphones", the admin tab that crashes after six hours, the refund sent twice, the 14 parallel token refreshes, the carousel that froze after an upgrade. Interviewers love these because a memorised definition never survives the second follow-up.
+This is part 2 of the Angular interview bank: **Q19–Q40**. Tier 1 asked "do you know the building blocks?". Tier 2 asks "do you know where they **break**?". Every question here includes a well-known production failure:
 
-> **Aha!** A mid-level answer names the API. A senior answer names the API, **the way it fails**, the fix, and what the fix costs. Practise saying all four.
+- the search box that shows results for "head" after you typed "headphones";
+- the admin tab that crashes after six hours;
+- the refund sent twice;
+- the 14 token refreshes at the same time;
+- the carousel (sliding banner) that stopped after an upgrade.
+
+Interviewers love these, because a memorised definition does not survive the second follow-up.
+
+> **Aha!** A mid-level answer names the API. A senior answer names the API, **how it fails**, the fix, and what the fix costs. Practise saying all four.
 
 ## How to use this tier
 
-The scoring and the five-beat answer framework (clarify, mechanism, modern vs legacy, trade-offs and failure modes, proof) are explained in [Tier 1](#ng-interview-tier1). In this tier, interviewers lean harder on two of them:
+[Tier 1](#ng-interview-tier1) explains the scoring and the five-step answer method (clarify, mechanism, modern vs legacy, trade-offs and failures, proof). In this tier, interviewers focus more on two of them:
 
 | What they score | What it sounds like when you get it right |
 |---|---|
@@ -27,7 +35,7 @@ The scoring and the five-beat answer framework (clarify, mechanism, modern vs le
 | [Tier 3](#ng-interview-tier3) | Q41 onward | Principal and architect |
 | [Practical](#ng-interview-practical) | Exercises | Live coding, debugging and frontend system design |
 
-> **Try this yourself:** answer each follow-up out loud **before** reading its answer. Most of the follow-ups on this page come from real incidents in QuickCart's story, so if you can't answer one, the linked chapter tells you exactly how it happened.
+> **Try this yourself:** answer each follow-up out loud **before** you read its answer. Most follow-ups on this page come from real incidents in QuickCart's story. If you cannot answer one, the linked chapter shows exactly how it happened.
 
 ---
 
@@ -35,11 +43,16 @@ The scoring and the five-beat answer framework (clarify, mechanism, modern vs le
 
 ### Q19. Signals or observables: what's the difference, and when do you use each?
 
-**Short answer:** A **signal** is a value that changes over time: it always has a current value, you read it synchronously, and Angular tracks who reads it so it can update exactly those places. An **observable** is a stream of events over time: it may have no current value, it can be asynchronous and cancellable, and it has operators for time and concurrency (`debounceTime`, `switchMap`, `retry`). Use signals for **state** the UI renders, observables for **events and async workflows**, and the interop functions to cross between them.
+**Short answer:**
+
+- A **signal** is a value that changes over time. It always has a current value. You read it directly (synchronously). Angular tracks who reads it, so it updates only those places.
+- An **observable** is a stream of events over time. It may have no current value. It can be async and cancellable. It has operators for timing and overlapping work (`debounceTime`, `switchMap`, `retry`).
+
+Use signals for **state** that the screen shows. Use observables for **events and async workflows**. Use the interop functions to move between them.
 
 **Full answer:**
 
-In year 2, Gopal's live order dashboard in QuickCart Admin had 300 widgets, and every total lived in a getter that re-ran thousands of times. Moving that state to signals fixed rendering ([Chapter 5](#ng-signals)). But the live order **feed** stayed an observable, because it's a stream of events that needs batching and cancellation ([Chapter 6](#ng-rxjs)).
+In year 2, Gopal's live order dashboard in QuickCart Admin had 300 widgets. Every total was in a getter that ran thousands of times. Moving that state to signals fixed the slow rendering ([Chapter 5](#ng-signals)). But the live order **feed** stayed an observable. It is a stream of events that needs grouping and cancelling ([Chapter 6](#ng-rxjs)).
 
 ```ts
 // order-board-store.ts
@@ -62,7 +75,7 @@ export class OrderBoardStore {
 }
 ```
 
-RxJS handles time (batch the feed every 250 ms); the signal holds the result; `computed` derives from it.
+RxJS handles time (group the feed every 250 ms). The signal keeps the result. `computed` builds new values from it.
 
 | | Signal | Observable |
 |---|---|---|
@@ -75,9 +88,9 @@ RxJS handles time (batch the feed every 250 ms); the signal holds the result; `c
 | Glitch-free derived state | Yes | Not guaranteed (`combineLatest`) |
 
 **What great candidates add:**
-- Signals replace `BehaviorSubject`-as-state, not RxJS as a whole.
-- Signals push "I'm dirty" notifications and **pull** values lazily, so an unread `computed` costs nothing.
-- The bridge lives in `@angular/core/rxjs-interop`: `toSignal`, `toObservable`, `takeUntilDestroyed`, `rxResource`.
+- Signals replace `BehaviorSubject` used as state. They do not replace all of RxJS.
+- Signals send "I have changed" messages and calculate values only when someone reads them. So a `computed` that nobody reads costs nothing.
+- The link between them is `@angular/core/rxjs-interop`: `toSignal`, `toObservable`, `takeUntilDestroyed`, `rxResource`.
 
 **Red flags:**
 - "Signals replace RxJS."
@@ -85,25 +98,31 @@ RxJS handles time (batch the feed every 250 ms); the signal holds the result; `c
 
 **Follow-up:** *Why is a signal a poor fit for click events?*
 
-**Answer:** A signal holds a value, not occurrences. If Ishita clicks "Add to cart" twice for the same product and you `set` the same payload twice, the second set is ignored by equality. And several synchronous sets collapse into the latest value before anyone reads. Events belong in outputs, event handlers or observables, where every occurrence counts.
+**Answer:** A signal holds a value, not events. Suppose Ishita clicks "Add to cart" twice for the same product and you `set` the same data twice. The second set is ignored, because it is equal. Also, several sets in a row become only the latest value before anyone reads. Events belong in outputs, event handlers or observables, where every event counts.
 
 **Follow-up:** *What does "glitch-free" mean, with an example?*
 
-**Answer:** Say `subtotal` and `shipping` are both `computed` from `cart`, and `total` is `computed` from both. When `cart` changes, no reader ever sees a `total` made from the new subtotal and the old shipping. With two RxJS streams combined by `combineLatest`, an update to their common source can produce an intermediate emission with one new and one old value, which can briefly flash a wrong total.
+**Answer:** Say `subtotal` and `shipping` are both `computed` from `cart`, and `total` is `computed` from both. When `cart` changes, nobody ever sees a `total` made from the new subtotal and the old shipping. With two RxJS streams joined by `combineLatest`, a change in their common source can send a middle value with one new and one old part. This can show a wrong total for a moment. "Glitch-free" means this cannot happen.
 
 **Follow-up:** *Are signals push or pull?*
 
-**Answer:** Both. Writing a signal **pushes** a dirty notification to its dependents, but no values are recomputed. Values are **pulled** when someone reads them, and a `computed` recomputes only if one of its dependencies actually changed. That's why 300 widgets reading cheap signals cost far less than 300 getters.
+**Answer:** Both. Writing a signal **pushes** a "changed" message to the things that depend on it, but nothing is calculated yet. Values are **pulled** when someone reads them. A `computed` calculates again only if one of its inputs really changed. That is why 300 widgets reading cheap signals cost much less than 300 getters.
 
 ---
 
 ### Q20. `computed`, `effect` or `linkedSignal`: how do you choose?
 
-**Short answer:** `computed` derives **read-only** state from other signals; it's lazy and memoised. `linkedSignal` derives a **writable** value that **resets** when its source changes, for "a default the user can override". `effect` runs **side effects** against the outside world (storage, logging, a canvas, a third-party widget). The docs call effects "the last API you reach for": if you're copying one signal into another inside an effect, you wanted `computed` or `linkedSignal`.
+**Short answer:**
+
+- `computed` builds **read-only** state from other signals. It is lazy (calculated when read) and remembers its result.
+- `linkedSignal` gives a **writable** value that **resets** when its source changes. Use it for "a default that the user can change".
+- `effect` runs **side effects** (actions on the outside world): storage, logging, a canvas, a third-party widget.
+
+The docs call effects "the last API you reach for". If you copy one signal into another inside an effect, you really wanted `computed` or `linkedSignal`.
 
 **Full answer:**
 
-Gopal's order board has a region filter and a selected order. When the filter changes, the selection should stay if the order is still visible and otherwise jump to the first visible order, but Gopal can still click a different one. That's derived **and** writable:
+Gopal's order board has a region filter and a selected order. When the filter changes, the selection stays if the order is still visible. If not, it jumps to the first visible order. But Gopal can still click a different one. So the value is built from other data **and** is writable:
 
 ```ts
 // order-board-selection.ts (QuickCart Admin is a client-only SPA)
@@ -132,9 +151,9 @@ export class OrderBoardSelection {
 }
 ```
 
-`selectedOrderId.set('QC-20417')` works when Gopal clicks a row; a filter change recomputes it. The effect syncs to `localStorage`, a non-signal API, which is exactly its job.
+`selectedOrderId.set('QC-20417')` works when Gopal clicks a row. A filter change calculates it again. The effect saves to `localStorage`, a non-signal API, which is exactly its job.
 
-Here's why the selection is a `linkedSignal` and not an effect, traced through one region change:
+This is why the selection is a `linkedSignal` and not an effect, followed through one region change:
 
 ```mermaid
 sequenceDiagram
@@ -165,9 +184,9 @@ sequenceDiagram
 | Anti-pattern | Side effects inside | Using it for plain derived state | Propagating state between signals |
 
 **What great candidates add:**
-- Effects run **asynchronously**, scheduled by Angular, not synchronously on `set`. Code that sets a signal and immediately expects the effect to have run is wrong.
-- `afterRenderEffect` exists for effects that must read or write the DOM after rendering.
-- Since v19 you may write signals inside effects without a special flag, but "may" is not "should".
+- Effects run **later**, when Angular schedules them, not at the moment of `set`. Code that sets a signal and expects the effect to have run already is wrong.
+- `afterRenderEffect` exists for effects that must read or write the DOM after drawing.
+- Since v19 you may write signals inside effects without a special flag. But "may" does not mean "should".
 
 **Red flags:**
 - `effect(() => this.total.set(this.a() + this.b()))`.
@@ -175,25 +194,38 @@ sequenceDiagram
 
 **Follow-up:** *Why not reset `selectedOrderId` with an effect when the filter changes?*
 
-**Answer:** Between the filter changing and the effect running, there's a moment where the selection points at an order that isn't visible, and anything rendered in between sees inconsistent state. You also create ordering puzzles and possible loops. `linkedSignal` recomputes synchronously and glitch-free whenever someone reads it, so there's no in-between state.
+**Answer:** Between the filter change and the effect run, there is a moment when the selection points to an order that is not visible. Anything drawn in that moment shows mixed-up state. You also get hard ordering problems and possible loops. `linkedSignal` calculates directly whenever someone reads it, so there is no middle state.
 
 **Follow-up:** *Can a `computed` write to another signal?*
 
-**Answer:** No. Angular throws (NG0600) if you write to a signal inside a `computed`, because derivations must be pure. If you feel the need, you're describing a side effect (use an `effect` sparingly), or a writable derived value (use `linkedSignal`).
+**Answer:** No. Angular throws an error (NG0600) if you write to a signal inside a `computed`, because it must be pure (no side effects). If you feel you need this, you want a side effect (use an `effect` rarely) or a writable built value (use `linkedSignal`).
 
 **Follow-up:** *Give three legitimate uses of `effect` in QuickCart.*
 
-**Answer:** Persisting Gopal's filter to `localStorage`; sending a "cart changed" analytics event (with `untracked` around the call, Q21); and pushing new data into a third-party chart library on the Admin dashboard. All three move data **out** of Angular's signal graph into something that doesn't understand signals.
+**Answer:**
+
+- Saving Gopal's filter to `localStorage`.
+- Sending a "cart changed" analytics event (with `untracked` around the call, Q21).
+- Sending new data into a third-party chart library on the Admin dashboard.
+
+All three move data **out** of Angular's signals into something that does not understand signals.
 
 ---
 
 ### Q21. What are the common `effect` pitfalls, and what does `untracked` do?
 
-**Short answer:** An effect tracks **every** signal it reads during its run, including signals read deep inside functions it calls. `untracked(() => …)` runs code without tracking what it reads. The classic pitfalls are hidden dependencies, infinite loops (writing a signal the effect reads), conditional reads that silently drop dependencies, reads after `await` that aren't tracked, creating effects outside an injection context, and expecting effects to run synchronously.
+**Short answer:** An effect tracks **every** signal that it reads during a run, also signals read deep inside functions that it calls. `untracked(() => …)` runs code without tracking what it reads. The classic problems are:
+
+- hidden dependencies;
+- endless loops (writing a signal that the effect reads);
+- reads inside an `if` that silently drop dependencies;
+- reads after `await`, which are not tracked;
+- effects created outside an injection context;
+- expecting effects to run immediately.
 
 **Full answer:**
 
-In year 2, QuickCart Admin sent duplicate "cart changed" analytics events every time a session refreshed. The effect only meant to react to the cart count, but `analytics.track()` internally read the session's user signal and a consent signal, so the effect re-ran when either changed.
+In year 2, QuickCart Admin sent duplicate "cart changed" analytics events every time a session refreshed. The effect should only react to the cart count. But `analytics.track()` also read the session's user signal and a consent signal inside. So the effect ran again when either changed.
 
 ```ts
 // cart-analytics.ts
@@ -205,7 +237,7 @@ constructor() {
 }
 ```
 
-The other pitfalls, with their fixes:
+The other problems, with their fixes:
 
 ```ts
 // 1. Conditional reads: while liveMode is false, ticker() is NOT a dependency.
@@ -230,12 +262,12 @@ effect((onCleanup) => {
 });
 ```
 
-An effect that reads and writes the same signal re-triggers itself and can loop. Effects created in a constructor or field initializer are tied to that component's lifetime; elsewhere, pass `{ injector }` or keep the returned `EffectRef` and call `destroy()`. See [Chapter 5](#ng-signals).
+An effect that reads and writes the same signal starts itself again and can loop. An effect created in a constructor or field initializer lives as long as that component. Elsewhere, pass `{ injector }`, or keep the returned `EffectRef` and call `destroy()`. See [Chapter 5](#ng-signals).
 
 **What great candidates add:**
-- `untracked` is a deliberate statement ("I read this but don't depend on it"), so reviewers should see it as intent, not a hack.
-- An effect's dependency set is **re-discovered on every run**, which is why conditional reads behave this way.
-- Async work with cancellation belongs in `resource` or RxJS, not `async` effects.
+- `untracked` is a clear statement: "I read this but do not depend on it". So reviewers should see it as intent, not a hack.
+- An effect's list of dependencies is **found again on every run**. That is why reads inside an `if` behave this way.
+- Async work that needs cancelling belongs in `resource` or RxJS, not in `async` effects.
 
 **Red flags:**
 - `async` effects that fetch data.
@@ -243,15 +275,15 @@ An effect that reads and writes the same signal re-triggers itself and can loop.
 
 **Follow-up:** *Is heavy use of `untracked` a code smell?*
 
-**Answer:** A few uses are normal, typically around logging, analytics or calling services you don't own. If every effect needs it, the effects are probably doing work that belongs in event handlers or `computed`, and the code is fighting the reactive model rather than using it.
+**Answer:** A few uses are normal, mostly for logging, analytics or calling services that you do not own. If every effect needs it, the effects probably do work that belongs in event handlers or `computed`. Then the code fights the reactive model instead of using it.
 
 **Follow-up:** *Yash's test sets a signal and immediately asserts that `localStorage` was written. It fails. Why?*
 
-**Answer:** Effects are scheduled, not run synchronously on `set`. In tests, flush them with `TestBed.tick()` (older code uses `TestBed.flushEffects()`, now deprecated), then assert. In app code, design so nothing depends on the exact moment an effect runs.
+**Answer:** Effects are scheduled. They do not run at the moment of `set`. In tests, run them with `TestBed.tick()` (older code uses `TestBed.flushEffects()`, now deprecated), then check. In app code, do not depend on the exact moment an effect runs.
 
 **Follow-up:** *What happens if an effect writes to a signal that a parent template has already rendered?*
 
-**Answer:** Angular has to refresh that view again in the same cycle. Recent versions handle this by re-running the refresh for views marked by signals, rather than throwing, but each loop is wasted work, and a write chain that never settles ends in an error. It's another sign the value should be a `computed` or `linkedSignal`.
+**Answer:** Angular has to refresh that view again in the same cycle. Recent versions run the refresh again for views marked by signals instead of throwing. But each loop is wasted work, and a chain of writes that never stops ends in an error. It is another sign that the value should be a `computed` or `linkedSignal`.
 
 ---
 
@@ -259,14 +291,19 @@ An effect that reads and writes the same signal re-triggers itself and can loop.
 
 ### Q22. Explain `switchMap`, `mergeMap`, `concatMap` and `exhaustMap`.
 
-**Short answer:** All four map each outer value to an inner observable (usually an HTTP call) and flatten the results. They differ in what happens when a new value arrives **while the previous inner observable is still running**. `switchMap` cancels the old one. `mergeMap` runs them in parallel. `concatMap` queues the new one until the old one finishes. `exhaustMap` ignores the new one until the old one finishes.
+**Short answer:** All four take each value from the outer stream, turn it into an inner observable (usually an HTTP call) and join the results. They differ when a new value arrives **while the old inner observable still runs**:
+
+- `switchMap` cancels the old one.
+- `mergeMap` runs both at the same time.
+- `concatMap` puts the new one in a queue until the old one finishes.
+- `exhaustMap` ignores the new one until the old one finishes.
 
 **Full answer:**
 
 Two QuickCart incidents from year 2 ([Chapter 6](#ng-rxjs)):
 
-- **The search race.** The Storefront search used `mergeMap`. A shopper typed "head", paused, then typed "headphones". Both requests ran; the "head" query was slower and arrived **last**, so the results for "head" replaced the results for "headphones".
-- **The double refund.** A support agent double-clicked **Refund** on Ishita's order QC-20417. Each click sent a POST. Pallavi was not amused.
+- **The search race.** The Storefront search used `mergeMap`. A shopper typed "head", waited, then typed "headphones". Both requests ran. The "head" query was slower and arrived **last**, so its results replaced the "headphones" results.
+- **The double refund.** A support agent double-clicked **Refund** on Ishita's order QC-20417. Each click sent a POST. Pallavi was not happy.
 
 ```mermaid
 flowchart TB
@@ -315,7 +352,7 @@ constructor() {
 }
 ```
 
-Note the `catchError` **inside** the `switchMap`: if it were outside, one failed search would complete the whole stream and the search box would silently stop working.
+Note the `catchError` **inside** the `switchMap`. If it were outside, one failed search would end the whole stream. The search box would then stop working without any message.
 
 | Operator | New value while busy | Use for | Danger |
 |---|---|---|---|
@@ -325,9 +362,9 @@ Note the `catchError` **inside** the `switchMap`: if it were outside, one failed
 | `exhaustMap` | Ignore | Submit, login, pay, refund | Silently drops input |
 
 **What great candidates add:**
-- `mergeMap(fn, 4)` caps concurrency, so 500 bulk deletes don't open 500 connections.
-- Client-side operators are UX; correctness for money needs **server-side idempotency keys**.
-- Where the inner `catchError` goes decides whether one error kills the stream.
+- `mergeMap(fn, 4)` limits how many run at once, so 500 bulk deletes do not open 500 connections.
+- Operators in the browser improve the user experience. To be correct with money, you need **idempotency keys on the server** (keys that stop doing the same action twice).
+- Where you put the inner `catchError` decides if one error ends the stream.
 
 **Red flags:**
 - `switchMap` for everything.
@@ -335,31 +372,37 @@ Note the `catchError` **inside** the `switchMap`: if it were outside, one failed
 
 **Follow-up:** *You switched a search autocomplete from mergeMap to switchMap. Why did that fix the race condition, and when would switchMap actually cause data loss in a save/POST request?*
 
-**Answer:** With `mergeMap`, every inner request stayed alive, and whichever response arrived **last** won, regardless of which query was **newest**. `switchMap` unsubscribes from the previous inner observable the moment a new query arrives. For `HttpClient`, unsubscribing aborts the request, and even if the server answers anyway, that response is never delivered. So only the newest query can update the results: order of arrival no longer matters.
+**Answer:** With `mergeMap`, every request stayed alive. The response that arrived **last** won, even if it was not for the **newest** query. `switchMap` unsubscribes from the old request as soon as a new query arrives. For `HttpClient`, unsubscribing cancels the request. Even if the server answers, the response is not delivered. So only the newest query can update the results, and arrival order no longer matters.
 
-That same cancellation is dangerous for writes. Unsubscribing only stops the **browser listening**; it doesn't undo anything on the server. Imagine a cart-line editor that sends `POST /cart/lines` with `switchMap` for each "add" action. Ishita adds item A, then quickly item B. The add-A request is cancelled, and one of two bad things has happened:
-1. The abort reached the server first, so item A was **never saved**, but the UI already showed it. That's data loss.
-2. The server processed A anyway, but the client never saw the response. The UI and server now disagree.
+The same cancelling is dangerous for writes. Unsubscribing only stops the **browser from listening**. It does not undo anything on the server. Imagine a cart editor that sends `POST /cart/lines` with `switchMap` for each "add". Ishita adds item A, then quickly item B. The add-A request is cancelled, and one of two bad things happens:
+1. The cancel reached the server first, so item A was **never saved**, but the screen already showed it. That is data loss.
+2. The server processed A anyway, but the browser never saw the response. The screen and server now disagree.
 
-`switchMap` is only safe for writes when each request carries the **complete** latest state and the server treats it as "replace with this" (an idempotent PUT of the full draft), so a cancelled earlier save is fully superseded. For deltas (add this, charge this, refund this), use `concatMap` to keep every write in order, or `exhaustMap` for submit-style buttons, plus an idempotency key on the server.
+`switchMap` is safe for writes only when each request has the **complete** latest state, and the server treats it as "replace with this" (an idempotent PUT of the full draft). Then a later save fully replaces a cancelled one. For small changes (add this, charge this, refund this), use `concatMap` to keep all writes in order, or `exhaustMap` for submit buttons, plus an idempotency key on the server.
 
 **Follow-up:** *Pallavi asks: "Does `exhaustMap` mean we can never refund twice?"*
 
-**Answer:** No. It only protects one stream in one tab. Two tabs, a browser retry, a flaky proxy that replays the request, or two agents on the same order all bypass it. The guarantee must live on the server: Vivek's refund API accepts an **idempotency key** and returns the original result for a repeated key. The client generates the key once per refund intent and sends it on every attempt. `exhaustMap` plus a disabled button is good UX on top.
+**Answer:** No. It only protects one stream in one browser tab. These all get around it: two tabs, a browser retry, a bad proxy that repeats the request, or two agents on the same order. The guarantee must be on the server. Vivek's refund API accepts an **idempotency key**. For a repeated key, it returns the first result. The client creates the key once for each refund and sends it on every try. `exhaustMap` and a disabled button are a good user experience on top.
 
 **Follow-up:** *Your autosave uses `concatMap`, and Radhika types fast on a slow network. What goes wrong, and what would you change?*
 
-**Answer:** Every keystroke-triggered save queues behind the previous one, so the queue grows and saves land seconds late, all of them sending nearly identical data. Debounce first (`debounceTime(800)`), and since each save sends the **full** draft as an idempotent PUT, it's then reasonable to drop intermediate saves: an "in flight plus latest pending" pattern, or `switchMap` on that idempotent PUT. Show a "Saving…" and "Saved" status so Radhika trusts it.
+**Answer:** Every keystroke starts a save that waits behind the earlier one. The queue grows, saves arrive seconds late, and all of them send nearly the same data. First wait for a pause (`debounceTime(800)`). Each save sends the **full** draft as an idempotent PUT, so it is then fine to skip middle saves. Use an "one in progress plus the latest waiting" pattern, or `switchMap` on that idempotent PUT. Show "Saving…" and "Saved", so Radhika trusts it.
 
 ---
 
 ### Q23. When do you use the different subjects, and how does `shareReplay` work?
 
-**Short answer:** A `Subject` multicasts events to current subscribers and remembers nothing. A `BehaviorSubject` holds a current value and needs an initial one. A `ReplaySubject(n)` replays the last `n` values to late subscribers. An `AsyncSubject` emits only the last value, on completion. `shareReplay` shares **one** subscription to a source among many subscribers and replays recent values; use `shareReplay({ bufferSize: 1, refCount: true })` for anything long-lived.
+**Short answer:**
+
+- A `Subject` sends events to current subscribers and remembers nothing.
+- A `BehaviorSubject` holds a current value and needs a first value.
+- A `ReplaySubject(n)` replays the last `n` values to late subscribers.
+- An `AsyncSubject` sends only the last value, when it completes.
+- `shareReplay` shares **one** subscription to a source among many subscribers and replays recent values. For anything that lives long, use `shareReplay({ bufferSize: 1, refCount: true })`.
 
 **Full answer:**
 
-In year 3, QuickCart's "god service" held 40 `BehaviorSubject`s, each with a public `next`, and any component could change any state ([Chapter 10](#ng-state)). The modern split is: **state in signals, events in subjects**, and subjects stay private.
+In year 3, QuickCart's "god service" (one service that does everything) held 40 `BehaviorSubject`s. Each had a public `next`, so any component could change any state ([Chapter 10](#ng-state)). The modern split is: **state in signals, events in subjects**, and subjects stay private.
 
 ```ts
 // category-api.ts
@@ -400,9 +443,9 @@ export class OrderFeed {
 | `AsyncSubject` | No | Last value after complete | Rare |
 
 **What great candidates add:**
-- `shareReplay` does **not** cache errors: it resets, so the next subscriber triggers a fresh request.
-- Expose `asObservable()`, never the subject, so only the owner can emit.
-- A per-key cache (a `Map` of shared observables) needs eviction, or it becomes a leak.
+- `shareReplay` does **not** cache errors. It resets, so the next subscriber starts a new request.
+- Show `asObservable()`, never the subject, so only the owner can send values.
+- A cache with one entry per key (a `Map` of shared observables) needs a way to remove old entries, or it leaks memory.
 
 **Red flags:**
 - `subject.value` read everywhere, as a global variable.
@@ -410,25 +453,25 @@ export class OrderFeed {
 
 **Follow-up:** *What's the difference between `shareReplay(1)` and `shareReplay({ bufferSize: 1, refCount: true })`?*
 
-**Answer:** With the default, `refCount` is false: once subscribed, the source subscription is kept **even when every subscriber has gone**. For an HTTP call that completes, that's a harmless cache. For Gopal's WebSocket feed, it keeps the connection and its buffers alive forever. With `refCount: true`, the source is unsubscribed when the last subscriber leaves, and the next subscriber starts a fresh one.
+**Answer:** By default, `refCount` is false. After the first subscribe, the source subscription stays **even when every subscriber has gone**. For an HTTP call that completes, this is a harmless cache. For Gopal's WebSocket feed, it keeps the connection and its buffers alive forever. With `refCount: true`, the source is unsubscribed when the last subscriber leaves. The next subscriber starts a new one.
 
 **Follow-up:** *The cached categories request failed once. Does every later subscriber get the error?*
 
-**Answer:** No. Subscribers active at the time of the failure get the error, but `shareReplay` resets on error, so the next subscriber triggers a new request. That's usually what you want; add `retry` with backoff before `shareReplay` if transient failures are common.
+**Answer:** No. Subscribers that are active when it fails get the error. But `shareReplay` resets on error, so the next subscriber starts a new request. That is usually what you want. If short failures are common, add `retry` with backoff before `shareReplay`.
 
 **Follow-up:** *When would you still choose a `BehaviorSubject` in v22?*
 
-**Answer:** In code whose consumers are RxJS pipelines (time-based operators, combining with other streams), in libraries that expose observable APIs, or in existing code that works. For new component or service state that templates render, a signal is simpler and has no subscription to manage. You can always convert at the edge with `toObservable`.
+**Answer:** When the users of the value are RxJS pipelines (time operators, joining with other streams), in libraries that offer observable APIs, or in existing code that works. For new state that templates show, a signal is simpler and needs no subscription. You can always convert at the edge with `toObservable`.
 
 ---
 
 ### Q24. How do memory leaks happen in Angular apps, and how does `takeUntilDestroyed` help?
 
-**Short answer:** A leak happens when something long-lived holds a reference to something that should have died: a subscription to an infinite stream, a global event listener, a timer, a third-party widget that's never destroyed, or a root service that stores components or DOM nodes. `takeUntilDestroyed()` completes a stream when the owning component, directive or service is destroyed. Put it **last** in the pipe. Prove a fix with heap snapshots.
+**Short answer:** A leak happens when something long-lived keeps a reference to something that should be gone. Examples: a subscription to an endless stream, a global event listener, a timer, a third-party widget never destroyed, or a root service that stores components or DOM nodes. `takeUntilDestroyed()` completes a stream when its component, directive or service is destroyed. Put it **last** in the pipe. Prove the fix with heap snapshots (memory pictures).
 
 **Full answer:**
 
-**Gopal's crash (year 2).** Gopal keeps QuickCart Admin open 10 hours a day on a shared warehouse PC. Every time he opened an order detail, the component subscribed to the live order feed and never unsubscribed. At about 40 opens an hour, after six hours there were around 240 zombie subscriptions, each updating a destroyed component and keeping its DOM in memory. The tab crashed. See [Chapter 6](#ng-rxjs).
+**Gopal's crash (year 2).** Gopal keeps QuickCart Admin open 10 hours a day on a shared warehouse PC. Every time he opened an order, the component subscribed to the live order feed and never unsubscribed. At about 40 opens an hour, after six hours there were about 240 "zombie" subscriptions. Each updated a destroyed component and kept its DOM in memory. The tab crashed. See [Chapter 6](#ng-rxjs).
 
 ```ts
 // order-detail.ts
@@ -457,7 +500,7 @@ export class OrderDetail {
 }
 ```
 
-Where `takeUntilDestroyed` sits decides what the destroy actually stops:
+Where you put `takeUntilDestroyed` decides what the destroy really stops:
 
 ```mermaid
 flowchart LR
@@ -472,12 +515,19 @@ flowchart LR
   end
 ```
 
-**Diagnosing a leak** in Chrome DevTools: take a heap snapshot, open and close the order detail 20 times, force garbage collection, take another, and compare. Look for growing counts of the component class and for **detached** DOM elements. The Performance monitor's "DOM nodes" and "JS heap size" lines should go up and back down, not climb forever.
+**Finding a leak** in Chrome DevTools:
+
+1. Take a heap snapshot.
+2. Open and close the order detail 20 times.
+3. Force garbage collection (memory cleanup).
+4. Take another snapshot and compare.
+
+Look for growing counts of the component class and for **detached** DOM elements (removed from the page but still in memory). The "DOM nodes" and "JS heap size" lines in the Performance monitor should go up and come back down, not rise forever.
 
 **What great candidates add:**
 - `AsyncPipe`, `toSignal`, `rxResource` and `httpResource` clean up automatically.
-- `takeUntilDestroyed` doesn't fix listeners added with `addEventListener`, timers, or third-party widgets. Use `DestroyRef.onDestroy` for those.
-- Root services and their subscriptions live as long as the app; that's fine, as long as they don't collect references to short-lived things.
+- `takeUntilDestroyed` does not remove listeners added with `addEventListener`, timers or third-party widgets. Use `DestroyRef.onDestroy` for those.
+- Root services and their subscriptions live as long as the app. That is fine, if they do not collect references to short-lived things.
 
 **Red flags:**
 - "Angular garbage-collects subscriptions."
@@ -485,21 +535,27 @@ flowchart LR
 
 **Follow-up:** *Does it matter where `takeUntilDestroyed()` sits in the pipe?*
 
-**Answer:** Yes. If it sits **before** `switchMap`, destroying the component completes the outer stream, but `switchMap` keeps its current inner subscription alive until that inner completes, and a live feed never completes. So the leak survives. Put it last so it unsubscribes from everything upstream. The same rule applies to `shareReplay` and other operators that keep their own subscriptions.
+**Answer:** Yes. If it is **before** `switchMap`, destroying the component completes the outer stream. But `switchMap` keeps its current inner subscription alive until that inner one completes, and a live feed never completes. So the leak stays. Put it last, so it unsubscribes from everything above it. The same rule applies to `shareReplay` and other operators that keep their own subscriptions.
 
 **Follow-up:** *Yash calls `takeUntilDestroyed()` inside `ngOnInit` and gets NG0203. Why, and what's the fix?*
 
-**Answer:** Without an argument, it calls `inject(DestroyRef)`, which only works in an injection context, and `ngOnInit` isn't one. Either subscribe in the constructor (as above) or inject the `DestroyRef` in a field (`private readonly destroyRef = inject(DestroyRef)`) and pass it: `takeUntilDestroyed(this.destroyRef)`.
+**Answer:** With no argument, it calls `inject(DestroyRef)`. That only works in an injection context, and `ngOnInit` is not one. Either subscribe in the constructor (as above), or inject `DestroyRef` in a field (`private readonly destroyRef = inject(DestroyRef)`) and pass it: `takeUntilDestroyed(this.destroyRef)`.
 
 **Follow-up:** *You fixed the subscriptions, but the heap still grows. Where next?*
 
-**Answer:** Check for event listeners on `window` or `document` added without removal, `setInterval`s, chart or map widgets that need an explicit `destroy()`, a root-level cache keyed by order ID with no eviction, and closures in a logger that capture component instances. Detached DOM nodes in the heap snapshot show you the retaining path, which usually names the culprit.
+**Answer:** Check for event listeners on `window` or `document` that are never removed, `setInterval` timers, chart or map widgets that need an explicit `destroy()`, a root cache keyed by order ID that never removes entries, and functions in a logger that keep component instances. Detached DOM nodes in the heap snapshot show what keeps them, which usually names the cause.
 
 ---
 
 ### Q25. What are the pitfalls of `toSignal` and `toObservable`?
 
-**Short answer:** `toSignal` subscribes **immediately** when it's created and stays subscribed until its injection context is destroyed. Its value is `undefined` until the first emission unless you pass `initialValue` (or `requireSync: true` for sources that emit synchronously). An error from the observable is **rethrown when you read** the signal. It must be created in an injection context, once, not per call. `toObservable` emits through an effect, so it's asynchronous and only delivers the **latest** value after a burst of synchronous changes.
+**Short answer:**
+
+- `toSignal` subscribes **immediately** when created and stays subscribed until its injection context is destroyed.
+- Its value is `undefined` until the first value arrives, unless you pass `initialValue` (or `requireSync: true` for sources that send at once).
+- An error from the observable is **thrown again when you read** the signal.
+- Create it once, in an injection context, not on every call.
+- `toObservable` sends through an effect, so it is async. After many fast changes, it delivers only the **latest** value.
 
 **Full answer:**
 
@@ -521,7 +577,7 @@ protected readonly product = toSignal(
 // Type: Signal<Product | null | undefined>
 ```
 
-For this particular case, `httpResource` (Q26) is simpler. And `toObservable` coalesces:
+For this case, `httpResource` (Q26) is simpler. And `toObservable` joins fast changes into one:
 
 ```ts
 const step = signal(1);
@@ -541,31 +597,40 @@ step.set(3);
 | `toObservable` bursts | Missing intermediate values | Keep true event streams as observables |
 
 **What great candidates add:**
-- `toSignal` in a root service lives for the whole app; in a component, until the component dies.
-- `manualCleanup` exists for rare cases where you manage the lifetime yourself.
-- `toObservable` needs an injection context too, because it creates an effect.
+- A `toSignal` in a root service lives as long as the app. In a component, it lives until the component dies.
+- `manualCleanup` exists for rare cases where you control the lifetime yourself.
+- `toObservable` also needs an injection context, because it creates an effect.
 
 **Red flags:**
 - `toSignal` inside `computed`.
-- Using `toObservable(signal)` as an event bus.
+- Using `toObservable(signal)` as an event bus (a channel for events).
 
 **Follow-up:** *A `toSignal` over an HTTP call fires a request on every page load, even though the panel that shows it is collapsed. Why?*
 
-**Answer:** `toSignal` subscribes when it's **created** (the component's construction), not when the signal is first read. Options: move the panel into its own component that's only created when expanded (`@if` or `@defer`), or use `httpResource` with params that return `undefined` until the panel opens, which leaves it `idle`.
+**Answer:** `toSignal` subscribes when it is **created** (when the component is built), not when the signal is first read. You can:
+
+- move the panel into its own component that is only created when opened (`@if` or `@defer`);
+- use `httpResource` with params that return `undefined` until the panel opens, so it stays `idle`.
 
 **Follow-up:** *Why does `toObservable(query)` "miss" keystrokes in a unit test that sets the signal three times in a row?*
 
-**Answer:** Because it isn't a stream of every set. It emits from an effect, and by the time the effect runs, only the latest value is visible. In the app this is usually fine for search (you debounce anyway), but if every value matters, keep the original events as an observable, for example by pushing `(input)` events into a `Subject`.
+**Answer:** It is not a stream of every `set`. It sends from an effect, and when the effect runs, only the latest value is visible. For search this is usually fine (you wait for a pause anyway). If every value matters, keep the original events as an observable, for example by pushing `(input)` events into a `Subject`.
 
 **Follow-up:** *When would you use `requireSync: true`?*
 
-**Answer:** When the source is guaranteed to emit synchronously on subscribe, such as a `BehaviorSubject` or a stream with `startWith`. The signal's type then excludes `undefined`. If the guarantee is broken, Angular throws immediately, which is better than a silent `undefined`.
+**Answer:** Use it when the source always sends a value immediately on subscribe, such as a `BehaviorSubject` or a stream with `startWith`. Then the signal's type does not include `undefined`. If the promise is broken, Angular throws an error at once. That is better than a silent `undefined`.
 
 ---
 
 ### Q26. Explain `resource`, `httpResource` and `rxResource`.
 
-**Short answer:** They turn async data into **signals**, and they're stable in v22. `resource({ params, loader })` runs an async loader whenever `params` changes, aborts the previous load through an `abortSignal`, and exposes `value()`, `hasValue()`, `error()`, `isLoading()`, `status()` and `reload()`. `httpResource` is the `HttpClient`-based version for GET reads, so interceptors apply. `rxResource` uses an observable `stream` instead of a promise. Use them for **reads**; use `HttpClient` methods for mutations.
+**Short answer:** They turn async data into **signals**, and they are stable in v22.
+
+- `resource({ params, loader })` runs an async loader when `params` changes. It cancels the old load with an `abortSignal`. It offers `value()`, `hasValue()`, `error()`, `isLoading()`, `status()` and `reload()`.
+- `httpResource` is the `HttpClient` version for GET reads, so interceptors apply.
+- `rxResource` uses an observable `stream` instead of a promise.
+
+Use them for **reads**. Use `HttpClient` methods for changes.
 
 **Full answer:**
 
@@ -601,7 +666,7 @@ export class ProductPage {
 }
 ```
 
-`httpResource` goes through `HttpClient`, so the correlation-ID and auth interceptors run. A raw `fetch` inside `resource` would skip them, so use `resource` for non-HTTP async sources (IndexedDB, a Web Worker) and `httpResource` for HTTP. `rxResource({ params, stream })` from `@angular/core/rxjs-interop` fits when the source is already an observable, such as a live stock feed (shape only):
+`httpResource` uses `HttpClient`, so the correlation-ID and sign-in interceptors run. A plain `fetch` inside `resource` would skip them. So use `resource` for non-HTTP async sources (IndexedDB, a Web Worker) and `httpResource` for HTTP. `rxResource({ params, stream })` from `@angular/core/rxjs-interop` fits when the source is already an observable, such as a live stock feed (shape only):
 
 ```ts
 protected readonly stock = rxResource({
@@ -610,9 +675,9 @@ protected readonly stock = rxResource({
 });
 ```
 
-Statuses are `'idle' | 'error' | 'loading' | 'reloading' | 'resolved' | 'local'`. Reading `value()` in the error state throws, so guard with `hasValue()`. See [Chapter 6](#ng-rxjs).
+Statuses are `'idle' | 'error' | 'loading' | 'reloading' | 'resolved' | 'local'`. Reading `value()` in the error state throws an error, so check with `hasValue()`. See [Chapter 6](#ng-rxjs).
 
-How a resource moves between those statuses:
+How a resource moves between these statuses:
 
 ```mermaid
 stateDiagram-v2
@@ -638,9 +703,9 @@ stateDiagram-v2
 ```
 
 **What great candidates add:**
-- `httpResource` takes a `parse` option (for example a Zod schema) to validate the response, and has `.text()`, `.blob()` and `.arrayBuffer()` variants.
-- Setting `value` locally moves the status to `'local'`, which is handy for optimistic updates before a `reload()`.
-- The loader gets `previous`, so it can decide how to behave based on the last status.
+- `httpResource` has a `parse` option (for example a Zod schema) to check the response. It also has `.text()`, `.blob()` and `.arrayBuffer()` versions.
+- Setting `value` yourself moves the status to `'local'`. This is useful for optimistic updates (show the result before the server confirms) before a `reload()`.
+- The loader gets `previous`, so it can decide what to do based on the last status.
 
 **Red flags:**
 - `httpResource` for POSTs.
@@ -648,15 +713,15 @@ stateDiagram-v2
 
 **Follow-up:** *Why not use `httpResource` for "Place order"?*
 
-**Answer:** A resource is **reactive**: it re-runs whenever its params change, and it cancels the in-flight request when they do. A POST that fires because a signal changed, and can be aborted because another signal changed, is the opposite of what a payment needs. Mutations are commands triggered by user intent: call `HttpClient.post` from the handler, guard with `exhaustMap` or a pending flag, and send an idempotency key.
+**Answer:** A resource is **reactive**: it runs again when its params change, and it cancels the running request. A payment POST must not fire because a signal changed, or be cancelled because another signal changed. Changes are commands from the user. Call `HttpClient.post` from the handler, protect it with `exhaustMap` or a "pending" flag, and send an idempotency key.
 
 **Follow-up:** *The slug changes while the product is still loading. What happens?*
 
-**Answer:** The resource aborts the previous request through its abort signal (for `httpResource`, the HTTP request is cancelled), sets the status to `'loading'`, and runs the loader for the new slug. A stale response can't overwrite the new product, which is the search race from Q22 solved by design. `'reloading'` is different: that's an explicit `reload()` with the same params.
+**Answer:** The resource cancels the old request with its abort signal (for `httpResource`, the HTTP request is cancelled). It sets the status to `'loading'` and runs the loader for the new slug. An old response cannot overwrite the new product, so the search race from Q22 cannot happen. `'reloading'` is different: it is a `reload()` that you call with the same params.
 
 **Follow-up:** *How do you stop a resource from loading until the user picks a country?*
 
-**Answer:** Return `undefined` from `params` until a country exists: `params: () => this.country() ?? undefined`. The resource stays `'idle'`, no request is sent, and it starts as soon as the country is set.
+**Answer:** Return `undefined` from `params` until there is a country: `params: () => this.country() ?? undefined`. The resource stays `'idle'`, no request is sent, and it starts as soon as the country is set.
 
 ---
 
@@ -664,11 +729,11 @@ stateDiagram-v2
 
 ### Q27. How do typed reactive forms and async validators work?
 
-**Short answer:** Typed reactive forms (since v14) infer each control's value type, so `form.getRawValue()` matches your model and mistakes like sending a price as a string become compile errors. Use `NonNullableFormBuilder` so `reset()` returns to the initial value instead of `null`. Async validators return an observable or promise of errors; they run only after sync validators pass, set the control to `PENDING`, are cancelled when the value changes again, and **must complete**.
+**Short answer:** Typed reactive forms (since v14) work out each field's value type. So `form.getRawValue()` matches your model, and mistakes such as sending a price as text become compile errors. Use `NonNullableFormBuilder`, so `reset()` goes back to the first value instead of `null`. Async validators (checks that take time) return an observable or promise of errors. They run only after the sync validators pass, set the field to `PENDING`, are cancelled when the value changes again, and **must complete**.
 
 **Full answer:**
 
-Year 3: EU seller onboarding, 60 fields, and an async "store name taken" check. The untyped version sent the price as the string "1,299.00". See [Chapter 8](#ng-forms).
+Year 3: EU seller sign-up, 60 fields, and an async "store name taken" check. The version with no types sent the price as the text "1,299.00". See [Chapter 8](#ng-forms).
 
 ```ts
 // store-name-available.ts
@@ -710,38 +775,45 @@ export class SellerOnboarding {
 }
 ```
 
-The `timer(300)` debounce works because Angular unsubscribes from the previous async validation when the value changes. `catchError` decides policy: here the check **fails closed** with a visible "couldn't check" error; failing open (`of(null)`) is also defensible because the server re-checks on submit anyway.
+The `timer(300)` wait works because Angular unsubscribes from the old async check when the value changes. `catchError` decides what happens when the check itself fails. Here the check **fails closed** (blocks, with a visible "couldn't check" error). Failing open (`of(null)`, lets it pass) is also reasonable, because the server checks again on submit.
 
 **What great candidates add:**
-- The server is the final authority. Two sellers can pass the async check for the same name at the same second; the API returns 409 and the client maps it onto the control with `setErrors({ storeNameTaken: true })`.
-- `updateOn: 'blur'` cuts the number of async checks dramatically.
-- Money as integer minor units avoids floating-point errors.
+- The server has the last word. Two sellers can both pass the check for the same name in the same second. The API returns 409 (conflict), and the client puts it on the field with `setErrors({ storeNameTaken: true })`.
+- `updateOn: 'blur'` (check when the user leaves the field) greatly reduces the number of async checks.
+- Store money as whole cents (integer minor units) to avoid decimal errors.
 
 **Red flags:**
 - An async validator over a stream that never completes.
-- No plan for submit while the form is `PENDING`.
+- No plan for a submit while the form is `PENDING`.
 
 **Follow-up:** *The seller clicks Submit while the name check is still running. What should happen?*
 
-**Answer:** `form.valid` is false while any control is `PENDING`, but `form.invalid` is also false, so `[disabled]="form.invalid"` lets the click through. Either disable on `form.pending` too, or on submit wait for the status to settle: `form.statusChanges.pipe(startWith(form.status), filter((s) => s !== 'PENDING'), take(1))`, then submit only if valid. Mark everything touched first so errors appear.
+**Answer:** While any field is `PENDING`, `form.valid` is false, but `form.invalid` is also false. So `[disabled]="form.invalid"` lets the click through. Either also disable on `form.pending`, or on submit wait until the status settles: `form.statusChanges.pipe(startWith(form.status), filter((s) => s !== 'PENDING'), take(1))`. Then submit only if valid. Mark all fields as touched first, so errors show.
 
 **Follow-up:** *Why is the async validator never called for an empty store name?*
 
-**Answer:** Async validators only run when all sync validators pass. `Validators.required` fails on the empty string, so the async check is skipped, which is the point: don't hit the API for values that are already invalid. Disabled controls skip validation entirely too.
+**Answer:** Async validators run only when all sync validators pass. `Validators.required` fails on empty text, so the async check is skipped. That is the point: do not call the API for values that are already wrong. Disabled fields skip validation completely.
 
 **Follow-up:** *Why is `new FormControl('')` typed `FormControl<string | null>`?*
 
-**Answer:** Because `reset()` sets a plain control back to `null`. Pass `{ nonNullable: true }`, or use `NonNullableFormBuilder`, and the type becomes `FormControl<string>` with `reset()` restoring the initial value.
+**Answer:** Because `reset()` sets a normal field back to `null`. Pass `{ nonNullable: true }`, or use `NonNullableFormBuilder`. Then the type is `FormControl<string>` and `reset()` brings back the first value.
 
 ---
 
 ### Q28. What is `ControlValueAccessor`, and how do you build one properly?
 
-**Short answer:** `ControlValueAccessor` (CVA) is the adapter between Angular forms and a custom control. `writeValue` pushes the model value into the view, `registerOnChange` gives you the function to call when the user changes the value, `registerOnTouched` gives you the function to call on blur, and `setDisabledState` handles disabling. You register it with `NG_VALUE_ACCESSOR`. With Signal Forms, the modern equivalent is `FormValueControl<T>` with a `value` model, which also works with reactive and template-driven forms in v22. Don't implement both on one component.
+**Short answer:** `ControlValueAccessor` (CVA) is the adapter (connector) between Angular forms and your own input component.
+
+- `writeValue` puts the model value into the view.
+- `registerOnChange` gives you the function to call when the user changes the value.
+- `registerOnTouched` gives you the function to call on blur (leaving the field).
+- `setDisabledState` handles disabling.
+
+You register it with `NG_VALUE_ACCESSOR`. With Signal Forms, the modern version is `FormValueControl<T>` with a `value` model. In v22 it also works with reactive and template-driven forms. Do not build both into one component.
 
 **Full answer:**
 
-QuickCart's money input shows "1,299.00" (or "1.299,00" in German) but stores **integer minor units** (129900), which is how the "price as a string" bug was killed for good.
+QuickCart's money input shows "1,299.00" (or "1.299,00" in German) but stores **integer minor units** (129900, whole cents). This ended the "price as text" bug for good.
 
 ```ts
 // money-input.ts
@@ -791,9 +863,9 @@ export class MoneyInput implements ControlValueAccessor {
 }
 ```
 
-The internal state lives in **signals**. That matters in v22: OnPush is the default and reactive forms' `setValue` doesn't schedule change detection by itself, so a CVA that stored the display value in a plain field could show stale text. A signal marks the view for refresh.
+The internal state is in **signals**. This matters in v22: OnPush is the default, and reactive forms' `setValue` does not start change detection by itself. A CVA that kept the shown value in a plain field could show old text. A signal marks the view for refresh.
 
-Which way each callback carries data between the form and the money input:
+How each callback moves data between the form and the money input:
 
 ```mermaid
 sequenceDiagram
@@ -810,7 +882,7 @@ sequenceDiagram
   F->>C: setDisabledState when the form disables it
 ```
 
-The Signal Forms shape is much smaller (shape only; check the Signal Forms guide):
+The Signal Forms version is much smaller (shape only; check the Signal Forms guide):
 
 ```ts
 export class MoneyInput implements FormValueControl<number | null> {
@@ -819,9 +891,9 @@ export class MoneyInput implements FormValueControl<number | null> {
 ```
 
 **What great candidates add:**
-- Parsing errors belong to the control (implement `Validator` with `NG_VALIDATORS`, returning `{ moneyFormat: true }`); business rules like a maximum price stay in the parent form.
-- Use `useExisting` with `forwardRef`, and `multi: true`, or you replace every other value accessor.
-- Accessibility: a real `<input>` with a label, not a `div` with key handlers ([Chapter 13](#ng-a11y-i18n)).
+- Errors from reading the text belong to the component (implement `Validator` with `NG_VALIDATORS`, returning `{ moneyFormat: true }`). Business rules such as a maximum price stay in the parent form.
+- Use `useExisting` with `forwardRef`, and `multi: true`. If not, you replace every other value accessor.
+- Accessibility: use a real `<input>` with a label, not a `div` with key handlers ([Chapter 13](#ng-a11y-i18n)).
 
 **Red flags:**
 - Calling `onChange` inside `writeValue`.
@@ -829,21 +901,21 @@ export class MoneyInput implements FormValueControl<number | null> {
 
 **Follow-up:** *The price field never shows its "required" error until Submit. Why?*
 
-**Answer:** Error messages usually show when the control is touched, and the control only becomes touched when the CVA calls the registered touched callback. If you never call it on blur, `touched` stays false until submit marks everything touched. Wire `(blur)` to it.
+**Answer:** Error messages usually show when the field is "touched". It becomes touched only when the CVA calls the touched function that was registered. If you never call it on blur, `touched` stays false until submit marks everything. Connect `(blur)` to it.
 
 **Follow-up:** *Radhika's product form is dirty as soon as it loads. Why?*
 
-**Answer:** The CVA calls `onChange` inside `writeValue` (for example after reformatting the value). That reports a **user** change during a **model** write, which marks the control dirty and can bounce values back and forth. `writeValue` must only update the view.
+**Answer:** The CVA calls `onChange` inside `writeValue` (for example after it reformats the value). That reports a **user** change while the **model** is writing. The field becomes dirty (changed), and values can bounce back and forth. `writeValue` must only update the view.
 
 **Follow-up:** *Can one component implement both `ControlValueAccessor` and `FormValueControl`?*
 
-**Answer:** It shouldn't. The guidance is to pick one. In v22, a `FormValueControl` also works with reactive and template-driven forms, so a design system that's moving to Signal Forms can ship `FormValueControl` controls and still serve older screens.
+**Answer:** It should not. The advice is to choose one. In v22, a `FormValueControl` also works with reactive and template-driven forms. So a design system that moves to Signal Forms can ship `FormValueControl` components and still serve older screens.
 
 ---
 
 ### Q29. Signal Forms vs reactive forms: what's different, and which would you choose?
 
-**Short answer:** Signal Forms (stable in v22, in `@angular/forms/signals`, needs v21+) build a form **from a signal model**: `form(model, schemaFn)` returns a field tree whose state (`value`, `valid`, `errors`, `touched`, `pending`, `disabled`) is all signals, and validation is declared in a schema function. Reactive forms build a separate tree of `FormControl` objects with observable `valueChanges`. For new forms in a signal-first codebase, Signal Forms are a good default; existing reactive forms stay, and interop helpers let you migrate gradually.
+**Short answer:** Signal Forms (stable in v22, in `@angular/forms/signals`, needs v21+) build a form **from a signal model**. `form(model, schemaFn)` returns a tree of fields. Each field's state (`value`, `valid`, `errors`, `touched`, `pending`, `disabled`) is a signal. You declare the validation rules in a schema function. Reactive forms build a separate tree of `FormControl` objects with observable `valueChanges`. For new forms in a signal-first codebase, Signal Forms are a good default. Existing reactive forms stay, and helper tools let you move step by step.
 
 **Full answer:**
 
@@ -899,7 +971,7 @@ export class SellerBasicsForm {
 }
 ```
 
-`submit` marks fields touched, skips the action when the form is invalid, and routes server errors back to fields. The `FormRoot` directive (`[formRoot]`) can take over the `novalidate` and submit wiring.
+`submit` marks fields as touched, skips the action when the form is invalid, and sends server errors back to the fields. The `FormRoot` directive (`[formRoot]`) can handle the `novalidate` and submit setup for you.
 
 | | Reactive forms | Signal Forms |
 |---|---|---|
@@ -913,25 +985,25 @@ export class SellerBasicsForm {
 | Maturity | Years of ecosystem | Stable since v22 |
 
 **What great candidates add:**
-- Migration helpers live in `@angular/forms/signals/compat`: `compatForm`, and `SignalFormControl` (a signal form exposed as a `FormControl`).
-- Conditional rules (`applyWhen`, `hidden`, `disabled`) live in the schema, not scattered across `valueChanges` subscriptions.
-- `validateStandardSchema` lets a Zod or Valibot schema shared with the API drive validation.
+- Migration helpers are in `@angular/forms/signals/compat`: `compatForm`, and `SignalFormControl` (a signal form shown as a `FormControl`).
+- Conditional rules (`applyWhen`, `hidden`, `disabled`) are in the schema, not spread over `valueChanges` subscriptions.
+- `validateStandardSchema` lets a Zod or Valibot schema, shared with the API, do the validation.
 
 **Red flags:**
 - "Reactive forms are deprecated." They're fully supported.
-- A big-bang rewrite of every form because the API is new.
+- A full rewrite of every form only because the API is new.
 
 **Follow-up:** *Where does the data live, and what's the equivalent of `getRawValue()`?*
 
-**Answer:** In your model signal. The form reads and writes it, so `this.model()` is always the current value, including fields that are disabled or hidden. There's no separate "raw value" concept to forget, which removes the disabled-field bug from Tier 1 Q15.
+**Answer:** In your model signal. The form reads and writes it, so `this.model()` always has the current value, also for disabled or hidden fields. There is no separate "raw value" to remember. That removes the disabled-field bug from Tier 1 Q15.
 
 **Follow-up:** *How would you do the async "store name taken" check?*
 
-**Answer:** Declare it in the schema with `validateHttp`, which builds a request from the field's value and maps the response to an error, combined with a `debounce` rule so it doesn't fire on every keystroke. The field's `pending()` signal shows a spinner. Check the Signal Forms guide for the exact options in your version, and keep the server-side check, because the race between two sellers still exists.
+**Answer:** Declare it in the schema with `validateHttp`. It builds a request from the field's value and turns the response into an error. Add a `debounce` rule so it does not run on every keystroke. The field's `pending()` signal can show a spinner. Check the Signal Forms guide for the exact options in your version. Keep the server check too, because two sellers can still race.
 
 **Follow-up:** *Would you migrate the 60-field reactive onboarding form now?*
 
-**Answer:** Not as a project of its own. New screens use Signal Forms. The onboarding form migrates section by section when it's next changed for a business reason, using the compat helpers so both styles coexist, with tests that pin the behaviour first. A rewrite that delivers no user value is the kind of thing [Chapter 17](#ng-migration) warns against.
+**Answer:** Not as a separate project. New screens use Signal Forms. The old form moves section by section, when a section changes for a business reason. Use the compat helpers so both styles work together, and write tests that fix the behaviour first. A rewrite that gives users nothing new is what [Chapter 17](#ng-migration) warns against.
 
 ---
 
@@ -939,11 +1011,13 @@ export class SellerBasicsForm {
 
 ### Q30. How do functional interceptors work, and how do you build a single-flight token refresh?
 
-**Short answer:** A functional interceptor is a function `(req, next) => Observable<HttpEvent>` registered with `provideHttpClient(withInterceptors([...]))`. It can `inject()`, it runs in array order for requests and in reverse for responses, and requests are immutable, so you `clone()` to change them. Single-flight refresh means: when many requests get 401 at once, **only the first** starts a token refresh; the others wait on the **same** in-flight refresh and retry with the new token. The refresh call itself bypasses the interceptor, and if it fails, the user is signed out once.
+**Short answer:** A functional interceptor is a function `(req, next) => Observable<HttpEvent>` that you register with `provideHttpClient(withInterceptors([...]))`. It can use `inject()`. It runs in list order for requests and in reverse for responses. Requests cannot change, so you `clone()` them to change them.
+
+Single-flight refresh means: when many requests get 401 (not signed in) at once, **only the first** starts a token refresh. The others wait for the **same** refresh and retry with the new token. The refresh call itself skips the interceptor. If it fails, the user is signed out once.
 
 **Full answer:**
 
-Year 3: an access token expired while QuickCart Admin's dashboard loaded, and **14 parallel requests** each got a 401 and each started its own refresh. The refresh endpoint rotated the refresh token on every call, so 13 of the 14 refreshes used an already-rotated token and failed, and the user was signed out. See [Chapter 9](#ng-http).
+Year 3: an access token expired while QuickCart Admin's dashboard loaded. **14 requests at once** each got a 401, and each started its own refresh. The refresh endpoint gave a new refresh token on every call (rotation). So 13 of the 14 refreshes used an old token and failed, and the user was signed out. See [Chapter 9](#ng-http).
 
 ```mermaid
 sequenceDiagram
@@ -1024,35 +1098,41 @@ export class AuthTokens {
 ```
 
 **What great candidates add:**
-- The stronger architecture is the **BFF pattern**: the browser holds only an HTTP-only session cookie, and the BFF holds and refreshes tokens server-side, so none of this code runs in the browser ([Chapter 9](#ng-http), and the [gateways and BFF](#services-gateways) page).
-- Register order matters: `withInterceptors([correlationId, auth, retry])` puts the correlation ID on every attempt, so Vivek and Chetan can trace a request through retries.
-- `HttpContextToken` is the clean way to pass per-request flags, rather than magic headers.
+- The stronger design is the **BFF pattern** (a backend for the frontend). The browser holds only an HTTP-only session cookie. The BFF holds and refreshes tokens on the server, so none of this code runs in the browser ([Chapter 9](#ng-http), and the [gateways and BFF](#services-gateways) page).
+- The order of registration matters: `withInterceptors([correlationId, auth, retry])` puts the correlation ID on every try, so Vivek and Chetan can follow a request through retries.
+- `HttpContextToken` is the clean way to pass flags for one request, not special headers.
 
 **Red flags:**
 - A refresh per 401.
-- No escape hatch for the refresh request, which causes recursion.
+- No way for the refresh request to skip, which causes endless calls.
 
 **Follow-up:** *Why must the refresh request skip the interceptor?*
 
-**Answer:** If the refresh call itself returns 401 (the refresh token expired), the interceptor would catch it and call `refreshOnce()` again, which returns the same failing in-flight observable or starts another refresh: a loop or a deadlock. The `SKIP_AUTH` context flag makes the refresh call a plain request whose failure means "sign out".
+**Answer:** If the refresh call itself returns 401 (the refresh token expired), the interceptor would catch it and call `refreshOnce()` again. That returns the same failing request or starts another one: a loop or a deadlock. The `SKIP_AUTH` flag makes the refresh call a normal request. If it fails, that means "sign out".
 
 **Follow-up:** *A request sent with the old token returns 401 just after the refresh finished. What does your code do?*
 
-**Answer:** It compares the token the request was **sent with** against the current token. They differ, so it retries immediately with the current token instead of starting a second refresh. Without that check, a slow request could trigger a needless second refresh, and with refresh-token rotation that second refresh can fail and sign the user out.
+**Answer:** It compares the token the request was **sent with** to the current token. They are different, so it retries at once with the current token. It does not start a second refresh. Without this check, a slow request could start an unneeded second refresh. With token rotation, that can fail and sign the user out.
 
 **Follow-up:** *Should the interceptor retry on 401 more than once?*
 
-**Answer:** No. One refresh, one retry. If the retried request still gets 401, the problem isn't an expired token (it might be a revoked session or a missing role), and retrying again just hammers the API. Let the error through and handle it as "not authorised".
+**Answer:** No. One refresh, one retry. If the retried request still gets 401, the problem is not an old token (maybe a cancelled session or a missing role). More retries only load the API. Let the error pass and treat it as "not authorised".
 
 ---
 
 ### Q31. How do guards and resolvers work, and what are their limits?
 
-**Short answer:** Functional guards decide whether navigation may proceed. `canMatch` decides whether a route can match at all (it can stop a lazy chunk from loading and lets another route with the same path match instead). `canActivate` and `canActivateChild` decide entry. `canDeactivate` decides whether you may leave, for unsaved changes. Guards return a boolean, a `UrlTree` or a `RedirectCommand`. Resolvers (`ResolveFn`) load data before activation. Guards are UX, not security, and resolvers delay navigation, so use them sparingly.
+**Short answer:** Functional guards decide if navigation may continue.
+
+- `canMatch` decides if a route can match at all. It can stop a lazy chunk from loading and let another route with the same path match.
+- `canActivate` and `canActivateChild` decide who can enter.
+- `canDeactivate` decides if you may leave (for unsaved changes).
+
+Guards return a boolean, a `UrlTree` or a `RedirectCommand`. Resolvers (`ResolveFn`) load data before the page opens. Guards are for user experience, not security. Resolvers delay navigation, so use them rarely.
 
 **Full answer:**
 
-Two year-2 incidents ([Chapter 7](#ng-routing)): a curious shopper reached `/admin/refunds` by URL (the API refused, but the UI rendered), and Radhika lost 40 minutes of product edits to an accidental Back.
+Two incidents from year 2 ([Chapter 7](#ng-routing)): a curious shopper reached `/admin/refunds` by URL (the API refused, but the screen showed). And Radhika lost 40 minutes of product edits by pressing Back by mistake.
 
 ```ts
 // admin-guards.ts
@@ -1089,7 +1169,7 @@ export default [
 ] satisfies Routes;
 ```
 
-With `withComponentInputBinding()`, the resolved `order` arrives as `readonly order = input.required<Order>()`. In v22, `paramsInheritanceStrategy` defaults to `'always'`, so child routes see their parents' params and resolved data.
+With `withComponentInputBinding()`, the loaded `order` arrives as `readonly order = input.required<Order>()`. In v22, `paramsInheritanceStrategy` defaults to `'always'`, so child routes see their parents' params and loaded data.
 
 Where each guard and resolver runs during one navigation:
 
@@ -1107,8 +1187,8 @@ flowchart TB
 ```
 
 **What great candidates add:**
-- A guard runs in the browser, where the user controls everything. The API checks roles on every request; that's the boundary.
-- Prefer loading data **in the component** with `httpResource` and a skeleton; use a resolver only when the page is meaningless without the data, and keep it fast.
+- A guard runs in the browser, where the user controls everything. The API checks roles on every request. That is the real boundary.
+- Prefer to load data **in the component** with `httpResource` and a skeleton (grey placeholder). Use a resolver only when the page means nothing without the data, and keep it fast.
 - `RedirectCommand` lets a guard redirect with navigation options (such as `skipLocationChange`).
 
 **Red flags:**
@@ -1117,15 +1197,15 @@ flowchart TB
 
 **Follow-up:** *`canMatch` or `canActivate` for the admin area?*
 
-**Answer:** `canMatch`. It runs before the route is chosen, so a non-admin never downloads the admin chunk, and the router can fall through to another route with the same path (for example, a seller dashboard at `/dashboard`). `canActivate` runs after matching, by which point a `loadChildren` route's lazy code has already been fetched (a `loadComponent` route downloads later, after its guards pass, so `canMatch` is the guard that reliably keeps both away from non-admins). Either way, the API is the real protection.
+**Answer:** `canMatch`. It runs before the route is chosen. So a non-admin never downloads the admin chunk, and the router can use another route with the same path (for example, a seller dashboard at `/dashboard`). `canActivate` runs after matching. By then, the lazy code of a `loadChildren` route is already downloaded. (A `loadComponent` route downloads later, after its guards pass. So `canMatch` is the guard that reliably keeps both away from non-admins.) In both cases, the API is the real protection.
 
 **Follow-up:** *`canDeactivate` doesn't fire when Radhika closes the tab. Why, and what do you add?*
 
-**Answer:** The router only sees **in-app** navigation. Closing the tab, reloading, or typing a new URL leaves the app without the router being asked. Add a `beforeunload` listener while the form is dirty (a host listener on `window:beforeunload` that calls `preventDefault()`), and, more importantly, **autosave drafts**, because `beforeunload` is unreliable on mobile and gives users a generic browser prompt.
+**Answer:** The router only sees navigation **inside the app**. Closing the tab, reloading or typing a new URL leaves the app without asking the router. Add a `beforeunload` listener while the form has changes (a host listener on `window:beforeunload` that calls `preventDefault()`). More important, **save drafts automatically**, because `beforeunload` is not reliable on phones and shows only a general browser message.
 
 **Follow-up:** *A resolver's API call fails. What does the user see?*
 
-**Answer:** By default the navigation fails and the user stays on the previous page, often with no feedback. That feels like a dead link. Catch the error in the resolver and return a `RedirectCommand` to an error page, or return a fallback value and let the component show an error state. Better still, move the load into the component.
+**Answer:** By default the navigation fails and the user stays on the old page, often with no message. It feels like a broken link. Catch the error in the resolver and return a `RedirectCommand` to an error page. Or return a default value and let the component show an error. Even better, move the loading into the component.
 
 ---
 
@@ -1133,7 +1213,7 @@ flowchart TB
 
 ### Q32. How do `@defer` triggers work, and how does `@defer` behave with SSR?
 
-**Short answer:** `@defer` moves a block's standalone dependencies into a lazy chunk and renders them when a trigger fires: `on idle` (the default), `on viewport`, `on interaction`, `on hover`, `on immediate`, `on timer(…)`, or `when` a condition is true, with separate `prefetch on …` triggers. On the server, a plain `@defer` block renders its **`@placeholder`**, not its content. With incremental hydration (on by default in v22), `hydrate on …` triggers let the server render the **real content**, and the client hydrates it later, with event replay catching early clicks.
+**Short answer:** `@defer` puts the standalone parts used in a block into a lazy chunk. It draws them when a trigger fires: `on idle` (the default), `on viewport`, `on interaction`, `on hover`, `on immediate`, `on timer(…)`, or `when` a condition is true. There are separate `prefetch on …` triggers to download early. On the server, a plain `@defer` block renders its **`@placeholder`**, not its content. With incremental hydration (on by default in v22), `hydrate on …` triggers let the server render the **real content**. The browser hydrates it (makes it interactive) later, and event replay keeps early clicks.
 
 **Full answer:**
 
@@ -1160,13 +1240,13 @@ flowchart TB
 }
 ```
 
-- **Reviews**: the code downloads when the browser is idle (`prefetch on idle`) and renders when the placeholder scrolls into view. The `.reviews-skeleton` has a fixed `min-height` in CSS, so nothing jumps (CLS).
-- **Size guide**: the server renders it fully; the client hydrates it when someone interacts with it.
-- **Legal footer**: server-rendered HTML that never hydrates, so its component code isn't downloaded on a server-rendered page load.
+- **Reviews**: the code downloads when the browser is idle (`prefetch on idle`). It is drawn when the placeholder scrolls into view. The `.reviews-skeleton` has a fixed `min-height` in CSS, so nothing jumps (CLS).
+- **Size guide**: the server renders it fully. The browser hydrates it when someone uses it.
+- **Legal footer**: HTML from the server that is never hydrated, so its component code is not downloaded on a server-rendered page load.
 
-`@loading (after 150ms; minimum 400ms)` means "only show the spinner if loading takes over 150 ms, and then keep it for at least 400 ms", which prevents a flash of spinner. See [Chapter 7](#ng-routing) and [Chapter 12](#ng-ssr).
+`@loading (after 150ms; minimum 400ms)` means: show the spinner only if loading takes more than 150 ms, then keep it at least 400 ms. This stops a spinner that flashes. See [Chapter 7](#ng-routing) and [Chapter 12](#ng-ssr).
 
-The two kinds of block in that template have different lives, shown here in one state diagram:
+The two kinds of block in that template live differently, shown here in one state diagram:
 
 ```mermaid
 stateDiagram-v2
@@ -1187,31 +1267,38 @@ stateDiagram-v2
 ```
 
 **What great candidates add:**
-- The deferred components must be **standalone** and not referenced anywhere else in the file, or they're bundled eagerly.
-- Implicit `on viewport`, `on interaction` and `on hover` watch the placeholder, so the placeholder needs a single root element.
-- 22.3 added a `scrollMargin` option for the viewport trigger, so content can start loading slightly before it's visible.
+- The deferred components must be **standalone** and not used anywhere else in the file. If not, they go into the main bundle.
+- `on viewport`, `on interaction` and `on hover` with no target watch the placeholder. So the placeholder needs one single root element.
+- 22.3 added a `scrollMargin` option for the viewport trigger, so content can start to load a little before it is visible.
 
 **Red flags:**
 - Deferring above-the-fold content, which makes LCP worse.
-- Placeholders with no reserved height.
+- Placeholders with no saved height.
 
 **Follow-up:** *Reviews matter for SEO, and you wrapped them in `@defer (on viewport)`. What did the crawler see?*
 
-**Answer:** The placeholder: an empty skeleton, because plain `@defer` renders the placeholder on the server. If the content must be in the server HTML, render it on the server and defer only its **hydration**: `@defer (hydrate on viewport)`. Crawlers and link previews get real reviews; the browser downloads the reviews' JavaScript only when they scroll into view.
+**Answer:** The placeholder: an empty skeleton, because plain `@defer` renders the placeholder on the server. If the content must be in the server HTML, render it on the server and delay only its **hydration**: `@defer (hydrate on viewport)`. Search robots and link previews get real reviews. The browser downloads the reviews' JavaScript only when they scroll into view.
 
 **Follow-up:** *Asha taps "Size guide" before that block has hydrated. Is the tap lost?*
 
-**Answer:** No. With incremental hydration, **event replay** is automatic: Angular captures the early event, hydrates the block (the interaction is its trigger), and replays the event to the now-hydrated component. On a slow phone, there's a short delay, but no lost click.
+**Answer:** No. With incremental hydration, **event replay** is automatic. Angular records the early event, hydrates the block (the tap is its trigger), and plays the event again on the now active component. On a slow phone there is a short delay, but no lost tap.
 
 **Follow-up:** *The reviews chunk doesn't appear in the build output; the code is still in the main bundle. Why?*
 
-**Answer:** Something outside the `@defer` block references the component: it's used elsewhere in the same template, queried with `viewChild(Reviews)`, or referenced in the component's TypeScript. Any eager reference pulls it into the main chunk. Move all references inside the block, and check the build output's lazy chunk list to confirm.
+**Answer:** Something outside the `@defer` block uses the component: elsewhere in the same template, with `viewChild(Reviews)`, or in the component's TypeScript. Any direct reference puts it into the main chunk. Move all uses inside the block, and check the list of lazy chunks in the build output to confirm.
 
 ---
 
 ### Q33. What are the OnPush rules, and what changed in v22?
 
-**Short answer:** An OnPush component is checked only when it's **marked dirty**: an input changes by reference (from a template binding or `ComponentRef.setInput`), an event fires from its template or host, a signal its template reads changes, or something calls `markForCheck` (as `AsyncPipe` does). In-place mutation and plain fields changed in timers don't mark it. In **v22, OnPush is the default** for components that don't set `changeDetection`; the old behaviour is `ChangeDetectionStrategy.Eager`, and `ng update` adds `Eager` to existing components so nothing changes silently.
+**Short answer:** Angular checks an OnPush component only when it is **marked dirty** (needs a refresh):
+
+- an input gets a new reference (from a template binding or `ComponentRef.setInput`);
+- an event fires from its template or host;
+- a signal that its template reads changes;
+- something calls `markForCheck` (as `AsyncPipe` does).
+
+Changing data in place, or plain fields in timers, does not mark it. In **v22, OnPush is the default** for components that do not set `changeDetection`. The old behaviour is `ChangeDetectionStrategy.Eager`. `ng update` adds `Eager` to existing components, so nothing changes without you knowing.
 
 **Full answer:**
 
@@ -1233,38 +1320,50 @@ this.lines.push(newLine);
 this.lines.update((lines) => [...lines, newLine]);
 ```
 
-**The CarouselKit story (Black Friday year 3).** After the v22 upgrade, QuickCart's own components were fine, because `ng update` had added `ChangeDetectionStrategy.Eager` to each of them. But the hero carousel, from the third-party **CarouselKit** library, stopped auto-advancing. Its compiled component had relied on the old default and updated a plain field in a `setInterval`; under the new default nothing marked it dirty, and `ng update` doesn't migrate compiled library code. See [Chapter 11](#ng-change-detection).
+**The CarouselKit story (Black Friday year 3).** After the v22 upgrade, QuickCart's own components were fine, because `ng update` added `ChangeDetectionStrategy.Eager` to each one. But the main carousel, from the third-party **CarouselKit** library, stopped moving on its own. Its compiled component relied on the old default and updated a plain field in a `setInterval`. With the new default, nothing marked it dirty. And `ng update` does not change compiled library code. See [Chapter 11](#ng-change-detection).
 
 **What great candidates add:**
-- Signal changes trigger **targeted** refreshes: the views that read the signal, not the whole tree.
-- Removing `Eager` is a gradual clean-up: convert a component to signals and immutable updates, test it, then delete the line.
-- The Angular CLI's MCP server has an `onpush_zoneless_migration` tool that helps plan this work.
+- Signal changes refresh **only the targets**: the views that read the signal, not the whole tree.
+- Removing `Eager` is a step-by-step cleanup: move a component to signals and new-object updates, test it, then delete the line.
+- The Angular CLI's MCP server has an `onpush_zoneless_migration` tool that helps to plan this work.
 
 **Red flags:**
 - "OnPush means the component never updates unless inputs change."
-- Fixing stale views with `detectChanges()` everywhere.
+- Fixing old views with `detectChanges()` everywhere.
 
 **Follow-up:** *What were the options for CarouselKit?*
 
-**Answer:** In order: upgrade to a CarouselKit release built for v22, which declares its strategy explicitly or uses signals; ask the vendor for a fix if none exists; and, for Black Friday, replace the carousel with a small in-house component built on signals, because waiting on a vendor during a code freeze is not a plan. The lesson was to run the upgrade on a branch against a list of third-party components with visual tests, so this is found in week 1, not on Black Friday.
+**Answer:** In this order:
+
+1. Upgrade to a CarouselKit version built for v22, which sets its strategy or uses signals.
+2. If there is none, ask the vendor (maker) for a fix.
+3. For Black Friday, replace the carousel with a small in-house component built on signals. Waiting for a vendor during a code freeze is not a plan.
+
+The lesson: run the upgrade on a branch, with a list of third-party components and visual tests. Then you find this in week 1, not on Black Friday.
 
 **Follow-up:** *An `Eager` child sits inside an OnPush parent. Is the child checked on every change detection pass?*
 
-**Answer:** Only when its parent is checked. If the OnPush parent isn't dirty, Angular skips its whole subtree, including the `Eager` child. That's why wrapping a library component in an OnPush host can make it look frozen, even though the library component itself is "eager".
+**Answer:** Only when its parent is checked. If the OnPush parent is not dirty, Angular skips its whole part of the tree, including the `Eager` child. So a library component inside an OnPush wrapper can look frozen, even though it is "eager".
 
 **Follow-up:** *Why does `ng update` add `Eager` instead of letting everything become OnPush?*
 
-**Answer:** Because flipping a large app to OnPush in one release would break any component that relied on mutation or plain-field updates, silently, at runtime. Adding `Eager` keeps behaviour identical and turns the switch into a deliberate, per-component decision. New components get the better default automatically.
+**Answer:** Switching a large app to OnPush in one release would break every component that relied on changing data in place or on plain fields, silently, at runtime. Adding `Eager` keeps the behaviour the same. Then you change each component on purpose. New components get the better default automatically.
 
 ---
 
 ### Q34. How do you render very large lists efficiently?
 
-**Short answer:** In three layers. First, make each row cheap: `track` by id, OnPush rows with signal inputs, no method calls in bindings, values precomputed. Second, render fewer rows: pagination, CDK virtual scrolling, or CSS `content-visibility: auto`. Third, defer heavy parts of each row. Measure with the Angular DevTools profiler and the browser's performance panel before and after.
+**Short answer:** Work in three layers:
+
+1. Make each row cheap: `track` by id, OnPush rows with signal inputs, no method calls in bindings, values calculated early.
+2. Draw fewer rows: pagination (pages), CDK virtual scrolling, or CSS `content-visibility: auto`.
+3. Delay the heavy parts of each row.
+
+Measure with the Angular DevTools profiler and the browser's performance panel before and after.
 
 **Full answer:**
 
-QuickCart Admin's order table can hold 50,000 orders, and Gopal scrolls through it all day. Rendering 50,000 rows would create hundreds of thousands of DOM nodes. The CDK's virtual scroll keeps only the visible rows (plus a buffer) in the DOM:
+QuickCart Admin's order table can hold 50,000 orders, and Gopal scrolls through it all day. Drawing 50,000 rows would create hundreds of thousands of DOM nodes. The CDK's virtual scroll keeps only the visible rows (and a few extra) in the DOM:
 
 ```ts
 // order-table.ts
@@ -1289,7 +1388,7 @@ export class OrderTable {
 }
 ```
 
-The Storefront's 2,000-product category page uses a different tool: pagination with URLs (good for SEO and sharing) plus `content-visibility: auto` with a `contain-intrinsic-size` on each card, so the browser skips layout and paint for off-screen cards while keeping them in the DOM.
+The Storefront's 2,000-product category page uses other tools. It uses pages with URLs (good for SEO and sharing). It also uses `content-visibility: auto` with a `contain-intrinsic-size` on each card. So the browser skips layout and drawing for cards off the screen but keeps them in the DOM.
 
 | Technique | Best for | Cost |
 |---|---|---|
@@ -1299,9 +1398,9 @@ The Storefront's 2,000-product category page uses a different tool: pagination w
 | `content-visibility: auto` | Long pages of similar items | Needs size hints, browser support varies |
 
 **What great candidates add:**
-- The row component is the hot path: a 1 ms saving per row is 2 seconds on 2,000 rows.
-- Virtual scrolling needs a fixed height on the viewport and, for the fixed-size strategy, rows of a known height.
-- Sorting and filtering 50,000 items can move to a Web Worker if it blocks input.
+- The row component is the busiest code: saving 1 ms per row saves 2 seconds on 2,000 rows.
+- Virtual scrolling needs a fixed height on the scroll area. The fixed-size method also needs rows of a known height.
+- If sorting and filtering 50,000 items blocks typing, move it to a Web Worker (a background thread).
 
 **Red flags:**
 - Reaching for virtual scroll before fixing `track` and per-row cost.
@@ -1309,25 +1408,31 @@ The Storefront's 2,000-product category page uses a different tool: pagination w
 
 **Follow-up:** *Virtual scroll breaks Ctrl+F and confuses screen readers. What do you do?*
 
-**Answer:** Provide a real search and filter in the UI, since browser find can only see rendered rows. For assistive technology, expose the full size and position (`aria-rowcount` and `aria-rowindex` on a grid, or `aria-setsize` and `aria-posinset` on a list), and test with Shreya on a real screen reader. For the Storefront, use pagination instead. See [Chapter 13](#ng-a11y-i18n).
+**Answer:** Offer a real search and filter in the screen, because browser find only sees drawn rows. For screen readers, show the full size and position (`aria-rowcount` and `aria-rowindex` on a grid, or `aria-setsize` and `aria-posinset` on a list). Test with Shreya on a real screen reader. For the Storefront, use pages instead. See [Chapter 13](#ng-a11y-i18n).
 
 **Follow-up:** *Rows have variable heights. Can you still virtualise?*
 
-**Answer:** The CDK's built-in strategy assumes a fixed `itemSize`. Options: design rows to a fixed height with truncation and a details panel; use an experimental auto-size strategy (check the CDK docs for its status); or switch to pagination or `content-visibility`. Guessing heights badly causes scroll jumps, which is worse than no virtualisation.
+**Answer:** The CDK's built-in method expects a fixed `itemSize`. Your options:
+
+- give rows a fixed height, cut long text and add a details panel;
+- use an experimental auto-size method (check the CDK docs for its status);
+- switch to pages or `content-visibility`.
+
+A bad height guess makes the scroll jump. That is worse than no virtual scroll.
 
 **Follow-up:** *The 50,000-row table gets 200 live updates a second from the order feed. How do you keep it smooth?*
 
-**Answer:** Batch the feed (`bufferTime(250)`), apply each batch as **one** state update that replaces only the changed row objects and keeps the rest by reference, and track by id, so only changed visible rows refresh. Don't re-sort the full list every tick; re-sort on a slower cadence or only when the sort key changed. Four updates a second is plenty for a human.
+**Answer:** Group the feed (`bufferTime(250)`). Apply each group as **one** state update that replaces only the changed row objects and keeps the others. Track by id, so only changed visible rows refresh. Do not sort the whole list on every update. Sort less often, or only when the sort value changed. Four updates a second is enough for a person.
 
 ---
 
 ### Q35. What causes NG0100 (`ExpressionChangedAfterItHasBeenChecked`), and how do you fix it properly?
 
-**Short answer:** In development mode, after a change detection pass Angular runs a second, verifying pass to check that no binding changed. If one did, it throws NG0100. That means data flowed **backwards** during rendering: typically a child changed parent state in a lifecycle hook, or a getter returned a new value on every call. Fix the data flow, not the symptom: compute the value earlier or derive it with `computed`. `setTimeout` just hides it.
+**Short answer:** In development mode, after a change detection pass, Angular runs a second pass to check that no binding changed. If one changed, it throws NG0100. That means data went **backwards** during drawing. Usually a child changed parent state in a lifecycle hook, or a getter returned a new value on every call. Fix the data flow, not the error message: calculate the value earlier or use `computed`. `setTimeout` only hides it.
 
 **Full answer:**
 
-In year 2, Yash's order page set the page header's title in `ngAfterViewInit`. The header, higher in the tree, had already been checked with the old title, so the verifying pass saw a different value and threw NG0100.
+In year 2, Yash's order page set the page header's title in `ngAfterViewInit`. The header is higher in the tree, and Angular had already checked it with the old title. So the second pass saw a different value and threw NG0100.
 
 ```ts
 // DON'T: the child writes state the parent already rendered
@@ -1336,7 +1441,7 @@ ngAfterViewInit(): void {
 }
 ```
 
-The order of events that made the verifying pass throw:
+The order of events that made the second pass throw:
 
 ```mermaid
 sequenceDiagram
@@ -1352,7 +1457,7 @@ sequenceDiagram
   CD->>CD: Throw NG0100
 ```
 
-The fix was to stop the child pushing state **up** during rendering. The page title now comes from the route (`title` and `data` in the route config, read by the header through the router state), so it's known before anything renders. The other common causes:
+The fix was to stop the child sending state **up** during drawing. The page title now comes from the route (`title` and `data` in the route config, read by the header from the router state). So it is known before anything is drawn. The other common causes:
 
 | Cause | Example | Fix |
 |---|---|---|
@@ -1361,11 +1466,11 @@ The fix was to stop the child pushing state **up** during rendering. The page ti
 | New reference on every read | A getter that returns `items.filter(...)` | `computed` |
 | A service updates during rendering | A loader flag flipped by a child's `ngOnInit` | Update in response to events, not rendering |
 
-With signals, recent Angular versions can re-refresh views that a signal marked during change detection instead of throwing, so you see NG0100 less in signal-based code. Don't rely on that: writing state during rendering is still wasted work and a design smell. See [Chapter 11](#ng-change-detection).
+With signals, recent Angular versions can refresh views that a signal marked during change detection instead of throwing. So you see NG0100 less in signal code. Do not rely on that. Writing state during drawing is still wasted work and a sign of bad design. See [Chapter 11](#ng-change-detection).
 
 **What great candidates add:**
-- It only throws in development because the verifying pass only runs there. In production, the UI silently shows the stale value, which is worse.
-- Unidirectional data flow is the principle: data flows down during rendering; events flow up afterwards.
+- It only throws in development, because the second pass only runs there. In production, the screen silently shows the old value, which is worse.
+- The rule is one-way data flow: data goes down during drawing, and events go up afterwards.
 
 **Red flags:**
 - `setTimeout(() => this.x = y)` as "the fix".
@@ -1373,25 +1478,41 @@ With signals, recent Angular versions can re-refresh views that a signal marked 
 
 **Follow-up:** *Why is `setTimeout` or `cdr.detectChanges()` the wrong fix?*
 
-**Answer:** Both let the backwards write happen and then render a **second** time, so the user briefly sees the wrong value (a flicker), you double the rendering work, and you can create loops. The error was telling you the design has two owners for one piece of state; these "fixes" keep both.
+**Answer:** Both let the backwards write happen and then draw a **second** time. So the user sees the wrong value for a moment (a flicker), the drawing work doubles, and you can create loops. The error told you that one piece of state has two owners. These "fixes" keep both.
 
 **Follow-up:** *A getter `get visibleLines()` returning a filtered array causes NG0100 on a child input. Why, when the contents are identical?*
 
-**Answer:** Every call returns a **new array**, and the binding compares by reference, so the verifying pass sees a "different" value. Replace the getter with `computed(() => this.lines().filter(...))`, which returns the same reference until a dependency changes.
+**Answer:** Every call returns a **new array**. The binding compares references, so the second pass sees a "different" value. Replace the getter with `computed(() => this.lines().filter(...))`. It returns the same reference until a dependency changes.
 
 **Follow-up:** *Can NG0100 happen in a zoneless app?*
 
-**Answer:** Yes. It comes from the dev-mode verification of bindings, not from zone.js. Zoneless changes **when** change detection runs, not whether bindings are verified.
+**Answer:** Yes. It comes from the development-mode check of bindings, not from zone.js. Zoneless changes **when** change detection runs, not whether bindings are checked.
 
 ---
 
 ### Q36. How do you reduce bundle size in an Angular app?
 
-**Short answer:** Measure first, with build stats and CLI budgets, then attack the biggest items: split apps and lazy-load routes, `@defer` heavy widgets, replace heavy or CommonJS dependencies, import only what you use, drop zone.js by going zoneless, trim polyfills, and build per locale with `@angular/localize`. Enforce budgets in CI so the size doesn't creep back.
+**Short answer:** Measure first, with build statistics and CLI budgets (size limits). Then attack the biggest items:
+
+- split apps and lazy-load routes;
+- `@defer` heavy widgets;
+- replace heavy or CommonJS (old module format) libraries, and import only what you use;
+- remove zone.js by going zoneless, and reduce polyfills (code for old browsers);
+- build one bundle per language with `@angular/localize`.
+
+Enforce budgets in CI, so the size does not grow back.
 
 **Full answer:**
 
-QuickCart's main bundle hit 4.8 MB in year 2 ([Chapter 7](#ng-routing)). The biggest wins, in order: splitting Admin and Storefront into separate apps, lazy-loading every feature route, deferring the reviews and recommendations widgets, replacing a heavy date library with `Intl` and a small date-functions library, and removing zone.js. Then Manav made budgets fail the build:
+QuickCart's main bundle reached 4.8 MB in year 2 ([Chapter 7](#ng-routing)). The biggest gains, in order:
+
+1. splitting Admin and Storefront into separate apps;
+2. lazy-loading every feature route;
+3. delaying the reviews and recommendations widgets;
+4. replacing a heavy date library with `Intl` and a small date-functions library;
+5. removing zone.js.
+
+Then Manav made the budgets fail the build:
 
 ```json
 {
@@ -1402,7 +1523,7 @@ QuickCart's main bundle hit 4.8 MB in year 2 ([Chapter 7](#ng-routing)). The big
 }
 ```
 
-To see what's inside a bundle, build with `ng build --stats-json` and load the generated stats file into an esbuild bundle analyser (check the CLI build docs for the output location in your version). Look for duplicated libraries, whole icon sets, locale data you don't use, and "small" utilities that pulled in a big dependency.
+To see what is in a bundle, build with `ng build --stats-json`. Load the statistics file into an esbuild bundle analyser (check the CLI build docs for where the file is in your version). Look for duplicate libraries, whole icon sets, unused language data, and "small" helpers that pulled in a big library.
 
 | Technique | What it removes from the initial load |
 |---|---|
@@ -1414,9 +1535,9 @@ To see what's inside a bundle, build with `ng build --stats-json` and load the g
 | Fewer polyfills | Code modern browsers don't need |
 
 **What great candidates add:**
-- Compression (Brotli at Azure Front Door) changes transfer size, not parse and execution cost, which is what hurts Asha's phone.
-- Budgets measure **initial** size; check lazy chunks too, because a 2 MB lazy chunk still hurts on first navigation.
-- A bundle-size diff on every pull request makes growth visible to the person causing it.
+- Compression (Brotli at Azure Front Door) reduces download size, not the time to read and run the code. That time is what hurts Asha's phone.
+- Budgets measure the **first** load size. Check lazy chunks too, because a 2 MB lazy chunk still hurts on the first visit to that page.
+- A bundle size report on every pull request shows the growth to the person who caused it.
 
 **Red flags:**
 - "We enabled gzip, so size doesn't matter."
@@ -1424,25 +1545,36 @@ To see what's inside a bundle, build with `ng build --stats-json` and load the g
 
 **Follow-up:** *The CLI warns that a dependency is CommonJS. Why should you care?*
 
-**Answer:** The optimiser can't reliably tree-shake or scope-hoist CommonJS modules, so you tend to ship the whole library. Prefer an ES module alternative or a native API. Adding the package to `allowedCommonJsDependencies` only silences the warning; it doesn't shrink anything.
+**Answer:** The optimiser cannot reliably remove unused code from CommonJS modules, so you often ship the whole library. Choose an ES module (modern format) version or a built-in browser API. Adding the package to `allowedCommonJsDependencies` only hides the warning. It does not make anything smaller.
 
 **Follow-up:** *The initial bundle is small now, but INP is still poor. How?*
 
-**Answer:** Bundle size and runtime cost are different problems. Poor INP comes from long tasks when the user interacts: heavy event handlers, big change detection passes, third-party scripts, hydration work on the main thread. Profile an interaction in the performance panel and look at what runs. See Q37 and [Chapter 11](#ng-change-detection).
+**Answer:** Bundle size and runtime cost are different problems. Bad INP comes from long tasks when the user does something: heavy event handlers, big change detection passes, third-party scripts, hydration work on the main thread. Record one action in the performance panel and see what runs. See Q37 and [Chapter 11](#ng-change-detection).
 
 **Follow-up:** *How do you stop the bundle growing back?*
 
-**Answer:** Budgets that **fail** CI, not just warn; a per-PR size report; lint rules or Nx module boundaries that stop Storefront code importing Admin libraries ([Chapter 15](#ng-micro-frontends)); and a review checklist question: "what does this add to the initial load?"
+**Answer:**
+
+- budgets that **fail** CI, not only warn;
+- a size report on every PR;
+- lint rules or Nx module boundaries that stop Storefront code from importing Admin libraries ([Chapter 15](#ng-micro-frontends));
+- a review question: "what does this add to the first load?".
 
 ---
 
 ### Q37. How does `NgOptimizedImage` help Core Web Vitals?
 
-**Short answer:** Core Web Vitals are **LCP** (largest contentful paint, good at 2.5 s or less), **INP** (interaction to next paint, good at 200 ms or less) and **CLS** (cumulative layout shift, good at 0.1 or less), measured at the 75th percentile of real users. `NgOptimizedImage` (`ngSrc`) enforces good image habits: it requires `width` and `height` (or `fill`), which prevents layout shift; lazy-loads by default; lets you mark the LCP image as `priority` so it loads eagerly with high fetch priority; generates `srcset` through image loaders; and warns in development about common mistakes.
+**Short answer:** Core Web Vitals are three page quality numbers, measured at the 75th percentile (75 of 100 real visits are this good or better):
+
+- **LCP** (when the biggest content appears), good at 2.5 s or less;
+- **INP** (how fast the page reacts to input), good at 200 ms or less;
+- **CLS** (how much the layout jumps), good at 0.1 or less.
+
+`NgOptimizedImage` (`ngSrc`) forces good image habits. It requires `width` and `height` (or `fill`), which stops layout jumps. It lazy-loads by default. It lets you mark the LCP image as `priority`, so it loads early with high priority. It creates `srcset` (several image sizes) through image loaders, and it warns about common mistakes in development.
 
 **Full answer:**
 
-When QuickCart launched in APAC (year 3), LCP on Asha's budget phone was **5.8 s**. The hero image was a 2,400-pixel JPEG, lazy-loaded (so the browser discovered it late), with no dimensions, so the page jumped when it arrived. See [Chapter 12](#ng-ssr).
+When QuickCart launched in APAC (year 3), LCP on Asha's cheap phone was **5.8 s**. The main image was a 2,400-pixel JPEG. It was lazy-loaded, so the browser found it late. It had no dimensions, so the page jumped when it arrived. See [Chapter 12](#ng-ssr).
 
 ```html
 <!-- product-hero.html -->
@@ -1464,15 +1596,15 @@ When QuickCart launched in APAC (year 3), LCP on Asha's budget phone was **5.8 s
 },
 ```
 
-- `width` and `height` reserve the box, so CLS drops.
-- `priority` loads the hero eagerly with high fetch priority, and with SSR adds a preload hint.
-- `sizes` plus a loader produce a responsive `srcset`, so Asha's phone downloads a small image, not the 2,400-pixel one.
+- `width` and `height` keep the space free, so CLS goes down.
+- `priority` loads the main image early with high priority, and with SSR adds a preload hint.
+- `sizes` and a loader create a `srcset` for different screens. So Asha's phone downloads a small image, not the 2,400-pixel one.
 - Every other product image lazy-loads by default.
 
 **What great candidates add:**
-- In development, the directive warns if the LCP image isn't marked `priority`, if the rendered size distorts the aspect ratio, and if images are much larger than needed.
-- Built-in loaders exist for common image CDNs; a custom `IMAGE_LOADER` is a few lines.
-- Lab tools (Lighthouse) are for debugging; the truth is field data from real users (RUM).
+- In development, the directive warns if the LCP image is not marked `priority`, if the shown size changes the image shape, and if images are much bigger than needed.
+- There are built-in loaders for common image CDNs. Your own `IMAGE_LOADER` is a few lines.
+- Lab tools (Lighthouse) help you debug. The real truth is data from real users (RUM).
 
 **Red flags:**
 - `priority` on 20 images (then nothing is a priority).
@@ -1480,15 +1612,30 @@ When QuickCart launched in APAC (year 3), LCP on Asha's budget phone was **5.8 s
 
 **Follow-up:** *LCP is still 4 s after adding `priority`. What do you check next?*
 
-**Answer:** Break LCP into its parts. **TTFB**: is the SSR response slow, and is HTML cached at Azure Front Door where it can be? **Resource load delay**: is the image discovered late, or on another origin without a preconnect? **Load time**: is the image too big or in an old format? **Render delay**: is render-blocking CSS, a web font, or hydration work holding back paint? Also confirm what the LCP element actually is; sometimes it's a heading waiting on a font.
+**Answer:** Break LCP into parts:
+
+- **TTFB** (time to first byte): is the SSR response slow? Is the HTML cached at Azure Front Door where possible?
+- **Resource load delay**: is the image found late, or on another origin without a preconnect (early connection)?
+- **Load time**: is the image too big or in an old format?
+- **Render delay**: does blocking CSS, a web font or hydration work delay drawing?
+
+Also check which element really is the LCP element. Sometimes it is a heading that waits for a font.
 
 **Follow-up:** *What else causes CLS in an Angular app?*
 
-**Answer:** `@defer` placeholders without reserved space, banners or consent bars inserted above content, web fonts swapping with different metrics, skeletons that are a different size from the real content, and late-loading third-party widgets. Reserve space for everything that loads later.
+**Answer:** `@defer` placeholders with no saved space, banners or cookie bars added above content, web fonts that change size when they load, skeletons with a different size from the real content, and late third-party widgets. Save space for everything that loads later.
 
 **Follow-up:** *What's Angular-specific about improving INP?*
 
-**Answer:** Keep the work after an interaction small: signals and OnPush so only affected views refresh, no app-wide checks on every event (zoneless helps), debounced search, heavy computation moved to a Web Worker, and non-urgent work deferred. Incremental hydration also helps, because less JavaScript is hydrating on the main thread when Asha first taps. See [Chapter 11](#ng-change-detection).
+**Answer:** Keep the work after a user action small:
+
+- signals and OnPush, so only affected views refresh;
+- no whole-app checks on every event (zoneless helps);
+- a debounced search;
+- heavy calculation moved to a Web Worker;
+- work that is not urgent done later.
+
+Incremental hydration also helps, because less JavaScript is hydrating on the main thread when Asha first taps. See [Chapter 11](#ng-change-detection).
 
 ---
 
@@ -1496,11 +1643,18 @@ When QuickCart launched in APAC (year 3), LCP on Asha's budget phone was **5.8 s
 
 ### Q38. How do you choose a state-management approach?
 
-**Short answer:** Use the least machinery that keeps **one source of truth**. Local signals for state one component owns. A service with private signals and public `computed` values for state a feature shares. NgRx SignalStore when many features need the same patterns (entities, methods, hooks) with less hand-written code. Classic NgRx Store and Effects when many teams need strict, event-driven flow and the tooling that comes with it. Keep **server state** (cached API data) separate from **client state** (UI), and put shareable state in the URL.
+**Short answer:** Use the simplest tool that keeps **one source of truth**.
+
+- Local signals for state that one component owns.
+- A service with private signals and public `computed` values for state that a feature shares.
+- NgRx SignalStore when many features need the same patterns (entities, methods, hooks) with less code.
+- Classic NgRx Store and Effects when many teams need a strict event-based flow and its tools.
+
+Keep **server state** (cached API data) separate from **client state** (screen state). Put shareable state in the URL.
 
 **Full answer:**
 
-Year 3's bug: the cart badge showed 2, the cart page 3 and the mini-cart 1, because each kept its own copy of the cart ([Chapter 10](#ng-state)). The fix was one owner:
+The bug in year 3: the cart badge showed 2, the cart page 3 and the mini-cart 1, because each kept its own copy of the cart ([Chapter 10](#ng-state)). The fix was one owner:
 
 ```ts
 // cart-store.ts
@@ -1548,9 +1702,9 @@ export const CartStore = signalStore(
 | Filters, sort, page, selected tab | The URL |
 
 **What great candidates add:**
-- Unidirectional flow: state goes down, events go up, and only the owner writes.
-- Immutability is what makes `computed`, OnPush and pure pipes work.
-- NgRx 22 requires Angular 22, so library versions move with the framework.
+- One-way flow: state goes down, events go up, and only the owner writes.
+- Immutability (never change data in place) is what makes `computed`, OnPush and pure pipes work.
+- NgRx 22 needs Angular 22, so library versions move with the framework.
 
 **Red flags:**
 - Choosing NgRx Store for a three-screen app.
@@ -1558,21 +1712,27 @@ export const CartStore = signalStore(
 
 **Follow-up:** *When is classic NgRx Store worth its ceremony?*
 
-**Answer:** When many teams change shared state and you need every change to be an explicit, named action that can be logged, replayed and inspected in devtools; when cross-feature side effects are complex; and when consistency across a big organisation matters more than brevity. The cost is boilerplate and indirection, so new developers like Yash need longer to follow a feature.
+**Answer:** When many teams change shared state and every change must be a named action that you can log, replay and inspect in devtools. Also when side effects across features are complex, and when consistency in a big organisation matters more than short code. The cost is extra code and indirection, so new developers such as Yash need longer to follow a feature.
 
 **Follow-up:** *Where should the category page's filters and sort order live?*
 
-**Answer:** In the URL query parameters. They're shareable, bookmarkable, survive a refresh, work with Back and Forward, and render on the server. With `withComponentInputBinding()`, they arrive as inputs, and the page derives everything with `computed`. A store copy of the same state creates two sources of truth.
+**Answer:** In the URL query parameters. They can be shared and bookmarked, survive a refresh, work with Back and Forward, and render on the server. With `withComponentInputBinding()`, they arrive as inputs, and the page builds everything with `computed`. A copy of the same state in a store gives two sources of truth.
 
 **Follow-up:** *Why separate server state from client state?*
 
-**Answer:** They have different problems. Server state is a **cache** of data someone else owns: it goes stale, needs refetching and invalidation, and has loading and error states. Client state (an open panel, a draft) is owned by the UI and is always current. Mixing them in one store leads to stale product prices sitting next to fresh UI flags, with nobody responsible for refreshing them.
+**Answer:** They have different problems. Server state is a **cache** of data that someone else owns. It gets old, needs reloading and clearing, and has loading and error states. Client state (an open panel, a draft) belongs to the screen and is always current. If you mix them in one store, old product prices sit next to fresh screen flags, and nobody refreshes them.
 
 ---
 
 ### Q39. How do you test components that use signals and HTTP?
 
-**Short answer:** Use `TestBed` (zoneless by default) with Vitest (the default runner for new CLI projects). Set signal inputs with `fixture.componentRef.setInput()`. Provide `provideHttpClient()` and then `provideHttpClientTesting()`, and use `HttpTestingController` to expect and flush requests. Run change detection and effects with `TestBed.tick()` and wait with `await fixture.whenStable()`. Assert on the **DOM**, not private fields, and call `verify()` to catch unexpected requests.
+**Short answer:**
+
+- Use `TestBed` (zoneless by default) with Vitest (the default test runner for new CLI projects).
+- Set signal inputs with `fixture.componentRef.setInput()`.
+- Provide `provideHttpClient()` and then `provideHttpClientTesting()`. Use `HttpTestingController` to expect and answer requests.
+- Run change detection and effects with `TestBed.tick()`, and wait with `await fixture.whenStable()`.
+- Check the **DOM**, not private fields. Call `verify()` to catch unexpected requests.
 
 **Full answer:**
 
@@ -1626,11 +1786,11 @@ sequenceDiagram
   T->>H: verify, so no unexpected requests remain
 ```
 
-The exact calls to flush effects and resources have shifted between versions, so check the testing guide for yours. The principles don't change: drive the component through its public surface (inputs, DOM events), stub only the **network boundary**, and assert what a user would see. See [Chapter 14](#ng-testing).
+The exact calls to run effects and resources changed between versions, so check the testing guide for yours. The principles do not change. Drive the component through its public side (inputs, DOM events). Fake only the **network edge**. Check what a user would see. See [Chapter 14](#ng-testing).
 
 **What great candidates add:**
-- Services with signals often need no `TestBed` at all: construct, call methods, read signals. Use `TestBed.runInInjectionContext` for code that calls `inject()`.
-- Angular Testing Library queries by role and label, which tests accessibility for free; component harnesses give stable APIs for Angular Material components.
+- Services with signals often need no `TestBed`: create them, call methods, read signals. Use `TestBed.runInInjectionContext` for code that calls `inject()`.
+- Angular Testing Library finds elements by role and label, which also tests accessibility. Component harnesses (test helpers) give stable APIs for Angular Material components.
 - Order matters: `provideHttpClient()` before `provideHttpClientTesting()`.
 
 **Red flags:**
@@ -1639,25 +1799,38 @@ The exact calls to flush effects and resources have shifted between versions, so
 
 **Follow-up:** *Why `setInput('slug', …)` instead of `component.slug = …`?*
 
-**Answer:** A signal input is a read-only `InputSignal`; you can't assign to it. `setInput` goes through Angular, exactly as a parent binding would, so it updates the signal and marks the OnPush view dirty. It also works for decorator inputs, so tests don't care which kind the component uses.
+**Answer:** A signal input is a read-only `InputSignal`, so you cannot assign to it. `setInput` goes through Angular, just like a parent binding. So it updates the signal and marks the OnPush view dirty. It also works for decorator inputs, so tests do not care which kind the component uses.
 
 **Follow-up:** *2,400 unit tests passed, but a release broke the checkout coupon field. How did that happen?*
 
-**Answer:** The tests mocked everything: the coupon component was tested with a fake store, the store with a fake API, and nothing tested them **together** against a realistic response. A change to the API's error shape broke the real path. The fix: integration-style component tests with real children and `HttpTestingController` at the edge, contract tests with Vivek's API, and a handful of Playwright tests for the money paths. That's the testing-trophy argument in [Chapter 14](#ng-testing).
+**Answer:** The tests faked everything. The coupon component was tested with a fake store, and the store with a fake API. Nothing tested them **together** with a realistic response. A change in the API's error format broke the real path. The fix: component tests with real child components and `HttpTestingController` at the edge, contract tests with Vivek's API, and a few Playwright tests for the money paths. This is the testing-trophy idea in [Chapter 14](#ng-testing).
 
 **Follow-up:** *How do you test the search box's 250 ms debounce without waiting?*
 
-**Answer:** Use fake timers. With Vitest, `vi.useFakeTimers()`, type into the input, `vi.advanceTimersByTime(250)`, then `TestBed.tick()` and expect exactly one request with `expectOne`. Type twice within 250 ms and assert that only the latest query was requested, which also proves the `switchMap` behaviour from Q22.
+**Answer:** Use fake timers. With Vitest: call `vi.useFakeTimers()`, type into the input, call `vi.advanceTimersByTime(250)`, then `TestBed.tick()`, and expect exactly one request with `expectOne`. Type twice within 250 ms and check that only the latest query was sent. This also proves the `switchMap` behaviour from Q22.
 
 ---
 
 ### Q40. What does zoneless change detection mean, and what breaks when you adopt it?
 
-**Short answer:** Zone.js patched browser async APIs so Angular could guess when "something might have changed" and check the app. Zoneless removes zone.js, and Angular schedules change detection only when it's told something changed: a signal read in a template changes, a template or host listener fires, `markForCheck` is called (including by `AsyncPipe`), `ComponentRef.setInput` is called, or a dirty view is attached. Zoneless has been the default for new apps since v21; `provideZonelessChangeDetection()` has been stable since v20. Code that mutates plain fields in timers or promises, or waits for `NgZone.onStable`, must change.
+**Short answer:** Zone.js changed the browser's async functions, so Angular could guess when "something may have changed" and check the app. Zoneless removes zone.js. Angular then runs change detection only when something tells it:
+
+- a signal that a template reads changes;
+- a template or host listener fires;
+- `markForCheck` is called (also by `AsyncPipe`);
+- `ComponentRef.setInput` is called;
+- a dirty view is attached.
+
+Zoneless is the default for new apps since v21. `provideZonelessChangeDetection()` is stable since v20. Code that changes plain fields in timers or promises, or waits for `NgZone.onStable`, must change.
 
 **Full answer:**
 
-**Black Friday year 3.** QuickCart trialled zoneless on the Storefront. A countdown timer and live stock counters had been refreshing the **whole** storefront every second under zone.js. Under zoneless, with signals, only the countdown's own view refreshes. But two things broke: a component that updated a plain field in a `setTimeout` stopped updating, and a scroll-restoration helper that waited for `NgZone.onStable` never ran, because `onStable` doesn't emit without zone.js. See [Chapter 11](#ng-change-detection).
+**Black Friday year 3.** QuickCart tried zoneless on the Storefront. With zone.js, a countdown timer and live stock numbers refreshed the **whole** storefront every second. Without it, with signals, only the countdown's own view refreshes. But two things broke:
+
+- a component that changed a plain field in a `setTimeout` stopped updating;
+- a scroll position helper that waited for `NgZone.onStable` never ran, because `onStable` does not fire without zone.js.
+
+See [Chapter 11](#ng-change-detection).
 
 ```ts
 // countdown.ts
@@ -1680,7 +1853,7 @@ export class Countdown {
 }
 ```
 
-The timer starts only in the browser, writes a **signal**, and the signal marks just this view.
+The timer starts only in the browser and writes a **signal**. The signal marks only this view.
 
 | Works without changes | Needs changing |
 |---|---|
@@ -1689,12 +1862,12 @@ The timer starts only in the browser, writes a **signal**, and the signal marks 
 | `AsyncPipe` | Third-party callbacks that set plain fields |
 | `ComponentRef.setInput` | Reactive forms `setValue` with nothing else marking the view |
 
-For SSR, zone.js used to tell Angular when the app was "done". Zoneless apps use `PendingTasks` (HttpClient already registers its requests) and the `pendingUntilEvent()` operator for custom async work.
+For SSR, zone.js told Angular when the app was "done". Zoneless apps use `PendingTasks` (HttpClient already registers its requests), and the `pendingUntilEvent()` operator for your own async work.
 
 **What great candidates add:**
-- Benefits: no zone.js in the bundle, fewer and smaller change detection passes, clearer stack traces, and no surprises from third-party code running "inside the zone".
-- In tests, `TestBed` is zoneless by default; prefer `await fixture.whenStable()` over `fakeAsync`-era habits.
-- Opting back in is possible with `provideZoneChangeDetection()` for an app that isn't ready.
+- Benefits: no zone.js in the bundle, fewer and smaller change detection passes, clearer error stack traces, and no surprises from third-party code running "inside the zone".
+- In tests, `TestBed` is zoneless by default. Use `await fixture.whenStable()`, not old `fakeAsync` habits.
+- If an app is not ready, you can switch back with `provideZoneChangeDetection()`.
 
 **Red flags:**
 - "Zoneless means change detection is manual."
@@ -1702,15 +1875,15 @@ For SSR, zone.js used to tell Angular when the app was "done". Zoneless apps use
 
 **Follow-up:** *The scroll-restoration helper waited for `ngZone.onStable` before measuring. What replaces it?*
 
-**Answer:** `afterNextRender` with a `read` phase: it runs once, after the next render, in the browser, which is exactly "the DOM is ready to measure". For repeated measurements after every render, `afterEveryRender`, used sparingly.
+**Answer:** `afterNextRender` with a `read` phase. It runs once, after the next drawing, in the browser. That means exactly "the DOM is ready to measure". For measuring after every drawing, use `afterEveryRender`, but rarely.
 
 **Follow-up:** *A third-party map library updates a value in its own callback, and the UI doesn't refresh. Fix?*
 
-**Answer:** Write the value into a **signal** inside the callback; the signal schedules the refresh. If the library mutates its own objects that a template reads, call `markForCheck` from a `ChangeDetectorRef` you injected. If a whole legacy area depends on zone behaviour, keep `provideZoneChangeDetection()` for that app while you migrate, rather than patching each component.
+**Answer:** Write the value into a **signal** inside the callback. The signal schedules the refresh. If the library changes its own objects that a template reads, call `markForCheck` on a `ChangeDetectorRef` that you injected. If a whole old area depends on zone behaviour, keep `provideZoneChangeDetection()` for that app while you move. Do not patch each component.
 
 **Follow-up:** *How does SSR know a zoneless app is ready to serialise?*
 
-**Answer:** Angular waits until there are no pending tasks. `HttpClient` requests count automatically. For other async work, such as reading from a cache before rendering, register it with `PendingTasks`, or pipe an observable through `pendingUntilEvent()`, so the server doesn't send HTML before the data is in it. Forgetting this gives you server HTML with empty sections and a hydration mismatch risk.
+**Answer:** Angular waits until there are no pending tasks. `HttpClient` requests count automatically. For other async work, such as reading a cache before drawing, register it with `PendingTasks`, or pipe an observable through `pendingUntilEvent()`. Then the server does not send HTML before the data is in it. If you forget, you get server HTML with empty parts and a risk of a hydration mismatch.
 
 ---
 

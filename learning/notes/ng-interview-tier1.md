@@ -7,15 +7,23 @@ summary: Eighteen core Angular and TypeScript interview questions, from standalo
 
 ## In short
 
-This is part 1 of the Angular interview bank: **Q1–Q18, core Angular and TypeScript**. These are the questions every Angular interview opens with, and the ones that quietly decide whether the interviewer trusts the rest of your answers. Each question gives you a short answer you can say in 20 seconds, a full answer anchored in QuickCart's real frontend, what great candidates add, the red flags interviewers listen for, and the follow-ups they will throw at you next.
+This is part 1 of the Angular interview bank: **Q1–Q18, core Angular and TypeScript**. Every Angular interview starts with these questions. Your answers decide if the interviewer trusts the rest of your answers.
 
-> **Aha!** "Core" does not mean "easy". A senior interviewer can spend 15 minutes on "why does `@for` need `track`?" just to find out whether you understand identity, DOM reuse and change detection, or only the syntax.
+Each question gives you:
+
+- a short answer that you can say in 20 seconds;
+- a full answer based on QuickCart's real frontend;
+- what great candidates add;
+- the red flags (bad signs) that interviewers listen for;
+- the follow-up questions that they will ask next.
+
+> **Aha!** "Core" does not mean "easy". A senior interviewer can spend 15 minutes on "why does `@for` need `track`?". They want to know if you understand identity, DOM reuse and change detection, or only the syntax.
 
 ## How to use this bank
 
 ### How answers are scored
 
-Interviewers at this level rarely check whether you can recite a definition. They listen for five things:
+Interviewers at this level rarely check if you can repeat a definition. They listen for five things:
 
 | What they score | What it sounds like when you get it right |
 |---|---|
@@ -27,7 +35,7 @@ Interviewers at this level rarely check whether you can recite a definition. The
 
 ### The answer framework
 
-Use the same five beats for almost every question.
+Use the same five steps for almost every question.
 
 ```mermaid
 flowchart TB
@@ -39,7 +47,7 @@ flowchart TB
   C --> M --> L --> T --> P
 ```
 
-In this bank, "proof" is QuickCart: its public **Storefront** and its internal **Admin** app. The whole story is in [The QuickCart frontend story](#ng-story), and the one-page syntax reminder is the [Modern Angular cheat sheet](#ng-cheatsheet).
+In this bank, "proof" means QuickCart: its public **Storefront** and its internal **Admin** app. The whole story is in [The QuickCart frontend story](#ng-story). The one-page syntax reminder is the [Modern Angular cheat sheet](#ng-cheatsheet).
 
 ### The four pages of the bank
 
@@ -50,7 +58,7 @@ In this bank, "proof" is QuickCart: its public **Storefront** and its internal *
 | [Tier 3](#ng-interview-tier3) | Q41 onward | Principal and architect: design, scale, migration and leadership |
 | [Practical](#ng-interview-practical) | Exercises | Live coding, debugging sessions and frontend system design |
 
-> **Try this yourself:** cover the full answer, read only the question, and answer out loud with a timer running. Aim for 20 seconds on the short version and 2–3 minutes on the full one. Then answer each follow-up **before** you read its answer. The follow-ups are where interviews are won and lost.
+> **Try this yourself:** hide the full answer and read only the question. Answer out loud with a timer running. Aim for 20 seconds on the short answer and 2–3 minutes on the full one. Then answer each follow-up **before** you read its answer. Follow-ups often decide the result of an interview.
 
 ---
 
@@ -58,17 +66,23 @@ In this bank, "proof" is QuickCart: its public **Storefront** and its internal *
 
 ### Q1. What is Angular, and when would you choose it over React or Vue?
 
-**Short answer:** Angular is a complete, opinionated TypeScript framework from Google. It gives you components with templates compiled ahead of time, a signal-based reactive core, dependency injection, and first-party router, forms, HTTP client, SSR, i18n and testing tools, all released and upgraded together. Choose it for long-lived apps built by many developers who benefit from one consistent way of working. Skip it for a tiny static site, or when your team and ecosystem are firmly invested elsewhere.
+**Short answer:** Angular is a complete TypeScript framework from Google, with clear rules on how to build. It gives you:
+
+- components with templates compiled before the app runs;
+- a signal-based reactive core and dependency injection;
+- its own router, forms, HTTP client, SSR, i18n (translation) and testing tools, all released and upgraded together.
+
+Choose it for apps that live a long time and have many developers, who benefit from one way of working. Skip it for a tiny static site, or when your team already works deeply with other tools.
 
 **Full answer:**
 
-In QuickCart's launch month, Naina (the CTO) asked two questions about the frontend: "What does it cost us?" and "What happens at 3 a.m. in year 4, when the person who chose the libraries has left?" That second question is the real Angular argument.
+In QuickCart's launch month, Naina (the CTO) asked two questions about the frontend. "What does it cost us?" And "What happens at 3 a.m. in year 4, when the person who chose the libraries has left?" The second question is the real reason for Angular.
 
-1. **Batteries included, versioned together.** Router, forms, HTTP, animations, SSR, i18n and the CLI ship as one release train. One `ng update` moves them together. With a library-first stack you choose and upgrade a dozen independent packages yourself.
-2. **Structure for many teams.** Dependency injection, a style guide, CLI generators and strict template type checking make nine teams' code look like one team's. QuickCart's backend is ASP.NET Core, and .NET developers like Tarun find DI, classes and TypeScript familiar on day one.
-3. **A modern reactive core.** Signals give fine-grained updates. New apps have been zoneless by default since v21, and in v22 **OnPush is the default** change detection strategy. The "Angular re-checks everything on every click" reputation is out of date.
-4. **Rendering options.** SSR, prerendering, hydration (incremental hydration is on by default in v22) and `@defer` for lazy parts of a page. That matters for the SEO-critical Storefront.
-5. **A predictable lifecycle.** From v22, Angular ships one major release every 12 months, and each major gets 12 months of active support plus 12 months of LTS.
+1. **Everything included, versioned together.** Router, forms, HTTP, animations, SSR, i18n and the CLI are released together. One `ng update` moves them all. With a library-first setup, you choose and upgrade a dozen separate packages yourself.
+2. **Structure for many teams.** Dependency injection, a style guide, CLI code generators and strict template type checking make nine teams' code look like one team's code. QuickCart's backend is ASP.NET Core. So .NET developers like Tarun know DI, classes and TypeScript from day one.
+3. **A modern reactive core.** Signals update only what changed. New apps are zoneless by default since v21. In v22 **OnPush is the default** change detection strategy. The idea that "Angular re-checks everything on every click" is out of date.
+4. **Rendering options.** SSR, prerendering, hydration (incremental hydration is on by default in v22) and `@defer` for lazy parts of a page. This is important for the Storefront, which needs good search ranking (SEO).
+5. **A predictable lifecycle.** From v22, Angular releases one major version every 12 months. Each major gets 12 months of active support and then 12 months of LTS (long-term support).
 
 | | Angular | React | Vue |
 |---|---|---|---|
@@ -78,41 +92,59 @@ In QuickCart's launch month, Naina (the CTO) asked two questions about the front
 | DI | Built in, hierarchical | Context, no real DI | provide/inject |
 | Forms, router, HTTP | First party | Community choices | Router first party, rest community |
 
-**When not to choose it:** a mostly static marketing page (a static site generator ships less), a team of React experts with an existing React design system, or a tiny widget embedded on other people's pages where every kilobyte counts.
+**When not to choose it:**
+
+- a mostly static marketing page (a static site generator sends less code);
+- a team of React experts with an existing React design system;
+- a tiny widget inside other people's pages, where every kilobyte matters.
 
 **What great candidates add:**
-- They talk about **modern** Angular (standalone, signals, built-in control flow, zoneless), not the Angular of 2018.
-- They frame the choice as **team and lifetime cost**, not raw speed. All three frameworks are fast enough for almost everything.
-- They mention the upgrade story: `ng update` with automatic migrations.
+- They talk about **modern** Angular (standalone, signals, built-in control flow, zoneless), not Angular from 2018.
+- They describe the choice as **team cost and cost over the app's life**, not raw speed. All three frameworks are fast enough for almost everything.
+- They mention upgrades: `ng update` with automatic migrations.
 
 **Red flags:**
-- Confusing Angular with **AngularJS** (the 1.x framework, whose support ended on 31 December 2021).
+- Mixing up Angular and **AngularJS** (the 1.x framework; its support ended on 31 December 2021).
 - "Angular is MVC" or "Angular is slow because of dirty checking", with no mention of signals or zoneless.
-- Tribal answers ("React is better") with no context.
+- Loyal-fan answers ("React is better") with no context.
 
 **Follow-up:** *Isn't Angular too heavy for a mobile-first storefront, like Asha's budget Android phone on patchy data?*
 
-**Answer:** The framework baseline is real, but what Asha pays for is the JavaScript needed for the **first view**. Standalone components tree-shake well, zoneless drops zone.js, lazy routes and `@defer` push code out of the initial bundle, and SSR with incremental hydration shows content before most JavaScript runs. Set CLI budgets and measure LCP and INP on a real low-end device. If the numbers are bad, the cause is almost always your code and your images, not the framework. See [Chapter 12](#ng-ssr).
+**Answer:** Angular has a real base size. But Asha pays for the JavaScript needed for the **first view**. These things make it smaller:
+
+- standalone components drop unused code well (tree-shaking);
+- zoneless removes zone.js;
+- lazy routes and `@defer` keep code out of the first bundle;
+- SSR with incremental hydration shows content before most JavaScript runs.
+
+Set size budgets in the CLI. Measure LCP and INP (page speed numbers) on a real cheap device. If the numbers are bad, the cause is almost always your code and images, not the framework. See [Chapter 12](#ng-ssr).
 
 **Follow-up:** *What actually changed between AngularJS and Angular?*
 
-**Answer:** Angular (2 and later) was a complete rewrite: TypeScript instead of plain JavaScript, components instead of controllers and `$scope`, a compiler instead of runtime template parsing, and hierarchical DI. There is no in-place upgrade from AngularJS; it's a migration. Anyone still running AngularJS is running unsupported software.
+**Answer:** Angular (2 and later) was a complete rewrite:
+
+- TypeScript instead of plain JavaScript;
+- components instead of controllers and `$scope`;
+- a compiler instead of reading templates at runtime;
+- hierarchical (tree-shaped) DI.
+
+You cannot upgrade AngularJS in place; you have to migrate. Anyone who still runs AngularJS runs software with no support.
 
 **Follow-up:** *How do you keep a large Angular app current?*
 
-**Answer:** Upgrade one major at a time with `ng update`, which runs automatic code migrations. Budget an upgrade every year now that majors are annual, and never let an app fall out of support: v20 left LTS on 28 November 2026. Keep dependencies few, because third-party libraries are usually what blocks an upgrade. NorthStar's Angular 8 portal in [Chapter 17](#ng-migration) is the cautionary tale.
+**Answer:** Upgrade one major at a time with `ng update`, which runs automatic code changes. Plan one upgrade every year, because majors are now yearly. Never let an app lose support: v20 left LTS on 28 November 2026. Keep few dependencies, because third-party libraries usually block an upgrade. NorthStar's Angular 8 portal in [Chapter 17](#ng-migration) is the warning example.
 
 ---
 
 ### Q2. Standalone components vs NgModules: what changed, and how does an app start without an `AppModule`?
 
-**Short answer:** With NgModules, a component's template could use whatever its declaring module imported, so you had to read modules to know what a template could use. A standalone component lists its own dependencies in `imports`. Standalone is the default since v19, so you no longer write `standalone: true`. Apps start with `bootstrapApplication(App, appConfig)`, and app-wide providers live in `app.config.ts` as `provide*()` functions.
+**Short answer:** With NgModules, a template could use whatever its module imported. So you had to read the modules to know what a template could use. A standalone component lists its own dependencies in `imports`. Standalone is the default since v19, so you no longer write `standalone: true`. Apps start with `bootstrapApplication(App, appConfig)`. Providers for the whole app are in `app.config.ts` as `provide*()` functions.
 
 **Full answer:**
 
-On Riya's first day, Tarun's prototype had one giant `AppModule` and a `SharedModule` with 140 declarations. A teammate's template failed with "pipe could not be found". The pipe existed, but it was declared in a module that the failing component's module didn't import. Riya spent the morning tracing module imports, the classic NgModule tax. See [Chapter 1](#ng-mental-model).
+On Riya's first day, Tarun's prototype had one very large `AppModule` and a `SharedModule` with 140 declarations. A teammate's template failed with "pipe could not be found". The pipe existed. But it was declared in a module that the failing component's module did not import. Riya spent the morning following module imports. This is the usual cost of NgModules. See [Chapter 1](#ng-mental-model).
 
-A standalone component **is its own compilation context**:
+A standalone component **has its own compile rules**. It says itself what it needs:
 
 ```ts
 // product-card.ts (older CLI versions name this product-card.component.ts)
@@ -134,7 +166,7 @@ export class ProductCard {
 }
 ```
 
-The app starts from a component and a config, not a module:
+The app starts from a component and a config, not from a module:
 
 ```ts
 // main.ts
@@ -163,28 +195,33 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
-Each `provide*()` function replaces a module you used to import (`RouterModule.forRoot`, `HttpClientModule`), and each feature you don't call is code that never ships.
+Each `provide*()` function replaces a module that you used to import (`RouterModule.forRoot`, `HttpClientModule`). Code for a feature that you do not call never ships.
 
 **What great candidates add:**
-- Standalone makes **lazy loading** a single component trivial (`loadComponent`), with no wrapper module.
-- Dependencies become explicit and **greppable**: delete the import and the compiler tells you who used it.
-- The migration exists: `ng generate @angular/core:standalone` (check `ng generate @angular/core:` for the current list of migrations).
+- Standalone makes **lazy loading** one component very easy (`loadComponent`), with no wrapper module.
+- Dependencies are clear and **easy to search**: delete the import and the compiler tells you who used it.
+- There is a migration: `ng generate @angular/core:standalone` (check `ng generate @angular/core:` for the current list of migrations).
 
 **Red flags:**
-- Writing `standalone: true` everywhere in v22 code (harmless but dated; it's been the default since v19).
+- Writing `standalone: true` everywhere in v22 code (it does no harm but is old style; it is the default since v19).
 - Believing standalone means "no DI" or "no shared code". You still share components; you just import them where you use them.
 
 **Follow-up:** *Can standalone components and NgModules live in the same app?*
 
-**Answer:** Yes, in both directions. A standalone component can put an NgModule in its `imports` (common with older libraries), and an NgModule can import a standalone component (in `imports`, not `declarations`). For a module that only exists to register providers, use `importProvidersFrom(SomeModule)` in `app.config.ts`. That's how NorthStar's old portal and QuickCart Admin coexisted during the migration.
+**Answer:** Yes, in both directions. A standalone component can put an NgModule in its `imports` (common with older libraries). An NgModule can import a standalone component (in `imports`, not `declarations`). For a module that only registers providers, use `importProvidersFrom(SomeModule)` in `app.config.ts`. NorthStar's old portal and QuickCart Admin lived together like this during the migration.
 
 **Follow-up:** *Are NgModules deprecated?*
 
-**Answer:** No. They're still supported and many libraries still ship them. They're just no longer the recommended way to structure new code. Say "legacy but supported", not "removed".
+**Answer:** No. They are still supported and many libraries still use them. They are just not the recommended way for new code. Say "legacy but supported", not "removed".
 
 **Follow-up:** *How would you load runtime configuration, such as the API base URL, before the app starts?*
 
-**Answer:** Two common patterns. Fetch `config.json` in `main.ts` before calling `bootstrapApplication` and provide the result as a value; or register `provideAppInitializer(() => inject(ConfigLoader).load())`, which blocks bootstrap until the returned promise or observable completes. Either way, keep it fast, because nothing renders until it finishes, and decide what happens if the file fails to load. This is how QuickCart stopped rebuilding per environment in [Chapter 16](#ng-azure-deploy).
+**Answer:** There are two common ways:
+
+- Fetch `config.json` in `main.ts` before you call `bootstrapApplication`, and provide the result as a value.
+- Register `provideAppInitializer(() => inject(ConfigLoader).load())`. It blocks the app start until the returned promise or observable finishes.
+
+In both cases, keep it fast, because nothing appears until it finishes. Decide what happens if the file fails to load. This is how QuickCart stopped building once per environment in [Chapter 16](#ng-azure-deploy).
 
 ---
 
@@ -192,7 +229,13 @@ Each `provide*()` function replaces a module you used to import (`RouterModule.f
 
 ### Q3. Explain property, attribute and event binding, and interpolation.
 
-**Short answer:** Property binding `[prop]` sets a **DOM property** on an element or a component input. Attribute binding `[attr.name]` sets an **HTML attribute**, which you need when there's no matching property (such as `data-*` attributes). Event binding `(event)` listens to DOM events or component outputs. Interpolation `{{ }}` is a property binding to text: it converts the value to a string and Angular escapes it. Two-way binding `[(x)]` is sugar for `[x]` plus `(xChange)`.
+**Short answer:**
+
+- Property binding `[prop]` sets a **DOM property** on an element, or a component input.
+- Attribute binding `[attr.name]` sets an **HTML attribute**. You need it when there is no matching property (such as `data-*`).
+- Event binding `(event)` listens to DOM events or component outputs.
+- Interpolation `{{ }}` binds text: it turns the value into a string, and Angular escapes it (makes it safe).
+- Two-way binding `[(x)]` is a short form for `[x]` plus `(xChange)`.
 
 **Full answer:**
 
@@ -217,40 +260,42 @@ Each `provide*()` function replaces a module you used to import (`RouterModule.f
 | `{{ expr }}` | Binds text; converts to string, escaped | product name |
 | `[(x)]="sig"` | `[x]` in, `(xChange)` out | quantity stepper |
 
-The key idea is that **attributes initialise, properties hold current state**. The `value` attribute of an input is its *starting* value; after Asha types, the `value` *property* changes and the attribute doesn't. Angular binds to properties by default because that's the live state.
+The key idea: **attributes set the start value, properties hold the current value**. The `value` attribute of an input is its *first* value. After Asha types, the `value` *property* changes and the attribute does not. Angular binds to properties by default, because they hold the live state.
 
-Since v22 makes OnPush the default, template expressions run only when the component is checked, but they still run on every check. Keep them cheap: read signals and `computed` values, and don't call methods that filter 2,000 products. See [Chapter 2](#ng-templates).
+Since v22 makes OnPush the default, Angular runs template expressions only when it checks the component. But they still run on every check. Keep them cheap: read signals and `computed` values. Do not call methods that filter 2,000 products. See [Chapter 2](#ng-templates).
 
 **What great candidates add:**
-- `(keydown.enter)` key filters, and that listeners in templates also trigger change detection in a zoneless app.
-- Attribute binding to `null` or `undefined` **removes** the attribute, which is handy for optional ARIA attributes.
-- Interpolation is safe text: `{{ '<b>hi</b>' }}` shows the tags literally. That's Angular's first XSS defence (Q18).
+- `(keydown.enter)` key filters. Also, listeners in templates start change detection in a zoneless app.
+- An attribute bound to `null` or `undefined` is **removed**. This is useful for optional ARIA (accessibility) attributes.
+- Interpolation is safe text: `{{ '<b>hi</b>' }}` shows the tags as text. This is Angular's first defence against XSS (script injection, Q18).
 
 **Red flags:**
-- Mixing syntaxes: `[src]="{{ url }}"` (a compile error).
+- Mixing the two styles: `[src]="{{ url }}"` (a compile error).
 - Saying property and attribute binding are the same thing.
 
 **Follow-up:** *What's the difference between `disabled="false"` and `[disabled]="false"`?*
 
-**Answer:** `disabled="false"` is a static HTML attribute, and for boolean attributes the mere *presence* of the attribute disables the button, whatever the text says. So the button is disabled. `[disabled]="false"` sets the `disabled` **property** to the boolean `false`, so the button is enabled. This is the classic property-vs-attribute trap.
+**Answer:** `disabled="false"` is a fixed HTML attribute. For yes/no attributes, the attribute being *there* disables the button, whatever the text says. So the button is disabled. `[disabled]="false"` sets the `disabled` **property** to the boolean `false`, so the button is enabled. This is the classic property-versus-attribute trap.
 
 **Follow-up:** *What does `[(qty)]="quantity"` compile to, when `quantity` is a signal?*
 
-**Answer:** It binds `[qty]="quantity()"` into the child and listens to `(qtyChange)` to write back into the signal. Angular supports passing a `WritableSignal` straight into a two-way binding, so the parent's signal and the child's `model()` stay one source of truth. For it to work, the child must have an input `qty` and an output `qtyChange`, which `model()` creates for you.
+**Answer:** It binds `[qty]="quantity()"` into the child. It also listens to `(qtyChange)` and writes the value back into the signal. Angular lets you pass a `WritableSignal` straight into a two-way binding. So the parent's signal and the child's `model()` stay one single source of truth. For this, the child needs an input `qty` and an output `qtyChange`. `model()` creates both for you.
 
 **Follow-up:** *When must you use `[attr.x]` instead of `[x]`?*
 
-**Answer:** When the element has no DOM property with that name. `data-*` attributes are the common case (they live under `dataset`, not as properties), along with some ARIA and SVG attributes. Angular gives a compile error like "Can't bind to 'x' since it isn't a known property" when you get it wrong, which is a feature. For ARIA in particular, recent versions have improved direct binding, so check the binding guide for your version, but `[attr.aria-*]` always works.
+**Answer:** Use it when the element has no DOM property with that name. `data-*` attributes are the common case (they are under `dataset`, not properties), and some ARIA and SVG attributes. Angular gives a compile error such as "Can't bind to 'x' since it isn't a known property" when you get it wrong. That is helpful. For ARIA, recent versions have better direct binding, so check the binding guide for your version. `[attr.aria-*]` always works.
 
 ---
 
 ### Q4. Why does `@for` require `track`, and how does built-in control flow differ from `*ngIf` and `*ngFor`?
 
-**Short answer:** `track` tells Angular how to identify each item so it can **reuse** the DOM for items that are still there and only create, move or remove what changed. Without good identity, every refresh destroys and re-creates rows, which loses images, focus, scroll position and input state. Built-in control flow (`@if`, `@for`, `@switch`) is part of the template language: no imports, better type narrowing, less runtime code. `*ngIf`, `*ngFor` and `*ngSwitch` have been deprecated since v20.
+**Short answer:** `track` tells Angular how to identify each item. Then it can **reuse** the DOM for items that are still there, and only create, move or remove what changed. Without a good identity, every refresh destroys and creates rows again. Then you lose images, focus, scroll position and typed input.
+
+Built-in control flow (`@if`, `@for`, `@switch`) is part of the template language. It needs no imports, checks types better and needs less runtime code. `*ngIf`, `*ngFor` and `*ngSwitch` are deprecated since v20.
 
 **Full answer:**
 
-In month 3, a QuickCart category page showed 2,000 products. Every "Add to cart" made the store emit a **new array of new objects**. The old `*ngFor` had no `trackBy`, so it compared rows by object reference, found 2,000 "new" items, and rebuilt every row: images flickered and the scroll jumped. See [Chapter 2](#ng-templates).
+In month 3, a QuickCart category page showed 2,000 products. Every "Add to cart" made the store send a **new array of new objects**. The old `*ngFor` had no `trackBy`. So it compared rows by object reference (is it the same object?). It found 2,000 "new" items and built every row again. Images flickered and the scroll jumped. See [Chapter 2](#ng-templates).
 
 ```html
 <!-- category-page.html -->
@@ -271,11 +316,11 @@ In month 3, a QuickCart category page showed 2,000 products. Every "Add to cart"
 }
 ```
 
-With `track product.id`, Angular keys each row by id. After "Add to cart", the ids are the same, so it reuses all 2,000 rows and just updates the bindings that changed. Contextual variables include `$index`, `$first`, `$last`, `$even`, `$odd` and `$count`, and `@empty` handles the empty case.
+With `track product.id`, Angular knows each row by its id. After "Add to cart", the ids are the same. So it reuses all 2,000 rows and updates only the changed bindings. Extra variables are `$index`, `$first`, `$last`, `$even`, `$odd` and `$count`. `@empty` handles an empty list.
 
-Making `track` **mandatory** was deliberate: `trackBy` was optional in `*ngFor`, and most teams forgot it until a performance bug like this one.
+Angular made `track` **required** on purpose. `trackBy` was optional in `*ngFor`, and most teams forgot it until a speed bug like this one.
 
-Here's what one "Add to cart" does to the 2,000 rows, with and without a stable key:
+This is what one "Add to cart" does to the 2,000 rows, with and without a stable key:
 
 ```mermaid
 sequenceDiagram
@@ -296,7 +341,7 @@ sequenceDiagram
 ```
 
 **What great candidates add:**
-- `@let` declares a read-only template variable, which helps both readability and type narrowing (Q13).
+- `@let` declares a read-only template variable. It helps readability and type narrowing (Q13).
 - The migration: `ng generate @angular/core:control-flow`.
 - Angular warns in development when `track` keys are duplicated. Duplicate keys cause wrong DOM reuse.
 
@@ -306,25 +351,27 @@ sequenceDiagram
 
 **Follow-up:** *When is `track $index` acceptable, and when is it wrong?*
 
-**Answer:** It's fine for static lists that never reorder, insert or delete, like a fixed list of footer links. It's wrong for anything that changes order or has row state. If Riya deletes row 3 of a list tracked by index, every row after it is "the same row" with different data: an input Yash typed into stays at position 3 and now belongs to a different product, and focus lands on the wrong item.
+**Answer:** It is fine for fixed lists that never reorder, add or delete, such as a fixed list of footer links. It is wrong for anything that changes order or has state in a row. If Riya deletes row 3 of a list tracked by index, every row after it is "the same row" with different data. An input that Yash typed into stays at position 3 and now belongs to a different product. Focus goes to the wrong item.
 
 **Follow-up:** *You track by the object itself (`track product`). Gopal's admin list polls the API every 10 seconds. What happens?*
 
-**Answer:** Every poll returns brand-new objects, so no reference matches and Angular destroys and re-creates every row every 10 seconds, losing any expanded rows and selection. Track by a stable business key (`product.id`), or keep object identity stable in your store by merging updates instead of replacing objects.
+**Answer:** Every poll (repeated request) returns new objects. No reference matches. So Angular destroys and creates every row every 10 seconds, and loses open rows and selection. Track by a stable business key (`product.id`). Or keep the same objects in your store by merging updates instead of replacing them.
 
 **Follow-up:** *`@if` or `[hidden]`?*
 
-**Answer:** `@if` removes the DOM and destroys the components inside, so their state is lost but nothing inside is checked while hidden. Use it for content that is hidden most of the time or is expensive. `[hidden]` keeps the DOM and the component state, so toggling is instant, but the hidden subtree is still change-detected, and a CSS rule that sets `display` can quietly override `hidden`. For a tab body the user flips back and forth with a half-filled form, `[hidden]` keeps their input. For a heavy chart nobody has opened yet, use `@if` or `@defer`.
+**Answer:** `@if` removes the DOM and destroys the components inside. So their state is lost, but nothing inside is checked while hidden. Use it for content that is mostly hidden or is expensive.
+
+`[hidden]` keeps the DOM and component state, so switching is instant. But Angular still checks the hidden part, and a CSS rule that sets `display` can override `hidden` without you noticing. For a tab with a half-filled form that the user switches to and from, `[hidden]` keeps their input. For a heavy chart that nobody has opened yet, use `@if` or `@defer`.
 
 ---
 
 ### Q5. Compare `input()`, `output()` and `model()` with `@Input()` and `@Output()`.
 
-**Short answer:** `input()` creates a read-only **signal** input, so you can derive from it with `computed` and react to it without `ngOnChanges`. `input.required()` makes the parent's binding mandatory at compile time. `output()` creates a lightweight event emitter. `model()` is a writable signal input with a matching `xChange` output, for two-way binding. The decorators still work, but signal APIs are the modern default, and migrations exist.
+**Short answer:** `input()` creates a read-only **signal** input. You can build values from it with `computed` and react to it without `ngOnChanges`. `input.required()` makes the compiler require the parent to pass it. `output()` creates a small event emitter. `model()` is a writable signal input with a matching `xChange` output, for two-way binding. The decorators still work, but signal APIs are the modern default, and migrations exist.
 
 **Full answer:**
 
-In month 3, Yash built a quantity stepper. It had an `@Input() qty`, a private `localQty` copy, an `ngOnChanges` to sync the copy, and an `@Output() qtyChange`. Under fast clicking, the copy and the parent's value drifted apart: two sources of truth. `model()` gives one.
+In month 3, Yash built a quantity stepper (plus and minus buttons). It had an `@Input() qty`, a private `localQty` copy, an `ngOnChanges` to update the copy, and an `@Output() qtyChange`. With fast clicks, the copy and the parent's value became different: two sources of truth. `model()` gives only one.
 
 ```ts
 // qty-stepper.ts
@@ -357,7 +404,7 @@ export class QtyStepper {
 }
 ```
 
-The parent writes `<qc-qty-stepper [(qty)]="quantity" max="5" (limitReached)="showLimit($event)" />`. The `numberAttribute` transform turns the static string `"5"` into a number.
+The parent writes `<qc-qty-stepper [(qty)]="quantity" max="5" (limitReached)="showLimit($event)" />`. The `numberAttribute` transform turns the text `"5"` into a number.
 
 | | Decorators | Signal APIs |
 |---|---|---|
@@ -368,35 +415,35 @@ The parent writes `<qc-qty-stepper [(qty)]="quantity" max="5" (limitReached)="sh
 | Two-way | `@Input` + `@Output xChange` by hand | `model()` |
 
 **What great candidates add:**
-- Signal inputs make the component's data flow **visible**: every derived value is a `computed` you can read.
+- Signal inputs make the component's data flow **easy to see**: every derived value is a `computed` that you can read.
 - Migrations: `ng generate @angular/core:signal-input-migration` and `@angular/core:output-migration`.
-- `readonly` on inputs, outputs and models, `protected` on template-only members (the style guide's advice).
+- `readonly` on inputs, outputs and models, and `protected` on members that only the template uses (the style guide's advice).
 
 **Red flags:**
-- Copying an input into a local field "so I can change it". That's the drift bug.
+- Copying an input into a local field "so I can change it". That is the bug where the two values drift apart.
 - Thinking `output()` returns an RxJS `Subject`.
 
 **Follow-up:** *Can a child component set its own `input()`?*
 
-**Answer:** No. `input()` returns an `InputSignal`, which has no `set`. Only the parent's binding changes it. If the child needs to edit the value and tell the parent, use `model()`. If the child needs a local, editable value that **resets** when the input changes (a draft quantity in a dialog), use `linkedSignal(() => this.qty())`.
+**Answer:** No. `input()` returns an `InputSignal`, which has no `set`. Only the parent's binding changes it. If the child needs to change the value and tell the parent, use `model()`. If the child needs a local value that it can edit, and that **resets** when the input changes (a draft quantity in a dialog), use `linkedSignal(() => this.qty())`.
 
 **Follow-up:** *Yash reads a required input in the constructor and gets NG0950. Why?*
 
-**Answer:** Inputs are set after the component is created, so in the constructor (and in field initializers) a required input has no value yet, and reading it throws "input is required but no value is available yet". Read it in a `computed`, an `effect`, the template, or `ngOnInit` or later. Creating a `computed` in a field initializer is fine; it's lazy and only reads the input when something reads the `computed`.
+**Answer:** Angular sets inputs after it creates the component. So in the constructor (and in field initializers) a required input has no value yet. Reading it throws "input is required but no value is available yet". Read it in a `computed`, an `effect`, the template, or `ngOnInit` or later. It is fine to create a `computed` in a field initializer. It is lazy: it reads the input only when something reads the `computed`.
 
 **Follow-up:** *Is `output()` an observable? How do you connect it to RxJS?*
 
-**Answer:** No. It returns an `OutputEmitterRef` with `emit()`, and parents subscribe through template event binding. For interop, `@angular/core/rxjs-interop` provides `outputFromObservable()` (declare an output driven by an observable) and `outputToObservable()` (treat a component's output as an observable, handy in tests and in code that uses `ComponentRef`).
+**Answer:** No. It returns an `OutputEmitterRef` with `emit()`. Parents subscribe with template event binding. To work with RxJS, `@angular/core/rxjs-interop` gives two functions. `outputFromObservable()` declares an output fed by an observable. `outputToObservable()` treats a component's output as an observable, useful in tests and in code that uses `ComponentRef`.
 
 ---
 
 ### Q6. When do you use content projection, and when `ngTemplateOutlet`?
 
-**Short answer:** Content projection (`<ng-content>`) lets a parent pass ready-made markup into slots of a child, like a panel with a title slot and an actions slot. The parent **creates** that content, once. `ngTemplateOutlet` lets a child **render a template** the parent supplies, as many times as it wants, when it wants, with a context object, like a list that lets the parent decide how each row looks. Use projection for layout shells; use templates for repeated, conditional, lazy or context-aware rendering.
+**Short answer:** Content projection (`<ng-content>`) lets a parent put ready-made HTML into slots (places) in a child, such as a panel with a title slot and a buttons slot. The parent **creates** that content, once. `ngTemplateOutlet` lets a child **draw a template** that the parent gives. It can draw it as many times as it wants, when it wants, with a context object. An example is a list where the parent decides how each row looks. Use projection for page layout. Use templates for repeated, conditional, lazy or data-aware drawing.
 
 **Full answer:**
 
-QuickCart Admin has a panel component used on 60 screens:
+QuickCart Admin has a panel component that 60 screens use:
 
 ```html
 <!-- panel.html -->
@@ -409,9 +456,9 @@ QuickCart Admin has a panel component used on 60 screens:
 </section>
 ```
 
-The parent writes `<qc-panel><h2 panelTitle>Refunds</h2> … </qc-panel>`. The text inside the last `<ng-content>` is **fallback content**, shown when nothing matches (supported since v18).
+The parent writes `<qc-panel><h2 panelTitle>Refunds</h2> … </qc-panel>`. The text inside the last `<ng-content>` is **fallback content**. Angular shows it when nothing matches (supported since v18).
 
-The Storefront's product list is different: the deals page wants a ranked row, the search page wants a compact row. The list owns the loop and the parent owns the row:
+The Storefront's product list is different. The deals page wants a ranked row, and the search page wants a small row. The list owns the loop, and the parent owns the row:
 
 ```ts
 // product-list.ts
@@ -448,7 +495,7 @@ export class ProductList {
 
 See [Chapter 2](#ng-templates).
 
-The choice comes down to who creates the content, and how often and when it renders:
+The choice depends on who creates the content, and how often and when it is drawn:
 
 ```mermaid
 flowchart TB
@@ -466,9 +513,9 @@ flowchart TB
 ```
 
 **What great candidates add:**
-- Projected content belongs to the **parent's** view: it's created, change-detected and styled as part of the parent.
-- `ngProjectAs` lets content match a slot selector it wouldn't otherwise match (handy when wrapping content in `<ng-container>`).
-- This is the Angular version of React's "render props" pattern.
+- Projected content belongs to the **parent's** view. The parent creates it, checks it for changes and styles it.
+- `ngProjectAs` lets content match a slot selector that it would not match alone (useful when you wrap content in `<ng-container>`).
+- This is Angular's version of React's "render props" pattern.
 
 **Red flags:**
 - Wrapping `<ng-content>` in `@if` and assuming the content isn't created.
@@ -476,21 +523,27 @@ flowchart TB
 
 **Follow-up:** *The panel hides its actions slot with `@if (expanded())`. Why does the projected component's constructor still run when the panel is collapsed?*
 
-**Answer:** Because the **parent** instantiates projected content as part of its own template, whether or not the child ever shows it. `@if` around `<ng-content>` only controls where it's *attached*. If the content should be created lazily, have the parent pass an `<ng-template>` and let the child render it with `ngTemplateOutlet` when needed. That's exactly what the CDK and Angular Material do for expansion panels with lazy content.
+**Answer:** The **parent** creates projected content as part of its own template, even if the child never shows it. `@if` around `<ng-content>` only controls where it is *attached*. To create content only when needed, the parent passes an `<ng-template>`. The child draws it with `ngTemplateOutlet` when needed. The CDK and Angular Material do exactly this for expansion panels with lazy content.
 
 **Follow-up:** *Can you put `<ng-content>` inside `@for` to repeat projected content?*
 
-**Answer:** No. Each piece of projected content is a single set of nodes and can only be in one place; you'd see it once. Repeating means rendering a template several times, so pass a template and use `ngTemplateOutlet` inside the loop.
+**Answer:** No. Each piece of projected content is one set of nodes and can be in only one place, so you would see it once. To repeat, you draw a template several times. So pass a template and use `ngTemplateOutlet` inside the loop.
 
 **Follow-up:** *`let-product` is typed `any`. How do you type the template context?*
 
-**Answer:** Put a tiny directive on the `<ng-template>`, for example `<ng-template qcRow let-product>`, whose class has a `static ngTemplateContextGuard(dir: QcRow, ctx: unknown): ctx is RowContext` method. The template type checker then knows `product` is a `Product`, and `strictTemplates` catches typos in the row template.
+**Answer:** Put a small directive on the `<ng-template>`, for example `<ng-template qcRow let-product>`. Its class has a `static ngTemplateContextGuard(dir: QcRow, ctx: unknown): ctx is RowContext` method. Then the template type checker knows that `product` is a `Product`, and `strictTemplates` finds typos in the row template.
 
 ---
 
 ### Q7. How do lifecycle hooks work in a signals world?
 
-**Short answer:** The hooks still exist and still work, but signals replace most of them. Derive values with `computed` instead of `ngOnChanges`. Use `effect` to sync to non-Angular APIs. Use signal queries (`viewChild()`, `contentChild()`) instead of waiting for `ngAfterViewInit`. Use `afterNextRender` for browser-only DOM work, because it never runs on the server. Use `DestroyRef` or `takeUntilDestroyed` for cleanup instead of `ngOnDestroy` plus a `Subject`.
+**Short answer:** The hooks still exist and work, but signals replace most of them:
+
+- Build values with `computed` instead of `ngOnChanges`.
+- Use `effect` to update things outside Angular.
+- Use signal queries (`viewChild()`, `contentChild()`) instead of waiting for `ngAfterViewInit`.
+- Use `afterNextRender` for DOM work that only the browser can do; it never runs on the server.
+- Use `DestroyRef` or `takeUntilDestroyed` for cleanup, not `ngOnDestroy` plus a `Subject`.
 
 **Full answer:**
 
@@ -533,9 +586,9 @@ export class StickyCartBar {
 }
 ```
 
-Note the order: `inject()` and `afterNextRender` are called in the constructor (the **injection context**), the DOM is touched only after rendering, and cleanup is registered where the resource is created. See [Chapter 3](#ng-directives-pipes) and [Chapter 5](#ng-signals).
+Note the order. `inject()` and `afterNextRender` are called in the constructor (the **injection context**, the time when `inject()` works). The DOM is changed only after drawing. Cleanup is registered where the resource is created. See [Chapter 3](#ng-directives-pipes) and [Chapter 5](#ng-signals).
 
-The same component's life in order, with the one step that never runs on the server:
+This is the same component's life in order, with the one step that never runs on the server:
 
 ```mermaid
 stateDiagram-v2
@@ -553,8 +606,8 @@ stateDiagram-v2
 ```
 
 **What great candidates add:**
-- `afterNextRender` and `afterEveryRender` take phases (`earlyRead`, `write`, `mixedReadWrite`, `read`) so reads and writes batch and avoid layout thrashing.
-- Effects are "the last API you reach for": they sync to the outside world; they don't move state around.
+- `afterNextRender` and `afterEveryRender` take phases (`earlyRead`, `write`, `mixedReadWrite`, `read`). So Angular groups reads and writes and avoids extra layout work.
+- Effects are "the last API you reach for". They update the outside world; they do not move state around.
 - Cleanup next to creation is easier to review than a far-away `ngOnDestroy`.
 
 **Red flags:**
@@ -563,15 +616,15 @@ stateDiagram-v2
 
 **Follow-up:** *Why prefer `afterNextRender` over `ngAfterViewInit` for a chart library?*
 
-**Answer:** `ngAfterViewInit` also runs during SSR, where there's no real DOM, so `new SomeChart(el)` crashes the server render. `afterNextRender` only runs in the browser, after the whole application has rendered, and with phases you can keep reads and writes separate. `ngAfterViewInit` is still fine for logic that doesn't touch browser APIs.
+**Answer:** `ngAfterViewInit` also runs during SSR, where there is no real DOM. So `new SomeChart(el)` crashes the server render. `afterNextRender` runs only in the browser, after the whole app has drawn. With phases you can keep reads and writes separate. `ngAfterViewInit` is still fine for code that does not use browser APIs.
 
 **Follow-up:** *`ngOnDestroy` or `DestroyRef`?*
 
-**Answer:** Both work. `DestroyRef` is injectable, so it works in services, directives and plain functions called in the injection context, and several pieces of cleanup can register independently. `takeUntilDestroyed()` uses it under the hood. In a root service, `DestroyRef` fires when the application is destroyed, which matters in tests and micro-frontends.
+**Answer:** Both work. `DestroyRef` can be injected, so it works in services, directives and plain functions called in the injection context. Several cleanup tasks can register separately. `takeUntilDestroyed()` uses it inside. In a root service, `DestroyRef` fires when the app is destroyed. This matters in tests and micro-frontends.
 
 **Follow-up:** *An `effect` that calls an analytics API runs once immediately, then on changes. Is that a problem?*
 
-**Answer:** It's by design: an effect always runs at least once to discover which signals it reads. If you only want "on change", compare with the previous value yourself, or ask whether you need an effect at all. Often the analytics call belongs in the event handler that caused the change, which is easier to reason about than reacting to state.
+**Answer:** That is how it is designed: an effect always runs at least once, to find which signals it reads. If you only want "on change", compare with the old value yourself. Or ask if you need an effect at all. Often the analytics call belongs in the event handler that caused the change. That is easier to understand than reacting to state.
 
 ---
 
@@ -579,11 +632,17 @@ stateDiagram-v2
 
 ### Q8. What kinds of directives are there, and when do you write each?
 
-**Short answer:** Three kinds. **Components** are directives with a template. **Attribute directives** change the look or behaviour of an existing element (a zoom-on-hover effect, a tooltip). **Structural directives** add or remove DOM by rendering a template, written with `*` (a feature-flag directive). Since v15 you can also compose behaviour onto a component with `hostDirectives`.
+**Short answer:** There are three kinds:
+
+- **Components** are directives with a template.
+- **Attribute directives** change the look or behaviour of an element (a zoom on hover, a tooltip).
+- **Structural directives** add or remove DOM by drawing a template. You write them with `*` (a feature-flag directive).
+
+Since v15 you can also add behaviour to a component with `hostDirectives`.
 
 **Full answer:**
 
-In month 5, Yash wrote a "zoom on hover" directive that called `document.querySelector('.product-image')` and added event listeners it never removed. It zoomed the **first** image on the page, not the hovered one, leaked listeners on every navigation, and crashed the server render. See [Chapter 3](#ng-directives-pipes). The fix is an attribute directive that only touches its own host element through the `host` property:
+In month 5, Yash wrote a "zoom on hover" directive. It called `document.querySelector('.product-image')` and added event listeners that it never removed. So it zoomed the **first** image on the page, not the one under the mouse. It leaked listeners on every page change and crashed the server render. See [Chapter 3](#ng-directives-pipes). The fix is an attribute directive that only touches its own host element through the `host` property:
 
 ```ts
 // zoom-on-hover.ts
@@ -604,7 +663,7 @@ export class ZoomOnHover {
 }
 ```
 
-Angular owns those listeners, so they're removed with the element, and nothing here touches `document`, so it's SSR-safe. A structural directive renders a template conditionally:
+Angular owns those listeners, so it removes them with the element. Nothing touches `document`, so it is safe for SSR. A structural directive draws a template when a condition is true:
 
 ```ts
 // if-feature.ts
@@ -634,11 +693,11 @@ export class IfFeature {
 }
 ```
 
-Here the effect is used properly: it syncs a signal to a non-signal API, the `ViewContainerRef`.
+Here the effect is used correctly: it sends a signal value to a non-signal API, the `ViewContainerRef`.
 
 **What great candidates add:**
-- Use the `host` property instead of `@HostBinding` and `@HostListener` (the style guide's recommendation).
-- `Renderer2` for DOM changes you can't express as bindings, never `nativeElement.innerHTML`.
+- Use the `host` property instead of `@HostBinding` and `@HostListener` (the style guide's advice).
+- Use `Renderer2` for DOM changes that bindings cannot express. Never use `nativeElement.innerHTML`.
 - With built-in control flow, you need far fewer custom structural directives than before.
 
 **Red flags:**
@@ -647,25 +706,25 @@ Here the effect is used properly: it syncs a signal to a non-signal API, the `Vi
 
 **Follow-up:** *What does `*qcIfFeature="'gift-wrap'"` desugar to?*
 
-**Answer:** The `*` is shorthand. Angular wraps the element in an `<ng-template>` and moves the binding onto it: `<ng-template [qcIfFeature]="'gift-wrap'">` around the original element. The directive receives a `TemplateRef` for that template and a `ViewContainerRef` for where to stamp it. That's why only one `*` directive can sit on an element: there's only one wrapping template.
+**Answer:** The `*` is a short form. Angular wraps the element in an `<ng-template>` and moves the binding onto it: `<ng-template [qcIfFeature]="'gift-wrap'">` around the original element. The directive gets a `TemplateRef` for that template and a `ViewContainerRef` for where to draw it. That is why only one `*` directive can be on an element: there is only one wrapper template.
 
 **Follow-up:** *When would you use `hostDirectives`?*
 
-**Answer:** When you want to compose reusable behaviour onto a component without inheritance or wrapper elements. For example, QuickCart's design system adds a focus-ring directive and a tooltip directive to every button component through `hostDirectives`, and chooses explicitly which of their inputs and outputs the button exposes. Host directives must be standalone.
+**Answer:** Use it to add reusable behaviour to a component without inheritance or extra wrapper elements. For example, QuickCart's design system adds a focus-ring directive and a tooltip directive to every button through `hostDirectives`. It chooses which of their inputs and outputs the button shows. Host directives must be standalone.
 
 **Follow-up:** *Why is `ElementRef.nativeElement.style.transform = …` frowned on?*
 
-**Answer:** It bypasses Angular's rendering abstraction, breaks if the code runs on the server, and is hard to test. A host binding like `[style.transform]` or a class toggle is declarative, SSR-safe and visible in the component definition. Reach for direct DOM access only for things bindings can't do (measuring, focusing, third-party widgets), and do it in `afterNextRender`.
+**Answer:** It goes around Angular's rendering layer. It breaks if the code runs on the server, and it is hard to test. A host binding such as `[style.transform]`, or a class switch, is declarative, safe for SSR and visible in the component. Touch the DOM directly only for things that bindings cannot do (measuring, focus, third-party widgets), and do it in `afterNextRender`.
 
 ---
 
 ### Q9. What is the difference between pure and impure pipes?
 
-**Short answer:** A **pure** pipe (the default) re-runs only when its input values change: a new primitive value or a new object reference. Angular caches the last result per pipe usage. An **impure** pipe (`pure: false`) runs on **every** change detection pass of its component. Pure pipes are cheap and predictable; impure pipes are for rare cases like `AsyncPipe`, and are a classic performance trap.
+**Short answer:** A **pure** pipe (the default) runs again only when its input values change: a new simple value or a new object reference. Angular keeps the last result for each place where the pipe is used. An **impure** pipe (`pure: false`) runs on **every** change detection pass of its component. Pure pipes are cheap and predictable. Impure pipes are for rare cases such as `AsyncPipe`, and often cause slow pages.
 
 **Full answer:**
 
-In month 5, Yash's "discounted price" pipe was impure, because it read the active promotion from a service and he wanted it to "notice" promotion changes. On the 2,000-product category page it ran about **40,000 times a minute**. The fix is to make it pure and pass the discount in as an argument:
+In month 5, Yash's "discounted price" pipe was impure. It read the current promotion from a service, and he wanted it to "notice" changes. On the 2,000-product page it ran about **40,000 times a minute**. The fix is to make it pure and pass the discount as an argument:
 
 ```ts
 // discounted-price-pipe.ts
@@ -686,7 +745,7 @@ export class DiscountedPricePipe implements PipeTransform {
 {{ product.price | discountedPrice: promo.activeDiscount() | currency: 'EUR' }}
 ```
 
-Now the pipe only runs when the price or the discount actually changes. The promotion is a signal, so when it changes the template re-evaluates, the pipe sees a new argument, and it recomputes.
+Now the pipe runs only when the price or the discount really changes. The promotion is a signal. When it changes, Angular reads the template again, the pipe gets a new argument and it calculates again.
 
 | | Pure | Impure |
 |---|---|---|
@@ -695,7 +754,7 @@ Now the pipe only runs when the price or the discount actually changes. The prom
 | Sees mutation inside an array | No | Yes |
 | Typical use | Formatting, mapping | `AsyncPipe`, rare stateful cases |
 
-What Angular decides for one pipe usage each time it checks the component:
+This is what Angular decides for one use of a pipe each time it checks the component:
 
 ```mermaid
 flowchart TB
@@ -708,31 +767,35 @@ flowchart TB
 ```
 
 **What great candidates add:**
-- A pure pipe is a **memoised pure function** in the template; if it isn't a pure function, it shouldn't be a pure pipe.
-- In a component that already uses signals, a `computed` often replaces a custom pipe, and it's easier to test.
-- Locale-aware built-in pipes (`currency`, `date`, `number`) depend on `LOCALE_ID` ([Chapter 13](#ng-a11y-i18n)).
+- A pure pipe is a **memoised pure function** in the template (it remembers its result). If it is not a pure function, it should not be a pure pipe.
+- In a component that already uses signals, a `computed` often replaces a custom pipe, and it is easier to test.
+- Built-in pipes for local formats (`currency`, `date`, `number`) depend on `LOCALE_ID` ([Chapter 13](#ng-a11y-i18n)).
 
 **Red flags:**
-- Making a pipe impure to "fix" stale output caused by mutation.
+- Making a pipe impure to "fix" old output that was caused by changing data in place.
 - Injecting a service into a pure pipe and reading changing state from it.
 
 **Follow-up:** *Your pure `sortByPrice` pipe stopped updating after Yash added a product with `products.push(newProduct)`. Why, and what's the fix?*
 
-**Answer:** `push` mutates the same array, so the reference didn't change and the pure pipe returned its cached result. Don't make the pipe impure; stop mutating. Update immutably (`products.update((list) => [...list, newProduct])` with a signal) so the reference changes. Immutability is what makes pure pipes, OnPush and `computed` all work.
+**Answer:** `push` changes the same array, so the reference is the same and the pure pipe returns its saved result. Do not make the pipe impure; stop changing data in place. Make a new array (`products.update((list) => [...list, newProduct])` with a signal), so the reference changes. This habit (immutability) is what makes pure pipes, OnPush and `computed` work.
 
 **Follow-up:** *Pipe, `computed`, or a method in the template?*
 
-**Answer:** A **method** re-runs on every check, so only use it for trivial work. A **pipe** is best for reusable, presentation-level transforms used across many templates (currency, truncation). A **`computed`** is best for component-specific derived state, especially when it depends on several signals; it's memoised and testable without a template.
+**Answer:**
+
+- A **method** runs again on every check, so use it only for very small work.
+- A **pipe** is best for reusable display changes used in many templates (currency, shortening text).
+- A **`computed`** is best for derived state of one component, especially from several signals. It remembers its result and you can test it without a template.
 
 **Follow-up:** *`AsyncPipe` is impure. Is that a performance problem?*
 
-**Answer:** No. It has to be impure because the value it shows changes without its input reference changing (the same observable emits new values). Its `transform` is cheap: it returns the latest value it has stored and calls `markForCheck` when a new value arrives. It also unsubscribes automatically when the view is destroyed, which is a big reason people liked it.
+**Answer:** No. It must be impure, because its value changes while its input reference stays the same (the same observable sends new values). Its `transform` is cheap: it returns the latest saved value and calls `markForCheck` when a new value arrives. It also unsubscribes automatically when the view is destroyed. This is a big reason people liked it.
 
 ---
 
 ### Q10. How does view encapsulation work, and how do you style the host element?
 
-**Short answer:** By default (`ViewEncapsulation.Emulated`), the compiler adds unique attributes to a component's elements and rewrites its CSS selectors to match only those attributes, so styles don't leak in or out. `ShadowDom` uses a real shadow root, and `None` makes styles global. `:host` styles the component's own element, `:host(.x)` styles it conditionally, and CSS custom properties are the clean way to theme across component boundaries.
+**Short answer:** By default (`ViewEncapsulation.Emulated`), the compiler adds unique attributes to a component's elements. It rewrites the CSS selectors to match only those attributes. So styles do not leak in or out. `ShadowDom` uses a real shadow root (a closed part of the page). `None` makes styles global. `:host` styles the component's own element, and `:host(.x)` styles it under a condition. CSS custom properties (CSS variables) are the clean way to set themes across components.
 
 **Full answer:**
 
@@ -753,7 +816,7 @@ flowchart TB
 }
 ```
 
-Under **Emulated**, Angular gives the host element an attribute like `_nghost-…` and each element in the template an attribute like `_ngcontent-…`, and it rewrites `.price` to `.price[_ngcontent-…]`. So `.price` in the product card can't style a `.price` in the mini-cart, which is exactly what QuickCart needed once three teams were building components. See [Chapter 3](#ng-directives-pipes) and [Chapter 13](#ng-a11y-i18n).
+With **Emulated**, Angular gives the host element an attribute such as `_nghost-…`, and each element in the template an attribute such as `_ngcontent-…`. It rewrites `.price` to `.price[_ngcontent-…]`. So `.price` in the product card cannot style a `.price` in the mini-cart. QuickCart needed exactly this when three teams built components. See [Chapter 3](#ng-directives-pipes) and [Chapter 13](#ng-a11y-i18n).
 
 | Mode | How | Leaks out? | Global styles get in? |
 |---|---|---|---|
@@ -761,12 +824,12 @@ Under **Emulated**, Angular gives the host element an attribute like `_nghost-�
 | `ShadowDom` | Native shadow root | No | No, except inherited properties and custom properties |
 | `None` | Plain global CSS | Yes | Yes |
 
-Shreya's design tokens are CSS custom properties (`--qc-surface`, `--qc-radius-md`). Custom properties **inherit through** encapsulation, including shadow roots, which is why they're the right theming tool.
+Shreya's design tokens (named design values) are CSS custom properties (`--qc-surface`, `--qc-radius-md`). Custom properties **pass down through** encapsulation, also into shadow roots. That is why they are the right tool for themes.
 
 **What great candidates add:**
-- Components are **inline** by default because they're unknown elements; `:host { display: block }` fixes most "zero height" bugs.
-- `:host-context(.theme-dark)` styles a component based on an ancestor's class.
-- Global styles (`styles.scss`) are still right for resets, typography and tokens.
+- Components are **inline** by default, because browsers do not know their tags. `:host { display: block }` fixes most "zero height" bugs.
+- `:host-context(.theme-dark)` styles a component based on a parent's class.
+- Global styles (`styles.scss`) are still right for resets, fonts and tokens.
 
 **Red flags:**
 - `ViewEncapsulation.None` on everything "because styles didn't apply".
@@ -774,15 +837,20 @@ Shreya's design tokens are CSS custom properties (`--qc-surface`, `--qc-radius-m
 
 **Follow-up:** *Why don't the panel's styles apply to content projected into it?*
 
-**Answer:** Projected elements belong to the **parent's** template, so they carry the parent's `_ngcontent` attribute, not the panel's. The panel's rewritten selectors don't match them. Options, in order of preference: style them in the parent; have the panel expose CSS custom properties the content can use; style only the slot wrapper in the panel; or, as a last resort, `:host ::ng-deep .x`.
+**Answer:** Projected elements belong to the **parent's** template, so they have the parent's `_ngcontent` attribute, not the panel's. The panel's rewritten selectors do not match them. Your options, best first:
+
+- style them in the parent;
+- the panel offers CSS custom properties that the content can use;
+- the panel styles only the slot wrapper;
+- as a last choice, `:host ::ng-deep .x`.
 
 **Follow-up:** *Is `::ng-deep` acceptable?*
 
-**Answer:** It's deprecated but still supported, and it turns a scoped rule into a global one. If you must use it, always prefix it with `:host` so it only reaches into your own subtree, and leave a comment explaining why. It's acceptable for styling the internals of a third-party component you can't change; it's a smell anywhere else.
+**Answer:** It is deprecated but still supported. It turns a scoped rule into a global one. If you must use it, always put `:host` in front, so it only reaches your own part of the page, and add a comment that says why. It is acceptable for styling the inside of a third-party component that you cannot change. Anywhere else it is a bad sign.
 
 **Follow-up:** *Your design system uses `ShadowDom`. How do apps theme it?*
 
-**Answer:** Through CSS custom properties, which inherit into shadow roots, and through `::part()` for parts the component deliberately exposes. Global class names can't reach inside a shadow root, which is the point. Document the tokens and parts as the component's styling API.
+**Answer:** Through CSS custom properties, which pass into shadow roots, and through `::part()` for parts that the component shows on purpose. Global class names cannot reach inside a shadow root, and that is the point. Document the tokens and parts as the component's styling API.
 
 ---
 
@@ -790,11 +858,11 @@ Shreya's design tokens are CSS custom properties (`--qc-surface`, `--qc-radius-m
 
 ### Q11. How does dependency injection work in Angular, and what does `providedIn: 'root'` do?
 
-**Short answer:** Instead of a class creating its dependencies with `new`, it asks for them with `inject()`, and an **injector** supplies an instance based on registered **providers**. `@Injectable({ providedIn: 'root' })` registers the service in the application's root injector: one shared instance, created lazily on first use, and tree-shaken away if nothing injects it. DI makes code swappable, configurable per environment, and testable.
+**Short answer:** A class does not create its own dependencies with `new`. It asks for them with `inject()`, and an **injector** gives an instance based on registered **providers** (recipes). `@Injectable({ providedIn: 'root' })` registers the service in the app's root injector. There is one shared instance, created at first use. It is removed from the bundle if nothing injects it (tree-shaking). DI makes code easy to swap, configure for each environment, and test.
 
 **Full answer:**
 
-In year 2, QuickCart's services created their own collaborators with `new` (`new PriceCalculator()`, `new CartApi()`) inside their constructors. Tests couldn't replace anything, and the EU and US builds needed different configuration. See [Chapter 4](#ng-di).
+In year 2, QuickCart's services created their own helpers with `new` (`new PriceCalculator()`, `new CartApi()`) in their constructors. Tests could not replace anything, and the EU and US builds needed different config. See [Chapter 4](#ng-di).
 
 ```ts
 // app-config-token.ts
@@ -841,9 +909,9 @@ In `app.config.ts`, the EU deployment provides `{ provide: APP_CONFIG, useValue:
 | `useExisting` | Alias another token | Expose one service under two tokens |
 
 **What great candidates add:**
-- `inject()` only works in an **injection context**: constructors, field initializers, provider factories, and functional guards, resolvers and interceptors.
-- `InjectionToken` for anything that isn't a class (config, feature flags, functions).
-- Multi providers (`multi: true`) collect several values under one token, like interceptors used to.
+- `inject()` works only in an **injection context**: constructors, field initializers, provider factories, and functional guards, resolvers and interceptors.
+- `InjectionToken` (a key for DI) for anything that is not a class (config, feature flags, functions).
+- Multi providers (`multi: true`) collect several values under one token, as interceptors used to.
 
 **Red flags:**
 - "DI is just singletons."
@@ -851,25 +919,31 @@ In `app.config.ts`, the EU deployment provides `{ provide: APP_CONFIG, useValue:
 
 **Follow-up:** *`inject()` or constructor injection?*
 
-**Answer:** Same mechanism, same injector. `inject()` is the modern default because it works in functions (guards, interceptors, resolvers), works in field initializers so dependencies sit next to where they're used, and makes inheritance simpler (subclasses don't have to pass dependencies to `super`). There's a migration: `ng generate @angular/core:inject`.
+**Answer:** It is the same system and the same injector. `inject()` is the modern default because:
+
+- it works in functions (guards, interceptors, resolvers);
+- it works in field initializers, so dependencies sit next to where they are used;
+- inheritance is simpler (subclasses do not pass dependencies to `super`).
+
+There is a migration: `ng generate @angular/core:inject`.
 
 **Follow-up:** *Yash calls `inject(CartStore)` inside a click handler and gets NG0203. Why?*
 
-**Answer:** A click handler runs long after construction, outside any injection context, so there's no current injector to ask. Inject the dependency in a field initializer and use it in the handler. If you truly need to inject later, keep a reference to the `Injector` and use `runInInjectionContext(injector, () => inject(X))`, but that's rarely the right design.
+**Answer:** A click handler runs long after the object is built, outside any injection context. So there is no current injector to ask. Inject the dependency in a field initializer and use it in the handler. If you really must inject later, keep the `Injector` and use `runInInjectionContext(injector, () => inject(X))`. But this is rarely the right design.
 
 **Follow-up:** *What's the difference between `providedIn: 'root'` and adding the class to the `providers` array in `app.config.ts`?*
 
-**Answer:** Both give one app-wide instance. `providedIn: 'root'` is **tree-shakable**: if nothing injects the service, it's removed from the bundle. A provider listed in `app.config.ts` is always included. Use `providedIn: 'root'` for services, and `app.config.ts` for tokens, configuration and `provide*()` features.
+**Answer:** Both give one instance for the whole app. `providedIn: 'root'` is **tree-shakable**: if nothing injects the service, it is removed from the bundle. A provider listed in `app.config.ts` is always included. Use `providedIn: 'root'` for services, and `app.config.ts` for tokens, config and `provide*()` features.
 
 ---
 
 ### Q12. Explain hierarchical injectors using a real bug.
 
-**Short answer:** Angular has a tree of injectors. **Element injectors** come from `providers` on components and directives, and follow the component tree. **Environment injectors** come from the root, from lazy routes with `providers`, and from the platform. A lookup walks up the element injectors first, then the environment injectors, and takes the **first** match. So listing a service in a component's `providers` gives that component (and its children) a **separate instance**.
+**Short answer:** Angular has a tree of injectors. **Element injectors** come from `providers` on components and directives, and follow the component tree. **Environment injectors** come from the root, from lazy routes with `providers`, and from the platform. A lookup goes up the element injectors first, then the environment injectors, and takes the **first** match. So if a component lists a service in `providers`, it (and its children) gets a **separate instance**.
 
 **Full answer:**
 
-**The QuickCart bug (year 2).** The header badge said "0 items" while the cart page listed 3. The cause: the cart page component had `providers: [CartService]` in its decorator, added by someone who thought that's how you "use" a service. The header injected the root instance; the cart page created its own private instance. Two carts, one customer. See [Chapter 4](#ng-di).
+**The QuickCart bug (year 2).** The header badge said "0 items" while the cart page listed 3. The cause: the cart page component had `providers: [CartService]` in its decorator. Someone thought this is how you "use" a service. The header got the root instance; the cart page created its own private one. Two carts for one customer. See [Chapter 4](#ng-di).
 
 ```mermaid
 flowchart TB
@@ -892,14 +966,20 @@ flowchart TB
   LINE -.->|"nearest provider wins"| CART
 ```
 
-The lookup for `inject(CartService)` in the cart line goes: its own element injector, then its parents' element injectors up to the root component, and only then the environment injectors (route injector, root, platform). If nothing is found, you get NG0201 ("No provider found"). The first match wins, so the cart page's provider shadowed the root one.
+The lookup for `inject(CartService)` in the cart line goes in this order:
 
-The fix was one line: delete `providers: [CartService]` from the cart page. `@Injectable({ providedIn: 'root' })` already made it a singleton.
+1. its own element injector;
+2. its parents' element injectors, up to the root component;
+3. only then the environment injectors (route injector, root, platform).
+
+If nothing is found, you get NG0201 ("No provider found"). The first match wins, so the cart page's provider hid the root one.
+
+The fix was one line: delete `providers: [CartService]` from the cart page. `@Injectable({ providedIn: 'root' })` already made it a single shared instance.
 
 **What great candidates add:**
-- `viewProviders` are visible to the component's own view but **not** to projected content.
-- Lazy routes with `providers` get their own **environment injector**, so a service listed there is a separate instance for that route subtree.
-- Resolution options: `inject(X, { optional: true })`, `self`, `skipSelf` and `host` change where the lookup starts and stops.
+- `viewProviders` are visible to the component's own view, but **not** to projected content.
+- Lazy routes with `providers` get their own **environment injector**. So a service listed there is a separate instance for that route's part of the app.
+- Lookup options: `inject(X, { optional: true })`, `self`, `skipSelf` and `host` change where the lookup starts and stops.
 
 **Red flags:**
 - "Every service is a singleton."
@@ -907,15 +987,15 @@ The fix was one line: delete `providers: [CartService]` from the cart page. `@In
 
 **Follow-up:** *When is a per-component instance exactly what you want?*
 
-**Answer:** When state should live and die with one piece of UI. QuickCart Admin's data table provides a `TableState` service (sort, filters, selection) in the table component's `providers`, so two tables on one screen don't share a selection, and the state is destroyed with the table. A multi-step checkout wizard is another: its draft state belongs to that wizard instance.
+**Answer:** When state should live and die with one part of the screen. QuickCart Admin's data table provides a `TableState` service (sort, filters, selection) in the table component's `providers`. So two tables on one screen do not share a selection, and the state is destroyed with the table. A checkout wizard (step-by-step form) is another example: its draft belongs to that wizard.
 
 **Follow-up:** *You removed the component provider, but checkout pages still show a different cart count. Where else would you look?*
 
-**Answer:** At **route** providers. If the lazy checkout routes list `CartService` in their `providers`, they get their own environment injector with a second instance. Also check for an old NgModule that provides it and is imported by a lazy route, and for a micro-frontend that bootstraps its own app (and therefore its own root injector). A quick diagnosis: log an instance id in the service constructor and count how many times it runs. Angular DevTools also shows the injector tree.
+**Answer:** Look at **route** providers. If the lazy checkout routes list `CartService` in `providers`, they get their own environment injector with a second instance. Also check for an old NgModule that provides it and is imported by a lazy route. Check for a micro-frontend that starts its own app (with its own root injector). A quick test: log an instance id in the service constructor and count how often it runs. Angular DevTools also shows the injector tree.
 
 **Follow-up:** *Give a real use of `skipSelf`.*
 
-**Answer:** A nested-menu or nested-form-group directive that needs its **parent** of the same type: `inject(MenuGroup, { skipSelf: true, optional: true })` skips the element's own provider and finds the enclosing group, or `null` at the top level. Without `skipSelf`, it would inject itself.
+**Answer:** A nested menu or nested form group directive that needs its **parent** of the same type. `inject(MenuGroup, { skipSelf: true, optional: true })` skips the element's own provider and finds the outer group, or `null` at the top level. Without `skipSelf`, it would get itself.
 
 ---
 
@@ -923,11 +1003,19 @@ The fix was one line: delete `providers: [CartService]` from the cart page. `@In
 
 ### Q13. Which TypeScript features matter most in Angular code?
 
-**Short answer:** Strict mode (including `strictTemplates`) so `undefined` and typos are compile errors; interfaces and types for API shapes; generics for reusable code like `Page<T>` and `Signal<T>`; utility types (`Partial`, `Pick`, `Omit`, `Readonly`, `Record`); and **discriminated unions**, which model UI states that templates can narrow with `@switch`. Remember that types disappear at runtime, so data from the network still needs validation.
+**Short answer:**
+
+- Strict mode (with `strictTemplates`), so `undefined` and typos are compile errors.
+- Interfaces and types for API data shapes.
+- Generics (types with a type parameter) for reusable code, such as `Page<T>` and `Signal<T>`.
+- Utility types (`Partial`, `Pick`, `Omit`, `Readonly`, `Record`).
+- **Discriminated unions**, which describe UI states that templates can narrow with `@switch`.
+
+Remember that types disappear at runtime, so data from the network still needs checking.
 
 **Full answer:**
 
-In launch month, Tarun's prototype ran with strict mode off. The API sometimes omitted `price`, the type said `price: any`, and 300 products showed "NaN". With strict mode and honest types, that's a compile error at the point where the template formats the price. See [Chapter 1](#ng-mental-model).
+In launch month, Tarun's prototype ran with strict mode off. The API sometimes left out `price`, the type said `price: any`, and 300 products showed "NaN" (not a number). With strict mode and honest types, this is a compile error where the template formats the price. See [Chapter 1](#ng-mental-model).
 
 ```ts
 // models/product.ts
@@ -953,7 +1041,7 @@ export type LoadState<T> =
   | { readonly kind: 'error'; readonly message: string };
 ```
 
-The template narrows the union:
+The template narrows the union (picks one case):
 
 ```html
 <!-- category-page.html -->
@@ -969,7 +1057,7 @@ The template narrows the union:
 }
 ```
 
-Inside `@case ('loaded')`, the template type checker knows `state` has `data`; inside `@case ('error')`, it knows `state` has `message`. Reaching for `state.data` in the error case is a compile error. A loading flag, a data field and an error field as three separate properties allow impossible combinations ("loading **and** error"); a union makes them unrepresentable.
+Inside `@case ('loaded')`, the type checker knows that `state` has `data`. Inside `@case ('error')`, it knows that `state` has `message`. Using `state.data` in the error case is a compile error. Three separate properties (loading flag, data, error) allow impossible mixes such as "loading **and** error". A union makes these impossible to write.
 
 The two models side by side:
 
@@ -985,28 +1073,28 @@ flowchart LR
   end
 ```
 
-The CLI's new-project `tsconfig.json` turns on `strict` plus Angular's `strictTemplates`, `strictInjectionParameters` and `strictInputAccessModifiers`. Keep them on.
+The `tsconfig.json` of a new CLI project turns on `strict` and Angular's `strictTemplates`, `strictInjectionParameters` and `strictInputAccessModifiers`. Keep them on.
 
 **What great candidates add:**
-- An exhaustiveness check in TypeScript code: a `default` branch that assigns the value to `never`. Recent Angular versions also offer an exhaustiveness check for `@switch`; check the control flow guide for your version.
-- `readonly` arrays and properties make accidental mutation (Q9) a compile error.
-- `satisfies` checks an object against a type without widening it, which is handy for route and config objects.
+- A check that every case is handled: a `default` branch that assigns the value to `never`. Recent Angular versions also offer this check for `@switch`; check the control flow guide for your version.
+- `readonly` arrays and properties make accidental changes (Q9) a compile error.
+- `satisfies` checks an object against a type without making its type wider. It is useful for route and config objects.
 
 **Red flags:**
-- `any` to silence errors, or `!` (non-null assertion) sprinkled everywhere.
+- `any` to hide errors, or `!` (says "this is not null") everywhere.
 - Believing `http.get<Product>()` checks the response shape.
 
 **Follow-up:** *`any` vs `unknown`?*
 
-**Answer:** `any` turns type checking off for that value and everything it touches, and it spreads. `unknown` means "I don't know yet": you must narrow it (with `typeof`, a type guard or a schema) before using it. Use `unknown` for anything from outside your code (JSON, `catch` variables, `postMessage`), then validate.
+**Answer:** `any` turns type checking off for that value and everything it touches, and it spreads. `unknown` means "I don't know yet": you must narrow it (with `typeof`, a type guard or a schema) before you use it. Use `unknown` for anything from outside your code (JSON, `catch` variables, `postMessage`), then check it.
 
 **Follow-up:** *Why use `@let state = productsState()` instead of `@switch (productsState().kind)`?*
 
-**Answer:** Calling `productsState()` is a function call, and TypeScript doesn't narrow the result of one call based on another call: each call could, in principle, return something different. Assigning the value to a `@let` (or an `as` alias) gives the type checker a single stable reference to narrow. It's also more readable.
+**Answer:** `productsState()` is a function call. TypeScript does not narrow one call's result based on another call, because each call could in theory return something different. If you put the value in a `@let` (or an `as` name), the type checker gets one stable value to narrow. It is also easier to read.
 
 **Follow-up:** *Types vanish at runtime. How do you protect the app from an API that changes shape?*
 
-**Answer:** Validate at the boundary. Parse responses with a schema library such as Zod; `httpResource` accepts a `parse` option for exactly this. On a validation failure, log it with the request's correlation ID so the API team can trace it, and show an error state instead of rendering "NaN". Contract tests between Vivek's .NET API and the frontend catch it even earlier. See [Chapter 9](#ng-http).
+**Answer:** Check at the edge of your app. Parse responses with a schema library such as Zod; `httpResource` accepts a `parse` option for exactly this. If the check fails, log it with the request's correlation ID so the API team can trace it. Show an error state, not "NaN". Contract tests between Vivek's .NET API and the frontend find it even earlier. See [Chapter 9](#ng-http).
 
 ---
 
@@ -1014,11 +1102,11 @@ The CLI's new-project `tsconfig.json` turns on `strict` plus Angular's `strictTe
 
 ### Q14. How does routing work, and how do you lazy-load routes?
 
-**Short answer:** You declare an array of `Routes` that map URL paths to components, register them with `provideRouter(routes)`, and render the matched component in a `<router-outlet>`. Navigation happens through `routerLink` or the `Router` service. Lazy loading uses `loadComponent` (one component) or `loadChildren` (a set of child routes) with a dynamic `import()`, so the code is split into a separate chunk and downloaded only when the route is first visited.
+**Short answer:** You write an array of `Routes` that connect URL paths to components. You register it with `provideRouter(routes)`, and the matched component appears in a `<router-outlet>`. You navigate with `routerLink` or the `Router` service. Lazy loading uses `loadComponent` (one component) or `loadChildren` (a set of child routes) with a dynamic `import()`. So the code is in a separate chunk that downloads only on the first visit.
 
 **Full answer:**
 
-In year 2, QuickCart's main bundle was 4.8 MB because Admin and Storefront shipped as one app with everything loaded eagerly. Splitting them into separate apps and lazy-loading every feature route was the biggest single win. See [Chapter 7](#ng-routing).
+In year 2, QuickCart's main bundle was 4.8 MB, because Admin and Storefront shipped as one app that loaded everything at the start. Splitting them into separate apps and lazy-loading every feature route gave the biggest single gain. See [Chapter 7](#ng-routing).
 
 ```ts
 // app.routes.ts
@@ -1041,9 +1129,9 @@ export const routes: Routes = [
 ];
 ```
 
-`account.routes.ts` must `export default` its routes array for that `loadChildren` form to work. With `withComponentInputBinding()` in `provideRouter`, the `:slug` parameter flows straight into `readonly slug = input.required<string>()` on the product page, with no `ActivatedRoute` plumbing.
+`account.routes.ts` must `export default` its routes array for that form of `loadChildren` to work. With `withComponentInputBinding()` in `provideRouter`, the `:slug` value goes straight into `readonly slug = input.required<string>()` on the product page. You do not need `ActivatedRoute` code.
 
-Here's what happens the first time a shopper opens `/account`:
+This is what happens the first time a shopper opens `/account`:
 
 ```mermaid
 sequenceDiagram
@@ -1068,9 +1156,9 @@ sequenceDiagram
 ```
 
 **What great candidates add:**
-- Routes match **in order**, first match wins, and the `**` wildcard goes last.
-- Route-level `providers` create an environment injector for that subtree (Q12).
-- Preloading (`withPreloading(...)`) downloads lazy chunks in the background after the first page is interactive. Use it on fast networks; think twice for Asha's metered mobile data.
+- Routes match **in order**, the first match wins, and the `**` catch-all route goes last.
+- `providers` on a route create an environment injector for that part (Q12).
+- Preloading (`withPreloading(...)`) downloads lazy chunks in the background after the first page is usable. Use it on fast networks. Think twice for Asha's paid mobile data.
 
 **Red flags:**
 - Thinking lazy loading or a guard is a security boundary.
@@ -1078,25 +1166,29 @@ sequenceDiagram
 
 **Follow-up:** *Why does `{ path: '', redirectTo: 'home' }` throw or loop, and what fixes it?*
 
-**Answer:** An empty path is a **prefix** of every URL, so with the default `pathMatch: 'prefix'` it would match everything. Angular requires `pathMatch: 'full'` on an empty-path redirect, meaning "only when the whole remaining URL is empty".
+**Answer:** An empty path is the start (prefix) of every URL. With the default `pathMatch: 'prefix'` it would match everything. So Angular requires `pathMatch: 'full'` on a redirect from an empty path. It means "only when the whole remaining URL is empty".
 
 **Follow-up:** *Lazy route or `@defer`?*
 
-**Answer:** Lazy routes split code by **URL**: the chunk loads when the user navigates there. `@defer` splits code **within a page**: the reviews widget loads when it scrolls into view, the chat when the user interacts. QuickCart uses both: lazy routes for whole features, `@defer` for heavy below-the-fold parts of the product page. See [Chapter 7](#ng-routing) and Tier 2 Q32.
+**Answer:** Lazy routes split code by **URL**: the chunk loads when the user goes there. `@defer` splits code **inside one page**: the reviews widget loads when it scrolls into view, and the chat when the user uses it. QuickCart uses both: lazy routes for whole features, and `@defer` for heavy parts lower on the product page. See [Chapter 7](#ng-routing) and Tier 2 Q32.
 
 **Follow-up:** *A shopper typed `/admin/refunds` and the UI rendered, although the API refused the data. What went wrong, and what's the real fix?*
 
-**Answer:** Two things. The admin routes lived in the Storefront app, and there was no `canMatch` guard, so the route matched and the chunk loaded. The fix is to split Admin into its own app and add `canMatch` guards for UX. But the **real** security boundary is the API, which did its job: Vivek's endpoints checked the role and returned 403. Anything shipped to the browser can be read; a guard decides what to show, not what's protected.
+**Answer:** Two things. The admin routes were in the Storefront app, and there was no `canMatch` guard. So the route matched and the chunk loaded. The fix is to move Admin into its own app and add `canMatch` guards for a good user experience. But the **real** security check is the API, and it did its job: Vivek's endpoints checked the role and returned 403. Anyone can read what is sent to the browser. A guard decides what to show, not what is protected.
 
 ---
 
 ### Q15. Template-driven or reactive forms?
 
-**Short answer:** Template-driven forms (`FormsModule`, `ngModel`) build the form model from the template; they're quick for small, simple forms but less explicit and harder to test. Reactive forms (`ReactiveFormsModule`, `FormGroup`, `FormControl`) build a **typed** model in TypeScript; they're explicit, synchronous and testable, and suit big or dynamic forms. In v22 there's a third option, **Signal Forms**, which is stable and covered in Tier 2 Q29.
+**Short answer:**
+
+- Template-driven forms (`FormsModule`, `ngModel`) build the form model from the template. They are quick for small, simple forms, but less clear and harder to test.
+- Reactive forms (`ReactiveFormsModule`, `FormGroup`, `FormControl`) build a **typed** model in TypeScript. They are clear, synchronous and testable, and suit big or changing forms.
+- In v22 there is a third option, **Signal Forms**, which is stable and covered in Tier 2 Q29.
 
 **Full answer:**
 
-QuickCart's newsletter box is two lines of template-driven form:
+QuickCart's newsletter box is a two-line template-driven form:
 
 ```ts
 // newsletter.ts
@@ -1121,7 +1213,7 @@ export class Newsletter {
 }
 ```
 
-The 60-field EU seller onboarding form in year 3 was a different animal: nested addresses, a VAT number, bank details and an async "store name taken" check. That's a reactive form:
+The EU seller sign-up form in year 3 had 60 fields and was very different: nested addresses, a VAT number, bank details and an async "store name taken" check. That is a reactive form:
 
 ```ts
 // seller-onboarding.ts (excerpt)
@@ -1134,7 +1226,7 @@ protected readonly form = this.fb.group({
 });
 ```
 
-`form.value.storeName` is typed `string | undefined` and `form.getRawValue().storeName` is `string`, so a bug like "price sent as the string '1,299.00'" shows up at compile time. See [Chapter 8](#ng-forms).
+`form.value.storeName` has the type `string | undefined`, and `form.getRawValue().storeName` has the type `string`. So a bug such as "price sent as the string '1,299.00'" appears at compile time. See [Chapter 8](#ng-forms).
 
 | | Template-driven | Reactive |
 |---|---|---|
@@ -1146,9 +1238,9 @@ protected readonly form = this.fb.group({
 | Best for | Small, static forms | Large, dynamic, validated forms |
 
 **What great candidates add:**
-- Typed reactive forms have existed since v14; `NonNullableFormBuilder` makes `reset()` go back to the initial value instead of `null`.
-- Validation messages belong in a reusable component, not repeated per field.
-- The server validates again, always.
+- Typed reactive forms exist since v14. With `NonNullableFormBuilder`, `reset()` goes back to the first value instead of `null`.
+- Put validation messages in one reusable component, not in every field.
+- The server always checks again.
 
 **Red flags:**
 - Mixing `ngModel` and `formControlName` on the same input.
@@ -1156,21 +1248,21 @@ protected readonly form = this.fb.group({
 
 **Follow-up:** *What's the difference between `form.value` and `form.getRawValue()`?*
 
-**Answer:** `value` **excludes disabled controls**; `getRawValue()` includes them. If Radhika's product form disables the SKU field after creation and you send `form.value` to the API, the SKU silently disappears from the payload. That's also why `value`'s type marks every field as possibly `undefined`.
+**Answer:** `value` **leaves out disabled fields**; `getRawValue()` includes them. Radhika's product form disables the SKU (product code) field after creation. If you send `form.value` to the API, the SKU is silently missing. That is also why the type of `value` marks every field as possibly `undefined`.
 
 **Follow-up:** *Yash reads `f.controls['email']` in `ngAfterViewInit` of a template-driven form and gets `undefined`. Why?*
 
-**Answer:** Template-driven forms register their controls **asynchronously**, after the directives initialise, so they aren't there on the first pass. It's a classic source of timing bugs and one reason reactive forms (synchronous) are preferred for anything non-trivial.
+**Answer:** Template-driven forms register their fields **later (asynchronously)**, after the directives start. So they are not there on the first pass. This is a classic timing bug, and one reason to prefer reactive forms (which are synchronous) for anything more than simple.
 
 **Follow-up:** *Which would you pick for a brand-new 60-field form in v22?*
 
-**Answer:** Signal Forms or reactive forms. Signal Forms are stable in v22, fit a signal-first codebase naturally, and model the form as a signal. Reactive forms remain fully supported and are the safe choice in a codebase that already uses them, or where the team knows them well. Template-driven isn't the right tool for 60 fields. The comparison is Tier 2 Q29.
+**Answer:** Signal Forms or reactive forms. Signal Forms are stable in v22, fit a signal-first codebase well, and keep the form as a signal. Reactive forms are still fully supported. They are the safe choice if the codebase already uses them or the team knows them well. Template-driven is not the right tool for 60 fields. The comparison is in Tier 2 Q29.
 
 ---
 
 ### Q16. How does `HttpClient` work, and what do you need to know about its observables?
 
-**Short answer:** `HttpClient` methods return **cold** observables: nothing is sent until you subscribe, each subscription sends a **new** request, and the observable emits once and completes. Unsubscribing before the response aborts the request. Errors arrive as `HttpErrorResponse`. Register it with `provideHttpClient()`; in v22 the fetch-based backend is the default.
+**Short answer:** `HttpClient` methods return **cold** observables. Nothing is sent until you subscribe. Each subscription sends a **new** request. The observable sends one value and completes. If you unsubscribe before the response, the request is cancelled. Errors arrive as `HttpErrorResponse`. Register it with `provideHttpClient()`. In v22 the fetch-based backend is the default.
 
 **Full answer:**
 
@@ -1192,7 +1284,7 @@ export class CatalogApi {
 }
 ```
 
-Calling `getCategory('headphones')` does **nothing** yet; it returns a description of a request. The request starts on `subscribe` (or when `AsyncPipe` or `toSignal` subscribes). That laziness is what lets operators like `switchMap` cancel stale requests (Tier 2 Q22).
+Calling `getCategory('headphones')` does **nothing** yet. It returns a description of a request. The request starts on `subscribe` (or when `AsyncPipe` or `toSignal` subscribes). Because it is lazy, operators such as `switchMap` can cancel old requests (Tier 2 Q22).
 
 | Situation | What you see |
 |---|---|
@@ -1201,12 +1293,12 @@ Calling `getCategory('headphones')` does **nothing** yet; it returns a descripti
 | Network down, CORS failure | `error` with `status` 0 |
 | Unsubscribe before the response | The request is aborted |
 
-For **reads** inside components, modern code often uses `httpResource()` instead, which gives you `value()`, `isLoading()` and `error()` as signals (Tier 2 Q26). For **mutations** (POST, PUT, DELETE), use `HttpClient` and think about double submits. See [Chapter 9](#ng-http).
+For **reads** inside components, modern code often uses `httpResource()`. It gives you `value()`, `isLoading()` and `error()` as signals (Tier 2 Q26). For **changes** (POST, PUT, DELETE), use `HttpClient` and think about double submits. See [Chapter 9](#ng-http).
 
 **What great candidates add:**
-- `HttpParams` and `HttpHeaders` are **immutable**: `set` returns a new object.
-- Functional interceptors (`withInterceptors`) add auth headers, correlation IDs and retries in one place.
-- The fetch backend can't report upload progress events; `withXhr()` keeps the XHR backend where you need them (shape only; check the HTTP guide).
+- `HttpParams` and `HttpHeaders` are **immutable** (cannot change): `set` returns a new object.
+- Functional interceptors (`withInterceptors`) add sign-in headers, correlation IDs and retries in one place.
+- The fetch backend cannot report upload progress. Use `withXhr()` to keep the XHR backend where you need it (shape only; check the HTTP guide).
 
 **Red flags:**
 - Nested subscribes.
@@ -1214,15 +1306,19 @@ For **reads** inside components, modern code often uses `httpResource()` instead
 
 **Follow-up:** *The product page fires the same GET twice. What's the usual cause?*
 
-**Answer:** Two subscriptions to the same cold observable: two `AsyncPipe`s on `product$` in the template, or a manual `subscribe` plus an `AsyncPipe`. Each subscription is a new request. Fixes: subscribe once (use `@let product = product$ | async` or `toSignal`), switch to `httpResource`, or share the result with `shareReplay({ bufferSize: 1, refCount: true })` when sharing is really what you want.
+**Answer:** Two subscriptions to the same cold observable. For example, two `AsyncPipe`s on `product$` in the template, or a manual `subscribe` plus an `AsyncPipe`. Each subscription is a new request. Fixes:
+
+- subscribe once (use `@let product = product$ | async` or `toSignal`);
+- switch to `httpResource`;
+- share the result with `shareReplay({ bufferSize: 1, refCount: true })`, only if you really want sharing.
 
 **Follow-up:** *Do you need to unsubscribe from `HttpClient` calls?*
 
-**Answer:** Not to prevent a leak: the observable completes after one response, and the subscription closes itself. But unsubscribing when the component is destroyed still matters, because it **aborts** a slow request, so the callback doesn't run against a dead component and the browser stops downloading. `takeUntilDestroyed()`, `AsyncPipe`, `toSignal` and `httpResource` all handle it.
+**Answer:** Not to stop a memory leak: the observable completes after one response, and the subscription closes itself. But unsubscribing when the component is destroyed still matters. It **cancels** a slow request, so the callback does not run for a dead component and the browser stops downloading. `takeUntilDestroyed()`, `AsyncPipe`, `toSignal` and `httpResource` all do this.
 
 **Follow-up:** *How would you retry a failed GET on Asha's flaky network?*
 
-**Answer:** `retry({ count: 2, delay: (_, attempt) => timer(attempt * 500) })` with backoff, only for idempotent reads and only for network errors and 5xx responses, never for 4xx. Never blindly retry a POST that charges money; that needs an idempotency key on the server, which is Pallavi's rule. The full pattern, with jitter and interceptors, is in [Chapter 9](#ng-http) and on the [retries and backoff](#sd-resilience) page.
+**Answer:** Use `retry({ count: 2, delay: (_, attempt) => timer(attempt * 500) })`, which waits longer each time (backoff). Retry only reads that are safe to repeat, and only for network errors and 5xx responses, never for 4xx. Never retry a POST that charges money without care. That needs an idempotency key (a key that stops double charges) on the server. This is Pallavi's rule. The full pattern, with jitter and interceptors, is in [Chapter 9](#ng-http) and on the [retries and backoff](#sd-resilience) page.
 
 ---
 
@@ -1230,7 +1326,7 @@ For **reads** inside components, modern code often uses `httpResource()` instead
 
 ### Q17. What are AOT compilation and Ivy, and why do they matter?
 
-**Short answer:** **AOT** (ahead-of-time) compilation turns your templates into JavaScript at build time, so the browser never parses templates and the compiler isn't shipped. **Ivy**, the default compiler and runtime since v9, compiles each component into plain functions that create and update the DOM directly, with no virtual DOM. Together they give smaller bundles, faster startup, template type checking at build time, and better security.
+**Short answer:** **AOT** (ahead-of-time) compilation turns your templates into JavaScript at build time. So the browser never reads templates, and the compiler is not sent to the browser. **Ivy**, the default compiler and runtime since v9, compiles each component into plain functions. These create and update the DOM directly, with no virtual DOM. Together they give smaller bundles, faster start, template type checks at build time, and better security.
 
 **Full answer:**
 
@@ -1248,7 +1344,7 @@ flowchart LR
   SRC --> NGC --> JS --> ESB --> RUN
 ```
 
-The compiler turns each template into a function with a **create** pass (build the DOM once) and an **update** pass (refresh only the bindings). Simplified, and not exactly what any given version emits:
+The compiler turns each template into a function with two parts. The **create** part builds the DOM once. The **update** part refreshes only the bindings. This is simplified, and not exactly what any version produces:
 
 ```ts
 // What the compiler produces for <h3>{{ product().name }}</h3>, roughly
@@ -1266,15 +1362,15 @@ function ProductCard_Template(rf: number, ctx: ProductCard): void {
 ```
 
 Three properties matter in interviews:
-1. **Tree-shaking.** Templates call only the instructions they use, so unused framework features drop out of the bundle.
-2. **Locality.** Each component compiles using only its own metadata and the public metadata of what it imports, which makes builds incremental and libraries portable.
-3. **Build-time checking.** With `strictTemplates`, `{{ product().nmae }}` is a compile error, not a blank in production.
+1. **Tree-shaking.** Templates call only the instructions that they use, so unused framework features are removed from the bundle.
+2. **Locality.** Each component compiles with only its own metadata and the public metadata of its imports. So builds are incremental (only changed parts) and libraries can move between apps.
+3. **Build-time checking.** With `strictTemplates`, `{{ product().nmae }}` is a compile error, not an empty space in production.
 
-In Riya's first month, moving from the old webpack builder to the esbuild and Vite based application builder cut QuickCart's 4-minute builds dramatically. That's the **build tool**, separate from the compiler, and interviewers like it when you keep the two apart. See [Chapter 1](#ng-mental-model).
+In Riya's first month, QuickCart moved from the old webpack builder to the application builder, based on esbuild and Vite. This greatly shortened its 4-minute builds. That is the **build tool**, separate from the compiler. Interviewers like it when you keep the two apart. See [Chapter 1](#ng-mental-model).
 
 **What great candidates add:**
-- Libraries are published in **partial** compilation mode and finished by a linker in the app's build, so a library doesn't have to be rebuilt for every Angular patch.
-- The compiler also powers the language service in your editor.
+- Libraries are published in **partial** compilation mode, and a linker finishes them in the app's build. So a library does not need a new build for every Angular patch.
+- The compiler also powers the language service (code help) in your editor.
 - Ivy replaced the older View Engine, which is gone.
 
 **Red flags:**
@@ -1283,25 +1379,33 @@ In Riya's first month, moving from the old webpack builder to the esbuild and Vi
 
 **Follow-up:** *Why is AOT better for security?*
 
-**Answer:** Templates are compiled from your source at build time, so there's no runtime template compiler that could be tricked into compiling attacker-supplied template text. That eliminates a whole class of template injection. Angular's guidance is never to build template source from user input, and AOT makes that the natural default.
+**Answer:** Angular compiles templates from your source at build time. So there is no template compiler at runtime that an attacker could trick with their own template text. This removes a whole class of attack (template injection). Angular's advice is never to build template source from user input, and AOT makes that the natural default.
 
 **Follow-up:** *Give an error that AOT with `strictTemplates` catches and a loose build would miss.*
 
-**Answer:** Passing a `string` to an input typed `number` (`[max]="'5'"`), a typo in a property name, calling a method that doesn't exist, reading `.data` on a union member that doesn't have it (Q13), or using a component in a template without importing it. All of these would otherwise fail silently or at runtime.
+**Answer:** For example:
+
+- passing a `string` to an input typed `number` (`[max]="'5'"`);
+- a typo in a property name;
+- calling a method that does not exist;
+- reading `.data` on a union member that does not have it (Q13);
+- using a component in a template without importing it.
+
+All of these would otherwise fail silently or at runtime.
 
 **Follow-up:** *If there's no virtual DOM, how does Angular know what to update?*
 
-**Answer:** The update pass compares each binding's new value with the value it stored last time and only touches the DOM where they differ. With signals, Angular also knows **which views** read a changed signal, so it can skip checking views that didn't. That's the basis of OnPush-by-default and zoneless change detection ([Chapter 11](#ng-change-detection)).
+**Answer:** The update part compares each binding's new value with the value it saved last time. It changes the DOM only where they differ. With signals, Angular also knows **which views** read a changed signal, so it can skip the others. This is the base of OnPush by default and zoneless change detection ([Chapter 11](#ng-change-detection)).
 
 ---
 
 ### Q18. What does Angular do for security, and where do you still have to be careful?
 
-**Short answer:** Angular treats all values as untrusted by default. Interpolation is **escaped**, so text can't become HTML. Bindings into dangerous places (`[innerHTML]`, URLs like `[href]`, resource URLs like an iframe's `[src]`) are **sanitised** or rejected. You can opt out with `DomSanitizer.bypassSecurityTrust…()`, which is the most dangerous API in the framework. You still have to be careful with direct DOM access, third-party libraries, server-side validation, CSRF, and headers like CSP.
+**Short answer:** Angular treats all values as not trusted by default. Interpolation is **escaped**, so text cannot become HTML. Bindings into risky places (`[innerHTML]`, URLs such as `[href]`, resource URLs such as an iframe's `[src]`) are **sanitised** (cleaned) or rejected. You can switch this off with `DomSanitizer.bypassSecurityTrust…()`, which is the most dangerous API in the framework. You still must be careful with direct DOM access, third-party libraries, server-side checks, CSRF (forged requests) and headers such as CSP.
 
 **Full answer:**
 
-In month 5, a seller's product description was bound with `bypassSecurityTrustHtml` "because the formatting was being stripped". One seller's description carried a `<script>` and an `onerror` handler. Angular had been protecting QuickCart; the bypass turned the protection off for content controlled by **strangers**. See [Chapter 3](#ng-directives-pipes) and [Chapter 9](#ng-http).
+In month 5, a seller's product description was bound with `bypassSecurityTrustHtml`, "because the formatting was being removed". One seller's description contained a `<script>` and an `onerror` handler. Angular had been protecting QuickCart. The bypass switched that protection off for content that **strangers** control. See [Chapter 3](#ng-directives-pipes) and [Chapter 9](#ng-http).
 
 ```html
 <!-- product-description.html -->
@@ -1329,29 +1433,35 @@ protected readonly description = computed(() =>
 | Resource URL | iframe `[src]`, script `[src]` | Throws unless the value is explicitly trusted |
 | Text | `{{ }}` | Escapes |
 
-The fix was to delete the bypass, sanitise seller HTML on the **server** to an allow-list, and let Angular's sanitiser act as the second layer. In development, Angular logs a warning when sanitising strips content, which is how the team noticed what "formatting" was being removed.
+The fix:
+
+- delete the bypass;
+- clean seller HTML on the **server** to an allow-list (only approved tags);
+- let Angular's sanitiser be the second layer.
+
+In development, Angular logs a warning when cleaning removes content. That is how the team saw which "formatting" was removed.
 
 **What great candidates add:**
-- Defence in depth: server-side validation and sanitisation, a Content Security Policy, and Trusted Types, which Angular supports ([Chapter 9](#ng-http)).
-- Angular **can't** protect `nativeElement.innerHTML = x`, `Renderer2.setProperty(el, 'innerHTML', x)`, or a third-party library that writes HTML itself.
-- `HttpClient` has built-in XSRF support: it reads a token cookie and sends it as a header on mutating requests to same-origin URLs.
+- Several layers of defence: server-side checks and cleaning, a Content Security Policy, and Trusted Types, which Angular supports ([Chapter 9](#ng-http)).
+- Angular **cannot** protect `nativeElement.innerHTML = x`, `Renderer2.setProperty(el, 'innerHTML', x)`, or a third-party library that writes HTML itself.
+- `HttpClient` has built-in XSRF support: it reads a token cookie and sends it as a header on requests that change data, to same-origin URLs.
 
 **Red flags:**
-- `bypassSecurityTrustHtml` to "fix" stripped formatting.
+- `bypassSecurityTrustHtml` to "fix" removed formatting.
 - "Angular prevents XSS, so we don't need CSP."
 - Storing long-lived tokens in `localStorage` without discussing the XSS risk.
 
 **Follow-up:** *Is `bypassSecurityTrust…` ever acceptable?*
 
-**Answer:** Rarely, and only for values **your own code fully controls**, such as an embed URL built from a constant base and a validated video ID, or HTML produced by your own trusted pipeline and already sanitised on the server. Never for user or seller content. Wrap it in one small, reviewed helper so it's greppable, rather than scattering it across components.
+**Answer:** Rarely, and only for values that **your own code fully controls**. Examples: an embed URL built from a fixed base and a checked video ID, or HTML from your own trusted pipeline that the server already cleaned. Never for user or seller content. Put it in one small, reviewed helper, so you can find it by search, not spread across components.
 
 **Follow-up:** *Does Angular protect you from CSRF?*
 
-**Answer:** It helps, but the server must cooperate. `HttpClient` reads the `XSRF-TOKEN` cookie and sends it as the `X-XSRF-TOKEN` header on mutating requests to relative URLs; the server must issue the cookie and check that the header matches. Change names with `withXsrfConfiguration`. Same-site cookies add another layer. QuickCart Admin uses cookie auth through a BFF, so this matters; see [Chapter 9](#ng-http) and the [gateways and BFF](#services-gateways) page.
+**Answer:** It helps, but the server must also do its part. `HttpClient` reads the `XSRF-TOKEN` cookie and sends it as the `X-XSRF-TOKEN` header on changing requests to relative URLs. The server must set the cookie and check that the header matches. You can change the names with `withXsrfConfiguration`. Same-site cookies add another layer. QuickCart Admin uses cookie sign-in through a BFF (a backend for the frontend), so this matters. See [Chapter 9](#ng-http) and the [gateways and BFF](#services-gateways) page.
 
 **Follow-up:** *Angular sanitises `[innerHTML]`. Why do you still need a Content Security Policy?*
 
-**Answer:** Because the sanitiser only covers bindings Angular controls. A vulnerable third-party script, a direct DOM write, or a compromised dependency can still inject code. A strict CSP limits where scripts can come from and blocks inline scripts, so even a successful injection can't easily run. Trusted Types go further by making the browser refuse raw strings at dangerous DOM sinks. Layers, not a single wall.
+**Answer:** Because the sanitiser covers only the bindings that Angular controls. A weak third-party script, a direct DOM write or a hacked dependency can still inject code. A strict CSP limits where scripts may come from and blocks inline scripts. So even a successful injection cannot easily run. Trusted Types go further: the browser refuses raw strings at dangerous places in the DOM. Use layers, not a single wall.
 
 ---
 
