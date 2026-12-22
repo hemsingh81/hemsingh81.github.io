@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: What market, limit, stop, stop-limit, IOC, FOK, GTC and DAY orders really do on an order book, how to calculate spread, slippage and maker-taker fees, how a limit order book applies price-time priority step by step, why a matching engine must use one thread with a sequencer and a journal to be fair and replayable, how the LMAX Disruptor and .NET 10 code with no allocations keep response times steady, where Azure really fits, and a small, tested C# order book.
 ---
 
+A **matching engine** decides which buyer trades with which seller, and at what price. Customers must be able to trust that it's fair. This chapter shows the rules and how to keep them when the system is busy.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain price-time priority and who sets the trade price
+- Compare order types and time-in-force choices
+- Build a limit order book and test it
+- Explain why one thread per book makes matching fair and replayable
+- Find the main causes of delay in a .NET service
+
 ## In short
 
 A **matching engine** is the referee of a market. Buyers and sellers send it their orders. It decides who trades with whom, at what price, and in what order. The rules are easy to say. They are very hard to keep when the system is busy:
@@ -44,6 +56,8 @@ The rest of this chapter is about keeping these promises *exactly*, every time, 
 | NBBO | The best bid and best ask across all US markets |
 
 ## The financial crisis
+
+This section starts with a complaint about timing. The investigation shows that the team couldn't prove what happened first.
 
 ### Year 3, month 3: the email with microseconds in it
 
@@ -151,6 +165,8 @@ timeline
 5. **Stops fire on fresh prices only.** They are checked as sequenced events, never on a timer.
 
 ## How the business actually works
+
+Here you learn how buy and sell orders meet. You use one small **order book**, the list of waiting orders, to see order types, costs and fairness.
 
 ### The book we'll trade against
 
@@ -575,6 +591,11 @@ In .NET, the **Disruptor-net** library is the maintained version. When this chap
 
 ## Boundaries, compliance and anti-patterns
 
+These are the promises an engine must never break, plus the design choices and legal limits.
+
+> [!IMPORTANT]
+> Price comes first, then arrival time. A new order trades at the price of the order that was already waiting.
+
 ### Hard domain rules
 
 1. **One sequencer per book decides arrival order.** The sequence number is the official answer to "who was first", not what any thread saw.
@@ -623,6 +644,8 @@ The change to 300 keeps its place. The change to 800 goes to the back. Making an
 - **Records.** The journal is a record of every order and trade. Old journal files go to immutable (cannot be changed) Blob Storage with a locked retention policy.
 
 ## Data model and state machine
+
+This section shows what the engine writes down and what it keeps in memory. The written record lets you replay a whole day.
 
 ### The journal and its records
 
@@ -801,6 +824,8 @@ stateDiagram-v2
 *These are the engine's states. The OMS maps them to the FIX order states of [Chapter 7](#fin-trading-anatomy). For example, Resting after a fill is PartiallyFilled, and Killed and RemainderCancelled are Canceled.*
 
 ## C# and Azure implementation
+
+Now you see the engine in .NET code. The examples cover the order book, tests, replay and keeping delays low. You also see honestly what Azure can and can't do here.
 
 All code targets **.NET 10 (LTS)** (long-term support). The order book is complete and needs nothing else. Library calls around it show only the general shape; check the current docs.
 
@@ -1434,6 +1459,8 @@ Failover (switching to the standby) is simple on purpose. The hot standby has pr
 
 ## War stories
 
+These stories show how a matching system can be unfair, unrepeatable or slow.
+
 > **War story:** *The stops that sold at the lowest price.* In the US Flash Crash of 6 May 2010, a large automatic sell programme traded E-mini futures. It sold a fixed share of the market volume and ignored price and time. Buyers quickly disappeared. Prices in many shares fell very fast and came back within minutes. CME's Stop Logic feature paused E-mini trading for 5 seconds at 2:45:28 p.m. Many prices lasted only moments. Any stop order fired in that time became a market order and sold to whatever buyers were left. **Lesson:** a stop order tells the system to sell to whoever is there at the worst moment. Fire stops on fresh combined prices, publish the rule, and consider making stop-limit the default for retail stops. (Source: joint CFTC-SEC staff report, 30 September 2010.)
 
 > **War story:** *The replay that did not agree.* A team was proud of its new single-threaded engine. The first overnight replay gave a different hash. After two days they found the cause. Self-trade prevention looked for "other orders from this owner" by looping over a hash set. It cancelled the first one it found. The loop order depended on how the set had been filled and on its size. These were different in the long-running production process and the new replay process. **Lesson:** you can lose determinism in very harmless-looking places. Replay every day from the first day, and treat a mismatch as an incident, not as an interesting puzzle.
@@ -1441,6 +1468,8 @@ Failover (switching to the standby) is simple on purpose. The hot standby has pr
 > **War story:** *The logger on the hot path.* An engine's p99 doubled after a release that only "added some debug logging". Each log call built a text string from the order's fields, even when debug logging was off. This is because the arguments were prepared before the log level was checked. Ten new objects per order led to a garbage-collection pause every few seconds. **Lesson:** the hot path writes binary records to a ring. A separate thread turns them into text and logs them.
 
 ## Interview corner
+
+Practise these answers slowly. A clear reason matters more than a fast reply.
 
 **Q1. Why is a single-threaded matching engine faster and fairer than a multi-threaded one?**
 
@@ -1508,6 +1537,11 @@ Dedicated VMs. The engine needs steady delay, not a race. Colocation pays for sp
 4. **One sequencer, one journal, one thread per book.** This makes an engine fair, recoverable and replayable.
 5. **Delay comes from waiting and garbage.** Create memory in advance, use structs and index numbers, keep logging and I/O away from the hot path, and prove "no new memory" in a test.
 6. **Be honest about the cloud.** Dedicated VMs in a proximity placement group give you consistency, not colocation.
+
+## Next steps
+
+- [Chapter 9 · Pre-trade risk, post-trade settlement and market protections](#fin-risk-settlement)
+- [Chapter 7 · Anatomy of a trading platform: OMS, EMS, market data and FIX](#fin-trading-anatomy)
 
 ## Sources
 

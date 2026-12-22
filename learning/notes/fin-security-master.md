@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: What equities, bonds, funds, ETFs, options and futures really are, with worked numbers for coupons, yield to maturity, clean and dirty prices and accrued interest; why ISIN, CUSIP, FIGI, ticker plus MIC, LEI and CFI each fail on their own; how to build a security master with a golden record, bitemporal history and reconciled vendor feeds; FX snapshots and triangulation; and how splits, dividends, mergers, spin-offs and ticker changes flow through adjustment factors and an idempotent corporate-action processor in .NET 10 on Azure.
 ---
 
+Before you can trade or value anything, your system must know exactly what it is. The **security master** is the one trusted list that holds this information. When it's wrong, every system that uses it is wrong too.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why a ticker must never be a primary key
+- Compare the main asset classes and the ways to identify them
+- Design records that answer "what was true?" and "what did we know?"
+- Apply a corporate action, such as a stock split, safely and only once
+
 ## In short
 
 A **security master** is the phone book of everything your customers can own. A security is something you can invest in, such as a share or a bond. Each share, bond, fund unit and option contract has one entry. The entry holds its names, identifiers (ID codes), currency, how its price is quoted and what has happened to it over time. Every other system looks things up in it: portfolios, NAV (net asset value), trading and tax.
@@ -44,6 +55,8 @@ Every security in this chapter is made up, including the identifiers. The identi
 | Idempotent | Safe to run twice with the same result |
 
 ## The financial crisis
+
+This section shows what happens when the list of securities is wrong. One missed change can make thousands of portfolios show false results.
 
 ### Year 2, month 2, Monday 07:05: the 900% morning
 
@@ -162,6 +175,8 @@ flowchart TB
 > **Aha!** Notice what did *not* go wrong. The custodian applied the split correctly, and the market priced it correctly. Every error was in ApexWealth's own reference data: a skipped record, a key that could not change, and a missing "how is this price quoted?" field.
 
 ## How the business actually works
+
+Here you learn what customers can own and how each thing is identified and priced. You also see how to handle currencies and company changes. A **corporate action** is a change a company makes, such as a stock split.
 
 ### Asset classes in plain English
 
@@ -940,6 +955,11 @@ sequenceDiagram
 
 ## Boundaries, compliance and anti-patterns
 
+These are the rules for keeping security data safe, plus the main design choices and legal limits.
+
+> [!CAUTION]
+> Never use a ticker as your primary key. Tickers change, get reused and differ between exchanges.
+
 ### Hard domain rules
 
 1. **The internal `SecurityId` is permanent and never used again.** No outside identifier is a primary key.
@@ -976,6 +996,8 @@ sequenceDiagram
 - **India.** The national numbering agency gives ISINs to Indian securities. Each fund plan and option has its own ISIN. Check the current depository (share-holding service) and SEBI rules for how CA records are sent out.
 
 ## Data model and state machine
+
+This section shows the tables and the life cycle of a corporate action. The life cycle stops an action from skipping a step.
 
 ```mermaid
 erDiagram
@@ -1134,6 +1156,8 @@ Sessions guarantee order, not exactly-once delivery. Say the processor crashes a
 </details>
 
 ## C# and Azure implementation
+
+Now you see the design as .NET code on Azure. The two examples keep history correct and process corporate actions.
 
 ```mermaid
 flowchart LR
@@ -1430,6 +1454,8 @@ That is the "fail loudly" the crisis needed. Repeated deliveries do no harm beca
 
 ## War stories
 
+These stories show how security data goes wrong. The first is about a warning that nobody saw.
+
 > **War story: the six-week warning nobody read.** NPKIND's split was announced six weeks before the ex-date and was in two vendors' files. The problem was not speed. A skipped record gave no error, and only one vendor was read. After the fix, the same kind of event shows up as a break within a day of announcement. The practice run the day before is the last defence, not the first.
 
 > **War story: pence and pounds.** A common failure in the industry: a feed sends a London price of 1,250 in pence. A system that assumes pounds values each share at £1,250 instead of £12.50, a 100× error. ApexWealth added `price_unit_multiplier` to every listing before it bought its first London-listed share. The cheapest bug is the one you remove while still designing.
@@ -1437,6 +1463,8 @@ That is the "fail loudly" the crisis needed. Repeated deliveries do no harm beca
 > **War story: the ticker that came back.** Eight months after VINDLG became VINDGL, a new company listed under the old ticker VINDLG. A system keyed by ticker would have linked the new company to 3,100 customers' old tax lots and performance history. In the new security master, VINDLG on that date leads to a brand-new `SecurityId`. The old one's history stays where it belongs.
 
 ## Interview corner
+
+Practise these short answers out loud. Try each question yourself first.
 
 **Q: Why shouldn't a ticker be a primary key?**
 Tickers change when companies rename, get reused after delisting and mean different things on different markets. Use a permanent surrogate key and a dated lookup table of identifiers, and always pair tickers with their MIC. More reference-data questions are in [Tier 1](#fin-interview-tier1).
@@ -1508,6 +1536,11 @@ The event stays in **Break**. It is urgent, because we hold the security and the
 - Corporate actions change positions, not history. Store raw prices once and apply adjustment factors when reading.
 - Confirm CAs from two sources, do a practice run, freeze trading on the security, apply idempotently, and check that value did not change.
 - FX rates need a snapshot time. Triangulated rates need their inputs. Prices need their units.
+
+## Next steps
+
+- [Chapter 5 · Portfolio accounting, NAV and performance](#fin-portfolio-nav)
+- [Finance glossary and cheat sheet](#fin-cheatsheet)
 
 ## Sources
 

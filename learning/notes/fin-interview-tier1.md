@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Sixteen basic FinTech and capital markets questions, from debits and credits, decimal money and minor units to card authorisation and settlement, ACH vs card vs UPI, chargebacks, reconciliation, NAV, time-weighted return, order types, time-in-force, the bid-ask spread, ISIN vs ticker, corporate actions, T+1 and KYC vs AML, each with an ApexWealth answer and Chief Risk Officer follow-ups.
 ---
 
+These are the basic interview questions for the finance track. They cover ledgers, payments, fund values, order types and securities. Try to answer each one aloud before you read the answer.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain debits, credits and why money needs exact number types
+- Describe how a card payment moves from approval to settlement
+- Explain NAV and fund returns in plain words
+- Compare order types and time-in-force choices
+- Identify securities and handle company events safely
+
 ## In short
 
 This is part 1 of the Finance Domain interview bank: **Q1–Q16**. It tests whether you know the language of money before you design systems that move it. Every question here sounds simple. Most candidates still get at least one of them badly wrong. The wrong answer is often the one that later costs a company real money.
@@ -86,6 +98,8 @@ Keep the [Finance glossary and cheat sheet](#fin-cheatsheet) open. For the story
 ## Ledgers and money
 
 ### Q1. Explain debits and credits to an engineer who has never studied accounting.
+
+> **The idea:** Every money movement has two ends: where it came from and where it went. Debit and credit are only the two columns that record those ends.
 
 **Short answer:**
 - Double-entry bookkeeping records every movement of money **twice**: where it comes from and where it goes.
@@ -177,6 +191,8 @@ The first proves the arithmetic. The second proves the detailed ledger matches t
 
 ### Q2. Why must you never use `float` or `double` for money?
 
+> **The idea:** Computers store `float` and `double` in binary, so most decimal fractions are only close, not exact. Money needs an exact type and rounding that you choose on purpose.
+
 **Short answer:**
 - `float` and `double` are **binary** floating-point numbers. They cannot hold most decimal fractions exactly. `0.1` is stored as a value very close to one tenth, but not equal to it.
 - Small errors grow across additions, multiplications and repeated rounding. Checks like `total == 0.30` fail.
@@ -259,6 +275,8 @@ public static decimal[] Allocate(decimal total, int parts)
 
 ### Q3. What are minor units, and how should you store an amount of money?
 
+> **The idea:** Each currency has a smallest unit, such as cents or paise. Store a whole number of those units together with the currency code, because not every currency has two decimals.
+
 **Short answer:**
 - A **minor unit** is the smallest unit of a currency: cents for USD, paise for INR.
 - **ISO 4217** (the world standard for currency codes) says how many decimal places each currency has. For example: **0 for JPY**, **2 for USD and EUR** (and INR), **3 for KWD and BHD**, and **4 for CLF**.
@@ -334,6 +352,8 @@ The number of decimals comes from the currency table, never from a fixed value. 
 ## Payments
 
 ### Q4. What is the difference between authorisation, capture, clearing and settlement in a card payment?
+
+> **The idea:** A card payment is a chain of separate steps. First the money is only reserved, and it really moves only at settlement.
 
 **Short answer:**
 - **Authorisation** asks the card issuer (the customer's bank) "can this cardholder pay $100?". If yes, it places a **hold** on their available credit. No money moves.
@@ -424,6 +444,8 @@ stateDiagram-v2
 
 ### Q5. Compare ACH, card and UPI payments. What changes in your system design for each?
 
+> **The idea:** The three methods differ in who starts the payment, how fast money moves and whether it can come back. Those differences shape your design.
+
 **Short answer:**
 - **Cards** are a **pull** payment: the merchant asks the issuer for money. It is authorised in seconds but settles later, and it can be **charged back** for months.
 - **ACH** (US) is a **batch** bank-to-bank network: cheap, slower, settled at set times. Debits can be **returned** days later (for example if there is not enough money), or even later if the customer says they did not allow it.
@@ -496,6 +518,8 @@ flowchart LR
 
 ---
 ### Q6. What is a chargeback, and how should a wallet business handle one?
+
+> **The idea:** A chargeback means the customer's bank takes a card payment back. The risk for a wallet is that the money may already be gone.
 
 **Short answer:**
 - A **chargeback** is a card payment reversed **by the cardholder's bank**, not by the merchant.
@@ -576,6 +600,8 @@ The current published EMV 3-D Secure version is **v2.3.1**; v2.4.0 is a draft. N
 ---
 
 ### Q7. What is reconciliation, and why does a payments company need it every day?
+
+> **The idea:** Your records and other companies' records describe the same money. Reconciliation checks that they agree and follows up every difference.
 
 **Short answer:**
 - **Reconciliation** is proving that two separate records of the same money agree, and checking every difference (a **break**).
@@ -658,6 +684,8 @@ If tomorrow's file does not contain them, they become an **old** break and someo
 
 ### Q8. What is NAV, and how is it calculated?
 
+> **The idea:** A fund is a shared pot, and NAV is the price of one slice. It's what the fund owns, minus what it owes, divided by the number of units.
+
 **Short answer:**
 - **NAV (net asset value)** is what one unit (share) of a fund is worth.
 - **NAV per unit = (market value of assets − liabilities, including fees built up so far) ÷ units in issue**. It is calculated at a fixed **valuation point** (time) each dealing day.
@@ -724,6 +752,8 @@ pie title Apex Balanced Growth Fund assets at the valuation point on day 120
 
 ### Q9. What is a time-weighted return, and why do fund managers use it?
 
+> **The idea:** Customers add and remove money at different times. TWR removes the effect of that timing, so it shows how well the investments did.
+
 **Short answer:**
 - A **time-weighted return (TWR)** measures how well the **investments** did. It ignores when investors added or took out money.
 - You split the period at each cash movement, and calculate the return of each part. Then **chain-link** (multiply) them: TWR = (1 + r₁) × (1 + r₂) × … − 1.
@@ -781,6 +811,8 @@ flowchart LR
 ## Trading
 
 ### Q10. Explain market, limit, stop and stop-limit orders.
+
+> **The idea:** Each order type trades certainty of filling against certainty of price. A stop order also waits for a trigger before it starts.
 
 **Short answer:**
 - A **market order** says "buy or sell now at the best available price". It almost always fills, but the price is not promised.
@@ -844,6 +876,8 @@ stateDiagram-v2
 
 ### Q11. What does time-in-force mean? Explain Day, GTC, IOC, FOK and GTD.
 
+> **The idea:** Time-in-force answers one question: how long should this order stay alive if it can't fill at once?
+
 **Short answer:**
 - **Time-in-force (TIF)** says how long an order stays active if it does not fill at once.
 - **Day** ends at the end of the trading session.
@@ -899,6 +933,8 @@ FIX also defines other values, such as at-the-opening and at-the-close; check th
 
 ---
 ### Q12. What are the bid, the ask and the spread, and why should an engineer care?
+
+> **The idea:** There's always a price for buying now and a lower price for selling now. The gap between them is a real cost, and your code must pick the right one.
 
 **Short answer:**
 - The **bid** is the highest price someone is willing to **pay** now.
@@ -974,6 +1010,8 @@ In the US, the best bid and ask across all exchanges is the **NBBO**, published 
 ## Security master and post-trade
 
 ### Q13. What is the difference between an ISIN and a ticker, and what should be the primary key for a security?
+
+> **The idea:** A ticker is a nickname that can change or be reused. An ISIN identifies the security, but your own internal ID should be the primary key.
 
 **Short answer:**
 - A **ticker** is a short trading symbol, such as LUMORA, that a **venue** gives. It can change (renames, mergers), be **used again** for a different company later, and differ between exchanges.
@@ -1061,6 +1099,8 @@ With this model, a ticker change is one new row in `LISTING` with new `valid_fro
 
 ### Q14. What is a corporate action? Walk me through a stock split and a cash dividend.
 
+> **The idea:** A corporate action is something the company does to its own securities. A split changes the number of shares and the price together, so the value stays the same.
+
 **Short answer:**
 - A **corporate action** is an event decided by the company that changes its securities or pays holders. Examples: splits and reverse splits, cash and share dividends, mergers, spin-offs, rights issues, name and ticker changes.
 - A **stock split** (for example 10-for-1) multiplies the number of shares by 10 and divides the price by 10, so the holding's **value does not change**.
@@ -1128,6 +1168,8 @@ Under US T+1 settlement, the ex-date and the record date usually fall on the sam
 
 ### Q15. What does T+1 mean, and what changed when the US moved to it?
 
+> **The idea:** A trade is agreed on one day and completed later. With T+1 there is only one business day for all the work in between.
+
 **Short answer:**
 - **T+1** means a trade **settles** one business day after the **trade date** (T): the buyer's cash and the seller's securities change hands and ownership becomes final.
 - The US moved from T+2 to T+1 on **28 May 2024**, under the changed SEC Rule 15c6-1(a). Canada and Mexico moved one day earlier.
@@ -1185,6 +1227,8 @@ Rule 15c6-2 requires allocation, confirmation and affirmation on the same day fo
 ## Compliance
 
 ### Q16. What is the difference between KYC and AML?
+
+> **The idea:** KYC asks who the customer is. AML watches what the customer does with money.
 
 **Short answer:**
 - **KYC (know your customer)** is about **who** the customer is. It checks identity when they join (customer identification), and judges their risk (customer due diligence, and **enhanced** due diligence for higher risk). It also keeps that information up to date.
@@ -1309,6 +1353,14 @@ Then fix the cause: better rule settings, better data and a time-target dashboar
 - [Finance glossary and cheat sheet](#fin-cheatsheet) and [the ApexWealth & Trade story](#fin-story).
 - Chapters: [payment rails](#fin-payments), [double-entry ledgers](#fin-ledger), [risk, fraud, KYC and AML](#fin-compliance), [security master](#fin-security-master), [portfolio accounting and NAV](#fin-portfolio-nav), [rebalancing and risk](#fin-rebalancing-risk), [trading platform anatomy](#fin-trading-anatomy), [matching engines](#fin-matching-engine), [pre-trade risk and settlement](#fin-risk-settlement).
 - Related tracks: [Services: idempotency, retries and sagas](#services-resilience), [Messaging: delivery, ordering and idempotency](#messaging-delivery), [System Design: payment ledger design](#sd-interview-tier3/h-q58-design-pulsestream-s-payment-ledger-purchases-creator-payouts-refunds-and-fees-with-double-entry-accounting-and-reconciliation), [Security: PCI scope reduction](#sec-interview-tier3/h-q55-the-pci-dss-assessment-is-in-five-months-vaultpay-s-whole-azure-estate-is-currently-considered-in-scope-how-do-you-reduce-pci-scope), [Databases: concurrency](#db-concurrency).
+
+## Summary
+
+- Debits equal credits in every transaction, and a customer's wallet is money you owe.
+- Use exact number types or minor units, and always keep the currency with the amount.
+- Authorisation and capture come before settlement, which is when money moves.
+- Reconcile your records with outside records every day.
+- Use your own ID for securities, and change quantity and price together in a split.
 
 ## Sources
 

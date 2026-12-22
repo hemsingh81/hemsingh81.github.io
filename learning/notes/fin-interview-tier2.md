@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Twenty-two practical FinTech and capital markets design questions, from wallet double-spend, holds, idempotent payment APIs, unknown payment outcomes and multi-currency ledgers to tax lots, adjusted returns, the bitemporal security master, the NAV pipeline, TWR vs MWR, rebalancing, wash sales, pre-trade compliance, OMS vs EMS vs SOR, FIX sessions, PossDup, partial fills, cancel/replace, stale market data and sanctions screening at large volume, each with an ApexWealth answer and Chief Risk Officer follow-ups.
 ---
 
+These interview questions go deeper into the systems behind money and trading. They cover balances, safe retries, fund valuation, rebalancing, FIX and screening. Each one asks you to design or explain, not only define.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Stop money being spent or processed twice
+- Design for payments with unknown results
+- Explain tax lots, returns and rebalancing
+- Describe how OMS, EMS and FIX handle orders and repeats
+- Handle stale data and sanctions screening safely
+
 ## In short
 
 This is part 2 of the Finance Domain interview bank: **Q17–Q38**. [Tier 1](#fin-interview-tier1) asked "do you know the language of money?" Tier 2 asks the harder question: **can you build a system that moves money and trades securities without losing either?** These questions show whether senior engineers have handled these in real systems, or have only read about them: concurrency (things happening at the same time), duplicates, late data and regulation.
@@ -83,6 +95,8 @@ Keep the [Finance glossary and cheat sheet](#fin-cheatsheet) open. For the story
 ## Wallets and ledgers
 
 ### Q17. A wallet holds $500. Two $400 transfers arrive at the same moment. How do you stop the customer spending the money twice?
+
+> **The idea:** Two requests can read the same balance before either writes. The check and the change must happen as one step that nothing can interrupt.
 
 **Short answer:** The bug is a **read-check-write race**. Both requests read $500, both pass the "balance ≥ $400" check, and both write. The fix is to make the check and the debit **one atomic step** (a step that cannot be interrupted). Options, in the order I would try them:
 - a **conditional update** (`UPDATE … SET available = available − 400 WHERE account = @a AND available >= 400`, then check the row count);
@@ -170,6 +184,8 @@ The first transfer's `UPDATE` locks the row and reduces it to $100. The second w
 
 ### Q18. What is the difference between a ledger balance and an available balance? How do holds work?
 
+> **The idea:** Some money belongs to the customer but is already promised elsewhere. A hold reserves it, so the amount they can spend is smaller.
+
 **Short answer:**
 - The **ledger (posted) balance** is the sum of all settled postings: what the books say the customer owns.
 - The **available balance** is what they can **spend right now**: the ledger balance **minus active holds** (pending withdrawals, card authorisations, money reserved for open buy orders). It also leaves out incoming money that is not yet safe to release.
@@ -233,6 +249,8 @@ stateDiagram-v2
 ---
 
 ### Q19. Design an idempotent payment API. What happens when the same request arrives twice, or twice at the same moment?
+
+> **The idea:** Networks retry, so the same request can arrive more than once. A unique key lets the server recognise it and do the work only once.
 
 **Short answer:**
 - The client sends an **`Idempotency-Key`** (a unique ID it creates once for each intended payment) with the request.
@@ -301,6 +319,8 @@ Most designs miss the last row. Suppose the API crashed after charging the proce
 
 ### Q20. A UPI payment request times out and you don't know whether the customer's bank debited them. How do you design for unknown outcomes?
 
+> **The idea:** A timeout doesn't tell you whether the payment worked. Treat "unknown" as its own state and ask about the original payment until you get an answer.
+
 **Short answer:** Treat **unknown** as a real state of its own, not as failure. Do not add money to the wallet, do not send a new request with a new reference, and do not tell the customer to pay again. Find the result with **status checks** on the **original transaction reference**, waiting longer between checks and staying within the network's limits. If that fails, use the **settlement and reconciliation files**, which are the final word. Show the customer "processing" with a clear expected time. If their bank took the money and the payment finally failed, the network's reversal process returns it; check RBI's current time limits and compensation rules for failed transactions.
 
 **Full answer:**
@@ -358,6 +378,8 @@ The same pattern applies to card captures (Tier 1, Q4), ACH submissions and FIX 
 ---
 
 ### Q21. Event-sourced ledger or relational ledger? Which would you build?
+
+> **The idea:** Both designs keep a history you only add to. The real choice is where that history lives and how balances are kept correct.
 
 **Short answer:**
 - A ledger is **already** a log of events: a journal of balanced entries that you only add to.
@@ -419,6 +441,8 @@ flowchart LR
 
 ### Q22. How do you record a cross-currency transfer in a double-entry ledger?
 
+> **The idea:** You can't add dollars to rupees. Each currency must balance on its own, with a linking account between the two halves.
+
 **Short answer:**
 - **Debits must equal credits in each currency separately.** You never balance dollars against rupees.
 - A transfer between currencies becomes two balanced halves joined by **FX position accounts** (accounts that show what you hold in each currency).
@@ -479,6 +503,8 @@ Later that day treasury buys rupees from a bank at **₹83.90** per dollar to pa
 ## Portfolio accounting
 
 ### Q23. A customer bought the same stock three times and now sells part of it. Walk me through tax lots under FIFO, LIFO, highest-cost, specific identification and average cost.
+
+> **The idea:** A tax lot is one purchase with its own date and price. The method you use decides which purchase you sold, and that changes the gain today.
 
 **Short answer:** Each purchase creates a **tax lot**: a quantity, a cost per share and a purchase date. When the customer sells part of a holding, a **lot relief method** decides which lots are sold. That decides the **realised gain or loss** and how long the shares were held.
 - **FIFO** sells the oldest first.
@@ -568,6 +594,8 @@ The fix: every sale writes `LOT_RELIEF` rows that say exactly how much of each l
 
 ### Q24. How do you handle splits and dividends when computing historical returns?
 
+> **The idea:** Splits and dividends make old prices jump for reasons that aren't performance. Adjust with factors when you calculate, and keep the raw prices.
+
 **Short answer:** Keep the **raw** prices exactly as traded. Store each corporate action as an event with an **adjustment factor** (a number you multiply by). Build adjusted price series from them:
 - a **split-adjusted** series divides all prices before a 10-for-1 split's ex-date by 10;
 - a **total-return** series also multiplies earlier prices by a dividend factor of (P − D) ÷ P, where P is the close before the ex-date and D is the dividend.
@@ -619,6 +647,8 @@ To get an adjusted price for date *d*, multiply the raw price by all factors wit
 ---
 
 ### Q25. What is a bitemporal security master, and why would a fund need one?
+
+> **The idea:** Facts have two dates: when they were true, and when you learnt them. Keeping both lets you rebuild exactly what you published.
 
 **Short answer:** A **bitemporal** record stores two times for every fact.
 - **Valid time** is when the fact was true in the real world ("the ticker was VINDGL from month 2, day 10").
@@ -678,6 +708,8 @@ The engine built for shares valued them at 50 × $101.25 = $5,062.50. The securi
 ---
 
 ### Q26. Design the daily NAV pipeline for a mutual fund. What can go wrong around the cut-off and the valuation point?
+
+> **The idea:** A NAV is one snapshot taken at a fixed time. Every input and every order must be on the correct side of that moment.
 
 **Short answer:** NAV is a **pipeline with a deadline**:
 1. lock the day's trades and money in and out;
@@ -765,6 +797,8 @@ gantt
 
 ### Q27. A customer's app shows +12% but the fund factsheet shows +7% for the same year. Explain TWR vs MWR and what you would show each audience.
 
+> **The idea:** One return measures the fund and the other measures the customer's own experience. Both can be correct and still differ.
+
 **Short answer:**
 - The factsheet shows the **time-weighted return (TWR)**: how the fund did, whatever time investors added money.
 - The app shows the customer's **money-weighted return (MWR)**: the internal rate of return on **their own** cash movements. So it is higher if they added much money just before a good period.
@@ -819,6 +853,8 @@ The customer's $1,660 gain came mostly from the $7,600 that went in at the low p
 ## Portfolio construction
 
 ### Q28. What is portfolio drift, and how should a robo-advisor decide when to rebalance?
+
+> **The idea:** Markets move, so a portfolio slowly stops matching its target. Trading costs money, so you need a rule for when the gap is big enough.
 
 **Short answer:**
 - **Drift** is how far a portfolio's real weights have moved from its **target** weights, because some assets rose more than others.
@@ -884,6 +920,8 @@ flowchart TB
 ---
 
 ### Q29. The rebalancer sold every portfolio at once at 09:30 and moved the price. How do you execute a rebalance across 182,000 accounts?
+
+> **The idea:** If every account trades at once, you move the price against yourself. Cancel buys against sells first, then send only what's left, over time.
 
 **Short answer:** Separate **deciding** from **executing** (carrying out).
 1. Create each portfolio's target trades.
@@ -951,6 +989,8 @@ flowchart LR
 
 ### Q30. Explain tax-loss harvesting and the US wash-sale rule. How did a robo-advisor manage to trigger wash sales by itself?
 
+> **The idea:** You can sell at a loss to save tax, but not if you buy the same thing back too soon. Automatic buys can do that without anyone noticing.
+
 **Short answer:**
 - **Tax-loss harvesting** sells a holding at a loss to use the loss for tax. It then buys a **similar but not "substantially identical"** investment, so the portfolio's exposure hardly changes.
 - The US **wash-sale rule** removes the loss if substantially identical securities are bought **within 30 days before or after** the sale (a 61-day window). This includes buys in a spouse's account or an IRA (a US retirement account).
@@ -1017,6 +1057,8 @@ No simple published rule says whether two funds that follow **different** indice
 ---
 
 ### Q31. Design pre-trade compliance for a fund. How do you stop a concentration limit breach before it happens?
+
+> **The idea:** Check the rule against what the fund will look like after the trade, not only what it holds now. Waiting orders count too.
 
 **Short answer:** Every order goes through a **pre-trade compliance engine**. It checks the fund's rules against the **expected position after the trade**: current holdings, plus **open orders**, plus this order. Rules come from the prospectus (the fund's official document), regulation and internal policy: limits per company and per industry, restricted lists, banned instruments, liquidity and cash. **Hard** rules block. **Soft** rules warn and need an approved override with a reason. A market move can push a fund over a limit without any trade (a **passive breach**). So you also run the same rules **after trading**, every day.
 
@@ -1089,6 +1131,8 @@ flowchart TB
 
 ### Q32. What is the difference between an OMS, an EMS and a smart order router?
 
+> **The idea:** Think of three questions: what does the customer want, how should it be done, and where should it go? The OMS, EMS and router answer one each.
+
 **Short answer:**
 - The **OMS (order management system)** is the **system of record** (the official store) for orders. It records them, checks buying power and compliance, tracks their whole life, books fills to accounts and handles allocations.
 - The **EMS (execution management system)** **works** orders in the market: execution algorithms, links to venues, live market data and trade quality.
@@ -1137,6 +1181,8 @@ A **parent** order of 10,000 LUMORA in the OMS becomes many **child** orders in 
 ---
 
 ### Q33. Explain the FIX session layer. How are sequence gaps detected and recovered?
+
+> **The idea:** Both sides number their messages. A missing number shows a gap, and the receiver asks for those messages again.
 
 **Short answer:**
 - A FIX session is a long, ordered conversation between two parties.
@@ -1196,6 +1242,8 @@ Check the exact field rules against the FIX session specification for your Begin
 ---
 
 ### Q34. A FIX resend created duplicate orders. How do PossDup and PossResend differ, and how do you make order entry idempotent?
+
+> **The idea:** A repeated message can look like a new order. You spot repeats by the order's or fill's own ID, not by when it arrived.
 
 **Short answer:**
 - **PossDupFlag (43)** marks a **session-level** repeat of a message with its **original sequence number**. The receiver may already have processed it.
@@ -1258,6 +1306,8 @@ flowchart TB
 ---
 
 ### Q35. How should an OMS process ExecutionReports, especially partial fills?
+
+> **The idea:** Orders fill in pieces. Record each fill when it arrives, and count each one only once.
 
 **Short answer:**
 - Every ExecutionReport (35=8) carries the current state of the order:
@@ -1337,6 +1387,8 @@ stateDiagram-v2
 
 ### Q36. A customer amends an order while it is being filled. How do cancel/replace requests and their races work?
 
+> **The idea:** A change request and a fill can cross each other on the way. The old terms stay in force until the broker confirms the new ones.
+
 **Short answer:**
 - A change to an order is an **OrderCancelReplaceRequest (35=G)** with a **new ClOrdID** and **OrigClOrdID (41)** pointing to the current one.
 - The broker replies with **ExecType E (PendingReplace)**, then **ExecType 5 (Replaced)**, or with an **OrderCancelReject (35=9)** if it is too late.
@@ -1392,6 +1444,8 @@ For buying power: when a buy is changed from $50.00 to $51.00, keep the **higher
 ---
 
 ### Q37. Market data went stale for 4.1 seconds while prices kept displaying. How do you detect and handle stale market data?
+
+> **The idea:** An old price looks exactly like a new one on screen. Each price needs a time, and the system must act safely when it's too old.
 
 **Short answer:** Check freshness at three levels:
 - **feed:** heartbeats and sequence numbers from the data provider;
@@ -1457,6 +1511,8 @@ The display cache can be in Azure Managed Redis, with the times stored next to t
 ## Compliance at scale
 
 ### Q38. How do you run sanctions screening at scale without missing a match or drowning in false positives?
+
+> **The idea:** Names are spelt in many ways, so exact matching misses people. You also have to check again each time the lists change.
 
 **Short answer:**
 - Screen **customers** when they join and **again every time a list changes**, and screen **payments** in real time.
@@ -1547,6 +1603,14 @@ flowchart LR
 - [Finance glossary and cheat sheet](#fin-cheatsheet) and [the ApexWealth & Trade story](#fin-story).
 - Chapters: [payment rails](#fin-payments), [double-entry ledgers](#fin-ledger), [risk, fraud, KYC and AML](#fin-compliance), [security master](#fin-security-master), [portfolio accounting and NAV](#fin-portfolio-nav), [rebalancing and risk](#fin-rebalancing-risk), [trading platform anatomy](#fin-trading-anatomy), [matching engines](#fin-matching-engine), [pre-trade risk and settlement](#fin-risk-settlement).
 - Related tracks: [Databases: concurrency](#db-concurrency), [Services: idempotency keys for payments](#services-interview-senior/h-q29-design-idempotency-keys-for-a-payments-api-that-must-handle-concurrent-duplicates), [Messaging: the outbox](#messaging-outbox), [Messaging: Service Bus](#messaging-service-bus), [Design Patterns: event sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing), [System Design: IDs, locks and clocks](#sd-coordination), [Enterprise Architecture: data and AI governance](#ea-data-ai).
+
+## Summary
+
+- Make the balance check and the update one atomic step.
+- Use idempotency keys, and treat unknown outcomes as a state you resolve.
+- Keep raw data and history, so you can rebuild any published number.
+- Net and spread orders, and check compliance before trading.
+- Deduplicate FIX messages by business IDs, and act safely on old prices.
 
 ## Sources
 

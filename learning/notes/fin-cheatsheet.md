@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: One page to keep open in design reviews and interviews, with a 160-term glossary by pillar, money and rounding rules, the payment lifecycle, double-entry tables, the KYC and AML flow, identifier formats, corporate action adjustments, NAV, TWR, MWR and risk formulas with worked numbers, order types, FIX tables, the order state machine, settlement timelines and rules of thumb.
 ---
 
+This page is for looking things up, not for learning a topic from the start. Use it to check a word, a money rule, a formula or a date. Each section points to the chapter that explains why.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find the plain meaning of a finance word
+- Apply the money rules for storing and rounding amounts
+- Check which side of a ledger entry an account goes on
+- Look up formulas, order types, FIX codes and settlement dates
+
 ## In short
 
 ApexWealth's engineers keep this page open all the time. It does not teach. The chapters teach. This page helps you **look things up**: a term, a rounding mode (rounding rule), the side of an entry, a FIX code, a settlement date. Every section links to the chapter that explains why.
@@ -1079,6 +1090,11 @@ Taught in [Chapter 9](#fin-risk-settlement). US rules unless stated.
 34. Before any order leaves, check fat-finger limits on quantity, total value and distance from the current price.
 35. Check halt (trading stop) and LULD state before sending an order. Also handle a halt that happens during an order.
 36. Allocate and affirm on the trade date. With T+1, the next day is too late.
+
+## Next steps
+
+- [The ApexWealth & Trade story and cross-link map](#fin-story)
+- [Chapter 1 · How money actually moves: payment rails, clearing and settlement](#fin-payments)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How a fund keeps positions, cash and tax lots straight, strikes a NAV at the valuation point with the right prices, FX and accruals, enforces cut-off times and forward pricing, protects investors with swing pricing and NAV-error remediation, and reports performance with time-weighted and money-weighted returns, worked through the late, wrong NAV and the +12% vs +7% confusion at ApexWealth & Trade.
 ---
 
+A fund must tell every investor what one unit is worth, and that number must be right. This chapter shows how the price is calculated and how returns are measured. It also shows what to do when a number is wrong.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain NAV, units and the valuation point
+- Calculate cost with tax lots when a customer sells only some shares
+- Explain forward pricing, cut-off times and swing pricing
+- Compare time-weighted and money-weighted returns
+- Design a valuation run that stops when an input is missing
+
 ## In short
 
 A fund is a **shared pot** of money. Thousands of people put money in. A manager buys securities (shares, bonds and so on) with it. Each investor owns **units** (equal slices) of the pot.
@@ -67,6 +79,8 @@ This chapter is not investment, tax or legal advice. Tax rules differ by country
 | MWR | Return that includes your deposit timing |
 
 ## The financial crisis
+
+This section tells how ApexWealth published wrong and confusing numbers. A late price, two different returns and broken lot records each teach one lesson.
 
 ### Year 2, month 5, Thursday 16:00: the valuation point
 
@@ -221,6 +235,8 @@ flowchart LR
 The rest of this chapter teaches the rules first, in everyday words with real numbers. Then it turns each into a table, a state machine and C#.
 
 ## How the business actually works
+
+Here you follow how a fund is priced, from the shared pot to the final number. You also learn what a **tax lot** is: a record of shares bought at one time and price.
 
 ### A fund is a shared pot: units, NAV and the valuation point
 
@@ -987,6 +1003,11 @@ Tracking error is 0%, because the active return never changes. So the informatio
 
 ## Boundaries, compliance and anti-patterns
 
+These are the rules a fund system must keep, and the design choices around them.
+
+> [!IMPORTANT]
+> Every input to a NAV must belong to the same valuation point. If one doesn't, the run must stop.
+
 ### Hard domain rules
 
 The NAV, lot and performance systems must enforce these rules in code, not only in a wiki page.
@@ -1049,6 +1070,8 @@ Live estimates are fine as information, if clearly labelled. Dealing stays on th
 - returns calculated in the screen code.
 
 ## Data model and state machine
+
+This section shows the tables, the accounting entries and two state machines. One controls the daily valuation run, and one controls a customer's order.
 
 ### Tables
 
@@ -1270,6 +1293,8 @@ stateDiagram-v2
 *The `AwaitingFunds` loop is the India rule written out: a purchase takes the NAV of the day its money arrives before the cut-off.*
 
 ## C# and Azure implementation
+
+Now you see the design as code on Azure. The examples pick the dealing date, match tax lots, calculate the NAV and measure returns.
 
 ### The shape on Azure
 
@@ -1776,6 +1801,8 @@ Why use `double` inside the IRR calculation? Because a return is a **measurement
 
 ## War stories
 
+These stories show how a fund's numbers can go wrong. Look for the check or habit that failed each time.
+
 > **War story:** *The rate that arrived at 16:00:04.* After the crisis, the FX tolerance was set to zero seconds. The next day the vendor's 16:00 rate arrived stamped 16:00:04, and the run stopped. Padmini approved an override, then another. By Friday overrides were normal, which is worse than no control. **Lesson:** a tolerance is a policy value agreed with the valuation committee. Five minutes, written in the policy, ended the overrides.
 
 > **War story:** *The lot that sold twice.* Before the repeat guard existed, a sister system retried after a database timeout and applied the same partial sale twice. The position was still right, because positions came from trades. But the lots now showed 60 fewer shares, and a gain appeared on two tax statements. The daily lots-vs-positions check found it the next morning. **Lesson:** every money write needs an idempotency key. The database uniqueness rule on `(disposal_id, lot_id)` is the last defence when the application forgets.
@@ -1783,6 +1810,8 @@ Why use `double` inside the IRR calculation? Because a return is a **measurement
 > **War story:** *A public example of timing abuse.* In 2003, US regulators found widespread **late trading** and **market timing** (rapid in-and-out trading on old prices) in mutual funds. Some middle firms had placed orders after the 16:00 cut-off at that day's price. Some funds had let favoured clients trade quickly in and out of funds with foreign securities that had old prices. The enforcement actions led to tighter rules on order receipt times and wider use of **fair value pricing** for foreign holdings (see the SEC's materials on late trading and market timing). **Lesson:** a cut-off is not a convenience. It is the line between a fair fund and money moving to whoever sees the news first. The timestamp on every order is evidence.
 
 ## Interview corner
+
+Practise explaining NAV and returns in your own words. Then compare with the answers here.
 
 **Q1. Walk me through how a fund's NAV per unit is calculated, and where it goes wrong.**
 
@@ -1879,6 +1908,11 @@ It depends on the fund's home country rules and documents, so the board decides.
 5. **Swing pricing and error fixing protect the investors who stay.** Both are policies with thresholds, approvals and audit trails.
 6. **TWR measures the manager; MWR measures the investor.** Show both, name both, and do not annualise short periods.
 7. **Published numbers are append-only evidence.** Ledger tables, WORM storage and an outbox make "what did we publish, from what inputs?" a simple query, not an investigation.
+
+## Next steps
+
+- [Chapter 6 · Portfolio construction, rebalancing and risk](#fin-rebalancing-risk)
+- [Chapter 4 · Asset classes, instruments and security master data](#fin-security-master)
 
 ## Sources
 

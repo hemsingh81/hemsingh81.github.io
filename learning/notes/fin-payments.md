@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Why "the payment succeeded" means four different things, how authorisation, capture, clearing and settlement differ, where every cent of a card fee goes, how 3-D Secure, network tokens, ACH, FedNow, Fedwire, SEPA Instant, Faster Payments and UPI actually work, what ISO 20022 messages carry, how chargebacks unfold, and how to build reconciliation, idempotent payment APIs, webhook handlers and an auth/capture state machine in .NET 10 on Azure.
 ---
 
+When a customer taps "pay", the money doesn't move straight away. This chapter shows what really happens, one step at a time. You need it to build payments that don't charge twice or lose money.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the difference between authorisation, capture, clearing and settlement
+- Compare the card network with bank rails such as ACH, FedNow, SEPA and UPI
+- Choose between voids, refunds and reversals to undo a payment
+- Design a "pay" call that's safe to retry, using an idempotency key
+- Reconcile your own records with what banks and processors report
+
 ## In short
 
 When a customer taps "Add $100 to wallet", it feels like one event. It is at least four events. They happen over two or three days and involve five or six companies:
@@ -58,6 +70,8 @@ Key facts to remember (as of December 2026):
 | Webhook | A message the provider sends to your server |
 
 ## The financial crisis
+
+This section tells the story of what went wrong at ApexWealth. Each incident shows one gap in how the team thought about payments. Later sections close those gaps.
 
 ### Year 1, week 2, Monday 08:10: "you charged me twice"
 
@@ -167,6 +181,8 @@ In each case you still ask "did it happen?". A retry without a key answers by ch
 You teach the rest of this chapter to the team in weeks 3 and 4, and they build it.
 
 ## How the business actually works
+
+Here you learn how money moves, before you see any code. You start with the four steps of a card payment. Then you look at cards, bank rails, disputes, checking records and safe retries.
 
 ### Four verbs: authorise, capture, clear, settle
 
@@ -1147,6 +1163,11 @@ Return an error, such as 422, saying the key was used again with a different req
 
 ## Boundaries, compliance and anti-patterns
 
+These are the rules a payment system must not break. You also see which design fits which situation, and where legal limits apply.
+
+> [!IMPORTANT]
+> A payment can end in an "unknown" state, for example after a timeout. Find the answer by asking the provider. Never guess.
+
 ### Hard domain rules
 
 1. **A payment is a state machine with an "unknown" state.** Find the answer by asking, never by guessing.
@@ -1204,6 +1225,8 @@ Most of week 2 came from one bad design: a `status` column that held only `OK` o
 </details>
 
 ## Data model and state machine
+
+This section shows how to store a payment. A **state machine** is a fixed list of states and the allowed moves between them. It stops a payment from jumping to a state that makes no sense.
 
 ### The tables
 
@@ -1346,6 +1369,8 @@ The fee was recorded as the expected $2.70, not the real $2.40 in the file. So $
 </details>
 
 ## C# and Azure implementation
+
+Now you turn the rules into code on Azure. The examples cover state changes, safe capture, webhooks (messages a provider sends you), UPI status checks and record matching.
 
 The target is **.NET 10 (LTS)** (long-term support). All amounts are `long` minor units with an ISO 4217 currency code. The full `Money` type is in [Chapter 2](#fin-ledger). Azure SDK and service property names only show the general idea; check the current docs.
 
@@ -1836,6 +1861,8 @@ In a real system:
 
 ## War stories
 
+These short stories are about payment failures. Each one ends with a lesson you can use.
+
 > **War story:** *The ledger that did not match the bank.* In 2024, a middleware company for banking-as-a-service went bankrupt. Its record of end-customer balances did not match its partner banks' records. The trustee (person managing the bankruptcy) first estimated that **$85 million** was missing. The CFPB's 2025 court judgment, agreed by the parties, gives a gap of **$60–90 million**. Customers could not use their money for months. **Lesson:** a ledger that is not checked every day against the bank's records is only an opinion, not a record. (Source: CFPB, listed below.)
 
 > **War story:** *The webhook that arrived before the API response.* A payments team created its payment row only after the gateway's authorise call returned. Under heavy load, the `authorization.approved` webhook sometimes arrived first. It found no row, and the system replied 404 until the provider stopped trying. Thousands of holds expired without being used. **Lesson:** create the payment row before you call the provider. Save every webhook in an inbox, even if you cannot apply it yet.
@@ -1843,6 +1870,8 @@ In a real system:
 > **War story:** *The refund that ran twice.* A support tool's "Refund" button called the refund API without an idempotency key. The response was slow, and an agent clicked twice. Two refunds settled. Nobody noticed the second one until recon showed that the refunded total was greater than the captured total. **Lesson:** refunds and payouts need idempotency as much as charges do. The state machine should also reject a refund bigger than the captured amount, as `ApplyRefund` does above.
 
 ## Interview corner
+
+Use these short answers to practise explaining the chapter out loud. Try to answer each question yourself before you read the reply.
 
 These are short answers. The full answers, with diagrams and Chief Risk Officer follow-up questions, are in the [Tier 1](#fin-interview-tier1), [Tier 2](#fin-interview-tier2) and [Tier 3](#fin-interview-tier3) interview banks.
 
@@ -1913,6 +1942,11 @@ The settlement file, matched line by line and connected to the bank payment.
 5. **Whether money can be taken back decides when it is available.** Cards and ACH can take money back for weeks or months. Instant rails cannot send it back at all.
 6. **Reconcile every day, line by line, three ways.** The settlement file and bank statement are the truth. Your ledger is only a claim until they agree.
 7. **Never touch card numbers.** Hosted fields and network tokens keep the PCI DSS v4.0.1 scope small.
+
+## Next steps
+
+- [Chapter 2 · Double-entry accounting and immutable ledger architecture](#fin-ledger)
+- [Interview bank · Tier 1, ledgers, payments, NAV, order types and security master](#fin-interview-tier1)
 
 ## Sources
 

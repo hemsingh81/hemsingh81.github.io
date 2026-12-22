@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: The premise, cast, crisis map and three-pillar platform behind a story-driven finance domain masterclass covering payments and ledgers, asset management and trading, plus a map of every sibling-track link, reading paths and a 60-term vocabulary.
 ---
 
+This page introduces the finance track and the company used in every chapter. Read it first. It shows you the story, the people, the problems and the order to read them in.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Name the three pillars of the finance track
+- Explain how each ApexWealth problem leads to a chapter
+- Follow one customer's money through the platform
+- Choose a reading path that fits your job
+
 ## In short
 
 This track teaches the **finance domain** (how money businesses work) to engineers who have never worked in a bank. It covers three pillars (main areas) and nothing else:
@@ -51,6 +62,8 @@ When you finish, you will be able to:
 | AML | Anti-money laundering: finding illegal money |
 
 ## Year 1: three slides, a wallet and a missing $14,000
+
+This story shows how a new wallet got into money trouble in two months. It ends with rules that the whole track builds on.
 
 ### Monday, week 1, 09:10: the founder's three slides
 
@@ -141,6 +154,8 @@ Sudha adds a sixth rule in the corner: **If you can't prove it, it didn't happen
 
 ## The premise
 
+Here you meet ApexWealth and see why one story covers all three areas. You also learn what this track doesn't teach.
+
 ### What ApexWealth & Trade is
 
 | Stage | What customers get | US | India | Pillar |
@@ -184,6 +199,8 @@ So the **ledger** from [Chapter 2](#fin-ledger) is the backbone (central part) o
 
 ## Meet the cast
 
+These are the people you'll meet in the chapters. Each one has a fixed job, so you know who is speaking and why.
+
 Each person has one fixed role on every page of this track. An MLRO is the officer who reports money laundering.
 
 | Who | Role | Where they shine |
@@ -212,6 +229,8 @@ People outside ApexWealth are named by role only:
 > **Watch out!** Yogesh appears in year 1 because he wrote the code. He is not the bad person in the story. A review after an incident should find a missing safety check. If it only finds a person to blame, the same incident happens again with a different name.
 
 ## The crisis map
+
+This table is your map. It links each chapter to a problem and to the ideas you must learn to fix it.
 
 Every chapter starts with a money problem. Money is lost or copied, a wrong number is published, or a regulator (government checker) asks a question nobody can answer.
 
@@ -274,6 +293,13 @@ quadrantChart
 
 ## Following one dollar and one rupee
 
+The easiest way to understand a money system is to follow the money. Here you watch it move, step by step.
+
+**Think of it like this:** you're tracking a parcel. At each stop you ask where it is, who holds it and what was written down.
+
+> [!IMPORTANT]
+> Money can be copied, lost or delayed each time it moves from one system to another. The chapters study those moves.
+
 The fastest way to understand the platform is to follow money through it. Here is one US customer over three years. Every step is recorded in the same ledger. A receivable is money someone owes to you. A payable is money you owe to someone.
 
 | Step | What happens | Ledger effect |
@@ -332,6 +358,8 @@ stateDiagram-v2
 > **Aha!** "Available", "held", "invested" and "pending settlement" are not four columns on one account. They are four ledger accounts. Moving money between them is a normal journal entry. This one idea from [Chapter 2](#fin-ledger) lets the same ledger serve the wallet, the funds and the trading platform.
 
 ## The platform before and after
+
+These pictures compare the system with and without the fixes. They are ApexWealth's own teaching designs, not an official Microsoft reference design.
 
 Here is ApexWealth before each stage's problem and after the fix. Every warning sign in a "before" picture becomes a chapter. Microsoft does not publish an official reference design for a trading platform, and this track does not claim one. These designs are ApexWealth's own, built from general Azure parts.
 
@@ -544,6 +572,8 @@ pie title ApexWealth revenue mix in year 3, illustrative
 
 ## The 5-step loop
 
+Every chapter follows the same five steps. Once you know them, you can find your way on any page.
+
 Every chapter uses the same five steps, in the same order:
 
 ```mermaid
@@ -576,6 +606,8 @@ Each chapter ends with a production checklist, war stories, an interview corner,
 The ApexWealth incidents are illustrative. The rails, standards, regulations and Azure services are real as of December 2026.
 
 ## The cross-link map
+
+Some engineering topics are taught in other tracks. This section shows you where to go for them.
 
 This track explains the money. For the engineering, it links to what other tracks already teach. When a chapter uses isolation levels, the outbox or managed identity, it gives a short summary and a link like this:
 
@@ -659,6 +691,8 @@ The [Observability and SRE track](#sre-story) covers delay monitoring, alerts on
 
 ## Master table of contents
 
+This table lists every page in the track with one line about each.
+
 | # | Page | One line |
 |---|---|---|
 | — | [The ApexWealth & Trade story and cross-link map](#fin-story) | Premise, cast, crisis map, platform and links (you are here) |
@@ -703,6 +737,8 @@ mindmap
 ```
 
 ## Choose your reading path
+
+You don't have to read in number order. Pick the row that matches your job.
 
 ```mermaid
 flowchart TB
@@ -835,6 +871,8 @@ More than sixty terms that you will meet in week 1. The [cheat sheet](#fin-cheat
 
 ## A promise before you begin
 
+This section says honestly what the story will and won't do.
+
 This track will not hide the finance behind the code. If you cannot explain a design to Padmini in words, you do not understand it yet. It also will not pretend that ApexWealth gets everything right:
 
 - Smita's first NAV pipeline publishes on time, but the number is wrong.
@@ -849,6 +887,40 @@ The goal is not to memorise FIX tags (field numbers). The goal is to look at any
 - Whose books must agree?
 
 **Next:** [Chapter 1 · How money actually moves: payment rails, clearing and settlement](#fin-payments)
+
+## Check your knowledge
+
+**1. What are the three pillars of this track?**
+
+<details><summary>Show answer</summary>
+
+FinTech core, asset management and trading platforms. All three use the same customer money.
+
+</details>
+
+**2. Why is the ledger the backbone of the platform?**
+
+<details><summary>Show answer</summary>
+
+Payments, fund purchases and trades are all recorded in it. If each part kept its own copy of a balance, the copies would stop matching.
+
+</details>
+
+**3. A customer's money is "held" or "invested". Are these columns on one account?**
+
+<details><summary>Show answer</summary>
+
+No. They are separate ledger accounts. Moving money between them is a normal journal entry.
+
+</details>
+
+## Summary
+
+- The track covers payments and ledgers, asset management and trading, through one company.
+- Every chapter starts with a money problem and then explains the fix.
+- One ledger records payments, fund purchases and trades.
+- Money is stored exactly, entries are only added, and records are compared with other companies every day.
+- Everything about the company is invented for teaching, and nothing here is advice.
 
 ## Sources
 

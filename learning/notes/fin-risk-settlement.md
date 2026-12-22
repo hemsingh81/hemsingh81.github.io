@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How a broker stops bad orders before they leave (the SEC Market Access Rule, fat-finger collars, buying power and margin, the intraday margin rules that replaced the pattern day trader rule, marketable limits, locates and kill switches, all within microseconds), how LULD bands, circuit breakers and auctions protect the market, and how a trade becomes settled ownership through allocation, affirmation, CCP clearing, custody, DvP and T+1, with fails and reconciliation, in .NET 10 and Azure.
 ---
 
+A trade has two risky moments: just before the order leaves, and when shares and cash must change hands. In between, the market can pause trading. This chapter shows how to protect your customers and your company at each point.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the pre-trade checks and the order they run in
+- Describe how price limits, halts and auctions affect your orders
+- Follow a trade from the trade date to settlement
+- Design states for halted and unknown orders
+- Keep buying power correct when many requests arrive at once
+
 ## In short
 
 A trade has two dangerous moments. The first is the **microsecond before the order leaves your company**. Once it reaches a market, it can fill, and a fill is a duty you cannot take back. The second is the **day after the trade**, when shares and cash must really change hands. Between them, the market has its own safety belts. These can stop trading in one stock, or in everything, while your order is half done.
@@ -51,6 +63,8 @@ The engineering ideas that connect it all:
 | Fail | Settlement does not happen on the due date |
 
 ## The financial crisis
+
+This section shows several failures: a setting that stayed on, a sharp price jump, a pause mid-order and missing confirmations. Each one shows where a safety check was needed.
 
 ### Year 3, month 6, Thursday 10:12: one sticky toggle
 
@@ -183,6 +197,8 @@ The goal you write on the whiteboard:
 - **every settlement duty has a clock, and every clock has an owner.**
 
 ## How the business actually works
+
+This section has three parts: checks before an order, the market's own protections, and what happens after a trade.
 
 ### Part A: pre-trade risk
 
@@ -874,6 +890,11 @@ Every **break** (difference) gets a type, owner, age and value. Breaks older tha
 
 ## Boundaries, compliance and anti-patterns
 
+These are the rules that protect money and keep you legal.
+
+> [!IMPORTANT]
+> Only the market ends an order. After a pause or a timeout, keep the customer's money reserved until you know the result.
+
 ### Hard domain rules
 
 1. **Every order has a worst price and a worst size before it leaves.** Market orders become marketable limits with a collar, and the reservation uses the limit price.
@@ -933,6 +954,8 @@ The bad practices (anti-patterns) that the review named:
 | Allocation as an end-of-day button | T+1 leaves an evening, not a day | Allocation intent before the order; allocations streamed as fills arrive |
 
 ## Data model and state machine
+
+This section shows the tables, the accounting entries and the states of orders and settlement.
 
 ### Tables
 
@@ -1109,6 +1132,8 @@ stateDiagram-v2
 - **A fail that lasts.** The state machine has no step for age: a `Failed` instruction stays failed while penalties grow. Counting age is the job of the fails register, based on the calendar, not of the state machine.
 
 ## C# and Azure implementation
+
+Now you see the design as code on Azure. The examples check risk fast, track buying power and follow settlement to the end.
 
 The code targets **.NET 10 (LTS)**. On the hot path, money is whole cents and prices are whole ticks of $0.0001. `decimal` appears only at the edges. Azure API examples show the general shape only; check the current docs.
 
@@ -1523,6 +1548,8 @@ flowchart LR
 
 ## War stories
 
+These stories show safety steps that failed when they were needed.
+
 > **War story:** *The Redis failover that created money.* A retail broker (not ApexWealth) kept buying power only in a cache. Three services read the value, changed it and wrote it back. During a failover, the new main copy was a few hundred milliseconds behind. Customers who had just bought saw their old balance and bought again. The brokerage spent a week collecting negative balances. **Lesson:** a cache can show a balance. Only a single writer with a saved journal can spend one.
 
 > **War story:** *The SSI that changed on a Friday.* A custodian moved a fund client to a new depository account and announced it by email. The broker updated its SSI table on Tuesday. Every trade for that fund failed for three days. The fails looked like the other side's fault until someone read the rejection codes. **Lesson:** SSIs are reference data with an owner and a change process, just like the security master.
@@ -1530,6 +1557,8 @@ flowchart LR
 > **War story:** *The kill switch nobody had pressed.* A trading firm had a kill switch. It was documented, but it had never been used in production. On the day it mattered, it blocked new orders but did not cancel waiting ones. The cancel code called a venue adapter that had been renamed. **Lesson:** test the switch every week, from end to end, on a real session, and check that the open orders are gone afterwards.
 
 ## Interview corner
+
+These questions describe hard situations. Explain what protects the customer first, and then what protects the company.
 
 **Q1. "Your retail trading platform routes a customer's Market Order right as a major earnings surprise hits, causing the stock price to gap up 18% in 50 milliseconds. How do pre-trade buying-power collars and order state transitions protect both the customer and your brokerage from negative account balances?"**
 
@@ -1608,6 +1637,11 @@ The engine and ledger. Redis copies data with a delay and can lose confirmed wri
 7. **Under T+1, the most urgent work is in the evening of the trade date.**
 8. **CCPs net, guarantee and ask for margin during the day.** So holding too much of one stock is a cash risk.
 9. **Fails cost money and have causes.** Track each one, and reconcile trades, positions and cash every day.
+
+## Next steps
+
+- [Chapter 8 · Order types, limit order books and matching engine internals](#fin-matching-engine)
+- [Interview bank · Tier 3, matching engines, risk latency, reconciliation and settlement failures](#fin-interview-tier3)
 
 ## Sources
 

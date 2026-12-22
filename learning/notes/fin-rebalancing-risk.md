@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How model portfolios become orders without moving the market, using drift bands, netting, batching with randomised timing and fractional shares, how tax-loss harvesting avoids wash sales, how pre-trade compliance enforces concentration limits, restricted lists and fund rules, and how volatility, beta, Sharpe, Sortino, drawdown, VaR and expected shortfall are calculated and backtested, worked through the 09:30 sell-off at ApexWealth & Trade.
 ---
 
+An investment service promises each customer a mix of assets, and markets keep changing that mix. **Rebalancing** brings it back. This chapter shows how to do it for many accounts without breaking tax or risk rules.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Measure drift and choose bands that decide when to trade
+- Turn drift into orders, then net and split them across accounts
+- Avoid wash sales when you harvest tax losses
+- Explain VaR and why you must test it against real results
+- Design a rebalance run with pre-trade compliance checks
+
 ## In short
 
 A robo-advisor (software that manages investments) promises each customer a **mix**, say 45% US shares, 15% international shares, 35% bonds and 5% cash. Markets move every day, so the real mix **drifts** (moves away) from the promise. **Rebalancing** means selling what has grown too big and buying what has shrunk, to get back to the mix. It sounds like simple maths. At large scale it also involves how markets react to orders, tax law and risk.
@@ -55,6 +67,8 @@ This chapter is not investment, tax or legal advice. Every tax example is illust
 | Volatility | How much returns move up and down |
 
 ## The financial crisis
+
+This section shows what goes wrong when rules are too simple. Everyone trades at once, a tax saving cancels itself and a risk number goes unchecked.
 
 ### Year 2, month 9, Monday 09:30: everyone sells at once
 
@@ -217,6 +231,8 @@ You agreed this design goal:
 And a risk model that is tested every day against what really happened.
 
 ## How the business actually works
+
+Here you learn the path from a promised mix to real orders. You also see the tax rule, the compliance checks and the main risk measures.
 
 ### Model portfolios and target allocation
 
@@ -894,6 +910,11 @@ US bank regulators' guidance on model risk (often called SR 11-7) is a well-know
 
 ## Boundaries, compliance and anti-patterns
 
+These are the rules a rebalancer must follow, and the choices you can make.
+
+> [!CAUTION]
+> Don't send all accounts to the market at the same moment. Net the orders, split them and use random timing.
+
 ### Hard domain rules
 
 1. **One pipeline sees every planned trade.** Rebalances, deposits, withdrawals, dividend reinvestments and harvests are planned together, so netting, tax and compliance see the whole day.
@@ -955,6 +976,8 @@ Stop, because of rule 9 and the state machine. ETF-only accounts still need the 
 - a VaR in the board report with no backtest next to it.
 
 ## Data model and state machine
+
+This section shows what to store and the states of one rebalance run.
 
 ### Tables
 
@@ -1104,6 +1127,8 @@ stateDiagram-v2
 | Allocated | Reconciled | allocations sum to fills; omnibus invariant holds; lots updated |
 
 ## C# and Azure implementation
+
+Now you see the design as code on Azure. The examples find drift, create orders, run compliance checks and calculate risk.
 
 ### The shape on Azure
 
@@ -1475,6 +1500,8 @@ Two notes. The profit and loss list must be **today's positions valued under eac
 
 ## War stories
 
+These stories show how one change or one unwatched number can cause big trouble.
+
 > **War story:** *The model change that traded every account.* A robo platform changed its Moderate model's bond share by five points and released it on a Tuesday evening. Wednesday's drift check found every Moderate account out of band and released one huge block. Slicing protected the price. But the trading costs and taxable gains were real. **Lesson:** a model change is a migration. Release it in groups, try to move accounts using new cash first, and show the committee the estimated trading and tax before approval.
 
 > **War story:** *A risk number nobody owned.* A fund's daily VaR came from a vendor model. After an upgrade, its volatility window quietly got shorter. Reported VaR fell by a third overnight, limits looked loose, and positions grew. The backtest went yellow, then red, over the next quarter, but nobody was named to read it. **Lesson:** a backtest without an owner and a trigger is only decoration. Put the exception count next to the VaR in the report, and name who must act at yellow.
@@ -1482,6 +1509,8 @@ Two notes. The profit and loss list must be **today's positions valued under eac
 > **War story:** *A public example of an algorithm that ignored price.* On 6 May 2010, a large automatic sell program in E-mini futures (stock index contracts), about 75,000 contracts worth roughly $4.1 billion, traded at a target of 9% of market volume with no regard to price or time. As buyers pulled back, it helped cause the Flash Crash, a sudden market fall (joint CFTC-SEC staff report, 30 September 2010). **Lesson:** a participation cap alone is not enough. A rebalancer also needs price limits and the ability to pause when the market stops behaving normally.
 
 ## Interview corner
+
+Practise these design answers. Say your own version first, then check what you missed.
 
 **Q1. Design a rebalancer for 200,000 robo accounts.**
 
@@ -1568,6 +1597,11 @@ The one with 3. The expected number is 2.5, and three fits a 99% model. Zero exc
 5. **Avoiding wash sales is a household rule on every buy,** not a feature of the harvesting job. The UK's rule looks forward only, not both ways.
 6. **Compliance uses the right total,** fails closed and records every result with its rule-set version.
 7. **Risk numbers need backtests and owners.** VaR without an exception count next to it is a guess.
+
+## Next steps
+
+- [Chapter 7 · Anatomy of a trading platform: OMS, EMS, market data and FIX](#fin-trading-anatomy)
+- [Chapter 5 · Portfolio accounting, NAV and performance](#fin-portfolio-nav)
 
 ## Sources
 

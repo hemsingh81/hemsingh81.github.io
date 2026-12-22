@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How a $14,000 rounding gap and a $500 double-spend taught ApexWealth to keep money as balanced, append-only journal entries; debits, credits, normal balances and the chart of accounts in plain English; worked entries for top-ups, transfers, fees, refunds and FX; pending, held and available balances; integer minor units, decimal, ISO 4217 exponents, rounding modes and remainder allocation; concurrency and idempotent transfers; event-sourced vs relational ledgers; and a .NET 10 implementation on Azure SQL ledger tables, Azure confidential ledger and immutable Blob Storage.
 ---
 
+A **ledger** is a company's record of all its money movements. If it's wrong, customers can lose money and nobody can explain why. This chapter shows you how to build one you can trust.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain debits, credits and why a customer's wallet is a liability
+- Write balanced entries for top-ups, transfers, fees, refunds and currency exchange
+- Store money safely with whole minor units, `decimal` maths and one rounding step
+- Fix the race that lets the same money be spent twice
+- Compare event-sourced and relational ledgers
+
 ## In short
 
 A **ledger** is a company's record of all its money movements. If it is wrong, nothing else matters: not your payment rails, not your fraud models, not your app.
@@ -48,6 +60,8 @@ Key facts to remember:
 | Reconciliation | Comparing your records with other records |
 
 ## The financial crisis
+
+This section tells how money went missing and was spent twice at ApexWealth. It also shows why nobody could explain it afterwards. These problems are the reason for every rule that follows.
 
 ### Year 1, month 2, close day 3: Padmini's $14,000
 
@@ -214,6 +228,8 @@ The findings:
 The decision: rebuild the wallet on a **double-entry, append-only ledger** with integer minor units. Do it before the robo-advisor starts in year 2, when the ledger will hold fund units as well as cash.
 
 ## How the business actually works
+
+Here you learn how accountants record money, in small steps. You then see how to count money in code, and how to stop two requests from spending it twice.
 
 ### Debits and credits in plain English
 
@@ -916,6 +932,11 @@ That half-finished state is the main cost.
 
 ## Boundaries, compliance and anti-patterns
 
+These are the rules a ledger must follow, and the choices you have when you design it. Each hard rule exists because money can be lost without it.
+
+> [!IMPORTANT]
+> Never edit or delete a ledger entry. To fix a mistake, add a new entry that reverses it.
+
 ### Hard domain rules
 
 **In plain English:** if you break any of these, ApexWealth goes back to month 2. Each rule matches a way that money has already been lost, on this page or in the war stories.
@@ -987,6 +1008,8 @@ This is not legal, tax or accounting advice. Check the current rules with compli
 - **Requests to delete data.** Entries stay, because they hold only a customer ID. The profile store handles the person's data, within the record-keeping duties that Sudha decides field by field.
 
 ## Data model and state machine
+
+This section turns the accounting rules into database tables. It also shows the states a transfer can be in.
 
 ### The tables
 
@@ -1182,6 +1205,11 @@ Real rails differ; see [Chapter 1](#fin-payments/h-bank-rails-how-money-moves-wi
 - **Never expire a hold while the payment is in progress.** The expiry job skips holds whose transfer is still in `SentToRail` or `OutcomeUnknown`.
 
 ## C# and Azure implementation
+
+Now you see the rules as .NET code on Azure. The goal is simple: code that can't save an unbalanced transaction, plus daily checks that prove nothing changed.
+
+> [!CAUTION]
+> Don't use `double` or `float` for money. They store numbers in binary, so amounts such as one tenth aren't exact.
 
 The target is **.NET 10 (LTS)**. Azure SDK code here shows only the general shape; check the current docs.
 
@@ -1720,6 +1748,8 @@ gantt
 
 ## War stories
 
+These short stories show how ledgers can fail. Each one ends with a lesson.
+
 > **War story:** *The yen customer who got rich.* A payments team (not at ApexWealth) added Japanese yen to a system. It stored amounts as minor units but had `* 100` and `/ 100` written in many places. A ¥10,000 top-up was stored as `10000` and shown as ¥100.00. After a "fix" in one service, another service changed it back as ¥1,000,000. The ledger balanced perfectly inside each service, but the services differed by a factor of 100. **Lesson:** the exponent belongs to the currency, in one place (`Currency.Factor` above), loaded from ISO 4217 data. Every `* 100` in code is a future incident.
 
 > **War story:** *The fix that was an UPDATE.* During an incident, an engineer with access to the production database fixed a customer's balance with a direct `UPDATE`. The plan was to "post the proper entries tomorrow". Tomorrow became a week. The nightly saved-balance check flagged the account every night. On-call engineers kept marking the alert as "known". The auditor picked this account, and nobody could show entries for the change. **Lesson:** remove write access. Send every fix through reversal entries. A mismatch must alert someone who has to solve it, not only mark it as seen.
@@ -1727,6 +1757,8 @@ gantt
 > **War story:** *The fee account that slowed everything.* A wallet recorded every fee to one revenue account. It updated that account's balance row in the same transaction as each customer transfer. At a few hundred transfers per second, every transaction waited for one row lock. During a promotion, p99 latency (99 of 100 requests are faster) went from 30 ms to several seconds, and many retries made it worse. **Lesson:** house accounts are append-only, with balances calculated later, or split into sub-accounts. Only an account whose balance decides something needs a locked balance row.
 
 ## Interview corner
+
+Use these short answers to practise. Try to say your own answer first, then compare.
 
 These are short answers. The full answers, with follow-ups from Chief Risk Officer **Damodar Pai**, are in the [Tier 1](#fin-interview-tier1), [Tier 2](#fin-interview-tier2) and [Tier 3](#fin-interview-tier3) interview banks.
 
@@ -1814,6 +1846,11 @@ Relational. One ACID transaction debits one account and credits another. SQL ser
 6. **Check and debit under one lock, in a fixed order**, with holds for slow actions and idempotency keys saved with the money.
 7. **Relational ACID for the ledger; events around it.** Publish through an outbox.
 8. **Make tampering possible to find**: Azure SQL ledger tables, digests in Azure confidential ledger, and locked immutable Blob exports.
+
+## Next steps
+
+- [Chapter 3 · Risk, fraud, KYC, AML and regulatory guardrails](#fin-compliance)
+- [Chapter 1 · How money actually moves: payment rails, clearing and settlement](#fin-payments)
 
 ## Sources
 

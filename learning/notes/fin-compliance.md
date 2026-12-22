@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How a FinTech proves it knows its customers and watches their money, from KYC tiers, onboarding states and beneficial owners to AML monitoring, alert triage, SAR and STR filing, sanctions screening with fuzzy matching, velocity checks and fraud scores, PCI DSS v4.0.1 scope reduction, RBI card-on-file tokenisation, WORM audit logs on immutable Blob Storage, Azure confidential ledger and Azure SQL ledger, retention, explainable decisions and the EU AMLA, with C# for a KYC state machine, a rule engine and a hash-chained audit event.
 ---
 
+A company that moves money must know who its customers are and watch for crime. It must also be able to prove every decision later. This chapter shows how to build those checks into your software.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain KYC, AML, sanctions screening and fraud checks
+- Reduce PCI DSS scope so your API never sees a card number
+- Design a KYC state machine that treats "unknown" as a real state
+- Keep audit logs that nobody can quietly change
+- Replay any decision from its stored record
+
 ## In short
 
 Think of a busy members' club.
@@ -69,6 +81,8 @@ This chapter is not legal advice. Some limits or deadlines below do not come fro
 | Fail closed | When something is wrong, block instead of allow |
 
 ## The financial crisis
+
+This section starts with a letter that puts ApexWealth under pressure. The findings show that the problem was the design of the system, not lazy staff.
 
 ### Year 1, month 6, Monday 09:00: the letter
 
@@ -192,6 +206,8 @@ The timeout path. A small limit for pending customers is a product choice. The p
 > **War story:** the most expensive part of finding 3 was the **scope**, not the fix. Once card data touches a system, an assessor treats it as in scope until you prove it is clean. Deleting the data and gathering evidence took six weeks. Keeping the PAN out of the API in month 1 would have taken two.
 
 ## How the business actually works
+
+Here you meet each control in turn: identity checks, money monitoring, banned lists, fraud checks, card data, audit logs and data retention. Each one answers a different question about a customer or a payment.
 
 ### Why a FinTech inherits a bank's duties
 
@@ -1204,6 +1220,11 @@ For an architect, the AMLR means **one KYC design for every EU country** instead
 
 ## Boundaries, compliance and anti-patterns
 
+These are the rules that don't bend, and the choices you still have. You also see where the legal limits are.
+
+> [!IMPORTANT]
+> A KYC check that times out is not a pass. Send the case to manual review, and don't let money move.
+
 ### Hard domain rules
 
 1. **Unknown is never approved.** A timeout, an error or a missing result goes to manual review.
@@ -1275,6 +1296,8 @@ Say three things aloud in design reviews:
 - **The RBI expects Indian payment data to stay in India** (localisation). So check the current rules before you copy it to another region for [BCDR](#az-bcdr) (disaster recovery).
 
 ## Data model and state machine
+
+This section shows what to store for each decision. The idea is that you can later show which evidence and which rule version produced it.
 
 **In plain English:** every decision has a row. Every row says which evidence and which version produced it. Nothing important is overwritten.
 
@@ -1423,6 +1446,8 @@ The app shows the **available** balance, which is $2,350.00 lower. It may show t
 </details>
 
 ## C# and Azure implementation
+
+Now you see the controls as code and infrastructure on Azure. The examples cover KYC states, rules, a tamper-evident log and storage that can't be overwritten.
 
 ```mermaid
 flowchart LR
@@ -1780,6 +1805,8 @@ resource worm 'Microsoft.Storage/storageAccounts/blobServices/containers/immutab
 
 ## War stories
 
+These short stories show how controls fail quietly. A job can report success and still do nothing useful.
+
 > **War story: the loader that succeeded at doing nothing.** Finding 5 is a very common failure of batch (timed) jobs. Success meant "the process ended without error", not "the list is current". A better parser was not the fix. The fix was a definition of success that included the result ("the active list is newer than the limit"), and a system that stopped risky activity when that was not true.
 
 > **War story: a middle-layer ledger that did not match the bank (public case).** Synapse was a banking-as-a-service middle company (between apps and banks). It filed for bankruptcy in April 2024. Then its ledger did not match its partner banks' records. The trustee's early estimate was an $85M shortfall. The CFPB's (US consumer finance regulator) September 2025 stipulated judgment (an agreed court order) mentions a $60–90M gap between money held at banks and Synapse's ledger balances (sources below). The lesson for this chapter: when the partner bank asks whose money is whose, your records are the only answer customers have. So is the proof that nobody changed them.
@@ -1787,6 +1814,8 @@ resource worm 'Microsoft.Storage/storageAccounts/blobServices/containers/immutab
 > **War story: the harmless edit.** The typo fix in finding 4 changed nothing important. But nobody could answer the auditor's real question: "how many other rows changed, and how would you know?" Now the same edit is impossible through the database and visible from outside it. The engineer was the first to ask to lose their own `db_owner` rights.
 
 ## Interview corner
+
+Practise explaining these controls in simple words. Say your own answer before you read each reply.
 
 **Q: A vendor timeout during KYC. What should the system do?**
 Send the case to manual review and never approve it. "Unknown" is a state. Retrying is fine. But the account stays in a state where money cannot move, or only at the lowest tier the partner bank has agreed. More sign-up questions are in [Tier 1](#fin-interview-tier1).
@@ -1865,6 +1894,11 @@ No. That is tipping off. Use the neutral prepared message.
 - Immutable (WORM) and tamper-evident are different. Use locked immutable Blob, SQL ledger tables and Azure confidential ledger together.
 - Retention is per record type, legal hold beats deletion, and you must be able to replay every decision from its record.
 - The EU AMLA and AMLR are making AML rules the same across countries. The AMLR applies from 10 July 2027.
+
+## Next steps
+
+- [Chapter 4 · Asset classes, instruments and security master data](#fin-security-master)
+- [Chapter 2 · Double-entry accounting and immutable ledger architecture](#fin-ledger)
 
 ## Sources
 

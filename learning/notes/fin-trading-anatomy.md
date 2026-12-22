@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How an order really travels from a phone or a fund manager's screen to an exchange and back, why the order management system and the execution management system must stay separate, how market data is layered, conflated and checked for staleness, how FIX sessions, sequence numbers, resends and execution reports work, and how to build an idempotent order aggregate, a QuickFIX/n execution-report handler, a staleness guard and an Event Hubs tick pipeline in .NET 10.
 ---
 
+A trading app shows one **Buy** button, but several systems work behind it. Each system has one job. This chapter shows what each one does, so they don't quietly do each other's work.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the jobs of the OMS, EMS and smart order router
+- Follow an order's life from request to fill
+- Record fills once, using the right FIX fields
+- Decide what to do when a price is old or missing
+- Keep a FIX session safe across restarts
+
 ## In short
 
 A trading platform looks like one button: **Buy**. Behind it are at least five systems, each with one job. Most launch-week disasters happen when two of them quietly do each other's work.
@@ -51,6 +63,8 @@ Key facts to remember:
 | Idempotent | Safe to receive twice with the same result |
 
 ## The financial crisis
+
+This section follows a launch week that went wrong. Old prices, a replayed morning, mixed-up order states and lost fills each show one weak point.
 
 ### Year 3, month 1: launch week
 
@@ -161,6 +175,8 @@ Hrishikesh says what needs to be said first: "The contractor who built the gatew
 4. **Treat price freshness as data.** Every price carries its age. An old price is shown as old, and order entry knows the difference.
 
 ## How the business actually works
+
+Here you meet the systems and see how an order moves between them. You also learn about market data and **FIX**, a standard message language for trading.
 
 ### Two kinds of customer, two kinds of flow
 
@@ -921,6 +937,11 @@ ApexWealth's broker links stay on tag=value FIX 4.4. The time to read the text i
 
 ## Boundaries, compliance and anti-patterns
 
+These are the rules a trading platform must keep, and the design choices around them.
+
+> [!IMPORTANT]
+> Record a trade from the fill message and ignore duplicates by its ExecID. The order status is only for screens.
+
 ### Hard domain rules
 
 1. **Positions move only on fills.** ExecType F records a trade using LastQty and LastPx; G (TradeCorrect) and H (TradeCancel) change one. OrdStatus never moves a position.
@@ -976,6 +997,8 @@ Service Bus sessions keyed by order ID give first-in, first-out per order, locki
 - **Customer communication.** If a price is delayed, say so on screen. If an order type is not available because data is old, say why.
 
 ## Data model and state machine
+
+This section shows the tables and the states an order can be in. A clear state machine stops impossible changes.
 
 ### The tables
 
@@ -1110,6 +1133,8 @@ Two design choices make this state machine safe:
 > **Boundary check:** the state machine is ApexWealth's view of the order, built from messages that can arrive late, twice or out of order. It is not the venue's truth. When the two differ, the venue wins, and the drop copy is how you find out.
 
 ## C# and Azure implementation
+
+Now you see the design as .NET code on Azure. The examples cover orders, FIX reports, old-price protection and price streaming.
 
 All code targets **.NET 10 (LTS)**. Library APIs are an outline only. Check the current docs.
 
@@ -1616,11 +1641,15 @@ Everything signs in with managed identity, with password-style (local) sign-in t
 
 ## War stories
 
+These stories show how trading systems get out of control. Notice how little time it can take.
+
 > **War story:** *Forty-five minutes.* On 1 August 2012, in the first 45 minutes after the market opened, Knight Capital's order router sent more than 4 million orders to the market while trying to fill 212 customer orders. It traded more than 397 million shares and lost more than $460 million. In October 2013 the SEC brought its first Market Access Rule case about it, with a $12 million fine. **Lesson:** a router that does not compare what it sent with what it was asked to do will keep going. Parent-child quantity checks, and a kill switch someone can actually reach, are required. (Source: SEC press release 2013-222.)
 
 > **War story:** *The Monday morning reset.* A firm and its broker both reset sequence numbers to 1 every Sunday night. Then the broker moved to weekly sessions and forgot to tell anyone. On Monday the firm logged on with 1, the broker expected 18,002, and the broker's engine sent a ResendRequest the firm could not answer, because it had already cleared its store. The session kept trying to log on, again and again, through the market open. **Lesson:** session timetables and reset policy are part of the contract with each partner. With 23/5 now live, check every one of them again.
 
 ## Interview corner
+
+Practise explaining each system's job in one or two sentences. Then compare with these answers.
 
 **Q1. What's the difference between an OMS and an EMS, and why keep them apart?**
 
@@ -1702,6 +1731,11 @@ Active-passive with persistent disks and a fenced lease. A FIX session has saved
 4. **Every price carries its age.** Tell apart fresh, quiet, delayed, stale, halted and closed, and decide for each user what each allows.
 5. **Conflate for eyes, never for counting.**
 6. **23/5 removes the quiet night.** It started on 6 December 2026: plan again for staleness limits, batch job times, DAY orders and FIX session timetables.
+
+## Next steps
+
+- [Chapter 8 · Order types, limit order books and matching engine internals](#fin-matching-engine)
+- [Chapter 6 · Portfolio construction, rebalancing and risk](#fin-rebalancing-risk)
 
 ## Sources
 
