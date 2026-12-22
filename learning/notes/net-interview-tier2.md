@@ -2,25 +2,34 @@
 title: Interview · Tier 2, performance, resilience, identity and pipelines
 track: .NET & Azure
 date: 2026-12-12
-summary: Twenty applied .NET on Azure questions, from thread-pool starvation, ValueTask, allocations and GC in containers to EF Core query shape and concurrency, the standard resilience handler, retry storms, HybridCache, Azure SDK client and credential lifetimes, Key Vault and App Configuration refresh, images and Native AOT, the Functions isolated worker, multi-stage YAML with approvals, workload identity federation and Testcontainers, each with a ParcelPath answer and interviewer follow-ups.
+summary: Twenty practical .NET on Azure questions, from thread-pool starvation, ValueTask, allocations and GC in containers to EF Core query shape and concurrency, the standard resilience handler, retry storms, HybridCache, Azure SDK client and credential lifetimes, Key Vault and App Configuration refresh, images and Native AOT, the Functions isolated worker, multi-stage YAML with approvals, workload identity federation and Testcontainers. Each one has a ParcelPath answer and interviewer follow-ups.
 ---
 
 ## In short
 
-This is part 2 of the .NET & Azure interview bank: **Q19–Q38**. [Tier 1](#net-interview-tier1) asked "do you know how C#, async, ASP.NET Core and EF Core work?" Tier 2 asks the question a hiring panel for a senior or lead role really cares about: **can you keep a .NET service fast, stable and safely shipped when real traffic arrives?**
+This is part 2 of the .NET & Azure interview questions: **Q19–Q38**.
 
-Every full answer is set at ParcelPath, the UK parcel-tracking and delivery-booking platform you joined as principal engineer on Tuesday 1 December 2026. Peak week starts on Tuesday 15 December. At the top of peak the platform serves about 9 million tracking lookups an hour (illustrative), across around 40 .NET services, most of them ASP.NET Core APIs on Azure Container Apps.
+[Tier 1](#net-interview-tier1) asked "do you know how C#, async, ASP.NET Core and EF Core work?" Tier 2 asks what a hiring panel for a senior or lead role really cares about: **can you keep a .NET service fast, stable and safely released when real traffic arrives?**
+
+Every full answer is set at ParcelPath. This is a UK parcel-tracking and delivery-booking platform. You joined it as principal engineer on Tuesday 1 December 2026. Peak week starts on Tuesday 15 December. At the busiest time:
+
+- the platform serves about 9 million tracking lookups an hour (illustrative);
+- it has around 40 .NET services, mostly ASP.NET Core APIs on Azure Container Apps.
 
 The questions cover:
 
-- **runtime performance:** thread-pool starvation, `Task` vs `ValueTask`, allocations on hot paths, and GC modes inside container limits;
+- **runtime performance:** thread-pool starvation, `Task` vs `ValueTask`, allocations on busy paths, and GC modes inside container limits;
 - **data access:** N+1 and cartesian explosions in EF Core, compiled queries and bulk updates, and optimistic concurrency;
-- **resilience and caching:** the standard resilience handler, retry storms and socket exhaustion, and HybridCache stampede protection;
-- **Azure SDK and identity:** client and credential lifetimes, deterministic credential chains, and Key Vault and App Configuration refresh;
-- **hosting:** small container images, Native AOT trade-offs and the Azure Functions isolated worker model;
-- **shipping:** multi-stage YAML with environments, approvals and checks, workload identity federation, integration tests with Testcontainers, and EF Core migrations in a pipeline.
+- **resilience (coping with failures) and caching:** the standard resilience handler, retry storms and socket exhaustion, and HybridCache stampede protection;
+- **Azure SDK and identity:** client and credential lifetimes, predictable credential chains, and Key Vault and App Configuration refresh;
+- **hosting:** small container images, Native AOT costs and gains, and the Azure Functions isolated worker model;
+- **releasing:** multi-stage YAML with environments, approvals and checks, workload identity federation, integration tests with Testcontainers, and EF Core migrations in a pipeline.
 
-> **Aha!** In Tier 2, every good answer has **a number and a mechanism**. "We used async" scores little. "The tracking API held 400 pool threads blocked in `.Result` while the pool added a thread or two a second, so the p99 climbed in steps to 14 s with CPU at 18%" scores well, because it shows you saw it happen and know why.
+> **Aha!** In Tier 2, every good answer has **a number and a mechanism** (how it works).
+>
+> "We used async" scores little.
+>
+> This scores well, because it shows you saw it happen and know why: "The tracking API held 400 pool threads blocked in `.Result` while the pool added a thread or two a second, so the p99 climbed in steps to 14 s with CPU at 18%".
 
 ## How to use this tier
 
@@ -28,15 +37,15 @@ The questions cover:
 
 | What they score | What it sounds like when you get it right |
 |---|---|
-| **Mechanism** | You explain what the runtime, the library or the platform actually does, step by step. |
-| **Evidence** | You name the counter, trace, query or log that proves your theory before you change anything. |
-| **Defaults** | You know the shipped defaults (timeouts, retry counts, refresh intervals) and when they're wrong for you. |
-| **Blast radius** | You say what breaks at 40 services and peak traffic, not just on one laptop. |
-| **Proportionality** | You don't reach for Native AOT, a cache or a new pipeline tool when a one-line fix will do. |
+| **Mechanism** | You explain what the runtime, the library or the platform really does, step by step. |
+| **Evidence** | Before you change anything, you name the counter, trace, query or log that proves your idea. |
+| **Defaults** | You know the built-in defaults (timeouts, retry counts, refresh times) and when they are wrong for you. |
+| **Blast radius** | You say what breaks (how far the damage goes) with 40 services and peak traffic, not only on one laptop. |
+| **Proportionality** | You do not reach for Native AOT, a cache or a new pipeline tool when a one-line fix is enough. |
 
 ### The answer framework
 
-Same five beats as [Tier 1](#net-interview-tier1), with a measurement on every step:
+Use the same five steps as in [Tier 1](#net-interview-tier1), and add a measurement to every step:
 
 ```mermaid
 flowchart TB
@@ -54,9 +63,9 @@ flowchart TB
 |---|---|---|
 | [Tier 1](#net-interview-tier1) | Q1–Q18 | C#, async, ASP.NET Core and EF Core basics |
 | **Tier 2 (this page)** | Q19–Q38 | Performance, resilience, identity, hosting and pipelines |
-| [Tier 3](#net-interview-tier3) | Q39–Q56 | Principal scenarios on .NET at scale |
+| [Tier 3](#net-interview-tier3) | Q39–Q56 | Principal-level situations with .NET at large scale |
 
-Where ParcelPath's Tier 2 problems sat in your first week:
+Where ParcelPath's Tier 2 problems happened in your first week:
 
 ```mermaid
 quadrantChart
@@ -77,9 +86,9 @@ quadrantChart
   Mocked only tests: [0.45, 0.55]
 ```
 
-Keep the [cheat sheet and decision matrix](#net-cheatsheet) open. For the story behind every answer, start with [the ParcelPath story](#net-story).
+Keep the [cheat sheet and decision matrix](#net-cheatsheet) open. To read the story behind every answer, start with [the ParcelPath story](#net-story).
 
-> **Try this yourself:** for each question, answer the interviewer follow-ups first, before reading the full answer. If you can handle the follow-ups, you own the topic. If you can't, the full answer tells you which mechanism you were missing.
+> **Try this yourself:** for each question, answer the interviewer follow-ups first, before you read the full answer. If you can handle the follow-ups, you know the topic. If you cannot, the full answer shows which part you were missing.
 
 ---
 
@@ -87,11 +96,24 @@ Keep the [cheat sheet and decision matrix](#net-cheatsheet) open. For the story 
 
 ### Q19. What is thread-pool starvation? Why did ParcelPath's tracking API reach a 14-second p99 with CPU at 18%?
 
-**Short answer:** Thread-pool starvation happens when pool threads are **blocked waiting** instead of working, so queued work (including the continuations that would unblock them) can't run. The pool adds threads slowly once it passes its minimum, so latency climbs in steps while CPU stays low. The usual cause is **sync-over-async**: `.Result`, `.Wait()` or `GetAwaiter().GetResult()` on an async call. Prove it with `dotnet-counters` (thread count rising slowly, queue length high) and a stack dump. Fix it by going async all the way; raising `MinThreads` is a bandage.
+**Short answer:** Thread-pool starvation happens when pool threads are **blocked and waiting** instead of working. So waiting work cannot run, including the continuations that would free those threads. Once the pool is past its minimum size, it adds threads slowly. So latency goes up in steps while CPU stays low.
+
+The usual cause is **sync-over-async**: `.Result`, `.Wait()` or `GetAwaiter().GetResult()` on an async call.
+
+- Prove it with `dotnet-counters` (thread count rising slowly, long queue) and a stack dump (a list of what each thread is doing).
+- Fix it by using async all the way.
+- Raising `MinThreads` only hides it for a while.
 
 **Full answer:**
 
-On Friday 4 December, a load test at peak rate pushed tracking-api's p99 from its 300 ms target to **14 s**. CPU sat at 18%. The service scaled from its usual 12 replicas to its maximum of 30, and the p99 barely moved. The trigger was a small, reasonable-looking change by Prachi Naik, in her first year: a helper on the tracking path called an async carrier-ETA client with `.Result` because the calling method wasn't async. Review passed it, no analyser flagged it, and the unit tests (which used a mock that completed instantly) were green. The system allowed it; the fix was to the system.
+On Friday 4 December, a load test at peak rate pushed tracking-api's p99 from its 300 ms target to **14 s**.
+
+- CPU stayed at 18%.
+- The service scaled from its usual 12 replicas (running copies) to its maximum of 30. The p99 hardly moved.
+
+The cause was a small change that looked sensible. It was made by Prachi Naik, who is in her first year. A helper on the tracking path called an async carrier-ETA client (ETA means expected arrival time) with `.Result`, because the calling method was not async.
+
+Review passed it. No analyser flagged it. The unit tests were green, because they used a mock (fake) that finished at once. The system allowed it, so the fix was to the system.
 
 What happens underneath:
 
@@ -111,11 +133,11 @@ sequenceDiagram
   T-->>R: Response after seconds of queueing
 ```
 
-1. **Every request blocks one pool thread** while the carrier call is in flight.
-2. **The continuation that would finish the call also needs a pool thread.** Under load there isn't one, so it queues behind the blocked threads.
-3. **The pool starts small.** The minimum is the processor count, which in a container is the CPU limit rounded up. A 1-vCPU Container Apps replica starts with very few threads.
-4. **Past the minimum, injection is slow.** Learn's starvation tutorial shows the count rising by roughly one or two threads a second once it's past a few times the core count. Each step of the p99 is a round of queueing while the pool catches up.
-5. **Scale-out doesn't help much.** Each new replica has its own small pool, gets its share of the burst at once and starves the same way. CPU-based scaling never fires at 18%.
+1. **Every request blocks one pool thread** while the carrier call is running.
+2. **The continuation that would finish the call also needs a pool thread.** Under load there is none, so it waits behind the blocked threads.
+3. **The pool starts small.** The minimum is the processor count. In a container, this is the CPU limit rounded up. A 1-vCPU Container Apps replica starts with very few threads.
+4. **Past the minimum, adding threads is slow.** The starvation tutorial on Learn shows the count rising by about one or two threads a second, once it is past a few times the number of cores. Each step in the p99 is one round of waiting while the pool catches up.
+5. **Adding replicas does not help much.** Each new replica has its own small pool. It gets its share of the burst at once and starves the same way. CPU-based scaling never starts at 18%.
 
 **How you prove it** (Sumedha Bhosle ran this on a staging replica):
 
@@ -128,16 +150,16 @@ dotnet-counters monitor -n ParcelPath.Tracking.Api \
 dotnet-stack report -n ParcelPath.Tracking.Api
 ```
 
-The stacks showed hundreds of threads in `Task.GetResultCore` under the carrier client. Application Insights showed the carrier dependency at its normal duration while request duration hit seconds: the time was spent **queueing inside the process**, not on the network.
+The stacks showed hundreds of threads in `Task.GetResultCore` under the carrier client. Application Insights showed that the carrier call took its normal time, while the whole request took seconds. So the time was spent **waiting in a queue inside the process**, not on the network.
 
 **The fix, in order:**
 
 | Step | What | Why |
 |---|---|---|
-| Today | Raise the floor: `System.Threading.ThreadPool.MinThreads` in runtimeconfig | Buys hours; costs memory and context switches |
-| Today | Concurrency limiter with a short queue | Fast 503s instead of 14-second hangs |
+| Today | Raise the minimum: `System.Threading.ThreadPool.MinThreads` in runtimeconfig | Buys a few hours. Costs memory and context switches |
+| Today | Concurrency limiter with a short queue | Fast 503 errors instead of 14-second waits |
 | This week | `async` all the way from endpoint to client | The only fix that lets one replica do its share |
-| Guardrail | Ban `.Result` and `.Wait()` with an analyser, export queue length, alert on it | Keeps it fixed |
+| Guardrail | Ban `.Result` and `.Wait()` with an analyser. Export queue length and alert on it | Keeps it fixed |
 
 ```csharp
 // Before: blocks a pool thread for every in-flight carrier call
@@ -148,35 +170,51 @@ app.MapGet("/parcels/{id}", async (string id, TrackingService svc, CancellationT
     await svc.GetTrackingAsync(id, ct) is { } view ? Results.Ok(view) : Results.NotFound());
 ```
 
-> **War story:** the deepest version of this, with the .NET 6+ blocking heuristic and why it shortens starvation but doesn't stop it, is [SA Q401](#sa-m09/h-q401-sync-over-async-starves-the-checkout-thread-pool). The chapter version with ParcelPath's full timeline is [Ch 2 · Async, threads and memory](#net-async-memory).
+> **War story:** the deepest version of this is [SA Q401](#sa-m09/h-q401-sync-over-async-starves-the-checkout-thread-pool). It explains the .NET 6+ blocking heuristic (a rule of thumb in the runtime), and why it shortens starvation but does not stop it. The chapter version, with ParcelPath's full timeline, is [Ch 2 · Async, threads and memory](#net-async-memory).
 
 **What great candidates add:**
-- Probes served by a starved pool time out too, so the platform restarts healthy-but-starved replicas and pushes load onto fewer of them. Serve probes from a cheap endpoint.
-- `Task.Run` around a blocking call doesn't fix starvation; it moves the blocked thread somewhere else in the same pool.
-- Scale on request concurrency or queue length, not CPU, for I/O-bound APIs.
+- Health probes (health checks) served by a starved pool time out too. So the platform restarts replicas that are healthy but starved, and fewer replicas get all the load. Serve probes from a cheap endpoint.
+- `Task.Run` around a blocking call does not fix starvation. It only moves the blocked thread to another place in the same pool.
+- For APIs that mostly wait on I/O, scale on the number of running requests or on queue length, not on CPU.
 
 **Red flags:**
 - "Add more replicas" or "increase CPU" as the fix.
-- "`ConfigureAwait(false)` fixes it." It fixes the classic UI or legacy ASP.NET deadlock, not pool starvation in ASP.NET Core.
-- Not knowing how to tell starvation from a slow dependency.
+- "`ConfigureAwait(false)` fixes it." It fixes the classic deadlock in UI apps or old ASP.NET. It does not fix pool starvation in ASP.NET Core.
+- Not knowing how to tell starvation apart from a slow dependency (a service you call).
 
 **Interviewer follow-up:** *Why didn't raising `MinThreads` to 500 permanently solve it?*
 
-**Answer:** It hides the bug and moves the limit. Each thread costs stack memory and GC stack-walking time, and hundreds of runnable threads on one or two vCPUs cause context switching that raises latency for everyone. At a bigger burst you starve again, just later. It's a bandage for the day of the incident, removed once the code is async.
+**Answer:** It hides the bug and moves the limit. Each thread costs stack memory, and GC time to scan its stack. Hundreds of threads ready to run on one or two vCPUs cause constant switching between threads, which makes everyone slower. With a bigger burst you starve again, only later. It is emergency help for the day of the incident. Remove it once the code is async.
 
 **Interviewer follow-up:** *A library you depend on only has a synchronous API. What do you do?*
 
-**Answer:** First, look for an async alternative or a newer version. If there isn't one, isolate it: run the blocking calls on a small, bounded dedicated set of threads (or a separate worker behind a queue) so they can't consume the request pool, cap concurrency with a `SemaphoreSlim`, and put a timeout around it. Document it as a known risk with an owner.
+**Answer:** First, look for an async option or a newer version. If there is none, keep it apart:
+
+- run the blocking calls on a small, limited set of their own threads (or a separate worker behind a queue), so they cannot use up the request pool;
+- limit how many run at once with a `SemaphoreSlim`;
+- put a timeout around it.
+
+Write it down as a known risk, with an owner.
 
 ---
 
 ### Q20. `Task` vs `ValueTask`: when does `ValueTask` pay off, and what are its rules?
 
-**Short answer:** `ValueTask<T>` avoids allocating a `Task<T>` when a method **usually completes synchronously**, such as a cache hit. It pays off only on hot paths where that's the common case and you've measured allocation pressure. It comes with strict rules: **await it once, never concurrently, and never block on it before it completes.** If you need to do any of those things, call `.AsTask()`. Public APIs default to `Task` unless profiling says otherwise.
+**Short answer:** `ValueTask<T>` avoids creating a `Task<T>` object when a method **usually finishes without waiting**, such as a cache hit. It helps only on busy paths where that is the normal case, and where you have measured memory pressure.
+
+It has strict rules:
+
+- **await it once**;
+- **never from two places at once**;
+- **never block on it before it finishes.**
+
+If you need to do any of those, call `.AsTask()`. Public APIs use `Task` by default, unless profiling (measuring) says otherwise.
 
 **Full answer:**
 
-ParcelPath's tracking service reads parcel status through a small in-process cache in front of Redis. At peak, about 85% of lookups hit the in-process cache (illustrative). With `Task<TrackingView>`, every call allocates a task object even when the answer is already in memory (the runtime caches a few completed tasks, such as `Task.CompletedTask` and some booleans, but not arbitrary results).
+ParcelPath's tracking service reads parcel status through a small in-memory cache in front of Redis. At peak, about 85% of lookups are found in the in-memory cache (illustrative).
+
+With `Task<TrackingView>`, every call creates a task object, even when the answer is already in memory. The runtime reuses a few finished tasks, such as `Task.CompletedTask` and some booleans, but not every result.
 
 ```csharp
 public sealed class TrackingReader(IMemoryCache local, ITrackingStore store)
@@ -199,13 +237,13 @@ public sealed class TrackingReader(IMemoryCache local, ITrackingStore store)
 }
 ```
 
-**The rules, and why they exist.** A `ValueTask` may be backed by a pooled, reusable `IValueTaskSource`. Once you've awaited it, the source can be recycled for another operation. So:
+**The rules, and why they exist.** A `ValueTask` may rely on a shared, reusable `IValueTaskSource`. After you await it, that object can be reused for another operation. So:
 
 | Don't | Because | Instead |
 |---|---|---|
-| Await the same `ValueTask` twice | The backing object may already serve another call | Await once, store the result |
-| Await it from two places concurrently | Same: one consumer only | `.AsTask()` and share the `Task` |
-| `.Result` or `.GetAwaiter().GetResult()` before it completes | Undefined behaviour for pooled sources | Await it, or check `IsCompletedSuccessfully` first |
+| Await the same `ValueTask` twice | The object behind it may already serve another call | Await once and keep the result |
+| Await it from two places at once | Same reason: only one reader | `.AsTask()` and share the `Task` |
+| `.Result` or `.GetAwaiter().GetResult()` before it finishes | Undefined behaviour for reused sources | Await it, or check `IsCompletedSuccessfully` first |
 | Put it in `Task.WhenAll` directly | `WhenAll` takes tasks | `.AsTask()` each one |
 
 ```mermaid
@@ -220,40 +258,58 @@ flowchart TB
 ```
 
 **What great candidates add:**
-- An async method returning `ValueTask` still allocates a state machine box when it actually awaits something incomplete. `[AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder<>))]` can pool those boxes, but pooled state can leak between calls if you're careless; measure before you reach for it.
-- Changing a public interface from `Task` to `ValueTask` is a breaking change for callers who `WhenAll` or cache the result. See the review of exactly that in [SA Q412](#sa-m09/h-q412-reviewing-a-blanket-task-to-valuetask-sdk-switch), and a pooled-state leak in [SA Q411](#sa-m09/h-q411-cached-pooled-valuetask-leaks-tenant-flags).
-- `IAsyncEnumerable<T>` and many framework I/O APIs (sockets, pipes, streams' `ReadAsync(Memory<byte>)`) already use `ValueTask` for this reason.
+- An async method that returns `ValueTask` still creates a state machine object on the heap when it really has to wait. `[AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder<>))]` can reuse those objects. But reused state can leak between calls if you are careless. Measure before you use it.
+- Changing a public interface from `Task` to `ValueTask` breaks callers who use `WhenAll` or store the result. See a review of exactly that in [SA Q412](#sa-m09/h-q412-reviewing-a-blanket-task-to-valuetask-sdk-switch), and a leak from reused state in [SA Q411](#sa-m09/h-q411-cached-pooled-valuetask-leaks-tenant-flags).
+- `IAsyncEnumerable<T>` and many I/O APIs in the framework (sockets, pipes, streams' `ReadAsync(Memory<byte>)`) already use `ValueTask` for this reason.
 
 **Red flags:**
 - "`ValueTask` is always faster, so use it everywhere."
-- Awaiting a `ValueTask` in a retry loop more than once.
+- Awaiting a `ValueTask` more than once in a retry loop.
 - No measurement before or after.
 
 **Interviewer follow-up:** *How would you show the change was worth it?*
 
-**Answer:** A BenchmarkDotNet run with `[MemoryDiagnoser]` on the hot method for bytes allocated per call, then in a load test the `dotnet.gc.heap.total_allocated` rate and gen0 collection count at the same request rate. If allocation rate and gen0 GCs drop and p99 doesn't regress, keep it. If neither moves, revert: the API cost isn't worth it.
+**Answer:** Measure in two places:
+
+- a BenchmarkDotNet run with `[MemoryDiagnoser]` on the busy method, to see bytes created per call;
+- a load test at the same request rate, watching the `dotnet.gc.heap.total_allocated` rate and the number of gen0 collections (cleanups of new objects).
+
+If memory use and gen0 GCs go down and p99 does not get worse, keep it. If neither changes, undo it. The extra rules are not worth it.
 
 **Interviewer follow-up:** *Can a `ValueTask` hide a sync-over-async bug?*
 
-**Answer:** It can make one more dangerous. Code that calls `.Result` on a `ValueTask` usually works in tests (the cache hit completes synchronously) and then fails or blocks on the slow path in production. The analyser rule that bans blocking on tasks should cover `ValueTask` too.
+**Answer:** It can make one more dangerous. Code that calls `.Result` on a `ValueTask` usually works in tests, because the cache hit finishes at once. Then it fails or blocks on the slow path in production. The analyser rule that bans blocking on tasks should also cover `ValueTask`.
 
 ---
 
 ### Q21. How do you cut allocations on a hot path, and when shouldn't you bother?
 
-**Short answer:** Measure first: allocation rate, gen0 GC frequency and the top allocating call stacks. Then remove the big, avoidable allocations in order: **serialiser and options set-up per request**, intermediate strings and `ToList()` copies, boxing, closures, and large temporary buffers. Use `Span<T>` and `stackalloc` for small, bounded parsing, `ArrayPool<T>` for larger temporary buffers, source-generated `System.Text.Json`, and frozen collections for read-mostly lookups. Don't bother where the path isn't hot or allocation isn't the bottleneck: readable code wins.
+**Short answer:** Measure first: how fast memory is created, how often gen0 GC runs, and which code creates the most. Then remove the large, unnecessary allocations in this order:
+
+- **serialiser and options set-up on every request**;
+- extra strings and `ToList()` copies;
+- boxing, closures, and large temporary buffers.
+
+Useful tools:
+
+- `Span<T>` and `stackalloc` for small parsing with a known limit;
+- `ArrayPool<T>` for larger temporary buffers;
+- source-generated `System.Text.Json`;
+- frozen collections for lookups that are mostly read.
+
+Do not bother if the path is not busy, or memory is not the limit. Then readable code wins.
 
 **Full answer:**
 
-After the starvation fix, Sumedha's profile of the tracking API at 2,500 requests a second (9 million an hour) showed allocation, not CPU, as the next limit: frequent gen0 collections and a high allocation rate. The top allocators, in a `dotnet-trace` with GC allocation events:
+After the starvation fix, Sumedha profiled the tracking API at 2,500 requests a second (9 million an hour). The next limit was memory creation, not CPU. There were many gen0 collections and a high allocation rate. She used a `dotnet-trace` with GC allocation events. The biggest sources:
 
 | Hot spot | Why it allocated | Fix |
 |---|---|---|
-| `new JsonSerializerOptions()` in a helper | Options rebuilt per call, metadata cache rebuilt too | One static options instance, source-generated context |
-| Tracking-event history built with LINQ and `ToList()` twice | Two copies of every list | One pass, pre-sized list |
-| Parcel ID parsing with `Split` and `Substring` | A string per segment | `ReadOnlySpan<char>` slicing |
-| Carrier code to display name lookup in a `Dictionary` built per request | Rebuilt every time | `FrozenDictionary` built once at start-up |
-| Event payload buffer of 64 KB per response | Large object heap above 85,000 bytes | `ArrayPool<byte>.Shared` or stream directly |
+| `new JsonSerializerOptions()` in a helper | Options built again on every call, so the metadata cache was built again too | One static options object, with a source-generated context |
+| Tracking-event history built with LINQ and `ToList()` twice | Two copies of every list | One pass, with the list size set in advance |
+| Parcel ID parsing with `Split` and `Substring` | A new string for each part | Slicing with `ReadOnlySpan<char>` |
+| A `Dictionary` from carrier code to display name, built per request | Built again every time | A `FrozenDictionary` built once at start-up |
+| An event payload buffer of 64 KB per response | Above 85,000 bytes it goes on the large object heap | `ArrayPool<byte>.Shared`, or stream directly |
 
 ```csharp
 // Source-generated JSON: no reflection at runtime, AOT-friendly
@@ -277,9 +333,12 @@ static readonly FrozenDictionary<string, string> CarrierNames =
 ```
 
 **The rules for the sharp tools:**
-- `Span<T>` is a `ref struct`: it lives on the stack. C# 13 relaxed the old rule, so a span local is allowed inside an `async` method as long as it isn't used across an `await`. C# 14 adds first-class implicit conversions between arrays and spans (check the current docs for the exact rules).
-- `stackalloc` only for **small, bounded** sizes. Never size it from untrusted input ([SA Q438](#sa-m09/h-q438-stackalloc-sized-from-an-untrusted-length-field)).
-- `ArrayPool<T>` returns an array **at least** as big as you asked, possibly dirty. Track the real length, return it exactly once, never use it after returning, and clear it if it held anything sensitive ([SA Q436](#sa-m09/h-q436-rented-buffers-leak-contract-text-between-tenants)).
+- `Span<T>` is a `ref struct`: it lives on the stack. C# 13 relaxed the old rule. So a span local is allowed inside an `async` method, if you do not use it across an `await`. C# 14 adds automatic conversions between arrays and spans (check the current docs for the exact rules).
+- Use `stackalloc` only for **small sizes with a fixed limit**. Never take the size from input you do not trust ([SA Q438](#sa-m09/h-q438-stackalloc-sized-from-an-untrusted-length-field)).
+- `ArrayPool<T>` gives you an array **at least** as big as you asked for, and it may contain old data. So:
+  - track the real length yourself;
+  - return it exactly once, and never use it after that;
+  - clear it if it held anything sensitive ([SA Q436](#sa-m09/h-q436-rented-buffers-leak-contract-text-between-tenants)).
 
 ```mermaid
 flowchart LR
@@ -291,28 +350,37 @@ flowchart LR
 ```
 
 **What great candidates add:**
-- The biggest wins are usually boring: a cached serialiser, no `ToList()` on a list, streaming a response instead of buffering it.
-- Allocation reductions show up as fewer gen0 GCs and smaller p99 tails, not higher average throughput. Measure the tail.
-- .NET 10's JIT keeps improving escape analysis (some small objects can be stack-allocated); don't hand-optimise what the runtime now does for you. Check the release notes per version.
+- The biggest gains are usually boring ones: a cached serialiser, no `ToList()` on a list, streaming a response instead of building it all in memory first.
+- Less allocation shows up as fewer gen0 GCs and fewer very slow requests, not as higher average throughput. Measure the slowest requests.
+- .NET 10's JIT keeps getting better at escape analysis (some small objects can go on the stack). Do not tune by hand what the runtime now does for you. Check the release notes for each version.
 
 **Red flags:**
 - Rewriting a whole service with spans "for performance" without a profile.
-- `stackalloc` sized by a request header.
+- A `stackalloc` size taken from a request header.
 - Returning a pooled array and keeping a slice of it.
 
 **Interviewer follow-up:** *What's the large object heap, and why did the 64 KB buffer matter?*
 
-**Answer:** Objects of 85,000 bytes or more go on the LOH, which is collected only with gen2 and isn't compacted by default. Allocating a big buffer per request fills it quickly and forces expensive gen2 collections. Renting from a pool, or streaming without a big buffer, removes the churn.
+**Answer:** Objects of 85,000 bytes or more go on the LOH (large object heap). It is cleaned only during gen2 (the full, expensive cleanup), and is not compacted by default. Creating a big buffer for each request fills it quickly and forces costly gen2 collections. Borrowing from a pool, or streaming without a big buffer, removes this waste.
 
 **Interviewer follow-up:** *When is a Span rewrite the wrong investment?*
 
-**Answer:** When the time is spent elsewhere: waiting on SQL, Redis or a carrier. A CPU or allocation optimisation on a path that's 95% I/O wait changes nothing users see. The profile decides.
+**Answer:** When the time is spent somewhere else: waiting for SQL, Redis or a carrier. Saving CPU or memory on a path that is 95% I/O waiting changes nothing that users see. The profile decides.
 
 ---
 
 ### Q22. Server GC, Workstation GC and DATAS: how does the GC behave in a container, and how do you size a .NET replica on Container Apps?
 
-**Short answer:** ASP.NET Core uses **Server GC** by default: a heap and GC thread per logical CPU, tuned for throughput. Since .NET 9, **DATAS** (dynamic adaptation to application sizes) is on by default with Server GC: it starts with one heap and grows heaps only when GC cost demands it, keeping memory close to the live data size. Inside a container, the runtime reads the **CPU limit** (the processor count becomes the limit rounded up) and the **memory limit** (the default GC heap hard limit is 75% of it). So size the replica with real limits, keep DATAS unless burst latency proves otherwise, and use Workstation GC for tiny, low-traffic replicas.
+**Short answer:** ASP.NET Core uses **Server GC** by default. It has one heap and one GC thread per logical CPU, and is tuned for high throughput.
+
+Since .NET 9, **DATAS** (dynamic adaptation to application sizes) is on by default with Server GC. It starts with one heap and adds heaps only when GC cost needs it. This keeps memory close to the size of the live data.
+
+Inside a container, the runtime reads:
+
+- the **CPU limit** (the processor count becomes the limit, rounded up);
+- the **memory limit** (by default, the GC heap can use at most 75% of it).
+
+So give each replica real limits. Keep DATAS unless latency during bursts shows you must not. Use Workstation GC for very small replicas with little traffic.
 
 **Full answer:**
 
@@ -337,17 +405,17 @@ flowchart TB
 
 | Mode | Heaps | Best for | Watch out |
 |---|---|---|---|
-| **Server GC with DATAS** (default since .NET 9) | Starts at one, grows with GC cost | Most APIs on Container Apps and AKS | A few GCs of ramp-up on sudden bursts |
-| **Classic Server GC** (`GCDynamicAdaptationMode=0`) | One per CPU | Latency-critical, bursty services with dedicated memory | Without limits, memory scales with cores, not load |
+| **Server GC with DATAS** (default since .NET 9) | Starts at one, grows with GC cost | Most APIs on Container Apps and AKS | A few GCs to warm up after a sudden burst |
+| **Classic Server GC** (`GCDynamicAdaptationMode=0`) | One per CPU | Bursty services where latency is critical and memory is their own | Without limits, memory grows with the number of cores, not with load |
 | **Workstation GC** | One | About one vCPU, many small replicas, low allocation rate | Longer pauses on big heaps |
 
-**ParcelPath's sizing rules**, written into the service template by Tushar Jadhav's platform team:
+**ParcelPath's sizing rules.** Tushar Jadhav's platform team wrote them into the service template:
 
-1. **Always set CPU and memory per replica.** Container Apps requires them; on AKS, make requests and limits mandatory by policy.
-2. **Leave DATAS on.** Log `GC.GetConfigurationVariables()` at start-up so you can see the mode and heap limit in every replica's first log line.
-3. **Measure working set under a burst**, not a steady-rate test. Size memory to the burst plus headroom.
-4. **Leave non-GC memory room.** The 75% hard limit leaves a quarter for native memory, thread stacks, the JIT and TLS buffers. Big native consumers (image libraries, some database drivers) need more.
-5. **Prefer more small replicas for I/O-bound APIs.** Many 1-vCPU replicas scale out faster and fail smaller than a few 4-vCPU replicas, but they each carry fixed overhead: measure both ([SA Q435](#sa-m09/h-q435-two-vcpu-or-eight-vcpu-pods-for-a-net-api)).
+1. **Always set CPU and memory per replica.** Container Apps requires them. On AKS, use policy to make requests and limits required.
+2. **Leave DATAS on.** Log `GC.GetConfigurationVariables()` at start-up. Then the first log line of every replica shows the mode and heap limit.
+3. **Measure memory in use during a burst**, not in a steady-rate test. Size memory for the burst plus spare room.
+4. **Leave room for memory outside the GC.** The 75% hard limit leaves a quarter for native memory, thread stacks, the JIT and TLS buffers. Heavy native users (image libraries, some database drivers) need more.
+5. **For APIs that mostly wait on I/O, prefer more small replicas.** Many 1-vCPU replicas scale out faster, and each failure is smaller than with a few 4-vCPU replicas. But each has a fixed overhead. Measure both ([SA Q435](#sa-m09/h-q435-two-vcpu-or-eight-vcpu-pods-for-a-net-api)).
 
 ```xml
 <!-- Explicit, reviewable GC settings in the project file -->
@@ -358,25 +426,29 @@ flowchart TB
 </PropertyGroup>
 ```
 
-> 🔗 **Deep dive:** the container mechanics (cgroups, CFS throttling, why a CPU limit can hurt an idle node) are in [Kubernetes: .NET in containers, GC settings that matter](#k8s-pod-lifecycle/h-net-in-containers-gc-settings-that-matter). Turning DATAS off and sizing to the node is [SA Q426](#sa-m09/h-q426-disabling-datas-sizes-the-gc-to-the-node); DATAS vs Server GC for burst latency is [SA Q427](#sa-m09/h-q427-datas-versus-server-gc-for-burst-latency).
+> 🔗 **Deep dive:** for how containers work here (cgroups, CFS throttling, why a CPU limit can slow you even on an idle node), see [Kubernetes: .NET in containers, GC settings that matter](#k8s-pod-lifecycle/h-net-in-containers-gc-settings-that-matter). Turning DATAS off and sizing to the node is [SA Q426](#sa-m09/h-q426-disabling-datas-sizes-the-gc-to-the-node). DATAS vs Server GC for latency during bursts is [SA Q427](#sa-m09/h-q427-datas-versus-server-gc-for-burst-latency).
 
 **What great candidates add:**
-- An out-of-memory restart with a small managed heap usually means native memory, not the GC ([SA Q428](#sa-m09/h-q428-oomkilled-with-a-small-managed-heap)).
-- The System.Runtime meter in .NET 9+ has no "% time in GC" counter; use GC pause time and collection counts instead.
-- DATAS can be tuned (for example a lower GC cost target) before you abandon it.
+- A restart for out-of-memory with a small managed heap usually means native memory, not the GC ([SA Q428](#sa-m09/h-q428-oomkilled-with-a-small-managed-heap)).
+- The System.Runtime meter in .NET 9+ has no "% time in GC" counter. Use GC pause time and collection counts instead.
+- You can tune DATAS (for example, a lower GC cost target) before you give up on it.
 
 **Red flags:**
-- "Turn off Server GC to save memory" with no measurement.
-- No memory limit, then surprise when replicas are killed at peak.
-- Setting `GCHeapCount` without knowing it disables DATAS.
+- "Turn off Server GC to save memory", with no measurement.
+- No memory limit, and then surprise when replicas are killed at peak.
+- Setting `GCHeapCount` without knowing that it turns DATAS off.
 
 **Interviewer follow-up:** *Your p99 rose 4 ms after the .NET 10 upgrade and memory fell 50%. Keep DATAS?*
 
-**Answer:** If the p99 is still inside the 300 ms target, yes, and bank the memory as fewer replicas or cheaper profiles. If it isn't, tune DATAS first, then pre-scale replicas before known peaks, and only then consider classic Server GC for that one service, with a memory limit and a recorded exception.
+**Answer:** If the p99 is still within the 300 ms target, yes. Use the memory saving for fewer replicas or cheaper sizes. If it is not within target:
+
+1. tune DATAS first;
+2. then add replicas before known busy times;
+3. only then think about classic Server GC for that one service, with a memory limit and a written exception.
 
 **Interviewer follow-up:** *How do you tell GC pauses apart from thread-pool queueing in the p99?*
 
-**Answer:** Line up GC pause events from a trace (or the pause-time counter) with slow requests. If slow requests coincide with gen2 or long gen0/gen1 pauses, it's the GC. If pauses are short but the thread-pool queue length is high, it's queueing (see Q19).
+**Answer:** Put the GC pause events from a trace (or the pause-time counter) next to the slow requests on a timeline. If slow requests happen at the same time as gen2 pauses or long gen0/gen1 pauses, it is the GC. If pauses are short but the thread-pool queue is long, it is queueing (see Q19).
 
 ---
 
@@ -384,11 +456,16 @@ flowchart TB
 
 ### Q23. The tracking page fires 120 queries per request. How do you find and fix N+1 and cartesian explosion in EF Core?
 
-**Short answer:** **N+1** is one query for a list, then one more per item, usually from lazy loading or a loop that queries inside it. **Cartesian explosion** is the opposite mistake: one query that `Include`s several collections, so the database returns rows multiplied across every collection. Find both by logging or tracing the SQL per request. Fix N+1 with **projection** (`Select` into a DTO) or eager loading; fix the explosion with **projection** or `AsSplitQuery()`. Projection is usually the best fix for both, because it fetches only the columns the page needs.
+**Short answer:**
+
+- **N+1** is one query for a list, then one more for each item. It usually comes from lazy loading, or a loop with a query inside.
+- **Cartesian explosion** is the opposite mistake. One query `Include`s several collections, so the database returns a row for every combination.
+
+Find both by logging or tracing the SQL for each request. Fix N+1 with **projection** (`Select` into a DTO) or eager loading. Fix the explosion with **projection** or `AsSplitQuery()`. Projection is usually the best fix for both, because it reads only the columns the page needs.
 
 **Full answer:**
 
-Devika Menon's retailer-integration team reported that the retailer tracking widget was slow for parcels with long histories. A trace of one request to `GET /parcels/{id}/timeline` showed **120 SQL calls**. The code:
+Devika Menon's retailer-integration team said that the retailer tracking widget was slow for parcels with long histories. A trace of one request to `GET /parcels/{id}/timeline` showed **120 SQL calls**. The code:
 
 ```csharp
 // Before: lazy loading proxies turn each navigation into a query
@@ -401,7 +478,7 @@ var timeline = parcel.Events                      // 1 query for events
     .ToList();
 ```
 
-About 40 events, each touching two navigations: roughly 1 + 1 + 40 × 2 queries, each a network round trip to Azure SQL. A first attempt to fix it went too far the other way:
+There were about 40 events, and each one touched two navigations (links to related data). That is about 1 + 1 + 40 × 2 queries. Each one is a network round trip to Azure SQL. The first try to fix it went too far the other way:
 
 ```csharp
 // Overcorrection: one query, rows multiplied across collections
@@ -412,7 +489,7 @@ var parcel = await db.Parcels
     .SingleAsync(p => p.Id == id, ct);
 ```
 
-With 40 events, an average of 5 scans each and 30 notifications, the joined result is about 40 × 5 × 30 = **6,000 rows** for a page that shows 40 lines (illustrative numbers). That's the cartesian explosion.
+Say there are 40 events, with on average 5 scans each, and 30 notifications. Then the joined result is about 40 × 5 × 30 = **6,000 rows**, for a page that shows 40 lines (illustrative numbers). That is the cartesian explosion.
 
 ```mermaid
 flowchart LR
@@ -440,55 +517,62 @@ var timeline = await db.ParcelEvents
     .ToListAsync(ct);
 ```
 
-EF Core translates the navigations inside `Select` into joins and a correlated count in **one** query returning 40 rows. When you genuinely need full entity graphs with several collections, `AsSplitQuery()` sends one query per collection instead of one multiplied join.
+EF Core turns the navigations inside `Select` into joins and a correlated count (a count for each row) in **one** query that returns 40 rows. Sometimes you really need full entity graphs with several collections. Then `AsSplitQuery()` sends one query per collection instead of one multiplied join.
 
 | Tool | Fixes | Cost |
 |---|---|---|
-| Projection with `Select` | N+1 and explosion; fetches only needed columns | You write DTOs |
+| Projection with `Select` | N+1 and explosion. Reads only the needed columns | You write DTOs |
 | `Include` | N+1 for one collection | Explosion if you include several collections |
-| `AsSplitQuery()` | Explosion | Several round trips; no consistent snapshot across them unless you use a suitable isolation level ([SA Q453](#sa-m10/h-q453-split-queries-tear-order-totals-during-an-on-sale)) |
-| Turning off lazy loading | Hidden N+1 | You must load deliberately (good) |
+| `AsSplitQuery()` | Explosion | Several round trips. No single consistent view across them unless you use a suitable isolation level ([SA Q453](#sa-m10/h-q453-split-queries-tear-order-totals-during-an-on-sale)) |
+| Turning off lazy loading | Hidden N+1 | You must load data on purpose (this is good) |
 
-**Guardrails Yatin Shirodkar's team added:**
-- A test that counts SQL commands per endpoint with an EF Core interceptor, and fails if `GET /parcels/{id}/timeline` exceeds a budget (say 3).
-- EF Core's warning for multiple collection includes without a split mode, treated as an error in the test configuration (check the current docs for the event ID and configuration).
-- Lazy-loading proxies removed from the tracking services.
+**Guardrails that Yatin Shirodkar's team added:**
+- A test counts the SQL commands for each endpoint, using an EF Core interceptor. It fails if `GET /parcels/{id}/timeline` goes over a budget (say 3).
+- EF Core warns about several collection includes with no split mode. In the test setup, this warning is an error (check the current docs for the event ID and setup).
+- Lazy-loading proxies were removed from the tracking services.
 
-> 🔗 **Deep dive:** [Ch 4 · EF Core 10 data access and performance](#net-efcore) walks through the full ParcelPath fix. Reading the resulting SQL plans is in [Databases: reading execution plans](#db-execution-plans); the five-includes version at scale is [SA Q452](#sa-m10/h-q452-five-includes-and-a-cartesian-explosion), and lazy loading turning a statement into 900 queries is [SA Q451](#sa-m10/h-q451-lazy-loading-proxies-turn-a-statement-into-900-queries).
+> 🔗 **Deep dive:** [Ch 4 · EF Core 10 data access and performance](#net-efcore) goes through the full ParcelPath fix. To read the SQL plans, see [Databases: reading execution plans](#db-execution-plans). The five-includes case at large scale is [SA Q452](#sa-m10/h-q452-five-includes-and-a-cartesian-explosion). Lazy loading that turns one statement into 900 queries is [SA Q451](#sa-m10/h-q451-lazy-loading-proxies-turn-a-statement-into-900-queries).
 
 **What great candidates add:**
-- Find it in telemetry, not only in code review: OpenTelemetry SQL spans per request show the count straight away ([SRE track: OpenTelemetry](#sre-otel)).
-- Index the filter and sort columns (`ParcelId`, `OccurredAt`); a perfect query shape on a table scan is still slow.
-- Never return entities from an API: serialisers walk navigations and can trigger lazy loads, or leak columns ([SA Q455](#sa-m10/h-q455-entities-on-the-wire-and-a-serialiser-that-queries)).
+- Find it in telemetry (the data the live system sends), not only in code review. OpenTelemetry SQL spans for each request show the count at once ([SRE track: OpenTelemetry](#sre-otel)).
+- Add indexes for the columns you filter and sort on (`ParcelId`, `OccurredAt`). Even a perfect query is slow if it scans the whole table.
+- Never return entities from an API. Serialisers follow navigations. They can start lazy loads or leak columns ([SA Q455](#sa-m10/h-q455-entities-on-the-wire-and-a-serialiser-that-queries)).
 
 **Red flags:**
 - "Add `Include` everywhere."
-- Fixing it with a cache and leaving 120 queries behind the cache.
-- Not knowing that split queries can see inconsistent data between their round trips.
+- Hiding it with a cache and leaving 120 queries behind the cache.
+- Not knowing that split queries can see data that changed between their round trips.
 
 **Interviewer follow-up:** *Why is projection better than `Include` plus `AsNoTracking()`?*
 
-**Answer:** `AsNoTracking()` removes change-tracking overhead but still materialises full entities with every column. Projection changes the SQL itself: fewer columns, fewer joins, less data over the wire, no entity materialisation. For read-only pages, projection is the bigger win.
+**Answer:** `AsNoTracking()` removes the cost of change tracking, but it still builds full entities with every column. Projection changes the SQL itself: fewer columns, fewer joins, less data sent, and no entities built. For read-only pages, projection is the bigger gain.
 
 **Interviewer follow-up:** *When would you make `AsSplitQuery()` the default for a context?*
 
-**Answer:** When most queries load graphs with several collections and you've accepted the consistency trade-off, you can set split queries in the provider options and opt back into single queries per query. For ParcelPath's read APIs, projection made it unnecessary; the default stays single queries.
+**Answer:** When most queries load several collections, and you accept the consistency cost. Then you can set split queries in the provider options, and choose single queries for particular queries. For ParcelPath's read APIs, projection made this unnecessary. The default stays single queries.
 
 ---
 
 ### Q24. When do compiled queries, compiled models, no-tracking queries and `ExecuteUpdate` help, and how do you prove it?
 
-**Short answer:** Each removes a specific cost. **No-tracking** removes change-tracker work on read-only queries. **Compiled queries** (`EF.CompileAsyncQuery`) skip LINQ expression processing on very hot queries. **Compiled models** cut start-up time for big models. **`ExecuteUpdate` and `ExecuteDelete`** run set-based SQL without loading entities. Prove each with a benchmark and a production counter, because most services don't need all four.
+**Short answer:** Each one removes a specific cost.
+
+- **No-tracking** removes change-tracker work on read-only queries.
+- **Compiled queries** (`EF.CompileAsyncQuery`) skip the work of processing the LINQ expression on very busy queries.
+- **Compiled models** make start-up faster for big models.
+- **`ExecuteUpdate` and `ExecuteDelete`** run SQL on many rows at once, without loading entities.
+
+Prove each with a benchmark (a speed test) and a counter in production, because most services do not need all four.
 
 **Full answer:**
 
 | Technique | The cost it removes | When ParcelPath used it |
 |---|---|---|
 | `AsNoTracking()` | Identity resolution and snapshots for every entity | All read endpoints on the tracking API |
-| `EF.CompileAsyncQuery` | Expression tree hashing and cache lookup per call | The single hottest query: status by parcel ID, thousands of calls a second |
-| Compiled model (`dotnet ef dbcontext optimize`) | Model building at start-up | booking-api, whose large model slowed new replicas |
-| `ExecuteUpdateAsync` / `ExecuteDeleteAsync` | Loading rows into memory to change or delete them | Marking delivered parcels as archived, nightly |
-| `DbContext` pooling | Allocating and configuring a context per request | Tracking API (watch for state leaking: [SA Q464](#sa-m10/h-q464-pooled-dbcontext-keeps-the-previous-tenant)) |
+| `EF.CompileAsyncQuery` | Hashing the expression tree and looking up the cache on every call | The single busiest query: status by parcel ID, thousands of calls a second |
+| Compiled model (`dotnet ef dbcontext optimize`) | Building the model at start-up | booking-api, whose large model made new replicas slow |
+| `ExecuteUpdateAsync` / `ExecuteDeleteAsync` | Loading rows into memory to change or delete them | Marking delivered parcels as archived, every night |
+| `DbContext` pooling | Creating and setting up a context for each request | Tracking API (watch for state leaking: [SA Q464](#sa-m10/h-q464-pooled-dbcontext-keeps-the-previous-tenant)) |
 
 ```csharp
 // Compiled query for the hottest lookup
@@ -505,9 +589,15 @@ var archived = await db.Parcels
     .ExecuteUpdateAsync(s => s.SetProperty(p => p.Archived, true), ct);
 ```
 
-`ExecuteUpdate` bypasses the change tracker: no interceptors on `SaveChanges`, no concurrency-token check unless you add it to the `Where`, and entities already loaded in the context don't see the change. EF Core 10 also lets you write the setters as a normal lambda rather than an expression tree, which makes conditional updates easier (shape only — check the current docs).
+`ExecuteUpdate` skips the change tracker. So:
 
-**Proving it.** A BenchmarkDotNet harness against a SQL Server container for the micro-cost, then the production signal: request duration and CPU per request on the endpoint at the same traffic. Sumedha's rule: if the endpoint's p99 doesn't move, the change doesn't ship, however good the benchmark looks.
+- no `SaveChanges` interceptors run;
+- there is no concurrency-token check, unless you add it to the `Where`;
+- entities already loaded in the context do not see the change.
+
+EF Core 10 also lets you write the setters as a normal lambda, not an expression tree. This makes updates with conditions easier (shape only — check the current docs).
+
+**Proving it.** First, a BenchmarkDotNet test against a SQL Server container for the small cost. Then the signal from production: request time and CPU per request on that endpoint, at the same traffic. Sumedha's rule: if the endpoint's p99 does not move, do not release the change, even if the benchmark looks great.
 
 ```mermaid
 flowchart TB
@@ -520,32 +610,44 @@ flowchart TB
 ```
 
 **What great candidates add:**
-- Parameterise values: literal constants in a query create a new cache entry per value and defeat the query cache ([SA Q457](#sa-m10/h-q457-literal-constants-defeat-the-query-cache)).
-- Compiled models must be regenerated when the model changes; put it in the build, or a stale model breaks at runtime ([SA Q458](#sa-m10/h-q458-fourteen-second-model-build-on-every-new-replica)).
-- For extreme hot paths, Dapper or raw SQL on the same connection is a legitimate tool ([SA Q468](#sa-m10/h-q468-ef-core-dapper-or-both-for-procurement)).
+- Use parameters for values. Fixed values written into a query create a new cache entry for each value and defeat the query cache ([SA Q457](#sa-m10/h-q457-literal-constants-defeat-the-query-cache)).
+- You must generate compiled models again when the model changes. Put this in the build. If not, an old model breaks at run time ([SA Q458](#sa-m10/h-q458-fourteen-second-model-build-on-every-new-replica)).
+- For extremely busy paths, Dapper (a small, fast data library) or raw SQL on the same connection is a fair choice ([SA Q468](#sa-m10/h-q468-ef-core-dapper-or-both-for-procurement)).
 
 **Red flags:**
 - Compiled queries everywhere "for speed".
-- Using `ExecuteUpdate` on rows with a concurrency token and forgetting the token check.
-- "EF Core is slow, let's rewrite in Dapper" with no profile.
+- Using `ExecuteUpdate` on rows with a concurrency token and forgetting to check the token.
+- "EF Core is slow, let's rewrite in Dapper", with no profile.
 
 **Interviewer follow-up:** *Why didn't `ExecuteUpdate` fire your audit interceptor?*
 
-**Answer:** Because it doesn't go through `SaveChanges`. The audit interceptor hooked `SavingChanges`. For set-based updates you either audit with a command interceptor, a database trigger or temporal table, or write the audit rows in the same transaction yourself.
+**Answer:** Because it does not go through `SaveChanges`. The audit interceptor was connected to `SavingChanges`. For updates on many rows, you have these choices:
+
+- audit with a command interceptor;
+- use a database trigger or temporal table (a table that keeps history);
+- write the audit rows yourself in the same transaction.
 
 **Interviewer follow-up:** *How big must a model be before a compiled model is worth it?*
 
-**Answer:** There's no fixed number; measure the time to the first query on a cold replica. If model building takes a noticeable share of start-up (seconds, not milliseconds) and you scale out often, it pays. For a 20-entity service, it usually doesn't.
+**Answer:** There is no fixed number. Measure the time to the first query on a new replica. If building the model takes a large part of start-up (seconds, not milliseconds) and you scale out often, it is worth it. For a service with 20 entities, it usually is not.
 
 ---
 
 ### Q25. How do you handle concurrency in EF Core? Two depot scanners update the same parcel at once.
 
-**Short answer:** Use **optimistic concurrency**: a concurrency token (on SQL Server, a `rowversion` column mapped with `[Timestamp]` or `IsRowVersion()`) is added to the `WHERE` of every update. If another writer changed the row first, zero rows are affected and EF Core throws `DbUpdateConcurrencyException`. You then **decide**: reload and retry, merge field by field, or return 409 Conflict to the caller. Pessimistic locks are for short, contended critical sections only.
+**Short answer:** Use **optimistic concurrency** (no lock; check for changes when you save). A concurrency token is added to the `WHERE` of every update. On SQL Server, this is a `rowversion` column mapped with `[Timestamp]` or `IsRowVersion()`.
+
+If someone else changed the row first, zero rows are updated, and EF Core throws `DbUpdateConcurrencyException`. Then you **decide**:
+
+- load again and retry;
+- merge field by field;
+- or return 409 Conflict to the caller.
+
+Use pessimistic locks (lock first) only for short, busy critical sections.
 
 **Full answer:**
 
-At a sorting depot, two scanners can report the same parcel within milliseconds, and scan-ingest-worker processes both events in parallel: one says "arrived at depot", the other "out for delivery". Without a token, the last writer wins and the timeline can go backwards.
+At a sorting depot, two scanners can report the same parcel within milliseconds. scan-ingest-worker processes both events at the same time. One says "arrived at depot". The other says "out for delivery". Without a token, the last writer wins, and the timeline can go backwards.
 
 ```csharp
 public sealed class Parcel
@@ -579,7 +681,7 @@ sequenceDiagram
   B->>DB: Reload v2, reapply if the event is newer
 ```
 
-The retry loop, with a bound:
+The retry loop, with a limit:
 
 ```csharp
 for (var attempt = 1; ; attempt++)
@@ -600,30 +702,30 @@ for (var attempt = 1; ; attempt++)
 
 | Strategy | When | ParcelPath example |
 |---|---|---|
-| Reload and reapply | The change is a command that can be re-evaluated | Scan events, with "newer event wins" |
-| Merge per property | Different fields changed by different actors | Delivery instructions vs address corrections |
-| 409 Conflict to the client | A human made the edit and must see the new state | A retailer editing a booking in the portal, using the token as an ETag |
-| Pessimistic lock (`UPDLOCK`) | Very short, very contended sections | Allocating the last delivery slot in a van |
+| Reload and apply again | The change is a command that you can judge again | Scan events, where "newer event wins" |
+| Merge field by field | Different people change different fields | Delivery instructions vs address corrections |
+| 409 Conflict to the client | A person made the edit and must see the new state | A retailer editing a booking in the portal, using the token as an ETag |
+| Pessimistic lock (`UPDLOCK`) | Very short sections with a lot of competition | Giving out the last delivery slot in a van |
 
 **What great candidates add:**
-- Expose the token as an HTTP `ETag` and require `If-Match` on updates, so the same check reaches the browser.
-- Idempotency is a separate problem: a redelivered scan message should be detected by its message or scan ID, not by the concurrency token ([Messaging: delivery, ordering and idempotency](#messaging-delivery)).
-- If you use `EnableRetryOnFailure` (the SQL execution strategy) with your own transaction, wrap the unit of work in `CreateExecutionStrategy().ExecuteAsync(...)` or it throws ([SA Q462](#sa-m10/h-q462-retrying-strategy-rejects-explicit-transactions)).
+- Show the token as an HTTP `ETag` (a version tag) and require `If-Match` on updates. Then the browser gets the same check.
+- Repeated messages are a different problem. Detect a scan that is delivered again by its message ID or scan ID, not by the concurrency token ([Messaging: delivery, ordering and idempotency](#messaging-delivery)).
+- If you use `EnableRetryOnFailure` (the SQL execution strategy) with your own transaction, put the whole unit of work inside `CreateExecutionStrategy().ExecuteAsync(...)`. If not, it throws an error ([SA Q462](#sa-m10/h-q462-retrying-strategy-rejects-explicit-transactions)).
 
 **Red flags:**
-- "Wrap it in a serialisable transaction" for every update.
-- Catching `DbUpdateConcurrencyException` and calling `SaveChanges` again without reloading.
-- Unbounded retry loops.
+- "Wrap it in a serialisable transaction" (the strictest level) for every update.
+- Catching `DbUpdateConcurrencyException` and calling `SaveChanges` again without loading again.
+- Retry loops with no limit.
 
-> 🔗 **Deep dive:** locking, isolation levels and deadlocks are taught in [Databases: concurrency, locking and deadlocks](#db-concurrency); the Cosmos DB equivalent is [optimistic concurrency with ETags](#db-concurrency/h-cosmos-db-optimistic-concurrency-with-etags).
+> 🔗 **Deep dive:** locking, isolation levels and deadlocks (two transactions waiting for each other) are taught in [Databases: concurrency, locking and deadlocks](#db-concurrency). The Cosmos DB version is [optimistic concurrency with ETags](#db-concurrency/h-cosmos-db-optimistic-concurrency-with-etags).
 
 **Interviewer follow-up:** *Why not just use the scan timestamp as the concurrency token?*
 
-**Answer:** Two scans can carry the same timestamp, clocks on scanners drift, and a token must change on **every** update, including ones that don't touch the timestamp. `rowversion` is maintained by the database on every write, so it can't be forgotten. Keep the event time as business logic ("newer wins") and the row version as the concurrency check.
+**Answer:** Two scans can have the same timestamp. Clocks on scanners are not exact. And a token must change on **every** update, also when the timestamp does not change. The database itself updates `rowversion` on every write, so nobody can forget it. Keep the event time for business logic ("newer wins"). Use the row version for the concurrency check.
 
 **Interviewer follow-up:** *Does `ExecuteUpdate` respect the concurrency token?*
 
-**Answer:** Not automatically. It runs the `WHERE` you give it. Add the token to the filter yourself and check the affected row count.
+**Answer:** Not by itself. It runs the `WHERE` that you give it. Add the token to the filter yourself, and check how many rows were updated.
 
 ---
 
@@ -631,7 +733,21 @@ for (var attempt = 1; ; attempt++)
 
 ### Q26. Walk me through the standard resilience handler. How would you configure it for a carrier API?
 
-**Short answer:** `AddStandardResilienceHandler()` from `Microsoft.Extensions.Http.Resilience` wraps an `HttpClient` in five Polly v8 strategies, outermost first: **rate limiter** (1,000 concurrent permits, queue 0), **total timeout** (30 s), **retry** (3 retries, exponential backoff with jitter, 2 s base delay), **circuit breaker** (10% failure ratio, minimum throughput 100, 30 s sampling, 5 s break) and **attempt timeout** (10 s). Those defaults are generic. For a carrier API behind a 300 ms p99 target, shrink the timeouts, retry only safe or idempotent calls, and add only one handler per client.
+**Short answer:** `AddStandardResilienceHandler()` from `Microsoft.Extensions.Http.Resilience` wraps an `HttpClient` in five Polly v8 strategies (rules for handling failure). From outside to inside:
+
+| Order | Strategy | Default |
+|---|---|---|
+| 1 | **rate limiter** | 1,000 calls at once, queue 0 |
+| 2 | **total timeout** | 30 s |
+| 3 | **retry** | 3 retries, growing delays with jitter (random part), 2 s base delay |
+| 4 | **circuit breaker** (stops calls to a failing service for a while) | 10% failure ratio, at least 100 calls, 30 s sampling window, 5 s break |
+| 5 | **attempt timeout** | 10 s |
+
+These defaults are general ones. For a carrier API behind a 300 ms p99 target:
+
+- make the timeouts shorter;
+- retry only calls that are safe, or idempotent (safe to repeat);
+- add only one handler per client.
 
 **Full answer:**
 
@@ -645,11 +761,16 @@ flowchart LR
   AT --> N["Network call to the carrier"]
 ```
 
-Why this order: the **rate limiter** is the bulkhead, so excess calls fail fast instead of queueing. The **total timeout** bounds the whole operation including every retry. The **retry** sits outside the **circuit breaker**, so an open breaker fails a retry attempt immediately rather than calling a sick carrier. The **attempt timeout** is innermost, so each single try is bounded and a slow attempt counts as a failure for the breaker.
+Why this order:
 
-The retry and the breaker handle HTTP 5xx, 408 and 429, plus `HttpRequestException` and Polly's `TimeoutRejectedException`. By default the handler **retries every HTTP method**, including `POST`.
+- The **rate limiter** is the bulkhead (it limits how much one part can use). Extra calls fail fast instead of waiting.
+- The **total timeout** limits the whole operation, including every retry.
+- The **retry** is outside the **circuit breaker**. So when the breaker is open, a retry fails at once and does not call a sick carrier.
+- The **attempt timeout** is innermost. So each single try has a limit, and a slow try counts as a failure for the breaker.
 
-carrier-gateway's outbound client calls an external carrier API whose own p99 is about 400 ms (illustrative). tracking-api calls carrier-gateway and must answer inside 300 ms p99, using a cached ETA if the carrier is slow. The defaults (10 s per attempt, 30 s total) would hold a request open for half a minute. Configured:
+The retry and the breaker react to HTTP 5xx, 408 and 429, plus `HttpRequestException` and Polly's `TimeoutRejectedException`. By default, the handler **retries every HTTP method**, including `POST`.
+
+carrier-gateway calls an external carrier API. That API's own p99 is about 400 ms (illustrative). tracking-api calls carrier-gateway and must answer within 300 ms p99. If the carrier is slow, it uses a cached ETA. The defaults (10 s per try, 30 s total) would hold a request open for half a minute. Here is the new setup:
 
 ```csharp
 builder.Services.AddHttpClient<CarrierEtaClient>(c =>
@@ -667,49 +788,58 @@ builder.Services.AddHttpClient<CarrierEtaClient>(c =>
     });
 ```
 
-The tracking endpoint doesn't wait for the full 2 s: it calls the carrier with its own short deadline (a linked `CancellationTokenSource`) and falls back to the last known ETA from cache. The resilience handler protects the carrier and the socket pool; the endpoint protects the user.
+The tracking endpoint does not wait the full 2 s. It calls the carrier with its own short deadline (a linked `CancellationTokenSource`). If that passes, it uses the last known ETA from the cache. The resilience handler protects the carrier and the socket pool. The endpoint protects the user.
 
 | Setting | Default | ParcelPath carrier client | Why |
 |---|---|---|---|
 | Attempt timeout | 10 s | 800 ms | About 2 × the carrier's p99 |
 | Total timeout | 30 s | 2 s | Leaves room for one retry |
 | Retries | 3 | 1, safe methods only | Retries multiply load at every layer (Q27) |
-| Circuit breaker sampling | 30 s | 10 s | Faster reaction at peak |
-| Rate limiter permits | 1,000 | 200 per replica | Cap in-flight calls to one carrier |
+| Circuit breaker sampling | 30 s | 10 s | Reacts faster at peak |
+| Rate limiter permits | 1,000 | 200 per replica | Limits calls in progress to one carrier |
 
-> **Watch out!** The options validator checks relationships between settings: for example the circuit breaker's sampling duration must be at least double the attempt timeout, and the attempt timeout can't exceed the total. A bad combination fails at start-up, which is good; check the current docs for the exact rules.
+> **Watch out!** The options validator checks that settings fit together. For example, the circuit breaker's sampling window must be at least twice the attempt timeout. The attempt timeout cannot be longer than the total. A bad setup fails at start-up, which is good. Check the current docs for the exact rules.
 
-**One handler per client.** ParcelPath's service defaults added the standard handler to every client through `ConfigureHttpClientDefaults`. A team then added another handler to its own client, so calls went through **two** retry layers. Learn's guidance is to add one resilience handler and avoid stacking; use `RemoveAllResilienceHandlers()` before adding a custom one.
+**One handler per client.** ParcelPath's service defaults added the standard handler to every client through `ConfigureHttpClientDefaults`. Then one team added another handler to its own client. So its calls went through **two** retry layers. Learn's advice is to add one resilience handler and not stack them. Use `RemoveAllResilienceHandlers()` before you add your own.
 
-> 🔗 **Deep dive:** the patterns themselves (timeout, retry with jitter, circuit breaker, bulkhead and Polly's ordering rule) are taught in [Design Patterns: the order inside one pipeline](#dp-resilience/h-the-order-inside-one-pipeline-polly-s-rule) and [Services: Polly v8 with Microsoft.Extensions.Http.Resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience). The ParcelPath chapter is [Ch 5 · HttpClient, resilience and caching](#net-http-resilience).
+> 🔗 **Deep dive:** the patterns (timeout, retry with jitter, circuit breaker, bulkhead and Polly's ordering rule) are taught in [Design Patterns: the order inside one pipeline](#dp-resilience/h-the-order-inside-one-pipeline-polly-s-rule) and [Services: Polly v8 with Microsoft.Extensions.Http.Resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience). The ParcelPath chapter is [Ch 5 · HttpClient, resilience and caching](#net-http-resilience).
 
 **What great candidates add:**
-- The **hedging handler** (`AddStandardHedgingHandler`) sends a second attempt in parallel when the first is slow. Great for idempotent reads against replicas; never for writes.
-- Make settings reloadable from configuration (named options with reloads enabled) so you can widen a timeout at peak without a deploy.
-- Use `IHttpClientFactory` (typed or named clients) so handlers and connections are pooled and rotated; don't `new HttpClient()` per call ([SA Q465](#sa-m10/h-q465-httpclient-per-call-exhausts-sockets-on-aks)).
+- The **hedging handler** (`AddStandardHedgingHandler`) sends a second try at the same time when the first is slow. This is great for reads that are safe to repeat, against replicas. Never use it for writes.
+- Make settings reloadable from configuration (named options with reload turned on). Then you can make a timeout longer at peak without a deployment.
+- Use `IHttpClientFactory` (typed or named clients), so handlers and connections are shared and replaced. Do not use `new HttpClient()` on every call ([SA Q465](#sa-m10/h-q465-httpclient-per-call-exhausts-sockets-on-aks)).
 
 **Red flags:**
-- Leaving 30-second totals on a user-facing path.
-- Retrying a `POST` that books a delivery slot without an idempotency key.
-- "We use Polly" without knowing where the retry sits relative to the breaker.
+- Keeping 30-second totals on a path that users wait for.
+- Retrying a `POST` that books a delivery slot without an idempotency key (an ID that lets the server spot repeats).
+- "We use Polly", without knowing where the retry sits compared with the breaker.
 
 **Interviewer follow-up:** *The carrier returns 429 with a `Retry-After` header. What should happen?*
 
-**Answer:** Respect it. The HTTP retry options can use the `Retry-After` value as the delay (check the current docs for the option and its default). If `Retry-After` is longer than the remaining total timeout, don't retry at all: fail fast and fall back to the cached ETA. Also tell the carrier-integration owner, because sustained 429s mean ParcelPath needs a higher quota or should reduce call volume with caching.
+**Answer:** Obey it. (429 means "too many requests".) The HTTP retry options can use the `Retry-After` value as the delay (check the current docs for the option and its default). If `Retry-After` is longer than the time left in the total timeout, do not retry at all. Fail fast and use the cached ETA. Also tell the owner of the carrier integration. Repeated 429s mean ParcelPath needs a higher limit, or should make fewer calls by caching.
 
 **Interviewer follow-up:** *Why put the rate limiter outermost?*
 
-**Answer:** It's the bulkhead. When the carrier slows down, in-flight calls pile up; without a cap they consume sockets, memory and threads until the whole replica suffers. Rejecting at the edge of the pipeline keeps one sick dependency from taking down the tracking API.
+**Answer:** It is the bulkhead. When the carrier slows down, calls in progress pile up. Without a limit, they use up sockets, memory and threads until the whole replica suffers. Saying no at the entry of the pipeline stops one sick dependency from taking down the tracking API.
 
 ---
 
 ### Q27. What is a retry storm? How did ParcelPath's carrier slowdown become one, and how do you stop it?
 
-**Short answer:** A retry storm is when **retries multiply load on a dependency that's already struggling**. Each layer retries independently, so three layers making four attempts each can turn one user tap into 64 calls. The dependency gets slower, more calls time out, and more retries fire. Stop it by **retrying at one layer only**, using **short attempt timeouts with backoff and jitter**, a **circuit breaker**, a **bulkhead**, **deadline propagation**, a **fallback**, and an **idempotency key** on anything that changes state.
+**Short answer:** A retry storm is when **retries multiply the load on a service that is already struggling**. Each layer retries by itself. So three layers with four tries each can turn one user tap into 64 calls. The service gets slower, more calls time out, and more retries start.
+
+Stop it with:
+
+- **retries at one layer only**;
+- **short timeouts per try, with backoff (longer waits each time) and jitter**;
+- a **circuit breaker** and a **bulkhead**;
+- **deadline propagation** (pass the time limit down to each service);
+- a **fallback** (a backup answer);
+- an **idempotency key** on anything that changes data.
 
 **Full answer:**
 
-On Tuesday 15 December, the first evening of peak week, retailers sent "choose your delivery slot" emails and shoppers tapped through in large numbers. At 18:40, Carrier A's estimates and booking API slowed from about 400 ms to 6–9 s (illustrative). The chain at the time:
+On Tuesday 15 December, the first evening of peak week, retailers sent "choose your delivery slot" emails. Many shoppers tapped the link. At 18:40, Carrier A's estimates and booking API slowed from about 400 ms to 6–9 s (illustrative). The chain of calls at the time:
 
 ```mermaid
 flowchart LR
@@ -718,7 +848,7 @@ flowchart LR
   G --> X["Carrier A API<br/>6 to 9 s"]
 ```
 
-One booking tap could become 4 × 4 × 4 = **64** calls to Carrier A, because each of the three layers made up to four attempts (one plus three retries). The amplification:
+One booking tap could become 4 × 4 × 4 = **64** calls to Carrier A. Each of the three layers made up to four tries (one plus three retries). How the number grew:
 
 | Layer | Attempts per incoming call | Calls reaching Carrier A per booking tap |
 |---|---|---|
@@ -727,9 +857,10 @@ One booking tap could become 4 × 4 × 4 = **64** calls to Carrier A, because ea
 | Plus mobile app | 4 × 4 × 4 | 64 |
 
 Three things turned a slow carrier into an incident:
-1. **Timeouts longer than the user's patience.** booking-api's client waited up to 100 s (the `HttpClient` default), so retries were still running long after the shopper had tapped again, adding another 64.
-2. **SNAT exhaustion.** booking-api created a new `HttpClient` per call. On App Service, each new outbound connection to the same public address takes a SNAT port from a small per-instance budget; by 19:05 calls failed with `SocketException` even when the gateway would have answered ([SA Q987](#sa-m20/h-q987-snat-exhaustion-despite-ihttpclientfactory) covers the SNAT side).
-3. **Blind `POST` retries.** Some bookings succeeded at Carrier A after booking-api had given up waiting. The retry loop sent the `POST` again, and so did the gateway's standard handler, which retries every method by default. By the end of the evening there were **41 duplicate slot bookings** (illustrative).
+
+1. **Timeouts longer than the user would wait.** booking-api's client waited up to 100 s (the `HttpClient` default). So retries were still running long after the shopper had tapped again, which added another 64.
+2. **SNAT exhaustion** (running out of outbound ports). booking-api created a new `HttpClient` for every call. On App Service, each new connection to the same public address takes a SNAT port from a small budget for each instance. By 19:05, calls failed with `SocketException`, even when the gateway could have answered ([SA Q987](#sa-m20/h-q987-snat-exhaustion-despite-ihttpclientfactory) covers the SNAT side).
+3. **Blind `POST` retries.** Some bookings worked at Carrier A after booking-api had stopped waiting. The retry loop sent the `POST` again. So did the gateway's standard handler, which retries every method by default. By the end of the evening there were **41 duplicate slot bookings** (illustrative).
 
 **The fix:**
 
@@ -740,45 +871,56 @@ flowchart LR
   G --> X["Carrier A API"]
 ```
 
-1. **One retry owner.** Only carrier-gateway retries, once, with jitter, and only safe methods (`DisableForUnsafeHttpMethods`). booking-api and the app don't retry timeouts.
-2. **Idempotency for bookings.** booking-api generates an idempotency key per booking attempt and sends the same key on every try; carrier-gateway passes it to Carrier A where supported and deduplicates on its own side where not.
-3. **Clients from `IHttpClientFactory`.** Pooled, reused connections end the SNAT drain on App Service.
-4. **Deadlines flow down.** booking-api passes its remaining budget as a cancellation token and a header; the gateway won't start an attempt that can't finish in time.
-5. **Breaker and bulkhead.** The gateway's breaker opens on a failing carrier; the rate limiter caps concurrent calls per carrier so one carrier can't exhaust the gateway.
-6. **Fallback and honest errors.** The app shows "Carrier A is busy, try again in a minute" instead of a spinner, and honours the `Retry-After` the gateway passes back.
-7. **Retry budget.** Polly has no built-in retry budget across calls; ParcelPath approximated one in the gateway with the breaker plus a cap on retries per second (a rate limiter on the retry path). The full design is in [Ch 5](#net-http-resilience).
+1. **One owner for retries.** Only carrier-gateway retries, once, with jitter, and only safe methods (`DisableForUnsafeHttpMethods`). booking-api and the app do not retry timeouts.
+2. **Idempotency for bookings.** booking-api creates an idempotency key for each booking attempt and sends the same key on every try. carrier-gateway passes it to Carrier A where Carrier A supports it. Where it does not, the gateway removes repeats itself.
+3. **Clients from `IHttpClientFactory`.** Shared, reused connections stop the SNAT drain on App Service.
+4. **Deadlines flow down.** booking-api passes the time it has left, as a cancellation token and a header. The gateway will not start a try that cannot finish in time.
+5. **Breaker and bulkhead.** The gateway's breaker opens when a carrier is failing. The rate limiter limits calls at once per carrier, so one carrier cannot use up the gateway.
+6. **Fallback and honest errors.** The app shows "Carrier A is busy, try again in a minute", not a spinning icon. It obeys the `Retry-After` that the gateway passes back.
+7. **Retry budget** (a limit on total retries). Polly has no built-in retry budget across calls. ParcelPath built something close to it in the gateway: the breaker plus a limit on retries per second (a rate limiter on the retry path). The full design is in [Ch 5](#net-http-resilience).
 
-> **Aha!** Retries are a **loan** taken against the dependency's spare capacity. When the dependency has no spare capacity, every retry is a loan it can't repay.
+> **Aha!** A retry is a **loan** from the service's spare capacity. When the service has no spare capacity, it cannot pay back any of these loans.
 
-> 🔗 **Deep dive:** the general theory is [System Design Q31: how retries cause outages](#sd-interview-tier2/h-q31-how-should-retries-work-and-how-do-retries-cause-outages) and [Architecture: retry trade-offs](#arch-resilience/h-retry-trade-offs-pros-cons). Don't re-teach it in the interview; apply it to the .NET stack. The minute-by-minute timeline is in [Ch 5 · HttpClient, resilience and caching](#net-http-resilience).
+> 🔗 **Deep dive:** the general theory is [System Design Q31: how retries cause outages](#sd-interview-tier2/h-q31-how-should-retries-work-and-how-do-retries-cause-outages) and [Architecture: retry trade-offs](#arch-resilience/h-retry-trade-offs-pros-cons). Do not teach it again in the interview. Apply it to the .NET tools. The minute-by-minute timeline is in [Ch 5 · HttpClient, resilience and caching](#net-http-resilience).
 
 **What great candidates add:**
-- Mobile and browser clients retry too (and users tap again). Server-side budgets must assume the client will retry.
-- Alert on the **ratio** of attempts to requests per dependency. A ratio climbing from 1.0 to 1.5 is a retry storm starting.
-- A timeout on a `POST` doesn't mean the write failed. Without an idempotency key, "retry on timeout" means "maybe do it twice".
+- Mobile and browser clients retry too (and users tap again). Server-side budgets must expect the client to retry.
+- Alert on the **ratio** of tries to requests for each dependency. A ratio rising from 1.0 to 1.5 is a retry storm starting.
+- A timeout on a `POST` does not mean the write failed. Without an idempotency key, "retry on timeout" means "maybe do it twice".
 
 **Red flags:**
 - "Add more retries so fewer requests fail."
 - Retrying in every layer "to be safe".
-- Scaling out booking-api as the fix: it bought SNAT ports for an hour and added more retrying callers.
+- Adding more booking-api instances as the fix. It gave more SNAT ports for an hour and added more callers that retry.
 
 **Interviewer follow-up:** *How would you know, from telemetry, that retries were the problem?*
 
-**Answer:** Compare the count of outbound calls from carrier-gateway to Carrier A with the count of booking requests arriving at booking-api. At normal times the ratio is about 1; that evening it was many times higher. Distributed traces showed several dependency spans per request for the same operation. Carrier A's 429s, the SNAT detector on App Service and the duplicate bookings confirmed it.
+**Answer:** Compare the number of calls from carrier-gateway to Carrier A with the number of booking requests that reach booking-api. In normal times the ratio is about 1. That evening it was many times higher. Distributed traces (the path of one request across services) showed several calls to the dependency per request for the same operation. Carrier A's 429s, the SNAT detector on App Service and the duplicate bookings confirmed it.
 
 **Interviewer follow-up:** *Carrier A recovers. Why might it fall over again straight away?*
 
-**Answer:** Everything that was waiting retries at once: breakers close together, queued work floods in, and shoppers who saw errors all tap again. Use jitter on backoff and break durations, ramp traffic back (the breaker's half-open state lets a trickle through first), and keep the per-carrier rate limiter in place during recovery.
+**Answer:** Everything that was waiting retries at once. Breakers close together, queued work rushes in, and shoppers who saw errors all tap again. So:
+
+- use jitter on backoff and break times;
+- bring traffic back slowly (the breaker's half-open state lets a few calls through first);
+- keep the rate limiter for each carrier on during recovery.
 
 ---
 
 ### Q28. HybridCache: how does it work, what does its stampede protection cover, and what doesn't it cover?
 
-**Short answer:** `HybridCache` (package `Microsoft.Extensions.Caching.Hybrid`) combines an in-process **L1** (`MemoryCache`) with an optional out-of-process **L2** (any `IDistributedCache`, such as Redis). `GetOrCreateAsync` checks L1, then L2, then calls your factory and writes both. It guarantees **only one concurrent caller per key runs the factory within one instance**; others wait for that result. That coordination **doesn't extend to other instances**, even with the same L2. Tags give logical invalidation, and removal reaches the current instance and L2 but **not other instances' L1**.
+**Short answer:** `HybridCache` (package `Microsoft.Extensions.Caching.Hybrid`) combines two cache levels:
+
+- **L1**: in memory inside the process (`MemoryCache`);
+- **L2** (optional): outside the process, any `IDistributedCache`, such as Redis.
+
+`GetOrCreateAsync` checks L1, then L2, then calls your factory (your function that loads the data) and writes both.
+
+It guarantees that **only one caller per key runs the factory at a time, inside one instance**. The others wait for that result. This **does not work across instances**, even with the same L2. Tags let you mark groups of entries as old. A removal reaches this instance and L2, but **not the L1 of other instances**.
 
 **Full answer:**
 
-ParcelPath caches the "service alerts" banner per region (for example "Snow is delaying deliveries in the Highlands"). Every tracking page shows it, so at peak the key is read thousands of times a second. When the entry expired, every waiting request on every replica rebuilt it from Azure SQL at once: a **stampede**.
+ParcelPath caches the "service alerts" banner for each region (for example "Snow is delaying deliveries in the Highlands"). Every tracking page shows it. So at peak the key is read thousands of times a second. When the entry expired, every waiting request on every replica built it again from Azure SQL at the same time. This is a **stampede**.
 
 ```csharp
 builder.Services.AddStackExchangeRedisCache(o =>
@@ -816,43 +958,48 @@ flowchart TB
   F --> W2["Write L2 and L1"]
 ```
 
-What HybridCache gives you, and what it doesn't:
+What HybridCache gives you, and what it does not:
 
 | It does | It doesn't |
 |---|---|
-| Coalesce concurrent misses for a key **within one instance** | Coordinate across replicas: 60 replicas can still run 60 factory calls |
-| Two levels with one API and serialisation (System.Text.Json by default) | Push invalidations to other replicas' L1 |
-| Tag-based invalidation (`RemoveByTagAsync`), recorded as "ignore entries created before now" | Physically delete tagged entries; old values remain until they expire |
-| Refuse oversized values (1 MB) and long keys (1,024 characters) by default, and log them | Protect you from user-controlled keys flooding the cache |
+| Joins misses for one key that happen at the same time **inside one instance** | Coordinate across replicas: 60 replicas can still run 60 factory calls |
+| Two levels with one API and serialisation (System.Text.Json by default) | Send removals to the L1 of other replicas |
+| Marking by tag (`RemoveByTagAsync`), stored as "ignore entries created before now" | Delete tagged entries for real. Old values stay until they expire |
+| Refuse values that are too big (1 MB) and keys that are too long (1,024 characters) by default, and log them | Protect you from a flood of keys that users control |
 
-So with 60 tracking replicas, the worst case on expiry is 60 factory calls, not thousands. For ParcelPath that was acceptable for alerts. For the truly hot, expensive keys it wasn't, and the team added:
+So with 60 tracking replicas, the worst case on expiry is 60 factory calls, not thousands. For ParcelPath that was fine for alerts. For the very busy, expensive keys it was not. The team added:
 
-1. **A short L1 and a longer L2**, so most L1 misses land on Redis, not SQL.
-2. **Jitter on L1 expiry** per replica, so replicas don't expire together.
-3. **A single refresher** for the handful of hottest keys, which rewrites L2 with `SetAsync` before it expires, so replicas almost never miss L2.
-4. **Short L1 for anything that must change quickly**, because a removal only reaches L1 on the replica that issued it.
+1. **A short L1 and a longer L2**, so most L1 misses go to Redis, not SQL.
+2. **Jitter (a random extra) on L1 expiry** in each replica, so replicas do not expire together.
+3. **A single refresher** for the few busiest keys. It writes L2 again with `SetAsync` before it expires, so replicas almost never miss L2.
+4. **A short L1 for anything that must change quickly**, because a removal only reaches L1 on the replica that made it.
 
-> **Watch out!** Mutable cached objects. By default HybridCache deserialises a fresh copy per caller, like `IDistributedCache`. If you mark a type `sealed` and `[ImmutableObject(true)]`, it may reuse one instance across callers; only do that for truly immutable types.
+> **Watch out!** Cached objects that can change. By default, HybridCache creates a new copy for each caller, like `IDistributedCache`. If you mark a type `sealed` and `[ImmutableObject(true)]`, it may give the same object to many callers. Only do that for types that really cannot change.
 
-> 🔗 **Deep dive:** stampede, penetration and avalanche in general are in [System Design: the cache stampede](#sd-caching/h-6-failure-mode-1-the-cache-stampede-thundering-herd). Cross-node coordination with a lease and a last-known-good copy is [SA Q518](#sa-m11/h-q518-hybridcache-stampede-protection-stops-at-the-pod).
+> 🔗 **Deep dive:** stampede, penetration and avalanche (three ways a cache fails) are explained in [System Design: the cache stampede](#sd-caching/h-6-failure-mode-1-the-cache-stampede-thundering-herd). Coordination across machines with a lease and a last-known-good copy is [SA Q518](#sa-m11/h-q518-hybridcache-stampede-protection-stops-at-the-pod).
 
 **What great candidates add:**
-- Don't build keys from raw user input; random keys turn the cache into a denial-of-service vector.
-- Cache negative results ("no alerts") with a short lifetime, or a missing region hammers the database ([SA Q523](#sa-m11/h-q523-random-id-probes-bypass-the-cache-into-cosmos-db)).
-- HybridCache isn't a session store or a lock service. Use Redis directly for those.
+- Do not build keys from raw user input. Random keys let an attacker use the cache to stop your service (denial of service).
+- Cache "nothing found" results ("no alerts") for a short time. If not, a missing region hits the database again and again ([SA Q523](#sa-m11/h-q523-random-id-probes-bypass-the-cache-into-cosmos-db)).
+- HybridCache is not a session store or a lock service. Use Redis directly for those.
 
 **Red flags:**
-- "HybridCache prevents stampedes", full stop.
-- Long L1 lifetimes for data that must be invalidated quickly across replicas.
-- Caching per-user tracking data under a key that doesn't include the parcel or user.
+- "HybridCache prevents stampedes", with nothing more.
+- Long L1 lifetimes for data that must be removed quickly on all replicas.
+- Caching tracking data for each user under a key that does not include the parcel or user.
 
 **Interviewer follow-up:** *Output caching or HybridCache for the public tracking page?*
 
-**Answer:** Both, at different layers. Output caching (or Front Door caching) stores the **whole HTTP response** for anonymous, identical requests: a few seconds of output cache on `GET /parcels/{id}` absorbs refresh storms from the same parcel. HybridCache stores **data** your code composes into many different responses, such as alerts and depot names. Never output-cache responses that vary by user without keying on what varies.
+**Answer:** Both, at different layers.
+
+- Output caching (or Front Door caching) stores the **whole HTTP response** for requests that are the same and have no signed-in user. A few seconds of output cache on `GET /parcels/{id}` absorbs many refreshes of the same parcel.
+- HybridCache stores **data** that your code puts into many different responses, such as alerts and depot names.
+
+Never output-cache responses that differ by user without putting the difference in the key.
 
 **Interviewer follow-up:** *A region's alert changes. How fast do all replicas see it?*
 
-**Answer:** The replica that calls `RemoveByTagAsync` or `RemoveAsync` sees it immediately, and L2 is updated. Other replicas see it when their L1 entry expires: up to the L1 lifetime (30 s plus jitter here). If that's too slow, broadcast invalidations (for example over Redis pub/sub) or keep L1 shorter for that data.
+**Answer:** The replica that calls `RemoveByTagAsync` or `RemoveAsync` sees it at once, and L2 is updated. Other replicas see it when their L1 entry expires: up to the L1 lifetime (30 s plus jitter here). If that is too slow, send removal messages to all replicas (for example with Redis pub/sub), or keep L1 shorter for that data.
 
 ---
 
@@ -860,11 +1007,15 @@ So with 60 tracking replicas, the worst case on expiry is 60 factory calls, not 
 
 ### Q29. How should you manage Azure SDK client and credential lifetimes in an ASP.NET Core service?
 
-**Short answer:** Azure SDK clients (`SecretClient`, `BlobServiceClient`, `ServiceBusClient`, `CosmosClient` and friends) are **thread-safe and designed to be reused**: create one per resource per app and register them as **singletons**, ideally with `AddAzureClients`. Create **one credential** and share it, because each credential instance has its own token cache. Clients that hold connections (`ServiceBusClient`, `CosmosClient`) must be long-lived and disposed only at shutdown. Creating clients or credentials per request causes slow requests, connection churn and token-endpoint throttling.
+**Short answer:** Azure SDK clients (`SecretClient`, `BlobServiceClient`, `ServiceBusClient`, `CosmosClient` and others) are **thread-safe and made to be reused**. Create one per resource per app and register each as a **singleton**, best with `AddAzureClients`.
+
+Create **one credential** (the sign-in object) and share it, because each credential object has its own token cache. Clients that hold connections (`ServiceBusClient`, `CosmosClient`) must live a long time, and be disposed only at shutdown.
+
+Creating clients or credentials for every request causes slow requests, many short connections and throttling (slowing down) by the token endpoint.
 
 **Full answer:**
 
-The 40-second start-up in your first week traced back to a leftover service principal environment variable (Q30; the full story is in [Ch 6](#net-azure-sdk-identity)). While fixing it, the team also found how booking-api built its clients:
+The 40-second start-up in your first week came from an old service principal (app sign-in account) environment variable that someone had left behind (Q30; the full story is in [Ch 6](#net-azure-sdk-identity)). While fixing it, the team also saw how booking-api built its clients:
 
 ```csharp
 // Before: per-request clients and credentials
@@ -878,7 +1029,7 @@ public async Task<IResult> Book(BookingRequest req)
 }
 ```
 
-Every booking opened a new AMQP connection, fetched a new token and leaked the connection. Under load, Service Bus connection counts climbed and the managed identity endpoint started throttling token requests.
+Every booking opened a new AMQP connection, asked for a new token and leaked the connection. Under load, the number of Service Bus connections grew, and the managed identity endpoint started to throttle token requests.
 
 ```csharp
 // After: one credential, singleton clients, registered once
@@ -898,7 +1049,11 @@ builder.Services.AddSingleton(sp =>
     sp.GetRequiredService<ServiceBusClient>().CreateSender("bookings"));
 ```
 
-`AddAzureClients` (in `Microsoft.Extensions.Azure`) registers clients as singletons, wires SDK logging into `ILogger`, and lets you configure retries centrally (check the current docs for method names per client package).
+`AddAzureClients` (in `Microsoft.Extensions.Azure`):
+
+- registers clients as singletons;
+- connects SDK logging to `ILogger`;
+- lets you set retries in one place (check the current docs for method names for each client package).
 
 ```mermaid
 flowchart LR
@@ -919,41 +1074,58 @@ flowchart LR
 
 | Client | Lifetime | Why |
 |---|---|---|
-| `SecretClient`, `BlobServiceClient`, `TableServiceClient` | Singleton per endpoint | HTTP pipeline and connection pooling inside; thread-safe |
-| `ServiceBusClient` | Singleton per namespace | Owns the AMQP connection; senders and receivers share it |
-| `ServiceBusSender`, `ServiceBusProcessor` | Long-lived | Each holds a link; creating one per message is slow |
-| `CosmosClient` | Singleton per account | Holds connections and routing metadata; Cosmos DB guidance is explicit about this |
-| `TokenCredential` | Singleton | Token cache lives in the instance |
+| `SecretClient`, `BlobServiceClient`, `TableServiceClient` | Singleton per endpoint | Contains the HTTP pipeline and connection pooling. Thread-safe |
+| `ServiceBusClient` | Singleton per namespace | Owns the AMQP connection. Senders and receivers share it |
+| `ServiceBusSender`, `ServiceBusProcessor` | Long-lived | Each holds a link. Creating one per message is slow |
+| `CosmosClient` | Singleton per account | Holds connections and routing information. The Cosmos DB guidance says this clearly |
+| `TokenCredential` | Singleton | The token cache lives in the object |
 
 **What great candidates add:**
-- Azure SDK clients have their **own retry policy** (`ClientOptions.Retry`). Don't wrap SDK calls in another Polly retry, or you've built Q27 again.
-- Dispose `ServiceBusClient` and processors on shutdown so in-flight messages complete and locks are released; the DI container does this for singletons it created.
-- Mock with the SDK's model factories and virtual methods, not by wrapping every client in your own interface.
+- Azure SDK clients have their **own retry rules** (`ClientOptions.Retry`). Do not wrap SDK calls in another Polly retry, or you create the Q27 problem again.
+- Dispose `ServiceBusClient` and processors at shutdown, so messages in progress finish and locks are released. The DI container does this for singletons it created.
+- For tests, fake the SDK with its model factories and virtual methods. Do not wrap every client in your own interface.
 
 **Red flags:**
 - `new BlobServiceClient(...)` inside a request handler.
-- A credential per client "to keep them independent".
+- One credential per client "to keep them independent".
 - Polly retries around SDK calls that already retry.
 
 **Interviewer follow-up:** *Two Key Vaults, one per region. Still singletons?*
 
-**Answer:** Yes, one singleton per vault. Register named clients (`AddSecretClient(...).WithName("uksouth")`) and resolve them through `IAzureClientFactory<SecretClient>`. Singleton means "one per endpoint per app", not "one for everything".
+**Answer:** Yes, one singleton per vault. Register named clients (`AddSecretClient(...).WithName("uksouth")`) and get them through `IAzureClientFactory<SecretClient>`. Singleton means "one per endpoint per app", not "one for everything".
 
 **Interviewer follow-up:** *Why might the first request after start-up still be slow?*
 
-**Answer:** The first call through each client fetches a token and opens connections. Warm them up during start-up (a hosted service that calls a cheap operation on each client before readiness passes), so the first customer doesn't pay for it.
+**Answer:** The first call through each client gets a token and opens connections. Warm them up during start-up. A hosted service calls a cheap operation on each client before the readiness check passes. Then the first customer does not pay the cost.
 
 ---
 
 ### Q30. Production authenticated as the wrong identity. How do credential chains work, and how do you make production deterministic?
 
-**Short answer:** `DefaultAzureCredential` tries a **chain** in order: environment variables, workload identity, managed identity, then developer tools (Visual Studio, VS Code, Azure CLI, Azure PowerShell, Azure Developer CLI) and the broker; the first that works wins. Leftover environment variables therefore beat the managed identity. In production, use **`ManagedIdentityCredential` with an explicit client ID**, or limit the chain with `AZURE_TOKEN_CREDENTIALS` (`prod`, `dev`, or a single credential name from `Azure.Identity` 1.15.0). Keep `DefaultAzureCredential` for laptops.
+**Short answer:** `DefaultAzureCredential` tries a **chain** (a list of sign-in methods) in order. The first one that works wins:
+
+1. environment variables;
+2. workload identity;
+3. managed identity;
+4. developer tools (Visual Studio, VS Code, Azure CLI, Azure PowerShell, Azure Developer CLI);
+5. the broker.
+
+So old environment variables that were left behind beat the managed identity.
+
+To make production predictable (deterministic), do one of these:
+
+- use **`ManagedIdentityCredential` with a clear client ID**;
+- or limit the chain with `AZURE_TOKEN_CREDENTIALS` (`prod`, `dev`, or one credential name from `Azure.Identity` 1.15.0).
+
+Keep `DefaultAzureCredential` for laptops.
 
 **Full answer:**
 
-Harshad Vyas found it on your second day. booking-api's Container App still had `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_CLIENT_SECRET` set from a test months earlier. `DefaultAzureCredential` found them **first**, so production authenticated as an old app registration with a client secret, not as the service's user-assigned managed identity. Everything worked. The secret was valid for another five weeks (illustrative). Nobody knew.
+Harshad Vyas found this on your second day. booking-api's Container App still had `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_CLIENT_SECRET` set from a test months before. `DefaultAzureCredential` found them **first**. So production signed in as an old app registration with a password (client secret), not as the service's user-assigned managed identity.
 
-The current order for .NET (check the [Learn page](https://learn.microsoft.com/dotnet/azure/sdk/authentication/credential-chains) before quoting it, as it changes):
+Everything worked. The secret was still valid for five more weeks (illustrative). Nobody knew.
+
+The current order for .NET (it changes, so check the [Learn page](https://learn.microsoft.com/dotnet/azure/sdk/authentication/credential-chains) before you quote it):
 
 ```mermaid
 flowchart TB
@@ -966,9 +1138,13 @@ flowchart TB
   MI -->|"available"| RIGHT["Token for the<br/>managed identity"]
 ```
 
-Learn's own usage guidance is to replace `DefaultAzureCredential` with a specific credential once deployed, for three reasons: hard to debug, slower (it tries credentials that will fail), and unpredictable (anyone who can set environment variables changes its behaviour).
+Learn's own advice is to replace `DefaultAzureCredential` with a specific credential once the app is deployed. There are three reasons:
 
-ParcelPath's composition root:
+- it is hard to debug;
+- it is slower, because it tries credentials that will fail;
+- it is unpredictable: anyone who can set environment variables changes what it does.
+
+ParcelPath's composition root (the place where the app sets up its services):
 
 ```csharp
 TokenCredential credential = builder.Environment.IsDevelopment()
@@ -977,50 +1153,73 @@ TokenCredential credential = builder.Environment.IsDevelopment()
         ManagedIdentityId.FromUserAssignedClientId(builder.Configuration["Identity:ClientId"]!));
 ```
 
-If you'd rather keep `DefaultAzureCredential` everywhere (some libraries insist on it), constrain it per environment:
+Some libraries insist on `DefaultAzureCredential`. If you keep it everywhere, limit it for each environment:
 
 | `AZURE_TOKEN_CREDENTIALS` | Effect |
 |---|---|
-| `prod` | Only the deployed-service credentials (environment, workload identity, managed identity) |
+| `prod` | Only the credentials for deployed services (environment, workload identity, managed identity) |
 | `dev` | Only the developer-tool credentials |
-| `ManagedIdentityCredential` | Only that credential (individual names need `Azure.Identity` 1.15.0 or later) |
+| `ManagedIdentityCredential` | Only that credential (single names need `Azure.Identity` 1.15.0 or later) |
 
-A constructor overload of `DefaultAzureCredential` can require the variable to be set to a supported value, so a missing setting fails at start-up instead of silently widening the chain.
+One constructor version of `DefaultAzureCredential` can require the variable to have a supported value. Then a missing setting fails at start-up, and does not silently widen the chain.
 
 **The guardrails Harshad added:**
-- A start-up log line naming the credential type and client ID in use (never the token).
+- A start-up log line that names the credential type and client ID in use (never the token).
 - An Azure Policy and a pipeline check that fail if `AZURE_CLIENT_SECRET` appears in any Container App's environment.
-- Entra sign-in logs for service principals, with an alert when a production app registration signs in with a client secret.
+- An alert from Entra sign-in logs for service principals, when a production app registration signs in with a client secret.
 
-> 🔗 **Deep dive:** the security side of this (detection, audit evidence, why developer credentials in production mean a person's access is used by a service) is [Security Q30: the pitfalls of DefaultAzureCredential](#sec-interview-tier2/h-q30-what-are-the-pitfalls-of-defaultazurecredential-in-production) and [DefaultAzureCredential vs ManagedIdentityCredential](#sec-managed-identity/h-defaultazurecredential-vs-managedidentitycredential). Don't re-teach managed identity concepts in a .NET interview; show the code path and the guardrail.
+> 🔗 **Deep dive:** the security side (how to detect it, audit evidence, why developer credentials in production mean a service uses a person's access) is [Security Q30: the pitfalls of DefaultAzureCredential](#sec-interview-tier2/h-q30-what-are-the-pitfalls-of-defaultazurecredential-in-production) and [DefaultAzureCredential vs ManagedIdentityCredential](#sec-managed-identity/h-defaultazurecredential-vs-managedidentitycredential). Do not teach managed identity basics again in a .NET interview. Show the code path and the guardrail.
 
 **What great candidates add:**
-- With several user-assigned identities on one Container App, an unspecified client ID is ambiguous. Always pass it.
-- `ChainedTokenCredential` is the "build up" alternative: list exactly the credentials you want, in order.
-- Turn on Azure.Identity logging (event source `Azure-Identity`) when debugging a chain: it prints each credential tried and which was selected.
+- One Container App can have several user-assigned identities. Then, without a client ID, it is not clear which one to use. Always pass it.
+- `ChainedTokenCredential` is the "build it up" option: you list exactly the credentials you want, in order.
+- To debug a chain, turn on Azure.Identity logging (event source `Azure-Identity`). It prints each credential tried and which one was chosen.
 
 **Red flags:**
 - "`DefaultAzureCredential` everywhere, it just works."
-- Baking a developer's `az login` state into an image.
-- Detecting the environment by probing ("if managed identity works, we're in Azure") instead of explicit configuration.
+- Building a developer's `az login` sign-in into an image.
+- Guessing the environment by testing ("if managed identity works, we're in Azure") instead of clear configuration.
 
 **Interviewer follow-up:** *How did the leftover variables turn into a 40-second start-up?*
 
-**Answer:** The full timeline is in [Ch 6](#net-azure-sdk-identity). In outline: the variables sent every start-up token request down the client-secret path as an old app registration that no longer had the access the service needed, so the start-up configuration load from App Configuration and Key Vault was refused and retried until it reached its time-outs, about 40 s per replica. Removing the variables and using one explicit, shared `ManagedIdentityCredential` took start-up back to a few seconds and made the failure mode a clear, immediate error instead of a slow one.
+**Answer:** The full timeline is in [Ch 6](#net-azure-sdk-identity). In short:
+
+- the variables sent every start-up token request down the client-secret path, as an old app registration;
+- that registration no longer had the access the service needed;
+- so loading configuration from App Configuration and Key Vault at start-up was refused, and retried until it timed out, about 40 s per replica.
+
+The team removed the variables and used one shared `ManagedIdentityCredential`. Start-up went back to a few seconds. A failure now gives a clear error at once, instead of being slow.
 
 **Interviewer follow-up:** *A developer says the app works locally but fails in Azure with "CredentialUnavailable". First checks?*
 
-**Answer:** Is a managed identity actually assigned to the Container App, and is the client ID in configuration the right one? Does that identity have a role assignment on the target resource (data-plane role, for example Key Vault Secrets User)? Has the role assignment propagated (it can take a few minutes)? Then read the Azure.Identity log for the exact failure.
+**Answer:** Check in this order:
+
+1. Is a managed identity really assigned to the Container App? Is the client ID in configuration the right one?
+2. Does that identity have a role assignment (permission) on the target resource? It needs a data-plane role (access to the data), for example Key Vault Secrets User.
+3. Has the role assignment taken effect? It can take a few minutes.
+
+Then read the Azure.Identity log for the exact failure.
 
 ---
 
 ### Q31. How do you load and refresh Key Vault secrets and App Configuration settings in a .NET service, without restarts or start-up storms?
 
-**Short answer:** Put **settings and feature flags in App Configuration** and **secrets in Key Vault**, referenced from App Configuration. Load them through the App Configuration provider with a managed identity, select only your service's keys by **prefix and label**, and enable refresh with `ConfigureRefresh` (watch all selected keys with `RegisterAll`, or one **sentinel** key), whose minimum interval defaults to **30 seconds**. Add the middleware so refresh is triggered by requests, read values through `IOptionsMonitor` or `IOptionsSnapshot` (not `IOptions`), and set a separate refresh interval for Key Vault references. Avoid loading an entire vault at start-up.
+**Short answer:**
+
+- Put **settings and feature flags in App Configuration**, and **secrets in Key Vault**, linked from App Configuration.
+- Load them with the App Configuration provider and a managed identity.
+- Select only your service's keys by **prefix and label**.
+- Turn on refresh with `ConfigureRefresh`. Watch all selected keys with `RegisterAll`, or one **sentinel** key. The shortest refresh interval is **30 seconds** by default.
+- Add the middleware, so requests start the refresh.
+- Read values through `IOptionsMonitor` or `IOptionsSnapshot`, not `IOptions`.
+- Set a separate refresh interval for Key Vault references.
+- Do not load a whole vault at start-up.
 
 **Full answer:**
 
-Even after the leftover credential from Q30 was removed, booking-api's start-up was slower than it should be. It used the Key Vault configuration provider against a **shared** vault holding about 600 secrets for many services (illustrative). The provider listed every secret and fetched each one, one request at a time, on every replica start. At a scale-out of 20 replicas that's thousands of Key Vault calls in a minute, Key Vault throttling (429s) and retries, which is exactly when you need new replicas fast.
+Even after the old credential from Q30 was removed, booking-api started more slowly than it should. It used the Key Vault configuration provider on a **shared** vault with about 600 secrets for many services (illustrative). On every replica start, the provider listed every secret and fetched each one, one request at a time.
+
+With a scale-out of 20 replicas, that is thousands of Key Vault calls in a minute. Then come Key Vault throttling (429s) and retries. This happens exactly when you need new replicas fast.
 
 ParcelPath's target design:
 
@@ -1061,39 +1260,51 @@ var app = builder.Build();
 app.UseAzureAppConfiguration();                          // early in the pipeline
 ```
 
-How refresh actually behaves, per Learn:
-- It's **request-driven**: the middleware checks at most once per refresh interval, only while requests arrive. An idle app doesn't refresh.
-- The check runs **asynchronously**: the request that triggers it may still see old values; later requests see new ones.
+How refresh really works, according to Learn:
+- **Requests start it.** The middleware checks at most once per refresh interval, and only while requests arrive. An app with no traffic does not refresh.
+- The check runs **in the background**. The request that starts it may still see old values. Later requests see new ones.
 - If the check fails, the app keeps its **cached** configuration and tries again later.
 - `IOptions<T>` reads once at start-up and never changes. Use `IOptionsSnapshot<T>` (per request) or `IOptionsMonitor<T>` (singletons, with change callbacks).
 
-For **non-web workers** (background services, queue consumers), there's no request middleware: get an `IConfigurationRefresher` and call `TryRefreshAsync()` on a timer. Functions apps in the isolated worker model have their own App Configuration worker package with a middleware (check the current docs).
+**Non-web workers** (background services, queue consumers) have no request middleware. Get an `IConfigurationRefresher` and call `TryRefreshAsync()` on a timer. Functions apps in the isolated worker model have their own App Configuration worker package with a middleware (check the current docs).
 
 | Option | Refresh | Good for | Watch |
 |---|---|---|---|
-| App Configuration provider with Key Vault references | Request-driven, interval you set | Settings, flags, secrets that rotate | Must select by prefix and label |
-| Platform Key Vault references (Container Apps secrets, App Service settings) | Platform-managed (check the current docs per platform) | Connection secrets the app reads once | Often needs a new revision or restart to pick up a change |
-| Key Vault configuration provider directly | Optional reload interval | Small, service-owned vaults | Loads the whole vault unless filtered |
+| App Configuration provider with Key Vault references | Started by requests, at an interval you set | Settings, flags, secrets that change regularly | You must select by prefix and label |
+| Platform Key Vault references (Container Apps secrets, App Service settings) | Managed by the platform (check the current docs for each platform) | Connection secrets the app reads once | Often needs a new revision or restart to see a change |
+| Key Vault configuration provider directly | Optional reload interval | Small vaults owned by one service | Loads the whole vault unless you filter |
 | Managed identity instead of a secret | Nothing to refresh | Azure SQL, Service Bus, Storage, Redis | The best answer where the service supports it |
 
 **What great candidates add:**
-- The best secret is **no secret**. Most of booking-api's "secrets" were connection strings that a managed identity replaced. What was left in Key Vault was third-party carrier API keys.
-- One vault per service per environment, with Azure RBAC, keeps both blast radius and start-up load small ([Key Vault: for the secrets that must exist](#sec-managed-identity/h-key-vault-for-the-secrets-that-must-exist)).
-- Rotation must reach the process: a refreshed configuration value doesn't help a client that captured the old key at construction ([SA Q909](#sa-m19/h-q909-csi-rotation-reaches-files-but-not-processes)). Re-read through `IOptionsMonitor` or rebuild the client on change.
-- Watch `IOptionsMonitor.OnChange` registrations in loops; they can leak ([SA Q978](#sa-m20/h-q978-config-refresh-leaks-change-token-registrations)).
+- The best secret is **no secret**. Most of booking-api's "secrets" were connection strings, and a managed identity replaced them. Only third-party carrier API keys stayed in Key Vault.
+- Use one vault per service per environment, with Azure RBAC (role-based permissions). This limits the damage and the start-up load ([Key Vault: for the secrets that must exist](#sec-managed-identity/h-key-vault-for-the-secrets-that-must-exist)).
+- A changed secret (rotation) must reach the running process. A refreshed value does not help a client that stored the old key when it was created ([SA Q909](#sa-m19/h-q909-csi-rotation-reaches-files-but-not-processes)). Read it again through `IOptionsMonitor`, or rebuild the client when it changes.
+- Watch `IOptionsMonitor.OnChange` registrations inside loops. They can leak ([SA Q978](#sa-m20/h-q978-config-refresh-leaks-change-token-registrations)).
 
 **Red flags:**
-- `IOptions<T>` with dynamic configuration, then surprise that nothing changes.
+- `IOptions<T>` with configuration that changes, then surprise that nothing changes.
 - A 1-second refresh interval across 40 services and hundreds of replicas.
 - Reading Key Vault on every request.
 
 **Interviewer follow-up:** *Sentinel key or `RegisterAll`?*
 
-**Answer:** `RegisterAll` watches every selected key and reloads when any changes; it's simplest and what Learn's current tutorial uses. A **sentinel** key (`Register("Booking:Sentinel", refreshAll: true)`) reloads only when you bump that one key, which lets you change several related settings and apply them together as a set. ParcelPath uses a sentinel for the carrier-routing settings, where a half-applied change would be dangerous, and `RegisterAll` elsewhere.
+**Answer:**
+
+- `RegisterAll` watches every selected key and reloads when any of them changes. It is the simplest, and the current Learn tutorial uses it.
+- A **sentinel** key (`Register("Booking:Sentinel", refreshAll: true)`) reloads only when you change that one key. So you can change several related settings and apply them together.
+
+ParcelPath uses a sentinel for the carrier-routing settings, where a half-applied change would be dangerous. It uses `RegisterAll` everywhere else.
 
 **Interviewer follow-up:** *Key Vault is throttling at peak. What do you check?*
 
-**Answer:** Who's calling and how often: per-request secret reads, the configuration provider at every replica start, or many short-lived clients. Cache secrets in memory, load at start-up only what the service needs, refresh on an interval, and replace secrets with managed identity where possible. [SA Q901](#sa-m19/h-q901-key-vault-429s-during-a-checkout-on-sale) works through a full on-sale example.
+**Answer:** Find out who is calling and how often: secret reads on every request, the configuration provider at every replica start, or many short-lived clients. Then:
+
+- cache secrets in memory;
+- load at start-up only what the service needs;
+- refresh at an interval;
+- replace secrets with managed identity where you can.
+
+[SA Q901](#sa-m19/h-q901-key-vault-429s-during-a-checkout-on-sale) goes through a full example from a big sale.
 
 ---
 
@@ -1101,18 +1312,27 @@ For **non-web workers** (background services, queue consumers), there's no reque
 
 ### Q32. ParcelPath's images are 900 MB and scale-out is slow at peak. How do you build a small, fast-starting .NET container image?
 
-**Short answer:** Use a **multi-stage build** (SDK image to build, runtime image to run) or `dotnet publish -t:PublishContainer`, on a **chiseled** Ubuntu runtime image (no shell, no package manager, non-root by default). Order layers so dependencies restore before code copies, keep build tools and test assets out of the final image, consider **ReadyToRun** to cut JIT work at start-up, and measure the whole cold-start path: image pull, runtime start, app warm-up and readiness. Image size mostly costs **pull time** on new nodes; start-up time is usually the app's own work.
+**Short answer:**
+
+- Use a **multi-stage build** (an SDK image to build, a runtime image to run), or `dotnet publish -t:PublishContainer`.
+- Run on a **chiseled** Ubuntu runtime image: very small, with no shell and no package manager, and not running as root by default.
+- Order the layers so dependencies restore before the code is copied.
+- Keep build tools and test files out of the final image.
+- Think about **ReadyToRun** (code compiled partly in advance) to reduce JIT work at start-up.
+- Measure the whole cold start: image download, runtime start, app warm-up and readiness.
+
+Image size mostly costs **download time** on new nodes. Start-up time is usually the app's own work.
 
 **Full answer:**
 
-Tushar Jadhav's team traced a scale-out event on Tuesday 8 December. A new tracking-api replica took over a minute to take traffic (illustrative). The split:
+On Tuesday 8 December, Tushar Jadhav's team looked at a scale-out. A new tracking-api replica took more than a minute to start serving traffic (illustrative). Where the time went:
 
 | Phase | Before | Cause |
 |---|---|---|
-| Image pull | Most of it | 900 MB image built on the full SDK image, with test projects and a `node_modules` folder copied in; about 120 MB after the fixes below |
-| Runtime and host start | Seconds | JIT for every method on the start-up path |
-| App start-up | Tens of seconds | The leftover service principal variables (Q30) and a full Key Vault load (Q31) |
-| Readiness | Seconds | Probe waited on a cold cache warm-up |
+| Image pull | Most of it | A 900 MB image built on the full SDK image, with test projects and a `node_modules` folder copied in. About 120 MB after the fixes below |
+| Runtime and host start | Seconds | The JIT compiled every method on the start-up path |
+| App start-up | Tens of seconds | The old service principal variables (Q30) and a full Key Vault load (Q31) |
+| Readiness | Seconds | The probe waited for an empty cache to warm up |
 
 ```mermaid
 flowchart LR
@@ -1153,44 +1373,60 @@ dotnet publish src/Tracking.Api -c Release -r linux-x64 \
   -p:ContainerRepository=parcelpath/tracking-api
 ```
 
-**The levers and their trade-offs:**
+**The options and their costs:**
 
 | Lever | Gain | Cost |
 |---|---|---|
-| Chiseled runtime image | Much smaller, fewer CVEs, non-root, no shell | No shell to `exec` into; globalisation needs the `-extra` variant or invariant mode |
+| Chiseled runtime image | Much smaller, fewer known security holes (CVEs), not root, no shell | No shell to `exec` into. Globalisation needs the `-extra` version or invariant mode |
 | Multi-stage build, `.dockerignore` | No SDK, tests or source in the final image | None worth mentioning |
-| Layer order (restore before copy) | Faster builds; unchanged layers already cached on nodes | Discipline in the Dockerfile |
-| ReadyToRun | Less JIT at start-up | Bigger files; tiered compilation still re-JITs hot methods |
+| Layer order (restore before copy) | Faster builds. Unchanged layers are already saved on nodes | You must keep the Dockerfile in good order |
+| ReadyToRun | Less JIT work at start-up | Bigger files. Tiered compilation still compiles busy methods again |
 | Native AOT on `runtime-deps` chiseled | Smallest image, fastest start (Q33) | Real compatibility limits |
-| Minimum replicas above zero at peak | No cold start for the first requests | You pay for idle replicas |
+| Minimum replicas above zero at peak | No cold start for the first requests | You pay for replicas that do nothing |
 
-> **Watch out!** The chiseled image has no ICU by default. If the app formats dates and currency for UK users with culture-specific rules, use the `-extra` variant (which includes ICU and time zone data) or test carefully with invariant globalisation. ParcelPath's tracking API shows "Wednesday 16 December" in English only, so it uses invariant mode; booking-api uses `-extra`.
+> **Watch out!** By default, the chiseled image has no ICU (the library for language and region rules). Some apps format dates and money for UK users with culture rules. Then use the `-extra` version (it includes ICU and time zone data), or test carefully with invariant globalisation. ParcelPath's tracking API shows "Wednesday 16 December" in English only, so it uses invariant mode. booking-api uses `-extra`.
 
-> 🔗 **Deep dive:** how layers, OverlayFS and image pulls work is taught in [Kubernetes: building small images, multi-stage .NET 10](#k8s-containers/h-building-small-images-multi-stage-net-10) and [chiseled and distroless images](#k8s-containers/h-chiseled-and-distroless-images). Scanning and signing are in [Security: signing and verifying images](#sec-devsecops/h-signing-and-verifying-images). The ParcelPath chapter is [Ch 7 · Containers, Native AOT and where .NET runs](#net-hosting-aot).
+> 🔗 **Deep dive:** how layers, OverlayFS and image downloads work is taught in [Kubernetes: building small images, multi-stage .NET 10](#k8s-containers/h-building-small-images-multi-stage-net-10) and [chiseled and distroless images](#k8s-containers/h-chiseled-and-distroless-images). Scanning and signing are in [Security: signing and verifying images](#sec-devsecops/h-signing-and-verifying-images). The ParcelPath chapter is [Ch 7 · Containers, Native AOT and where .NET runs](#net-hosting-aot).
 
 **What great candidates add:**
-- Keep the registry in the same region as the Container Apps environment, so pulls stay on the regional backbone.
-- Pin base images by digest in production builds and rebuild on base-image patches, so "smaller" doesn't mean "stale".
-- Readiness should mean "can serve real traffic", which includes warmed clients, but not a 30-second cache preload: warm lazily or in the background.
+- Keep the image registry in the same region as the Container Apps environment, so downloads stay on the network inside the region.
+- Fix base images by digest (exact ID) in production builds, and build again when the base image is patched. Then "smaller" does not mean "old".
+- Readiness should mean "can serve real traffic". That includes warmed-up clients, but not a 30-second cache load. Warm caches later or in the background.
 
 **Red flags:**
-- Building on the SDK image and shipping it.
+- Building on the SDK image and releasing that image.
 - "We'll add `curl` to the image for health checks."
-- Optimising image size while start-up spends 20 seconds probing credentials.
+- Making the image smaller while start-up spends 20 seconds trying credentials.
 
 **Interviewer follow-up:** *How do you debug a chiseled container that has no shell?*
 
-**Answer:** Don't exec into it. Use the platform's log stream and OpenTelemetry first. For deeper work, use a debug sidecar or ephemeral container that shares the process namespace (on AKS), or `dotnet-monitor` as a sidecar to collect dumps and traces over its API. On Container Apps, check the current docs for the supported diagnostics options. Production dumps need governance: they contain secrets and personal data ([SA Q981](#sa-m20/h-q981-governing-production-dumps-after-a-root-debug-container)).
+**Answer:** Do not try to `exec` into it. First use the platform's log stream and OpenTelemetry. For deeper work:
+
+- on AKS, use a debug sidecar (helper container) or a temporary container that shares the process namespace;
+- or use `dotnet-monitor` as a sidecar to collect dumps and traces over its API.
+
+On Container Apps, check the current docs for the supported diagnostics options. Production dumps need rules, because they contain secrets and personal data ([SA Q981](#sa-m20/h-q981-governing-production-dumps-after-a-root-debug-container)).
 
 **Interviewer follow-up:** *ReadyToRun or Native AOT for the tracking API?*
 
-**Answer:** ReadyToRun first. It's a publish flag, compatible with everything the API uses, and cuts start-up JIT. Native AOT is a bigger change with compatibility limits (Q33). ParcelPath measured both on a branch: ReadyToRun plus a chiseled image and the credential fix took cold start well inside the target, so AOT wasn't needed for the tracking API.
+**Answer:** ReadyToRun first. It is one publish setting, it works with everything the API uses, and it cuts JIT work at start-up. Native AOT is a bigger change with compatibility limits (Q33). ParcelPath measured both on a branch. ReadyToRun, a chiseled image and the credential fix brought cold start well inside the target. So the tracking API did not need AOT.
 
 ---
 
 ### Q33. Native AOT: what do you gain, what breaks, and which ParcelPath services should use it?
 
-**Short answer:** Native AOT compiles the app ahead of time to a **single native executable**: no JIT, faster start-up, lower memory, and a small image on the `runtime-deps` base. The price is **no runtime code generation** and limited reflection: everything must be **trimmable**. In ASP.NET Core, minimal APIs, gRPC and JWT authentication are supported; MVC controllers, Razor Pages and Blazor Server aren't, and EF Core's AOT support is limited (check the current docs). JSON must use **source generation**. Choose it per service where start-up and density matter and the dependencies are AOT-clean.
+**Short answer:** Native AOT (ahead of time) compiles the app fully before it runs, into **one native program file**.
+
+- Gains: no JIT, faster start-up, less memory, and a small image on the `runtime-deps` base.
+- Costs: **no code generation at run time** and limited reflection. Everything must be **trimmable** (unused code can be safely removed).
+
+In ASP.NET Core:
+
+- supported: minimal APIs, gRPC and JWT authentication;
+- not supported: MVC controllers, Razor Pages and Blazor Server;
+- EF Core's AOT support is limited (check the current docs).
+
+JSON must use **source generation** (code written at build time). Choose AOT service by service, where start-up time and memory per replica matter and the libraries work with AOT.
 
 **Full answer:**
 
@@ -1207,22 +1443,22 @@ flowchart TB
 
 | | JIT, framework-dependent | Native AOT |
 |---|---|---|
-| Start-up | JIT on first calls (ReadyToRun helps) | Fastest; no JIT |
+| Start-up | JIT on first calls (ReadyToRun helps) | Fastest. No JIT |
 | Memory | Higher | Lower |
-| Peak throughput | Often best, thanks to dynamic PGO | Good; can be a little lower than JIT with dynamic PGO (measure) |
-| Image | Runtime image plus app | `runtime-deps` plus one executable |
-| Reflection, dynamic code | Everything works | Limited; must be statically discoverable |
-| Diagnostics | Full tooling | Some tools limited (check the current docs) |
-| Build | Fast | Slower; per platform |
+| Peak throughput | Often best, thanks to dynamic PGO (tuning while running) | Good. Can be a little lower than JIT with dynamic PGO (measure) |
+| Image | Runtime image plus app | `runtime-deps` plus one program file |
+| Reflection, dynamic code | Everything works | Limited. Must be discoverable at build time |
+| Diagnostics | Full tools | Some tools are limited (check the current docs) |
+| Build | Fast | Slower. One build per platform |
 
 ParcelPath's assessment, service by service:
 
 | Service | Decision | Why |
 |---|---|---|
-| webhook-dispatcher (small minimal API and worker, scales from zero) | **AOT** | Cold start dominates; tiny surface; AOT-clean dependencies |
-| tracking-api | JIT with ReadyToRun | Uses EF Core heavily; JIT's peak throughput matters at 2,500 requests a second |
-| booking-api | JIT | MVC controllers and a reflection-heavy validation library |
-| label-print (Functions app) | JIT | PDF library not trim-safe |
+| webhook-dispatcher (small minimal API and worker, scales from zero) | **AOT** | Cold start matters most. Very small code. Libraries work with AOT |
+| tracking-api | JIT with ReadyToRun | Uses EF Core a lot. JIT's peak throughput matters at 2,500 requests a second |
+| booking-api | JIT | MVC controllers and a validation library that uses much reflection |
+| label-print (Functions app) | JIT | The PDF library is not safe to trim |
 
 ```xml
 <PropertyGroup>
@@ -1246,21 +1482,26 @@ app.Run();
 internal partial class WebhookJson : JsonSerializerContext;
 ```
 
-> **War story:** the classic AOT failure is a JSON type that isn't in the source-generated context: tests run on the JIT build pass, and the AOT build returns empty JSON or fails at runtime. ParcelPath runs the integration test suite **against the published AOT binary** in the pipeline for AOT services. The same failure at scale is [SA Q479](#sa-m10/h-q479-native-aot-returns-empty-json-that-jit-tests-missed); the mandate-vs-per-service decision is [SA Q480](#sa-m10/h-q480-native-aot-as-a-mandate-versus-service-by-service).
+> **War story:** the classic AOT failure is a JSON type that is missing from the source-generated context. Tests run on the JIT build pass. The AOT build returns empty JSON or fails while running. So, for AOT services, ParcelPath runs the integration tests **against the published AOT program** in the pipeline. The same failure at large scale is [SA Q479](#sa-m10/h-q479-native-aot-returns-empty-json-that-jit-tests-missed). The choice between one rule for all and a choice per service is [SA Q480](#sa-m10/h-q480-native-aot-as-a-mandate-versus-service-by-service).
 
 **What great candidates add:**
-- Trim and AOT warnings (the `IL2xxx` and `IL3xxx` families) are the contract. A warning you suppress is a runtime failure you've scheduled.
-- AOT changes the **hosting cost curve**: more replicas per node, faster scale-from-zero. It doesn't make a slow database query faster.
-- Check each dependency: many Azure SDK and Microsoft.Extensions libraries are annotated for trimming, but not all third-party packages are.
+- Trim and AOT warnings (the `IL2xxx` and `IL3xxx` groups) are a promise. A warning you hide is a run-time failure that will happen later.
+- AOT changes the **hosting cost**: more replicas per node and faster scaling from zero. It does not make a slow database query faster.
+- Check each dependency. Many Azure SDK and Microsoft.Extensions libraries are marked safe for trimming, but not all third-party packages are.
 
 **Red flags:**
 - "AOT everything for performance."
-- Suppressing trim warnings to get a green build.
+- Hiding trim warnings to make the build pass.
 - Testing only the JIT build of an AOT service.
 
 **Interviewer follow-up:** *webhook-dispatcher needs to read from Service Bus. Is that a problem?*
 
-**Answer:** Check whether the Service Bus client package is AOT-compatible in the version you use (publish and read the warnings). If it isn't clean, either keep webhook-dispatcher on JIT, or split the Service Bus consumer into a JIT worker and keep only the hot HTTP path on AOT. The answer comes from the build output, not from assumptions.
+**Answer:** Check if the Service Bus client package works with AOT in the version you use: publish and read the warnings. If there are warnings, you have two options:
+
+- keep webhook-dispatcher on JIT;
+- or move the Service Bus consumer into a JIT worker, and keep only the busy HTTP path on AOT.
+
+The answer comes from the build output, not from guesses.
 
 **Interviewer follow-up:** *Does Native AOT remove the need for a GC?*
 
@@ -1270,11 +1511,24 @@ internal partial class WebhookJson : JsonSerializerContext;
 
 ### Q34. Azure Functions isolated worker: what changed from the in-process model, and how did you migrate label-print?
 
-**Short answer:** **Support for the in-process model ended on 10 November 2026**, the same day as .NET 8. In the **isolated worker model**, your code runs in a **separate .NET process** from the Functions host, so you choose the .NET version (including .NET 10), own `Program.cs`, dependency injection and middleware, and can use **ASP.NET Core integration** for HTTP triggers. Migration means new packages (`Microsoft.Azure.Functions.Worker.*` instead of `Microsoft.Azure.WebJobs.*`), new binding attributes and output-binding shapes, `FUNCTIONS_WORKER_RUNTIME=dotnet-isolated`, and a slot swap so the code and runtime setting change together.
+**Short answer:** **Support for the in-process model ended on 10 November 2026**, the same day as .NET 8.
+
+In the **isolated worker model**, your code runs in a **separate .NET process** from the Functions host. So you:
+
+- choose the .NET version (including .NET 10);
+- own `Program.cs`, dependency injection and middleware;
+- can use **ASP.NET Core integration** for HTTP triggers.
+
+To migrate, you change:
+
+- packages (`Microsoft.Azure.Functions.Worker.*` instead of `Microsoft.Azure.WebJobs.*`);
+- binding attributes (how a function connects to inputs and outputs) and output-binding shapes;
+- `FUNCTIONS_WORKER_RUNTIME=dotnet-isolated`;
+- and you use a slot swap, so the code and the runtime setting change together.
 
 **Full answer:**
 
-label-print, ParcelPath's label-printing Functions app, takes booking messages from Service Bus, renders a shipping label (PDF and printer formats) and writes it to Blob Storage. On 1 December it was still on the in-process model and .NET 8, both out of support for three weeks.
+label-print is ParcelPath's label-printing Functions app. It takes booking messages from Service Bus, creates a shipping label (PDF and printer formats) and writes it to Blob Storage. On 1 December it was still on the in-process model and .NET 8. Both had been out of support for three weeks.
 
 ```mermaid
 flowchart LR
@@ -1288,7 +1542,7 @@ flowchart LR
   W --> ST["Storage Account"]
 ```
 
-The code change, in shape:
+The code change, in outline:
 
 ```csharp
 // Program.cs (isolated worker, .NET 10)
@@ -1321,41 +1575,41 @@ public sealed class PrintLabel(ILabelRenderer renderer, ILogger<PrintLabel> log)
 | Area | In-process | Isolated worker |
 |---|---|---|
 | Process | Inside the host | Separate worker process |
-| .NET version | Tied to the host | Your choice of supported versions, including .NET 10 |
+| .NET version | Tied to the host | You choose a supported version, including .NET 10 |
 | Start-up | `FunctionsStartup` class | `Program.cs` with the generic host |
 | Middleware | Not available | Supported |
 | Packages | `Microsoft.Azure.WebJobs.Extensions.*` | `Microsoft.Azure.Functions.Worker.Extensions.*` |
 | Output bindings | `IAsyncCollector<T>`, `out` parameters | Return values, or a class with several output properties |
 | JSON | Newtonsoft.Json | System.Text.Json by default |
-| Logging filters | `host.json` | `host.json` for host logs; your code's logs filtered in `Program.cs` |
+| Logging filters | `host.json` | `host.json` for host logs. Your code's logs are filtered in `Program.cs` |
 
 **The migration plan Tushar ran:**
-1. Convert the project and packages; fix the build errors binding by binding.
-2. **JSON attributes.** Booking messages used Newtonsoft's `[JsonProperty]`. System.Text.Json ignores those silently and binds defaults. Yatin's contract test with a real message payload caught it before deployment.
-3. Run locally with Core Tools v4 against the Service Bus emulator or a dev namespace.
-4. In Azure, set `FUNCTIONS_WORKER_RUNTIME` to `dotnet-isolated` on the **staging slot**, deploy there, test, then **swap**. Changing the setting and the code separately in production leaves a mismatch error window.
+1. Convert the project and packages. Fix the build errors, one binding at a time.
+2. **JSON attributes.** Booking messages used Newtonsoft's `[JsonProperty]`. System.Text.Json ignores those without any error and fills in default values. Yatin's contract test with a real message caught this before deployment.
+3. Run it locally with Core Tools v4, against the Service Bus emulator or a dev namespace.
+4. In Azure, set `FUNCTIONS_WORKER_RUNTIME` to `dotnet-isolated` on the **staging slot**, deploy there, test, then **swap**. If you change the setting and the code separately in production, there is a time when they do not match, and you get errors.
 
-**Where Functions fits at all.** Functions is right for event-driven, bursty, short work with rich triggers (like label printing). The long-running, always-busy APIs belong on Container Apps. Container Apps can also host Functions; check the current docs for the hosting options and plans (including Flex Consumption) before choosing.
+**Where Functions fits at all.** Functions is right for short work that starts on events and comes in bursts, with many trigger types (like label printing). APIs that run a long time and are always busy belong on Container Apps. Container Apps can also host Functions. Check the current docs for the hosting options and plans (including Flex Consumption) before you choose.
 
-> 🔗 **Deep dive:** where each workload belongs is in [Ch 7 · Containers, Native AOT and where .NET runs](#net-hosting-aot), and the platform comparison is in [Kubernetes: AKS vs Azure Container Apps](#k8s-aks-vs-aca).
+> 🔗 **Deep dive:** where each workload belongs is in [Ch 7 · Containers, Native AOT and where .NET runs](#net-hosting-aot). The platform comparison is in [Kubernetes: AKS vs Azure Container Apps](#k8s-aks-vs-aca).
 
 **What great candidates add:**
-- Isolated worker adds a hop between host and worker; ASP.NET Core integration reduces the HTTP overhead. Measure cold start on your plan before and after.
-- Use **managed identity connections** for triggers (`Bus__fullyQualifiedNamespace` style settings) instead of connection strings (check the current docs for the setting names per extension).
-- Service Bus trigger concurrency and prefetch live in `host.json`; a label renderer that's CPU-heavy needs those tuned down, not up.
+- Isolated worker adds one step between host and worker. ASP.NET Core integration makes the HTTP cost smaller. Measure cold start on your plan before and after.
+- Use **managed identity connections** for triggers (settings like `Bus__fullyQualifiedNamespace`), not connection strings (check the current docs for the setting names for each extension).
+- How many messages a Service Bus trigger handles at once, and how many it fetches early (prefetch), are set in `host.json`. A label creator that uses a lot of CPU needs these turned down, not up.
 
 **Red flags:**
-- "In-process still works, so it's fine." It's out of support: no security fixes.
-- Migrating and switching `FUNCTIONS_WORKER_RUNTIME` directly in production.
+- "In-process still works, so it's fine." It is out of support: no security fixes.
+- Migrating and changing `FUNCTIONS_WORKER_RUNTIME` directly in production.
 - Not knowing that output bindings changed shape.
 
 **Interviewer follow-up:** *A function migrated to isolated throws "Synchronous operations are disallowed". Why?*
 
-**Answer:** With ASP.NET Core integration, request and response streams follow ASP.NET Core's rule that synchronous I/O is disallowed (because it can starve the thread pool). Replace `ReadToEnd` and `Write` with their async versions. `AllowSynchronousIO` exists as a compatibility switch, but it's a bandage, for the same reason as Q19.
+**Answer:** With ASP.NET Core integration, request and response streams follow ASP.NET Core's rule: synchronous I/O is not allowed, because it can starve the thread pool. Replace `ReadToEnd` and `Write` with their async versions. `AllowSynchronousIO` exists as a setting for old code. But it only hides the problem, for the same reason as in Q19.
 
 **Interviewer follow-up:** *Why not move label printing into the booking API as a background service?*
 
-**Answer:** You could, with a `BackgroundService` reading Service Bus. But label rendering is bursty and CPU-heavy, and scaling the whole booking API to render labels wastes money and couples failure domains. Functions (or a separate Container Apps job or worker scaled on queue length) scales the renderer independently. The decision is about scaling and blast radius, not about technology.
+**Answer:** You could, with a `BackgroundService` that reads Service Bus. But label creation comes in bursts and uses a lot of CPU. Scaling the whole booking API to create labels wastes money. It also means one failure can affect both. Functions (or a separate Container Apps job, or a worker that scales on queue length) scales the label creator alone. The decision is about scaling and how far damage spreads, not about technology.
 
 ---
 
@@ -1363,13 +1617,28 @@ public sealed class PrintLabel(ILabelRenderer renderer, ILogger<PrintLabel> log)
 
 ### Q35. A hotfix reached production without approval through a classic release pipeline. Design the multi-stage YAML pipeline that replaces it.
 
-**Short answer:** One **multi-stage YAML** pipeline per service, built from a **platform-owned template** with `extends`: build and test once, publish one immutable artefact (an image digest), then deploy that same artefact through `deployment` jobs targeting **environments** (staging, then production). Put the controls on the **resources**, not in the YAML: **approvals** and **branch control** on the production environment, a **Required template** check and approvals on the production service connection, and an **exclusive lock**. Then disable creation of classic release pipelines and retire the old one, so there's no second road to production.
+**Short answer:**
+
+- Use one **multi-stage YAML** pipeline per service.
+- Build it from a **template owned by the platform team**, with `extends`.
+- Build and test once. Publish one artefact that never changes (an image digest).
+- Deploy that same artefact through `deployment` jobs that target **environments** (staging, then production).
+- Put the controls on the **resources**, not in the YAML:
+  - **approvals** and **branch control** on the production environment;
+  - a **Required template** check and approvals on the production service connection;
+  - an **exclusive lock**.
+- Then turn off creating classic release pipelines and retire the old one. Then there is no second road to production.
 
 **Full answer:**
 
-On Wednesday 2 December at 16:40, a hotfix for retailer-config-api (the fix for the branding leak) went to production from a classic release pipeline nobody had looked at in a year. Its production stage had no pre-deployment approvers configured, and the Azure service connection it used had no checks. Tushar's team had built approvals for the new YAML pipelines, but the old road was still open. Nobody did anything wrong on purpose; the system allowed it.
+On Wednesday 2 December at 16:40, a hotfix (urgent fix) for retailer-config-api went to production. It fixed the branding leak. It went through a classic release pipeline that nobody had looked at for a year.
 
-The principle: **checks belong to the resource owner.** Approvals and checks aren't defined in YAML, so a pipeline author can't remove them by editing the file. Every stage that uses a protected resource (an environment, a service connection, an agent pool, a variable group, a secure file, a repository) waits until all checks on it pass.
+- Its production stage had no approvers before deployment.
+- The Azure service connection it used had no checks.
+
+Tushar's team had built approvals for the new YAML pipelines, but the old road was still open. Nobody did anything wrong on purpose. The system allowed it.
+
+The rule: **checks belong to the owner of the resource.** Approvals and checks are not written in YAML. So the pipeline author cannot remove them by editing the file. Every stage that uses a protected resource waits until all checks on it pass. Protected resources are: an environment, a service connection, an agent pool, a variable group, a secure file, a repository.
 
 ```mermaid
 flowchart LR
@@ -1399,7 +1668,7 @@ extends:
     serviceName: tracking-api
 ```
 
-The platform template (excerpt, shape only — check the current task versions):
+The platform template (part of it, shape only — check the current task versions):
 
 ```yaml
 parameters:
@@ -1438,47 +1707,64 @@ The controls, and where each one lives:
 
 | Control | On | What it stops |
 |---|---|---|
-| Approval (a group, not one person; no self-approval) | Production environment | Unreviewed deploys |
-| Branch control (`refs/heads/main`, protected) | Production environment and service connection | Deploys from feature branches |
-| Required template | Production service connection | Any pipeline that doesn't extend the approved template using the production credentials |
+| Approval (a group, not one person; you cannot approve your own) | Production environment | Deployments nobody reviewed |
+| Branch control (`refs/heads/main`, protected) | Production environment and service connection | Deployments from feature branches |
+| Required template | Production service connection | Any pipeline that does not extend the approved template from using the production credentials |
 | Exclusive lock (`lockBehavior: sequential`) | Production environment | Two runs deploying over each other (the default behaviour is `runLatest`) |
-| Business hours | Production environment | Routine deploys at 03:00 in peak week |
-| Query Azure Monitor alerts | Production environment | Deploying into an active incident |
-| Disable classic release pipeline creation | Organisation settings | A second, uncontrolled road |
+| Business hours | Production environment | Normal deployments at 03:00 in peak week |
+| Query Azure Monitor alerts | Production environment | Deploying during a live incident |
+| Disable classic release pipeline creation | Organisation settings | A second road with no controls |
 
-The **hotfix path** is the same pipeline, faster: a hotfix branch merged to `main` through a pull request, a smaller approver group on call, and (only if needed) a resource administrator using **Bypass check**, which is recorded with their name. There's no separate classic pipeline "for emergencies".
+The **hotfix path** is the same pipeline, only faster:
 
-> **Watch out!** Approvals and checks are a YAML-pipelines feature. Don't assume a check you put on a service connection also guards an old classic release that uses the same connection; classic releases have their own approval settings. Check the current docs, then remove the classic path rather than relying on it.
+- merge a hotfix branch to `main` through a pull request;
+- a smaller group of on-call approvers approves;
+- only if needed, a resource administrator uses **Bypass check**. It is recorded with their name.
 
-> 🔗 **Deep dive:** the pipeline threat model (who can change what, and how a compromised step is contained) is [Security: STRIDE for the build pipeline](#sec-devsecops/h-template-2-stride-threat-model-for-the-build-pipeline). The full ParcelPath walkthrough is [Ch 9 · Azure DevOps multi-stage YAML pipelines](#net-azure-devops).
+There is no separate classic pipeline "for emergencies".
+
+> **Watch out!** Approvals and checks are a feature of YAML pipelines. A check on a service connection may not protect an old classic release that uses the same connection. Classic releases have their own approval settings. Do not assume. Check the current docs, then remove the classic path instead of depending on it.
+
+> 🔗 **Deep dive:** the pipeline threat model (who can change what, and how you limit the damage from a hacked step) is [Security: STRIDE for the build pipeline](#sec-devsecops/h-template-2-stride-threat-model-for-the-build-pipeline). The full ParcelPath walk-through is [Ch 9 · Azure DevOps multi-stage YAML pipelines](#net-azure-devops).
 
 **What great candidates add:**
-- Build once, deploy the **same digest** everywhere. Rebuilding per environment means production runs something staging never tested.
-- Managed DevOps Pools default to a fresh agent every time, which limits what a compromised job can leave behind for the next one.
-- Turn on Azure DevOps auditing (off by default, still marked preview, 90-day retention) and stream it somewhere you keep longer.
+- Build once, and deploy the **same digest** everywhere. If you build again for each environment, production runs something that staging never tested.
+- Managed DevOps Pools give a new agent (build machine) every time by default. This limits what a hacked job can leave for the next one.
+- Turn on Azure DevOps auditing (off by default, still marked preview, kept for 90 days). Send it to a place where you keep it longer.
 
 **Red flags:**
-- Approvals implemented as a YAML step that asks for confirmation.
-- One service connection with Owner on every subscription, shared by all pipelines.
+- Approvals built as a YAML step that asks "are you sure?".
+- One service connection with Owner rights on every subscription, shared by all pipelines.
 - "We keep the classic pipeline for emergencies."
 
 **Interviewer follow-up:** *How do you stop a developer editing the YAML to skip the production stage's checks?*
 
-**Answer:** They can't skip the checks, because checks live on the environment and service connection, not in YAML. What they could do is write a new pipeline that uses the production service connection directly; the **Required template** check on that connection blocks it, because the new pipeline doesn't extend the approved template. Branch policies on the template repo make the template itself reviewed code.
+**Answer:** They cannot skip the checks, because the checks live on the environment and service connection, not in YAML. They could write a new pipeline that uses the production service connection directly. The **Required template** check on that connection blocks it, because the new pipeline does not extend the approved template. Branch policies on the template repo mean the template itself is reviewed code.
 
 **Interviewer follow-up:** *Peak week freeze: how do you enforce it without stopping critical fixes?*
 
-**Answer:** A business-hours check or an Invoke REST API check against a change calendar on the production environment, plus a named emergency approver group. Critical fixes still go through the same pipeline with an approval from that group; the freeze changes **who** approves and **when**, not **whether** checks run.
+**Answer:** Put one of these on the production environment:
+
+- a business-hours check;
+- or an Invoke REST API check against a change calendar.
+
+Add a named group of emergency approvers. Critical fixes still go through the same pipeline, with approval from that group. The freeze changes **who** approves and **when**, not **whether** checks run.
 
 ---
 
 ### Q36. What is workload identity federation in an Azure DevOps service connection, and what changes in 2027?
 
-**Short answer:** A **workload identity federation** service connection lets a pipeline job get an Entra token **without any secret**: Azure DevOps issues a short-lived OIDC token for the job, and Entra trusts it through a **federated identity credential** on an app registration or a user-assigned managed identity, matching the **issuer**, **subject** (identifying the service connection) and **audience**. It went GA in February 2024. Connections created with the original **Azure DevOps issuer** must be converted to the **Microsoft Entra issuer** before **1 July 2027**, when the Azure DevOps issuer retires.
+**Short answer:** A **workload identity federation** service connection lets a pipeline job get an Entra token **with no secret at all**.
+
+- Azure DevOps gives the job a short-lived OIDC token.
+- Entra trusts it through a **federated identity credential** (a trust rule) on an app registration or a user-assigned managed identity.
+- The rule matches the **issuer** (who made the token), the **subject** (which service connection it is) and the **audience** (who it is for).
+
+It became generally available (GA) in February 2024. Some connections were created with the original **Azure DevOps issuer**. You must convert them to the **Microsoft Entra issuer** before **1 July 2027**, when the Azure DevOps issuer is retired.
 
 **Full answer:**
 
-Before December, ParcelPath's service connections used service principals with client secrets, rotated by hand once a year. One expired during a deploy in October.
+Before December, ParcelPath's service connections used service principals with client secrets. People changed the secrets by hand once a year. One expired during a deployment in October.
 
 ```mermaid
 sequenceDiagram
@@ -1494,48 +1780,57 @@ sequenceDiagram
   J->>ARM: Update the Container App
 ```
 
-What the trust looks like, in shape (the exact issuer and subject are shown on the service connection when you create or convert it; copy them from there, not from memory):
+This is what the trust looks like, in outline. The exact issuer and subject are shown on the service connection when you create or convert it. Copy them from there, not from memory.
 
 | Field | Azure DevOps issuer (retiring) | Entra issuer (target) |
 |---|---|---|
 | Issuer | `https://vstoken.dev.azure.com/<organisation-id>` | An Entra issuer URL for your tenant (shape only — check the current docs) |
-| Subject | `sc://<organisation>/<project>/<service-connection>` | An Entra-format identifier for the connection (shape only) |
+| Subject | `sc://<organisation>/<project>/<service-connection>` | An ID for the connection in Entra format (shape only) |
 | Audience | `api://AzureADTokenExchange` | `api://AzureADTokenExchange` |
 
 **ParcelPath's set-up:**
-- **One identity per environment**: a user-assigned managed identity for staging and one for production, each with its own federated credential and its own role assignments (Container Apps contributor on the production resource group, not Owner on the subscription).
-- **Checks on the production service connection** (Q35), because federation removes **secret leakage**, not **pipeline misuse**: anyone who can run a job with the connection gets the token.
-- **Conversion tracked**: an inventory of every connection and its issuer, with a conversion date before peak 2027 and well before 1 July 2027.
+- **One identity per environment**: a user-assigned managed identity for staging and one for production. Each has its own federated credential and its own role assignments (Container Apps contributor on the production resource group, not Owner on the subscription).
+- **Checks on the production service connection** (Q35). Federation removes **leaked secrets**, not **misuse of the pipeline**. Anyone who can run a job with the connection gets the token.
+- **Conversion is tracked**: a list of every connection and its issuer, with a date to convert before the 2027 peak and well before 1 July 2027.
 
-> 🔗 **Deep dive:** federation itself (issuers, subjects, why a branch-wide subject is dangerous, the GitHub and AKS equivalents) is taught in [Security: workload identity federation](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else) and [Security Q31](#sec-interview-tier2/h-q31-what-is-workload-identity-federation-and-how-does-it-remove-secrets-from-github-actions-and-aks). The infrastructure side is in [Azure: Bicep vs Terraform](#az-iac).
+> 🔗 **Deep dive:** federation itself (issuers, subjects, why a subject that covers a whole branch is dangerous, the GitHub and AKS versions) is taught in [Security: workload identity federation](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else) and [Security Q31](#sec-interview-tier2/h-q31-what-is-workload-identity-federation-and-how-does-it-remove-secrets-from-github-actions-and-aks). The infrastructure side is in [Azure: Bicep vs Terraform](#az-iac).
 
 **What great candidates add:**
-- Put the federated credential on a **user-assigned managed identity** created in IaC: it can't have a secret added later.
-- Inside the job, tasks such as `AzureCLI@2` sign in for you; if you need the token for your own tooling, the task can expose it for that step only (check the task docs) and it must never be logged.
-- Converting a connection changes the subject and issuer Entra expects; do it per connection and test with a no-op deploy.
+- Put the federated credential on a **user-assigned managed identity** created in IaC (infrastructure as code). Nobody can add a secret to it later.
+- Inside the job, tasks such as `AzureCLI@2` sign in for you. If your own tool needs the token, the task can give it to that step only (check the task docs). Never log it.
+- Converting a connection changes the subject and issuer that Entra expects. Do it one connection at a time, and test with a deployment that changes nothing.
 
 **Red flags:**
 - "The secret is in a secret variable, so it's safe."
 - One federated identity with rights to every environment.
-- Not knowing the issuer retirement date when you own the pipelines.
+- Not knowing the date the issuer is retired, when you own the pipelines.
 
 **Interviewer follow-up:** *A job in a pull-request build uses the production connection. What stops it?*
 
-**Answer:** Branch control and the Required template check on the production connection, plus approvals. A PR build runs from a non-main branch and from whatever YAML the PR contains; branch control fails it before the stage starts, and the Required template check fails if the YAML doesn't extend the approved template.
+**Answer:** Branch control, the Required template check and approvals on the production connection. A pull request (PR) build runs from a branch that is not main, with whatever YAML the PR contains. Branch control fails it before the stage starts. The Required template check fails if the YAML does not extend the approved template.
 
 **Interviewer follow-up:** *What still needs a secret after federation?*
 
-**Answer:** Things outside Entra: a third-party carrier API key, a signing key for a partner, a registry outside Azure that doesn't support OIDC. Those go in Key Vault, read with the pipeline's federated identity at run time, never stored in the pipeline.
+**Answer:** Things outside Entra: a third-party carrier API key, a signing key for a partner, a registry outside Azure that does not support OIDC. Put those in Key Vault. The pipeline reads them with its federated identity while it runs. Never store them in the pipeline.
 
 ---
 
 ### Q37. A regression passed 2,000 mocked unit tests. How do you write integration tests with `WebApplicationFactory` and Testcontainers that are fast and not flaky?
 
-**Short answer:** Test the service **through HTTP** with `WebApplicationFactory<Program>`, against **real dependencies in containers** started by Testcontainers (SQL Server, Redis, and where possible a messaging emulator), with external HTTP partners replaced by a stub server or a fake handler. Start containers **once per test collection**, apply real migrations, reset data between tests, make every test own its data, and control time with `TimeProvider`. Run them in the pipeline on agents with Docker. They catch what mocks can't: SQL translation, migrations, serialisation, middleware order and DI lifetimes.
+**Short answer:** A regression is something that worked before and is now broken. A flaky test passes and fails at random.
+
+- Test the service **through HTTP** with `WebApplicationFactory<Program>`.
+- Use **real dependencies in containers**, started by Testcontainers (SQL Server, Redis, and if possible a messaging emulator).
+- Replace external HTTP partners with a stub (fake) server or handler.
+- Start containers **once per test collection**, apply real migrations, and reset data between tests.
+- Make every test own its data, and control time with `TimeProvider`.
+- Run them in the pipeline on agents that have Docker.
+
+They catch what mocks cannot: SQL translation, migrations, serialisation, middleware order and DI lifetimes.
 
 **Full answer:**
 
-The regression: a change to the EF Core query behind `GET /parcels/{id}` used a C# method that EF Core couldn't translate, and in one branch it evaluated rows in memory. Every unit test mocked the repository, so all 2,000 passed. Yatin Shirodkar's answer wasn't "more unit tests"; it was a thin layer of **real** tests at the service boundary.
+The regression: someone changed the EF Core query behind `GET /parcels/{id}`. It used a C# method that EF Core could not turn into SQL. In one branch, it processed rows in memory. Every unit test used a fake repository, so all 2,000 passed. Yatin Shirodkar's answer was not "more unit tests". It was a thin layer of **real** tests at the edge of the service.
 
 ```mermaid
 flowchart TB
@@ -1608,42 +1903,53 @@ public sealed class TimelineTests(TrackingApiFixture fx) : IClassFixture<Trackin
 
 | Problem | Control |
 |---|---|
-| Container start time | One set of containers per collection or assembly, not per test |
-| Tests interfering | Each test creates its own parcel IDs; a reset step (for example a library that deletes in dependency order) between classes |
-| Time-dependent logic | `TimeProvider` injected everywhere; `FakeTimeProvider` in tests |
-| External partners | Stub handlers or a stub server; never call a real carrier from CI |
-| Waiting for readiness | Testcontainers wait strategies, never `Thread.Sleep` |
-| Flaky tests | Quarantine with an owner and a date, track the flake rate per test, fail the build on new flakes |
+| Containers start slowly | One set of containers per collection or assembly, not per test |
+| Tests disturb each other | Each test creates its own parcel IDs. A reset step (for example a library that deletes in dependency order) runs between classes |
+| Logic that depends on time | `TimeProvider` injected everywhere. `FakeTimeProvider` in tests |
+| External partners | Stub handlers or a stub server. Never call a real carrier from CI |
+| Waiting until things are ready | Testcontainers wait strategies, never `Thread.Sleep` |
+| Flaky tests | Move them aside with an owner and a date, track the failure rate for each test, and fail the build on new flaky tests |
 
-**Where they run.** Microsoft-hosted Ubuntu agents have Docker. ParcelPath's Managed DevOps Pools image includes Docker for the integration stage (check the current docs for container support on your pool images). Integration tests run in the **build stage** before the image is published; contract and smoke tests run **against staging** after deploy.
+**Where they run.** Microsoft-hosted Ubuntu agents have Docker. ParcelPath's Managed DevOps Pools image includes Docker for the integration stage (check the current docs for container support on your pool images). Integration tests run in the **build stage**, before the image is published. Contract and smoke tests (quick basic checks) run **against staging** after deployment.
 
-> **Watch out!** A SQL Server container isn't Azure SQL Database. It's close enough for query translation, migrations and most behaviour, but features and defaults can differ. Keep a small smoke suite against a real Azure SQL Database in staging.
+> **Watch out!** A SQL Server container is not Azure SQL Database. It is close enough for query translation, migrations and most behaviour, but features and defaults can differ. Keep a small set of smoke tests against a real Azure SQL Database in staging.
 
-> 🔗 **Deep dive:** the full ParcelPath test strategy (pyramid, xUnit v3, MSTest and Microsoft.Testing.Platform, contract tests, gates) is [Ch 10 · Testing and quality gates for .NET services](#net-testing). Testing messaging consumers is in [Messaging: schemas, testing and migration](#messaging-schemas).
+> 🔗 **Deep dive:** the full ParcelPath test strategy (test pyramid, xUnit v3, MSTest and Microsoft.Testing.Platform, contract tests, gates) is [Ch 10 · Testing and quality gates for .NET services](#net-testing). Testing message consumers is in [Messaging: schemas, testing and migration](#messaging-schemas).
 
 **What great candidates add:**
-- Integration tests also catch **DI lifetime** mistakes (a scoped `DbContext` captured by a singleton) if you enable scope validation in the test host, as Development does by default.
+- Integration tests also catch **DI lifetime** mistakes (a singleton that keeps a scoped `DbContext`), if you turn on scope validation in the test host, as Development does by default.
 - Run the AOT services' tests against the published AOT build (Q33).
-- Count SQL commands per endpoint in tests to stop N+1 coming back (Q23).
+- Count SQL commands per endpoint in tests, so N+1 does not come back (Q23).
 
 **Red flags:**
-- An in-memory database provider standing in for SQL Server: it doesn't translate SQL at all.
-- Tests that depend on order or on a shared "test parcel".
-- Calling real partner sandboxes from every CI run.
+- Using an in-memory database provider instead of SQL Server. It does not translate to SQL at all.
+- Tests that depend on running order, or on one shared "test parcel".
+- Calling real partner test systems from every CI run.
 
 **Interviewer follow-up:** *Why not EF Core's in-memory provider or SQLite?*
 
-**Answer:** The in-memory provider runs LINQ in memory, so untranslatable queries pass. SQLite translates SQL, but a different dialect from SQL Server, with different types, collations and functions. The regression ParcelPath had was exactly a translation problem. A SQL Server container tests the real translation for the cost of a few seconds per collection.
+**Answer:** The in-memory provider runs LINQ in memory, so queries that cannot become SQL still pass. SQLite does translate to SQL, but it speaks a different kind of SQL from SQL Server, with different types, collations (text sorting rules) and functions. ParcelPath's regression was exactly a translation problem. A SQL Server container tests the real translation, and costs only a few seconds per collection.
 
 **Interviewer follow-up:** *The integration stage takes 12 minutes. What do you do?*
 
-**Answer:** Measure where the time goes. Usually: containers started per class (share them), migrations rerun per test (run once, reset data instead), and tests run serially (parallelise collections, each with its own database). Split the suite so pull requests run the fast, high-value tests, and the full suite runs on `main` before deploy.
+**Answer:** First measure where the time goes. The usual causes and fixes:
+
+- containers started for each class: share them;
+- migrations run again for each test: run them once and reset data instead;
+- tests run one after another: run collections in parallel, each with its own database.
+
+Split the tests. Pull requests run the fast, most useful tests. The full set runs on `main` before deployment.
 
 ---
 
 ### Q38. How do you ship EF Core migrations through the pipeline without breaking running replicas?
 
-**Short answer:** Generate the migration as an **artefact at build time** (an idempotent SQL script or a migration bundle), review it, and apply it in a **dedicated pipeline step before the app rollout**, using the pipeline's federated identity with schema-change rights. Make every migration **backward compatible** with the version still running (expand, migrate, contract). Never call `Database.Migrate()` at start-up across many replicas.
+**Short answer:**
+
+- Create the migration as an **artefact at build time** (an idempotent SQL script or a migration bundle), and review it.
+- Apply it in its **own pipeline step before the app goes out**. Use the pipeline's federated identity, with rights to change the schema.
+- Make every migration **work with the version that is still running** (expand, migrate, contract).
+- Never call `Database.Migrate()` at start-up across many replicas.
 
 **Full answer:**
 
@@ -1666,36 +1972,46 @@ dotnet ef migrations bundle --project src/Tracking.Data --self-contained \
 
 | Approach | Strength | Watch |
 |---|---|---|
-| Idempotent SQL script | Reviewable SQL; DBA-friendly; run with `sqlcmd` or a SQL task | Long scripts need lock and timeout settings |
-| Migration bundle | One executable; runs EF Core's logic; no SDK on the agent | Less visible SQL; review the generated script too |
-| `Database.Migrate()` at start-up | Simple for a single instance | Many replicas race; a crash loop if it fails ([SA Q473](#sa-m10/h-q473-start-up-migrations-crash-loop-24-replicas)) |
+| Idempotent SQL script | SQL you can review. Easy for a DBA. Run with `sqlcmd` or a SQL task | Long scripts need lock and timeout settings |
+| Migration bundle | One program file. Runs EF Core's logic. No SDK needed on the agent | The SQL is less visible. Review the generated script too |
+| `Database.Migrate()` at start-up | Simple for one instance | Many replicas compete. A crash loop if it fails ([SA Q473](#sa-m10/h-q473-start-up-migrations-crash-loop-24-replicas)) |
 
-**The compatibility rule.** During a rolling update, old and new replicas run together against the **same** schema. So a migration in release N must work with the code in release N−1. Renaming a column becomes: add the new column (expand), write both and backfill in batches, switch reads, then drop the old column in a **later** release (contract).
+**The compatibility rule.** During a rolling update, old and new replicas run together against the **same** schema. So a migration in release N must work with the code in release N−1. Renaming a column becomes these steps:
+
+1. add the new column (expand);
+2. write to both, and copy old data in batches (backfill);
+3. switch reads to the new column;
+4. drop the old column in a **later** release (contract).
 
 **ParcelPath's guardrails:**
-- The migration step runs under the production service connection, so Q35's approvals cover schema changes too.
+- The migration step runs under the production service connection. So Q35's approvals cover schema changes too.
 - A pipeline check fails the build if a migration drops or renames a column in the same release that stops using it.
-- Large backfills run as a separate, throttled job, not inside the migration.
+- Large backfills run as a separate job with a speed limit, not inside the migration.
 
-> 🔗 **Deep dive:** expand and contract, lock timeouts and throttled backfills are taught in [Databases: zero-downtime schema changes](#db-schema-migrations/h-expand-and-contract-the-four-phases). Don't re-teach them; show how the .NET pipeline applies them.
+> 🔗 **Deep dive:** expand and contract, lock timeouts and limited-speed backfills are taught in [Databases: zero-downtime schema changes](#db-schema-migrations/h-expand-and-contract-the-four-phases). Do not teach them again. Show how the .NET pipeline uses them.
 
 **What great candidates add:**
-- Give the app's runtime identity **data** rights only, and the pipeline's migration identity **schema** rights. A compromised app can't drop tables.
-- Test migrations in the integration suite (Q37) by applying them to an empty database **and** to a copy of the previous schema with data.
-- Keep migrations small and frequent; a single migration that rewrites a 200-million-row table at peak is an incident.
+- Give the app's identity rights to **data** only, and the pipeline's migration identity rights to the **schema**. Then a hacked app cannot drop tables.
+- Test migrations in the integration tests (Q37). Apply them to an empty database **and** to a copy of the old schema with data.
+- Keep migrations small and frequent. One migration that rewrites a table of 200 million rows at peak is an incident.
 
 **Red flags:**
-- "The app migrates itself on start-up" for a multi-replica service.
-- Destructive changes in the same release as the code change.
+- "The app migrates itself on start-up" for a service with many replicas.
+- Changes that destroy data in the same release as the code change.
 - No review of the generated SQL.
 
 **Interviewer follow-up:** *A migration fails halfway in production. Now what?*
 
-**Answer:** The app rollout hasn't started, because the migration step runs first and the stage stops on failure. Old replicas are still serving on the old schema. Check what applied (the migrations history table and the script's transaction boundaries), fix forward with a new migration or complete it manually under change control. Don't run "down" migrations blindly in production; most real rollbacks are forward fixes.
+**Answer:** The new app has not started going out, because the migration step runs first and the stage stops on failure. Old replicas still serve on the old schema. Then:
+
+- check what was applied (the migrations history table and the transaction limits in the script);
+- fix it with a new migration, or finish it by hand under change control.
+
+Do not run "down" migrations blindly in production. Most real rollbacks are fixes that move forward.
 
 **Interviewer follow-up:** *Why not let each service team run migrations from their laptops with an approval?*
 
-**Answer:** Because a laptop isn't reproducible, isn't audited and needs a human with standing production schema rights. The pipeline gives one recorded path, a reviewed artefact, approvals and a short-lived federated identity.
+**Answer:** Because a laptop run cannot be repeated exactly, is not recorded, and needs a person with permanent rights to change the production schema. The pipeline gives one recorded path, a reviewed artefact, approvals and a short-lived federated identity.
 
 ---
 
@@ -1703,40 +2019,40 @@ dotnet ef migrations bundle --project src/Tracking.Data --self-contained \
 
 | Question | One-line answer |
 |---|---|
-| Starvation signature? | Thread count climbing slowly, queue length high, CPU low, p99 in steps. |
-| Bandage for starvation? | Raise `MinThreads`; remove it once the code is async. |
-| `ValueTask` rules? | Await once, never concurrently, never block before completion; else `.AsTask()`. |
+| Starvation signature? | Thread count rising slowly, long queue, low CPU, p99 going up in steps. |
+| Bandage for starvation? | Raise `MinThreads`. Remove it once the code is async. |
+| `ValueTask` rules? | Await once, never from two places at once, never block before it finishes. If not, use `.AsTask()`. |
 | LOH threshold? | 85,000 bytes. |
-| Default GC for ASP.NET Core? | Server GC; DATAS on by default since .NET 9. |
+| Default GC for ASP.NET Core? | Server GC. DATAS on by default since .NET 9. |
 | Default GC heap hard limit in a container? | 75% of the memory limit. |
-| N+1 fix? | Project with `Select`; avoid lazy loading. |
-| Cartesian explosion fix? | Projection, or `AsSplitQuery()` (accept the consistency trade-off). |
+| N+1 fix? | Project with `Select`. Avoid lazy loading. |
+| Cartesian explosion fix? | Projection, or `AsSplitQuery()` (accept the consistency cost). |
 | Optimistic concurrency on SQL Server? | `rowversion` token, catch `DbUpdateConcurrencyException`, reload or 409. |
 | Standard resilience handler order? | Rate limiter, total timeout, retry, circuit breaker, attempt timeout. |
 | Its default timeouts? | 30 s total, 10 s per attempt. |
-| Its default retries? | 3, exponential, jitter, 2 s base delay, all methods (disable for unsafe ones). |
-| Its breaker defaults? | 10% failure ratio, 100 minimum throughput, 30 s sampling, 5 s break. |
+| Its default retries? | 3, growing delays, jitter, 2 s base delay, all methods (turn off for unsafe ones). |
+| Its breaker defaults? | 10% failure ratio, 100 minimum calls, 30 s sampling, 5 s break. |
 | Retry storm cure? | One retry owner, short timeouts, breaker, bulkhead, deadline, fallback. |
 | HybridCache stampede scope? | One factory call per key **per instance**, not across replicas. |
-| HybridCache size defaults? | 1 MB payload, 1,024-character key. |
-| Azure SDK client lifetime? | Singleton per endpoint; one shared credential. |
-| `DefaultAzureCredential` first credential? | Environment variables, so leftovers win. |
+| HybridCache size defaults? | 1 MB value, 1,024-character key. |
+| Azure SDK client lifetime? | Singleton per endpoint. One shared credential. |
+| `DefaultAzureCredential` first credential? | Environment variables, so old leftovers win. |
 | `AZURE_TOKEN_CREDENTIALS`? | `prod`, `dev`, or one credential name (1.15.0+). |
-| App Configuration default refresh interval? | 30 seconds, request-driven with the middleware. |
-| `IOptions<T>` with dynamic config? | Never updates; use `IOptionsSnapshot` or `IOptionsMonitor`. |
-| Chiseled images? | No shell or package manager, non-root; `-extra` for ICU. |
-| Native AOT and MVC? | Not supported; minimal APIs and gRPC are. |
+| App Configuration default refresh interval? | 30 seconds, started by requests through the middleware. |
+| `IOptions<T>` with dynamic config? | Never updates. Use `IOptionsSnapshot` or `IOptionsMonitor`. |
+| Chiseled images? | No shell or package manager, not root. `-extra` for ICU. |
+| Native AOT and MVC? | Not supported. Minimal APIs and gRPC are. |
 | Functions in-process end of support? | 10 November 2026. |
-| .NET 11? | Released 10 November 2026, STS, supported to 14 November 2028; ParcelPath targets .NET 10 LTS. |
+| .NET 11? | Released 10 November 2026, STS, supported to 14 November 2028. ParcelPath targets .NET 10 LTS. |
 | Exclusive lock default? | `runLatest`. |
-| Azure DevOps issuer for federated connections retires? | 1 July 2027; convert to the Entra issuer. |
-| Integration tests against? | Real SQL Server in a container, not the in-memory provider. |
-| Migrations at start-up? | No; a reviewed artefact applied by the pipeline first. |
+| Azure DevOps issuer for federated connections retires? | 1 July 2027. Convert to the Entra issuer. |
+| Integration tests against? | A real SQL Server in a container, not the in-memory provider. |
+| Migrations at start-up? | No. The pipeline applies a reviewed artefact first. |
 
 ## Where to go next
 
 - [Tier 1](#net-interview-tier1): C#, async, ASP.NET Core and EF Core basics.
-- [Tier 3](#net-interview-tier3): principal scenarios on .NET at scale.
+- [Tier 3](#net-interview-tier3): principal-level situations with .NET at large scale.
 - [Cheat sheet and .NET on Azure decision matrix](#net-cheatsheet) and [the ParcelPath story](#net-story).
 - Chapters: [what's new in .NET 10 and C# 14](#net-modern-dotnet), [async, threads and memory](#net-async-memory), [ASP.NET Core](#net-aspnetcore), [EF Core 10](#net-efcore), [HttpClient, resilience and caching](#net-http-resilience), [Azure SDK and identity](#net-azure-sdk-identity), [containers and Native AOT](#net-hosting-aot), [Aspire](#net-aspire), [Azure DevOps pipelines](#net-azure-devops), [testing](#net-testing).
 - Related tracks: [Security Tier 2](#sec-interview-tier2), [System Design Tier 2](#sd-interview-tier2), [Design Patterns: resilience](#dp-resilience), [Databases: schema migrations](#db-schema-migrations), [Kubernetes: AKS vs Container Apps](#k8s-aks-vs-aca), and the Solution Architect answers on [.NET runtime](#sa-m09), [web APIs and data access](#sa-m10) and [caching](#sa-m11).
